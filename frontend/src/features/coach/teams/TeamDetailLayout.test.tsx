@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({ fetchTeamById: vi.fn() }));
 vi.mock("@/api/teams", () => api);
 const staffApi = vi.hoisted(() => ({
 	fetchStaff: vi.fn(),
-	fetchCompetition: vi.fn().mockResolvedValue(null),
+	fetchCompetitions: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("@/api/coachTeams", () => staffApi);
 
@@ -41,8 +41,8 @@ function show(path = "/treinador/equipas/t1/plantel") {
 beforeEach(() => {
 	api.fetchTeamById.mockReset();
 	staffApi.fetchStaff.mockReset();
-	staffApi.fetchCompetition.mockReset();
-	staffApi.fetchCompetition.mockResolvedValue(null);
+	staffApi.fetchCompetitions.mockReset();
+	staffApi.fetchCompetitions.mockResolvedValue([]);
 	staffApi.fetchStaff.mockResolvedValue([]);
 });
 afterEach(cleanup);
@@ -97,7 +97,7 @@ describe("TeamDetailLayout", () => {
 			expect(await screen.findByRole("link", { name: tab })).toBeInTheDocument();
 		}
 		expect(screen.queryByRole("link", { name: "Aquecimento" })).toBeNull();
-		expect(screen.queryByRole("link", { name: "Caderno" })).toBeNull();
+		expect(screen.queryByRole("link", { name: "Caderno tático" })).toBeNull();
 	});
 
 	it("opens from a saved game when there is no connection", async () => {

@@ -4,20 +4,8 @@ import { t } from "@/i18n";
 import { addDays, lisbonParts } from "../calendar/calendarDates";
 import { eventLabel, gameTitle } from "../calendar/eventStyle";
 import { daysToGame, matchDayLabel, suggestedEmphasis } from "../plan/matchDay";
-import { eventsByDay, mainKind } from "../plan/seasonPlan";
-import {
-	type A4Sheet,
-	DARK_RED,
-	LINE,
-	NAVY,
-	PALE,
-	paragraph,
-	RED,
-	type SheetOptions,
-	SOFT,
-	TINT,
-	WHITE,
-} from "./a4Sheet";
+import { eventsByDay, sessionEvent } from "../plan/seasonPlan";
+import { type A4Sheet, DARK_RED, NAVY, PALE, paragraph, RED, SOFT, TINT, WHITE } from "./a4Sheet";
 import { EMPTY_COLOR, KIND_COLORS } from "./dayColors";
 
 const LABEL = 27;
@@ -45,7 +33,7 @@ export interface WeekSheetData {
 }
 
 /** A week on a landscape sheet: J-n, each session part by part, the load and the objectives. */
-export function weekSheet(sheet: A4Sheet, data: WeekSheetData, options: SheetOptions) {
+export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 	const { team, sport, season, number, monday, events, week, suggest, lastGame } = data;
 	const left = sheet.margin;
 	const inner = sheet.width - 2 * left;
@@ -104,8 +92,8 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData, options: SheetOpt
 			sheet.text(j, center, top + 6, { font: "display", size: 17, color: WHITE, align: "center" });
 
 		const list = byDay.get(day) ?? [];
-		const kind = mainKind(list);
-		const event = list.find((e) => e.type === kind);
+		const event = sessionEvent(list);
+		const kind = event?.type;
 		const training = kind === "TRAINING" ? event : undefined;
 		if (training) {
 			const session = week.sessions.find((s) => s.eventId === training.id);
@@ -185,20 +173,13 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData, options: SheetOpt
 		lower,
 		{ font: "bold", size: 9.5 },
 	);
-	notes(sheet, lower + 5.5, week, lastGame, options);
+	notes(sheet, lower + 5.5, week, lastGame);
 	sheet.finish(`ADCCA, ${team}, época ${season}`);
 }
 
-function notes(
-	sheet: A4Sheet,
-	y: number,
-	week: WeekPlan,
-	lastGame: string | null,
-	options: SheetOptions,
-) {
+function notes(sheet: A4Sheet, y: number, week: WeekPlan, lastGame: string | null) {
 	const left = sheet.margin;
 	const third = (sheet.width - 2 * left - 10) / 3;
-	const bottom = sheet.height - 10;
 	sheet.text(t("coach.yearPlan.weekObjectives"), left, y, { font: "bold", size: 10 });
 	let row = y + 5;
 	for (const objective of week.objectives) {
@@ -208,15 +189,4 @@ function notes(
 	sheet.text(t("coach.yearPlan.lastGame"), second, y, { font: "bold", size: 10 });
 	let middle = y + 5;
 	if (lastGame) middle = paragraph(sheet, lastGame, second, middle, third, { size: 9.5 }, 1);
-	if (options.internalNotes) {
-		const text = [week.lastGameNotes, week.opponentNotes].filter(Boolean).join(" ");
-		if (text) paragraph(sheet, text, second, middle + 0.5, third, { size: 9.5 }, 4);
-	}
-	if (options.handFill) {
-		const third3 = left + 2 * (third + 5);
-		sheet.text(t("coach.print.handNotes"), third3, y, { font: "bold", size: 10 });
-		for (let line = y + 11; line < bottom; line += 6) {
-			sheet.line(third3, line, third3 + third, line, LINE);
-		}
-	}
 }

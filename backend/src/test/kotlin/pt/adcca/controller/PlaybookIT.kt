@@ -95,20 +95,34 @@ class PlaybookIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a new season copies last season's caderno, once`() {
+    fun `imports another futsal team's caderno, replacing this team's, and leaves out deleted moves`() {
         save(lastSeason, chapters(), null).andExpect { status { isOk() } }
+        save(team, chapters(), null, title = "O meu").andExpect { status { isOk() } }
         mvc.get("${base(team)}/sources") { with(coachJwt) }.andExpect {
             jsonPath("$.length()") { value(1) }
             jsonPath("$[0].season") { value("2025/2026") }
-            jsonPath("$[0].moves") { value(1) }
+            jsonPath("$[0].coaches[0]") { value("Caderno Me") }
         }
         mvc.post("${base(team)}/copy?from=${lastSeason.id}") { with(coachJwt) }.andExpect {
             status { isCreated() }
             jsonPath("$.title") { value("Caderno tático 2026/2027") }
             jsonPath("$.chapters[0].moves[0].id") { value(move.id.toString()) }
+            jsonPath("$.droppedMoves") { value(0) }
         }
-        mvc.post("${base(team)}/copy?from=${lastSeason.id}") { with(coachJwt) }.andExpect { status { isConflict() } }
-        mvc.post("${base(team)}/copy?from=${notMine.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
+
+        moveRepository.delete(move)
+        mvc.post("${base(team)}/copy?from=${lastSeason.id}") { with(coachJwt) }.andExpect {
+            status { isCreated() }
+            jsonPath("$.chapters[0].moves.length()") { value(0) }
+            jsonPath("$.droppedMoves") { value(1) }
+        }
+    }
+
+    @Test
+    fun `imports from a colleague's team, but not from another sport or a team with no caderno`() {
+        mvc.post("${base(team)}/copy?from=${notMine.id}") { with(coachJwt) }.andExpect { status { isNotFound() } }
+        mvc.post("${base(team)}/copy?from=${volleyball.id}") { with(coachJwt) }.andExpect { status { isBadRequest() } }
+        mvc.post("${base(team)}/copy?from=${team.id}") { with(coachJwt) }.andExpect { status { isBadRequest() } }
     }
 
     @Test

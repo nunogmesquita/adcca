@@ -4,6 +4,7 @@ import { deleteBlock, type TrainingBlock, updateBlock } from "@/api/coachPlan";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { monthsBetween } from "../calendar/calendarDates";
+import { competitionLabel } from "../competitions";
 import { BlockDialog } from "../components/BlockDialog";
 import { PlanBand } from "../components/PlanBand";
 import { YearGrid } from "../components/YearGrid";
@@ -13,7 +14,7 @@ import { useTeamContext } from "./TeamContext";
 
 /** The season on one sheet, with the blocks that divide it; a block opens to change or remove it. */
 export function PlanSeasonPage() {
-	const { teamId, teamName, competition } = useTeamContext();
+	const { teamId, teamName, competitions = [] } = useTeamContext();
 	const { plan, calendar, today, reload, setFocus } = usePlanOutlet();
 	const readOnly = useReadOnly();
 	const navigate = useNavigate();
@@ -28,24 +29,24 @@ export function PlanSeasonPage() {
 				aria-label={t("coach.yearPlan.yearTitle")}
 			>
 				<PlanBand team={teamName} title={t("coach.yearPlan.yearTitle")} detail={season} />
-				{competition && (
-					<p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-2 text-sm text-on-surface">
-						<span className="font-semibold">
-							{competition.competitionName}
-							{competition.serie != null &&
-								` · ${t("coach.competition.serie")} ${competition.serie}`}
-						</span>
-						{competition.resultsUrl && (
-							<a
-								href={competition.resultsUrl}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="font-medium text-primary hover:underline"
-							>
-								{t("coach.competition.officialResults")}
-							</a>
-						)}
-					</p>
+				{competitions.length > 0 && (
+					<ul className="space-y-1 border-b border-border px-3 py-2 text-sm text-on-surface">
+						{competitions.map((c) => (
+							<li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+								<span className="font-semibold">{competitionLabel(c)}</span>
+								{c.resultsUrl && (
+									<a
+										href={c.resultsUrl}
+										target="_blank"
+										rel="noopener noreferrer"
+										className="font-medium text-primary hover:underline"
+									>
+										{t("coach.competition.officialResults")}
+									</a>
+								)}
+							</li>
+						))}
+					</ul>
 				)}
 				<div className="p-3">
 					<YearGrid
@@ -54,6 +55,7 @@ export function PlanSeasonPage() {
 						plan={plan}
 						events={events}
 						blackouts={blackouts}
+						seasonStart={settings.trainingStart}
 						onSelectDay={(day) => {
 							setFocus(day);
 							navigate("../microciclo");

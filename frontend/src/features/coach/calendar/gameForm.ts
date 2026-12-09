@@ -15,6 +15,9 @@ export interface GameForm {
 	/** The club's name, for showing it beside our team. */
 	opponent: string;
 	status: GameStatus;
+	/** The team's competition entry; empty for a one-off typed in `competition`. */
+	competitionId: string;
+	/** A one-off competition's name, when no entry is picked. */
 	competition: string;
 	official: boolean;
 	serie: string;
@@ -48,13 +51,15 @@ export const MAX_SETS = 5;
 
 export const HALF_MINUTES = ["20", "25", "30"] as const;
 
-export function emptyGameForm(competition = ""): GameForm {
+/** A new game, on the team's entry `competitionId` when it has one. */
+export function emptyGameForm(competitionId = ""): GameForm {
 	return {
 		homeAway: "HOME",
 		opponentClubId: "",
 		opponent: "",
 		status: "SCHEDULED",
-		competition,
+		competitionId,
+		competition: "",
 		official: true,
 		serie: "",
 		round: "",
@@ -82,6 +87,7 @@ export function toGameForm(game: GameDetails): GameForm {
 		opponentClubId: game.opponentClubId ?? "",
 		opponent: game.opponent,
 		status: game.status,
+		competitionId: game.competitionId ?? "",
 		competition: game.competition ?? "",
 		official: game.official,
 		serie: game.serie ?? "",
@@ -151,14 +157,17 @@ export function toGameDetails(form: GameForm, setScores = false): GameDetailsInp
 		homeAway: form.homeAway,
 		opponentClubId: form.opponentClubId,
 		status: form.status,
-		competition: orNull(form.competition),
+		// A picked entry gives the game its name and phase; the server copies them.
+		competitionId: form.official && form.competitionId !== "" ? form.competitionId : null,
+		competition: form.official ? orNull(form.competition) : null,
 		official: form.official,
-		serie: orNull(form.serie),
-		round: orNull(form.round),
+		serie: form.official ? orNull(form.serie) : null,
+		round: form.official ? orNull(form.round) : null,
 		venue: form.homeAway === "AWAY" ? orNull(form.venue) : null,
 		venueMapsUrl: form.homeAway === "AWAY" ? orNull(form.venueMapsUrl) : null,
 		halfMinutes: Number(form.halfMinutes),
-		recordPlayers: form.recordPlayers,
+		// Every game records its players live; the choice to keep only the score is gone.
+		recordPlayers: true,
 		result,
 	};
 }

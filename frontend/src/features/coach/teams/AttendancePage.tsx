@@ -6,9 +6,11 @@ import {
 	fetchAttendance,
 	fetchGuestCandidates,
 	saveAttendance,
+	setAttendanceWellness,
 } from "@/api/coachAttendance";
 import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGameExtras";
-import { Alert, Button, Icon, LoadingState } from "@/components/ui";
+import { Alert, Button, Icon, LoadingState, ToggleSwitch } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import {
 	addGuest,
@@ -63,6 +65,8 @@ export function AttendancePage() {
 	const [justSaved, setJustSaved] = useState(false);
 	const [adding, setAdding] = useState(false);
 	const [media, setMedia] = useState<MediaLink[]>([]);
+	const [asking, setAsking] = useState(false);
+	const readOnly = useReadOnly();
 
 	useEffect(() => {
 		let cancelled = false;
@@ -121,6 +125,21 @@ export function AttendancePage() {
 		}
 	};
 
+	/** Turns this training's wellness questions on or off, keeping the rows being filled in. */
+	const askWellness = async (enabled: boolean) => {
+		if (!sheet) return;
+		setAsking(true);
+		setError(null);
+		try {
+			const updated = await setAttendanceWellness(teamId, eventId, enabled);
+			setSheet({ ...sheet, wellnessEnabled: updated.wellnessEnabled });
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.attendance.errorSave"));
+		} finally {
+			setAsking(false);
+		}
+	};
+
 	if (loading) return <LoadingState />;
 	if (!sheet) return <Alert>{error ?? t("coach.attendance.errorLoad")}</Alert>;
 
@@ -171,6 +190,22 @@ export function AttendancePage() {
 			{!lean && <TrainingTabs eventId={eventId} />}
 
 			{error && <Alert>{error}</Alert>}
+
+			{features.wellness && (
+				<div className="flex items-start justify-between gap-4 border border-border bg-surface p-3">
+					<div>
+						<p className="text-sm font-medium text-on-surface">{t("coach.attendance.ask")}</p>
+						<p className="text-xs text-text-light">{t("coach.attendance.askHint")}</p>
+					</div>
+					<ToggleSwitch
+						size="md"
+						aria-label={t("coach.attendance.ask")}
+						checked={sheet.wellnessEnabled}
+						disabled={asking || readOnly}
+						onChange={askWellness}
+					/>
+				</div>
+			)}
 
 			<ul className="space-y-3">
 				{rows.map((row, index) => (

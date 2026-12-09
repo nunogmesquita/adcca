@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import type { MyTeam } from "@/api/coachTeams";
 import { Badge, Icon } from "@/components/ui";
 import { t } from "@/i18n";
+import { competitionLabel } from "../competitions";
 import { sportIcon } from "../sportIcon";
 
 /** A team the coach works with: where it trains, how big it is and where it stands. */
@@ -51,9 +52,19 @@ export function TeamCard({ team }: Readonly<{ team: MyTeam }>) {
 			{competitionSummary && (
 				<p className="mt-3 flex items-center gap-1.5 text-xs text-text-light">
 					<Icon name="leaderboard" size={16} />
-					{competitionSummary.position != null &&
-						`${t("coach.competition.positionPlace", { position: String(competitionSummary.position) })} · `}
-					{competitionSummary.points} {t("coach.myTeams.points")}
+					{[
+						competitionLabel({
+							name: competitionSummary.competitionName,
+							phase: competitionSummary.phase,
+						}),
+						competitionSummary.position == null
+							? null
+							: t("coach.competition.positionPlace", {
+									position: String(competitionSummary.position),
+								}),
+					]
+						.filter(Boolean)
+						.join(" · ")}
 				</p>
 			)}
 		</Link>

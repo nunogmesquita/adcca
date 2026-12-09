@@ -26,7 +26,7 @@ export function MultiSelectChips({
 	}
 
 	return (
-		<fieldset className="space-y-1.5 border-none p-0 m-0">
+		<fieldset className="space-y-1.5 border-none p-0">
 			{label && <legend className="text-xs font-medium text-text-light mb-1.5">{label}</legend>}
 			<div className="flex flex-wrap gap-1.5">
 				{options.map((option) => {

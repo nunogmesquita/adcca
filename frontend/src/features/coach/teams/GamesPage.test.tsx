@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamCalendar, TeamEvent } from "@/api/coachCalendar";
+import type { TeamCompetition } from "@/api/coachTeams";
 import { GamesPage } from "./GamesPage";
 import { TeamProvider } from "./TeamContext";
 
@@ -37,6 +38,30 @@ vi.mock("@/api/opponentClubs", () => ({
 	createClub: vi.fn(),
 }));
 
+const entry = (over: Partial<TeamCompetition>): TeamCompetition => ({
+	id: "x",
+	name: "Campeonato Distrital",
+	phase: null,
+	kind: "LEAGUE",
+	resultsUrl: null,
+	position: null,
+	games: 0,
+	table: null,
+	...over,
+});
+const competitions = [
+	entry({
+		id: "serie",
+		phase: "1.ª Série",
+		position: 2,
+		games: 3,
+		table: { played: 3, wins: 2, draws: 1, losses: 0, goalsFor: 7, goalsAgainst: 3 },
+	}),
+	entry({ id: "cup", name: "Taça AF Braga", kind: "CUP" }),
+	entry({ id: "final", phase: "Fase de Campeão" }),
+];
+const reloadCompetitions = vi.fn().mockResolvedValue(undefined);
+
 const game = (
 	id: string,
 	startsAt: string,
@@ -56,6 +81,7 @@ const game = (
 		homeAway: "HOME",
 		opponent,
 		competition: "Distrital",
+		competitionId: "final",
 		official: true,
 		serie: null,
 		round: null,
@@ -82,7 +108,6 @@ const settings = {
 	defaultEnd: "2027-07-31",
 	configured: true,
 	generatedAt: null,
-	wellnessEnabled: false,
 };
 
 const calendar = (events: TeamEvent[]): TeamCalendar => ({
@@ -96,7 +121,14 @@ function show() {
 	render(
 		<MemoryRouter>
 			<TeamProvider
-				value={{ teamId: "t1", teamName: "Iniciados A", sport: "Futsal", level: "Iniciados" }}
+				value={{
+					teamId: "t1",
+					teamName: "Iniciados A",
+					sport: "Futsal",
+					level: "Iniciados",
+					competitions,
+					reloadCompetitions,
+				}}
 			>
 				<GamesPage />
 			</TeamProvider>
@@ -126,13 +158,13 @@ describe("GamesPage", () => {
 			]),
 		);
 		show();
-		expect(await screen.findByText("Iniciados A vs Futuro")).toBeInTheDocument();
+		expect(await screen.findByText("ADCCA vs Futuro")).toBeInTheDocument();
 		const played = screen.getByRole("region", { name: "Jogados" });
 		expect(
 			within(played)
-				.getAllByText(/^Iniciados A vs /)
+				.getAllByText(/^ADCCA vs /)
 				.map((e) => e.textContent),
-		).toEqual(["Iniciados A vs Segundo", "Iniciados A vs Primeiro"]);
+		).toEqual(["ADCCA vs Segundo", "ADCCA vs Primeiro"]);
 		expect(within(played).getByText("2 – 2")).toBeInTheDocument();
 		expect(
 			within(screen.getByRole("region", { name: "Próximos" })).getByText("Sem resultado"),
@@ -147,23 +179,34 @@ describe("GamesPage", () => {
 		expect(await screen.findByText("Ainda não há jogos. Adicione o primeiro.")).toBeInTheDocument();
 	});
 
-	it("adds a game with the competition the team already uses", async () => {
+	it("adds a game on the competition of the team's latest game", async () => {
 		api.fetchCalendar.mockResolvedValue(
 			calendar([game("a", "2026-10-03T09:00:00Z", "Primeiro", [1, 0])]),
 		);
 		api.createEvent.mockResolvedValue({});
 		show();
-		await screen.findByText("Iniciados A vs Primeiro");
+		await screen.findByText("ADCCA vs Primeiro");
 		await userEvent.click(screen.getByRole("button", { name: "Novo jogo" }));
-		expect(screen.getByDisplayValue("Distrital")).toBeInTheDocument();
+		expect(screen.getByRole("combobox", { name: /^Competição/ })).toHaveValue("final");
 		await userEvent.type(screen.getByRole("searchbox", { name: /Adversário/ }), "Novo");
 		await userEvent.click(await screen.findByRole("button", { name: /Novo FC/ }));
 		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
 		await waitFor(() => expect(api.createEvent).toHaveBeenCalled());
 		expect(api.createEvent.mock.calls[0]?.[1]).toMatchObject({
 			type: "GAME",
-			game: { opponentClubId: "novo", competition: "Distrital" },
+			game: { opponentClubId: "novo", competitionId: "final" },
 		});
+		// The new game may move a table.
+		await waitFor(() => expect(reloadCompetitions).toHaveBeenCalled());
+	});
+
+	it("lists the season's competitions, a league with its table", async () => {
+		api.fetchCalendar.mockResolvedValue(calendar([]));
+		show();
+		const section = await screen.findByRole("region", { name: "Competições" });
+		expect(within(section).getByText("Campeonato Distrital · 1.ª Série")).toBeInTheDocument();
+		expect(within(section).getByText(/2º lugar · 3J 2V 1E 0D · GM 7 GS 3/)).toBeInTheDocument();
+		expect(within(section).getByText(/Taça \/ Torneio · Jogos: 0/)).toBeInTheDocument();
 	});
 
 	it("shows an error when the games can't be loaded", async () => {

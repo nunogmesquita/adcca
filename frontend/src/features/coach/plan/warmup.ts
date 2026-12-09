@@ -16,6 +16,13 @@ export function warmupStart(time: string, content: WarmupContent): string {
 	return `${Math.floor(start / 60)}h${String(start % 60).padStart(2, "0")}`;
 }
 
+const startOf = (blocks: readonly WarmupBlock[], index: number) =>
+	trackMinutes(blocks.slice(0, index));
+
+/**
+ * Saves a block. A shared block is one exercise done together, so the shared block the other track
+ * has at the same minute takes the same title, text and length.
+ */
 export function setBlock(
 	content: WarmupContent,
 	track: WarmupTrack,
@@ -23,9 +30,21 @@ export function setBlock(
 	block: WarmupBlock,
 ): WarmupContent {
 	const blocks = content[track];
-	return {
+	const next = {
 		...content,
 		[track]: index === null ? [...blocks, block] : blocks.map((b, i) => (i === index ? block : b)),
+	};
+	if (index === null || !block.joined) return next;
+	const otherTrack: WarmupTrack = track === "field" ? "goalkeeper" : "field";
+	const start = startOf(blocks, index);
+	const other = content[otherTrack];
+	const twin = other.findIndex((b, i) => b.joined && startOf(other, i) === start);
+	if (twin < 0) return next;
+	return {
+		...next,
+		[otherTrack]: other.map((b, i) =>
+			i === twin ? { ...b, title: block.title, text: block.text, minutes: block.minutes } : b,
+		),
 	};
 }
 

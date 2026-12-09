@@ -8,6 +8,7 @@ import pt.adcca.model.GameDetails
 interface GameDetailsRepository : JpaRepository<GameDetails, UUID> {
     fun findByEventId(eventId: UUID): GameDetails?
     fun findByEventIdIn(eventIds: Collection<UUID>): List<GameDetails>
+    fun findByCompetitionIdIn(competitionIds: Collection<UUID>): List<GameDetails>
 }
 
 interface CallUpRepository : JpaRepository<CallUp, UUID> {

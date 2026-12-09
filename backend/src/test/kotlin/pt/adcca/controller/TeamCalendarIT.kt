@@ -65,12 +65,11 @@ class TeamCalendarIT : IntegrationTestBase() {
         }
         put(
             "${base(team)}/settings",
-            """{"trainingStart":"2026-09-14","trainingEnd":"2027-06-30","wellnessEnabled":true}""",
+            """{"trainingStart":"2026-09-14","trainingEnd":"2027-06-30"}""",
         ).andExpect {
             status { isOk() }
             jsonPath("$.configured") { value(true) }
             jsonPath("$.trainingStart") { value("2026-09-14") }
-            jsonPath("$.wellnessEnabled") { value(true) }
         }
     }
 

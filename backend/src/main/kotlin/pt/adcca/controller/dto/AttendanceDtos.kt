@@ -57,6 +57,9 @@ data class AttendanceRowRequest(
 
 data class SaveAttendanceRequest(val rows: List<AttendanceRowRequest>? = null)
 
+/** Turns this training's wellness questions on or off. */
+data class AttendanceWellnessRequest(val enabled: Boolean)
+
 data class GuestCandidateResponse(val athleteId: UUID, val name: String, val birthYear: Int)
 
 data class AttendanceSummaryResponse(

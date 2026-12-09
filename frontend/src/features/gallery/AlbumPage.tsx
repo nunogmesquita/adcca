@@ -48,7 +48,9 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 	const [deletingAlbum, setDeletingAlbum] = useState(false);
 	const [deletingItem, setDeletingItem] = useState<GalleryItem | null>(null);
 
-	const back = <BackLink onClick={() => navigate("..")}>{t("gallery.back")}</BackLink>;
+	const back = (
+		<BackLink onClick={() => navigate("..", { relative: "path" })}>{t("gallery.back")}</BackLink>
+	);
 	if (detail.status !== "ready") {
 		return (
 			<div className="space-y-4">
@@ -76,7 +78,7 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 		try {
 			await deleteAlbum(teamId, albumId);
 			showSuccess(t("gallery.album.deleted"));
-			navigate("..");
+			navigate("..", { relative: "path" });
 		} finally {
 			setSaving(false);
 		}

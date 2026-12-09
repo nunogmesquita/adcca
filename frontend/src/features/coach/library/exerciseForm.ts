@@ -2,6 +2,7 @@ import {
 	type ExerciseContent,
 	type ExerciseDetails,
 	type ExerciseInput,
+	type MaterialItem,
 	NO_DETAILS,
 	type UtPart,
 } from "@/api/coachLibrary";
@@ -27,6 +28,8 @@ export interface ExerciseForm {
 	diagramDocumentId: string | null;
 	diagramUrl: string | null;
 	details: ExerciseDetails;
+	/** The quantity stays text while it is typed. */
+	materials: { item: MaterialItem; quantity: string }[];
 }
 
 export function emptyExerciseForm(part: UtPart = "MAIN"): ExerciseForm {
@@ -47,6 +50,7 @@ export function emptyExerciseForm(part: UtPart = "MAIN"): ExerciseForm {
 		diagramDocumentId: null,
 		diagramUrl: null,
 		details: NO_DETAILS,
+		materials: [],
 	};
 }
 
@@ -72,6 +76,10 @@ export function toExerciseForm(content: ExerciseContent): ExerciseForm {
 		diagramDocumentId: content.diagramDocumentId,
 		diagramUrl: content.diagramUrl,
 		details,
+		materials: (content.materials ?? []).map((m) => ({
+			item: m.item,
+			quantity: String(m.quantity),
+		})),
 	};
 }
 
@@ -95,6 +103,7 @@ export function toExerciseInput(form: ExerciseForm): ExerciseInput {
 		restSeconds: intOrNull(form.restSeconds),
 		diagramDocumentId: form.diagramDocumentId,
 		details: form.details,
+		materials: form.materials.map((m) => ({ item: m.item, quantity: Number(m.quantity) })),
 	};
 }
 
@@ -126,6 +135,14 @@ export function numberProblem(field: NumericField, value: string): boolean {
 	return !Number.isInteger(n) || n < min || n > max;
 }
 
+/** Every item listed needs how many, from 1 to 99. */
+export function materialsProblem({ materials }: ExerciseForm): boolean {
+	return materials.some((m) => {
+		const n = Number(m.quantity);
+		return m.quantity.trim() === "" || !Number.isInteger(n) || n < 1 || n > 99;
+	});
+}
+
 /** The upper end of the players needs a lower one and cannot be under it. */
 export function rangeProblem({ players, playersMax }: ExerciseForm): boolean {
 	if (playersMax.trim() === "") return false;
@@ -139,12 +156,15 @@ export function playersText(players: number | null, playersMax?: number | null):
 }
 
 /** The first thing wrong with the form, as the field's name, or null when it can be saved. */
-export function exerciseProblem(form: ExerciseForm): "name" | "description" | NumericField | null {
+export function exerciseProblem(
+	form: ExerciseForm,
+): "name" | "description" | "materials" | NumericField | null {
 	if (form.name.trim() === "") return "name";
 	for (const field of Object.keys(LIMITS) as NumericField[]) {
 		if (numberProblem(field, form[field])) return field;
 	}
 	if (rangeProblem(form)) return "playersMax";
+	if (materialsProblem(form)) return "materials";
 	if (form.description.trim() === "") return "description";
 	return null;
 }

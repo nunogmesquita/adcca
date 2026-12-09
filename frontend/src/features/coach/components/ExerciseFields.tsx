@@ -12,6 +12,8 @@ import {
 } from "../library/exerciseForm";
 import { workRest } from "../library/exerciseNumbers";
 import { DiagramField } from "./DiagramField";
+import { ExerciseForWho } from "./ExerciseForWho";
+import { ExerciseMaterialsField } from "./ExerciseMaterialsField";
 import { ExerciseTags } from "./ExerciseTags";
 
 interface ExerciseFieldsProps {
@@ -59,6 +61,9 @@ export function ExerciseFields({
 
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			{futsal && (
+				<ExerciseForWho details={form.details} onChange={(details) => set("details", details)} />
+			)}
 			<Field
 				label={t("coach.library.fields.name")}
 				placeholder={t("coach.library.placeholder.name")}
@@ -109,6 +114,11 @@ export function ExerciseFields({
 				value={form.space}
 				maxLength={160}
 				onChange={(v) => set("space", v)}
+			/>
+			<ExerciseMaterialsField
+				value={form.materials}
+				onChange={(materials) => set("materials", materials)}
+				disabled={disabled}
 			/>
 			<TextAreaField
 				wide

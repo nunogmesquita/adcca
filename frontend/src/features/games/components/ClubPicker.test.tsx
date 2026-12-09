@@ -27,6 +27,15 @@ afterEach(() => {
 });
 
 describe("ClubPicker", () => {
+	it("lists every club, not just the first few", async () => {
+		api.fetchClubs.mockResolvedValue(
+			Array.from({ length: 20 }, (_, i) => club(`c${i}`, `Clube ${i + 1}`)),
+		);
+		render(<ClubPicker value={null} onChange={vi.fn()} />);
+		expect(await screen.findByRole("button", { name: /Clube 20/ })).toBeInTheDocument();
+		expect(screen.getAllByRole("listitem")).toHaveLength(20);
+	});
+
 	it("picks a club typed without its accents", async () => {
 		api.fetchClubs.mockResolvedValue([club("a", "CF Lamaçães"), club("b", "GD Fontelo")]);
 		const onChange = vi.fn();

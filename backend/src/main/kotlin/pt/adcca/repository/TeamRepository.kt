@@ -88,6 +88,10 @@ interface TeamRepository : JpaRepository<Team, UUID> {
     @Query("SELECT t.id FROM Team t WHERE t.activity.id IN :activityIds")
     fun findIdsByActivityIdIn(activityIds: Collection<UUID>): List<UUID>
 
+    /** Every team of [sport], of any season. */
+    @Query("SELECT t.id FROM Team t WHERE t.activity.sport = :sport")
+    fun findIdsBySport(sport: String): List<UUID>
+
     /** Teams [coachId] may open: staff on them, or head coach of their activity (see CoachTeamAccess). */
     @Query(
         """

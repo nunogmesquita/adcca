@@ -44,12 +44,3 @@ data class CopyFunctionDocRequest(
     @field:NotNull
     val sourceTeamId: UUID? = null,
 )
-
-/** A team whose document can be copied: any team of any season the coach works with. */
-data class FunctionDocSourceResponse(
-    val teamId: UUID,
-    val teamName: String,
-    val sport: String,
-    val level: String,
-    val season: String,
-)

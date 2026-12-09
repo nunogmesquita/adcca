@@ -14,10 +14,12 @@ interface LibraryPickerProps {
 	/** Called with the chosen exercise; the picker closes after. */
 	readonly onPick: (exercise: ExerciseSummary) => void;
 	readonly onClose: () => void;
+	/** Only the futsal library has princípios and goalkeepers' exercises. */
+	readonly futsal?: boolean;
 }
 
 /** Finds an exercise in the club library to copy into a training plan. */
-export function LibraryPicker({ search, onPick, onClose }: LibraryPickerProps) {
+export function LibraryPicker({ search, onPick, onClose, futsal = true }: LibraryPickerProps) {
 	const [filters, setFilters] = useState<Filters>({});
 	const [items, setItems] = useState<ExerciseSummary[]>([]);
 	const [authors, setAuthors] = useState<Map<string, string>>(new Map());
@@ -58,6 +60,7 @@ export function LibraryPicker({ search, onPick, onClose }: LibraryPickerProps) {
 					filters={filters}
 					authors={[...authors].map(([id, name]) => ({ id, name }))}
 					onChange={setFilters}
+					futsal={futsal}
 				/>
 				{error && <Alert>{error}</Alert>}
 				{loading && <LoadingState />}

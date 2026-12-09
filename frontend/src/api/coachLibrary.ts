@@ -18,6 +18,29 @@ export type FpfCategory =
 export type TaskType = "GAME_BASED" | "ISOLATED";
 
 /** What an exercise trains, in the Referencial's codes, and how it is set up. */
+/** The club's training material an exercise can ask for, in the order it is offered. */
+export const MATERIAL_ITEMS = [
+	"BOLAS",
+	"CONES",
+	"SINALIZADORES",
+	"COLETES",
+	"MINI_BALIZAS",
+	"BALIZAS",
+	"ESTACAS",
+	"ARCOS",
+	"BARREIRAS",
+	"ESCADA_COORDENACAO",
+	"ELASTICOS",
+	"BOLAS_MEDICINAIS",
+] as const;
+export type MaterialItem = (typeof MATERIAL_ITEMS)[number];
+
+/** How many of one item an exercise needs. */
+export interface ExerciseMaterial {
+	item: MaterialItem;
+	quantity: number;
+}
+
 export interface ExerciseDetails {
 	fpfCategory: FpfCategory | null;
 	moment: string | null;
@@ -31,6 +54,8 @@ export interface ExerciseDetails {
 	/** From 1, fully controlled, to 5, like a game. */
 	controlChaos: number | null;
 	contact: boolean | null;
+	/** A goalkeeper's exercise rather than one for field players; futsal only. */
+	goalkeeper: boolean;
 }
 
 export const NO_DETAILS: ExerciseDetails = {
@@ -45,6 +70,7 @@ export const NO_DETAILS: ExerciseDetails = {
 	taskType: null,
 	controlChaos: null,
 	contact: null,
+	goalkeeper: false,
 };
 
 /** What an exercise says, in the library and in a training plan. */
@@ -61,6 +87,8 @@ export interface ExerciseInput {
 	description: string | null;
 	/** What the coach points out while it runs. */
 	feedback: string | null;
+	/** What it needs, one entry per item; missing in plans saved before it existed. */
+	materials?: ExerciseMaterial[];
 	durationMinutes: number | null;
 	repetitions: number | null;
 	restSeconds: number | null;
@@ -90,6 +118,7 @@ export interface ExerciseSummary {
 	classified: boolean;
 	principles: string[];
 	sport?: string;
+	goalkeeper?: boolean;
 }
 
 export interface Exercise extends ExerciseContent {
@@ -109,6 +138,8 @@ export interface ExerciseFilters {
 	principle?: string;
 	/** Each sport has its own library. */
 	sport?: string;
+	/** Goalkeepers' exercises, field players' ones, or both when left out. */
+	goalkeeper?: boolean;
 }
 
 export type UploadedDiagram = UploadedFile;
@@ -122,6 +153,7 @@ export async function fetchExercises(filters: ExerciseFilters = {}): Promise<Exe
 	if (filters.q?.trim()) params.set("q", filters.q.trim());
 	if (filters.principle) params.set("principle", filters.principle);
 	if (filters.sport) params.set("sport", filters.sport);
+	if (filters.goalkeeper != null) params.set("goalkeeper", String(filters.goalkeeper));
 	const query = params.toString();
 	const response = await authFetch(query ? `${BASE}?${query}` : BASE);
 	return response.json();

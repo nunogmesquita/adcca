@@ -20,17 +20,28 @@ import pt.adcca.controller.dto.AdminGameResponse
 import pt.adcca.controller.dto.BulkGamesRequest
 import pt.adcca.controller.dto.GameAtStakeResponse
 import pt.adcca.controller.dto.GameTeamResponse
+import pt.adcca.controller.dto.TeamCompetitionResponse
 import pt.adcca.controller.dto.TeamEventRequest
 import pt.adcca.service.AdminGamesService
+import pt.adcca.service.CoachCompetitionService
 
 /** The admin's Jogos page: every Futsal and Voleibol team's games, loaded and scored by the club. */
 @RestController
 @RequestMapping("/api/v1/admin/games")
 @PreAuthorize("hasRole('ADMIN')")
-class AdminGamesController(private val service: AdminGamesService) {
+class AdminGamesController(
+    private val service: AdminGamesService,
+    private val competitionService: CoachCompetitionService,
+) {
 
     @GetMapping("/teams")
     fun teams(@RequestParam season: String): List<GameTeamResponse> = service.teams(season)
+
+    /** A team's competitions, for picking the one an official game belongs to. */
+    @GetMapping("/teams/{teamId}/competitions")
+    fun competitions(@PathVariable teamId: UUID): List<TeamCompetitionResponse> = competitionService.listForAdmin(
+        teamId,
+    )
 
     /** A team's whole season, or every team's games between two days. */
     @GetMapping

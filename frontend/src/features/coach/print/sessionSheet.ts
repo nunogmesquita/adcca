@@ -4,15 +4,14 @@ import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "../components/CalendarAgenda";
 import { exerciseVolume, playersText } from "../library/exerciseForm";
-import { inOrder, type PlanDraft, plannedLoad, volumes } from "../plan/utPlan";
-import { type A4Sheet, INK, lineHeight, paragraph, type SheetOptions, SOFT, TINT } from "./a4Sheet";
+import { inOrder, type PlanDraft, planMaterials, plannedLoad, volumes } from "../plan/utPlan";
+import { type A4Sheet, INK, lineHeight, type SheetOptions, SOFT, TINT } from "./a4Sheet";
 
 const PART = 8;
 const SCHEME = 40;
 const COMPONENTS = 42;
 const TEXT = 9;
 const RULE = "#1a1a1a";
-const FILL_HEIGHT = 26;
 const BOTTOM = 12;
 const MIN_ROW = 26;
 
@@ -28,13 +27,7 @@ export interface SessionSheetData {
 	readonly principleName: (code: string) => string;
 	/** Diagram pictures as PNG by document id, where they could be read. */
 	readonly diagrams: ReadonlyMap<string, { data: string; ratio: number }>;
-	/** How many players the team has, for the attendance line. */
-	readonly squadSize?: number;
-	/** The prevention boxes to tick; futsal's FIFA 11+, Nordic and Copenhagen when left out. */
-	readonly prevention?: readonly string[];
 }
-
-const FUTSAL_PREVENTION = ["11+", "Nordic", "Copenhagen"];
 
 function description(content: ExerciseContent): string[] {
 	const rows: [string, string | number | null | undefined][] = [
@@ -93,7 +86,19 @@ export function sessionSheet(sheet: A4Sheet, data: SessionSheetData, options: Sh
 						.join("\n")
 				: draft.objectives;
 		const rows = sheet.lines(text, inner - material - 3, { size: TEXT }, 6);
-		const materialRows = sheet.lines(draft.material, material - 3, { size: TEXT }, 6);
+		const materialText = [
+			...planMaterials(draft).map((m) =>
+				t("coach.plan.materialCount", {
+					count: String(m.quantity),
+					item: t(`coach.library.material.item.${m.item}`),
+				}),
+			),
+			draft.material.trim(),
+		]
+			.filter(Boolean)
+			.join("\n");
+		// Room for the whole list of items, one per line.
+		const materialRows = sheet.lines(materialText, material - 3, { size: TEXT }, 14);
 		const height = Math.max(rows.length, materialRows.length, 2) * lineHeight(TEXT) + 7;
 		const right = left + inner - material;
 		sheet.box(left, y, inner - material, 5, TINT, RULE);
@@ -212,48 +217,5 @@ export function sessionSheet(sheet: A4Sheet, data: SessionSheetData, options: Sh
 		);
 		y += 4;
 	}
-	if (options.internalNotes && draft.observations) {
-		if (y + 12 > sheet.height - BOTTOM) {
-			sheet.addPage();
-			y = sheet.band(team, t("coach.plan.title"), ut);
-		}
-		y = paragraph(sheet, draft.observations, left, y + 1, inner, { size: 9.5 }, 4) + 1;
-	}
-	if (options.handFill) {
-		if (y + FILL_HEIGHT > sheet.height - BOTTOM) {
-			sheet.addPage();
-			y = sheet.band(team, t("coach.plan.title"), ut);
-		}
-		handFill(sheet, y + 2, data.squadSize, data.prevention ?? FUTSAL_PREVENTION);
-	}
 	sheet.finish(`ADCCA, ${team}, época ${season}`);
-}
-
-function handFill(
-	sheet: A4Sheet,
-	y: number,
-	squadSize: number | undefined,
-	prevention: readonly string[],
-) {
-	const left = sheet.margin;
-	const inner = sheet.width - 2 * left;
-	sheet.box(left, y, inner, FILL_HEIGHT - 4, null, RULE);
-	sheet.text(t("coach.print.fillIn"), left + 2, y + 1.5, { font: "bold", size: 9.5 });
-	const row = y + 7;
-	const third = inner / 3;
-	const blank = (x: number, label: string, tail = "") => {
-		sheet.text(label, x, row, { size: 9.5 });
-		const start = x + sheet.textWidth(`${label} `, { size: 9.5 });
-		sheet.line(start, row + 3.6, start + 18, row + 3.6, RULE);
-		if (tail) sheet.text(tail, start + 19, row, { size: 9.5 });
-	};
-	blank(left + 2, t("coach.print.present"), squadSize ? `de ${squadSize}` : "");
-	blank(left + third, t("coach.print.actual"), "min");
-	let x = left + 2 * third;
-	for (const label of prevention) {
-		sheet.box(x, row, 3.5, 3.5, null, RULE);
-		sheet.text(label, x + 4.5, row, { size: 9.5 });
-		x += 7 + sheet.textWidth(label, { size: 9.5 });
-	}
-	sheet.line(left + 2, y + 18, left + inner - 2, y + 18, "#71717a");
 }

@@ -1,5 +1,6 @@
 import type { Blackout, TeamEvent, TeamEventType } from "@/api/coachCalendar";
 import type { SeasonPlan, TrainingBlock } from "@/api/coachPlan";
+import { t } from "@/i18n";
 import {
 	lisbonParts,
 	monthEnd,
@@ -42,6 +43,17 @@ export function mainKind(events: readonly TeamEvent[]): TeamEventType | null {
 	return PRIORITY.find((kind) => events.some((event) => event.type === kind)) ?? null;
 }
 
+/**
+ * The event that holds a day's session on the week: its first training, so the training's parts
+ * stay in view when a meeting or an analysis is added that day; else the day's main kind.
+ */
+export function sessionEvent(events: readonly TeamEvent[]): TeamEvent | undefined {
+	const training = events.find((event) => event.type === "TRAINING");
+	if (training) return training;
+	const kind = mainKind(events);
+	return kind ? events.find((event) => event.type === kind) : undefined;
+}
+
 /** Where an event of the plan opens. */
 export function eventHref(teamId: string, event: TeamEvent): string {
 	const team = `/treinador/equipas/${teamId}`;
@@ -62,6 +74,77 @@ export function seasonLabel(settings: { trainingStart: string; trainingEnd: stri
 
 export function blockOn(blocks: readonly TrainingBlock[], day: string): TrainingBlock | null {
 	return blocks.find((block) => block.startsOn <= day && day <= block.endsOn) ?? null;
+}
+
+/** One thing on a day of the year sheet: what kind it is, and the few words that say what. */
+export interface DayEntry {
+	kind: TeamEventType | "HOLIDAY" | "PAUSE";
+	lines: string[];
+	/** The whole thing in one line, for the tooltip and screen readers. */
+	label: string;
+	/** The event it opens, when it is one. */
+	event?: TeamEvent;
+}
+
+/** "4ª J." for a numbered round, the round as typed otherwise; friendlies say so. */
+function gameHead(event: TeamEvent): string {
+	const round = event.game?.round?.trim();
+	if (round) return /^\d+$/.test(round) ? t("coach.yearPlan.hint.round", { round }) : round;
+	return event.game?.official === false
+		? t("coach.yearPlan.hint.friendly")
+		: t("coach.calendar.type.GAME");
+}
+
+function eventLines(event: TeamEvent): string[] {
+	const time = event.timeTbd ? null : lisbonParts(event.startsAt).time;
+	const hint = (key: TeamEventType | "timeTbd") => t(`coach.yearPlan.hint.${key}`);
+	switch (event.type) {
+		case "TRAINING":
+			return [
+				event.utNumber != null
+					? t("coach.calendar.utLabel", { number: String(event.utNumber) })
+					: hint("TRAINING"),
+				...(event.title ? [event.title] : []),
+			];
+		case "GAME": {
+			const game = event.game;
+			const result = game?.result.goalsFor != null && game.result.goalsAgainst != null;
+			const opponent = game
+				? `${game.homeAway === "HOME" ? "vs" : "@"} ${game.opponent}`
+				: (event.title ?? "");
+			const last = result
+				? `${game?.result.goalsFor}-${game?.result.goalsAgainst}`
+				: (time ?? hint("timeTbd"));
+			return [gameHead(event), opponent, last].filter(Boolean);
+		}
+		default:
+			return [event.title || hint(event.type), ...(time ? [time] : [])];
+	}
+}
+
+/**
+ * What the year sheet writes in a day: the holiday or pause first, then each event in the order it
+ * happens, each in two or three short lines.
+ */
+export function dayEntries(
+	day: string,
+	events: readonly TeamEvent[],
+	blackouts: readonly Blackout[],
+): DayEntry[] {
+	const entries: DayEntry[] = blackouts
+		.filter((b) => b.startDate <= day && day <= b.endDate)
+		.slice(0, 1)
+		.map((b) =>
+			b.kind === "HOLIDAY"
+				? { kind: "HOLIDAY", lines: [t("coach.yearPlan.hint.HOLIDAY")], label: b.name }
+				: { kind: "PAUSE", lines: [b.name], label: b.name },
+		);
+	const ordered = [...events].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+	for (const event of ordered) {
+		const lines = eventLines(event);
+		entries.push({ kind: event.type, lines, label: lines.join(" "), event });
+	}
+	return entries;
 }
 
 export function isPause(blackouts: readonly Blackout[], day: string): boolean {

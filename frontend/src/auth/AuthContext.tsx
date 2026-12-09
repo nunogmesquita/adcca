@@ -80,6 +80,11 @@ interface AuthContextValue {
 	getToken: () => Promise<string | null>;
 	/** The stored ID token if it is valid as it is, read synchronously; null otherwise. */
 	readLiveToken: () => string | null;
+	/**
+	 * True once a session ended in this page (sign-out, here or in another tab): the panel page left
+	 * behind belongs to that user, so it must not become the next sign-in's return path.
+	 */
+	signedOut: boolean;
 }
 
 export type LoginResult =
@@ -265,6 +270,7 @@ function endAllSessions(email: string, newPassword: string): Promise<void> {
 export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 	const [user, setUser] = useState<AuthUser | null>(null);
 	const [loading, setLoading] = useState(true);
+	const [signedOut, setSignedOut] = useState(false);
 	const [cognitoUser, setCognitoUser] = useState<CognitoUser | null>(null);
 	const [newPasswordChallenge, setNewPasswordChallenge] = useState<NewPasswordChallenge | null>(
 		null,
@@ -308,6 +314,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		userPool.getCurrentUser()?.signOut();
 		setUser(null);
 		setCognitoUser(null);
+		setSignedOut(true);
 	}, []);
 
 	// Local state goes first and synchronously, so a slow or offline network never leaves the user
@@ -504,6 +511,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 			logout,
 			getToken,
 			readLiveToken,
+			signedOut,
 		}),
 		[
 			user,
@@ -518,6 +526,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 			logout,
 			getToken,
 			readLiveToken,
+			signedOut,
 		],
 	);
 

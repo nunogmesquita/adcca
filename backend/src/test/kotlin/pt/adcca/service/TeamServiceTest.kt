@@ -163,24 +163,43 @@ class TeamServiceTest {
     // --- Tests ---
 
     @Test
-    fun `Should load the standings of all of a coach's teams with one query`() {
+    fun `Should show each team's latest league phase, loaded for all teams in one query`() {
         // Given
         val coachId = UUID.randomUUID()
         val activity = createActivity()
         val team1 = createTeam(name = "Equipa A", activity = activity)
         val team2 = createTeam(name = "Equipa B", activity = activity)
-        val standings = TeamCompetition(team = team1, season = "2026/2027", competitionName = "Liga", points = 9)
+        val firstPhase = TeamCompetition(team = team1, season = "2026/2027", competitionName = "Liga", phase = "1.ª Série")
+        val cup = TeamCompetition(
+            team = team1,
+            season = "2026/2027",
+            competitionName = "Taça",
+            kind = pt.adcca.model.enums.CompetitionKind.CUP,
+        )
+        val lastPhase = TeamCompetition(
+            team = team1,
+            season = "2026/2027",
+            competitionName = "Liga",
+            phase = "Fase de Campeão",
+            position = 2,
+        )
         whenever(teamRepository.findByCoachIdAndSeason(coachId, "2026/2027")).thenReturn(listOf(team1, team2))
-        whenever(teamCompetitionRepository.findByTeamIdInAndSeason(listOf(team1.id!!, team2.id!!), "2026/2027"))
-            .thenReturn(listOf(standings))
+        whenever(
+            teamCompetitionRepository.findByTeamIdInAndSeasonOrderByCreatedAtAsc(
+                listOf(team1.id!!, team2.id!!),
+                "2026/2027",
+            ),
+        ).thenReturn(listOf(firstPhase, lastPhase, cup))
 
         // When
         val result = teamService.getTeamsByCoach(coachId, "2026/2027")
 
         // Then
-        assertEquals(9, result.single { it.name == "Equipa A" }.competitionSummary?.points)
+        // The card shows the league's latest phase, never the cup.
+        val summary = result.single { it.name == "Equipa A" }.competitionSummary
+        assertEquals("Fase de Campeão", summary?.phase)
+        assertEquals(2, summary?.position)
         assertNull(result.single { it.name == "Equipa B" }.competitionSummary)
-        verify(teamCompetitionRepository, never()).findByTeamIdAndSeason(any(), any())
     }
 
     @Test
@@ -195,7 +214,7 @@ class TeamServiceTest {
             team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, it.id!!), team, it))
         }
         whenever(teamRepository.findByCoachIdAndSeason(coachId, "2026/2027")).thenReturn(listOf(team))
-        whenever(teamCompetitionRepository.findByTeamIdInAndSeason(listOf(team.id!!), "2026/2027"))
+        whenever(teamCompetitionRepository.findByTeamIdInAndSeasonOrderByCreatedAtAsc(listOf(team.id!!), "2026/2027"))
             .thenReturn(emptyList())
         whenever(enrollmentRepository.findActiveAthleteIdsBySeasonAndSport(any(), eq("2026/2027"), eq("Futsal")))
             .thenReturn(listOf(stays.id!!))

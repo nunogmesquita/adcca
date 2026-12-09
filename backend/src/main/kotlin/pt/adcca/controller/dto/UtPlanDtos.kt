@@ -3,6 +3,7 @@ package pt.adcca.controller.dto
 import java.time.Instant
 import java.util.UUID
 import pt.adcca.model.ExerciseDetails
+import pt.adcca.model.ExerciseMaterial
 import pt.adcca.model.UtGoal
 import pt.adcca.model.UtPrevention
 import pt.adcca.model.UtReview
@@ -57,6 +58,7 @@ data class ExerciseContentResponse(
     val diagramDocumentId: UUID?,
     val diagramUrl: String?,
     val details: ExerciseDetails,
+    val materials: List<ExerciseMaterial> = emptyList(),
 )
 
 data class PlanExerciseResponse(

@@ -4,6 +4,7 @@ import { fetchCallUp } from "@/api/coachGames";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { useGameSessionHold } from "@/auth/useGameSessionHold";
 import { Alert, Button, Dialog, DialogFooter, Icon, LoadingState } from "@/components/ui";
+import { CLUB_NAME } from "@/features/games/gameRules";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -55,7 +56,7 @@ const TOAST_MS = 4000;
 
 /** Recording the game as it is played: clock, events, lineup and substitutions, from one device. */
 export function LiveGamePage() {
-	const { teamId, teamName, tactics: teamTactics } = useTeamContext();
+	const { teamId, tactics: teamTactics } = useTeamContext();
 	const features = useTeamFeatures();
 	const { event } = useGame();
 	const game = event.game;
@@ -192,7 +193,7 @@ export function LiveGamePage() {
 
 	const eventPad = (
 		<LiveEventPad
-			teamName={teamName}
+			teamName={CLUB_NAME}
 			opponent={game.opponent}
 			recordPlayers={recordPlayers}
 			onCourt={onCourtPlayers}
@@ -218,7 +219,7 @@ export function LiveGamePage() {
 					{t("coach.live.exit")}
 				</Link>
 				<p className="hidden min-w-0 truncate text-sm font-semibold text-on-surface sm:block">
-					{gameMatchup(teamName, game)}
+					{gameMatchup(CLUB_NAME, game)}
 				</p>
 				<div className="flex items-center gap-2">
 					<SyncBadge state={live.sync} pending={live.pendingCount} />
@@ -283,13 +284,13 @@ export function LiveGamePage() {
 				<RefusedLines
 					refused={live.refused}
 					players={players}
-					teamName={teamName}
+					teamName={CLUB_NAME}
 					opponent={game.opponent}
 					onDismiss={(id) => void live.dismissRefused(id)}
 				/>
 				<ArchivedLogs
 					archives={live.archives}
-					onExport={(archive) => exportArchive(archive, players, teamName, game.opponent)}
+					onExport={(archive) => exportArchive(archive, players, CLUB_NAME, game.opponent)}
 					onDelete={(id) => void live.deleteArchive(id)}
 				/>
 				{toast && (
@@ -302,7 +303,7 @@ export function LiveGamePage() {
 				)}
 
 				<LiveScoreboard
-					teamName={teamName}
+					teamName={CLUB_NAME}
 					opponent={game.opponent}
 					score={score}
 					half={clock.half}
@@ -347,7 +348,7 @@ export function LiveGamePage() {
 				{clock.phase === "half_time" && clock.half === 1 && (
 					<HalfTimeView
 						events={events}
-						teamName={teamName}
+						teamName={CLUB_NAME}
 						opponent={game.opponent}
 						players={players}
 						played={Object.fromEntries(playerLines.map((l) => [l.athleteId, l.secondsH1]))}
@@ -458,7 +459,7 @@ export function LiveGamePage() {
 								<div className="order-3 space-y-3 md:col-span-2 xl:col-span-1">
 									{!minutesOnly && (
 										<BancoBar
-											teamName={teamName}
+											teamName={CLUB_NAME}
 											opponent={game.opponent}
 											onCourt={onCourtPlayers}
 											enabled={canRecord}
@@ -472,7 +473,7 @@ export function LiveGamePage() {
 									<RecentEvents
 										events={events}
 										players={players}
-										teamName={teamName}
+										teamName={CLUB_NAME}
 										opponent={game.opponent}
 										enabled={holding}
 										limit={4}
@@ -490,7 +491,7 @@ export function LiveGamePage() {
 						<RecentEvents
 							events={events}
 							players={players}
-							teamName={teamName}
+							teamName={CLUB_NAME}
 							opponent={game.opponent}
 							enabled={holding}
 							onUndo={undo}
@@ -546,7 +547,7 @@ export function LiveGamePage() {
 					>
 						<GameStatsView
 							events={events}
-							teamName={teamName}
+							teamName={CLUB_NAME}
 							opponent={game.opponent}
 							halfMinutes={halfMinutes}
 							players={

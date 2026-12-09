@@ -231,17 +231,17 @@ describe("LiveGamePage", () => {
 		for (let i = 0; i < 2; i++) {
 			await userEvent.click(screen.getByRole("button", { name: "Mais registos" }));
 			const sheet = screen.getByRole("dialog");
-			await userEvent.click(within(sheet).getByRole("button", { name: "Iniciados A" }));
+			await userEvent.click(within(sheet).getByRole("button", { name: "ADCCA" }));
 			await userEvent.click(within(sheet).getByRole("button", { name: "Timeout" }));
 		}
-		expect(screen.getByText("Iniciados A já pediu o timeout desta parte.")).toBeInTheDocument();
+		expect(screen.getByText("ADCCA já pediu o timeout desta parte.")).toBeInTheDocument();
 		expect(server.filter((e) => e.type === "TIMEOUT")).toHaveLength(1);
 	});
 
 	it("asks who comes back once our penalty is over", async () => {
 		await startGame();
 		await userEvent.click(screen.getByRole("button", { name: "Cartão" }));
-		await userEvent.click(screen.getByRole("button", { name: "Iniciados A" }));
+		await userEvent.click(screen.getByRole("button", { name: "ADCCA" }));
 		await userEvent.click(screen.getByRole("button", { name: "Cartão vermelho" }));
 		await userEvent.click(screen.getByRole("button", { name: "3 · Marta" }));
 		await waitFor(() => expect(server.some((e) => e.type === "RED")).toBe(true));

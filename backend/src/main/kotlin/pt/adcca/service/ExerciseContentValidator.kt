@@ -6,6 +6,8 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.ExerciseContent
 import pt.adcca.model.ExerciseDetails
+import pt.adcca.model.ExerciseMaterial
+import pt.adcca.model.enums.ActionGrouping
 import pt.adcca.model.enums.UtPart
 
 /** Checks what a coach typed for an exercise, in the library or in a training plan. */
@@ -45,7 +47,17 @@ class ExerciseContentValidator(
             restSeconds = request.restSeconds,
             diagramDocumentId = request.diagramDocumentId,
             details = details(request.details ?: ExerciseDetails()),
+            materials = materials(request.materials.orEmpty()),
         )
+    }
+
+    /** Each item once, in a sensible amount. */
+    private fun materials(materials: List<ExerciseMaterial>): List<ExerciseMaterial> {
+        val repeated = materials.map { it.item }.toSet().size != materials.size
+        if (repeated || materials.any { it.quantity !in 1..MAX_QUANTITY }) {
+            throw BadRequestException(invalid("material"))
+        }
+        return materials
     }
 
     /** The upper end needs a lower one and cannot be under it. */
@@ -62,7 +74,30 @@ class ExerciseContentValidator(
         val tagged = details.moment != null || details.principles.isNotEmpty() ||
             details.fundamentos.isNotEmpty() || details.actions.isNotEmpty()
         if (tagged) requireKnown(details)
-        return details.copy(numericalRelation = text(details.numericalRelation, MAX_RELATION, "relação numérica"))
+        return forPlayers(details)
+            .copy(numericalRelation = text(details.numericalRelation, MAX_RELATION, "relação numérica"))
+    }
+
+    /**
+     * A goalkeeper's exercise trains only the goalkeeper's ações, and a field players' one none of
+     * them. What does not fit is dropped rather than refused, so an exercise tagged before the split
+     * still saves.
+     */
+    private fun forPlayers(details: ExerciseDetails): ExerciseDetails {
+        if (details.actions.isEmpty() && !details.goalkeeper) return details
+        val goalkeeperActions = referencialService.referencial().actions
+            .filter { it.grouping == ActionGrouping.GOALKEEPER }
+            .map { it.code }
+            .toSet()
+        return if (details.goalkeeper) {
+            details.copy(
+                principles = emptyList(),
+                fundamentos = emptyList(),
+                actions = details.actions.filter { it in goalkeeperActions },
+            )
+        } else {
+            details.copy(actions = details.actions.filterNot { it in goalkeeperActions })
+        }
     }
 
     private fun requireKnown(details: ExerciseDetails) {
@@ -111,5 +146,6 @@ class ExerciseContentValidator(
         const val MAX_METERS = 60
         const val MAX_CONTROL_CHAOS = 5
         const val MAX_RELATION = 40
+        const val MAX_QUANTITY = 99
     }
 }

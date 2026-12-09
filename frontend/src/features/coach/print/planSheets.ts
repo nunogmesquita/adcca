@@ -3,6 +3,14 @@ import { fetchWeekPlan, type SeasonPlan } from "@/api/coachPlan";
 import { fetchWarmup, type WarmupContent } from "@/api/coachWarmup";
 import { t } from "@/i18n";
 import { formatMonth } from "@/utils/dateUtils";
+
+const dayMonth = new Intl.DateTimeFormat("pt-PT", {
+	day: "numeric",
+	month: "short",
+	timeZone: "UTC",
+});
+const formatDayMonth = (day: string) => dayMonth.format(new Date(`${day}T00:00:00Z`));
+
 import {
 	addDays,
 	lisbonParts,
@@ -52,73 +60,110 @@ export function warmupChoice(
 	};
 }
 
-/** What the Plano tab can export: the week and month in view, the year, and the warm-up. */
-export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
-	const { teamId, team, sport, season, plan, calendar, focus, today, suggest } = input;
-	const { settings, events, blackouts, notes } = calendar;
-	const monday = startOfWeek(focus);
-	const month = monthKey(focus);
-	const number = weekNumber(settings.trainingStart, monday);
+/** The week's sheet needs what happened before it: the last result. */
+function lastResult(events: TeamCalendar["events"], monday: string): string | null {
+	const last = events
+		.filter((e) => lisbonParts(e.startsAt).date < monday && gameResultLine(e))
+		.at(-1);
+	return last ? gameResultLine(last) : null;
+}
+
+/** The month's sheet names its next game: from today on, or the month's first if it is ahead. */
+function monthGame(events: TeamCalendar["events"], month: string, today: string) {
 	const first = monthStart(month);
-	// biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
 	const from = first > today ? first : today;
-	const game =
+	return (
 		events.find((e) => {
 			const { date } = lisbonParts(e.startsAt);
 			return e.type === "GAME" && date >= from && monthKey(date) === month;
-		}) ?? null;
-	const lastGame = events
-		.filter((e) => lisbonParts(e.startsAt).date < monday && gameResultLine(e))
-		.at(-1);
+		}) ?? null
+	);
+}
+
+/** Every Monday of the season, from the week of its first training to the week of its last. */
+export function seasonMondays(start: string, end: string): string[] {
+	const mondays: string[] = [];
+	for (let monday = startOfWeek(start); monday <= end; monday = addDays(monday, 7)) {
+		mondays.push(monday);
+	}
+	return mondays;
+}
+
+/**
+ * What the Plano tab can export: any week or month of the season (the one in view picked at
+ * first), the year, and the warm-up.
+ */
+export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
+	const { teamId, team, sport, season, plan, calendar, focus, today, suggest } = input;
+	const { settings, events, blackouts } = calendar;
+	const week = (monday: string) => weekNumber(settings.trainingStart, monday);
+	const weekLabel = (monday: string) =>
+		`${t("coach.yearPlan.weekLabel", { number: String(week(monday)) })}, ${formatDayMonth(monday)} a ${formatDayMonth(addDays(monday, 6))}`;
+	const months = monthsBetween(settings.trainingStart, settings.trainingEnd);
+	const focusMonday = startOfWeek(focus);
+	const focusMonth = monthKey(focus);
 
 	return [
 		{
 			id: "week",
 			label: t("coach.print.sheetWeek"),
-			hint: `${t("coach.yearPlan.weekLabel", { number: String(number) })}, ${monday.slice(8)} a ${addDays(monday, 6).slice(8)}`,
+			hint: weekLabel(focusMonday),
 			landscape: true,
-			fileName: `semana-${number}-${slug(team)}`,
-			options: ["handFill", "internalNotes"],
-			draw: async (sheet, options) =>
-				weekSheet(
-					sheet,
-					{
-						team,
-						sport,
-						season,
-						number,
-						monday,
-						events,
-						week: await fetchWeekPlan(teamId, monday),
-						suggest,
-						lastGame: lastGame ? gameResultLine(lastGame) : null,
-					},
-					options,
-				),
+			fileName: `semana-${week(focusMonday)}-${slug(team)}`,
+			options: [],
+			periods: {
+				label: t("coach.print.pickWeek"),
+				initial: focusMonday,
+				choices: seasonMondays(settings.trainingStart, settings.trainingEnd).map((monday) => ({
+					value: monday,
+					label: weekLabel(monday),
+					fileName: `semana-${week(monday)}-${slug(team)}`,
+				})),
+			},
+			draw: async (sheet, _options, picked) => {
+				const monday = picked ?? focusMonday;
+				return weekSheet(sheet, {
+					team,
+					sport,
+					season,
+					number: week(monday),
+					monday,
+					events,
+					week: await fetchWeekPlan(teamId, monday),
+					suggest,
+					lastGame: lastResult(events, monday),
+				});
+			},
 		},
 		{
 			id: "month",
 			label: t("coach.print.sheetMonth"),
-			hint: formatMonth(first.slice(0, 7), "long"),
+			hint: formatMonth(focusMonth, "long"),
 			landscape: true,
-			fileName: `mes-${month}-${slug(team)}`,
-			options: ["handFill", "internalNotes"],
-			draw: (sheet, options) =>
-				monthSheet(
-					sheet,
-					{
-						team,
-						season,
-						month,
-						seasonStart: settings.trainingStart,
-						events,
-						blackouts,
-						blocks: plan.blocks,
-						game,
-						note: notes.find((n) => n.key === month)?.note,
-					},
-					options,
-				),
+			fileName: `mes-${focusMonth}-${slug(team)}`,
+			options: [],
+			periods: {
+				label: t("coach.print.pickMonth"),
+				initial: focusMonth,
+				choices: months.map((month) => ({
+					value: month,
+					label: formatMonth(month, "long"),
+					fileName: `mes-${month}-${slug(team)}`,
+				})),
+			},
+			draw: (sheet, _options, picked) => {
+				const month = picked ?? focusMonth;
+				return monthSheet(sheet, {
+					team,
+					season,
+					month,
+					seasonStart: settings.trainingStart,
+					events,
+					blackouts,
+					blocks: plan.blocks,
+					game: monthGame(events, month, today),
+				});
+			},
 		},
 		{
 			id: "season",
@@ -131,7 +176,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 				seasonSheet(sheet, {
 					team,
 					season,
-					months: monthsBetween(settings.trainingStart, settings.trainingEnd),
+					months,
 					plan,
 					events,
 					blackouts,

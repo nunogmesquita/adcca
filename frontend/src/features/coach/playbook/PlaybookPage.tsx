@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import type { PlaybookChapter } from "@/api/coachPlaybook";
-import { Alert, Button, ButtonLink, EmptyState, LoadingState } from "@/components/ui";
+import { fetchPlaybookSources, type PlaybookChapter } from "@/api/coachPlaybook";
+import { Alert, Button, ButtonLink, EmptyState, LoadingState, showSuccess } from "@/components/ui";
 import { t } from "@/i18n";
 import { A4ExportDialog } from "../components/A4ExportDialog";
+import { ImportFromTeamDialog } from "../components/ImportFromTeamDialog";
 import { playbookChoices } from "../print/playbookChoices";
 import { useReferencial } from "../referencial/useReferencial";
 import { useTeamContext } from "../teams/TeamContext";
@@ -19,27 +20,47 @@ import { usePlaybook } from "./usePlaybook";
 /** A futsal team's Caderno Tático: chapters with their princípios and moves, presented full screen. */
 export function PlaybookPage() {
 	const { teamId } = useTeamContext();
-	const { playbook, loading, saving, error, save, saveChapters, copyFrom } = usePlaybook(teamId);
+	const { playbook, loading, saving, error, save, saveChapters, importFrom } = usePlaybook(teamId);
 	const [params, setParams] = useSearchParams();
 	const [organising, setOrganising] = useState(false);
 	const [picking, setPicking] = useState(false);
 	const [presenting, setPresenting] = useState(false);
 	const [printing, setPrinting] = useState(false);
+	const [importing, setImporting] = useState(false);
 	const referencial = useReferencial();
 
 	if (loading) return <LoadingState />;
 	if (!playbook) return <Alert>{error ?? t("coach.playbook.errorLoad")}</Alert>;
+
+	const importDialog = importing && (
+		<ImportFromTeamDialog
+			loadSources={() => fetchPlaybookSources(teamId)}
+			hint={t("coach.playbook.importHint")}
+			replaces={playbook.exists ? t("coach.playbook.importReplaces") : undefined}
+			onImport={async (source) => {
+				const next = await importFrom(source.teamId);
+				setImporting(false);
+				setParams({}, { replace: true });
+				showSuccess(
+					next.droppedMoves
+						? t("coach.playbook.importDropped", { team: source.teamName, count: next.droppedMoves })
+						: t("coach.importTeam.done", { team: source.teamName }),
+				);
+			}}
+			onClose={() => setImporting(false)}
+		/>
+	);
 
 	if (!playbook.exists) {
 		return (
 			<div className="space-y-4">
 				{error && <Alert>{error}</Alert>}
 				<PlaybookStart
-					teamId={teamId}
 					busy={saving}
 					onTemplate={() => void save(playbook.title, playbook.chapters)}
-					onCopy={(source) => void copyFrom(source)}
+					onImport={() => setImporting(true)}
 				/>
+				{importDialog}
 			</div>
 		);
 	}
@@ -81,6 +102,9 @@ export function PlaybookPage() {
 					</p>
 				</div>
 				<div className="flex flex-wrap gap-2">
+					<Button variant="outline" onClick={() => setImporting(true)}>
+						{t("coach.importTeam.open")}
+					</Button>
 					<Button variant="outline" onClick={() => setPrinting(true)}>
 						{t("coach.playbook.print")}
 					</Button>
@@ -195,6 +219,7 @@ export function PlaybookPage() {
 					onExit={() => setPresenting(false)}
 				/>
 			) : null}
+			{importDialog}
 		</div>
 	);
 }

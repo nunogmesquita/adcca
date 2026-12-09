@@ -45,6 +45,7 @@ class ExerciseLibraryService(
         query: String?,
         principle: String? = null,
         sport: String? = null,
+        goalkeeper: Boolean? = null,
     ): List<ExerciseSummaryResponse> {
         val needle = query?.trim()?.lowercase()?.ifBlank { null }
         val found = exerciseRepository.findAll().filter { e ->
@@ -52,7 +53,8 @@ class ExerciseLibraryService(
                 (players == null || takes(e, players)) &&
                 (authorId == null || e.createdBy == authorId) &&
                 (needle == null || matches(e, needle)) &&
-                (principle == null || principle in e.details.principles)
+                (principle == null || principle in e.details.principles) &&
+                (goalkeeper == null || e.details.goalkeeper == goalkeeper)
         }.sortedByDescending { it.updatedAt }.take(MAX_LISTED)
         val names = authorNames(found.mapNotNull { it.createdBy })
         val urls = documentService.getDownloadUrls(found.mapNotNull { it.diagramDocumentId })
@@ -80,6 +82,7 @@ class ExerciseLibraryService(
         classified = e.classified,
         principles = e.details.principles,
         sport = e.sport,
+        goalkeeper = e.details.goalkeeper,
     )
 
     @Transactional(readOnly = true)
@@ -183,6 +186,7 @@ class ExerciseLibraryService(
             lastEditorName = exercise.updatedBy?.let { names[it] },
             updatedAt = exercise.updatedAt!!,
             sport = exercise.sport,
+            materials = exercise.materials,
         )
     }
 

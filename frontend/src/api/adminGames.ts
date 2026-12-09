@@ -1,5 +1,6 @@
 import { authFetch } from "./authFetch";
 import type { AtStake, TeamEvent, TeamEventInput } from "./coachCalendar";
+import type { TeamCompetition } from "./coachTeams";
 import { API_BASE_URL } from "./http";
 
 /** A Futsal or Voleibol team the admin can load games for. */
@@ -68,4 +69,10 @@ export async function deleteGame(teamId: string, eventId: string): Promise<void>
 
 export async function fetchGameAtStake(teamId: string, eventId: string): Promise<AtStake> {
 	return (await authFetch(`${BASE}/teams/${teamId}/${eventId}/at-stake`)).json();
+}
+
+/** A team's competitions, for picking the one an official game belongs to. */
+export async function fetchTeamCompetitions(teamId: string): Promise<TeamCompetition[]> {
+	const response = await authFetch(`${BASE}/teams/${teamId}/competitions`);
+	return response.json();
 }

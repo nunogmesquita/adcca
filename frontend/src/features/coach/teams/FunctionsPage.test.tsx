@@ -127,14 +127,14 @@ describe("FunctionsPage", () => {
 		print.mockRestore();
 	});
 
-	it("replaces the draft with the copied document", async () => {
+	it("replaces the draft with the imported document", async () => {
 		api.fetchFunctionDocSources.mockResolvedValue([
 			{
 				teamId: "t0",
 				teamName: "Infantis A",
-				sport: "Futsal",
 				level: "Infantis",
 				season: "2025/2026",
+				coaches: ["Rui"],
 			},
 		]);
 		api.copyFunctionDoc.mockResolvedValue(
@@ -142,9 +142,9 @@ describe("FunctionsPage", () => {
 		);
 		show();
 		await screen.findByRole("region", { name: "Pré-jogo" });
-		await userEvent.click(screen.getByRole("button", { name: "Copiar de outra equipa" }));
+		await userEvent.click(screen.getByRole("button", { name: "Importar de outra equipa" }));
 		await userEvent.click(await screen.findByRole("radio", { name: /Infantis A/ }));
-		await userEvent.click(screen.getByRole("button", { name: "Copiar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Importar" }));
 
 		await waitFor(() => expect(api.copyFunctionDoc).toHaveBeenCalledWith("t1", "game", "t0"));
 		expect(await screen.findByDisplayValue("Do ano passado")).toBeInTheDocument();

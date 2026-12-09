@@ -7,6 +7,7 @@ import {
 	type TeamEventInput,
 	type TeamEventType,
 } from "@/api/coachCalendar";
+import type { TeamCompetition } from "@/api/coachTeams";
 import { CheckboxField } from "@/components/form/CheckboxField";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
@@ -41,7 +42,8 @@ interface EventDialogProps {
 	readonly defaults: {
 		date: string;
 		location: string | null;
-		competition?: string | null;
+		/** The competition entry a new official game starts on. */
+		competitionId?: string;
 		type?: TeamEventType;
 	};
 	/** Saves the event; a rejection (e.g. someone saved first) is shown here and the dialog stays open. */
@@ -59,10 +61,8 @@ interface EventDialogProps {
 	readonly liveGame?: boolean;
 	/** Whether the team types results set by set (volleyball), so they are kept on save. */
 	readonly setScores?: boolean;
-	/** Our team, shown with the opponent when the event is a game. */
-	readonly teamName?: string;
-	/** The team's competition, which an official game belongs to; set in the macrociclo. */
-	readonly competition?: { competitionName: string; serie: number | null } | null;
+	/** The team's competitions, which an official game picks from; kept on Jogos. */
+	readonly competitions?: readonly TeamCompetition[];
 	/** What deleting a game would also delete, so a game with data asks for a typed word. */
 	readonly loadAtStake?: () => Promise<AtStake>;
 }
@@ -79,8 +79,7 @@ export function EventDialog({
 	eventTypes = EVENT_TYPES,
 	liveGame = true,
 	setScores = false,
-	teamName,
-	competition = null,
+	competitions = [],
 	loadAtStake,
 }: EventDialogProps) {
 	const initial = event
@@ -97,7 +96,7 @@ export function EventDialog({
 	const [location, setLocation] = useState(event?.location ?? defaults.location ?? "");
 	const [notes, setNotes] = useState(event?.notes ?? "");
 	const [game, setGame] = useState<GameForm>(() =>
-		event?.game ? toGameForm(event.game) : emptyGameForm(defaults.competition ?? ""),
+		event?.game ? toGameForm(event.game) : emptyGameForm(defaults.competitionId ?? ""),
 	);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -125,17 +124,9 @@ export function EventDialog({
 		}
 	};
 
-	/** An official game is the team's competition and a friendly belongs to none. */
-	const gameToSave = (): GameForm => {
-		const form = game;
-		if (!form.official) return { ...form, competition: "", serie: "", round: "" };
-		if (!competition) return form;
-		return {
-			...form,
-			competition: competition.competitionName,
-			serie: competition.serie == null ? "" : String(competition.serie),
-		};
-	};
+	/** A friendly belongs to no competition. */
+	const gameToSave = (): GameForm =>
+		game.official ? game : { ...game, competitionId: "", competition: "", serie: "", round: "" };
 
 	const submit = (e: React.SyntheticEvent) => {
 		e.preventDefault();
@@ -234,8 +225,8 @@ export function EventDialog({
 						value={game}
 						onChange={setGame}
 						live={liveGame}
-						teamName={teamName}
-						competition={competition}
+						showStatus={Boolean(event?.game)}
+						competitions={competitions}
 						showProblems={tried}
 					>
 						{whenAndWhere}

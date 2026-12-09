@@ -15,6 +15,7 @@ import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.Team
+import pt.adcca.model.enums.CompetitionKind
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.TeamStaffFunction
@@ -372,8 +373,10 @@ class TeamService(
         val resolvedSeason = season ?: getActiveSeasonName()
         val teams = teamRepository.findByCoachIdAndSeason(coachId, resolvedSeason)
 
+        // The card shows the league's latest phase; cups are left out.
         val competitions = teamCompetitionRepository
-            .findByTeamIdInAndSeason(teams.mapNotNull { it.id }, resolvedSeason)
+            .findByTeamIdInAndSeasonOrderByCreatedAtAsc(teams.mapNotNull { it.id }, resolvedSeason)
+            .filter { it.kind == CompetitionKind.LEAGUE }
             .associateBy { it.team.id }
 
         // The squad count excludes athletes with no active enrollment in the team's sport and season.

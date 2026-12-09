@@ -49,8 +49,25 @@ describe("exercise form", () => {
 			restSeconds: 60,
 			diagramDocumentId: "d1",
 			details: NO_DETAILS,
+			materials: [],
 		});
 		expect(input).not.toHaveProperty("diagramUrl");
+	});
+
+	it("round-trips the material, with quantities typed as text and sent as numbers", () => {
+		const form = toExerciseForm({ ...content, materials: [{ item: "CONES", quantity: 5 }] });
+		expect(form.materials).toEqual([{ item: "CONES", quantity: "5" }]);
+		expect(toExerciseInput(form).materials).toEqual([{ item: "CONES", quantity: 5 }]);
+	});
+
+	it("needs every listed material to say how many, from 1 to 99", () => {
+		const base = { ...emptyExerciseForm(), name: "Rondo", description: "Como se joga" };
+		expect(exerciseProblem({ ...base, materials: [{ item: "CONES", quantity: "5" }] })).toBeNull();
+		for (const quantity of ["", "0", "100"]) {
+			expect(exerciseProblem({ ...base, materials: [{ item: "CONES", quantity }] })).toBe(
+				"materials",
+			);
+		}
 	});
 
 	it("sends blank fields as null and trims text", () => {

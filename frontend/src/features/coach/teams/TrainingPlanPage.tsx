@@ -29,6 +29,7 @@ import { dayTitle } from "../components/CalendarAgenda";
 import { LibraryPicker } from "../components/LibraryPicker";
 import { PlanExerciseCard } from "../components/PlanExerciseCard";
 import { PlanExerciseDialog } from "../components/PlanExerciseDialog";
+import { PlanMaterials } from "../components/PlanMaterials";
 import { PlanVolumeSummary } from "../components/PlanVolumeSummary";
 import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
 import { TemplatePicker } from "../components/TemplatePicker";
@@ -53,6 +54,7 @@ import {
 	moveExercise,
 	type PlanDraft,
 	partMinutes,
+	planMaterials,
 	removeExercise,
 	replaceExercise,
 	toggleNotDone,
@@ -282,13 +284,7 @@ export function TrainingPlanPage() {
 						onChange={(objectives) => change({ ...draft, objectives, goals: [] })}
 					/>
 				)}
-				<TextAreaField
-					label={t("coach.plan.material")}
-					value={draft.material}
-					maxLength={4000}
-					placeholder={t("coach.plan.materialPlaceholder")}
-					onChange={(material) => change({ ...draft, material })}
-				/>
+				<PlanMaterials materials={planMaterials(draft)} legacy={draft.material} />
 			</div>
 
 			{UT_PARTS.map((part) => {
@@ -450,6 +446,7 @@ export function TrainingPlanPage() {
 			{dialog?.kind === "library" && (
 				<LibraryPicker
 					search={searchLibrary}
+					futsal={sport === FUTSAL}
 					onPick={(exercise) => void pickFromLibrary(exercise.id, dialog.part)}
 					onClose={closeDialog}
 				/>
@@ -491,7 +488,7 @@ export function TrainingPlanPage() {
 							hint: "",
 							landscape: false,
 							fileName: `ut-${event.utNumber ?? start.date}`,
-							options: ["diagrams", "handFill", "internalNotes"],
+							options: ["diagrams"],
 							draw: async (sheet, options) => {
 								const pictures = options.diagrams
 									? await Promise.all(
@@ -524,7 +521,6 @@ export function TrainingPlanPage() {
 										principleName: (code) =>
 											referencial?.principles.find((p) => p.code === code)?.name ?? code,
 										diagrams,
-										prevention: sport === FUTSAL ? undefined : [t("coach.print.prevention")],
 									},
 									options,
 								);

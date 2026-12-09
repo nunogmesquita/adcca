@@ -6,7 +6,6 @@ import { t } from "@/i18n";
 import { hasJerseyNumbers } from "@/utils/sportRules";
 import { SquadList } from "../components/SquadList";
 import { AthleteDetailModal } from "./AthleteDetailModal";
-import { CompetitionCard } from "./CompetitionCard";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 type SortField = "jersey" | "name" | "status";
@@ -92,8 +91,6 @@ export function PlantelPage() {
 			</div>
 
 			{error && <Alert>{error}</Alert>}
-
-			{!loading && !error && features.games && <CompetitionCard />}
 
 			{loading && <LoadingState />}
 

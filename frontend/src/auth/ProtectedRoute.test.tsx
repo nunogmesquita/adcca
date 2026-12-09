@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProtectedRoute } from "./ProtectedRoute";
 
@@ -39,6 +39,29 @@ function renderPanels(initialEntry: string) {
 	);
 }
 
+function LoginProbe() {
+	const location = useLocation();
+	return <div>Login at {location.pathname + location.search}</div>;
+}
+
+function renderCoachThenLogin() {
+	return render(
+		<MemoryRouter initialEntries={["/treinador/equipas"]}>
+			<Routes>
+				<Route
+					path="/treinador/equipas"
+					element={
+						<ProtectedRoute requiredRole="COACH">
+							<div>Coach Content</div>
+						</ProtectedRoute>
+					}
+				/>
+				<Route path="/login" element={<LoginProbe />} />
+			</Routes>
+		</MemoryRouter>,
+	);
+}
+
 function renderProtectedRoute(initialEntry = "/admin") {
 	return render(
 		<MemoryRouter initialEntries={[initialEntry]}>
@@ -71,6 +94,20 @@ describe("ProtectedRoute", () => {
 		renderProtectedRoute();
 
 		expect(screen.getByText("Login Page")).toBeInTheDocument();
+	});
+
+	it("keeps the page to return to when nobody has signed out here (a link from an email)", () => {
+		mockUseAuth.mockReturnValue({ user: null, loading: false, signedOut: false });
+		renderCoachThenLogin();
+
+		expect(screen.getByText("Login at /login?voltar=%2Ftreinador%2Fequipas")).toBeInTheDocument();
+	});
+
+	it("drops the page after a sign-out, so the next person starts on their own panel", () => {
+		mockUseAuth.mockReturnValue({ user: null, loading: false, signedOut: true });
+		renderCoachThenLogin();
+
+		expect(screen.getByText("Login at /login")).toBeInTheDocument();
 	});
 
 	it("should redirect to home when user lacks required role", () => {

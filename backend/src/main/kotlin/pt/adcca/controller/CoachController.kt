@@ -22,10 +22,9 @@ import pt.adcca.controller.dto.CoachTeamResponse
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.MyTeamResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
-import pt.adcca.controller.dto.CompetitionDetailsRequest
+import pt.adcca.controller.dto.CompetitionRequest
 import pt.adcca.controller.dto.TeamCompetitionResponse
 import pt.adcca.controller.dto.UpdateCoachRequest
-import pt.adcca.controller.dto.UpdateCompetitionRequest
 import pt.adcca.service.CoachAccountService
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.CoachCompetitionService
@@ -81,16 +80,6 @@ class CoachController(
         return coachSquadService.getSquad(teamId, coach.id!!)
     }
 
-    @GetMapping("/my-teams/{teamId}/competition")
-    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
-    fun getCompetition(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable teamId: UUID,
-    ): TeamCompetitionResponse? {
-        val coach = coachAuthService.resolveCoach(jwt)
-        return coachCompetitionService.getCompetition(teamId, coach.id!!)
-    }
-
     @PutMapping("/my-teams/{teamId}/squad/{athleteId}")
     @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
     fun updateRosterEntry(
@@ -103,38 +92,46 @@ class CoachController(
         return coachSquadService.updateRosterEntry(teamId, athleteId, coach.id!!, request)
     }
 
-    @PutMapping("/my-teams/{teamId}/competition")
+    /** The team's competitions of its season, in the order they were added, with each league's table. */
+    @GetMapping("/my-teams/{teamId}/competitions")
     @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
-    fun upsertCompetition(
+    fun listCompetitions(
         @AuthenticationPrincipal jwt: Jwt?,
         @PathVariable teamId: UUID,
-        @Valid @RequestBody request: UpdateCompetitionRequest,
-    ): TeamCompetitionResponse {
-        val coach = coachAuthService.resolveCoach(jwt)
-        return coachCompetitionService.upsertCompetition(teamId, coach.id!!, request)
-    }
+    ): List<TeamCompetitionResponse> =
+        coachCompetitionService.list(teamId, coachAuthService.resolveCoach(jwt).id!!)
 
-    @PutMapping("/my-teams/{teamId}/competition/details")
+    @PostMapping("/my-teams/{teamId}/competitions")
+    @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
-    fun saveCompetitionDetails(
+    fun createCompetition(
         @AuthenticationPrincipal jwt: Jwt?,
         @PathVariable teamId: UUID,
-        @Valid @RequestBody request: CompetitionDetailsRequest,
-    ): TeamCompetitionResponse {
-        val coach = coachAuthService.resolveCoach(jwt)
-        return coachCompetitionService.saveDetails(teamId, coach.id!!, request)
-    }
+        @Valid @RequestBody request: CompetitionRequest,
+    ): TeamCompetitionResponse = coachCompetitionService.create(
+        teamId,
+        coachAuthService.resolveCoach(jwt).id!!,
+        request,
+    )
 
-    @DeleteMapping("/my-teams/{teamId}/competition")
+    @PutMapping("/my-teams/{teamId}/competitions/{competitionId}")
+    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
+    fun updateCompetition(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @PathVariable competitionId: UUID,
+        @Valid @RequestBody request: CompetitionRequest,
+    ): TeamCompetitionResponse =
+        coachCompetitionService.update(teamId, coachAuthService.resolveCoach(jwt).id!!, competitionId, request)
+
+    @DeleteMapping("/my-teams/{teamId}/competitions/{competitionId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
     fun deleteCompetition(
         @AuthenticationPrincipal jwt: Jwt?,
         @PathVariable teamId: UUID,
-    ) {
-        val coach = coachAuthService.resolveCoach(jwt)
-        coachCompetitionService.deleteCompetition(teamId, coach.id!!)
-    }
+        @PathVariable competitionId: UUID,
+    ) = coachCompetitionService.delete(teamId, coachAuthService.resolveCoach(jwt).id!!, competitionId)
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

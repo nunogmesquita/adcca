@@ -121,7 +121,12 @@ export function ExerciseLibraryPage() {
 					onChange={setSport}
 				/>
 			)}
-			<ExerciseFilters filters={filters} authors={authorOptions} onChange={setFilters} />
+			<ExerciseFilters
+				filters={filters}
+				authors={authorOptions}
+				onChange={setFilters}
+				futsal={shown === FUTSAL}
+			/>
 
 			{error && <Alert>{error}</Alert>}
 			{loading && <LoadingState />}

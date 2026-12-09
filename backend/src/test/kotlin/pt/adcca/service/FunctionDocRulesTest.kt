@@ -130,7 +130,7 @@ class FunctionDocRulesTest {
             notes = "Notas",
         )
 
-        val copy = FunctionDocRules.copied(source, setOf(ana)) { if (it.coachId == rui) "Delegado" else it.label.orEmpty() }
+        val copy = FunctionDocRules.copied(source, emptyList(), listOf(staff(ana, "Ana"))) { if (it.coachId == rui) "Delegado" else it.label.orEmpty() }
 
         assertEquals(ana, copy.columns[0].coachId)
         val vacant = copy.columns.drop(1)
@@ -140,5 +140,58 @@ class FunctionDocRulesTest {
         assertEquals(listOf("R"), copy.cells["m1"]!![vacant[0].id])
         assertEquals(listOf("S"), copy.cells["m1"]!![vacant[1].id])
         assertEquals("Notas", copy.notes)
+    }
+
+    private fun staff(id: UUID, name: String, vararg roles: String) = FunctionDocRules.StaffRoles(id, name, roles.toList())
+
+    private fun doc(vararg people: UUID) = FunctionDocContent(
+        moments = listOf(FunctionMoment("m1", "Pré-jogo")),
+        columns = people.map { FunctionColumn(it.toString(), it) },
+        cells = mapOf("m1" to people.associate { it.toString() to listOf("tarefa de $it") }),
+    )
+
+    @Test
+    fun `copying gives a column to this team's person with the same role, falling back to the next role`() {
+        val old = UUID.randomUUID()
+        val new = UUID.randomUUID()
+        val copy = FunctionDocRules.copied(
+            doc(old),
+            listOf(staff(old, "Rui", "ADJUNTO:", "FISICO:")),
+            listOf(staff(new, "Nuno", "FISICO:")),
+        ) { "x" }
+
+        assertEquals(new, copy.columns.single().coachId)
+        assertEquals(listOf("tarefa de $old"), copy.cells["m1"]!![new.toString()])
+    }
+
+    @Test
+    fun `columns after the same role are paired by name only when the numbers match`() {
+        val (a1, a2, b1, b2, c) = List(5) { UUID.randomUUID() }
+        val paired = FunctionDocRules.copied(
+            doc(a1, a2),
+            listOf(staff(a1, "Zé", "ADJUNTO:"), staff(a2, "Ana", "ADJUNTO:")),
+            listOf(staff(b1, "Bia", "ADJUNTO:"), staff(b2, "Carla", "ADJUNTO:")),
+        ) { "x" }
+        // Ana's column goes to Bia, Zé's to Carla: both in name order.
+        assertEquals(listOf(b2, b1), paired.columns.map { it.coachId })
+
+        val unpaired = FunctionDocRules.copied(
+            doc(a1, a2),
+            listOf(staff(a1, "Zé", "ADJUNTO:"), staff(a2, "Ana", "ADJUNTO:")),
+            listOf(staff(c, "Bia", "ADJUNTO:")),
+        ) { "Treinador adjunto" }
+        assertTrue(unpaired.columns.all { it.coachId == null && it.label == "Treinador adjunto" })
+    }
+
+    @Test
+    fun `someone on both teams keeps their column and is not given another`() {
+        val (both, old, new) = List(3) { UUID.randomUUID() }
+        val copy = FunctionDocRules.copied(
+            doc(both, old),
+            listOf(staff(both, "Ana", "ADJUNTO:"), staff(old, "Rui", "ADJUNTO:")),
+            listOf(staff(both, "Ana", "ADJUNTO:"), staff(new, "Nuno", "ADJUNTO:")),
+        ) { "x" }
+
+        assertEquals(listOf(both, new), copy.columns.map { it.coachId })
     }
 }

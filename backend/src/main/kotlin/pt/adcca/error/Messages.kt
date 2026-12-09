@@ -154,7 +154,8 @@ object Messages {
     const val COACH_IN_USE_ACTIVITIES = "é o treinador de %s"
     const val COACH_IN_USE_ORDERS = "tem encomendas de equipamento (%s)"
     const val NON_NEGATIVE = "Não pode ser negativo"
-    const val COMPETITION_OPPONENT_TOO_LONG = "O nome de um adversário não pode ter mais de %d caracteres"
+    const val COMPETITION_POSITION = "A posição tem de ser 1 ou mais"
+    const val COMPETITION_NOT_FOUND = "Esta competição não existe nesta equipa"
 
     // Team
     const val TEAM_NOT_FOUND = "Equipa não encontrada: %s"
@@ -519,10 +520,9 @@ object Messages {
     const val SESSIONS_RANGE_INVALID = "Intervalo de datas inválido (no máximo 31 dias)."
     const val PLAYBOOK_STALE = "Outro treinador guardou este caderno. Recarregue a página."
     const val PLAYBOOK_INVALID = "Há um valor inválido no caderno: %s."
-    const val PLAYBOOK_EXISTS = "Esta equipa já tem um caderno."
     const val GAME_PLAN_STALE = "Outro treinador guardou este plano de jogo. Recarregue a página."
     const val GAME_PLAN_INVALID = "Há um valor inválido no plano de jogo: %s."
-    const val PLAYBOOK_NOT_FOUND = "Essa equipa não tem caderno."
+    const val PLAYBOOK_NOT_FOUND = "Essa equipa não tem caderno tático."
 
     // Documentação, the coaches' shared manuals, studies and videos
     const val COACH_RESOURCE_NOT_FOUND = "Documento não encontrado."
@@ -537,6 +537,8 @@ object Messages {
     const val PLAN_GOALS_INVALID = "Uma sessão tem até 3 objetivos, cada um ligado a um princípio do Referencial."
     const val PLAN_DOSE_INVALID = "Há um valor fora dos limites no plano da sessão."
     const val WEEK_OBJECTIVE_TOO_LONG = "Um objetivo da semana é demasiado longo."
+    const val WARMUP_NOT_FOUND = "Essa equipa não tem aquecimento próprio."
+    const val IMPORT_SOURCE_INVALID = "Só pode importar de outra equipa da mesma modalidade."
     const val WARMUP_STALE = "Outro treinador guardou este aquecimento. Recarregue a página."
     const val WARMUP_BLOCK_INVALID = "Cada bloco precisa de nome e de 1 a 30 minutos."
     const val RATING_INVALID = "Avaliação inválida."

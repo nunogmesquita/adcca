@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CopyFunctionDocRequest
 import pt.adcca.controller.dto.FunctionDocResponse
-import pt.adcca.controller.dto.FunctionDocSourceResponse
+import pt.adcca.controller.dto.ImportSourceResponse
 import pt.adcca.controller.dto.SaveFunctionDocRequest
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.enums.FunctionDocKind
@@ -71,7 +71,7 @@ class FunctionDocController(
         @AuthenticationPrincipal jwt: Jwt?,
         @PathVariable teamId: UUID,
         @PathVariable kind: String,
-    ): List<FunctionDocSourceResponse> =
+    ): List<ImportSourceResponse> =
         functionDocService.sources(teamId, kindOf(kind), coachAuthService.resolveCoach(jwt).id!!)
 
     @PostMapping("/copy")

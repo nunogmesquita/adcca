@@ -20,12 +20,12 @@ export interface TeamContextValue {
 	/** When the team usually trains, shown when its calendar is first set up. */
 	schedule?: { weekday: string; startTime: string; endTime: string }[];
 	/**
-	 * The team's competition this season, the one place it is set (in the macrociclo) and the one
-	 * every page reads. Null when the team has none; unknown (left out) while it loads.
+	 * The team's competitions this season, one per phase or cup, kept on Jogos and read by every
+	 * page. Unknown (left out) while they load.
 	 */
-	competition?: TeamCompetition | null;
-	/** The competition was saved or removed. */
-	onCompetitionChange?: (competition: TeamCompetition | null) => void;
+	competitions?: TeamCompetition[];
+	/** Loads the competitions again, after one changed or a game moved a table. */
+	reloadCompetitions?: () => Promise<void>;
 	/** The staff changed on the staff page; the header above the tabs shows the new people. */
 	onStaffChange?: (staff: HeaderPerson[]) => void;
 }

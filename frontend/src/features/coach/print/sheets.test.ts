@@ -10,8 +10,8 @@ import { testSheet } from "./testSheet";
 import { warmupSheet } from "./warmupSheet";
 import { weekSheet } from "./weekSheet";
 
-const everything = { diagrams: true, handFill: true, internalNotes: true };
-const nothing = { diagrams: false, handFill: false, internalNotes: false };
+const everything = { diagrams: true };
+const nothing = { diagrams: false };
 
 const training = {
 	id: "t1",
@@ -101,7 +101,7 @@ describe("A4 sheets", () => {
 		expect(sheet.written).toContain("ADCCA, Iniciados A, época 2026/2027");
 	});
 
-	it("shows when we play on the month, and handwriting lines only when asked", () => {
+	it("shows when we play on the month, with no handwriting lines", () => {
 		const data = {
 			...common,
 			month: "2026-11",
@@ -111,17 +111,14 @@ describe("A4 sheets", () => {
 			blocks: plan.blocks,
 			game,
 		};
-		const asked = testSheet(true);
-		monthSheet(asked, data, everything);
-		expect(asked.written).toContain("GD Vilar x ADCCA");
-		expect(asked.written.some((line) => /Viagem|Logística/.test(line))).toBe(false);
-		expect(asked.written).toContain("Notas à mão");
-		const plain = testSheet(true);
-		monthSheet(plain, data, nothing);
-		expect(plain.written).not.toContain("Notas à mão");
+		const sheet = testSheet(true);
+		monthSheet(sheet, data);
+		expect(sheet.written).toContain("GD Vilar x ADCCA");
+		expect(sheet.written.some((line) => /Viagem|Logística/.test(line))).toBe(false);
+		expect(sheet.written).not.toContain("Notas à mão");
 	});
 
-	it("keeps staff notes off the week unless asked", () => {
+	it("keeps staff notes off the week", () => {
 		const data = {
 			...common,
 			sport: "Futsal",
@@ -132,13 +129,10 @@ describe("A4 sheets", () => {
 			suggest: true,
 			lastGame: "V 4-2, CD Monte",
 		};
-		const asked = testSheet(true);
-		weekSheet(asked, data, everything);
-		expect(asked.written).toEqual(expect.arrayContaining(["J-4", "UT 17", "Rondo", "540 UA"]));
-		expect(asked.written.join(" ")).toContain("Falhas de cobertura");
-		const plain = testSheet(true);
-		weekSheet(plain, data, nothing);
-		expect(plain.written.join(" ")).not.toContain("Falhas de cobertura");
+		const sheet = testSheet(true);
+		weekSheet(sheet, data);
+		expect(sheet.written).toEqual(expect.arrayContaining(["J-4", "UT 17", "Rondo", "540 UA"]));
+		expect(sheet.written.join(" ")).not.toContain("Falhas de cobertura");
 	});
 
 	it("fills in the UEFA C session form", () => {
@@ -153,18 +147,8 @@ describe("A4 sheets", () => {
 			]),
 		);
 		expect(sheet.written.join(" ")).toContain("Espaço: 20x15");
-		expect(sheet.written).toContain("Para preencher no pavilhão");
-		expect(sheet.written).toContain("Nota interna");
-	});
-
-	it("ticks futsal's prevention programmes, or the boxes a sport asks for", () => {
-		const futsal = testSheet();
-		sessionSheet(futsal, session(), everything);
-		expect(futsal.written).toEqual(expect.arrayContaining(["11+", "Nordic", "Copenhagen"]));
-		const volleyball = testSheet();
-		sessionSheet(volleyball, session({ prevention: ["Prevenção"] }), everything);
-		expect(volleyball.written).toContain("Prevenção");
-		expect(volleyball.written).not.toContain("Nordic");
+		expect(sheet.written).not.toContain("Para preencher no pavilhão");
+		expect(sheet.written).not.toContain("Nota interna");
 	});
 
 	it("runs a long session onto a second page", () => {

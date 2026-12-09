@@ -3,6 +3,7 @@ import { Link, Outlet, useParams } from "react-router";
 import { type TeamEvent, type TeamEventInput, updateEvent } from "@/api/coachCalendar";
 import type { TeamFeatures } from "@/api/teams";
 import { Alert, Badge, Button, Icon, LoadingState, NavTabs } from "@/components/ui";
+import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
@@ -15,6 +16,7 @@ import {
 	toGameDetails,
 	toGameForm,
 } from "../calendar/gameForm";
+import { competitionLabel, resultsLinkFor } from "../competitions";
 import { dayTitle } from "../components/CalendarAgenda";
 import { GameResultFields } from "../components/GameResultFields";
 import { ScoreBadge } from "../components/ScoreBadge";
@@ -27,8 +29,6 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 type TabLabel =
 	| "coach.games.tabCallUp"
-	| "coach.games.tabFunctions"
-	| "coach.games.tabWarmup"
 	| "coach.games.tabGamePlan"
 	| "coach.games.tabLive"
 	| "coach.games.tabStats"
@@ -37,8 +37,6 @@ type TabLabel =
 
 const TABS: { to: string; label: TabLabel; shows: (features: TeamFeatures) => boolean }[] = [
 	{ to: "convocatoria", label: "coach.games.tabCallUp", shows: () => true },
-	{ to: "funcoes", label: "coach.games.tabFunctions", shows: () => true },
-	{ to: "aquecimento", label: "coach.games.tabWarmup", shows: (f) => f.warmup },
 	{ to: "plano-de-jogo", label: "coach.games.tabGamePlan", shows: (f) => f.playbook },
 	{ to: "ao-vivo", label: "coach.games.tabLive", shows: (f) => f.liveGame },
 	{ to: "estatisticas", label: "coach.games.tabStats", shows: (f) => f.liveGame },
@@ -76,6 +74,7 @@ export function GameLayout() {
 	if (!event?.game) return <Alert>{error ?? t("coach.team.notFound")}</Alert>;
 
 	const game = event.game;
+	const resultsLink = resultsLinkFor(team.competitions ?? [], game.competitionId);
 	const when = lisbonParts(event.startsAt);
 	const score = scoreLine(game);
 	const result = outcome(game);
@@ -100,6 +99,7 @@ export function GameLayout() {
 				game: toGameDetails(editing, features.setScores),
 			};
 			await updateEvent(teamId, event.id, input);
+			void team.reloadCompetitions?.();
 			setForm(null);
 			setMessage({ ok: true, text: t("coach.games.resultSaved") });
 			await reload();
@@ -132,9 +132,7 @@ export function GameLayout() {
 
 			<header className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
-					<h2 className="text-xl font-semibold text-on-surface">
-						{gameMatchup(team.teamName, game)}
-					</h2>
+					<h2 className="text-xl font-semibold text-on-surface">{gameMatchup(CLUB_NAME, game)}</h2>
 					<p className="mt-1 text-sm text-text-light first-letter:uppercase">
 						{dayTitle(when.date)} · {when.time}
 						{game.venue && ` · ${game.venue}`}
@@ -143,10 +141,12 @@ export function GameLayout() {
 						<Badge variant="gray">
 							{game.homeAway === "HOME" ? t("coach.games.home") : t("coach.games.away")}
 						</Badge>
-						{game.competition && <span>{game.competition}</span>}
-						{game.official && team.competition?.resultsUrl && (
+						{game.competition && (
+							<span>{competitionLabel({ name: game.competition, phase: game.serie })}</span>
+						)}
+						{game.official && resultsLink && (
 							<a
-								href={team.competition.resultsUrl}
+								href={resultsLink}
 								target="_blank"
 								rel="noopener noreferrer"
 								className="font-medium text-primary hover:underline"

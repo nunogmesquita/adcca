@@ -47,6 +47,8 @@ export interface GameDetails {
 	opponentCrestUrl: string | null;
 	status: GameStatus;
 	competition: string | null;
+	/** The team's competition entry it belongs to; null for a friendly or a one-off. */
+	competitionId: string | null;
 	/** False for a friendly. */
 	official: boolean;
 	serie: string | null;
@@ -93,6 +95,8 @@ export interface GameDetailsInput {
 	opponentClubId: string;
 	status: GameStatus;
 	competition: string | null;
+	/** The team's competition entry it belongs to; null for a friendly or a one-off. */
+	competitionId: string | null;
 	official: boolean;
 	serie: string | null;
 	round: string | null;
@@ -135,7 +139,6 @@ export interface TeamSeasonSettings {
 	/** False until the coach has confirmed the period once. */
 	configured: boolean;
 	generatedAt: string | null;
-	wellnessEnabled: boolean;
 }
 
 export interface Blackout {
@@ -183,14 +186,6 @@ export async function fetchSeasonSettings(teamId: string): Promise<TeamSeasonSet
 	return response.json();
 }
 
-export async function saveSeasonSettings(
-	teamId: string,
-	settings: { trainingStart?: string; trainingEnd?: string; wellnessEnabled?: boolean },
-): Promise<TeamSeasonSettings> {
-	const response = await authFetch(`${base(teamId)}/settings`, json("PUT", settings));
-	return response.json();
-}
-
 /** Adds the trainings the schedule gives that are not on the calendar yet; returns how many. */
 export async function generateTrainings(teamId: string): Promise<number> {
 	const response = await authFetch(`${base(teamId)}/generate`, { method: "POST" });
@@ -213,18 +208,6 @@ export async function updateEvent(
 
 export async function deleteEvent(teamId: string, eventId: string): Promise<void> {
 	await authFetch(`${base(teamId)}/events/${eventId}`, { method: "DELETE" });
-}
-
-export async function addTeamBlackout(
-	teamId: string,
-	blackout: { name: string; startDate: string; endDate: string },
-): Promise<Blackout> {
-	const response = await authFetch(`${base(teamId)}/blackouts`, json("POST", blackout));
-	return response.json();
-}
-
-export async function removeTeamBlackout(teamId: string, blackoutId: string): Promise<void> {
-	await authFetch(`${base(teamId)}/blackouts/${blackoutId}`, { method: "DELETE" });
 }
 
 /** Saves the objectives of a month or week; an empty note removes it. */

@@ -51,6 +51,10 @@ class TeamEvent(
     @Column(name = "updated_by_admin", nullable = false)
     var updatedByAdmin: Boolean = false,
 
+    /** A training whose attendance sheet asks the players' sleep, fatigue, stress and soreness. */
+    @Column(nullable = false)
+    var wellness: Boolean = false,
+
 ) : BaseEntity() {
 
     /** Two coaches editing the same event: the second save is refused instead of overwriting. */

@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.util.UUID
 import pt.adcca.model.ExerciseDetails
+import pt.adcca.model.ExerciseMaterial
 
 /** Every field is nullable so a missing one is a validation message, not a deserialization error. */
 data class ExerciseRequest(
@@ -27,6 +28,7 @@ data class ExerciseRequest(
     val sport: String? = null,
     val playersMax: Int? = null,
     val feedback: String? = null,
+    val materials: List<ExerciseMaterial>? = null,
 )
 
 data class ExerciseSummaryResponse(
@@ -45,6 +47,8 @@ data class ExerciseSummaryResponse(
     val principles: List<String>,
     val sport: String = "Futsal",
     val playersMax: Int? = null,
+    /** A goalkeeper's exercise rather than one for field players. */
+    val goalkeeper: Boolean = false,
 )
 
 data class ExerciseResponse(
@@ -72,6 +76,7 @@ data class ExerciseResponse(
     val lastEditorName: String?,
     val updatedAt: Instant,
     val sport: String = "Futsal",
+    val materials: List<ExerciseMaterial> = emptyList(),
 )
 
 data class RequestDiagramUploadRequest(

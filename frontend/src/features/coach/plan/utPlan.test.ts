@@ -13,6 +13,7 @@ import {
 	isDirty,
 	moveExercise,
 	partMinutes,
+	planMaterials,
 	plannedLoad,
 	removeExercise,
 	replaceExercise,
@@ -48,6 +49,9 @@ const ex = (key: string, over: Partial<ExerciseContent> = {}): DraftExercise => 
 });
 
 const draftOf = (...exercises: DraftExercise[]) => ({ ...emptyDraft(), exercises });
+
+let keys = 0;
+const newKeyFor = (_: unknown) => `k${++keys}`;
 
 describe("training plan draft", () => {
 	it("keeps exercises in training order: initial, then main, then final, each in the order added", () => {
@@ -181,5 +185,42 @@ describe("training plan draft", () => {
 		expect(copy.content.name).toBe("Rondo");
 		expect(copy.content).not.toHaveProperty("id");
 		expect(copy.content).not.toHaveProperty("currentVersion");
+	});
+
+	it("needs, per item, the most any one exercise asks for, not the sum", () => {
+		const withMaterials = (
+			materials: { item: "CONES" | "BOLAS" | "COLETES"; quantity: number }[],
+		) => ({
+			key: newKeyFor(materials),
+			sourceExerciseId: null,
+			sourceVersion: null,
+			content: { ...content(), materials },
+		});
+		const draft = {
+			...emptyDraft(),
+			exercises: [
+				withMaterials([
+					{ item: "CONES", quantity: 5 },
+					{ item: "COLETES", quantity: 4 },
+				]),
+				withMaterials([
+					{ item: "CONES", quantity: 5 },
+					{ item: "BOLAS", quantity: 2 },
+				]),
+				withMaterials([{ item: "BOLAS", quantity: 6 }]),
+				{ key: "old", sourceExerciseId: null, sourceVersion: null, content: content() },
+			],
+		};
+		expect(planMaterials(draft)).toEqual([
+			{ item: "BOLAS", quantity: 6 },
+			{ item: "CONES", quantity: 5 },
+			{ item: "COLETES", quantity: 4 },
+		]);
+	});
+
+	it("a library exercise's copy keeps the material it needs", () => {
+		const materials = [{ item: "CONES" as const, quantity: 5 }];
+		const copy = fromLibrary({ ...content(), materials, id: "e1", currentVersion: 1 });
+		expect(copy.content.materials).toEqual(materials);
 	});
 });

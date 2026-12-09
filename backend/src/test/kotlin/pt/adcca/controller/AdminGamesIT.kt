@@ -51,6 +51,7 @@ class AdminGamesIT : IntegrationTestBase() {
     @Autowired private lateinit var callUpRepository: CallUpRepository
     @Autowired private lateinit var parentRepository: ParentRepository
     @Autowired private lateinit var athleteRepository: AthleteRepository
+    @Autowired private lateinit var competitionRepository: pt.adcca.repository.TeamCompetitionRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var futsal: Team
@@ -81,6 +82,20 @@ class AdminGamesIT : IntegrationTestBase() {
             jsonPath("$.length()") { value(2) }
             jsonPath("$[0].coaches[0]") { value("Rui Treinador") }
         }
+    }
+
+    @Test
+    fun `the admin reads a team's competitions to put a game on one, and a coach cannot`() {
+        competitionRepository.saveAndFlush(
+            pt.adcca.model.TeamCompetition(team = futsal, season = SEASON, competitionName = "Distrital", phase = "1.ª Série"),
+        )
+        mvc.get("/api/v1/admin/games/teams/${futsal.id}/competitions") { with(adminJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$[0].name") { value("Distrital") }
+            jsonPath("$[0].phase") { value("1.ª Série") }
+        }
+        mvc.get("/api/v1/admin/games/teams/${futsal.id}/competitions") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
     }
 
     @Test

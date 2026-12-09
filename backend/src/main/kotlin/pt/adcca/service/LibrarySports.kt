@@ -35,6 +35,7 @@ class LibrarySports {
                         fundamentos = emptyList(),
                         actions = emptyList(),
                         numericalRelation = null,
+                        goalkeeper = false,
                     ),
                 )
             }

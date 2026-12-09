@@ -1,15 +1,24 @@
 import { useState } from "react";
 import { CheckboxField } from "@/components/form/CheckboxField";
+import { SelectField } from "@/components/form/SelectField";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
 import { a4Assets } from "../print/a4Assets";
-import { canShareFiles, downloadPdf, printPdf, sharePdf } from "../print/a4Output";
+import { downloadPdf, printPdf } from "../print/a4Output";
 import type { A4Sheet, SheetOptions } from "../print/a4Sheet";
 import { pdfSheet } from "../print/pdfSheet";
 
 type Option = keyof SheetOptions;
+
+/** One week or month a sheet can be made for. */
+export interface A4Period {
+	readonly value: string;
+	readonly label: string;
+	/** The name the file is saved under, without ".pdf". */
+	readonly fileName: string;
+}
 
 export interface A4SheetChoice {
 	readonly id: string;
@@ -20,8 +29,15 @@ export interface A4SheetChoice {
 	readonly fileName: string;
 	/** What the coach can choose for this sheet. */
 	readonly options: readonly Option[];
-	/** Draws the sheet. Runs when asked for, so it can fetch what it needs. */
-	readonly draw: (sheet: A4Sheet, options: SheetOptions) => void | Promise<void>;
+	/** The weeks or months the coach can pick from, when the sheet is of one of them. */
+	readonly periods?: {
+		readonly label: string;
+		readonly choices: readonly A4Period[];
+		/** The one in view, picked at first. */
+		readonly initial: string;
+	};
+	/** Draws the sheet, for the picked period if it has any. Runs when asked for, so it can fetch. */
+	readonly draw: (sheet: A4Sheet, options: SheetOptions, period?: string) => void | Promise<void>;
 }
 
 interface A4ExportDialogProps {
@@ -31,30 +47,32 @@ interface A4ExportDialogProps {
 
 const OPTION_LABEL = {
 	diagrams: "coach.print.withDiagrams",
-	handFill: "coach.print.withHandFill",
-	internalNotes: "coach.print.withNotes",
 } as const;
 
-/** Picks a planning sheet and what goes on it, then downloads, prints or shares the PDF. */
+/** Picks a planning sheet, its week or month and what goes on it, then downloads or prints the PDF. */
 export function A4ExportDialog({ sheets, onClose }: A4ExportDialogProps) {
 	const [id, setId] = useState(sheets[0]?.id);
 	const [options, setOptions] = useState<SheetOptions>({
 		diagrams: true,
-		handFill: true,
-		internalNotes: false,
 	});
+	const [picked, setPicked] = useState<Record<string, string>>({});
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const sheet = sheets.find((s) => s.id === id) ?? sheets[0];
 	if (!sheet) return null;
+	const period = sheet.periods
+		? (sheet.periods.choices.find(
+				(c) => c.value === (picked[sheet.id] ?? sheet.periods?.initial),
+			) ?? sheet.periods.choices[0])
+		: undefined;
 
 	const make = async (output: (blob: Blob, name: string) => void | Promise<void>) => {
 		setBusy(true);
 		setError(null);
 		try {
 			const page = await pdfSheet(sheet.landscape, await a4Assets());
-			await sheet.draw(page, options);
-			await output(page.blob(), `${sheet.fileName}.pdf`);
+			await sheet.draw(page, options, period?.value);
+			await output(page.blob(), `${period?.fileName ?? sheet.fileName}.pdf`);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.print.error"));
 		} finally {
@@ -87,6 +105,14 @@ export function A4ExportDialog({ sheets, onClose }: A4ExportDialogProps) {
 									</button>
 								))}
 							</div>
+						)}
+						{sheet.periods && period && (
+							<SelectField
+								label={sheet.periods.label}
+								value={period.value}
+								options={sheet.periods.choices.map((c) => ({ value: c.value, label: c.label }))}
+								onChange={(value) => setPicked({ ...picked, [sheet.id]: value })}
+							/>
 						)}
 						{sheet.options.length > 0 && (
 							<div className="space-y-1">
@@ -122,11 +148,6 @@ export function A4ExportDialog({ sheets, onClose }: A4ExportDialogProps) {
 					<Button variant="outline" onClick={onClose} disabled={busy}>
 						{t("common.cancel")}
 					</Button>
-					{canShareFiles() && (
-						<Button variant="outline" disabled={busy} onClick={() => make(sharePdf)}>
-							{t("coach.print.share")}
-						</Button>
-					)}
 					<Button variant="outline" disabled={busy} onClick={() => make((blob) => printPdf(blob))}>
 						{t("coach.print.print")}
 					</Button>

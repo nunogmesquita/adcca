@@ -841,8 +841,8 @@ INSERT INTO athlete_injuries (id, athlete_id, started_on, description, expected_
 -- =============================================
 -- TEAM COMPETITIONS (sample competition for Infantis A)
 -- =============================================
-INSERT INTO team_competitions (id, team_id, season, competition_name, serie, position, points, games_played, wins, draws, losses, goals_for, goals_against, next_opponents, created_at, updated_at) VALUES
-('b2000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', '2026/2027', 'Campeonato Distrital Infantis', 1, 3, 15, 7, 4, 3, 0, 18, 12, '["Desportivo de Aves", "AD Lousada"]', '2026-09-15 10:00:00+00', '2026-10-20 14:00:00+00');
+INSERT INTO team_competitions (id, team_id, season, competition_name, phase, kind, position, created_at, updated_at) VALUES
+('b2000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', '2026/2027', 'Campeonato Distrital Infantis', '1.ª Série', 'LEAGUE', 3, '2026-09-15 10:00:00+00', '2026-10-20 14:00:00+00');
 
 -- Ricardo is Martim's father; the mother is the guardian, so this link gives her the coach-child discount.
 INSERT INTO coach_children (id, coach_id, athlete_id, created_at, updated_at) VALUES
@@ -891,6 +891,11 @@ INSERT INTO game_details (id, event_id, home_away, opponent, opponent_club_id, o
 ('b6000000-0000-0000-0000-000000000006', 'b5000000-0000-0000-0000-000000000006', 'HOME', 'AD Ribeira', 'b4000000-0000-0000-0000-000000000004', true, NULL, NULL, 'Pavilhão do Colégio das Caldinhas', NULL, 'POSTPONED', NULL, NULL, NULL, NOW(), NOW()),
 ('b6000000-0000-0000-0000-000000000007', 'b5000000-0000-0000-0000-000000000007', 'HOME', 'G.D. Fontelo', 'b4000000-0000-0000-0000-000000000005', false, NULL, NULL, 'Pavilhão do Colégio das Caldinhas', NULL, 'SCHEDULED', NULL, NULL, NULL, NOW(), NOW()),
 ('b6000000-0000-0000-0000-000000000008', 'b5000000-0000-0000-0000-000000000008', 'AWAY', 'CF Lamaçães', 'b4000000-0000-0000-0000-000000000003', true, 'Campeonato Distrital Infantis', '7', NULL, NULL, 'SCHEDULED', NULL, NULL, NULL, NOW(), NOW());
+
+-- Infantis A's league games belong to its 1.ª Série, so its table has them.
+UPDATE game_details SET competition_id = 'b2000000-0000-0000-0000-000000000001', serie = '1.ª Série'
+WHERE competition = 'Campeonato Distrital Infantis' AND competition_id IS NULL
+  AND EXISTS (SELECT 1 FROM team_competitions WHERE id = 'b2000000-0000-0000-0000-000000000001');
 END
 $$;
 

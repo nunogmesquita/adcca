@@ -1,6 +1,14 @@
-import { useState } from "react";
-import { type AdminGame, deleteGame, fetchGameAtStake, type GameTeam } from "@/api/adminGames";
+import { useEffect, useState } from "react";
+import {
+	type AdminGame,
+	deleteGame,
+	fetchGameAtStake,
+	fetchTeamCompetitions,
+	fetchTeamGames,
+	type GameTeam,
+} from "@/api/adminGames";
 import type { TeamEventInput } from "@/api/coachCalendar";
+import type { TeamCompetition } from "@/api/coachTeams";
 import { CheckboxField } from "@/components/form/CheckboxField";
 import { Field } from "@/components/form/Field";
 import { Alert } from "@/components/ui/Alert";
@@ -14,6 +22,7 @@ import {
 	toGameDetails,
 	toGameForm,
 } from "@/features/coach/calendar/gameForm";
+import { defaultCompetitionId } from "@/features/coach/competitions";
 import { GameFields } from "@/features/coach/components/GameFields";
 import { GameResultFields } from "@/features/coach/components/GameResultFields";
 import { DeleteGameConfirm } from "@/features/games/components/DeleteGameConfirm";
@@ -50,10 +59,31 @@ export function AdminGameDialog({
 	const [form, setForm] = useState<GameForm>(() =>
 		event?.game ? toGameForm(event.game) : emptyGameForm(),
 	);
+	const [competitions, setCompetitions] = useState<TeamCompetition[]>([]);
 	const [tried, setTried] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
+	// The team's competitions, for the picker; a new game starts on the one of its latest game.
+	useEffect(() => {
+		let cancelled = false;
+		void Promise.all([fetchTeamCompetitions(team.id), event ? null : fetchTeamGames(team.id)])
+			.then(([list, games]) => {
+				if (cancelled) return;
+				setCompetitions(list);
+				if (games) {
+					const id = defaultCompetitionId(
+						list,
+						games.map((g) => g.event),
+					);
+					setForm((f) => (f.competitionId === "" ? { ...f, competitionId: id } : f));
+				}
+			})
+			.catch(() => undefined);
+		return () => {
+			cancelled = true;
+		};
+	}, [team.id, event]);
 	const problem = gameProblem(form, volleyball);
 	const incomplete = date === "" || (!timeTbd && time === "") || problem !== null;
 
@@ -103,7 +133,8 @@ export function AdminGameDialog({
 					value={form}
 					onChange={setForm}
 					live={false}
-					teamName="ADCCA"
+					showStatus={Boolean(event?.game)}
+					competitions={competitions}
 					showProblems={tried}
 				>
 					<div className="grid grid-cols-2 gap-3">

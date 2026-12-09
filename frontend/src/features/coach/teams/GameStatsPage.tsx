@@ -1,21 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-	addMedia,
 	fetchEfforts,
 	fetchMedia,
 	type GameEffort,
 	type GameEfforts,
 	type MediaLink,
-	removeMedia,
 	saveEfforts,
 } from "@/api/coachGameExtras";
 import { fetchCallUp } from "@/api/coachGames";
 import { fetchLive } from "@/api/coachLive";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { Alert, LoadingState } from "@/components/ui";
+import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { GameEffortPanel } from "../components/GameEffortPanel";
-import { MediaLinksPanel } from "../components/MediaLinksPanel";
 import { GameEventLog } from "../live/components/GameEventLog";
 import { GameReport } from "../live/components/GameReport";
 import { GameStatsView } from "../live/components/GameStatsView";
@@ -41,7 +39,7 @@ function ignoreIfOffline(err: unknown) {
 
 /** The statistics of one game, and the way to correct what was recorded. */
 export function GameStatsPage() {
-	const { teamId, teamName, tactics } = useTeamContext();
+	const { teamId, tactics } = useTeamContext();
 	const features = useTeamFeatures();
 	const { event } = useGame();
 	const game = event.game;
@@ -135,11 +133,11 @@ export function GameStatsPage() {
 		<div className="space-y-6">
 			{queuedNote && <Alert tone="info">{t("coach.stats.changesQueued")}</Alert>}
 			<p className="text-sm text-text-light">
-				{teamName} {score.us} – {score.them} {game.opponent}
+				{CLUB_NAME} {score.us} – {score.them} {game.opponent}
 			</p>
 			<GameStatsView
 				events={events}
-				teamName={teamName}
+				teamName={CLUB_NAME}
 				opponent={game.opponent}
 				halfMinutes={halfMinutes}
 				players={
@@ -170,18 +168,6 @@ export function GameStatsPage() {
 					onSave={async (next) => showEfforts(await saveEfforts(teamId, event.id, next))}
 				/>
 			)}
-			<MediaLinksPanel
-				links={media}
-				isGame
-				onAdd={async (input) => {
-					const created = await addMedia(teamId, event.id, input);
-					setMedia((list) => [...list, created]);
-				}}
-				onRemove={async (id) => {
-					await removeMedia(teamId, event.id, id);
-					setMedia((list) => list.filter((l) => l.id !== id));
-				}}
-			/>
 			<GameEventLog
 				videoKickoff={
 					media.find((m) => m.kickoffOffsetSeconds != null)?.kickoffOffsetSeconds ?? null
@@ -189,7 +175,7 @@ export function GameStatsPage() {
 				halfMinutes={halfMinutes}
 				events={events}
 				players={players}
-				teamName={teamName}
+				teamName={CLUB_NAME}
 				opponent={game.opponent}
 				onSave={(line) => change({ kind: "correct", line })}
 				onDelete={(id) => change({ kind: "delete", id })}

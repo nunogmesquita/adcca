@@ -48,21 +48,34 @@ object FunctionDocRules {
         return FunctionDocContent(moments, columns, cells, notes)
     }
 
+    /** A person on a team's staff as a copy sees them: their roles, in the order they are listed. */
+    data class StaffRoles(val coachId: UUID, val name: String, val roles: List<String>)
+
     /**
-     * [source] for use on another team: a column keeps its person when they are on the target
-     * team's staff; otherwise it stays as a vacant column named by [vacantLabel], so the tasks
-     * written for that role are not lost.
+     * [source] for use on another team. A column keeps its person when they are on the target team.
+     * Otherwise it goes to the target's person with the same role: the source person's first role
+     * someone free on the target has, falling back to their next. Two or more columns after the same
+     * role are paired by name only when the target has as many free people with it. A column that
+     * finds nobody stays vacant, named by [vacantLabel], so the tasks written for that role are kept.
      */
     fun copied(
         source: FunctionDocContent,
-        targetStaffIds: Set<UUID>,
+        sourceStaff: List<StaffRoles>,
+        targetStaff: List<StaffRoles>,
         vacantLabel: (FunctionColumn) -> String,
     ): FunctionDocContent {
+        val targetIds = targetStaff.map { it.coachId }.toSet()
+        val assigned = byRole(source.columns, sourceStaff, targetStaff)
         val remapped = source.columns.map { column ->
-            if (column.coachId != null && column.coachId in targetStaffIds) {
-                column
-            } else {
-                FunctionColumn(id = VACANT_PREFIX + UUID.randomUUID(), coachId = null, label = vacantLabel(column))
+            val person = assigned[column.id]
+            when {
+                column.coachId != null && column.coachId in targetIds -> column
+                person != null -> FunctionColumn(id = person.toString(), coachId = person)
+                else -> FunctionColumn(
+                    id = VACANT_PREFIX + UUID.randomUUID(),
+                    coachId = null,
+                    label = vacantLabel(column),
+                )
             }
         }
         val newIdOf = source.columns.map { it.id }.zip(remapped.map { it.id }).toMap()
@@ -70,6 +83,33 @@ object FunctionDocRules {
             byColumn.mapNotNull { (columnId, tasks) -> newIdOf[columnId]?.let { it to tasks } }.toMap()
         }
         return source.copy(columns = remapped.distinctBy { it.id }, cells = cells)
+    }
+
+    /** For each source column whose person is not on the target team, the target person who takes it. */
+    private fun byRole(
+        columns: List<FunctionColumn>,
+        sourceStaff: List<StaffRoles>,
+        targetStaff: List<StaffRoles>,
+    ): Map<String, UUID> {
+        val targetIds = targetStaff.map { it.coachId }.toSet()
+        val bySource = sourceStaff.associateBy { it.coachId }
+        val taken = columns.mapNotNull { it.coachId }.filter { it in targetIds }.toMutableSet()
+        val free = targetStaff.filter { it.coachId !in taken }
+        val wanted = columns.filter { it.coachId != null && it.coachId !in targetIds }.mapNotNull { column ->
+            val roles = bySource[column.coachId]?.roles.orEmpty()
+            roles.firstOrNull { role -> free.any { role in it.roles } }?.let { column to it }
+        }
+        val assigned = mutableMapOf<String, UUID>()
+        wanted.groupBy({ it.second }, { it.first }).forEach { (role, group) ->
+            val people = free.filter { it.coachId !in taken && role in it.roles }.sortedBy { it.name.lowercase() }
+            if (people.size != group.size) return@forEach
+            val ordered = group.sortedBy { bySource[it.coachId]?.name?.lowercase().orEmpty() }
+            ordered.zip(people).forEach { (column, person) ->
+                assigned[column.id] = person.coachId
+                taken += person.coachId
+            }
+        }
+        return assigned
     }
 
     private fun FunctionMoment.isValid() =

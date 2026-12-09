@@ -4,6 +4,7 @@ import java.util.UUID
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.ImportSourceResponse
 import pt.adcca.controller.dto.SaveWarmupRequest
 import pt.adcca.controller.dto.WarmupResponse
 import pt.adcca.error.BadRequestException
@@ -25,6 +26,7 @@ class WarmupService(
     private val teamRepository: TeamRepository,
     private val repository: TeamWarmupRepository,
     private val eventRepository: TeamEventRepository,
+    private val importSources: ImportSourceService,
 ) {
 
     @Transactional(readOnly = true)
@@ -63,6 +65,29 @@ class WarmupService(
             throw ConflictException(Messages.WARMUP_STALE).apply { initCause(e) }
         }
         return WarmupResponse(true, eventId != null, warmup.version, content)
+    }
+
+    /** Teams of this sport, any season and any coach, with a warm-up of their own to import. */
+    @Transactional(readOnly = true)
+    fun sources(teamId: UUID, coachId: UUID): List<ImportSourceResponse> {
+        val team = accessibleTeam(teamId, coachId)
+        return importSources.list(
+            repository.findByTeamIdInAndEventIdIsNull(importSources.candidateIds(team)).map { it.teamId },
+        )
+    }
+
+    /** Replaces this team's warm-up with a copy of another team's; the games' own versions stay. */
+    @Transactional
+    fun copy(teamId: UUID, coachId: UUID, sourceTeamId: UUID): WarmupResponse {
+        val team = accessibleTeam(teamId, coachId)
+        val source = importSources.source(team, sourceTeamId)
+        val content = repository.findByTeamIdAndEventIdIsNull(source.id!!)?.content
+            ?: throw NotFoundException(Messages.WARMUP_NOT_FOUND)
+        val warmup = repository.findByTeamIdAndEventIdIsNull(teamId) ?: TeamWarmup(teamId, content, null)
+        warmup.content = content
+        warmup.updatedBy = coachId
+        repository.saveAndFlush(warmup)
+        return WarmupResponse(true, false, warmup.version, content)
     }
 
     /** Drops one game's own version, so the game follows the team's warm-up again. */

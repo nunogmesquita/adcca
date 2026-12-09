@@ -41,16 +41,4 @@ class CoachDtosValidationTest {
     fun `a 14 character cc with spaces fits the column`() {
         assertTrue(validator.validate(coach(cc = "12345678 9ZZ4")).isEmpty())
     }
-
-    @Test
-    fun `competition numbers cannot be negative and the opponent list is capped`() {
-        val request = UpdateCompetitionRequest(
-            competitionName = "Liga",
-            points = -1,
-            wins = -2,
-            nextOpponents = List(UpdateCompetitionRequest.MAX_NEXT_OPPONENTS + 1) { "Equipa $it" },
-        )
-
-        assertEquals(setOf("points", "wins", "nextOpponents"), invalidFields(request))
-    }
 }

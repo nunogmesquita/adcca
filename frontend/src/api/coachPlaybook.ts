@@ -1,5 +1,6 @@
 import { authFetch } from "./authFetch";
 import type { MoveSummary } from "./coachMoves";
+import type { ImportSource } from "./coachTeams";
 import { API_BASE_URL } from "./http";
 
 /** A chapter as it is saved: the moves by id, in order. */
@@ -29,15 +30,8 @@ export interface Playbook {
 	season: string;
 	title: string;
 	chapters: PlaybookChapter[];
-}
-
-/** Another caderno this coach can start from: last season's, or another team's. */
-export interface PlaybookSource {
-	teamId: string;
-	teamName: string;
-	season: string;
-	chapters: number;
-	moves: number;
+	/** After an import: the other caderno's moves no longer in the library, left out. */
+	droppedMoves?: number;
 }
 
 const base = (teamId: string) => `${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/playbook`;
@@ -60,7 +54,7 @@ export async function savePlaybook(
 	return response.json();
 }
 
-export async function fetchPlaybookSources(teamId: string): Promise<PlaybookSource[]> {
+export async function fetchPlaybookSources(teamId: string): Promise<ImportSource[]> {
 	const response = await authFetch(`${base(teamId)}/sources`);
 	return response.json();
 }

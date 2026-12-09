@@ -39,6 +39,7 @@ class FunctionDocIT : IntegrationTestBase() {
     @Autowired private lateinit var activityRepository: ActivityRepository
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var functionRepository: TeamStaffFunctionRepository
+    @Autowired private lateinit var functionDocRepository: pt.adcca.repository.FunctionDocRepository
     @Autowired private lateinit var eventRepository: pt.adcca.repository.TeamEventRepository
 
     private lateinit var mvc: MockMvc
@@ -177,17 +178,46 @@ class FunctionDocIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `copying from a team with no document is not found and from a foreign team is refused`() {
+    fun `copying from a colleague's team gives each column to this team's person with that role`() {
+        // A colleague's team I was never on: its delegate's tasks go to this team's delegate.
+        val theirs = coachRepository.save(Coach(name = "Docs Their Delegate"))
+        foreign.coaches.add(theirs)
+        foreign = teamRepository.saveAndFlush(foreign)
+        function(foreign, theirs, StaffFunction.DELEGADO)
+        functionDocRepository.saveAndFlush(
+            pt.adcca.model.FunctionDoc(
+                teamId = foreign.id!!,
+                kind = pt.adcca.model.enums.FunctionDocKind.GAME,
+                content = pt.adcca.model.FunctionDocContent(
+                    moments = listOf(pt.adcca.model.FunctionMoment("m1", "Pré-jogo")),
+                    columns = listOf(pt.adcca.model.FunctionColumn(theirs.id.toString(), theirs.id)),
+                    cells = mapOf("m1" to mapOf(theirs.id.toString() to listOf("Ficha de jogo"))),
+                ),
+            ),
+        )
+
+        mvc.get("${path(team, "game")}/sources") { with(coachJwt) }.andExpect {
+            jsonPath("$[?(@.teamName=='Juvenis')].coaches[*]") {
+                value(org.hamcrest.Matchers.hasItem("Docs Other"))
+            }
+        }
+        mvc.post("${path(team, "game")}/copy") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"sourceTeamId":"${foreign.id}"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.cells.m1['${colleague.id}'][0]") { value("Ficha de jogo") }
+        }
+    }
+
+    @Test
+    fun `copying from a team with no document is not found`() {
         mvc.post("${path(team, "game")}/copy") {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
             content = """{"sourceTeamId":"${lastYear.id}"}"""
         }.andExpect { status { isNotFound() } }
-        mvc.post("${path(team, "game")}/copy") {
-            with(coachJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"sourceTeamId":"${foreign.id}"}"""
-        }.andExpect { status { isForbidden() } }
     }
 
     @Test

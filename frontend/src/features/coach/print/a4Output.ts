@@ -27,14 +27,3 @@ export function printPdf(blob: Blob) {
 		URL.revokeObjectURL(url);
 	}, 120_000);
 }
-
-export function canShareFiles(): boolean {
-	const probe = new File([], "x.pdf", { type: "application/pdf" });
-	return typeof navigator.canShare === "function" && navigator.canShare({ files: [probe] });
-}
-
-/** Hands the PDF to the phone's share sheet. */
-export async function sharePdf(blob: Blob, name: string) {
-	const file = new File([blob], name, { type: "application/pdf" });
-	await navigator.share({ files: [file] });
-}

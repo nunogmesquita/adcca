@@ -9,14 +9,26 @@ interface ExerciseFiltersProps {
 	readonly filters: Filters;
 	readonly authors: readonly { id: string; name: string }[];
 	readonly onChange: (filters: Filters) => void;
+	/** Only the futsal library has princípios and goalkeepers' exercises. */
+	readonly futsal?: boolean;
 }
 
-/** Narrows the library by text, number of players, author and princípio. */
-export function ExerciseFilters({ filters, authors, onChange }: ExerciseFiltersProps) {
+/** Narrows the library by text, number of players, author, princípio and who it is for. */
+export function ExerciseFilters({
+	filters,
+	authors,
+	onChange,
+	futsal = true,
+}: ExerciseFiltersProps) {
 	const referencial = useReferencial();
 	const active = Boolean(
-		filters.q || filters.players != null || filters.authorId || filters.principle,
+		filters.q ||
+			filters.players != null ||
+			filters.authorId ||
+			filters.principle ||
+			filters.goalkeeper != null,
 	);
+	const forWho = filters.goalkeeper == null ? "" : filters.goalkeeper ? "goalkeeper" : "field";
 	return (
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 			<Field
@@ -40,7 +52,27 @@ export function ExerciseFilters({ filters, authors, onChange }: ExerciseFiltersP
 				options={authors.map((a) => ({ value: a.id, label: a.name }))}
 				onChange={(authorId) => onChange({ ...filters, authorId: authorId || undefined })}
 			/>
-			{referencial && (
+			{futsal && (
+				<SelectField
+					label={t("coach.library.forWho.filter")}
+					value={forWho}
+					nullable
+					nullLabel={t("coach.library.forWho.all")}
+					options={[
+						{ value: "field", label: t("coach.library.forWho.field") },
+						{ value: "goalkeeper", label: t("coach.library.forWho.goalkeeper") },
+					]}
+					onChange={(value) =>
+						onChange({
+							...filters,
+							goalkeeper: value === "" ? undefined : value === "goalkeeper",
+							// A goalkeeper's exercise has no princípio to filter by.
+							principle: value === "goalkeeper" ? undefined : filters.principle,
+						})
+					}
+				/>
+			)}
+			{futsal && referencial && !filters.goalkeeper && (
 				<SelectField
 					label={t("coach.library.principle")}
 					value={filters.principle ?? ""}
@@ -51,7 +83,7 @@ export function ExerciseFilters({ filters, authors, onChange }: ExerciseFiltersP
 				/>
 			)}
 			{active && (
-				<div className="sm:col-span-2 lg:col-span-4">
+				<div className="col-span-full">
 					<Button variant="ghost" size="sm" onClick={() => onChange({})}>
 						{t("coach.library.clear")}
 					</Button>

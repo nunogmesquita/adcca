@@ -11,10 +11,11 @@ export interface TeamScheduleSlot {
 	endTime: string;
 }
 
+/** The team's league as it stands: its latest phase, and the place in its table. */
 export interface CompetitionSummary {
 	competitionName: string;
+	phase: string | null;
 	position: number | null;
-	points: number;
 }
 
 export interface MyTeam {
@@ -49,40 +50,42 @@ export interface SquadAthlete {
 	emd: EmdStatus | null;
 }
 
-export interface TeamCompetition {
-	id: string;
-	teamId: string;
-	season: string;
-	competitionName: string;
-	serie: number | null;
-	/** The page of the official federation site (FPF) that publishes the results. */
-	resultsUrl: string | null;
-	position: number | null;
-	points: number;
-	gamesPlayed: number;
+/** A league ("Campeonato"), which has a table, or a cup or tournament ("Taça / Torneio"). */
+export type CompetitionKind = "LEAGUE" | "CUP";
+
+/** A league's table, worked out from its official games that have a result. */
+export interface CompetitionTable {
+	played: number;
 	wins: number;
 	draws: number;
 	losses: number;
 	goalsFor: number;
 	goalsAgainst: number;
-	nextOpponents: string[];
-	createdAt: string | null;
-	updatedAt: string | null;
 }
 
-export interface CompetitionUpdate {
-	competitionName: string;
-	serie?: number | null;
-	resultsUrl?: string | null;
-	position?: number | null;
-	points?: number;
-	gamesPlayed?: number;
-	wins?: number;
-	draws?: number;
-	losses?: number;
-	goalsFor?: number;
-	goalsAgainst?: number;
-	nextOpponents?: string[];
+/** One competition of the team's season: a phase of a league, or a cup. */
+export interface TeamCompetition {
+	id: string;
+	name: string;
+	/** The phase or série ("1.ª Série", "Fase de Campeão"). */
+	phase: string | null;
+	kind: CompetitionKind;
+	/** The page of the official federation site (FPF) that publishes the results. */
+	resultsUrl: string | null;
+	/** Only a league has one, typed by the coach. */
+	position: number | null;
+	/** How many of the team's games belong to it. */
+	games: number;
+	/** Only for a league. */
+	table: CompetitionTable | null;
+}
+
+export interface CompetitionInput {
+	name: string;
+	phase: string | null;
+	kind: CompetitionKind;
+	resultsUrl: string | null;
+	position: number | null;
 }
 
 // --- API functions ---
@@ -114,50 +117,42 @@ export async function updateRosterEntry(
 	return response.json();
 }
 
-export async function fetchCompetition(teamId: string): Promise<TeamCompetition | null> {
-	const url = `${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/competition`;
-	const response = await authFetch(url);
-	const text = await response.text();
-	if (!text) return null;
-	return JSON.parse(text);
+const competitionsUrl = (teamId: string) =>
+	`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/competitions`;
+
+/** The team's competitions of its season, in the order they were added. */
+export async function fetchCompetitions(teamId: string): Promise<TeamCompetition[]> {
+	const response = await authFetch(competitionsUrl(teamId));
+	return response.json();
 }
 
+export async function createCompetition(
+	teamId: string,
+	input: CompetitionInput,
+): Promise<TeamCompetition> {
+	const response = await authFetch(competitionsUrl(teamId), {
+		method: "POST",
+		body: JSON.stringify(input),
+	});
+	return response.json();
+}
+
+/** Saves an entry; a new name or phase reaches the games that belong to it. */
 export async function updateCompetition(
 	teamId: string,
-	data: CompetitionUpdate,
+	id: string,
+	input: CompetitionInput,
 ): Promise<TeamCompetition> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/competition`,
-		{
-			method: "PUT",
-			body: JSON.stringify(data),
-		},
-	);
-	return response.json();
-}
-
-/** Who the team plays in and where the results are published; the standings stay as they are. */
-export interface CompetitionDetails {
-	competitionName: string;
-	serie: number | null;
-	resultsUrl: string | null;
-}
-
-export async function saveCompetitionDetails(
-	teamId: string,
-	details: CompetitionDetails,
-): Promise<TeamCompetition> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/competition/details`,
-		{ method: "PUT", body: JSON.stringify(details) },
-	);
-	return response.json();
-}
-
-export async function deleteCompetition(teamId: string): Promise<void> {
-	await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/competition`, {
-		method: "DELETE",
+	const response = await authFetch(`${competitionsUrl(teamId)}/${id}`, {
+		method: "PUT",
+		body: JSON.stringify(input),
 	});
+	return response.json();
+}
+
+/** Removes an entry; its games keep the name but leave its table. */
+export async function deleteCompetition(teamId: string, id: string): Promise<void> {
+	await authFetch(`${competitionsUrl(teamId)}/${id}`, { method: "DELETE" });
 }
 
 // --- Technical staff ---
@@ -331,12 +326,13 @@ export interface FunctionDocSave {
 	notes: string;
 }
 
-export interface FunctionDocSource {
+/** A team of the same sport, any season and any coach, whose document this team can import. */
+export interface ImportSource {
 	teamId: string;
 	teamName: string;
-	sport: string;
 	level: string;
 	season: string;
+	coaches: string[];
 }
 
 const functionsUrl = (teamId: string, kind: FunctionDocKind) =>
@@ -355,16 +351,6 @@ export async function fetchFunctionDoc(
 }
 
 /** Drops a game's own version, so the game uses the team's document again. */
-export async function deleteFunctionOverride(
-	teamId: string,
-	kind: FunctionDocKind,
-	eventId: string,
-): Promise<void> {
-	await authFetch(`${functionsUrl(teamId, kind)}/override?eventId=${eventId}`, {
-		method: "DELETE",
-	});
-}
-
 export async function saveFunctionDoc(
 	teamId: string,
 	kind: FunctionDocKind,
@@ -381,7 +367,7 @@ export async function saveFunctionDoc(
 export async function fetchFunctionDocSources(
 	teamId: string,
 	kind: FunctionDocKind,
-): Promise<FunctionDocSource[]> {
+): Promise<ImportSource[]> {
 	const response = await authFetch(`${functionsUrl(teamId, kind)}/sources`);
 	return response.json();
 }

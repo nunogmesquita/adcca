@@ -74,6 +74,7 @@ class UtPlanSupport(
         diagramDocumentId = content.diagramDocumentId,
         diagramUrl = content.diagramDocumentId?.let { urls[it] },
         details = content.details,
+        materials = content.materials,
     )
 
     private companion object {

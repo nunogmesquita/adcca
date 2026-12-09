@@ -96,6 +96,19 @@ export async function saveAttendance(
 	return response.json();
 }
 
+/** Asks this training's players the wellness questions, or stops asking. */
+export async function setAttendanceWellness(
+	teamId: string,
+	eventId: string,
+	enabled: boolean,
+): Promise<AttendanceSheet> {
+	const response = await authFetch(`${sheetUrl(teamId, eventId)}/wellness`, {
+		method: "PUT",
+		body: JSON.stringify({ enabled }),
+	});
+	return response.json();
+}
+
 export async function fetchGuestCandidates(
 	teamId: string,
 	query: string,

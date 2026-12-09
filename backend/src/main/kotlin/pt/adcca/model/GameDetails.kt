@@ -34,14 +34,20 @@ class GameDetails(
     @Column(name = "opponent_club_id")
     var opponentClubId: UUID? = null,
 
+    /** The competition's name, a copy of [competitionId]'s kept in step on renames, or typed for a one-off. */
     @Column(length = 120)
     var competition: String? = null,
+
+    /** The team's competition entry this official game belongs to; null for a friendly or a one-off. */
+    @Column(name = "competition_id")
+    var competitionId: UUID? = null,
 
     /** False for a friendly. */
     @Column(nullable = false)
     var official: Boolean = true,
 
-    @Column(length = 30)
+    /** The phase or série of [competition]. */
+    @Column(length = 60)
     var serie: String? = null,
 
     /** The matchday ("jornada"). */

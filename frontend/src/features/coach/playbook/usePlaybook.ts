@@ -66,20 +66,16 @@ export function usePlaybook(teamId: string) {
 		[playbook, save],
 	);
 
-	const copyFrom = useCallback(
+	/** Replaces the caderno with another team's; a failure is the caller's to show. */
+	const importFrom = useCallback(
 		async (sourceTeamId: string) => {
-			setSaving(true);
+			const next = await copyPlaybook(teamId, sourceTeamId);
 			setError(null);
-			try {
-				setPlaybook(await copyPlaybook(teamId, sourceTeamId));
-			} catch (err) {
-				setError(err instanceof Error ? err.message : t("coach.playbook.errorSave"));
-			} finally {
-				setSaving(false);
-			}
+			setPlaybook(next);
+			return next;
 		},
 		[teamId],
 	);
 
-	return { playbook, loading, saving, error, save, saveChapters, copyFrom };
+	return { playbook, loading, saving, error, save, saveChapters, importFrom };
 }

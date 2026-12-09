@@ -7,7 +7,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
-/** The coach's settings for one team's season: when training runs, and whether players check in. */
+/** The coach's settings for one team's season: when training runs. */
 @Entity
 @Table(name = "team_seasons")
 class TeamSeason(
@@ -24,8 +24,5 @@ class TeamSeason(
     /** When the trainings were first generated; the calendar is never regenerated on its own. */
     @Column(name = "generated_at")
     var generatedAt: Instant? = null,
-
-    @Column(name = "wellness_enabled", nullable = false)
-    var wellnessEnabled: Boolean = false,
 
 ) : BaseEntity()

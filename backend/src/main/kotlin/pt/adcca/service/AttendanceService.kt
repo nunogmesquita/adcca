@@ -25,7 +25,6 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
-import pt.adcca.repository.TeamSeasonRepository
 
 /** Who came to a training session, with effort and wellness. */
 @Service
@@ -34,7 +33,6 @@ class AttendanceService(
     private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val attendanceRepository: SessionAttendanceRepository,
-    private val seasonRepository: TeamSeasonRepository,
     private val athleteRepository: AthleteRepository,
     private val injuryService: InjuryService,
     private val enrollmentRepository: EnrollmentRepository,
@@ -45,6 +43,16 @@ class AttendanceService(
     fun sheet(teamId: UUID, eventId: UUID, coachId: UUID): AttendanceSheetResponse {
         val team = accessibleTeam(teamId, coachId)
         return toSheet(team, trainingOf(teamId, eventId))
+    }
+
+    /** Asks this training's players the wellness questions, or stops asking. */
+    @Transactional
+    fun setWellness(teamId: UUID, eventId: UUID, coachId: UUID, enabled: Boolean): AttendanceSheetResponse {
+        val team = accessibleTeam(teamId, coachId)
+        val event = trainingOf(teamId, eventId)
+        event.wellness = enabled
+        eventRepository.save(event)
+        return toSheet(team, event)
     }
 
     /** Replaces the sheet with the rows sent. */
@@ -63,7 +71,7 @@ class AttendanceService(
         val known = athleteRepository.findAllById(athleteIds).mapNotNull { it.id }
             .filter { it in squadIds || playsSportThisSeason(it, team) }
             .toSet()
-        val wellnessOn = seasonRepository.findByTeamId(teamId)?.wellnessEnabled ?: false
+        val wellnessOn = event.wellness
 
         val sessionMinutes = Duration.between(event.startsAt, event.endsAt).toMinutes().toInt()
         val entities = rows.map {
@@ -205,7 +213,7 @@ class AttendanceService(
                 eventRepository.findByTeamIdAndTypeOrderByStartsAt(team.id!!, TeamEventType.TRAINING),
             )[event.id],
             durationMinutes = minutes,
-            wellnessEnabled = seasonRepository.findByTeamId(team.id!!)?.wellnessEnabled ?: false,
+            wellnessEnabled = event.wellness,
             recorded = saved.isNotEmpty(),
             rows = squadRows + guestRows + trialRows,
         )

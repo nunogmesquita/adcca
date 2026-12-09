@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchGuestCandidates } from "@/api/coachAttendance";
 import { type CallUp, fetchCallUp, saveCallUp } from "@/api/coachGames";
-import { type FunctionDoc, fetchFunctionDoc } from "@/api/coachTeams";
 import { Alert, Button, LoadingState } from "@/components/ui";
+import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { type CallUpDraft, copyFrom, isDirty, toDraft, toInput } from "../attendance/callUpDraft";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
@@ -15,14 +15,13 @@ const clock = (instant: string) => lisbonParts(instant).time;
 
 /** The call-up of a game: pick the squad, set the meeting, save, and print it. */
 export function GameCallUpPage() {
-	const { teamId, teamName } = useTeamContext();
+	const { teamId } = useTeamContext();
 	const features = useTeamFeatures();
 	const { event, sameDayGames = [] } = useGame();
 	const [copying, setCopying] = useState(false);
 	const [callUp, setCallUp] = useState<CallUp | null>(null);
 	const [saved, setSaved] = useState<CallUpDraft | null>(null);
 	const [draft, setDraft] = useState<CallUpDraft | null>(null);
-	const [functions, setFunctions] = useState<FunctionDoc | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
@@ -32,18 +31,13 @@ export function GameCallUpPage() {
 		let cancelled = false;
 		setLoading(true);
 		setError(null);
-		Promise.all([
-			fetchCallUp(teamId, event.id),
-			// The game's Funções print with the call-up; without them the call-up still prints.
-			fetchFunctionDoc(teamId, "game", event.id).catch(() => null),
-		])
-			.then(([loaded, doc]) => {
+		fetchCallUp(teamId, event.id)
+			.then((loaded) => {
 				if (cancelled) return;
 				const initial = toDraft(loaded, clock);
 				setCallUp(loaded);
 				setSaved(initial);
 				setDraft(initial);
-				setFunctions(doc);
 			})
 			.catch((err) => {
 				if (!cancelled) setError(err instanceof Error ? err.message : t("coach.callUp.errorLoad"));
@@ -156,7 +150,7 @@ export function GameCallUpPage() {
 				</div>
 			</div>
 
-			<CallUpSheet teamName={teamName} event={event} callUp={callUp} functions={functions} />
+			<CallUpSheet teamName={CLUB_NAME} event={event} callUp={callUp} />
 		</div>
 	);
 }

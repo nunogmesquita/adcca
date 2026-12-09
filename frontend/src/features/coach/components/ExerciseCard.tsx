@@ -44,6 +44,7 @@ export function ExerciseCard({ exercise, actionLabel, onAction }: ExerciseCardPr
 						{!exercise.classified && (exercise.sport ?? FUTSAL) === FUTSAL && (
 							<Badge variant="amber">{t("coach.library.unclassified")}</Badge>
 						)}
+						{exercise.goalkeeper && <Badge>{t("coach.library.forWho.goalkeeper")}</Badge>}
 						{exercise.players != null && (
 							<span>
 								{t("coach.library.playersShort", {

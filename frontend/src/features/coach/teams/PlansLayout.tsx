@@ -1,27 +1,23 @@
 import { useMemo, useState } from "react";
 import { Navigate, Outlet, useLocation, useOutletContext } from "react-router";
 import {
-	addTeamBlackout,
 	createEvent,
 	deleteEvent,
 	fetchAtStake,
 	generateTrainings,
-	removeTeamBlackout,
-	saveSeasonSettings,
 	type TeamCalendar,
 	type TeamEvent,
 	type TeamEventInput,
 	updateEvent,
 } from "@/api/coachCalendar";
 import { type SeasonPlan, saveSeasonPlan } from "@/api/coachPlan";
-import { saveCompetitionDetails } from "@/api/coachTeams";
 import { Alert, Button, CreateButton, LoadingState, NavTabs } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
+import { defaultCompetitionId, latestLeague } from "../competitions";
 import { A4ExportDialog } from "../components/A4ExportDialog";
-import { CalendarSettings } from "../components/CalendarSettings";
 import { EventDialog } from "../components/EventDialog";
 import { SeasonPlanDialog } from "../components/SeasonPlanDialog";
 import { TrainingSetup } from "../components/TrainingSetup";
@@ -79,7 +75,14 @@ export function usePlanOutlet(): PlanOutlet {
  * view; the others see the calendar alone.
  */
 export function PlansLayout() {
-	const { teamId, teamName, sport, schedule, competition, onCompetitionChange } = useTeamContext();
+	const {
+		teamId,
+		teamName,
+		sport,
+		schedule,
+		competitions = [],
+		reloadCompetitions,
+	} = useTeamContext();
 	const features = useTeamFeatures();
 	const lean = !features.full;
 	const plans = features.planning !== "NONE";
@@ -147,6 +150,8 @@ export function PlansLayout() {
 		if (editing?.event) await updateEvent(teamId, editing.event.id, input);
 		else await createEvent(teamId, input);
 		await refresh();
+		// A game's result or competition moves a table.
+		if (input.type === "GAME") void reloadCompetitions?.();
 	};
 	const views = lean ? VIEWS.filter((v) => v.key !== "macro") : VIEWS;
 
@@ -191,36 +196,17 @@ export function PlansLayout() {
 
 			<Outlet context={outlet} />
 
-			<CalendarSettings
-				settings={settings}
-				teamBlackouts={calendar.blackouts.filter((b) => b.teamId)}
-				onGenerate={generate}
-				onAddBlackout={async (blackout) => {
-					await addTeamBlackout(teamId, blackout);
-					await reload();
-				}}
-				onRemoveBlackout={async (id) => {
-					await removeTeamBlackout(teamId, id);
-					await reload();
-				}}
-				onToggleWellness={
-					features.wellness
-						? async (wellnessEnabled) => {
-								await saveSeasonSettings(teamId, { wellnessEnabled });
-								await reload();
-							}
-						: undefined
-				}
-			/>
-
 			{editing && (
 				<EventDialog
 					event={editing.event}
-					defaults={{ date: editing.date, location: trainingLocation }}
+					defaults={{
+						date: editing.date,
+						location: trainingLocation,
+						competitionId: defaultCompetitionId(competitions, calendar?.events ?? []),
+					}}
 					liveGame={features.liveGame}
 					setScores={features.setScores}
-					teamName={teamName}
-					competition={competition}
+					competitions={competitions}
 					onSave={save}
 					onDelete={
 						editing.event
@@ -242,10 +228,6 @@ export function PlansLayout() {
 			{seasonOpen && plan && (
 				<SeasonPlanDialog
 					plan={plan}
-					competition={competition}
-					onSaveCompetition={async (details) => {
-						onCompetitionChange?.(await saveCompetitionDetails(teamId, details));
-					}}
 					onClose={() => setSeasonOpen(false)}
 					onSave={async (input) => {
 						await saveSeasonPlan(teamId, input);
@@ -260,7 +242,7 @@ export function PlansLayout() {
 						teamId,
 						team: teamName,
 						sport,
-						season: [seasonLabel(settings), competition?.competitionName]
+						season: [seasonLabel(settings), latestLeague(competitions)?.name]
 							.filter(Boolean)
 							.join(" · "),
 						plan,

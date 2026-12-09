@@ -93,7 +93,6 @@ class TeamCalendarService(
         val saved = current ?: TeamSeason(teamId, start, end)
         saved.trainingStart = start
         saved.trainingEnd = end
-        saved.wellnessEnabled = request.wellnessEnabled ?: saved.wellnessEnabled
         seasonRepository.save(saved)
         return settings(team)
     }
@@ -259,7 +258,9 @@ class TeamCalendarService(
             val saved = eventRepository.saveAndFlush(event)
             val game = if (saved.type == TeamEventType.GAME) {
                 val setScores = TeamFeatures.of(team).setScores
-                gameDetailsService.response(gameDetailsService.upsert(saved.id!!, request.game, setScores, dateMoved))
+                gameDetailsService.response(
+                    gameDetailsService.upsert(team.id!!, saved.id!!, request.game, setScores, dateMoved),
+                )
             } else {
                 gameDetailsService.remove(saved.id!!)
                 null
@@ -307,7 +308,6 @@ class TeamCalendarService(
             defaultEnd = defaultEnd,
             configured = saved != null,
             generatedAt = saved?.generatedAt,
-            wellnessEnabled = saved?.wellnessEnabled ?: false,
         )
     }
 

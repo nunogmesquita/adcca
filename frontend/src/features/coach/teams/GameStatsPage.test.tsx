@@ -132,7 +132,7 @@ afterEach(cleanup);
 describe("GameStatsPage", () => {
 	it("shows the score and the statistics of the recorded game", async () => {
 		show();
-		expect(await screen.findByText(/Iniciados A 1 – 0 Académico/)).toBeInTheDocument();
+		expect(await screen.findByText(/ADCCA 1 – 0 Académico/)).toBeInTheDocument();
 		expect(screen.getAllByText("Golos").length).toBeGreaterThan(0);
 		expect(screen.getByRole("region", { name: "Estatísticas por jogador" })).toBeInTheDocument();
 	});
@@ -176,7 +176,7 @@ describe("GameStatsPage", () => {
 		await waitFor(() =>
 			expect(live.deleteEvent).toHaveBeenCalledWith("t1", "g1", expect.any(String), goal.id),
 		);
-		expect(await screen.findByText(/Iniciados A 0 – 0 Académico/)).toBeInTheDocument();
+		expect(await screen.findByText(/ADCCA 0 – 0 Académico/)).toBeInTheDocument();
 	});
 
 	it("keeps a correction on this device when there is no connection", async () => {
@@ -188,7 +188,7 @@ describe("GameStatsPage", () => {
 			screen.getAllByRole("button", { name: "Eliminar" }).at(-1) as HTMLElement,
 		);
 		expect(await screen.findByText(/Sem rede: as correções/)).toBeInTheDocument();
-		expect(await screen.findByText(/Iniciados A 0 – 0 Académico/)).toBeInTheDocument();
+		expect(await screen.findByText(/ADCCA 0 – 0 Académico/)).toBeInTheDocument();
 		expect(await liveStore().loadChanges("g1")).toEqual([{ kind: "delete", id: goal.id }]);
 		await liveStore().removeChanges("g1", [goal.id]);
 	});
@@ -216,25 +216,13 @@ describe("GameStatsPage", () => {
 		);
 	});
 
-	it("adds a video link, and then shows each event's time in the video", async () => {
-		extras.addMedia.mockResolvedValue({
-			id: "m1",
-			url: "https://drive.google.com/x",
-			label: "Jogo",
-			kickoffOffsetSeconds: 95,
-		});
+	it("shows each event's time in the game's video, with no video form of its own", async () => {
+		extras.fetchMedia.mockResolvedValue([
+			{ id: "m1", url: "https://youtu.be/x", label: "Jogo", kickoffOffsetSeconds: 95 },
+		]);
 		show();
-		await userEvent.type(await screen.findByLabelText(/Link/), "https://drive.google.com/x");
-		await userEvent.type(screen.getByLabelText(/Início do jogo no vídeo/), "1:35");
-		await userEvent.click(screen.getByRole("button", { name: "Adicionar ligação" }));
-		await waitFor(() =>
-			expect(extras.addMedia).toHaveBeenCalledWith("t1", "g1", {
-				url: "https://drive.google.com/x",
-				label: null,
-				kickoffOffsetSeconds: 95,
-			}),
-		);
 		// A goal at 1:40 of the first half is at 95 + 100 = 195 s, 3:15, in the video.
 		expect(await screen.findByText(/\[Vídeo 3:15\]/)).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Adicionar ligação" })).toBeNull();
 	});
 });

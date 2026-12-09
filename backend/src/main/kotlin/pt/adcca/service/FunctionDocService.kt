@@ -6,8 +6,8 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.FunctionColumnResponse
 import pt.adcca.controller.dto.FunctionDocResponse
-import pt.adcca.controller.dto.FunctionDocSourceResponse
 import pt.adcca.controller.dto.FunctionMomentDto
+import pt.adcca.controller.dto.ImportSourceResponse
 import pt.adcca.controller.dto.SaveFunctionDocRequest
 import pt.adcca.controller.dto.TeamStaffMemberResponse
 import pt.adcca.error.ConflictException
@@ -32,6 +32,7 @@ class FunctionDocService(
     private val functionDocRepository: FunctionDocRepository,
     private val teamStaffService: TeamStaffService,
     private val eventRepository: TeamEventRepository,
+    private val importSources: ImportSourceService,
 ) {
 
     @Transactional(readOnly = true)
@@ -78,44 +79,40 @@ class FunctionDocService(
         return store(team, kind, coachId, content, request.version, eventId)
     }
 
-    /** Teams of any season whose document of this kind the coach can copy. */
+    /** Teams of this sport, any season and any coach, whose document of this kind can be imported. */
     @Transactional(readOnly = true)
-    fun sources(teamId: UUID, kind: FunctionDocKind, coachId: UUID): List<FunctionDocSourceResponse> {
-        accessibleTeam(teamId, coachId)
-        val accessible = teamRepository.findAccessibleIdsByCoachId(coachId).filter { it != teamId }
-        val withDoc = functionDocRepository.findByKindAndTeamIdInAndEventIdIsNull(
-            kind,
-            accessible,
-        ).map { it.teamId }.toSet()
-        return teamRepository.findAllById(withDoc)
-            .sortedWith(compareByDescending<Team> { it.activity.season }.thenBy { it.name })
-            .map {
-                FunctionDocSourceResponse(
-                    teamId = it.id!!,
-                    teamName = it.name,
-                    sport = it.activity.sport,
-                    level = it.activity.level,
-                    season = it.activity.season,
-                )
-            }
+    fun sources(teamId: UUID, kind: FunctionDocKind, coachId: UUID): List<ImportSourceResponse> {
+        val team = accessibleTeam(teamId, coachId)
+        val withDoc = functionDocRepository
+            .findByKindAndTeamIdInAndEventIdIsNull(kind, importSources.candidateIds(team))
+            .map { it.teamId }
+        return importSources.list(withDoc)
     }
 
-    /** Replaces this team's document with a copy of another team's. */
+    /** Replaces this team's document with a copy of another team's, its columns given to this team's staff. */
     @Transactional
     fun copyFrom(teamId: UUID, kind: FunctionDocKind, coachId: UUID, sourceTeamId: UUID): FunctionDocResponse {
         val team = accessibleTeam(teamId, coachId)
-        val source = accessibleTeam(sourceTeamId, coachId)
+        val source = importSources.source(team, sourceTeamId)
         val sourceDoc = functionDocRepository.findByTeamIdAndKindAndEventIdIsNull(sourceTeamId, kind)
             ?: throw NotFoundException(Messages.FUNCTION_DOC_NOT_FOUND)
 
-        val sourceStaff = teamStaffService.members(source).associateBy { it.coachId }
-        val targetStaffIds = teamStaffService.members(team).map { it.coachId }.toSet()
-        val content = FunctionDocRules.copied(sourceDoc.content, targetStaffIds) { column ->
-            vacantLabel(column, sourceStaff)
-        }
+        val sourceMembers = teamStaffService.members(source)
+        val sourceStaff = sourceMembers.associateBy { it.coachId }
+        val content = FunctionDocRules.copied(
+            sourceDoc.content,
+            sourceMembers.map(::rolesOf),
+            teamStaffService.members(team).map(::rolesOf),
+        ) { column -> vacantLabel(column, sourceStaff) }
         val existing = functionDocRepository.findByTeamIdAndKindAndEventIdIsNull(teamId, kind)
         return store(team, kind, coachId, content, existing?.version)
     }
+
+    private fun rolesOf(member: TeamStaffMemberResponse) = FunctionDocRules.StaffRoles(
+        coachId = member.coachId,
+        name = member.name,
+        roles = member.functions.map { "${it.function}:${it.label.orEmpty().trim().lowercase()}" },
+    )
 
     private fun store(
         team: Team,

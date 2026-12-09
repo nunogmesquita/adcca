@@ -1,29 +1,26 @@
 import type { TeamEvent } from "@/api/coachCalendar";
 import type { CallUp } from "@/api/coachGames";
-import type { FunctionDoc } from "@/api/coachTeams";
 import { Crest } from "@/components/ui/Crest";
 import { PrintSheet } from "@/components/ui/PrintSheet";
 import { t } from "@/i18n";
 import { positionLabel } from "@/utils/playerPosition";
+import { meetingTime } from "../attendance/callUpDraft";
 import { lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "./CalendarAgenda";
-import { FunctionsTable } from "./FunctionsTable";
 
 interface CallUpSheetProps {
 	readonly teamName: string;
 	/** A calendar event of type GAME with its details. */
 	readonly event: TeamEvent;
 	readonly callUp: CallUp;
-	/** This game's Funções (its own version, or the team's); left out when there is none. */
-	readonly functions: FunctionDoc | null;
 }
 
-/** The call-up on paper: who is called, where and when to meet, the kit, and the game's Funções. */
-export function CallUpSheet({ teamName, event, callUp, functions }: CallUpSheetProps) {
+/** The call-up on paper: who is called, and when to meet, an hour before the game. */
+export function CallUpSheet({ teamName, event, callUp }: CallUpSheetProps) {
 	const game = event.game;
 	if (!game) return null;
 	const when = lisbonParts(event.startsAt);
-	const meeting = callUp.meetingTime ? lisbonParts(callUp.meetingTime).time : null;
+	const meeting = event.timeTbd ? null : meetingTime(event.startsAt);
 	const called = callUp.players.filter((p) => p.called);
 
 	return (
@@ -75,28 +72,13 @@ export function CallUpSheet({ teamName, event, callUp, functions }: CallUpSheetP
 						<h2 className="font-display text-[13pt] uppercase tracking-wide">
 							{t("coach.callUp.meeting")}
 						</h2>
-						{meeting && (
-							<p className="mt-1">
-								{t("coach.callUp.posterMeeting", {
-									time: meeting,
-									place: callUp.meetingPlace ?? "",
-								}).replace(/ em $/, "")}
-							</p>
-						)}
-						{!meeting && callUp.meetingPlace && <p className="mt-1">{callUp.meetingPlace}</p>}
-						{callUp.kit && <p className="mt-1">{callUp.kit}</p>}
-						{callUp.notes && <p className="mt-2 whitespace-pre-line text-[10pt]">{callUp.notes}</p>}
+						<p className="mt-1">
+							{meeting
+								? t("coach.callUp.posterMeeting", { time: meeting })
+								: t("coach.callUp.posterMeetingTbd")}
+						</p>
 					</section>
 				</div>
-
-				{functions && functions.columns.length > 0 && (
-					<section className="mt-4">
-						<h2 className="mb-2 font-display text-[13pt] uppercase tracking-wide">
-							{t("coach.callUp.posterFunctions")}
-						</h2>
-						<FunctionsTable doc={functions} />
-					</section>
-				)}
 			</article>
 		</PrintSheet>
 	);

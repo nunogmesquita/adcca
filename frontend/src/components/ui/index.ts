@@ -73,6 +73,7 @@ export { largestVariant, ResponsiveImage } from "./ResponsiveImage";
 export { Section, SectionHeader } from "./Section";
 export type { SegmentOption } from "./SegmentedControl";
 export { SegmentedControl } from "./SegmentedControl";
+export { ShowMoreList } from "./ShowMoreList";
 export { StatCard } from "./StatCard";
 export { StatusBadge } from "./StatusBadge";
 export { SuccessToast, showSuccess } from "./SuccessToast";

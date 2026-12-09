@@ -18,10 +18,11 @@ data class MyTeamResponse(
     val competitionSummary: CompetitionSummaryResponse? = null,
 )
 
+/** The team's league as it stands: its latest phase, and the place in its table. */
 data class CompetitionSummaryResponse(
     val competitionName: String,
+    val phase: String?,
     val position: Int?,
-    val points: Int,
 )
 
 // --- Mapping extensions ---
@@ -46,8 +47,8 @@ fun Team.toMyTeamResponse(
         competitionSummary = competition?.let {
             CompetitionSummaryResponse(
                 competitionName = it.competitionName,
+                phase = it.phase,
                 position = it.position,
-                points = it.points,
             )
         },
     )

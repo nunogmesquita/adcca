@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useParams } from "react-router";
-import { fetchCompetition, fetchStaff, type TeamCompetition } from "@/api/coachTeams";
+import { fetchCompetitions, fetchStaff, type TeamCompetition } from "@/api/coachTeams";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import type { TeamFeatures } from "@/api/teams";
 import { fetchTeamById } from "@/api/teams";
@@ -44,15 +44,15 @@ export function TeamDetailLayout() {
 	const { teamId } = useParams<{ teamId: string }>();
 	const [teamContext, setTeamContext] = useState<TeamContextValue | null>(null);
 	const [staff, setStaff] = useState<HeaderPerson[]>([]);
-	// Undefined while it loads; null when the team has none or it could not be fetched.
-	const [competition, setCompetition] = useState<TeamCompetition | null | undefined>(undefined);
+	// Undefined while they load; empty when the team has none or they could not be fetched.
+	const [competitions, setCompetitions] = useState<TeamCompetition[] | undefined>(undefined);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		let cancelled = false;
 		setTeamContext(null);
-		setCompetition(undefined);
+		setCompetitions(undefined);
 		if (!teamId) {
 			setError(t("coach.team.notFound"));
 			setLoading(false);
@@ -75,9 +75,9 @@ export function TeamDetailLayout() {
 					tactics: team.tactics,
 					schedule: team.schedule,
 				});
-				fetchCompetition(team.id)
-					.then((loaded) => !cancelled && setCompetition(loaded))
-					.catch(() => !cancelled && setCompetition(null));
+				fetchCompetitions(team.id)
+					.then((loaded) => !cancelled && setCompetitions(loaded))
+					.catch(() => !cancelled && setCompetitions([]));
 				// The photos come with the staff list; the initials show until it arrives or if it fails.
 				fetchStaff(team.id)
 					.then((members) => {
@@ -126,8 +126,10 @@ export function TeamDetailLayout() {
 		<TeamProvider
 			value={{
 				...teamContext,
-				competition,
-				onCompetitionChange: setCompetition,
+				competitions,
+				reloadCompetitions: async () => {
+					setCompetitions(await fetchCompetitions(teamContext.teamId));
+				},
 				onStaffChange: setStaff,
 			}}
 		>
