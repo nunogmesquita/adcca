@@ -12,13 +12,10 @@ import { featuresOfSport } from "./teamFeatures";
 const api = vi.hoisted(() => ({
 	fetchSeasonSettings: vi.fn(),
 	fetchCalendar: vi.fn(),
-	saveSeasonSettings: vi.fn(),
 	generateTrainings: vi.fn(),
 	createEvent: vi.fn(),
 	updateEvent: vi.fn(),
 	deleteEvent: vi.fn(),
-	addTeamBlackout: vi.fn(),
-	removeTeamBlackout: vi.fn(),
 	savePeriodNote: vi.fn(),
 	EVENT_TYPES: [
 		"TRAINING",
@@ -217,7 +214,6 @@ describe("PlansLayout", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Gerar treinos" }));
 
 		await waitFor(() => expect(api.generateTrainings).toHaveBeenCalledWith("t1"));
-		expect(api.saveSeasonSettings).not.toHaveBeenCalled();
 	});
 
 	it("explains that a team without a schedule can't have trainings generated", async () => {

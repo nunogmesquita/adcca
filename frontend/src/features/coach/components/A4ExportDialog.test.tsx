@@ -35,11 +35,7 @@ describe("A4ExportDialog", () => {
 		await userEvent.click(screen.getByRole("button", { name: "week" }));
 		await userEvent.click(screen.getByRole("button", { name: "Descarregar PDF" }));
 		await waitFor(() => expect(output.downloadPdf).toHaveBeenCalledWith("pdf", "week.pdf"));
-		expect(week.draw).toHaveBeenCalledWith(
-			expect.anything(),
-			{ diagrams: true },
-			undefined,
-		);
+		expect(week.draw).toHaveBeenCalledWith(expect.anything(), { diagrams: true }, undefined);
 	});
 
 	it("prints the same PDF", async () => {

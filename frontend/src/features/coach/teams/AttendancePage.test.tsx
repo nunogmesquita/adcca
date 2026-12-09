@@ -9,6 +9,7 @@ import { TeamProvider } from "./TeamContext";
 const api = vi.hoisted(() => ({
 	fetchAttendance: vi.fn(),
 	saveAttendance: vi.fn(),
+	setAttendanceWellness: vi.fn(),
 	fetchGuestCandidates: vi.fn(),
 	ATTENDANCE_STATUSES: ["PRESENT", "ABSENT", "EXCUSED", "LATE", "INJURED"],
 	trained: (s: string) => s === "PRESENT" || s === "LATE",
@@ -62,7 +63,12 @@ function show(sport = "Futsal") {
 }
 
 beforeEach(() => {
-	for (const fn of [api.fetchAttendance, api.saveAttendance, api.fetchGuestCandidates])
+	for (const fn of [
+		api.fetchAttendance,
+		api.saveAttendance,
+		api.setAttendanceWellness,
+		api.fetchGuestCandidates,
+	])
 		fn.mockReset();
 	api.fetchAttendance.mockImplementation(() => Promise.resolve(sheet()));
 	api.fetchGuestCandidates.mockResolvedValue([]);
@@ -158,6 +164,16 @@ describe("AttendancePage", () => {
 		expect(screen.queryByText("Miguel")).not.toBeInTheDocument();
 	});
 
+	it("asks this training's wellness questions when the coach turns them on", async () => {
+		api.setAttendanceWellness.mockResolvedValue(sheet({ wellnessEnabled: true }));
+		show("Voleibol");
+		const toggle = await screen.findByRole("switch", { name: "Perguntas de bem-estar" });
+		expect(toggle).not.toBeChecked();
+		await userEvent.click(toggle);
+		await waitFor(() => expect(toggle).toBeChecked());
+		expect(api.setAttendanceWellness).toHaveBeenCalledWith("t1", "e1", true);
+	});
+
 	it("shows why saving failed and keeps the marks", async () => {
 		api.saveAttendance.mockRejectedValue(new Error("Sem permissão"));
 		show();
@@ -201,6 +217,7 @@ describe("AttendancePage", () => {
 			expect(screen.queryByText(/Vídeo/i)).toBeNull();
 			expect(screen.getByText("Ainda não guardou as presenças desta sessão.")).toBeInTheDocument();
 			expect(extras.fetchMedia).not.toHaveBeenCalled();
+			expect(screen.queryByRole("switch", { name: "Perguntas de bem-estar" })).toBeNull();
 			expect(screen.getByText("1 de 2 presentes")).toBeInTheDocument();
 
 			await userEvent.click(screen.getByRole("button", { name: "Marcar todos presentes" }));

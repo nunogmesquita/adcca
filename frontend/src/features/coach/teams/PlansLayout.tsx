@@ -1,13 +1,10 @@
 import { useMemo, useState } from "react";
 import { Navigate, Outlet, useLocation, useOutletContext } from "react-router";
 import {
-	addTeamBlackout,
 	createEvent,
 	deleteEvent,
 	fetchAtStake,
 	generateTrainings,
-	removeTeamBlackout,
-	saveSeasonSettings,
 	type TeamCalendar,
 	type TeamEvent,
 	type TeamEventInput,
@@ -21,7 +18,6 @@ import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
 import { A4ExportDialog } from "../components/A4ExportDialog";
-import { CalendarSettings } from "../components/CalendarSettings";
 import { EventDialog } from "../components/EventDialog";
 import { SeasonPlanDialog } from "../components/SeasonPlanDialog";
 import { TrainingSetup } from "../components/TrainingSetup";
@@ -190,28 +186,6 @@ export function PlansLayout() {
 			{notice && <Alert tone="success">{notice}</Alert>}
 
 			<Outlet context={outlet} />
-
-			<CalendarSettings
-				settings={settings}
-				teamBlackouts={calendar.blackouts.filter((b) => b.teamId)}
-				onGenerate={generate}
-				onAddBlackout={async (blackout) => {
-					await addTeamBlackout(teamId, blackout);
-					await reload();
-				}}
-				onRemoveBlackout={async (id) => {
-					await removeTeamBlackout(teamId, id);
-					await reload();
-				}}
-				onToggleWellness={
-					features.wellness
-						? async (wellnessEnabled) => {
-								await saveSeasonSettings(teamId, { wellnessEnabled });
-								await reload();
-							}
-						: undefined
-				}
-			/>
 
 			{editing && (
 				<EventDialog
