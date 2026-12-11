@@ -8,16 +8,13 @@ import { todayIso } from "@/utils/dateUtils";
 import { addDays, lisbonParts } from "../calendar/calendarDates";
 import { EVENT_CLASSES, eventLabel, gameTitle } from "../calendar/eventStyle";
 import { daysToGame, matchDayLabel, suggestedEmphasis } from "../plan/matchDay";
-import { eventHref, eventsByDay, sessionEvent } from "../plan/seasonPlan";
+import { eventHref, eventsAround, eventsByDay, sessionEvent } from "../plan/seasonPlan";
 
 const PARTS = ["INITIAL", "MAIN", "FINAL"] as const;
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "short", timeZone: "UTC" });
 const COLUMN_OFFSET = 2;
-const FIRST_ROW = 2;
 const SESSION_ROWS = 4;
-const LOAD_ROW = FIRST_ROW + SESSION_ROWS;
-const MORE_ROW = LOAD_ROW + 1;
 
 interface WeekGridProps {
 	readonly teamId: string;
@@ -46,12 +43,14 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 
 	/** The event a day's main block shows: the day's first training, or else its main kind. */
 	const mainEventOf = (day: string): TeamEvent | undefined => sessionEvent(byDay.get(day) ?? []);
-	/** The rest of a day's events, which the main block leaves out. */
-	const moreOn = (day: string) => {
-		const main = mainEventOf(day);
-		return (byDay.get(day) ?? []).filter((e) => e !== main);
-	};
-	const hasMore = days.some((day) => moreOn(day).length > 0);
+	/** The rest of a day's events, which the main block leaves out, before and after it by time. */
+	const aroundOf = (day: string) => eventsAround(byDay.get(day) ?? [], mainEventOf(day));
+	const hasBefore = days.some((day) => aroundOf(day).before.length > 0);
+	const hasAfter = days.some((day) => aroundOf(day).after.length > 0);
+	const BEFORE_ROW = 2;
+	const FIRST_ROW = hasBefore ? 3 : 2;
+	const LOAD_ROW = FIRST_ROW + SESSION_ROWS;
+	const AFTER_ROW = LOAD_ROW + 1;
 
 	const session = (day: string, event: TeamEvent, column: number) => {
 		const plan = sessionOf(event.id);
@@ -148,13 +147,13 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 		</span>
 	);
 
-	const more = (day: string, column: number) => (
+	const otherList = (key: string, list: readonly TeamEvent[], column: number, row: number) => (
 		<ul
-			key={`${day}-more`}
-			style={{ gridColumn: column, gridRow: MORE_ROW }}
+			key={key}
+			style={{ gridColumn: column, gridRow: row }}
 			className="flex flex-col gap-0.5 bg-surface-dim p-0.5"
 		>
-			{moreOn(day).map((event) => (
+			{list.map((event) => (
 				<li key={event.id}>
 					<Link
 						to={eventHref(teamId, event)}
@@ -169,6 +168,25 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 			))}
 		</ul>
 	);
+
+	const phoneList = (list: readonly TeamEvent[]) =>
+		list.length > 0 && (
+			<ul className="space-y-1">
+				{list.map((event) => (
+					<li key={event.id}>
+						<Link
+							to={eventHref(teamId, event)}
+							className={`flex min-h-11 items-center justify-between gap-2 rounded px-3 py-2 text-sm ${EVENT_CLASSES[event.type]}`}
+						>
+							<b className="font-semibold">
+								{event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event)}
+							</b>
+							{lisbonParts(event.startsAt).time.replace(":", "h")}
+						</Link>
+					</li>
+				))}
+			</ul>
+		);
 
 	const weekdayName = (index: number) =>
 		t(`coach.yearPlan.weekday.${WEEKDAYS[index] as (typeof WEEKDAYS)[number]}`);
@@ -219,6 +237,7 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 						{weekdayName(index)}, {Number(shownDay.slice(8))}{" "}
 						{monthFormat.format(new Date(`${shownDay}T00:00:00Z`)).replace(".", "")}
 					</h3>
+					{phoneList(aroundOf(shownDay).before)}
 					{main ? (
 						<Link
 							to={eventHref(teamId, main)}
@@ -269,25 +288,7 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 							</div>
 						</dl>
 					)}
-					{moreOn(shownDay).length > 0 && (
-						<ul className="space-y-1">
-							{moreOn(shownDay).map((event) => (
-								<li key={event.id}>
-									<Link
-										to={eventHref(teamId, event)}
-										className={`flex min-h-11 items-center justify-between gap-2 rounded px-3 py-2 text-sm ${EVENT_CLASSES[event.type]}`}
-									>
-										<b className="font-semibold">
-											{event.type === "GAME" && event.game
-												? gameTitle(event.game)
-												: eventLabel(event)}
-										</b>
-										{lisbonParts(event.startsAt).time.replace(":", "h")}
-									</Link>
-								</li>
-							))}
-						</ul>
-					)}
+					{phoneList(aroundOf(shownDay).after)}
 				</section>
 			</div>
 		);
@@ -319,12 +320,17 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 					rowLabel(t(`coach.library.part.${part}`), FIRST_ROW + 1 + index),
 				)}
 				{rowLabel(t("coach.yearPlan.plannedLoad"), LOAD_ROW)}
-				{hasMore && rowLabel(t("coach.yearPlan.moreEvents"), MORE_ROW)}
+				{hasBefore && rowLabel(t("coach.yearPlan.eventsBefore"), BEFORE_ROW)}
+				{hasAfter && rowLabel(t("coach.yearPlan.eventsAfter"), AFTER_ROW)}
 				{days.flatMap((day, index) => {
 					const column = index + COLUMN_OFFSET;
 					const main = mainEventOf(day);
-					const block = main?.type === "TRAINING" ? session(day, main, column) : other(day, column);
-					return hasMore ? [...block, more(day, column)] : block;
+					const { before, after } = aroundOf(day);
+					return [
+						...(hasBefore ? [otherList(`${day}-before`, before, column, BEFORE_ROW)] : []),
+						...(main?.type === "TRAINING" ? session(day, main, column) : other(day, column)),
+						...(hasAfter ? [otherList(`${day}-after`, after, column, AFTER_ROW)] : []),
+					];
 				})}
 			</div>
 		</div>

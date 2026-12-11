@@ -5,6 +5,7 @@ import { holiday, training } from "../components/calendarFixtures";
 import {
 	blockOn,
 	dayEntries,
+	eventsAround,
 	mainKind,
 	periodMonths,
 	periodOf,
@@ -146,5 +147,21 @@ describe("seasonPlan", () => {
 		const analysis = event("GAME_ANALYSIS");
 		expect(sessionEvent([event("OTHER"), analysis])).toBe(analysis);
 		expect(sessionEvent([])).toBeUndefined();
+	});
+});
+
+describe("eventsAround", () => {
+	const at = (id: string, time: string) =>
+		({ id, type: "OTHER", startsAt: `2026-11-03T${time}:00Z` }) as TeamEvent;
+	it("splits a day's other events by the time of its main one, in time order", () => {
+		const main = at("m", "19:00");
+		const late = at("l", "21:00");
+		const early = at("e", "17:00");
+		const earlier = at("x", "09:00");
+		expect(eventsAround([late, main, early, earlier], main)).toEqual({
+			before: [earlier, early],
+			after: [late],
+		});
+		expect(eventsAround([late, early], undefined)).toEqual({ before: [], after: [early, late] });
 	});
 });

@@ -86,11 +86,17 @@ describe("WeekGrid", () => {
 		const second = training("t3", "2026-11-05", 16);
 		show(true, [...events, analysis, second]);
 
-		expect(screen.getByText("Outros eventos")).toBeTruthy();
-		// the day's training stays the main block; the analysis and the second training sit below it
-		expect(screen.getByRole("link", { name: /Análise do jogo/ })).toBeTruthy();
-		expect(screen.getByRole("link", { name: /UT 16/ })).toBeTruthy();
-		expect(screen.getByRole("link", { name: /UT 15/ })).toBeTruthy();
+		// the day's training stays the main block; the earlier analysis sits above it, the second
+		// training below, so the day reads in time order
+		expect(screen.getByText("Antes")).toBeTruthy();
+		expect(screen.getByText("Depois")).toBeTruthy();
+		const order = [/Análise do jogo/, /UT 15/, /UT 16/].map((name) =>
+			screen.getByRole("link", { name }),
+		);
+		const follows = (a: Element, b: Element) =>
+			Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+		expect(follows(order[0] as Element, order[1] as Element)).toBe(true);
+		expect(follows(order[1] as Element, order[2] as Element)).toBe(true);
 	});
 
 	it("keeps a training's parts when an analysis is added on its day", () => {

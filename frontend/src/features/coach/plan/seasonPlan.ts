@@ -54,6 +54,24 @@ export function sessionEvent(events: readonly TeamEvent[]): TeamEvent | undefine
 	return kind ? events.find((event) => event.type === kind) : undefined;
 }
 
+/**
+ * A day's events besides the one its session block shows, by time: those before it go above the
+ * session on the week, those after it below.
+ */
+export function eventsAround(
+	events: readonly TeamEvent[],
+	main: TeamEvent | undefined,
+): { before: TeamEvent[]; after: TeamEvent[] } {
+	const rest = events
+		.filter((event) => event !== main)
+		.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+	if (!main) return { before: [], after: rest };
+	return {
+		before: rest.filter((event) => event.startsAt < main.startsAt),
+		after: rest.filter((event) => event.startsAt >= main.startsAt),
+	};
+}
+
 /** Where an event of the plan opens. */
 export function eventHref(teamId: string, event: TeamEvent): string {
 	const team = `/treinador/equipas/${teamId}`;
