@@ -98,8 +98,10 @@ class TeamCalendarService(
     }
 
     /**
-     * Creates the trainings the schedule gives over the training period, skipping blackout days
-     * and trainings already there. Safe to run again: it only adds what is missing.
+     * Creates the trainings the schedule gives over the training period, skipping the team's own
+     * pauses and trainings already there. National holidays keep their trainings: the coach
+     * decides whether to cancel, move or keep each one. Safe to run again: it only adds what is
+     * missing.
      */
     @Transactional
     fun generateTrainings(teamId: UUID, coachId: UUID): GenerateTrainingsResponse {
@@ -110,9 +112,9 @@ class TeamCalendarService(
             val (start, end) = CalendarRules.trainingPeriodOf(team.activity.season, team.activity.startDate)
             seasonRepository.save(TeamSeason(teamId, start, end))
         }
-        val blackouts = blackoutsOf(team)
+        val pauses = blackoutsOf(team).filter { it.kind == BlackoutKind.TEAM }
         val planned = CalendarRules.plannedTrainings(season.trainingStart, season.trainingEnd, schedule) { day ->
-            blackouts.any { !day.isBefore(it.startDate) && !day.isAfter(it.endDate) }
+            pauses.any { !day.isBefore(it.startDate) && !day.isAfter(it.endDate) }
         }
         val missing = planned.filter {
             !eventRepository.existsByTeamIdAndTypeAndStartsAt(teamId, TeamEventType.TRAINING, it.startsAt)
