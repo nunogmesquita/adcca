@@ -5,7 +5,6 @@ import type { WeekPlan, WeekPlanInput } from "@/api/coachPlan";
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { EmptyState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -50,11 +49,26 @@ export function WeekObjectives({
 		setOpponentNotes(week.opponentNotes ?? "");
 	}, [week]);
 
-	const save = async () => {
+	const [saved, setSaved] = useState(false);
+
+	/** Saves as the coach goes: a pick at once, a note when its box is left. */
+	const save = async (next: {
+		objectives?: string[];
+		lastGameNotes?: string;
+		opponentNotes?: string;
+	}) => {
+		const input = { objectives, lastGameNotes, opponentNotes, ...next };
+		const unchanged =
+			input.objectives.join("\n") === week.objectives.join("\n") &&
+			input.lastGameNotes === (week.lastGameNotes ?? "") &&
+			input.opponentNotes === (week.opponentNotes ?? "");
+		if (readOnly || unchanged) return;
 		setBusy(true);
 		setError(null);
+		setSaved(false);
 		try {
-			await onSave({ objectives, lastGameNotes, opponentNotes });
+			await onSave(input);
+			setSaved(true);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.yearPlan.errorSave"));
 		} finally {
@@ -78,7 +92,11 @@ export function WeekObjectives({
 						<MultiSelectChips
 							options={options}
 							selected={objectives}
-							onChange={(next) => setObjectives(next.slice(-MAX_OBJECTIVES))}
+							onChange={(next) => {
+								const picked = next.slice(-MAX_OBJECTIVES);
+								setObjectives(picked);
+								void save({ objectives: picked });
+							}}
 							disabled={readOnly}
 						/>
 					)}
@@ -92,6 +110,7 @@ export function WeekObjectives({
 						label={t("coach.yearPlan.lastGameNotes")}
 						value={lastGameNotes}
 						onChange={setLastGameNotes}
+						onBlur={() => void save({})}
 						maxLength={2000}
 						disabled={readOnly}
 					/>
@@ -132,18 +151,15 @@ export function WeekObjectives({
 						label={t("coach.yearPlan.opponentNotes")}
 						value={opponentNotes}
 						onChange={setOpponentNotes}
+						onBlur={() => void save({})}
 						maxLength={2000}
 						disabled={readOnly}
 					/>
 				</section>
 			</div>
-			{!readOnly && (
-				<div className="flex justify-end">
-					<Button onClick={save} disabled={busy}>
-						{t("coach.yearPlan.saveWeek")}
-					</Button>
-				</div>
-			)}
+			<p role="status" className="text-right text-sm text-text-light">
+				{busy ? t("common.saving") : saved ? t("coach.yearPlan.weekSaved") : ""}
+			</p>
 		</div>
 	);
 }

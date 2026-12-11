@@ -4,6 +4,8 @@ interface TextAreaFieldProps {
 	readonly label: string;
 	readonly value: string;
 	readonly onChange: (value: string) => void;
+	/** When the box loses focus, e.g. to save what was typed. */
+	readonly onBlur?: () => void;
 	readonly rows?: number;
 	readonly maxLength?: number;
 	readonly placeholder?: string;
@@ -18,6 +20,7 @@ export function TextAreaField({
 	label,
 	value,
 	onChange,
+	onBlur,
 	rows = 3,
 	maxLength,
 	placeholder,
@@ -41,6 +44,7 @@ export function TextAreaField({
 					required={required}
 					disabled={disabled}
 					onChange={(e) => onChange(e.target.value)}
+					onBlur={onBlur}
 					className="form-input resize-y"
 				/>
 			</label>

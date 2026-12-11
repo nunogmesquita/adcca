@@ -4553,7 +4553,7 @@ export const pt = {
 			lastGameNotes: "O que ficou do jogo",
 			opponent: "Adversário",
 			opponentNotes: "O que preparar",
-			saveWeek: "Guardar semana",
+			weekSaved: "Semana guardada",
 			plannedTactic: "Tática prevista",
 			saveTactic: "Guardar tática",
 			newBlock: "Novo bloco",
