@@ -70,7 +70,6 @@ export function TrainedPlayedView({ teamId, logs, rates }: TrainedPlayedViewProp
 		? trend.flatMap((p, i) => (p.date >= block.startsOn && p.date <= block.endsOn ? [i] : []))
 		: [];
 	const band = inBand.length > 0 ? ([inBand[0], inBand.at(-1)] as [number, number]) : null;
-	const questions = plan?.questions?.split("\n").filter((q) => q.trim()) ?? [];
 
 	return (
 		<div className="space-y-4">
@@ -151,18 +150,6 @@ export function TrainedPlayedView({ teamId, logs, rates }: TrainedPlayedViewProp
 							</li>
 						)}
 					</ul>
-					{questions.length > 0 && (
-						<>
-							<p className="pt-1 text-sm font-medium text-on-surface">
-								{t("coach.analysis.questions")}
-							</p>
-							<ul className="list-disc space-y-0.5 pl-4 text-sm text-on-surface">
-								{questions.map((question) => (
-									<li key={question}>{question}</li>
-								))}
-							</ul>
-						</>
-					)}
 				</section>
 			</div>
 		</div>

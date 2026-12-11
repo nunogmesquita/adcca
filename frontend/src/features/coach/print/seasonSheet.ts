@@ -105,20 +105,16 @@ export function seasonSheet(sheet: A4Sheet, data: SeasonSheetData) {
 	});
 	legend(sheet, plan, months, bottom - KEY_HEIGHT + 2);
 
-	const notes: [string, string | null][] = [
-		[t("coach.yearPlan.objectives"), plan.objectives],
-		[t("coach.yearPlan.questions"), plan.questions],
-	];
-	if (notes.some(([, body]) => body?.trim())) {
+	if (plan.objectives?.trim()) {
 		sheet.addPage();
 		const notesTop = sheet.band(team, title, season);
-		const half = (inner - 5) / 2;
-		notes.forEach(([heading, body], index) => {
-			const x = left + index * (half + 5);
-			sheet.box(x, notesTop, half, 6, TINT);
-			sheet.text(heading, x + 1.5, notesTop + 1.3, { font: "bold", size: 9.5, color: NAVY });
-			if (body) paragraph(sheet, body, x + 1.5, notesTop + 8.5, half - 3, { size: 10 });
+		sheet.box(left, notesTop, inner, 6, TINT);
+		sheet.text(t("coach.yearPlan.objectives"), left + 1.5, notesTop + 1.3, {
+			font: "bold",
+			size: 9.5,
+			color: NAVY,
 		});
+		paragraph(sheet, plan.objectives, left + 1.5, notesTop + 8.5, inner - 3, { size: 10 });
 	}
 	sheet.finish(`ADCCA, ${team}, época ${season}`);
 }

@@ -20,7 +20,6 @@ const plan: SeasonPlan = {
 	competitiveStart: "2026-10-03",
 	competitiveEnd: "2027-05-29",
 	objectives: null,
-	questions: null,
 	blocks: [block],
 };
 

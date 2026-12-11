@@ -97,7 +97,6 @@ beforeEach(() => {
 		competitiveStart: null,
 		competitiveEnd: null,
 		objectives: null,
-		questions: null,
 		blocks: [],
 	});
 });

@@ -18,7 +18,6 @@ export interface SeasonPlan {
 	competitiveStart: string | null;
 	competitiveEnd: string | null;
 	objectives: string | null;
-	questions: string | null;
 	blocks: TrainingBlock[];
 }
 

@@ -43,7 +43,6 @@ class SeasonPlanService(
         plan.competitiveStart = start
         plan.competitiveEnd = end
         plan.objectives = request.objectives?.trim()?.ifEmpty { null }
-        plan.questions = request.questions?.trim()?.ifEmpty { null }
         planRepository.save(plan)
         return response(teamId)
     }
@@ -109,7 +108,6 @@ class SeasonPlanService(
             competitiveStart = plan?.competitiveStart,
             competitiveEnd = plan?.competitiveEnd,
             objectives = plan?.objectives,
-            questions = plan?.questions,
             blocks = blockRepository.findByTeamIdOrderByStartsOn(teamId).map { it.toResponse() },
         )
     }

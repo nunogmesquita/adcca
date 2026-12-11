@@ -38,7 +38,6 @@ const plan: SeasonPlan = {
 	competitiveStart: "2026-10-03",
 	competitiveEnd: "2027-05-29",
 	objectives: "Subir de nível",
-	questions: null,
 	blocks: [
 		{
 			id: "b",
@@ -117,7 +116,7 @@ describe("A4 sheets", () => {
 		expect(sheet.written).toEqual(
 			expect.arrayContaining(["NOVEMBRO", "SEMANA 9", "UT 17", "@ GD Vilar", "Contenção"]),
 		);
-		// Objectives and questions follow on a page of their own.
+		// The objectives follow on a page of their own.
 		expect(sheet.pages).toBe(2);
 		expect(sheet.written).toContain("Subir de nível");
 		expect(sheet.written).toContain("ADCCA, Iniciados A, época 2026/2027");

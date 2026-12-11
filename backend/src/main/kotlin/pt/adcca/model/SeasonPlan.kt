@@ -24,10 +24,6 @@ class TeamSeasonPlan(
 
     @Column(columnDefinition = "text")
     var objectives: String? = null,
-
-    @Column(columnDefinition = "text")
-    var questions: String? = null,
-
 ) : BaseEntity()
 
 /** A stretch of weeks with one working theme, the level coaches actually plan at. */

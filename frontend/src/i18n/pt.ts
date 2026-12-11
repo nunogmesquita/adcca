@@ -4426,7 +4426,6 @@ export const pt = {
 			observerGames: "Jogos com registo do Observador",
 			classified: "Exercícios com princípios",
 			rounds: "Avaliações de princípios por atleta",
-			questions: "Perguntas desta época",
 			ratings: "Avaliação de princípios por atleta",
 			ratingsHint: "Só a equipa técnica vê estas avaliações. As famílias nunca as veem.",
 			round: "Avaliação",
@@ -4482,7 +4481,6 @@ export const pt = {
 			competitiveStart: "Início do período competitivo",
 			competitiveEnd: "Fim do período competitivo",
 			objectives: "Objetivos da época",
-			questions: "Perguntas a responder",
 			periods: "Períodos",
 			period: {
 				PRE_COMPETITIVE: "Pré-comp.",

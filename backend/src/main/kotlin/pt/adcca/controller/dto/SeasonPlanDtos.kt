@@ -28,7 +28,6 @@ data class SeasonPlanResponse(
     val competitiveStart: LocalDate?,
     val competitiveEnd: LocalDate?,
     val objectives: String?,
-    val questions: String?,
     val blocks: List<TrainingBlockResponse>,
 )
 
@@ -37,8 +36,6 @@ data class SaveSeasonPlanRequest(
     val competitiveEnd: LocalDate? = null,
     @field:Size(max = 4000)
     val objectives: String? = null,
-    @field:Size(max = 4000)
-    val questions: String? = null,
 )
 
 /** What a week's sheet shows of one training, summarised from its plan. */
