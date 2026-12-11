@@ -1,6 +1,5 @@
-import { type UploadedDiagram, UT_PARTS } from "@/api/coachLibrary";
+import type { UploadedDiagram } from "@/api/coachLibrary";
 import { Field } from "@/components/form/Field";
-import { SelectField } from "@/components/form/SelectField";
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { t } from "@/i18n";
 import {
@@ -23,7 +22,10 @@ interface ExerciseFieldsProps {
 	readonly disabled?: boolean;
 	/** The futsal referencial; other sports leave it out. */
 	readonly futsal?: boolean;
-	/** The part of the training and the load are only said when the exercise is in a training. */
+	/**
+	 * The load is only said when the exercise is in a training. Its part of the training is not
+	 * asked: it is the section of the UT the exercise was added to.
+	 */
 	readonly inTraining?: boolean;
 }
 
@@ -75,16 +77,6 @@ export function ExerciseFields({
 			/>
 			{inTraining && (
 				<>
-					<SelectField
-						label={t("coach.library.fields.part")}
-						value={form.part}
-						disabled={disabled}
-						options={UT_PARTS.map((part) => ({
-							value: part,
-							label: t(`coach.library.part.${part}`),
-						}))}
-						onChange={(v) => set("part", v as ExerciseForm["part"])}
-					/>
 					{numeric("durationMinutes", t("coach.library.fields.durationMinutes"))}
 					{numeric("repetitions", t("coach.library.fields.repetitions"))}
 					{numeric("restSeconds", t("coach.library.fields.restSeconds"))}
