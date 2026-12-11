@@ -242,7 +242,7 @@ function MonthSheet({
 								className={`flex items-baseline justify-center gap-1 py-0.5 tabular-nums ${weekend ? "bg-surface-container-high text-primary" : "bg-plan-training-bg text-plan-training-text"}`}
 							>
 								<b className="text-sm">{Number(day.slice(8))}</b>
-								<span className="text-[10px] font-bold">{WEEKDAYS[weekdayIndex(day)]}</span>
+								<b className="text-sm">{WEEKDAYS[weekdayIndex(day)]}</b>
 							</span>
 							<button
 								type="button"

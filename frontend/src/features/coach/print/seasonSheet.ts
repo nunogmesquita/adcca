@@ -184,12 +184,12 @@ function monthRow(
 		const number = String(Number(day.slice(8)));
 		const letter = WEEKDAYS[weekdayIndex(day)] as string;
 		const numberStyle = { font: "bold", size: 7, color } as const;
-		const letterStyle = { font: "bold", size: 5, color } as const;
+		const letterStyle = numberStyle;
 		const numberWidth = sheet.textWidth(number, numberStyle);
 		const both = numberWidth + 0.6 + sheet.textWidth(letter, letterStyle);
 		const start = x + (w - both) / 2;
 		sheet.text(number, start, dayTop + 0.7, numberStyle);
-		sheet.text(letter, start + numberWidth + 0.6, dayTop + 1.3, letterStyle);
+		sheet.text(letter, start + numberWidth + 0.6, dayTop + 0.7, letterStyle);
 
 		const entries = dayEntries(day, byDay.get(day) ?? [], blackouts);
 		const pause = entries.some((e) => e.kind === "PAUSE");
