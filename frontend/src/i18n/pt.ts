@@ -5053,6 +5053,9 @@ export const pt = {
 					"O jogo está guardado neste aparelho. Pode fechar e voltar a abrir a app sem perder nada.",
 				othersCantSee: "Enquanto não houver rede, os outros treinadores não veem este jogo.",
 				savedGames: "Jogos guardados neste aparelho",
+				savedGamesHint: "Abrem sem internet, para registar o jogo no pavilhão.",
+				savedGamesTip:
+					"Sempre que abre um jogo de futsal que ainda não acabou, a app guarda uma cópia neste aparelho. Assim pode abri-lo e registá-lo ao vivo mesmo sem rede. Se registar sem rede, aparece quantos eventos faltam enviar; seguem quando houver ligação. O jogo sai desta lista quando acaba e já não falta enviar nada.",
 				waiting: "{{count}} por enviar",
 			},
 			recorderTitle: "Registar este jogo?",

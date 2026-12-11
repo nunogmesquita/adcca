@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Panel } from "@/components/ui";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { t } from "@/i18n";
 import { lisbonParts } from "../../calendar/calendarDates";
-import { gameMatchup } from "../../calendar/eventStyle";
+import { gameTitle } from "../../calendar/eventStyle";
 import { dayTitle } from "../../components/CalendarAgenda";
 import { liveStore } from "../liveQueue";
 import { type GameSnapshot, pruneSnapshots } from "../liveSnapshot";
@@ -41,7 +42,15 @@ export function OfflineGames() {
 
 	if (games.length === 0) return null;
 	return (
-		<Panel title={t("coach.live.offline.savedGames")}>
+		<Panel
+			title={t("coach.live.offline.savedGames")}
+			info={
+				<InfoTip title={t("coach.live.offline.savedGames")}>
+					{t("coach.live.offline.savedGamesTip")}
+				</InfoTip>
+			}
+		>
+			<p className="-mt-1 mb-2 text-sm text-text-light">{t("coach.live.offline.savedGamesHint")}</p>
 			<ul className="space-y-1">
 				{games.map(({ snapshot, waiting }) => {
 					const when = lisbonParts(snapshot.event.startsAt);
@@ -52,9 +61,7 @@ export function OfflineGames() {
 								className="flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-on-surface hover:text-primary"
 							>
 								<span className="font-medium">
-									{snapshot.event.game
-										? gameMatchup(snapshot.teamName, snapshot.event.game)
-										: snapshot.teamName}
+									{snapshot.event.game ? gameTitle(snapshot.event.game) : snapshot.teamName}
 								</span>
 								<span className="text-text-light first-letter:uppercase">
 									{dayTitle(when.date)} · {when.time}
