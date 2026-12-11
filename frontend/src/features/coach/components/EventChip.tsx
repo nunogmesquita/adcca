@@ -1,6 +1,6 @@
 import type { TeamEvent } from "@/api/coachCalendar";
 import { lisbonParts } from "../calendar/calendarDates";
-import { EVENT_CLASSES, eventLabel } from "../calendar/eventStyle";
+import { EVENT_CLASSES, eventLabel, gameDetails, gameTitle } from "../calendar/eventStyle";
 
 interface EventChipProps {
 	readonly event: TeamEvent;
@@ -9,10 +9,15 @@ interface EventChipProps {
 	readonly detailed?: boolean;
 }
 
-/** One event as a tappable chip: time, name, and the place when there is room. */
+/**
+ * One event as a tappable chip: time, name, and the place when there is room. A detailed game
+ * names both teams, its competition and round, the score once played, and where it is.
+ */
 export function EventChip({ event, onSelect, detailed = false }: EventChipProps) {
 	const start = lisbonParts(event.startsAt).time;
 	const end = lisbonParts(event.endsAt).time;
+	const game = detailed && event.type === "GAME" ? event.game : null;
+	const place = game ? (game.venue ?? event.location) : event.location;
 	return (
 		<button
 			type="button"
@@ -22,11 +27,20 @@ export function EventChip({ event, onSelect, detailed = false }: EventChipProps)
 			<span className="shrink-0 tabular-nums">
 				{detailed && event.type !== "GAME" ? `${start}–${end}` : start}
 			</span>
-			<span className="min-w-0 flex-1 truncate">{eventLabel(event)}</span>
-			{detailed && event.location && (
-				<span className="hidden min-w-0 max-w-[45%] truncate opacity-80 sm:inline">
-					{event.location}
-				</span>
+			<span className="min-w-0 flex-1 truncate">
+				{game ? (
+					<>
+						<b className="font-semibold">{gameTitle(game)}</b>
+						{gameDetails(game).map((part) => (
+							<span key={part}> · {part}</span>
+						))}
+					</>
+				) : (
+					eventLabel(event)
+				)}
+			</span>
+			{detailed && place && (
+				<span className="hidden min-w-0 max-w-[45%] truncate opacity-80 sm:inline">{place}</span>
 			)}
 		</button>
 	);
