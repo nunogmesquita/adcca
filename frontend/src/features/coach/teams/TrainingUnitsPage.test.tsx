@@ -88,7 +88,8 @@ describe("TrainingUnitsPage", () => {
 		api.fetchCalendar.mockResolvedValue(calendar([training("c", "2026-10-14", 13)]));
 		show();
 
-		const link = await screen.findByRole("link", { name: /UT 13/ });
+		const upcoming = await screen.findByRole("region", { name: "Próximas" });
+		const link = within(upcoming).getByRole("link", { name: /UT 13/ });
 		expect(link).toHaveAttribute("href", "/treinador/equipas/t1/treinos/c");
 		expect(link).toHaveTextContent("18:00–19:30");
 		expect(link).toHaveTextContent("Pavilhão");
@@ -103,8 +104,38 @@ describe("TrainingUnitsPage", () => {
 		);
 		show();
 
-		await screen.findByText("UT 13");
-		expect(screen.getAllByRole("link")).toHaveLength(1);
+		const upcoming = await screen.findByRole("region", { name: "Próximas" });
+		expect(within(upcoming).getAllByRole("link")).toHaveLength(1);
+		const week = screen.getByRole("region", { name: "Microciclo atual" });
+		expect(within(week).getAllByRole("link")).toHaveLength(1);
+	});
+
+	it("lines up this week's units, done or not, above the two columns", async () => {
+		api.fetchCalendar.mockResolvedValue(
+			calendar([
+				training("a", "2026-10-08", 11),
+				training("b", "2026-10-12", 12),
+				training("c", "2026-10-14", 13),
+				training("d", "2026-10-16", 14),
+				training("e", "2026-10-19", 15),
+			]),
+		);
+		show();
+
+		const week = await screen.findByRole("region", { name: "Microciclo atual" });
+		expect(week).toHaveTextContent("Semana 7");
+		expect(
+			within(week)
+				.getAllByText(/^UT \d+/)
+				.map((e) => e.textContent),
+		).toEqual(["UT 12", "UT 13", "UT 14"]);
+	});
+
+	it("says when this week has no trainings", async () => {
+		api.fetchCalendar.mockResolvedValue(calendar([training("a", "2026-10-08", 11)]));
+		show();
+
+		expect(await screen.findByText("Não há treinos esta semana.")).toBeInTheDocument();
 	});
 
 	it("says when there are no trainings yet", async () => {
