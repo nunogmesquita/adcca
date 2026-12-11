@@ -291,7 +291,11 @@ export function TrainingPlanPage() {
 
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				{tagged ? (
-					<UtGoalsField goals={draft.goals} onChange={(goals) => change({ ...draft, goals })} />
+					<UtGoalsField
+						goals={draft.goals}
+						// The goals are the objectives now: the old plain text must not come back once they are cleared.
+						onChange={(goals) => change({ ...draft, goals, objectives: "" })}
+					/>
 				) : (
 					<TextAreaField
 						label={t("coach.plan.objectives")}

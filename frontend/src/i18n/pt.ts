@@ -5842,6 +5842,7 @@ export const pt = {
 			goal: "Objetivo {{number}}",
 			goalPrinciple: "Princípio",
 			addGoal: "Acrescentar objetivo",
+			removeGoal: "Remover objetivo {{number}}",
 			notDone: "Não foi feito",
 			rpe: "RPE",
 			minutes: "Minutos",

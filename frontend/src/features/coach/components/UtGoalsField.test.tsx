@@ -23,4 +23,17 @@ describe("UtGoalsField", () => {
 		render(<UtGoalsField goals={[goal, goal, goal]} onChange={vi.fn()} />);
 		expect(screen.queryByRole("button", { name: "Acrescentar objetivo" })).toBeNull();
 	});
+
+	it("removes any objective, leaving an empty row when the last one goes", async () => {
+		const onChange = vi.fn();
+		const second = { text: "Pressionar alto", principle: "P1" };
+		render(<UtGoalsField goals={[goal, second]} onChange={onChange} />);
+		await userEvent.click(screen.getByRole("button", { name: "Remover objetivo 1" }));
+		expect(onChange).toHaveBeenLastCalledWith([second]);
+
+		cleanup();
+		render(<UtGoalsField goals={[goal]} onChange={onChange} />);
+		await userEvent.click(screen.getByRole("button", { name: "Remover objetivo 1" }));
+		expect(onChange).toHaveBeenLastCalledWith([]);
+	});
 });
