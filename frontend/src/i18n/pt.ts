@@ -4686,6 +4686,7 @@ export const pt = {
 			kindFriendly: "Amigável",
 			noResult: "Sem resultado",
 			back: "Voltar aos jogos",
+			editGame: "Editar jogo",
 			details: "Dados do jogo",
 			opponent: "Adversário",
 			homeAway: "Local",

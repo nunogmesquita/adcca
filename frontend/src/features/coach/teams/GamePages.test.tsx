@@ -14,6 +14,8 @@ const cal = vi.hoisted(() => ({
 	fetchSeasonSettings: vi.fn(),
 	fetchCalendar: vi.fn(),
 	updateEvent: vi.fn(),
+	deleteEvent: vi.fn(),
+	fetchAtStake: vi.fn(),
 }));
 const games = vi.hoisted(() => ({ fetchCallUp: vi.fn(), saveCallUp: vi.fn() }));
 const att = vi.hoisted(() => ({ fetchGuestCandidates: vi.fn() }));
@@ -21,10 +23,17 @@ const teams = vi.hoisted(() => ({
 	fetchFunctionDoc: vi.fn(),
 	saveFunctionDoc: vi.fn(),
 }));
-vi.mock("@/api/coachCalendar", () => cal);
+vi.mock("@/api/coachCalendar", async (original) => ({
+	...(await original<typeof import("@/api/coachCalendar")>()),
+	...cal,
+}));
 vi.mock("@/api/coachGames", () => games);
 vi.mock("@/api/coachAttendance", () => att);
 vi.mock("@/api/coachTeams", () => teams);
+vi.mock("@/api/opponentClubs", () => ({
+	fetchClubs: vi.fn().mockResolvedValue([]),
+	createClub: vi.fn(),
+}));
 const plan = vi.hoisted(() => ({ saveGameTactic: vi.fn() }));
 vi.mock("@/api/coachPlan", () => plan);
 
@@ -198,6 +207,29 @@ describe("GameLayout", () => {
 			input.game.result.goalsFor,
 			input.game.result.goalsAgainst,
 		]).toEqual(["t1", "g1", 2, "c1", 5, 2]);
+	});
+
+	it("edits the game's own settings from its page", async () => {
+		cal.updateEvent.mockResolvedValue({});
+		show("/jogos/g1/convocatoria");
+		await screen.findByRole("heading", { name: "ADCCA vs Académico" });
+		await userEvent.click(screen.getByRole("button", { name: "Editar jogo" }));
+		const dialog = await screen.findByRole("dialog");
+		const time = within(dialog).getByLabelText(/^Início/);
+		await userEvent.clear(time);
+		await userEvent.type(time, "17:30");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Guardar evento" }));
+		await waitFor(() => expect(cal.updateEvent).toHaveBeenCalled());
+		const [teamId, id, input] = cal.updateEvent.mock.calls[0] ?? [];
+		expect([teamId, id, input.type, input.version, input.game.opponentClubId]).toEqual([
+			"t1",
+			"g1",
+			"GAME",
+			2,
+			"c1",
+		]);
+		expect(input.startsAt).toBe("2026-10-17T16:30:00.000Z");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	});
 
 	it("says so when the game is not on the team's calendar", async () => {

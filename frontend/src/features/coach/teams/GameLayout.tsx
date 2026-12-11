@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, Outlet, useParams } from "react-router";
-import { type TeamEvent, type TeamEventInput, updateEvent } from "@/api/coachCalendar";
+import { Link, Outlet, useNavigate, useParams } from "react-router";
+import {
+	deleteEvent,
+	fetchAtStake,
+	type TeamEvent,
+	type TeamEventInput,
+	updateEvent,
+} from "@/api/coachCalendar";
 import type { TeamFeatures } from "@/api/teams";
 import { Alert, Badge, Button, Icon, LoadingState, NavTabs } from "@/components/ui";
 import { CLUB_NAME } from "@/features/games/gameRules";
@@ -18,6 +24,7 @@ import {
 } from "../calendar/gameForm";
 import { competitionLabel, resultsLinkFor } from "../competitions";
 import { dayTitle } from "../components/CalendarAgenda";
+import { EventDialog } from "../components/EventDialog";
 import { GameResultFields } from "../components/GameResultFields";
 import { ScoreBadge } from "../components/ScoreBadge";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
@@ -56,6 +63,8 @@ export function GameLayout() {
 	const [form, setForm] = useState<ReturnType<typeof emptyGameForm> | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+	const [editingGame, setEditingGame] = useState(false);
+	const navigate = useNavigate();
 
 	useEffect(() => {
 		if (!offline) return;
@@ -157,13 +166,45 @@ export function GameLayout() {
 						{!game.official && <Badge variant="navy">{t("coach.games.friendly")}</Badge>}
 					</p>
 				</div>
-				{score && result && (
-					<div className="text-right">
-						<ScoreBadge score={score} result={result} size="lg" />
-						{sets && <p className="mt-1 text-xs tabular-nums text-text-light">{sets}</p>}
-					</div>
-				)}
+				<div className="flex flex-col items-end gap-2">
+					{score && result && (
+						<div className="text-right">
+							<ScoreBadge score={score} result={result} size="lg" />
+							{sets && <p className="mt-1 text-xs tabular-nums text-text-light">{sets}</p>}
+						</div>
+					)}
+					{!offline && (
+						<Button size="sm" variant="outline" onClick={() => setEditingGame(true)}>
+							<Icon name="edit" size={18} />
+							{t("coach.games.editGame")}
+						</Button>
+					)}
+				</div>
 			</header>
+
+			{editingGame && (
+				<EventDialog
+					event={event}
+					defaults={{ date: when.date, location: event.location }}
+					liveGame={features.liveGame}
+					setScores={features.setScores}
+					competitions={team.competitions}
+					onSave={async (input) => {
+						await updateEvent(teamId, event.id, input);
+						setForm(null);
+						setEditingGame(false);
+						await reload();
+						void team.reloadCompetitions?.();
+					}}
+					onDelete={async () => {
+						await deleteEvent(teamId, event.id);
+						void team.reloadCompetitions?.();
+						navigate("..", { relative: "path" });
+					}}
+					loadAtStake={() => fetchAtStake(teamId, event.id)}
+					onClose={() => setEditingGame(false)}
+				/>
+			)}
 
 			<details className="rounded-xl border border-border bg-surface">
 				<summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-medium text-on-surface">
