@@ -254,9 +254,14 @@ describe("PlansLayout", () => {
 			expect(screen.queryByRole("button", { name: "Objetivos da época" })).toBeNull();
 		});
 
-		it("offers an export of the plan sheets", async () => {
+		it("offers an export of the three cycles, without the warm-up", async () => {
 			show({ planning: true, path: "/planos/macrociclo" });
-			expect(await screen.findByRole("button", { name: /Exportar|Imprimir/ })).toBeInTheDocument();
+			await userEvent.click(await screen.findByRole("button", { name: /Exportar|Imprimir/ }));
+			const dialog = await screen.findByRole("dialog");
+			for (const name of ["Microciclo", "Mesociclo", "Macrociclo"]) {
+				expect(within(dialog).getAllByText(name).length).toBeGreaterThan(0);
+			}
+			expect(within(dialog).queryByText("Aquecimento")).toBeNull();
 		});
 	});
 

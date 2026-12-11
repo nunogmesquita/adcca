@@ -1,6 +1,6 @@
 import type { TeamCalendar } from "@/api/coachCalendar";
 import { fetchWeekPlan, type SeasonPlan } from "@/api/coachPlan";
-import { fetchWarmup, type WarmupContent } from "@/api/coachWarmup";
+import type { WarmupContent } from "@/api/coachWarmup";
 import { t } from "@/i18n";
 import { formatMonth } from "@/utils/dateUtils";
 
@@ -187,6 +187,5 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 					blackouts,
 				}),
 		},
-		warmupChoice(team, season, async () => (await fetchWarmup(teamId)).content),
 	];
 }
