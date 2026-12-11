@@ -67,13 +67,6 @@ updates:
     labels:
       - "dependencies"
       - "infrastructure"
-    ignore:
-      # ts-node needs the TypeScript JS API, which TypeScript 7 (native port) dropped
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-      # CI and the Lambda runtime are Node 22; @types/node must match
-      - dependency-name: "@types/node"
-        update-types: ["version-update:semver-major"]
     groups:
       security:
         applies-to: security-updates
