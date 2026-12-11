@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
+import { updateEvent } from "@/api/coachCalendar";
 import {
 	createExercise,
 	fetchExercise,
@@ -26,6 +27,7 @@ import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
 import { A4ExportDialog } from "../components/A4ExportDialog";
 import { dayTitle } from "../components/CalendarAgenda";
+import { EventDialog } from "../components/EventDialog";
 import { LibraryPicker } from "../components/LibraryPicker";
 import { PlanExerciseCard } from "../components/PlanExerciseCard";
 import { PlanExerciseDialog } from "../components/PlanExerciseDialog";
@@ -82,7 +84,8 @@ type Dialog =
 	| { kind: "templates" }
 	| { kind: "saveTemplate" }
 	| { kind: "export" }
-	| { kind: "delete" };
+	| { kind: "delete" }
+	| { kind: "when" };
 
 const inLibrary = async (input: Parameters<typeof createExercise>[0]) => {
 	const created = await createExercise(input);
@@ -101,7 +104,12 @@ export function TrainingPlanPage() {
 	const tagged = features.tagging;
 	const { profile } = useCoachProfile();
 	const { eventId = "" } = useParams<{ eventId: string }>();
-	const { calendar, loading: calendarLoading, error: calendarError } = useTeamCalendar(teamId);
+	const {
+		calendar,
+		loading: calendarLoading,
+		error: calendarError,
+		reload: reloadCalendar,
+	} = useTeamCalendar(teamId);
 	const [saved, setSaved] = useState<PlanDraft | null>(null);
 	const [version, setVersion] = useState<number | null>(null);
 	const [exists, setExists] = useState(false);
@@ -256,14 +264,23 @@ export function TrainingPlanPage() {
 					{event.utNumber != null &&
 						` · ${t("coach.calendar.utLabel", { number: String(event.utNumber) })}`}
 				</h2>
-				<p className="mt-1 text-sm text-text-light first-letter:uppercase">
-					{t("coach.plan.sessionLine", {
-						day: dayTitle(start.date),
-						start: start.time,
-						end: end.time,
-						minutes: String(sessionMinutes),
-					})}
-				</p>
+				<button
+					type="button"
+					onClick={() => setDialog({ kind: "when" })}
+					title={t("coach.plan.changeWhen")}
+					className="group mt-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-left text-sm text-text-light transition hover:text-primary"
+				>
+					<span className="first-letter:uppercase">
+						{t("coach.plan.sessionLine", {
+							day: dayTitle(start.date),
+							start: start.time,
+							end: end.time,
+							minutes: String(sessionMinutes),
+						})}
+					</span>
+					<Icon name="edit" size={16} />
+					<span className="sr-only">{t("coach.plan.changeWhen")}</span>
+				</button>
 			</header>
 
 			<TrainingTabs eventId={eventId} />
@@ -477,6 +494,22 @@ export function TrainingPlanPage() {
 				onConfirm={remove}
 				onCancel={closeDialog}
 			/>
+
+			{dialog?.kind === "when" && (
+				<EventDialog
+					event={event}
+					defaults={{ date: start.date, location: event.location }}
+					eventTypes={["TRAINING"]}
+					liveGame={features.liveGame}
+					setScores={features.setScores}
+					onSave={async (input) => {
+						await updateEvent(teamId, event.id, input);
+						closeDialog();
+						reloadCalendar();
+					}}
+					onClose={closeDialog}
+				/>
+			)}
 
 			{dialog?.kind === "export" && calendar && (
 				<A4ExportDialog

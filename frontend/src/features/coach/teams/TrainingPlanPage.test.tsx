@@ -35,6 +35,11 @@ const library = vi.hoisted(() => ({
 	UT_PARTS: ["INITIAL", "MAIN", "FINAL"],
 }));
 const calendar = vi.hoisted(() => ({ useTeamCalendar: vi.fn() }));
+const calApi = vi.hoisted(() => ({ updateEvent: vi.fn() }));
+vi.mock("@/api/coachCalendar", async (original) => ({
+	...(await original<typeof import("@/api/coachCalendar")>()),
+	...calApi,
+}));
 vi.mock("@/api/coachPlans", () => plans);
 vi.mock("@/api/coachLibrary", async (original) => ({
 	...(await original<typeof import("@/api/coachLibrary")>()),
@@ -112,6 +117,7 @@ beforeEach(() => {
 		calendar: { events: [event] },
 		loading: false,
 		error: null,
+		reload: vi.fn(),
 	});
 	plans.fetchPlan.mockResolvedValue(plan());
 	plans.fetchTemplates.mockResolvedValue([]);
@@ -129,6 +135,49 @@ describe("TrainingPlanPage", () => {
 		expect(screen.getByRole("button", { name: "Editar: Rondo" })).toBeInTheDocument();
 		expect(screen.getByText("20 min planeados de 90 min de treino")).toBeInTheDocument();
 		expect(screen.getByText("Faltam 70 min para preencher o treino.")).toBeInTheDocument();
+	});
+
+	it("changes the UT's day and time from its date line, as a training only", async () => {
+		calApi.updateEvent.mockReset().mockResolvedValue({});
+		show();
+		await userEvent.click(await screen.findByRole("button", { name: /Alterar dia e hora/ }));
+		const dialog = await screen.findByRole("dialog");
+		expect(
+			within(within(dialog).getByLabelText(/Tipo/))
+				.getAllByRole("option")
+				.map((o) => o.textContent),
+		).toEqual(["Treino"]);
+		const startField = within(dialog).getByLabelText(/^Início/);
+		await userEvent.clear(startField);
+		await userEvent.type(startField, "19:00");
+		const endField = within(dialog).getByLabelText(/^Fim/);
+		await userEvent.clear(endField);
+		await userEvent.type(endField, "20:30");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Guardar evento" }));
+		await waitFor(() => expect(calApi.updateEvent).toHaveBeenCalled());
+		const [teamId, id, input] = calApi.updateEvent.mock.calls[0] ?? [];
+		expect([teamId, id, input.type, input.version, input.startsAt, input.endsAt]).toEqual([
+			"t1",
+			"ev1",
+			"TRAINING",
+			0,
+			"2026-10-13T18:00:00.000Z",
+			"2026-10-13T19:30:00.000Z",
+		]);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	});
+
+	it("shows why the server refused the new time, keeping the dialog open", async () => {
+		calApi.updateEvent
+			.mockReset()
+			.mockRejectedValue(
+				new Error("Já há um treino a essa hora (UT 11, 18:00–19:30). Escolha outra hora."),
+			);
+		show();
+		await userEvent.click(await screen.findByRole("button", { name: /Alterar dia e hora/ }));
+		const dialog = await screen.findByRole("dialog");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Guardar evento" }));
+		expect(await within(dialog).findByText(/Já há um treino a essa hora/)).toBeInTheDocument();
 	});
 
 	it("says what to do in a part without exercises", async () => {

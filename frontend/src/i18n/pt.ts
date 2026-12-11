@@ -5877,6 +5877,7 @@ export const pt = {
 			errorSave: "Não foi possível guardar o plano.",
 			notTraining: "Só as sessões de treino têm plano.",
 			sessionLine: "{{day}} · {{start}}–{{end}} · {{minutes}} min",
+			changeWhen: "Alterar dia e hora",
 			objectives: "Objetivos",
 			objectivesPlaceholder: "O que queremos que os atletas aprendam ou melhorem hoje",
 			material: "Material",
