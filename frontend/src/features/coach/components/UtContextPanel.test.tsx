@@ -38,7 +38,10 @@ describe("UtContextPanel", () => {
 		);
 		expect(await screen.findByText("Tomás")).toBeTruthy();
 		expect(screen.getByText("V 4-2, CD Monte")).toBeTruthy();
-		expect(screen.getByText(/ADCCA x GD Vilar/)).toBeTruthy();
+		// The game and its day sit on lines of their own, so neither breaks mid-way.
+		expect(screen.getByText("ADCCA x GD Vilar")).toHaveClass("whitespace-nowrap");
+		expect(screen.getByText("sábado, 7 de novembro")).toBeTruthy();
+		expect(screen.getByText("Próximo jogo")).toHaveClass("whitespace-nowrap");
 		expect(screen.getByText("1 de 2")).toBeTruthy();
 	});
 });
