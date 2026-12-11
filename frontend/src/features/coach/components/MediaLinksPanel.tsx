@@ -5,26 +5,20 @@ import { EmptyState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
-import { formatVideoTime, parseVideoTime } from "../live/seasonStats";
+import { formatVideoTime } from "../live/seasonStats";
 
 interface MediaLinksPanelProps {
 	readonly links: readonly MediaLink[];
-	/** Games also record the second of the video at which the match kicks off. */
-	readonly isGame: boolean;
 	readonly onAdd: (input: MediaLinkInput) => Promise<void>;
 	readonly onRemove: (id: string) => Promise<void>;
 }
 
-/** Links to recordings kept elsewhere (Google Drive): several allowed, opened in a new tab. */
-export function MediaLinksPanel({ links, isGame, onAdd, onRemove }: MediaLinksPanelProps) {
+/** Links to recordings kept elsewhere (YouTube, Google Drive): just the link, several allowed, opened in a new tab. */
+export function MediaLinksPanel({ links, onAdd, onRemove }: MediaLinksPanelProps) {
 	const [url, setUrl] = useState("");
-	const [label, setLabel] = useState("");
-	const [offset, setOffset] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const offsetSeconds = parseVideoTime(offset);
-	const invalid =
-		!/^https:\/\/\S+$/.test(url.trim()) || (offset.trim() !== "" && offsetSeconds === null);
+	const invalid = !/^https:\/\/\S+$/.test(url.trim());
 
 	const run = async (action: () => Promise<void>) => {
 		setBusy(true);
@@ -78,36 +72,20 @@ export function MediaLinksPanel({ links, isGame, onAdd, onRemove }: MediaLinksPa
 					e.preventDefault();
 					if (invalid) return;
 					void run(async () => {
-						await onAdd({
-							url: url.trim(),
-							label: label.trim() || null,
-							kickoffOffsetSeconds: isGame ? offsetSeconds : null,
-						});
+						await onAdd({ url: url.trim(), label: null, kickoffOffsetSeconds: null });
 						setUrl("");
-						setLabel("");
-						setOffset("");
 					});
 				}}
-				className="space-y-3"
+				className="flex flex-wrap items-end gap-3"
 			>
-				<Field
-					label={t("coach.media.url")}
-					value={url}
-					onChange={setUrl}
-					placeholder="https://drive.google.com/..."
-					maxLength={500}
-				/>
-				<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-					<Field label={t("coach.media.label")} value={label} onChange={setLabel} maxLength={120} />
-					{isGame && (
-						<Field
-							label={t("coach.media.kickoffOffset")}
-							value={offset}
-							onChange={setOffset}
-							placeholder="1:35"
-							hint={t("coach.media.kickoffHint")}
-						/>
-					)}
+				<div className="min-w-0 flex-1 basis-72">
+					<Field
+						label={t("coach.media.url")}
+						value={url}
+						onChange={setUrl}
+						placeholder="https://drive.google.com/..."
+						maxLength={500}
+					/>
 				</div>
 				<Button type="submit" variant="outline" disabled={busy || invalid}>
 					{t("coach.media.add")}

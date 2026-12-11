@@ -239,7 +239,6 @@ export function AttendancePage() {
 			{!lean && (
 				<MediaLinksPanel
 					links={media}
-					isGame={false}
 					onAdd={async (input) => {
 						const created = await addMedia(teamId, eventId, input);
 						setMedia((list) => [...list, created]);

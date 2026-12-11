@@ -4752,11 +4752,8 @@ export const pt = {
 			title: "Vídeo",
 			empty: "Ainda não há ligações. Cole o link do YouTube ou do Google Drive.",
 			gameHint:
-				"Carregue o vídeo do jogo no YouTube (não listado) ou no Google Drive e cole aqui o link. O início do jogo no vídeo, se o indicar, põe cada lance das estatísticas no minuto certo do vídeo.",
+				"Carregue o vídeo do jogo no YouTube (não listado) ou no Google Drive e cole aqui o link.",
 			url: "Link",
-			label: "Nome",
-			kickoffOffset: "Início do jogo no vídeo",
-			kickoffHint: "Minuto e segundo do vídeo em que o jogo começa, ex. 1:35.",
 			kickoffAt: "O jogo começa aos {{time}}",
 			add: "Adicionar ligação",
 			remove: "Remover {{name}}",
