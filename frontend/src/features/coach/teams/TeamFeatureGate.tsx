@@ -5,9 +5,9 @@ import { coachIsSimple, coachSports } from "@/utils/sportRules";
 import { useCoachProfile } from "../profile/CoachProfileContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
-/** Where a team opens: attendance sits on the calendar, which is all a simple sport has to start from. */
+/** Where a team opens: its plans, on the week in progress (the microciclo). */
 export function TeamHomeRedirect() {
-	return <Navigate to={useTeamFeatures().full ? "plantel" : "planos"} replace />;
+	return <Navigate to="planos/microciclo" replace />;
 }
 
 /**

@@ -40,6 +40,18 @@ vi.mock("@/features/coach/teams/MinhasEquipasPage", () => ({
 	MinhasEquipasPage: () => <p>página equipas</p>,
 }));
 vi.mock("@/features/coach/teams/PlantelPage", () => ({ PlantelPage: () => <p>página plantel</p> }));
+vi.mock("@/features/coach/teams/PlansLayout", async () => {
+	const { Navigate, Outlet } = await import("react-router");
+	return {
+		PlansLayout: () => <Outlet />,
+		PlansIndex: () => <Navigate to="microciclo" replace />,
+	};
+});
+vi.mock("@/features/coach/teams/PlanViews", () => ({
+	MacrocicloPage: () => <p>página macrociclo</p>,
+	MesocicloPage: () => <p>página mesociclo</p>,
+	MicrocicloPage: () => <p>página microciclo</p>,
+}));
 vi.mock("@/features/coach/teams/TeamDetailLayout", async () => {
 	const { Outlet } = await import("react-router");
 	const { TeamProvider } = await import("@/features/coach/teams/TeamContext");
@@ -91,10 +103,10 @@ describe("CoachApp", () => {
 		expect(await screen.findByText(text)).toBeInTheDocument();
 	});
 
-	it("opens the team's squad when only the team is given", async () => {
+	it("opens the team's microciclo when only the team is given", async () => {
 		open("/treinador/equipas/t1");
 
-		expect(await screen.findByText("página plantel")).toBeInTheDocument();
+		expect(await screen.findByText("página microciclo")).toBeInTheDocument();
 	});
 
 	it.each(["/treinador", "/treinador/equipas", "/treinador/perfil"])(

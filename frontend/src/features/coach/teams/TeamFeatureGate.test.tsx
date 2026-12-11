@@ -29,6 +29,7 @@ function show(sport: string, path: string, features?: TeamContextValue["features
 						<Route path="/treinador/equipas/t1">
 							<Route index element={<TeamHomeRedirect />} />
 							<Route path="planos" element={<p>Planos</p>} />
+							<Route path="planos/microciclo" element={<p>Microciclo</p>} />
 							<Route path="plantel" element={<p>Plantel</p>} />
 							<Route element={<FeatureGate need={(f) => f.physical} />}>
 								<Route path="fisico" element={<p>Físico</p>} />
@@ -52,14 +53,9 @@ function show(sport: string, path: string, features?: TeamContextValue["features
 }
 
 describe("TeamHomeRedirect", () => {
-	it("opens the roster of a futsal team", () => {
-		show("Futsal", "/treinador/equipas/t1");
-		expect(screen.getByText("Plantel")).toBeInTheDocument();
-	});
-
-	it("opens the plans of a team of a simple sport", () => {
-		show("Xadrez", "/treinador/equipas/t1");
-		expect(screen.getByText("Planos")).toBeInTheDocument();
+	it.each(["Futsal", "Xadrez"])("opens the microciclo of a %s team", (sport) => {
+		show(sport, "/treinador/equipas/t1");
+		expect(screen.getByText("Microciclo")).toBeInTheDocument();
 	});
 });
 
