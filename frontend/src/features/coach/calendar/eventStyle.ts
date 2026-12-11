@@ -46,6 +46,27 @@ export function gameResultLine(event: TeamEvent): string | null {
 	return `${outcome} ${goalsFor}-${goalsAgainst}, ${event.game?.opponent}`;
 }
 
+/**
+ * What a list says of a game besides the matchup: the competition and its round ("Campeonato
+ * Distrital · 4ª J."), or that it is a friendly, then the score once it is played.
+ */
+export function gameDetails(game: GameDetails): string[] {
+	const round = game.round?.trim();
+	const roundLabel =
+		round && /^\d+$/.test(round) ? t("coach.yearPlan.hint.round", { round }) : round || null;
+	const competition = game.official
+		? [game.competition, roundLabel].filter(Boolean).join(" · ")
+		: t("coach.yearPlan.hint.friendly");
+	const { goalsFor, goalsAgainst } = game.result;
+	const score =
+		goalsFor != null && goalsAgainst != null
+			? game.homeAway === "HOME"
+				? `${goalsFor}-${goalsAgainst}`
+				: `${goalsAgainst}-${goalsFor}`
+			: null;
+	return [competition, score].filter((part): part is string => Boolean(part));
+}
+
 export function eventTypeLabel(type: TeamEventType): string {
 	return t(`coach.calendar.type.${type}`);
 }

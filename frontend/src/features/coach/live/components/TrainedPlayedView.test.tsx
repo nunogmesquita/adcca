@@ -10,7 +10,6 @@ vi.mock("@/api/coachAnalysis", () => api);
 vi.mock("../../plan/usePlan", () => ({
 	usePlan: () => ({
 		plan: {
-			questions: "Sofremos menos em transição?",
 			blocks: [{ id: "b1", name: "Contenção", startsOn: "2026-10-01", endsOn: "2026-10-31" }],
 		},
 	}),
@@ -49,7 +48,6 @@ describe("TrainedPlayedView", () => {
 	it("shows goals by moment and what the analysis rests on", async () => {
 		render(<TrainedPlayedView teamId="t" logs={logs} rates />);
 		expect(await screen.findByText("Transição A-D")).toBeTruthy();
-		expect(screen.getByText("Sofremos menos em transição?")).toBeTruthy();
 		expect(screen.getByText("80%")).toBeTruthy();
 		await waitFor(() => expect(screen.getByText("1 de 3")).toBeTruthy());
 	});

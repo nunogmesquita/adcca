@@ -18,7 +18,6 @@ export function SeasonPlanDialog({ plan, onSave, onClose }: SeasonPlanDialogProp
 	const [competitiveStart, setStart] = useState(plan.competitiveStart ?? "");
 	const [competitiveEnd, setEnd] = useState(plan.competitiveEnd ?? "");
 	const [objectives, setObjectives] = useState(plan.objectives ?? "");
-	const [questions, setQuestions] = useState(plan.questions ?? "");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -31,7 +30,6 @@ export function SeasonPlanDialog({ plan, onSave, onClose }: SeasonPlanDialogProp
 				competitiveStart: competitiveStart || null,
 				competitiveEnd: competitiveEnd || null,
 				objectives,
-				questions,
 			});
 			onClose();
 		} catch (err) {
@@ -62,13 +60,6 @@ export function SeasonPlanDialog({ plan, onSave, onClose }: SeasonPlanDialogProp
 					label={t("coach.yearPlan.objectives")}
 					value={objectives}
 					onChange={setObjectives}
-					rows={4}
-					maxLength={4000}
-				/>
-				<TextAreaField
-					label={t("coach.yearPlan.questions")}
-					value={questions}
-					onChange={setQuestions}
 					rows={4}
 					maxLength={4000}
 				/>

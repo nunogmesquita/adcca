@@ -1,4 +1,5 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { liveStore } from "../live/liveQueue";
@@ -65,7 +66,7 @@ describe("TeamDetailLayout", () => {
 		);
 	});
 
-	it("shows the team's level beside its sport and escalão", async () => {
+	it("shows the team's level as Nível beside its sport and escalão, with the FPF meaning", async () => {
 		api.fetchTeamById.mockResolvedValue({
 			id: "t1",
 			name: "Iniciados A",
@@ -77,7 +78,13 @@ describe("TeamDetailLayout", () => {
 			ageRules: null,
 		});
 		show();
-		expect(await screen.findByText("Futsal · Iniciados · Intermediário")).toBeInTheDocument();
+		const header = await screen.findByRole("banner");
+		await waitFor(() =>
+			expect(header.textContent).toContain("Futsal · Iniciados·Nível Intermediário"),
+		);
+		await userEvent.click(screen.getByRole("button", { name: /Nível Intermediário/ }));
+		expect(await screen.findByText(/Organização posicional e estrutural/)).toBeInTheDocument();
+		expect(screen.getByText(/etapas de formação do jogador de futsal da FPF/)).toBeInTheDocument();
 	});
 
 	it("gives a volleyball team its plan, games and physical tabs, but no warm-up or caderno", async () => {

@@ -1,19 +1,23 @@
-import type { TeamEvent } from "@/api/coachCalendar";
+import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import type { WeekPlan } from "@/api/coachPlan";
 import { t } from "@/i18n";
 import { addDays, lisbonParts } from "../calendar/calendarDates";
 import { eventLabel, gameTitle } from "../calendar/eventStyle";
 import { daysToGame, matchDayLabel, suggestedEmphasis } from "../plan/matchDay";
-import { eventsByDay, sessionEvent } from "../plan/seasonPlan";
+import { blackoutOn, eventsAround, eventsByDay, sessionEvent } from "../plan/seasonPlan";
 import { type A4Sheet, DARK_RED, NAVY, PALE, paragraph, RED, SOFT, TINT, WHITE } from "./a4Sheet";
-import { EMPTY_COLOR, KIND_COLORS } from "./dayColors";
+import { EMPTY_COLOR, HOLIDAY_COLOR, KIND_COLORS, PAUSE_COLOR } from "./dayColors";
 
 const LABEL = 27;
 const GAP = 0.5;
 const HEAD = 15;
 const SESSION = 23;
 const PART = 20;
+/** The parts give up height to the rows of other events, down to this. */
+const MIN_PART = 13;
 const LOAD = 7;
+/** One other event: its name and time. */
+const CHIP = 8;
 const PARTS = ["INITIAL", "MAIN", "FINAL"] as const;
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "short", timeZone: "UTC" });
@@ -26,6 +30,8 @@ export interface WeekSheetData {
 	readonly number: number;
 	readonly monday: string;
 	readonly events: readonly TeamEvent[];
+	/** Holidays and the team's pauses: a day off says which it is. */
+	readonly blackouts?: readonly Blackout[];
 	readonly week: WeekPlan;
 	readonly suggest: boolean;
 	/** The last result, such as "V 4-2, CD Monte". */
@@ -35,6 +41,7 @@ export interface WeekSheetData {
 /** A week on a landscape sheet: J-n, each session part by part, the load and the objectives. */
 export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 	const { team, sport, season, number, monday, events, week, suggest, lastGame } = data;
+	const blackouts = data.blackouts ?? [];
 	const left = sheet.margin;
 	const inner = sheet.width - 2 * left;
 	const cell = (inner - LABEL) / 7;
@@ -45,20 +52,41 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 		events.filter((e) => e.type === "GAME").map((e) => lisbonParts(e.startsAt).date),
 	);
 	const trainings = days.flatMap((d) => byDay.get(d) ?? []).filter((e) => e.type === "TRAINING");
+	const around = days.map((day) =>
+		eventsAround(byDay.get(day) ?? [], sessionEvent(byDay.get(day) ?? [])),
+	);
+	const chips = (count: number) => (count > 0 ? count * CHIP + (count - 1) * GAP : 0);
+	const before = chips(Math.max(...around.map((a) => a.before.length)));
+	const after = chips(Math.max(...around.map((a) => a.after.length)));
+	const partHeight = Math.max(
+		MIN_PART,
+		PART - (before + after + (before ? GAP : 0) + (after ? GAP : 0)) / 3,
+	);
 	const body = top + HEAD + GAP;
-	const rows = [SESSION, PART, PART, PART, LOAD];
-	const rowTop = rows.map((_, i) => body + rows.slice(0, i).reduce((s, h) => s + h + GAP, 0));
-	const loadRow = rowTop[4] as number;
-	const sessionsHeight = loadRow - body - GAP;
+	// Rows: events before, session, three parts, load, events after; an empty one takes no room.
+	const rows = [before, SESSION, partHeight, partHeight, partHeight, LOAD, after];
+	const rowTop = rows.map((_, i) =>
+		rows.slice(0, i).reduce((s, h) => s + (h > 0 ? h + GAP : 0), body),
+	);
+	const beforeRow = rowTop[0] as number;
+	const sessionRow = rowTop[1] as number;
+	const loadRow = rowTop[5] as number;
+	const afterRow = rowTop[6] as number;
+	const sessionsHeight = loadRow - sessionRow - GAP;
 
 	sheet.box(left, top, LABEL - GAP, HEAD, DARK_RED);
-	[
+	const labels = [
+		t("coach.yearPlan.eventsBefore"),
 		t("coach.yearPlan.session"),
-		...PARTS.map((part) => t(`coach.library.part.${part}`)),
+		...PARTS.map((p) => t(`coach.library.part.${p}`)),
 		t("coach.yearPlan.plannedLoad"),
-	].forEach((label, index) => {
+		t("coach.yearPlan.eventsAfter"),
+	];
+	labels.forEach((label, index) => {
+		const height = rows[index] as number;
+		if (height === 0) return;
 		const y = rowTop[index] as number;
-		sheet.box(left, y, LABEL - GAP, rows[index] as number, TINT);
+		sheet.box(left, y, LABEL - GAP, height, TINT);
 		paragraph(
 			sheet,
 			label,
@@ -91,6 +119,8 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 		if (j)
 			sheet.text(j, center, top + 6, { font: "display", size: 17, color: WHITE, align: "center" });
 
+		otherEvents(sheet, around[index]?.before ?? [], x, beforeRow, width, before);
+		otherEvents(sheet, around[index]?.after ?? [], x, afterRow, width, after);
 		const list = byDay.get(day) ?? [];
 		const event = sessionEvent(list);
 		const kind = event?.type;
@@ -98,13 +128,13 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 		if (training) {
 			const session = week.sessions.find((s) => s.eventId === training.id);
 			const color = KIND_COLORS.TRAINING;
-			sheet.box(x, body, width, SESSION, color.fill);
-			sheet.text(eventLabel(training), x + 1.5, body + 1.2, {
+			sheet.box(x, sessionRow, width, SESSION, color.fill);
+			sheet.text(eventLabel(training), x + 1.5, sessionRow + 1.2, {
 				font: "bold",
 				size: 11,
 				color: color.text,
 			});
-			sheet.text(when(lisbonParts(training.startsAt).time), x + 1.5, body + 6, {
+			sheet.text(when(lisbonParts(training.startsAt).time), x + 1.5, sessionRow + 6, {
 				size: 9,
 				color: color.text,
 			});
@@ -116,15 +146,15 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 					sheet,
 					t("coach.yearPlan.suggested", { emphasis: t(`coach.yearPlan.emphasis.${emphasis}`) }),
 					x + 1.5,
-					body + 10,
+					sessionRow + 10,
 					width - 3,
 					{ size: 8, color: color.text },
 					3,
 				);
 			}
 			PARTS.forEach((part, partIndex) => {
-				const y = rowTop[partIndex + 1] as number;
-				sheet.box(x, y, width, PART, PALE);
+				const y = rowTop[partIndex + 2] as number;
+				sheet.box(x, y, width, partHeight, PALE);
 				const names = session?.parts[part]?.join(", ");
 				if (names) paragraph(sheet, names, x + 1.5, y + 1.5, width - 3, { size: 8.5 }, 6);
 			});
@@ -139,9 +169,11 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 			);
 			return;
 		}
-		const color = event && kind ? KIND_COLORS[kind] : EMPTY_COLOR;
-		sheet.box(x, body, width, sessionsHeight, color.fill);
-		const center2 = body + sessionsHeight / 2;
+		const off = blackoutOn(blackouts, day);
+		const offColor = off?.kind === "HOLIDAY" ? HOLIDAY_COLOR : off ? PAUSE_COLOR : EMPTY_COLOR;
+		const color = event && kind ? KIND_COLORS[kind] : offColor;
+		sheet.box(x, sessionRow, width, sessionsHeight, color.fill);
+		const center2 = sessionRow + sessionsHeight / 2;
 		if (event && kind) {
 			sheet.text(t(`coach.calendar.type.${kind}`).toUpperCase(), center, center2 - 9, {
 				font: "display",
@@ -154,10 +186,13 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 			const end = paragraph(sheet, line, center, center2 - 1, width - 3, style, 3);
 			sheet.text(when(lisbonParts(event.startsAt).time), center, end + 0.5, style);
 		} else {
-			sheet.text(t("coach.yearPlan.rest"), center, center2 - 1.5, {
+			const label = off
+				? t(off.kind === "HOLIDAY" ? "coach.yearPlan.holiday" : "coach.yearPlan.pause")
+				: t("coach.yearPlan.rest");
+			sheet.text(label, center, center2 - 1.5, {
 				font: "bold",
 				size: 10,
-				color: SOFT,
+				color: off ? color.text : SOFT,
 				align: "center",
 			});
 		}
@@ -166,7 +201,7 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 	});
 
 	const total = week.sessions.reduce((sum, s) => sum + (s.plannedLoad ?? 0), 0);
-	const lower = loadRow + LOAD + 2.5;
+	const lower = (after > 0 ? afterRow + after : loadRow + LOAD) + 2.5;
 	sheet.text(
 		`${t("coach.yearPlan.weekLoad")} ${t("coach.yearPlan.load", { load: total.toLocaleString("pt-PT") })}. ${t("coach.print.loadExplained")}`,
 		left,
@@ -175,6 +210,33 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 	);
 	notes(sheet, lower + 5.5, week, lastGame);
 	sheet.finish(`ADCCA, ${team}, época ${season}`);
+}
+
+/** A day's events beside its session, each a box in its kind's colour with its time. */
+function otherEvents(
+	sheet: A4Sheet,
+	events: readonly TeamEvent[],
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+) {
+	if (height === 0) return;
+	sheet.box(x, y, width, height, PALE);
+	events.forEach((event, index) => {
+		const top = y + index * (CHIP + GAP);
+		const color = KIND_COLORS[event.type];
+		sheet.box(x, top, width, CHIP, color.fill);
+		const name = event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event);
+		const style = { font: "bold", size: 8, color: color.text, align: "center" } as const;
+		const [line = ""] = sheet.lines(name, width - 2, style, 1);
+		sheet.text(line, x + width / 2, top + 0.9, style);
+		sheet.text(when(lisbonParts(event.startsAt).time), x + width / 2, top + 4.4, {
+			size: 7.5,
+			color: color.text,
+			align: "center",
+		});
+	});
 }
 
 function notes(sheet: A4Sheet, y: number, week: WeekPlan, lastGame: string | null) {

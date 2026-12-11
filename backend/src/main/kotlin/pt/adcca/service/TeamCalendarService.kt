@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 import org.springframework.dao.OptimisticLockingFailureException
@@ -98,8 +99,10 @@ class TeamCalendarService(
     }
 
     /**
-     * Creates the trainings the schedule gives over the training period, skipping blackout days
-     * and trainings already there. Safe to run again: it only adds what is missing.
+     * Creates the trainings the schedule gives over the training period, skipping the team's own
+     * pauses and trainings already there. National holidays keep their trainings: the coach
+     * decides whether to cancel, move or keep each one. Safe to run again: it only adds what is
+     * missing.
      */
     @Transactional
     fun generateTrainings(teamId: UUID, coachId: UUID): GenerateTrainingsResponse {
@@ -110,9 +113,9 @@ class TeamCalendarService(
             val (start, end) = CalendarRules.trainingPeriodOf(team.activity.season, team.activity.startDate)
             seasonRepository.save(TeamSeason(teamId, start, end))
         }
-        val blackouts = blackoutsOf(team)
+        val pauses = blackoutsOf(team).filter { it.kind == BlackoutKind.TEAM }
         val planned = CalendarRules.plannedTrainings(season.trainingStart, season.trainingEnd, schedule) { day ->
-            blackouts.any { !day.isBefore(it.startDate) && !day.isAfter(it.endDate) }
+            pauses.any { !day.isBefore(it.startDate) && !day.isAfter(it.endDate) }
         }
         val missing = planned.filter {
             !eventRepository.existsByTeamIdAndTypeAndStartsAt(teamId, TeamEventType.TRAINING, it.startsAt)
@@ -173,7 +176,9 @@ class TeamCalendarService(
     private fun create(team: Team, editor: Editor, request: TeamEventRequest): TeamEventResponse {
         val type = request.type ?: required()
         val start = request.startsAt ?: required()
-        val event = TeamEvent(team.id!!, type, null, start, endOf(type, start, request))
+        val end = endOf(type, start, request)
+        if (type == TeamEventType.TRAINING) checkTraining(team, null, start, end)
+        val event = TeamEvent(team.id!!, type, null, start, end)
         event.createdBy = editor.coachId
         return save(team, event, editor, request, dateMoved = false)
     }
@@ -182,9 +187,16 @@ class TeamCalendarService(
         val event = ownEvent(team.id!!, eventId)
         if (event.version != request.version) throw stale(event)
         val previousStart = event.startsAt
-        event.type = request.type ?: required()
-        event.startsAt = request.startsAt ?: required()
-        event.endsAt = endOf(event.type, event.startsAt, request)
+        val type = request.type ?: required()
+        val start = request.startsAt ?: required()
+        val end = endOf(type, start, request)
+        // Checked before the event changes, so the queries never flush it half-edited. Only a new
+        // time is checked, so a UT left outside a period changed later can still be edited.
+        val retimed = type != event.type || start != event.startsAt || end != event.endsAt
+        if (type == TeamEventType.TRAINING && retimed) checkTraining(team, eventId, start, end)
+        event.type = type
+        event.startsAt = start
+        event.endsAt = end
         val moved = previousStart.atZone(CalendarRules.LISBON).toLocalDate() !=
             event.startsAt.atZone(CalendarRules.LISBON).toLocalDate()
         return save(team, event, editor, request, moved)
@@ -292,6 +304,36 @@ class TeamCalendarService(
         return event
     }
 
+    /**
+     * A training (UT) must fall inside the season's training period and not overlap another UT of
+     * the team, so the numbering and the week's load stay true.
+     */
+    private fun checkTraining(team: Team, eventId: UUID?, start: Instant, end: Instant) {
+        val season = settings(team)
+        val day = start.atZone(CalendarRules.LISBON).toLocalDate()
+        if (day.isBefore(season.trainingStart) || day.isAfter(season.trainingEnd)) {
+            throw BadRequestException(
+                Messages.TRAINING_OUTSIDE_SEASON.format(
+                    DAY.format(season.trainingStart),
+                    DAY.format(season.trainingEnd),
+                ),
+            )
+        }
+        val trainings = eventRepository.findByTeamIdAndTypeOrderByStartsAt(team.id!!, TeamEventType.TRAINING)
+        val clash = trainings.firstOrNull {
+            it.id != eventId && it.startsAt.isBefore(end) && start.isBefore(it.endsAt)
+        } ?: return
+        val number = utNumbers(team)[clash.id]
+        val name = if (number != null) "UT $number" else DAY.format(clash.startsAt.atZone(CalendarRules.LISBON))
+        throw BadRequestException(
+            Messages.TRAINING_OVERLAP.format(
+                name,
+                HOUR.format(clash.startsAt.atZone(CalendarRules.LISBON)),
+                HOUR.format(clash.endsAt.atZone(CalendarRules.LISBON)),
+            ),
+        )
+    }
+
     /** Games work out their own end; every other event needs one. */
     private fun endOf(type: TeamEventType, start: Instant, request: TeamEventRequest): Instant =
         request.endsAt ?: if (type == TeamEventType.GAME) start else required()
@@ -347,6 +389,8 @@ class TeamCalendarService(
 
     companion object {
         const val ADMIN_NAME = "Direção"
+        private val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+        private val HOUR: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
         fun TeamEvent.toResponse(
             utNumber: Int?,

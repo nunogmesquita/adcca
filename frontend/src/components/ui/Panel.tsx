@@ -7,6 +7,8 @@ export type PanelStatus = "loading" | "error" | "ready";
 
 interface PanelProps {
 	title: string;
+	/** An InfoTip beside the title, to say what the card is for. */
+	info?: ReactNode;
 	/** A link to the full page behind the panel. */
 	action?: { label: string; to: string };
 	/** Loading shows placeholder lines; error shows a message with a retry. */
@@ -24,6 +26,7 @@ interface PanelProps {
  */
 export function Panel({
 	title,
+	info,
 	action,
 	status = "ready",
 	onRetry,
@@ -39,9 +42,12 @@ export function Panel({
 			className={`flex flex-col rounded-xl border border-border bg-surface p-4 sm:p-5 ${className}`}
 		>
 			<div className="mb-3 flex items-baseline justify-between gap-3">
-				<h2 id={headingId} className="text-base font-semibold text-on-surface">
-					{title}
-				</h2>
+				<div className="flex items-center gap-2">
+					<h2 id={headingId} className="text-base font-semibold text-on-surface">
+						{title}
+					</h2>
+					{info}
+				</div>
 				{action && (
 					<Link
 						to={action.to}

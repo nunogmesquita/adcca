@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ev } from "../liveFixtures";
@@ -19,7 +20,7 @@ const snapshot = {
 	event: {
 		startsAt: "2099-11-07T11:00:00Z",
 		endsAt: "2099-11-07T12:30:00Z",
-		game: { opponent: "GD Vilar" },
+		game: { homeAway: "AWAY", opponent: "GD Vilar" },
 	},
 } as GameSnapshot;
 
@@ -45,8 +46,18 @@ describe("OfflineGames", () => {
 		await queue.store?.saveSnapshot(snapshot);
 		await queue.store?.add("g1", ev({ type: "GOAL" }));
 		show();
-		const link = await screen.findByRole("link", { name: /Iniciados A/ });
+		const link = await screen.findByRole("link", { name: /GD Vilar x ADCCA/ });
 		expect(link).toHaveAttribute("href", "/treinador/equipas/t1/jogos/g1/ao-vivo");
 		expect(link).toHaveTextContent("1 por enviar");
+	});
+
+	it("says what the list is for, with a tip that explains it", async () => {
+		await queue.store?.saveSnapshot(snapshot);
+		show();
+		expect(
+			await screen.findByText("Abrem sem internet, para registar o jogo no pavilhão."),
+		).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: /Jogos guardados neste aparelho/ }));
+		expect(await screen.findByText(/a app guarda uma cópia neste aparelho/)).toBeInTheDocument();
 	});
 });

@@ -34,8 +34,3 @@ export function resultsLinkFor(
 	const own = competitions.find((c) => c.id === competitionId)?.resultsUrl;
 	return own ?? [...competitions].reverse().find((c) => c.resultsUrl)?.resultsUrl ?? null;
 }
-
-/** The league's latest phase: what the season's documents name the team's competition by. */
-export function latestLeague(competitions: readonly TeamCompetition[]): TeamCompetition | null {
-	return [...competitions].reverse().find((c) => c.kind === "LEAGUE") ?? null;
-}

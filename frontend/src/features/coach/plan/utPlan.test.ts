@@ -166,6 +166,22 @@ describe("training plan draft", () => {
 		expect(toSaveInput(draft, 1).objectives).toBe("Pressão pós-perda");
 	});
 
+	it("saves no objectives once every goal is removed, so the old text does not come back", () => {
+		const draft = draftFromPlan({
+			exists: true,
+			version: 1,
+			objectives: "Pressão pós-perda",
+			material: null,
+			observations: null,
+			exercises: [],
+			updatedByName: null,
+			updatedAt: null,
+		});
+		// What the page does when the goals change.
+		const input = toSaveInput({ ...draft, goals: [], objectives: "" }, 1);
+		expect([input.objectives, input.goals]).toEqual([null, []]);
+	});
+
 	it("multiplies effort by minutes once both are there", () => {
 		expect(plannedLoad("6", "90")).toBe(540);
 		expect(plannedLoad("", "90")).toBeNull();

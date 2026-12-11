@@ -4,9 +4,22 @@ import type { TrainingBlock } from "@/api/coachPlan";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { lisbonParts, monthGrid, startOfWeek } from "../calendar/calendarDates";
-import { EVENT_CLASSES, eventLabel, gameTitle, PAUSE_CLASSES } from "../calendar/eventStyle";
+import {
+	EVENT_CLASSES,
+	eventLabel,
+	gameTitle,
+	HOLIDAY_CLASSES,
+	PAUSE_CLASSES,
+} from "../calendar/eventStyle";
 import { matchDayLabel } from "../plan/matchDay";
-import { blockOn, eventHref, eventsByDay, isPause, weekNumber } from "../plan/seasonPlan";
+import {
+	blackoutOn,
+	blockOn,
+	eventHref,
+	eventsByDay,
+	isPause,
+	weekNumber,
+} from "../plan/seasonPlan";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
@@ -59,6 +72,12 @@ export function MonthGrid({
 		);
 	};
 
+	/** A day the team doesn't train: any blackout that is not a national holiday. */
+	const isTeamPause = (day: string) => {
+		const off = blackoutOn(blackouts, day);
+		return off != null && off.kind !== "HOLIDAY";
+	};
+
 	if (isPhone) {
 		// A phone lists the weeks down the page; each shows only its days with something on.
 		return (
@@ -91,12 +110,19 @@ export function MonthGrid({
 												</span>
 											</span>
 											<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-												{isPause(blackouts, day) ? (
+												{isTeamPause(day) ? (
 													<span className={`p-2 text-center text-[13px] ${PAUSE_CLASSES}`}>
 														{t("coach.yearPlan.pause")}
 													</span>
 												) : (
-													byDay.get(day)?.map(slot)
+													<>
+														{blackoutOn(blackouts, day)?.kind === "HOLIDAY" && (
+															<span className={`p-2 text-center text-[13px] ${HOLIDAY_CLASSES}`}>
+																{t("coach.yearPlan.holiday")}
+															</span>
+														)}
+														{byDay.get(day)?.map(slot)}
+													</>
 												)}
 											</div>
 										</li>
@@ -143,12 +169,23 @@ export function MonthGrid({
 								>
 									{Number(day.slice(8))}
 								</span>
-								{isPause(blackouts, day) ? (
+								{isTeamPause(day) ? (
 									<span
 										className={`flex min-h-[58px] flex-1 items-center justify-center text-[13px] ${PAUSE_CLASSES}`}
 									>
 										{t("coach.yearPlan.pause")}
 									</span>
+								) : blackoutOn(blackouts, day)?.kind === "HOLIDAY" ? (
+									<>
+										<span
+											className={`flex flex-1 items-center justify-center p-1 text-[13px] ${HOLIDAY_CLASSES} ${
+												byDay.has(day) ? "" : "min-h-[58px]"
+											}`}
+										>
+											{t("coach.yearPlan.holiday")}
+										</span>
+										{byDay.get(day)?.map(slot)}
+									</>
 								) : (
 									(byDay.get(day)?.map(slot) ?? (
 										<span className="flex min-h-[58px] flex-1 items-center justify-center text-[13px] text-text-light">

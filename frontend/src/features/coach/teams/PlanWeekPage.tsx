@@ -89,6 +89,7 @@ export function PlanWeekPage() {
 						teamId={teamId}
 						monday={monday}
 						events={calendar.events}
+						blackouts={calendar.blackouts}
 						sessions={week?.sessions ?? []}
 						suggest={features.planning === "REQUIRED"}
 					/>
@@ -111,6 +112,8 @@ export function PlanWeekPage() {
 					week={week}
 					offered={block?.objectives ?? []}
 					lastGame={lastGame ? gameResultLine(lastGame) : null}
+					games={weekEvents.filter((e) => e.type === "GAME" && e.game)}
+					teamId={teamId}
 					readOnly={readOnly}
 					onSave={async (input) => setWeek(await saveWeekPlan(teamId, monday, input))}
 				/>

@@ -2,9 +2,10 @@ import { Alert, EmptyState, LoadingState, ShowMoreList } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
-import { lisbonParts } from "../calendar/calendarDates";
+import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
 import { TrainingUnitCard } from "../components/TrainingUnitCard";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
+import { weekNumber } from "../plan/seasonPlan";
 import { useTeamContext } from "./TeamContext";
 
 /** How many UT each column shows before "Ver mais". */
@@ -13,7 +14,7 @@ const PAGE = 8;
 /**
  * The team's training units (UT) in two columns: the ones done on the left, newest first, and
  * today's and the next ones on the right; on a phone the next ones come first. Each column shows a
- * few at a time.
+ * few at a time. Above them, this week's units (the current microciclo) sit side by side.
  */
 export function TrainingUnitsPage() {
 	const { teamId } = useTeamContext();
@@ -27,12 +28,47 @@ export function TrainingUnitsPage() {
 	const units = calendar.events.filter((e) => e.type === "TRAINING");
 	const upcoming = units.filter((e) => lisbonParts(e.startsAt).date >= today);
 	const done = units.filter((e) => lisbonParts(e.startsAt).date < today).reverse();
+	const monday = startOfWeek(today);
+	const thisWeek = units.filter((e) => {
+		const day = lisbonParts(e.startsAt).date;
+		return day >= monday && day <= addDays(monday, 6);
+	});
+	const card = (event: (typeof units)[number]) => (
+		<TrainingUnitCard
+			event={event}
+			to={`${base}/equipas/${teamId}/treinos/${event.id}`}
+			today={today}
+		/>
+	);
 
 	return (
 		<div className="space-y-6">
 			<h2 className="text-lg font-semibold text-on-surface">{t("coach.units.title")}</h2>
 
 			{units.length === 0 && <EmptyState variant="card" message={t("coach.units.empty")} />}
+
+			{units.length > 0 && (
+				<section aria-label={t("coach.units.thisWeek")} className="space-y-3">
+					<h3 className="text-sm font-semibold text-text-light">
+						{t("coach.units.thisWeek")}{" "}
+						<span className="font-normal">
+							·{" "}
+							{t("coach.units.weekNumber", {
+								week: String(weekNumber(calendar.settings.trainingStart, monday)),
+							})}
+						</span>
+					</h3>
+					{thisWeek.length === 0 ? (
+						<p className="text-sm text-text-light">{t("coach.units.noneThisWeek")}</p>
+					) : (
+						<ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
+							{thisWeek.map((event) => (
+								<li key={event.id}>{card(event)}</li>
+							))}
+						</ul>
+					)}
+				</section>
+			)}
 
 			{units.length > 0 && (
 				<div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -65,13 +101,7 @@ export function TrainingUnitsPage() {
 									items={group.list}
 									pageSize={PAGE}
 									itemKey={(event) => event.id}
-									renderItem={(event) => (
-										<TrainingUnitCard
-											event={event}
-											to={`${base}/equipas/${teamId}/treinos/${event.id}`}
-											today={today}
-										/>
-									)}
+									renderItem={card}
 								/>
 							)}
 						</section>

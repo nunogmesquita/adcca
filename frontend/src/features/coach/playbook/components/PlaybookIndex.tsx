@@ -24,12 +24,12 @@ export function PlaybookIndex({ chapters, current, onPick, children }: PlaybookI
 								type="button"
 								aria-current={on ? "true" : undefined}
 								onClick={() => onPick(chapter.id)}
-								className={`flex w-full items-baseline gap-2.5 rounded-lg px-2.5 py-2.5 text-left ${
+								className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-left ${
 									on ? "bg-plan-training-bg" : "hover:bg-surface-container"
 								}`}
 							>
 								<span
-									className={`min-w-5 font-display text-xl font-extrabold ${
+									className={`min-w-5 font-display text-xl font-extrabold leading-none ${
 										on ? "text-primary" : "text-on-surface-variant"
 									}`}
 								>

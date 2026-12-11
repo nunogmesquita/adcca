@@ -1,6 +1,6 @@
 import type { TeamCalendar } from "@/api/coachCalendar";
 import { fetchWeekPlan, type SeasonPlan } from "@/api/coachPlan";
-import { fetchWarmup, type WarmupContent } from "@/api/coachWarmup";
+import type { WarmupContent } from "@/api/coachWarmup";
 import { t } from "@/i18n";
 import { formatMonth } from "@/utils/dateUtils";
 
@@ -32,6 +32,8 @@ interface PlanSheetsInput {
 	readonly team: string;
 	readonly sport: string;
 	readonly season: string;
+	/** The season's competitions, as the Macrociclo lists them under its band. */
+	readonly competitions: readonly string[];
 	readonly plan: SeasonPlan;
 	readonly calendar: TeamCalendar;
 	/** The week and month in view. */
@@ -94,11 +96,12 @@ export function seasonMondays(start: string, end: string): string[] {
  * first), the year, and the warm-up.
  */
 export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
-	const { teamId, team, sport, season, plan, calendar, focus, today, suggest } = input;
+	const { teamId, team, sport, season, competitions, plan, calendar, focus, today, suggest } =
+		input;
 	const { settings, events, blackouts } = calendar;
 	const week = (monday: string) => weekNumber(settings.trainingStart, monday);
 	const weekLabel = (monday: string) =>
-		`${t("coach.yearPlan.weekLabel", { number: String(week(monday)) })}, ${formatDayMonth(monday)} a ${formatDayMonth(addDays(monday, 6))}`;
+		`${t("coach.yearPlan.weekTitle", { number: String(week(monday)) })}, ${formatDayMonth(monday)} a ${formatDayMonth(addDays(monday, 6))}`;
 	const months = monthsBetween(settings.trainingStart, settings.trainingEnd);
 	const focusMonday = startOfWeek(focus);
 	const focusMonth = monthKey(focus);
@@ -109,7 +112,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 			label: t("coach.print.sheetWeek"),
 			hint: weekLabel(focusMonday),
 			landscape: true,
-			fileName: `semana-${week(focusMonday)}-${slug(team)}`,
+			fileName: `microciclo-${week(focusMonday)}-${slug(team)}`,
 			options: [],
 			periods: {
 				label: t("coach.print.pickWeek"),
@@ -117,7 +120,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 				choices: seasonMondays(settings.trainingStart, settings.trainingEnd).map((monday) => ({
 					value: monday,
 					label: weekLabel(monday),
-					fileName: `semana-${week(monday)}-${slug(team)}`,
+					fileName: `microciclo-${week(monday)}-${slug(team)}`,
 				})),
 			},
 			draw: async (sheet, _options, picked) => {
@@ -125,6 +128,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 				return weekSheet(sheet, {
 					team,
 					sport,
+					blackouts,
 					season,
 					number: week(monday),
 					monday,
@@ -140,7 +144,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 			label: t("coach.print.sheetMonth"),
 			hint: formatMonth(focusMonth, "long"),
 			landscape: true,
-			fileName: `mes-${focusMonth}-${slug(team)}`,
+			fileName: `mesociclo-${focusMonth}-${slug(team)}`,
 			options: [],
 			periods: {
 				label: t("coach.print.pickMonth"),
@@ -148,7 +152,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 				choices: months.map((month) => ({
 					value: month,
 					label: formatMonth(month, "long"),
-					fileName: `mes-${month}-${slug(team)}`,
+					fileName: `mesociclo-${month}-${slug(team)}`,
 				})),
 			},
 			draw: (sheet, _options, picked) => {
@@ -169,19 +173,20 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 			id: "season",
 			label: t("coach.print.sheetSeason"),
 			hint: t("coach.print.hintSeason"),
-			landscape: false,
-			fileName: `epoca-${slug(team)}`,
+			landscape: true,
+			fileName: `macrociclo-${slug(team)}`,
 			options: [],
 			draw: (sheet) =>
 				seasonSheet(sheet, {
 					team,
 					season,
+					competitions,
 					months,
+					seasonStart: settings.trainingStart,
 					plan,
 					events,
 					blackouts,
 				}),
 		},
-		warmupChoice(team, season, async () => (await fetchWarmup(teamId)).content),
 	];
 }

@@ -128,13 +128,13 @@ class TeamCalendarIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `national holidays show on the calendar and are skipped without any admin setup`() {
+    fun `national holidays show on the calendar and keep their trainings for the coach to decide`() {
         put("${base(team)}/settings", """{"trainingStart":"2026-11-30","trainingEnd":"2026-12-11"}""")
 
         post("${base(team)}/generate", "").andExpect {
             status { isOk() }
-            // Tue/Thu: 1 Dec and 8 Dec are holidays, so only 3 and 10 Dec.
-            jsonPath("$.created") { value(2) }
+            // Tue/Thu: 1 and 8 Dec are holidays but still get their trainings, with 3 and 10 Dec.
+            jsonPath("$.created") { value(4) }
         }
 
         mvc.get("${base(team)}?from=2026-12-01&to=2026-12-31") { with(coachJwt) }.andExpect {
@@ -179,6 +179,49 @@ class TeamCalendarIT : IntegrationTestBase() {
             jsonPath("$.events[?(@.id=='$second')].utNumber") { value(1) }
             jsonPath("$.events[?(@.id=='$third')].utNumber") { value(2) }
         }
+    }
+
+    @Test
+    fun `a training outside the season's training period is refused`() {
+        put("${base(team)}/settings", """{"trainingStart":"2026-09-01","trainingEnd":"2027-07-31"}""")
+        post("${base(team)}/events", """{"type":"TRAINING","startsAt":"2026-08-25T17:00:00Z","endsAt":"2026-08-25T18:00:00Z"}""")
+            .andExpect {
+                status { isBadRequest() }
+                jsonPath("$.detail") { value(containsString("01/09/2026 a 31/07/2027")) }
+            }
+        // Other events are not bound to the training period.
+        post("${base(team)}/events", """{"type":"OTHER","startsAt":"2026-08-25T17:00:00Z","endsAt":"2026-08-25T18:00:00Z"}""")
+            .andExpect { status { isCreated() } }
+    }
+
+    @Test
+    fun `a training may not overlap another, when added or moved`() {
+        val first = createEvent("2026-10-06T17:00:00Z", "2026-10-06T18:30:00Z")
+        post("${base(team)}/events", """{"type":"TRAINING","startsAt":"2026-10-06T18:00:00Z","endsAt":"2026-10-06T19:00:00Z"}""")
+            .andExpect {
+                status { isBadRequest() }
+                jsonPath("$.detail") { value(containsString("UT 1")) }
+            }
+        // Right after it is fine, and so is a game at the same time.
+        val second = createEvent("2026-10-06T18:30:00Z", "2026-10-06T19:30:00Z")
+        post(
+            "${base(team)}/events",
+            """{"type":"OTHER","title":"Análise","startsAt":"2026-10-06T17:00:00Z","endsAt":"2026-10-06T18:00:00Z"}""",
+        ).andExpect { status { isCreated() } }
+
+        put(
+            "${base(team)}/events/$second",
+            """{"type":"TRAINING","startsAt":"2026-10-06T17:30:00Z","endsAt":"2026-10-06T18:30:00Z","version":0}""",
+        ).andExpect { status { isBadRequest() } }
+        put(
+            "${base(team)}/events/$second",
+            """{"type":"TRAINING","startsAt":"2026-10-08T17:30:00Z","endsAt":"2026-10-08T18:30:00Z","version":0}""",
+        ).andExpect { status { isOk() } }
+        // Saving a UT at its own time never clashes with itself.
+        put(
+            "${base(team)}/events/$first",
+            """{"type":"TRAINING","startsAt":"2026-10-06T17:00:00Z","endsAt":"2026-10-06T18:30:00Z","notes":"Pressão","version":0}""",
+        ).andExpect { status { isOk() } }
     }
 
     @Test

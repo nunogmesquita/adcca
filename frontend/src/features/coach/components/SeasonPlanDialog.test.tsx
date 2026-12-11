@@ -15,7 +15,6 @@ describe("SeasonPlanDialog", () => {
 					competitiveStart: null,
 					competitiveEnd: null,
 					objectives: null,
-					questions: null,
 					blocks: [],
 				}}
 				onSave={onSave}
@@ -29,7 +28,6 @@ describe("SeasonPlanDialog", () => {
 			competitiveStart: null,
 			competitiveEnd: null,
 			objectives: "Subir de nível",
-			questions: "",
 		});
 	});
 });

@@ -37,14 +37,11 @@ function Harness({
 }
 
 describe("ExerciseFields", () => {
-	it("edits the name, the part and the numbers", async () => {
+	it("edits the name and the numbers, keeping the part of the UT it was added to", async () => {
 		const spy = vi.fn();
-		render(<Harness initial={emptyExerciseForm()} spy={spy} />);
+		render(<Harness initial={emptyExerciseForm("INITIAL")} spy={spy} />);
+		expect(screen.queryByRole("combobox", { name: /^Parte do treino/ })).toBeNull();
 		await userEvent.type(screen.getByLabelText(/Nome/), "Rondo");
-		await userEvent.selectOptions(
-			screen.getByRole("combobox", { name: /^Parte do treino/ }),
-			"INITIAL",
-		);
 		await userEvent.type(screen.getByLabelText("Duração (min)"), "10");
 		expect(spy).toHaveBeenLastCalledWith(
 			expect.objectContaining({ part: "INITIAL", durationMinutes: "10" }),

@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import type { TeamEvent } from "@/api/coachCalendar";
 import type { WeekPlan, WeekPlanInput } from "@/api/coachPlan";
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { EmptyState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
+import { lisbonParts } from "../calendar/calendarDates";
+import { gameDetails, gameTitle } from "../calendar/eventStyle";
+import { eventHref } from "../plan/seasonPlan";
+import { dayTitle } from "./CalendarAgenda";
 
 const MAX_OBJECTIVES = 6;
 
@@ -15,12 +20,23 @@ interface WeekObjectivesProps {
 	readonly offered: readonly string[];
 	/** The last result, to read beside the note on it. */
 	readonly lastGame: string | null;
+	/** The week's games, told under Adversário. */
+	readonly games?: readonly TeamEvent[];
+	readonly teamId?: string;
 	readonly readOnly?: boolean;
 	readonly onSave: (week: WeekPlanInput) => Promise<void>;
 }
 
 /** The week's objectives, picked from its block, and the notes on the last game and the next opponent. */
-export function WeekObjectives({ week, offered, lastGame, readOnly, onSave }: WeekObjectivesProps) {
+export function WeekObjectives({
+	week,
+	offered,
+	lastGame,
+	games = [],
+	teamId,
+	readOnly,
+	onSave,
+}: WeekObjectivesProps) {
 	const [objectives, setObjectives] = useState(week.objectives);
 	const [lastGameNotes, setLastGameNotes] = useState(week.lastGameNotes ?? "");
 	const [opponentNotes, setOpponentNotes] = useState(week.opponentNotes ?? "");
@@ -33,11 +49,26 @@ export function WeekObjectives({ week, offered, lastGame, readOnly, onSave }: We
 		setOpponentNotes(week.opponentNotes ?? "");
 	}, [week]);
 
-	const save = async () => {
+	const [saved, setSaved] = useState(false);
+
+	/** Saves as the coach goes: a pick at once, a note when its box is left. */
+	const save = async (next: {
+		objectives?: string[];
+		lastGameNotes?: string;
+		opponentNotes?: string;
+	}) => {
+		const input = { objectives, lastGameNotes, opponentNotes, ...next };
+		const unchanged =
+			input.objectives.join("\n") === week.objectives.join("\n") &&
+			input.lastGameNotes === (week.lastGameNotes ?? "") &&
+			input.opponentNotes === (week.opponentNotes ?? "");
+		if (readOnly || unchanged) return;
 		setBusy(true);
 		setError(null);
+		setSaved(false);
 		try {
-			await onSave({ objectives, lastGameNotes, opponentNotes });
+			await onSave(input);
+			setSaved(true);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.yearPlan.errorSave"));
 		} finally {
@@ -61,7 +92,11 @@ export function WeekObjectives({ week, offered, lastGame, readOnly, onSave }: We
 						<MultiSelectChips
 							options={options}
 							selected={objectives}
-							onChange={(next) => setObjectives(next.slice(-MAX_OBJECTIVES))}
+							onChange={(next) => {
+								const picked = next.slice(-MAX_OBJECTIVES);
+								setObjectives(picked);
+								void save({ objectives: picked });
+							}}
 							disabled={readOnly}
 						/>
 					)}
@@ -75,6 +110,7 @@ export function WeekObjectives({ week, offered, lastGame, readOnly, onSave }: We
 						label={t("coach.yearPlan.lastGameNotes")}
 						value={lastGameNotes}
 						onChange={setLastGameNotes}
+						onBlur={() => void save({})}
 						maxLength={2000}
 						disabled={readOnly}
 					/>
@@ -83,22 +119,47 @@ export function WeekObjectives({ week, offered, lastGame, readOnly, onSave }: We
 					<h2 className="text-base font-semibold text-on-surface">
 						{t("coach.yearPlan.opponent")}
 					</h2>
+					{games.map((event) => {
+						const game = event.game;
+						if (!game) return null;
+						const { date, time } = lisbonParts(event.startsAt);
+						const title = gameTitle(game);
+						return (
+							<div key={event.id} className="space-y-0.5 text-sm text-on-surface">
+								{teamId ? (
+									<Link
+										to={eventHref(teamId, event)}
+										className="font-semibold text-primary hover:underline"
+									>
+										{title}
+									</Link>
+								) : (
+									<p className="font-semibold">{title}</p>
+								)}
+								<p className="first-letter:uppercase">
+									{dayTitle(date)},{" "}
+									{event.timeTbd ? t("coach.yearPlan.hint.timeTbd") : time.replace(":", "h")}
+								</p>
+								{gameDetails(game).length > 0 && <p>{gameDetails(game).join(" · ")}</p>}
+								{(game.venue ?? event.location) && (
+									<p className="text-text-light">{game.venue ?? event.location}</p>
+								)}
+							</div>
+						);
+					})}
 					<TextAreaField
 						label={t("coach.yearPlan.opponentNotes")}
 						value={opponentNotes}
 						onChange={setOpponentNotes}
+						onBlur={() => void save({})}
 						maxLength={2000}
 						disabled={readOnly}
 					/>
 				</section>
 			</div>
-			{!readOnly && (
-				<div className="flex justify-end">
-					<Button onClick={save} disabled={busy}>
-						{t("coach.yearPlan.saveWeek")}
-					</Button>
-				</div>
-			)}
+			<p role="status" className="text-right text-sm text-text-light">
+				{busy ? t("common.saving") : saved ? t("coach.yearPlan.weekSaved") : ""}
+			</p>
 		</div>
 	);
 }

@@ -31,7 +31,6 @@ export function GameVideoPage() {
 			<p className="text-sm text-text-light">{t("coach.media.gameHint")}</p>
 			<MediaLinksPanel
 				links={links}
-				isGame
 				onAdd={async (input) => {
 					const created = await addMedia(teamId, event.id, input);
 					setLinks((list) => [...(list ?? []), created]);

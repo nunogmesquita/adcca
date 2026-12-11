@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { TeamEvent } from "@/api/coachCalendar";
 import { fetchPhysicalOverview, type PhysicalAthlete } from "@/api/coachPhysical";
 import { t } from "@/i18n";
@@ -33,11 +33,18 @@ export function UtContextPanel({ teamId, day, events }: UtContextPanelProps) {
 	const last = games.filter((e) => lisbonParts(e.startsAt).date < day && gameResultLine(e)).at(-1);
 	const next = games.find((e) => lisbonParts(e.startsAt).date >= day);
 	const out = squad?.filter((a) => a.injury !== null) ?? [];
-	const rows: [string, string | null | undefined][] = [
+	const rows: [string, ReactNode][] = [
 		[t("coach.yearPlan.lastGame"), last && gameResultLine(last)],
 		[
 			t("coach.plan.nextGame"),
-			next?.game && `${dayTitle(lisbonParts(next.startsAt).date)}, ${gameTitle(next.game)}`,
+			next?.game && (
+				<>
+					<span className="block whitespace-nowrap">{gameTitle(next.game)}</span>
+					<span className="block font-normal text-text-light first-letter:uppercase">
+						{dayTitle(lisbonParts(next.startsAt).date)}
+					</span>
+				</>
+			),
 		],
 		[
 			t("coach.plan.available"),
@@ -57,8 +64,8 @@ export function UtContextPanel({ teamId, day, events }: UtContextPanelProps) {
 					.filter(([, value]) => value)
 					.map(([label, value]) => (
 						<div key={label} className="flex justify-between gap-3">
-							<dt className="text-text-light">{label}</dt>
-							<dd className="text-right font-medium text-on-surface">{value}</dd>
+							<dt className="shrink-0 whitespace-nowrap text-text-light">{label}</dt>
+							<dd className="min-w-0 text-right font-medium text-on-surface">{value}</dd>
 						</div>
 					))}
 			</dl>

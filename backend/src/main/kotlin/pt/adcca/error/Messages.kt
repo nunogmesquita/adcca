@@ -199,6 +199,8 @@ object Messages {
     const val EVENT_STALE = "Este evento foi alterado por %s. Recarregue para ver a versão mais recente."
     const val EVENT_STALE_ANON = "Este evento foi alterado entretanto. Recarregue para ver a versão mais recente."
     const val CALENDAR_RANGE = "Indique um intervalo de datas válido, até %s dias."
+    const val TRAINING_OUTSIDE_SEASON = "Os treinos desta época vão de %s a %s. Escolha um dia dentro desse período."
+    const val TRAINING_OVERLAP = "Já há um treino a essa hora (%s, %s–%s). Escolha outra hora."
     const val TRAINING_PERIOD = "O período de treinos tem de ter fim depois do início, até %s dias."
     const val TEAM_NO_SCHEDULE = "A equipa não tem horário de treinos. Defina o horário primeiro."
     const val NOTE_KEY_INVALID = "Período inválido para a nota."

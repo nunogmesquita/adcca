@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Icon } from "@/components/ui";
 import { Avatar } from "@/components/ui/Avatar";
@@ -17,7 +18,7 @@ export interface HeaderPerson {
 interface TeamHubHeaderProps {
 	readonly name: string;
 	/** Sport and level, e.g. "Futsal · Iniciados". */
-	readonly subtitle: string;
+	readonly subtitle: ReactNode;
 	readonly staff: readonly HeaderPerson[];
 }
 
@@ -46,7 +47,9 @@ export function TeamHubHeader({ name, subtitle, staff }: TeamHubHeaderProps) {
 						<h1 className="font-display text-4xl uppercase leading-none tracking-wide sm:text-5xl">
 							{name}
 						</h1>
-						<p className="mt-2 text-sm text-white/80">{subtitle}</p>
+						<p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-white/80">
+							{subtitle}
+						</p>
 					</div>
 					{staff.length > 0 && (
 						<ul

@@ -26,7 +26,11 @@ const game = {
 	type: "GAME",
 	startsAt: "2026-11-07T11:00:00Z",
 	endsAt: "2026-11-07T12:00:00Z",
-	game: { homeAway: "AWAY", opponent: "GD Vilar" },
+	game: {
+		homeAway: "AWAY",
+		opponent: "GD Vilar",
+		result: { goalsFor: null, goalsAgainst: null },
+	},
 } as TeamEvent;
 const events = [training, game];
 
@@ -34,7 +38,6 @@ const plan: SeasonPlan = {
 	competitiveStart: "2026-10-03",
 	competitiveEnd: "2027-05-29",
 	objectives: "Subir de nível",
-	questions: null,
 	blocks: [
 		{
 			id: "b",
@@ -92,13 +95,44 @@ const session = (over = {}) => ({
 });
 
 describe("A4 sheets", () => {
-	it("puts the year, its periods and objectives on the season sheet", () => {
-		const sheet = testSheet();
-		seasonSheet(sheet, { ...common, months: ["2026-11"], plan, events, blackouts: [] });
+	it("draws the Macrociclo as on screen, with competitions under the band", () => {
+		const sheet = testSheet(true);
+		seasonSheet(sheet, {
+			...common,
+			competitions: ["Campeonato Interdistrital de Braga e Viana do Castelo"],
+			months: ["2026-11"],
+			seasonStart: "2026-09-07",
+			plan,
+			events,
+			blackouts: [],
+		});
+		// The band keeps to the season: the competition gets its own line, as on screen.
+		expect(sheet.written.slice(0, 4)).toEqual([
+			"Iniciados A",
+			"Macrociclo",
+			"2026/2027",
+			"Campeonato Interdistrital de Braga e Viana do Castelo",
+		]);
 		expect(sheet.written).toEqual(
-			expect.arrayContaining(["Macrociclo", "Novembro", "Contenção", "Subir de nível"]),
+			expect.arrayContaining(["NOVEMBRO", "SEMANA 9", "UT 17", "@ GD Vilar", "Contenção"]),
 		);
+		// The objectives follow on a page of their own.
+		expect(sheet.pages).toBe(2);
+		expect(sheet.written).toContain("Subir de nível");
 		expect(sheet.written).toContain("ADCCA, Iniciados A, época 2026/2027");
+	});
+
+	it("puts six months on a page", () => {
+		const sheet = testSheet(true);
+		const months = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12", "2027-01", "2027-02"];
+		seasonSheet(sheet, {
+			...common,
+			months,
+			plan: { ...plan, objectives: null },
+			events,
+			blackouts: [],
+		});
+		expect(sheet.pages).toBe(2);
 	});
 
 	it("shows when we play on the month, with no handwriting lines", () => {
@@ -133,6 +167,40 @@ describe("A4 sheets", () => {
 		weekSheet(sheet, data);
 		expect(sheet.written).toEqual(expect.arrayContaining(["J-4", "UT 17", "Rondo", "540 UA"]));
 		expect(sheet.written.join(" ")).not.toContain("Falhas de cobertura");
+	});
+
+	it("prints the week's other events around the session, in time order", () => {
+		const analysis = {
+			id: "a1",
+			type: "GAME_ANALYSIS",
+			title: null,
+			startsAt: "2026-11-03T18:00:00Z",
+			endsAt: "2026-11-03T18:30:00Z",
+		} as TeamEvent;
+		const meeting = {
+			id: "m1",
+			type: "MEETING_PARENTS",
+			title: "Reunião de pais",
+			startsAt: "2026-11-03T21:00:00Z",
+			endsAt: "2026-11-03T22:00:00Z",
+		} as TeamEvent;
+		const sheet = testSheet(true);
+		weekSheet(sheet, {
+			...common,
+			sport: "Futsal",
+			number: 9,
+			monday: "2026-11-02",
+			events: [training, analysis, meeting, game],
+			week,
+			suggest: false,
+			lastGame: null,
+		});
+		const at = (value: string) => sheet.written.indexOf(value);
+		expect(at("Antes")).toBeGreaterThan(-1);
+		expect(at("Depois")).toBeGreaterThan(-1);
+		expect(at("Análise de jogo")).toBeLessThan(at("UT 17"));
+		expect(at("Reunião de pais")).toBeGreaterThan(-1);
+		expect(sheet.written).toContain("18h00");
 	});
 
 	it("fills in the UEFA C session form", () => {
