@@ -170,6 +170,40 @@ describe("A4 sheets", () => {
 		expect(sheet.written.join(" ")).not.toContain("Falhas de cobertura");
 	});
 
+	it("prints the week's other events around the session, in time order", () => {
+		const analysis = {
+			id: "a1",
+			type: "GAME_ANALYSIS",
+			title: null,
+			startsAt: "2026-11-03T18:00:00Z",
+			endsAt: "2026-11-03T18:30:00Z",
+		} as TeamEvent;
+		const meeting = {
+			id: "m1",
+			type: "MEETING_PARENTS",
+			title: "Reunião de pais",
+			startsAt: "2026-11-03T21:00:00Z",
+			endsAt: "2026-11-03T22:00:00Z",
+		} as TeamEvent;
+		const sheet = testSheet(true);
+		weekSheet(sheet, {
+			...common,
+			sport: "Futsal",
+			number: 9,
+			monday: "2026-11-02",
+			events: [training, analysis, meeting, game],
+			week,
+			suggest: false,
+			lastGame: null,
+		});
+		const at = (value: string) => sheet.written.indexOf(value);
+		expect(at("Antes")).toBeGreaterThan(-1);
+		expect(at("Depois")).toBeGreaterThan(-1);
+		expect(at("Análise de jogo")).toBeLessThan(at("UT 17"));
+		expect(at("Reunião de pais")).toBeGreaterThan(-1);
+		expect(sheet.written).toContain("18h00");
+	});
+
 	it("fills in the UEFA C session form", () => {
 		const sheet = testSheet();
 		sessionSheet(sheet, session(), everything);
