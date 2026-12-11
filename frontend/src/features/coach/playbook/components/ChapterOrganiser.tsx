@@ -25,7 +25,7 @@ export function ChapterOrganiser({ chapters, onChange, onDone, disabled }: Chapt
 			<ol className="flex flex-col gap-0.5">
 				{chapters.map((chapter, index) => (
 					<li key={chapter.id} className="flex items-center gap-1 rounded-lg px-2 py-1">
-						<span className="min-w-5 font-display text-xl font-extrabold text-on-surface-variant">
+						<span className="min-w-5 font-display text-xl font-extrabold leading-none text-on-surface-variant">
 							{index + 1}
 						</span>
 						<span className="flex-1 text-[0.95rem] font-medium leading-snug">{chapter.title}</span>
