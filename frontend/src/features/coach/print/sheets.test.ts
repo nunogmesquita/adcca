@@ -26,7 +26,11 @@ const game = {
 	type: "GAME",
 	startsAt: "2026-11-07T11:00:00Z",
 	endsAt: "2026-11-07T12:00:00Z",
-	game: { homeAway: "AWAY", opponent: "GD Vilar" },
+	game: {
+		homeAway: "AWAY",
+		opponent: "GD Vilar",
+		result: { goalsFor: null, goalsAgainst: null },
+	},
 } as TeamEvent;
 const events = [training, game];
 
@@ -92,13 +96,44 @@ const session = (over = {}) => ({
 });
 
 describe("A4 sheets", () => {
-	it("puts the year, its periods and objectives on the season sheet", () => {
-		const sheet = testSheet();
-		seasonSheet(sheet, { ...common, months: ["2026-11"], plan, events, blackouts: [] });
+	it("draws the Macrociclo as on screen, with competitions under the band", () => {
+		const sheet = testSheet(true);
+		seasonSheet(sheet, {
+			...common,
+			competitions: ["Campeonato Interdistrital de Braga e Viana do Castelo"],
+			months: ["2026-11"],
+			seasonStart: "2026-09-07",
+			plan,
+			events,
+			blackouts: [],
+		});
+		// The band keeps to the season: the competition gets its own line, as on screen.
+		expect(sheet.written.slice(0, 4)).toEqual([
+			"Iniciados A",
+			"Macrociclo",
+			"2026/2027",
+			"Campeonato Interdistrital de Braga e Viana do Castelo",
+		]);
 		expect(sheet.written).toEqual(
-			expect.arrayContaining(["Macrociclo", "Novembro", "Contenção", "Subir de nível"]),
+			expect.arrayContaining(["NOVEMBRO", "SEMANA 9", "UT 17", "@ GD Vilar", "Contenção"]),
 		);
+		// Objectives and questions follow on a page of their own.
+		expect(sheet.pages).toBe(2);
+		expect(sheet.written).toContain("Subir de nível");
 		expect(sheet.written).toContain("ADCCA, Iniciados A, época 2026/2027");
+	});
+
+	it("puts six months on a page", () => {
+		const sheet = testSheet(true);
+		const months = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12", "2027-01", "2027-02"];
+		seasonSheet(sheet, {
+			...common,
+			months,
+			plan: { ...plan, objectives: null },
+			events,
+			blackouts: [],
+		});
+		expect(sheet.pages).toBe(2);
 	});
 
 	it("shows when we play on the month, with no handwriting lines", () => {

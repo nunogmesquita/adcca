@@ -1,29 +1,49 @@
-import type { Blackout, TeamEvent } from "@/api/coachCalendar";
+import { type Blackout, EVENT_TYPES, type TeamEvent } from "@/api/coachCalendar";
 import type { SeasonPlan } from "@/api/coachPlan";
 import { t } from "@/i18n";
 import { formatMonth } from "@/utils/dateUtils";
-import { isWeekend } from "../calendar/calendarDates";
+import { isWeekend, monthEnd, startOfWeek, weekdayIndex } from "../calendar/calendarDates";
 import { eventTypeLabel } from "../calendar/eventStyle";
 import {
 	blockOn,
+	type DayEntry,
+	dayEntries,
 	eventsByDay,
-	isPause,
-	mainKind,
 	periodMonths,
+	periodOf,
 	type SeasonPeriod,
-	YEAR_COLUMNS,
-	yearRow,
+	weekNumber,
 } from "../plan/seasonPlan";
-import { type A4Sheet, NAVY, paragraph, RED, SOFT, TINT, WHITE } from "./a4Sheet";
-import { colorKey, EMPTY_COLOR, KIND_COLORS, PAUSE_COLOR, WEEKEND_COLOR } from "./dayColors";
+import {
+	type A4Sheet,
+	INK,
+	lineHeight,
+	NAVY,
+	PALE,
+	paragraph,
+	RED,
+	type TextStyle,
+	TINT,
+	WHITE,
+} from "./a4Sheet";
+import { type DayColor, HOLIDAY_COLOR, KIND_COLORS, PAUSE_COLOR } from "./dayColors";
 
-const MONTH_LABEL = 17;
-const PERIOD_BAR = 7.5;
-const GAP = 1;
-const BLOCK_HEIGHT = 4;
-const ROW_GAP = 0.8;
-/** Kept under the calendar for the key, the objectives and the footer. */
-const BELOW = 62;
+/** The month name, turned, in its period's colour. */
+const LABEL = 9;
+const LABEL_GAP = 1.5;
+const DAYS = 31;
+const GAP = 0.3;
+const WEEK_ROW = 3.6;
+const DAY_ROW = 4;
+const BLOCK_ROW = 4.2;
+const MONTH_GAP = 2;
+const PAD = 1;
+const MONTHS_PER_PAGE = 6;
+const KEY_HEIGHT = 9;
+const FOOTER = 11;
+const ENTRY_TEXT: TextStyle = { font: "bold", size: 5.5 };
+const HATCH = "#d4d4d8";
+const BORDER = "#dedede";
 const WEEKDAYS = ["S", "T", "Q", "Q", "S", "S", "D"];
 const PERIOD_FILL: Record<SeasonPeriod, string> = {
 	PRE_COMPETITIVE: NAVY,
@@ -34,118 +54,260 @@ const PERIOD_FILL: Record<SeasonPeriod, string> = {
 export interface SeasonSheetData {
 	readonly team: string;
 	readonly season: string;
+	/** The season's competitions, one line each, as listed under the band on screen. */
+	readonly competitions?: readonly string[];
 	readonly months: readonly string[];
+	/** The first training day, which week 1 holds; the first month's 1st when left out. */
+	readonly seasonStart?: string;
 	readonly plan: SeasonPlan;
 	readonly events: readonly TeamEvent[];
 	readonly blackouts: readonly Blackout[];
 }
 
-/** The year on one portrait sheet, as on the screen, with the objectives under it. */
+/**
+ * The Macrociclo as on the screen, on landscape sheets: a row per month with its days 1 to 31
+ * across, the weeks above them, what is on each day, and the training blocks under them.
+ */
 export function seasonSheet(sheet: A4Sheet, data: SeasonSheetData) {
-	const { team, season, months, plan, events, blackouts } = data;
+	const { team, season, competitions = [], months, plan, events, blackouts } = data;
+	const seasonStart = data.seasonStart ?? `${months[0]}-01`;
 	const left = sheet.margin;
 	const inner = sheet.width - 2 * left;
-	const gridLeft = left + MONTH_LABEL;
-	const gridWidth = inner - MONTH_LABEL - PERIOD_BAR - GAP;
-	const cell = gridWidth / YEAR_COLUMNS;
+	const bottom = sheet.height - FOOTER;
 	const byDay = eventsByDay(events);
+	const title = t("coach.yearPlan.yearTitle");
 
-	const top = sheet.band(team, t("coach.yearPlan.yearTitle"), season);
-	for (let column = 0; column < YEAR_COLUMNS; column += 1) {
-		sheet.text(WEEKDAYS[column % 7] as string, gridLeft + (column + 0.5) * cell, top, {
-			font: "bold",
-			size: 7,
-			color: SOFT,
-			align: "center",
-		});
+	const pages = Math.max(1, Math.ceil(months.length / MONTHS_PER_PAGE));
+	const perPage = Math.max(1, Math.ceil(months.length / pages));
+
+	const firstTop = sheet.band(team, title, season);
+	let top = firstTop;
+	for (const competition of competitions) {
+		sheet.text(competition, left, top, { font: "bold", size: 9 });
+		top += lineHeight(9) + 1;
 	}
+	if (competitions.length > 0) top += 1;
+	const monthHeight = (bottom - KEY_HEIGHT - top - perPage * MONTH_GAP) / perPage;
 
-	const gridTop = top + 4;
-	const rowHeight = (sheet.height - gridTop - BELOW) / months.length;
-	const dayHeight = rowHeight - BLOCK_HEIGHT - ROW_GAP;
-	months.forEach((month, row) => {
-		const y = gridTop + row * rowHeight;
-		const name = formatMonth(month, "long");
-		sheet.text(name[0]?.toUpperCase() + name.slice(1), left, y + dayHeight / 2 - 1.5, {
-			font: "bold",
-			size: 9,
+	let y = top;
+	months.forEach((month, index) => {
+		if (index > 0 && index % perPage === 0) {
+			legend(sheet, plan, months, bottom - KEY_HEIGHT + 2);
+			sheet.addPage();
+			y = sheet.band(team, title, season);
+		}
+		monthRow(sheet, { month, plan, byDay, blackouts, seasonStart }, y, {
+			left,
+			width: inner,
+			height: monthHeight,
 		});
-		const days = yearRow(month);
-		days.forEach((day, column) => {
-			if (!day) return;
-			const x = gridLeft + column * cell;
-			const kind = mainKind(byDay.get(day) ?? []);
-			let color = isWeekend(day) ? WEEKEND_COLOR : EMPTY_COLOR;
-			if (kind) color = KIND_COLORS[kind];
-			if (isPause(blackouts, day)) color = PAUSE_COLOR;
-			sheet.box(x, y, cell - 0.25, dayHeight, color.fill);
-			sheet.text(String(Number(day.slice(8))), x + (cell - 0.25) / 2, y + dayHeight / 2 - 1.3, {
-				size: 7.5,
-				color: color.text,
-				align: "center",
-			});
-			const block = blockOn(plan.blocks, day);
-			if (block) sheet.box(x, y + dayHeight, cell, BLOCK_HEIGHT - 0.4, "#dfe1e8");
-		});
-		let last: string | null = null;
-		days.forEach((day, column) => {
-			const block = day ? blockOn(plan.blocks, day) : null;
-			if (block && block.id !== last) {
-				sheet.text(block.name, gridLeft + column * cell + 0.6, y + dayHeight + 0.4, {
-					font: "bold",
-					size: 7.5,
-					color: NAVY,
-				});
-			}
-			last = block?.id ?? null;
-		});
+		y += monthHeight + MONTH_GAP;
 	});
+	legend(sheet, plan, months, bottom - KEY_HEIGHT + 2);
 
-	const gridHeight = months.length * rowHeight;
-	const periods = periodMonths(plan, months);
-	const total = periods.reduce((sum, p) => sum + p.months, 0);
-	let barTop = gridTop;
-	for (const { period, months: count } of periods) {
-		const barHeight = (gridHeight * count) / total;
-		sheet.box(
-			sheet.width - left - PERIOD_BAR,
-			barTop,
-			PERIOD_BAR,
-			barHeight - 0.6,
-			PERIOD_FILL[period],
-		);
-		sheet.text(
-			t(`coach.yearPlan.period.${period}`),
-			sheet.width - left - PERIOD_BAR / 2,
-			barTop + barHeight / 2,
-			{ font: "bold", size: 8.5, color: WHITE, angle: 90 },
-		);
-		barTop += barHeight;
-	}
-
-	const keyEnd = colorKey(
-		sheet,
-		[
-			...(["TRAINING", "GAME", "TOURNAMENT", "PHYSICAL_TEST", "RECOVERY"] as const).map((kind) => ({
-				label: eventTypeLabel(kind),
-				color: KIND_COLORS[kind],
-			})),
-			{ label: t("coach.yearPlan.pause"), color: PAUSE_COLOR },
-		],
-		left,
-		gridTop + gridHeight + 1,
-	);
-
-	const half = (inner - 5) / 2;
-	const columns: [string, string | null][] = [
+	const notes: [string, string | null][] = [
 		[t("coach.yearPlan.objectives"), plan.objectives],
 		[t("coach.yearPlan.questions"), plan.questions],
 	];
-	columns.forEach(([title, body], index) => {
-		const x = left + index * (half + 5);
-		sheet.box(x, keyEnd + 1, half, 6, TINT);
-		sheet.text(title, x + 1.5, keyEnd + 2.3, { font: "bold", size: 9.5, color: NAVY });
-		if (body) paragraph(sheet, body, x + 1.5, keyEnd + 8.5, half - 3, { size: 9.5 }, 8);
-	});
+	if (notes.some(([, body]) => body?.trim())) {
+		sheet.addPage();
+		const notesTop = sheet.band(team, title, season);
+		const half = (inner - 5) / 2;
+		notes.forEach(([heading, body], index) => {
+			const x = left + index * (half + 5);
+			sheet.box(x, notesTop, half, 6, TINT);
+			sheet.text(heading, x + 1.5, notesTop + 1.3, { font: "bold", size: 9.5, color: NAVY });
+			if (body) paragraph(sheet, body, x + 1.5, notesTop + 8.5, half - 3, { size: 10 });
+		});
+	}
 	sheet.finish(`ADCCA, ${team}, época ${season}`);
+}
+
+interface MonthData {
+	readonly month: string;
+	readonly plan: SeasonPlan;
+	readonly byDay: Map<string, TeamEvent[]>;
+	readonly blackouts: readonly Blackout[];
+	readonly seasonStart: string;
+}
+
+function monthRow(
+	sheet: A4Sheet,
+	{ month, plan, byDay, blackouts, seasonStart }: MonthData,
+	y: number,
+	area: { left: number; width: number; height: number },
+) {
+	const { left, width, height } = area;
+	sheet.box(left, y, width, height, null, BORDER);
+
+	const period = periodOf(plan, `${month}-15`);
+	const name = formatMonth(month, "long").toUpperCase();
+	sheet.box(left, y + PAD, LABEL, height - 2 * PAD, period ? PERIOD_FILL[period] : TINT);
+	sheet.text(name, left + LABEL / 2, y + height / 2, {
+		font: "display",
+		size: 10,
+		color: period ? WHITE : INK,
+		angle: 90,
+	});
+
+	const gridLeft = left + LABEL + LABEL_GAP;
+	const cell = (width - LABEL - LABEL_GAP - PAD) / DAYS;
+	const days = monthDays(month);
+	const weekTop = y + PAD;
+	const dayTop = weekTop + WEEK_ROW + GAP;
+	const entryTop = dayTop + DAY_ROW + GAP;
+	const blockTop = y + height - PAD - BLOCK_ROW;
+	const entryHeight = blockTop - GAP - entryTop;
+	const columnX = (index: number) => gridLeft + index * cell;
+
+	for (const { from, to, monday } of monthWeeks(days)) {
+		const number = weekNumber(seasonStart, monday);
+		if (number < 1) continue;
+		const x = columnX(from);
+		const w = (to - from + 1) * cell - GAP;
+		sheet.box(x, weekTop, w, WEEK_ROW, NAVY);
+		const label =
+			to - from >= 2
+				? t("coach.yearPlan.weekLabel", { number: String(number) })
+				: t("coach.yearPlan.weekShort", { number: String(number) });
+		sheet.clip(x, weekTop, w, WEEK_ROW, () =>
+			sheet.text(label.toUpperCase(), x + 0.8, weekTop + 0.6, {
+				font: "bold",
+				size: 6,
+				color: WHITE,
+			}),
+		);
+	}
+
+	days.forEach((day, index) => {
+		const x = columnX(index);
+		const w = cell - GAP;
+		const weekend = isWeekend(day);
+		sheet.box(x, dayTop, w, DAY_ROW, weekend ? "#e8e8e8" : KIND_COLORS.TRAINING.fill);
+		const color = weekend ? RED : INK;
+		const number = String(Number(day.slice(8)));
+		const letter = WEEKDAYS[weekdayIndex(day)] as string;
+		const numberStyle = { font: "bold", size: 7, color } as const;
+		const letterStyle = { font: "bold", size: 5, color } as const;
+		const numberWidth = sheet.textWidth(number, numberStyle);
+		const both = numberWidth + 0.6 + sheet.textWidth(letter, letterStyle);
+		const start = x + (w - both) / 2;
+		sheet.text(number, start, dayTop + 0.7, numberStyle);
+		sheet.text(letter, start + numberWidth + 0.6, dayTop + 1.3, letterStyle);
+
+		const entries = dayEntries(day, byDay.get(day) ?? [], blackouts);
+		const pause = entries.some((e) => e.kind === "PAUSE");
+		sheet.box(x, entryTop, w, entryHeight, entries.length === 0 && weekend ? PALE : WHITE, BORDER);
+		if (pause) hatch(sheet, x, entryTop, w, entryHeight);
+		const slot = entries.length > 0 ? entryHeight / entries.length : 0;
+		entries.forEach((entry, i) => {
+			entryBox(sheet, entry, x, entryTop + i * slot, w, slot);
+		});
+	});
+
+	blockSpans(days, plan).forEach(({ start, end, name: blockName }) => {
+		const x = columnX(start);
+		const w = (end - start + 1) * cell - GAP;
+		sheet.box(x, blockTop, w, BLOCK_ROW, "#e8e8e8");
+		sheet.box(x, blockTop, w, 0.8, NAVY);
+		sheet.clip(x, blockTop, w, BLOCK_ROW, () =>
+			sheet.text(blockName, x + 0.8, blockTop + 1.3, { font: "bold", size: 6.5, color: INK }),
+		);
+	});
+}
+
+/** One thing on a day: its colour, and its lines centred in its share of the day. */
+function entryBox(sheet: A4Sheet, entry: DayEntry, x: number, y: number, w: number, h: number) {
+	const color = entryColor(entry);
+	if (entry.kind !== "PAUSE") sheet.box(x, y, w, h, color.fill);
+	const style = { ...ENTRY_TEXT, color: color.text, align: "center" } as const;
+	const step = lineHeight(ENTRY_TEXT.size as number);
+	const fit = Math.max(1, Math.floor((h - 0.4) / step));
+	const rows = entry.lines.flatMap((line) => sheet.lines(line, w - 0.6, style)).slice(0, fit);
+	const first = y + (h - rows.length * step) / 2;
+	sheet.clip(x, y, w, h, () => {
+		rows.forEach((row, i) => {
+			sheet.text(row, x + w / 2, first + i * step, style);
+		});
+	});
+}
+
+function entryColor(entry: DayEntry): DayColor {
+	if (entry.kind === "HOLIDAY") return HOLIDAY_COLOR;
+	if (entry.kind === "PAUSE") return PAUSE_COLOR;
+	return KIND_COLORS[entry.kind];
+}
+
+/** Diagonal stripes, as the screen marks a pause. */
+function hatch(sheet: A4Sheet, x: number, y: number, w: number, h: number) {
+	sheet.clip(x, y, w, h, () => {
+		for (let offset = -h; offset < w; offset += 1.6) {
+			sheet.polyline(
+				[
+					[x + offset, y + h],
+					[x + offset + h, y],
+				],
+				HATCH,
+				0.5,
+			);
+		}
+	});
+}
+
+/** Every kind of day the sheet can show, the holiday, the pause and the periods, wrapping rows. */
+function legend(sheet: A4Sheet, plan: SeasonPlan, months: readonly string[], y: number) {
+	const items: { label: string; fill: string; hatched?: boolean }[] = [
+		...EVENT_TYPES.map((kind) => ({ label: eventTypeLabel(kind), fill: KIND_COLORS[kind].fill })),
+		{ label: t("coach.yearPlan.holiday"), fill: HOLIDAY_COLOR.fill },
+		{ label: t("coach.yearPlan.pause"), fill: WHITE, hatched: true },
+		...periodMonths(plan, months).map(({ period }) => ({
+			label: t(`coach.yearPlan.period.${period}`),
+			fill: PERIOD_FILL[period],
+		})),
+	];
+	const style = { size: 8, color: "#4a4a4a" } as const;
+	const right = sheet.width - sheet.margin;
+	let x = sheet.margin;
+	let row = y;
+	for (const { label, fill, hatched } of items) {
+		const width = 4.5 + sheet.textWidth(label, style) + 4;
+		if (x + width > right && x > sheet.margin) {
+			x = sheet.margin;
+			row += 4.5;
+		}
+		sheet.box(x, row, 3.2, 3.2, fill, "#a1a1aa");
+		if (hatched) hatch(sheet, x, row, 3.2, 3.2);
+		sheet.text(label, x + 4.2, row + 0.1, style);
+		x += width;
+	}
+}
+
+/** The month's days, "2026-09-01" to its last. */
+function monthDays(month: string): string[] {
+	const last = Number(monthEnd(month).slice(8));
+	return Array.from({ length: last }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
+}
+
+/** The month's weeks, Monday to Sunday, cut at its edges, as day indexes. */
+function monthWeeks(days: readonly string[]) {
+	const weeks: { from: number; to: number; monday: string }[] = [];
+	days.forEach((day, index) => {
+		const last = weeks.at(-1);
+		if (last && weekdayIndex(day) !== 0) last.to = index;
+		else weeks.push({ from: index, to: index, monday: startOfWeek(day) });
+	});
+	return weeks;
+}
+
+/** Runs of days in the same block, as day indexes. */
+function blockSpans(days: readonly string[], plan: SeasonPlan) {
+	const spans: { start: number; end: number; id: string; name: string }[] = [];
+	days.forEach((day, column) => {
+		const block = blockOn(plan.blocks, day);
+		if (!block) return;
+		const last = spans.at(-1);
+		if (last?.id === block.id && last.end === column - 1) last.end = column;
+		else spans.push({ start: column, end: column, id: block.id, name: block.name });
+	});
+	return spans;
 }

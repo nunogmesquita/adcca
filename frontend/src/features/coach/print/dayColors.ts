@@ -1,24 +1,26 @@
 import type { TeamEventType } from "@/api/coachCalendar";
-import { DARK_RED, INK, RED, WHITE } from "./a4Sheet";
+import { DARK_RED, INK, NAVY, RED, WHITE } from "./a4Sheet";
 
 export interface DayColor {
 	readonly fill: string;
 	readonly text: string;
 }
 
+/** The light theme's colours of each kind of day (EVENT_CLASSES in eventStyle). */
 export const KIND_COLORS: Readonly<Record<TeamEventType, DayColor>> = {
 	TRAINING: { fill: "#fde3cf", text: INK },
 	GAME: { fill: RED, text: WHITE },
 	TOURNAMENT: { fill: DARK_RED, text: WHITE },
-	PHYSICAL_TEST: { fill: "#c9efd6", text: "#14532d" },
-	MEETING_ATHLETES: { fill: "#fdeeb0", text: "#713f12" },
-	MEETING_PARENTS: { fill: "#fdeeb0", text: "#713f12" },
-	RECOVERY: { fill: "#dbeafe", text: "#1e3a8a" },
-	GAME_ANALYSIS: { fill: "#dbeafe", text: "#1e3a8a" },
-	OTHER: { fill: "#dedee2", text: "#3f3f46" },
+	PHYSICAL_TEST: { fill: "#dcfce7", text: "#15803d" },
+	MEETING_ATHLETES: { fill: "#fef3c7", text: "#b45309" },
+	MEETING_PARENTS: { fill: "#fce7f3", text: "#9d174d" },
+	RECOVERY: { fill: "#dbeafe", text: "#1d4ed8" },
+	GAME_ANALYSIS: { fill: NAVY, text: WHITE },
+	OTHER: { fill: "#ede9fe", text: "#5b21b6" },
 };
 
-export const PAUSE_COLOR: DayColor = { fill: "#dedee2", text: "#3f3f46" };
+export const PAUSE_COLOR: DayColor = { fill: "#f0f0f0", text: "#4a4a4a" };
+export const HOLIDAY_COLOR: DayColor = { fill: INK, text: WHITE };
 export const EMPTY_COLOR: DayColor = { fill: "#f5f5f5", text: "#4a4a4a" };
 export const WEEKEND_COLOR: DayColor = { fill: "#ececee", text: "#4a4a4a" };
 

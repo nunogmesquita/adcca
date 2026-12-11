@@ -16,7 +16,7 @@ import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
-import { defaultCompetitionId, latestLeague } from "../competitions";
+import { competitionLabel, defaultCompetitionId } from "../competitions";
 import { A4ExportDialog } from "../components/A4ExportDialog";
 import { EventDialog } from "../components/EventDialog";
 import { SeasonPlanDialog } from "../components/SeasonPlanDialog";
@@ -242,9 +242,8 @@ export function PlansLayout() {
 						teamId,
 						team: teamName,
 						sport,
-						season: [seasonLabel(settings), latestLeague(competitions)?.name]
-							.filter(Boolean)
-							.join(" · "),
+						season: seasonLabel(settings),
+						competitions: competitions.map(competitionLabel),
 						plan,
 						calendar,
 						focus,

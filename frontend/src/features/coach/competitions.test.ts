@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TeamCompetition } from "@/api/coachTeams";
-import { defaultCompetitionId, latestLeague, resultsLinkFor } from "./competitions";
+import { defaultCompetitionId, resultsLinkFor } from "./competitions";
 
 const entry = (id: string, over: Partial<TeamCompetition> = {}): TeamCompetition => ({
 	id,
@@ -55,12 +55,5 @@ describe("resultsLinkFor", () => {
 		expect(resultsLinkFor(list, "cup")).toBe("https://fpf.pt/final");
 		expect(resultsLinkFor(list, null)).toBe("https://fpf.pt/final");
 		expect(resultsLinkFor([], null)).toBeNull();
-	});
-});
-
-describe("latestLeague", () => {
-	it("is the last league entry, never a cup", () => {
-		expect(latestLeague([entry("a"), entry("b"), entry("c", { kind: "CUP" })])?.id).toBe("b");
-		expect(latestLeague([entry("c", { kind: "CUP" })])).toBeNull();
 	});
 });

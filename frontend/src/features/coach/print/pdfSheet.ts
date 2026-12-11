@@ -4,6 +4,9 @@ import { type A4Sheet, RED, type SheetFont, SOFT, type TextStyle, WHITE } from "
 const MARGIN = 8.5;
 const BAND_HEIGHT = 15;
 const BAND_GAP = 3;
+const BAND_SIZE = 17;
+/** Where text of a size starts so it sits in the middle of the band. */
+const middle = (top: number, size: number) => top + (BAND_HEIGHT - size * 0.35) / 2;
 const FAMILY: Record<SheetFont, [string, string]> = {
 	body: ["Hanken", "normal"],
 	bold: ["Hanken", "bold"],
@@ -143,19 +146,33 @@ export async function pdfSheet(landscape: boolean, assets: A4Assets): Promise<A4
 			const inner = width - 2 * MARGIN;
 			const y = 6;
 			sheet.box(MARGIN, y, inner, BAND_HEIGHT, RED);
-			const style = { font: "display", size: 17, color: WHITE } as const;
-			const middle = y + (BAND_HEIGHT - 17 * 0.35) / 2;
-			sheet.text(team.toUpperCase(), MARGIN + 5, middle, style);
+			let crestWidth = 0;
 			if (assets.crest) {
 				const crestHeight = BAND_HEIGHT - 2;
-				const crestWidth = crestHeight * assets.crest.ratio;
+				crestWidth = crestHeight * assets.crest.ratio;
 				sheet.image(assets.crest.data, (width - crestWidth) / 2, y + 1, crestWidth, crestHeight);
 			}
+			// Each side keeps to its half, shrinking a long name rather than running over the crest.
+			const half = (inner - crestWidth) / 2 - 5 - BAND_GAP;
+			const fitted = (value: string) => {
+				const full = sheet.textWidth(value, { font: "display", size: BAND_SIZE });
+				return full > half ? (BAND_SIZE * half) / full : BAND_SIZE;
+			};
+			const upperTeam = team.toUpperCase();
+			const teamStyle = { font: "display", size: fitted(upperTeam), color: WHITE } as const;
+			sheet.text(upperTeam, MARGIN + 5, middle(y, teamStyle.size), teamStyle);
 			const right = width - MARGIN - 5;
 			const upperDetail = detail.toUpperCase();
-			sheet.text(upperDetail, right, middle, { ...style, color: "#ffc299", align: "right" });
+			const upperTitle = title.toUpperCase();
+			const size = fitted(`${upperTitle} ${upperDetail}`);
+			const style = { font: "display", size, color: WHITE } as const;
+			sheet.text(upperDetail, right, middle(y, size), {
+				...style,
+				color: "#ffc299",
+				align: "right",
+			});
 			const used = sheet.textWidth(`${upperDetail} `, style);
-			sheet.text(title.toUpperCase(), right - used, middle, { ...style, align: "right" });
+			sheet.text(upperTitle, right - used, middle(y, size), { ...style, align: "right" });
 			return y + BAND_HEIGHT + BAND_GAP;
 		},
 		addPage() {
