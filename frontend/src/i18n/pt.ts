@@ -4543,7 +4543,6 @@ export const pt = {
 			place: "Local",
 			HOME: "em casa",
 			AWAY: "fora",
-			currentBlock: "Bloco atual",
 			previousMonth: "Mês anterior",
 			nextMonth: "Mês seguinte",
 			previousWeek: "Semana anterior",

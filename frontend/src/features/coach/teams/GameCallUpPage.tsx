@@ -1,23 +1,27 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchGuestCandidates } from "@/api/coachAttendance";
 import { type CallUp, fetchCallUp, saveCallUp } from "@/api/coachGames";
+import { saveGameTactic } from "@/api/coachPlan";
 import { Alert, Button, LoadingState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { type CallUpDraft, copyFrom, isDirty, toDraft, toInput } from "../attendance/callUpDraft";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
 import { CallUpEditor } from "../components/CallUpEditor";
 import { CallUpSheet } from "../components/CallUpSheet";
+import { PlannedTacticForm } from "../components/PlannedTacticForm";
 import { useGame } from "./GameContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 const clock = (instant: string) => lisbonParts(instant).time;
 
-/** The call-up of a game: pick the squad, set the meeting, save, and print it. */
+/** The call-up of a game: the tactic it starts with, pick the squad, set the meeting, save, print. */
 export function GameCallUpPage() {
-	const { teamId } = useTeamContext();
+	const { teamId, tactics = [] } = useTeamContext();
 	const features = useTeamFeatures();
-	const { event, sameDayGames = [] } = useGame();
+	const readOnly = useReadOnly();
+	const { event, reload, sameDayGames = [] } = useGame();
 	const [copying, setCopying] = useState(false);
 	const [callUp, setCallUp] = useState<CallUp | null>(null);
 	const [saved, setSaved] = useState<CallUpDraft | null>(null);
@@ -89,6 +93,17 @@ export function GameCallUpPage() {
 	return (
 		<div className="space-y-5">
 			{error && <Alert>{error}</Alert>}
+			{features.tactics && tactics.length > 0 && (
+				<PlannedTacticForm
+					value={event.game?.plannedTactic ?? null}
+					tactics={tactics}
+					readOnly={readOnly}
+					onSave={async (plannedTactic) => {
+						await saveGameTactic(teamId, event.id, plannedTactic);
+						await reload();
+					}}
+				/>
+			)}
 			{sameDayGames.length > 0 && (
 				<div className="flex flex-wrap items-center gap-2 text-sm">
 					<span className="text-text-light">{t("coach.callUp.copyFrom")}</span>
