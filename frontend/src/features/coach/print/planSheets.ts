@@ -101,7 +101,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 	const { settings, events, blackouts } = calendar;
 	const week = (monday: string) => weekNumber(settings.trainingStart, monday);
 	const weekLabel = (monday: string) =>
-		`${t("coach.yearPlan.weekLabel", { number: String(week(monday)) })}, ${formatDayMonth(monday)} a ${formatDayMonth(addDays(monday, 6))}`;
+		`${t("coach.yearPlan.weekTitle", { number: String(week(monday)) })}, ${formatDayMonth(monday)} a ${formatDayMonth(addDays(monday, 6))}`;
 	const months = monthsBetween(settings.trainingStart, settings.trainingEnd);
 	const focusMonday = startOfWeek(focus);
 	const focusMonth = monthKey(focus);
@@ -112,7 +112,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 			label: t("coach.print.sheetWeek"),
 			hint: weekLabel(focusMonday),
 			landscape: true,
-			fileName: `semana-${week(focusMonday)}-${slug(team)}`,
+			fileName: `microciclo-${week(focusMonday)}-${slug(team)}`,
 			options: [],
 			periods: {
 				label: t("coach.print.pickWeek"),
@@ -120,7 +120,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 				choices: seasonMondays(settings.trainingStart, settings.trainingEnd).map((monday) => ({
 					value: monday,
 					label: weekLabel(monday),
-					fileName: `semana-${week(monday)}-${slug(team)}`,
+					fileName: `microciclo-${week(monday)}-${slug(team)}`,
 				})),
 			},
 			draw: async (sheet, _options, picked) => {
@@ -143,7 +143,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 			label: t("coach.print.sheetMonth"),
 			hint: formatMonth(focusMonth, "long"),
 			landscape: true,
-			fileName: `mes-${focusMonth}-${slug(team)}`,
+			fileName: `mesociclo-${focusMonth}-${slug(team)}`,
 			options: [],
 			periods: {
 				label: t("coach.print.pickMonth"),
@@ -151,7 +151,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 				choices: months.map((month) => ({
 					value: month,
 					label: formatMonth(month, "long"),
-					fileName: `mes-${month}-${slug(team)}`,
+					fileName: `mesociclo-${month}-${slug(team)}`,
 				})),
 			},
 			draw: (sheet, _options, picked) => {
@@ -173,7 +173,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 			label: t("coach.print.sheetSeason"),
 			hint: t("coach.print.hintSeason"),
 			landscape: true,
-			fileName: `epoca-${slug(team)}`,
+			fileName: `macrociclo-${slug(team)}`,
 			options: [],
 			draw: (sheet) =>
 				seasonSheet(sheet, {
