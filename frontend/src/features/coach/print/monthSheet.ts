@@ -5,7 +5,7 @@ import { formatMonth } from "@/utils/dateUtils";
 import { lisbonParts, monthGrid } from "../calendar/calendarDates";
 import { eventLabel, eventTypeLabel, gameTitle } from "../calendar/eventStyle";
 import { matchDayLabel } from "../plan/matchDay";
-import { blockOn, eventsByDay, isPause, weekNumber } from "../plan/seasonPlan";
+import { blackoutOn, blockOn, eventsByDay, weekNumber } from "../plan/seasonPlan";
 import {
 	type A4Sheet,
 	DARK_RED,
@@ -18,7 +18,7 @@ import {
 	TINT,
 	WHITE,
 } from "./a4Sheet";
-import { colorKey, KIND_COLORS, PAUSE_COLOR } from "./dayColors";
+import { colorKey, HOLIDAY_COLOR, KIND_COLORS, PAUSE_COLOR } from "./dayColors";
 
 const ASIDE = 52;
 const WEEK_LABEL = 24;
@@ -104,16 +104,28 @@ export function monthSheet(sheet: A4Sheet, data: MonthSheetData) {
 			});
 			const slotTop = y + NUMBER;
 			const slotHeight = height - NUMBER;
-			if (isPause(blackouts, day)) {
-				sheet.box(x, slotTop, width, slotHeight, PAUSE_COLOR.fill);
-				sheet.text(t("coach.yearPlan.pause"), x + width / 2, slotTop + slotHeight / 2 - 1.5, {
+			const off = blackoutOn(blackouts, day);
+			const list = byDay.get(day) ?? [];
+			if (off && (off.kind !== "HOLIDAY" || list.length === 0)) {
+				const color = off.kind === "HOLIDAY" ? HOLIDAY_COLOR : PAUSE_COLOR;
+				const label = t(off.kind === "HOLIDAY" ? "coach.yearPlan.holiday" : "coach.yearPlan.pause");
+				sheet.box(x, slotTop, width, slotHeight, color.fill);
+				sheet.text(label, x + width / 2, slotTop + slotHeight / 2 - 1.5, {
 					size: 9,
-					color: PAUSE_COLOR.text,
+					color: color.text,
 					align: "center",
 				});
 				return;
 			}
-			const list = byDay.get(day) ?? [];
+			if (off) {
+				// A holiday with something still on: say so in a strip above it.
+				sheet.box(x, slotTop, width, NUMBER, HOLIDAY_COLOR.fill);
+				sheet.text(t("coach.yearPlan.holiday"), x + width / 2, slotTop + 0.6, {
+					size: 7.5,
+					color: HOLIDAY_COLOR.text,
+					align: "center",
+				});
+			}
 			if (list.length === 0) {
 				sheet.text(t("coach.yearPlan.rest"), x + width / 2, slotTop + slotHeight / 2 - 1.5, {
 					size: 9,
@@ -122,10 +134,11 @@ export function monthSheet(sheet: A4Sheet, data: MonthSheetData) {
 				});
 				return;
 			}
-			const each = slotHeight / list.length;
+			const eventsTop = off ? slotTop + NUMBER : slotTop;
+			const each = (slotHeight - (eventsTop - slotTop)) / list.length;
 			list.forEach((event, index) => {
 				const color = KIND_COLORS[event.type];
-				const slot = slotTop + index * each;
+				const slot = eventsTop + index * each;
 				sheet.box(x, slot, width, each, color.fill);
 				const time = when(lisbonParts(event.startsAt).time);
 				const title = event.game ? gameTitle(event.game) : eventTypeLabel(event.type);
@@ -150,10 +163,14 @@ export function monthSheet(sheet: A4Sheet, data: MonthSheetData) {
 
 	colorKey(
 		sheet,
-		(["TRAINING", "GAME", "PHYSICAL_TEST", "RECOVERY"] as const).map((kind) => ({
-			label: eventTypeLabel(kind),
-			color: KIND_COLORS[kind],
-		})),
+		[
+			...(["TRAINING", "GAME", "PHYSICAL_TEST", "RECOVERY"] as const).map((kind) => ({
+				label: eventTypeLabel(kind),
+				color: KIND_COLORS[kind],
+			})),
+			{ label: t("coach.yearPlan.holiday"), color: HOLIDAY_COLOR },
+			{ label: t("coach.yearPlan.pause"), color: PAUSE_COLOR },
+		],
 		left,
 		bottom + 1,
 	);

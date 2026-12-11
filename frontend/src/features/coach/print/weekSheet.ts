@@ -1,12 +1,12 @@
-import type { TeamEvent } from "@/api/coachCalendar";
+import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import type { WeekPlan } from "@/api/coachPlan";
 import { t } from "@/i18n";
 import { addDays, lisbonParts } from "../calendar/calendarDates";
 import { eventLabel, gameTitle } from "../calendar/eventStyle";
 import { daysToGame, matchDayLabel, suggestedEmphasis } from "../plan/matchDay";
-import { eventsAround, eventsByDay, sessionEvent } from "../plan/seasonPlan";
+import { blackoutOn, eventsAround, eventsByDay, sessionEvent } from "../plan/seasonPlan";
 import { type A4Sheet, DARK_RED, NAVY, PALE, paragraph, RED, SOFT, TINT, WHITE } from "./a4Sheet";
-import { EMPTY_COLOR, KIND_COLORS } from "./dayColors";
+import { EMPTY_COLOR, HOLIDAY_COLOR, KIND_COLORS, PAUSE_COLOR } from "./dayColors";
 
 const LABEL = 27;
 const GAP = 0.5;
@@ -30,6 +30,8 @@ export interface WeekSheetData {
 	readonly number: number;
 	readonly monday: string;
 	readonly events: readonly TeamEvent[];
+	/** Holidays and the team's pauses: a day off says which it is. */
+	readonly blackouts?: readonly Blackout[];
 	readonly week: WeekPlan;
 	readonly suggest: boolean;
 	/** The last result, such as "V 4-2, CD Monte". */
@@ -39,6 +41,7 @@ export interface WeekSheetData {
 /** A week on a landscape sheet: J-n, each session part by part, the load and the objectives. */
 export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 	const { team, sport, season, number, monday, events, week, suggest, lastGame } = data;
+	const blackouts = data.blackouts ?? [];
 	const left = sheet.margin;
 	const inner = sheet.width - 2 * left;
 	const cell = (inner - LABEL) / 7;
@@ -166,7 +169,9 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 			);
 			return;
 		}
-		const color = event && kind ? KIND_COLORS[kind] : EMPTY_COLOR;
+		const off = blackoutOn(blackouts, day);
+		const offColor = off?.kind === "HOLIDAY" ? HOLIDAY_COLOR : off ? PAUSE_COLOR : EMPTY_COLOR;
+		const color = event && kind ? KIND_COLORS[kind] : offColor;
 		sheet.box(x, sessionRow, width, sessionsHeight, color.fill);
 		const center2 = sessionRow + sessionsHeight / 2;
 		if (event && kind) {
@@ -181,10 +186,13 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 			const end = paragraph(sheet, line, center, center2 - 1, width - 3, style, 3);
 			sheet.text(when(lisbonParts(event.startsAt).time), center, end + 0.5, style);
 		} else {
-			sheet.text(t("coach.yearPlan.rest"), center, center2 - 1.5, {
+			const label = off
+				? t(off.kind === "HOLIDAY" ? "coach.yearPlan.holiday" : "coach.yearPlan.pause")
+				: t("coach.yearPlan.rest");
+			sheet.text(label, center, center2 - 1.5, {
 				font: "bold",
 				size: 10,
-				color: SOFT,
+				color: off ? color.text : SOFT,
 				align: "center",
 			});
 		}

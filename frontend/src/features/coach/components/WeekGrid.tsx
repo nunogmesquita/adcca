@@ -1,14 +1,20 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import type { TeamEvent } from "@/api/coachCalendar";
+import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import type { WeekSession } from "@/api/coachPlan";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { addDays, lisbonParts } from "../calendar/calendarDates";
-import { EVENT_CLASSES, eventLabel, gameTitle } from "../calendar/eventStyle";
+import {
+	EVENT_CLASSES,
+	eventLabel,
+	gameTitle,
+	HOLIDAY_CLASSES,
+	PAUSE_CLASSES,
+} from "../calendar/eventStyle";
 import { daysToGame, matchDayLabel, suggestedEmphasis } from "../plan/matchDay";
-import { eventHref, eventsAround, eventsByDay, sessionEvent } from "../plan/seasonPlan";
+import { blackoutOn, eventHref, eventsAround, eventsByDay, sessionEvent } from "../plan/seasonPlan";
 
 const PARTS = ["INITIAL", "MAIN", "FINAL"] as const;
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -21,13 +27,22 @@ interface WeekGridProps {
 	/** The Monday of the week. */
 	readonly monday: string;
 	readonly events: readonly TeamEvent[];
+	/** Holidays and the team's pauses: a day off says which it is. */
+	readonly blackouts?: readonly Blackout[];
 	readonly sessions: readonly WeekSession[];
 	/** The UEFA C emphasis per session, from U13. */
 	readonly suggest: boolean;
 }
 
 /** The week: J-n across the top, and what each session does part by part. */
-export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGridProps) {
+export function WeekGrid({
+	teamId,
+	monday,
+	events,
+	blackouts = [],
+	sessions,
+	suggest,
+}: WeekGridProps) {
 	const isPhone = useIsPhone();
 	const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 	// On a phone one day shows at a time: today when it is in this week, else the Monday.
@@ -43,6 +58,14 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 
 	/** The event a day's main block shows: the day's first training, or else its main kind. */
 	const mainEventOf = (day: string): TeamEvent | undefined => sessionEvent(byDay.get(day) ?? []);
+	/** What a day with nothing on says: a holiday, the team's pause, or a day off. */
+	const offDay = (day: string) => {
+		const off = blackoutOn(blackouts, day);
+		if (off?.kind === "HOLIDAY")
+			return { label: t("coach.yearPlan.holiday"), classes: HOLIDAY_CLASSES };
+		if (off) return { label: t("coach.yearPlan.pause"), classes: PAUSE_CLASSES };
+		return { label: t("coach.yearPlan.rest"), classes: "bg-surface-container text-text-light" };
+	};
 	/** The rest of a day's events, which the main block leaves out, before and after it by time. */
 	const aroundOf = (day: string) => eventsAround(byDay.get(day) ?? [], mainEventOf(day));
 	const hasBefore = days.some((day) => aroundOf(day).before.length > 0);
@@ -108,13 +131,14 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 			</span>
 		);
 		if (!event || !kind) {
+			const { label, classes } = offDay(day);
 			return [
 				<div
 					key={day}
 					style={style}
-					className="flex items-center justify-center bg-surface-container text-sm font-semibold text-text-light"
+					className={`flex items-center justify-center text-sm font-semibold ${classes}`}
 				>
-					{t("coach.yearPlan.rest")}
+					{label}
 				</div>,
 				noLoad,
 			];
@@ -260,8 +284,8 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 							)}
 						</Link>
 					) : (
-						<p className="rounded-lg bg-surface-container p-3 text-sm font-semibold text-text-light">
-							{t("coach.yearPlan.rest")}
+						<p className={`rounded-lg p-3 text-sm font-semibold ${offDay(shownDay).classes}`}>
+							{offDay(shownDay).label}
 						</p>
 					)}
 					{main?.type === "TRAINING" && (

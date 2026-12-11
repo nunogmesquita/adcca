@@ -128,6 +128,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 				return weekSheet(sheet, {
 					team,
 					sport,
+					blackouts,
 					season,
 					number: week(monday),
 					monday,

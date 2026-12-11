@@ -89,6 +89,7 @@ export function PlanWeekPage() {
 						teamId={teamId}
 						monday={monday}
 						events={calendar.events}
+						blackouts={calendar.blackouts}
 						sessions={week?.sessions ?? []}
 						suggest={features.planning === "REQUIRED"}
 					/>

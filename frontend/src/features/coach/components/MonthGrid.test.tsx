@@ -34,9 +34,26 @@ function show() {
 				blackouts={[
 					{
 						id: "b",
+						kind: "TEAM",
 						name: "Natal",
 						startDate: "2026-11-20",
 						endDate: "2026-11-20",
+						teamId: null,
+					},
+					{
+						id: "h1",
+						kind: "HOLIDAY",
+						name: "Todos os Santos",
+						startDate: "2026-11-01",
+						endDate: "2026-11-01",
+						teamId: null,
+					},
+					{
+						id: "h2",
+						kind: "HOLIDAY",
+						name: "Feriado com treino",
+						startDate: "2026-11-03",
+						endDate: "2026-11-03",
 						teamId: null,
 					},
 				]}
@@ -69,5 +86,12 @@ describe("MonthGrid", () => {
 		expect(screen.getAllByText("Contenção").length).toBeGreaterThan(0);
 		expect(screen.getByText("Pausa")).toBeTruthy();
 		expect(screen.getAllByText("Folga").length).toBeGreaterThan(0);
+	});
+
+	it("marks a holiday as Feriado, not Pausa, and keeps what is on it", () => {
+		show();
+		expect(screen.getAllByText("Feriado")).toHaveLength(2);
+		expect(screen.getAllByText("Pausa")).toHaveLength(1);
+		expect(screen.getByRole("link", { name: /Treino/ })).toBeTruthy();
 	});
 });

@@ -165,6 +165,12 @@ export function dayEntries(
 	return entries;
 }
 
+/** The holiday or the team's pause that covers a day, if any; a holiday first. */
+export function blackoutOn(blackouts: readonly Blackout[], day: string): Blackout | null {
+	const covering = blackouts.filter((b) => b.startDate <= day && day <= b.endDate);
+	return covering.find((b) => b.kind === "HOLIDAY") ?? covering[0] ?? null;
+}
+
 export function isPause(blackouts: readonly Blackout[], day: string): boolean {
 	return blackouts.some((b) => b.startDate <= day && day <= b.endDate);
 }
