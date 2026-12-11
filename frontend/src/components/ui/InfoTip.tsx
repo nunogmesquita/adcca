@@ -12,6 +12,8 @@ interface InfoTipProps {
 	readonly children: ReactNode;
 	/** A worked case, shown apart. Leave it out when the sentences already say it all. */
 	readonly example?: ReactNode;
+	/** "onDark" draws the icon in white, for a dark band such as a team's header. */
+	readonly tone?: "default" | "onDark";
 }
 
 const PANEL_WIDTH = 320;
@@ -58,7 +60,7 @@ function TipBody({ children, example }: Readonly<Pick<InfoTipProps, "children" |
  * misread. Works by tap, click and keyboard: a floating panel on tablets and desktops, a sheet from
  * the bottom edge on phones. For one short sentence that always fits, use a field's `hint` instead.
  */
-export function InfoTip({ title, children, example }: Readonly<InfoTipProps>) {
+export function InfoTip({ title, children, example, tone = "default" }: Readonly<InfoTipProps>) {
 	const [open, setOpen] = useState(false);
 	const isPhone = useIsPhone();
 	const panelId = useId();
@@ -116,10 +118,16 @@ export function InfoTip({ title, children, example }: Readonly<InfoTipProps>) {
 			>
 				<span
 					aria-hidden="true"
-					className={`flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-navy font-display text-[13px] font-bold leading-none transition-colors group-focus-visible:ring-2 group-focus-visible:ring-primary group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-surface dark:border-on-surface dark:group-focus-visible:ring-secondary ${
-						open
-							? "bg-navy-fill text-on-navy-fill"
-							: "text-navy group-hover:bg-surface-container-high dark:text-on-surface"
+					className={`flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] font-display text-[13px] font-bold leading-none transition-colors group-focus-visible:ring-2 group-focus-visible:ring-primary group-focus-visible:ring-offset-2 ${
+						tone === "onDark"
+							? `border-white/80 group-focus-visible:ring-offset-navy ${
+									open ? "bg-white text-navy" : "text-white group-hover:bg-white/15"
+								}`
+							: `border-navy group-focus-visible:ring-offset-surface dark:border-on-surface dark:group-focus-visible:ring-secondary ${
+									open
+										? "bg-navy-fill text-on-navy-fill"
+										: "text-navy group-hover:bg-surface-container-high dark:text-on-surface"
+								}`
 					}`}
 				>
 					i

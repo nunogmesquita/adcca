@@ -4328,6 +4328,18 @@ export const pt = {
 			ELEMENTAR: "Elementar",
 			INTERMEDIARIO: "Intermediário",
 			ESPECIALIZACAO: "Especialização",
+			label: "Nível {{nivel}}",
+			source: "Segundo as etapas de formação do jogador de futsal da FPF.",
+			about: {
+				BASICO:
+					"Coordenação com e sem bola: o jogador ganha à-vontade com a bola e no espaço de jogo. Na FPF, corresponde aos Sub-11.",
+				ELEMENTAR:
+					"Início do entendimento do jogo como jogo coletivo: conhecer o jogo e os seus objetivos. Na FPF, corresponde aos Sub-13.",
+				INTERMEDIARIO:
+					"Organização posicional e estrutural para as diferentes fases e momentos do jogo. Na FPF, corresponde aos Sub-15.",
+				ESPECIALIZACAO:
+					"Organização e dinâmica coletiva para a variabilidade do jogo. Na FPF, corresponde aos Sub-17 e Sub-19.",
+			},
 		},
 		print: {
 			title: "Exportar em A4",

@@ -5,6 +5,7 @@ import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import type { TeamFeatures } from "@/api/teams";
 import { fetchTeamById } from "@/api/teams";
 import { Alert, LoadingState, NavTabs } from "@/components/ui";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { type HeaderPerson, TeamHubHeader } from "../components/TeamHubHeader";
@@ -136,13 +137,23 @@ export function TeamDetailLayout() {
 			<div>
 				<TeamHubHeader
 					name={teamContext.teamName}
-					subtitle={[
-						teamContext.sport,
-						teamContext.level,
-						teamContext.nivel && t(`coach.nivel.${teamContext.nivel}`),
-					]
-						.filter(Boolean)
-						.join(" · ")}
+					subtitle={
+						<>
+							{[teamContext.sport, teamContext.level].filter(Boolean).join(" · ")}
+							{teamContext.nivel && (
+								<>
+									<span aria-hidden="true">·</span>
+									{t("coach.nivel.label", { nivel: t(`coach.nivel.${teamContext.nivel}`) })}
+									<InfoTip
+										title={t("coach.nivel.label", { nivel: t(`coach.nivel.${teamContext.nivel}`) })}
+										tone="onDark"
+									>
+										{t(`coach.nivel.about.${teamContext.nivel}`)} {t("coach.nivel.source")}
+									</InfoTip>
+								</>
+							)}
+						</>
+					}
 					staff={staff}
 				/>
 
