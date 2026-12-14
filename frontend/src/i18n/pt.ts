@@ -2201,7 +2201,7 @@ export const pt = {
 				whatsAppConsent: "Consentimento WhatsApp",
 				coachChildDiscount: "Desconto filho de treinador",
 				coachChildRule:
-					"Automático: aplica-se quando o encarregado de educação é treinador ativo ou um dos seus atletas está associado a um treinador ativo.",
+					"Automático: aplica-se quando o encarregado de educação é treinador ou staff ativo, ou um dos seus atletas está associado a um treinador ou staff ativo.",
 				saveEdit: "Guardar alterações",
 				saveCreate: "Criar EE",
 				errorSave: "Erro ao guardar",

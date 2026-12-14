@@ -24,9 +24,9 @@ import pt.adcca.repository.ParentRepository
 
 /**
  * Who is family to a coach. An admin links an athlete as a coach's son or daughter, which gives the
- * guardian the coach-child discount while the coach is active (see [CoachChildRule]); separately, a
- * guardian with the same email or NIF as a coach is that coach. The list here also shows inactive
- * coaches and staff, for reference.
+ * guardian the coach-child discount while the coach or staff member is active (see [CoachChildRule]);
+ * separately, a guardian with the same email or NIF as a coach is that coach. The list here also shows
+ * inactive coaches, for reference.
  */
 @Service
 class CoachFamilyService(

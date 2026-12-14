@@ -115,12 +115,12 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `staff can be linked but never grant the discount`() {
+    fun `a child linked to an active staff member gets the discount`() {
         val mother = parent()
 
         link(coach(kind = CoachKind.STAFF), athlete(mother)).andExpect { status { isNoContent() } }
 
-        assertFalse(discountApplies(mother.id!!))
+        assertTrue(discountApplies(mother.id!!))
     }
 
     @Test
@@ -248,7 +248,7 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `creating an athlete with a staff member links them without a discount`() {
+    fun `creating an athlete with a staff member links them with the discount`() {
         val staff = coach(kind = CoachKind.STAFF)
 
         val response = mockMvc.post("/api/v1/admin/athletes") {
@@ -260,6 +260,6 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
             com.fasterxml.jackson.databind.ObjectMapper().readTree(response)["id"].asText(),
         )
         assertTrue(coachChildRepository.existsByCoachIdAndAthleteId(staff.id!!, athleteId))
-        assertFalse(discountApplies(parentIdOf(response)))
+        assertTrue(discountApplies(parentIdOf(response)))
     }
 }

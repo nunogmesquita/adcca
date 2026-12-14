@@ -3,7 +3,6 @@ package pt.adcca.repository
 import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import pt.adcca.model.CoachChild
-import pt.adcca.model.CoachKind
 
 interface CoachChildRepository : JpaRepository<CoachChild, UUID> {
     fun findByCoachId(coachId: UUID): List<CoachChild>
@@ -11,6 +10,6 @@ interface CoachChildRepository : JpaRepository<CoachChild, UUID> {
     fun findByCoachIdAndAthleteId(coachId: UUID, athleteId: UUID): CoachChild?
     fun existsByCoachIdAndAthleteId(coachId: UUID, athleteId: UUID): Boolean
 
-    /** Whether any athlete of this guardian is linked to an active coach of [kind]. */
-    fun existsByAthleteParentIdAndCoachActiveTrueAndCoachKind(parentId: UUID, kind: CoachKind): Boolean
+    /** Whether any athlete of this guardian is linked to an active coach or staff member. */
+    fun existsByAthleteParentIdAndCoachActiveTrue(parentId: UUID): Boolean
 }
