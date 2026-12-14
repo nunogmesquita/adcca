@@ -20,6 +20,7 @@ const ICONS: Record<AttentionKey, string> = {
 	parentChanges: "edit_note",
 	siblingClaims: "family_restroom",
 	coachChildClaims: "sports",
+	educatorChildClaims: "school",
 	gamesMissingResult: "scoreboard",
 	parentArchived: "inventory_2",
 };

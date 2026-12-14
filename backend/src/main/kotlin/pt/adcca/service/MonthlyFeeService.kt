@@ -15,6 +15,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.service.DiscountResolver.BROTHER_DISCOUNT_KEY
 import pt.adcca.service.DiscountResolver.COACH_SON_DISCOUNT_KEY
+import pt.adcca.service.DiscountResolver.EDUCATOR_CHILD_DISCOUNT_KEY
 import pt.adcca.service.DiscountResolver.MULTI_ACTIVITY_DISCOUNT_KEY
 
 /**
@@ -67,6 +68,7 @@ class MonthlyFeeService(
             settings = settings,
             hasSibling = context.hasSibling,
             isCoachChild = context.isCoachChild,
+            isEducatorChild = context.isEducatorChild,
             activeEnrollmentCount = context.activeEnrollmentCount,
             billingMonth = month,
         )
@@ -101,6 +103,7 @@ class MonthlyFeeService(
                     settings = settings,
                     hasSibling = context.hasSibling,
                     isCoachChild = context.isCoachChild,
+                    isEducatorChild = context.isEducatorChild,
                     activeEnrollmentCount = context.activeEnrollmentCount,
                 ),
             )
@@ -129,6 +132,7 @@ class MonthlyFeeService(
         isCoachChild: Boolean,
         activeEnrollmentCount: Int,
         billingMonth: YearMonth? = null,
+        isEducatorChild: Boolean = false,
     ): FeeBreakdownResponse {
         val monthPercentage = resolveMonthPercentage(enrollment, billingMonth)
 
@@ -144,7 +148,7 @@ class MonthlyFeeService(
         }
 
         val basePrice = enrollment.activity.price
-        val context = DiscountContext(activeEnrollmentCount, hasSibling, isCoachChild)
+        val context = DiscountContext(activeEnrollmentCount, hasSibling, isCoachChild, isEducatorChild)
         val discounts = discountLines(basePrice, appliedDiscounts(settings, context))
         val totalMonthlyFee = applyPercentage(discountedPrice(basePrice, discounts), monthPercentage)
 
@@ -187,6 +191,10 @@ class MonthlyFeeService(
             if (context.hasSibling) add(BROTHER_DISCOUNT_KEY to settings.siblingDiscount)
             if (context.activeEnrollmentCount > 1) add(MULTI_ACTIVITY_DISCOUNT_KEY to settings.multiActivityDiscount)
             if (context.isCoachChild) add(COACH_SON_DISCOUNT_KEY to settings.coachChildDiscount)
+            // At 0% (not set by the admin) it is no discount at all, and no line on the bill.
+            if (context.isEducatorChild && settings.educatorChildDiscount.signum() > 0) {
+                add(EDUCATOR_CHILD_DISCOUNT_KEY to settings.educatorChildDiscount)
+            }
         }
         return DiscountResolver.resolve(candidates, settings)
     }
@@ -212,6 +220,7 @@ class MonthlyFeeService(
                 athletesOfParent = athleteRepository.findByParentIdAndDeletedAtIsNull(athlete.parent.id!!).size,
             ),
             isCoachChild = coachChildRule.applies(athlete.parent),
+            isEducatorChild = athlete.isEducatorChild,
         )
     }
 
@@ -240,6 +249,8 @@ data class DiscountContext(
     val activeEnrollmentCount: Int,
     val hasSibling: Boolean,
     val isCoachChild: Boolean,
+    /** A son or daughter of an educator of the Colégio, by the athlete's own answer. */
+    val isEducatorChild: Boolean = false,
 )
 
 /** Each discount as an amount off [price], rounded to the cent. */

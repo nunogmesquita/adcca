@@ -59,6 +59,35 @@ class SettingsControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should update the educator-child discount and keep it when a page without it saves`() {
+        val base = """
+            "siblingDiscount": 10.00, "multiActivityDiscount": 10.00, "coachChildDiscount": 10.00,
+            "siblingMultiActivityCumulative": false, "siblingCoachChildCumulative": false,
+            "multiActivityCoachChildCumulative": false, "paymentDayOfMonth": 8, "paymentDueDays": 8,
+            "paymentGraceDays": 30, "paymentReminderIntervalDays": 15, "birthdayEmailEnabled": false,
+            "schedulesInfoItems": []
+        """.trimIndent()
+        mockMvc.put("/api/v1/admin/settings") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{ $base, "educatorChildDiscount": 25.00, "siblingEducatorChildCumulative": true,
+                "multiActivityEducatorChildCumulative": false, "coachChildEducatorChildCumulative": false }"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.educatorChildDiscount") { value(25.0) }
+            jsonPath("$.siblingEducatorChildCumulative") { value(true) }
+        }
+
+        mockMvc.put("/api/v1/admin/settings") {
+            contentType = MediaType.APPLICATION_JSON
+            content = "{ $base }"
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.educatorChildDiscount") { value(25.0) }
+            jsonPath("$.siblingEducatorChildCumulative") { value(true) }
+        }
+    }
+
+    @Test
     fun `Should trim and drop blank schedules info items and preserve order`() {
         mockMvc.put("/api/v1/admin/settings") {
             contentType = MediaType.APPLICATION_JSON

@@ -27,6 +27,8 @@ data class AdminNotificationsResponse(
     val siblingClaims: NotificationSection<DiscountClaimNotification>,
     /** "Filho(a) de treinador" declared on the form and not confirmed. */
     val coachChildClaims: NotificationSection<DiscountClaimNotification>,
+    /** "Filho(a) de educador(a)" answered on a form: it already counts, for an admin to confirm or reject. */
+    val educatorChildClaims: NotificationSection<DiscountClaimNotification> = NotificationSection(0, emptyList()),
     /** Games that ended more than 3 hours ago without a score. */
     val gamesMissingResult: NotificationSection<GameResultMissingNotification>,
     /** Camp places whose billing failed, to bill again. */

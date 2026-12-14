@@ -119,6 +119,7 @@ class AthleteService(
                 isCoachChild = coachChildByParent.getOrPut(
                     athlete.parent.id!!,
                 ) { coachChildRule.applies(athlete.parent) },
+                isEducatorChild = athlete.isEducatorChild,
             )
             val totalMonthlyFee = monthlyFeeService.standardFee(athlete, activeEnrollments, settings, discountContext)
                 .takeUnless { it.isEmpty }?.total?.toDouble()

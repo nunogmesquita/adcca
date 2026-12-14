@@ -215,7 +215,7 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
 
         val result = service.generateForParent(parent.id!!, "2026-10")
 
@@ -239,7 +239,7 @@ class InvoiceGenerationServiceTest {
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("27.00"),
                 billedBase = BigDecimal("30.00"),
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
 
         val result = service.generateForParent(parent.id!!, "2026-10")!!
 
@@ -266,7 +266,7 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
 
         val result = service.generateForParent(parent.id!!, "2026-09")
 
@@ -290,7 +290,7 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
-        doReturn(FeeBreakdownResponse(basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal.ZERO)).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+        doReturn(FeeBreakdownResponse(basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal.ZERO)).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
         doReturn(true).whenever(monthlyFeeService).waivesInitialFees(any(), any())
 
         val result = service.generateForParent(parent.id!!, "2026-09")
@@ -314,7 +314,7 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
 
         whenever(invoiceLineItemRepository.sumSeasonCharge(any(), any(), any())).thenReturn(BigDecimal.ZERO)
 
@@ -346,7 +346,7 @@ class InvoiceGenerationServiceTest {
         ).thenReturn(BigDecimal("15.00"))
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
 
         val result = service.generateForParent(parent.id!!, "2026-09")
 
@@ -396,7 +396,7 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
         // Override credit to return 10
         whenever(parentCreditService.applyToInvoice(eq(parent.id!!), any(), any())).thenReturn(BigDecimal("10.00"))
 
@@ -509,7 +509,7 @@ class InvoiceGenerationServiceTest {
         val result = service.generateForParent(parent.id!!, "2026-10")
 
         assertEquals(0, result?.lineItems?.count { it.type == LineItemType.MONTHLY_FEE } ?: 0)
-        verify(monthlyFeeService, never()).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+        verify(monthlyFeeService, never()).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
     }
 
     @Test
@@ -535,7 +535,7 @@ class InvoiceGenerationServiceTest {
                 FeeBreakdownResponse(
                     basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
                 ),
-            ).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            ).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
 
         val result = service.generateForParent(parent.id!!, "2027-09")
 
@@ -556,13 +556,13 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
 
         service.generateForParent(parent.id!!, "2026-10")
 
         val monthCaptor = argumentCaptor<java.time.YearMonth>()
         verify(monthlyFeeService).computeFeeBreakdown(
-            any(), any(), any(), any(), any(), monthCaptor.capture(),
+            any(), any(), any(), any(), any(), monthCaptor.capture(), any(),
         )
         assertEquals(java.time.YearMonth.of(2026, 10), monthCaptor.firstValue)
     }
@@ -584,7 +584,7 @@ class InvoiceGenerationServiceTest {
         // A late joiner's effective start month prorates to zero.
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal.ZERO,
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
 
         val result = service.generateForParent(parent.id!!, "2026-09")
 
@@ -602,7 +602,7 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isEnrollmentSuspended(any(), any())).thenReturn(false)
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
     }
 
     @Test
@@ -684,7 +684,7 @@ class InvoiceGenerationServiceTest {
         // Mid-month (HALF) join in October: 30 -> 15 monthly + 15 insurance + 10 enrollment = 40.
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("15.00"),
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
 
         val result = service.generateCatchUpForEnrollments(listOf(enrollment.id!!), "2026-10").singleOrNull()
 
@@ -729,7 +729,7 @@ class InvoiceGenerationServiceTest {
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
 
         // October catch-up (not September) still charges the insurance initial fee.
         val result = service.generateCatchUpForEnrollments(listOf(enrollment.id!!), "2026-10").singleOrNull()
@@ -806,7 +806,7 @@ class InvoiceGenerationServiceTest {
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("15.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("15.00"),
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
     }
 
     // --- Season billing window (Sept-June) ---
@@ -825,7 +825,7 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
 
         val result = service.generateForParent(parent.id!!, "2027-07")
 
@@ -846,7 +846,7 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
         doReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
-            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+            )).whenever(monthlyFeeService).computeFeeBreakdown(any(), any(), any(), any(), any(), any(), any())
 
         val result = service.generateForParent(parent.id!!, "2027-06")
 

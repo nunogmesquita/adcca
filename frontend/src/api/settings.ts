@@ -8,6 +8,11 @@ export interface AssociationSettings {
 	siblingMultiActivityCumulative: boolean;
 	siblingCoachChildCumulative: boolean;
 	multiActivityCoachChildCumulative: boolean;
+	/** For a son or daughter of an educator of the Colégio; 0 means none. */
+	educatorChildDiscount: number;
+	siblingEducatorChildCumulative: boolean;
+	multiActivityEducatorChildCumulative: boolean;
+	coachChildEducatorChildCumulative: boolean;
 	paymentDayOfMonth: number;
 	/** Days from sending an invoice to its due date (Vencimento). */
 	paymentDueDays: number;

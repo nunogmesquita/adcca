@@ -47,6 +47,7 @@ export function NotificationBell() {
 		emailChangeRequests = NO_ITEMS,
 		siblingClaims = NO_ITEMS,
 		coachChildClaims = NO_ITEMS,
+		educatorChildClaims = NO_ITEMS,
 		gamesMissingResult = NO_ITEMS,
 		campRefunds = NO_ITEMS,
 		campBillingGaps = NO_ITEMS,
@@ -67,6 +68,7 @@ export function NotificationBell() {
 		emailChangeRequests.total === 0 &&
 		siblingClaims.total === 0 &&
 		coachChildClaims.total === 0 &&
+		educatorChildClaims.total === 0 &&
 		gamesMissingResult.total === 0 &&
 		campRefunds.total === 0 &&
 		campBillingGaps.total === 0 &&
@@ -237,6 +239,11 @@ export function NotificationBell() {
 											"coachChildClaims",
 											coachChildClaims,
 											t("admin.notifications.coachChildClaimsTitle"),
+										],
+										[
+											"educatorChildClaims",
+											educatorChildClaims,
+											t("admin.notifications.educatorChildClaimsTitle"),
 										],
 									] as const
 								).map(([kind, section, title]) =>

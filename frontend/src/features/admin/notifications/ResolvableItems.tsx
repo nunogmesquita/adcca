@@ -4,6 +4,7 @@ import {
 	type AdminNotifications,
 	applyEmailChange,
 	type CancelledToSettleNotification,
+	type DiscountClaimKind,
 	markParentChangeSeen,
 	rejectEmailChange,
 } from "@/api/adminNotifications";
@@ -18,6 +19,13 @@ import { MergeAthletesDialog } from "./MergeAthletesDialog";
 import { ParentChangeItem } from "./ParentChangeItem";
 import { SettleInvoicesDialog } from "./SettleInvoicesDialog";
 
+/** The bell sections of discounts a parent declared, by the kind of discount. */
+const CLAIM_KINDS = {
+	siblingClaims: "SIBLING",
+	coachChildClaims: "COACH_CHILD",
+	educatorChildClaims: "EDUCATOR_CHILD",
+} as const satisfies Record<string, DiscountClaimKind>;
+
 /** The notification kinds an admin settles from the row itself, in the bell and on the dashboard. */
 export type ResolvableKind =
 	| "duplicates"
@@ -25,7 +33,8 @@ export type ResolvableKind =
 	| "emailChangeRequests"
 	| "parentChanges"
 	| "siblingClaims"
-	| "coachChildClaims";
+	| "coachChildClaims"
+	| "educatorChildClaims";
 
 interface ResolvableItemsProps {
 	kind: ResolvableKind;
@@ -109,11 +118,11 @@ export function ResolvableItems({
 						onSeen={() => act(() => markParentChangeSeen(c.id))}
 					/>
 				))}
-			{(kind === "siblingClaims" || kind === "coachChildClaims") &&
-				notifications[kind]?.items.map((claim) => (
+			{kind in CLAIM_KINDS &&
+				notifications[kind as keyof typeof CLAIM_KINDS]?.items.map((claim) => (
 					<DiscountClaimItem
 						key={claim.athleteId}
-						kind={kind === "siblingClaims" ? "SIBLING" : "COACH_CHILD"}
+						kind={CLAIM_KINDS[kind as keyof typeof CLAIM_KINDS]}
 						claim={claim}
 						onNavigate={onNavigate}
 						onSettled={onSettled}

@@ -28,6 +28,10 @@ const SECTION_FIELDS = {
 		"siblingMultiActivityCumulative",
 		"siblingCoachChildCumulative",
 		"multiActivityCoachChildCumulative",
+		"educatorChildDiscount",
+		"siblingEducatorChildCumulative",
+		"multiActivityEducatorChildCumulative",
+		"coachChildEducatorChildCumulative",
 	],
 	payments: [
 		"paymentDayOfMonth",

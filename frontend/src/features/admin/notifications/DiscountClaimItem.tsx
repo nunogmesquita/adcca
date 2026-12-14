@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+	confirmEducatorChildClaim,
 	type DiscountClaimKind,
 	type DiscountClaimNotification,
 	rejectDiscountClaim,
@@ -22,7 +23,8 @@ interface DiscountClaimItemProps {
 /**
  * One bell row: a discount the parent declared on the enrolment form that the records do not
  * confirm. A sibling is linked on the athlete's page; a coach is linked here, with the discount
- * ticked. Either way the admin can also say there is none.
+ * ticked. Either way the admin can also say there is none. An educator's child already has the
+ * discount: the admin confirms it or takes it away.
  */
 export function DiscountClaimItem({
 	kind,
@@ -35,17 +37,50 @@ export function DiscountClaimItem({
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const sibling = kind === "SIBLING";
+	const educator = kind === "EDUCATOR_CHILD";
 
-	async function reject() {
+	async function settle(action: () => Promise<void>) {
 		setBusy(true);
 		setError(null);
 		try {
-			await rejectDiscountClaim(claim.athleteId, kind);
+			await action();
 			onSettled();
 		} catch {
 			setError(t("admin.notifications.claimError"));
 			setBusy(false);
 		}
+	}
+	const reject = () => settle(() => rejectDiscountClaim(claim.athleteId, kind));
+
+	if (educator) {
+		return (
+			<li className="space-y-1 px-4 py-3">
+				<EntityLink
+					to={`/admin/atletas/${claim.athleteId}`}
+					onClick={onNavigate}
+					className="text-sm font-medium text-primary"
+				>
+					{claim.athleteName}
+				</EntityLink>
+				<p className="text-xs text-text-light">
+					{t("admin.notifications.educatorChildClaimLine", { parent: claim.parentName })}
+				</p>
+				{error && <Alert>{error}</Alert>}
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+					<Button
+						onClick={() => settle(() => confirmEducatorChildClaim(claim.athleteId))}
+						disabled={busy}
+						variant="link"
+						size="sm"
+					>
+						{t("admin.notifications.confirmEducatorChild")}
+					</Button>
+					<Button onClick={reject} disabled={busy} variant="linkMuted" size="sm">
+						{t("admin.notifications.notEducatorChild")}
+					</Button>
+				</div>
+			</li>
+		);
 	}
 
 	return (

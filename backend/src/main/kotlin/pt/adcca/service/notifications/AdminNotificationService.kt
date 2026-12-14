@@ -90,6 +90,7 @@ class AdminNotificationService(
         val unplaced = unplacedItems()
         val siblingClaims = claimItems(DiscountClaimKind.SIBLING)
         val coachChildClaims = claimItems(DiscountClaimKind.COACH_CHILD)
+        val educatorChildClaims = claimItems(DiscountClaimKind.EDUCATOR_CHILD)
         val gamesMissingResult = adminGamesService.missingResults()
         val feriasSiblingClaims = feriasSiblingService.pendingClaims().map {
             pt.adcca.controller.dto.FeriasSiblingClaimNotification(
@@ -141,13 +142,15 @@ class AdminNotificationService(
             badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + guardianCcExpiry.size +
                 waitlist.size + cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size +
                 emailChangeRequests.size + siblingClaims.size + coachChildClaims.size + gamesMissingResult.size +
-                campRefunds.size + feriasSiblingClaims.size + feriasEducatorClaims.size + campBillingGaps.size,
+                campRefunds.size + feriasSiblingClaims.size + feriasEducatorClaims.size + campBillingGaps.size +
+                educatorChildClaims.size,
             campBillingGaps = NotificationSection(campBillingGaps.size, campBillingGaps),
             feriasEducatorClaims = NotificationSection(feriasEducatorClaims.size, feriasEducatorClaims),
             campRefunds = NotificationSection(campRefunds.size, campRefunds),
             feriasSiblingClaims = NotificationSection(feriasSiblingClaims.size, feriasSiblingClaims),
             siblingClaims = NotificationSection(siblingClaims.size, siblingClaims),
             coachChildClaims = NotificationSection(coachChildClaims.size, coachChildClaims),
+            educatorChildClaims = NotificationSection(educatorChildClaims.size, educatorChildClaims),
             gamesMissingResult = NotificationSection(gamesMissingResult.size, gamesMissingResult.take(MAX_MISSING)),
             cancelledToSettle = NotificationSection(cancelledToSettle.size, cancelledToSettle),
             parentArchived = NotificationSection(parentArchived.size, parentArchived),

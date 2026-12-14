@@ -44,9 +44,12 @@ class DiscountClaimIT : IntegrationTestBase() {
 
     @AfterEach
     fun clearClaims() {
-        athleteRepository.findAll().filter { it.siblingClaimPending || it.coachChildClaimPending }.forEach {
+        athleteRepository.findAll()
+            .filter { it.siblingClaimPending || it.coachChildClaimPending || it.educatorChildClaimPending }
+            .forEach {
             it.siblingClaimPending = false
             it.coachChildClaimPending = false
+            it.educatorChildClaimPending = false
             athleteRepository.save(it)
         }
     }
@@ -93,6 +96,50 @@ class DiscountClaimIT : IntegrationTestBase() {
         val after = reload(claimed)
         assertThat(after.siblingClaimPending).isFalse()
         assertThat(after.coachChildClaimPending).isTrue()
+    }
+
+    @Test
+    fun `an educator-child answer counts at once and an admin can confirm it`() {
+        val claimed = athlete().also { it.isEducatorChild = true }
+        claims.record(claimed, claimsSibling = false, claimsCoachChild = false, newEducatorChild = true)
+
+        mockMvc.get("/api/v1/admin/notifications").andExpect {
+            jsonPath("$.educatorChildClaims.items[?(@.athleteId == '${claimed.id}')].parentName") { value("Ana Mãe") }
+        }
+
+        mockMvc.post("/api/v1/admin/notifications/discount-claims/${claimed.id}/EDUCATOR_CHILD/confirm")
+            .andExpect { status { isNoContent() } }
+
+        val after = reload(claimed)
+        assertThat(after.educatorChildClaimPending).isFalse()
+        assertThat(after.isEducatorChild).isTrue()
+        mockMvc.get("/api/v1/admin/notifications").andExpect {
+            jsonPath("$.educatorChildClaims.items[?(@.athleteId == '${claimed.id}')]") { isEmpty() }
+        }
+    }
+
+    @Test
+    fun `rejecting an educator-child answer takes the discount away`() {
+        val claimed = athlete().also { it.isEducatorChild = true }
+        claims.record(claimed, claimsSibling = false, claimsCoachChild = false, newEducatorChild = true)
+
+        mockMvc.post("/api/v1/admin/notifications/discount-claims/${claimed.id}/EDUCATOR_CHILD/reject")
+            .andExpect { status { isNoContent() } }
+
+        val after = reload(claimed)
+        assertThat(after.educatorChildClaimPending).isFalse()
+        assertThat(after.isEducatorChild).isFalse()
+    }
+
+    @Test
+    fun `an educator-child answer the admin already unticked leaves the bell`() {
+        val claimed = athlete().also { it.isEducatorChild = true }
+        claims.record(claimed, claimsSibling = false, claimsCoachChild = false, newEducatorChild = true)
+        athleteRepository.saveAndFlush(reload(claimed).also { it.isEducatorChild = false })
+
+        mockMvc.get("/api/v1/admin/notifications").andExpect {
+            jsonPath("$.educatorChildClaims.items[?(@.athleteId == '${claimed.id}')]") { isEmpty() }
+        }
     }
 
     @Test

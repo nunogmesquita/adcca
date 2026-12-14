@@ -118,6 +118,10 @@ class Athlete(
     @Column(name = "coach_child_claim_pending", nullable = false)
     var coachChildClaimPending: Boolean = false,
 
+    /** The parent answered "filho/a de educador/a" on a form; the bell asks an admin to confirm it. */
+    @Column(name = "educator_child_claim_pending", nullable = false)
+    var educatorChildClaimPending: Boolean = false,
+
 ) : BaseEntity() {
     /** Bumped on every save, so a parent's stale edit is refused instead of overwriting the club's. */
     @jakarta.persistence.Version

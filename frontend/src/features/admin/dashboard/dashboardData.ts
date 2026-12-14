@@ -231,6 +231,7 @@ export type AttentionKey =
 	| "parentChanges"
 	| "siblingClaims"
 	| "coachChildClaims"
+	| "educatorChildClaims"
 	| "gamesMissingResult"
 	| "parentArchived";
 
@@ -289,6 +290,7 @@ export function attentionGroups(
 		const parentChanges = n.parentChanges ?? empty;
 		const siblingClaims = n.siblingClaims ?? empty;
 		const coachChildClaims = n.coachChildClaims ?? empty;
+		const educatorChildClaims = n.educatorChildClaims ?? empty;
 		const gamesMissingResult = n.gamesMissingResult ?? empty;
 		const parentArchived = n.parentArchived ?? empty;
 		const guardianCcExpiry = n.guardianCcExpiry ?? empty;
@@ -382,6 +384,12 @@ export function attentionGroups(
 				total: coachChildClaims.total,
 				items: claimItems(coachChildClaims),
 				resolvable: "coachChildClaims",
+			},
+			{
+				key: "educatorChildClaims",
+				total: educatorChildClaims.total,
+				items: claimItems(educatorChildClaims),
+				resolvable: "educatorChildClaims",
 			},
 			{
 				key: "parentChanges",
