@@ -49,3 +49,17 @@ describe("athletes export", () => {
 		});
 	});
 });
+
+describe("athletes filters", () => {
+	const filter = athletesConfig.matchesFilter;
+
+	it("finds the children of the Colégio's educators", () => {
+		expect(filter?.({ ...athlete, isEducatorChild: true }, "educator", "yes")).toBe(true);
+		expect(filter?.(athlete, "educator", "yes")).toBe(false);
+	});
+
+	it("counts an unanswered athlete as not an educator's child", () => {
+		expect(filter?.(athlete, "educator", "no")).toBe(true);
+		expect(filter?.({ ...athlete, isEducatorChild: true }, "educator", "no")).toBe(false);
+	});
+});

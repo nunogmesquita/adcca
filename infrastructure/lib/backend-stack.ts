@@ -203,6 +203,14 @@ export class BackendStack extends cdk.Stack {
 			}),
 		);
 
+		// The address the admin bell's notifications are emailed to (created by hand).
+		instanceRole.addToPolicy(
+			new iam.PolicyStatement({
+				actions: ["ssm:GetParameter"],
+				resources: [`arn:aws:ssm:${this.region}:${this.account}:parameter/adcca/notification-email`],
+			}),
+		);
+
 		// Allow the instance (boot + refresh script) to read the image tag parameter.
 		imageTagParameter.grantRead(instanceRole);
 

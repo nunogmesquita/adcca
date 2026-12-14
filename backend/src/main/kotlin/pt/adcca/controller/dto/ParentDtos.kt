@@ -96,6 +96,9 @@ data class ParentAthleteResponse(
     val enrollmentFees: List<ParentAthleteEnrollmentFeeResponse> = emptyList(),
     /** Signed link to the athlete's photo; null when there is none. */
     val photoUrl: String? = null,
+    val ccValidity: String? = null,
+    /** When the parent was last asked for a new CC, or null. */
+    val ccRenewalRequestedAt: String? = null,
 )
 
 data class CoGuardedAthleteResponse(

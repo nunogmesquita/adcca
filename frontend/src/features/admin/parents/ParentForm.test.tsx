@@ -26,10 +26,10 @@ describe("ParentForm coach-child discount", () => {
 		expect(screen.queryByRole("checkbox", { name: "Desconto filho de treinador" })).toBeNull();
 		expect(screen.getByText("Desconto filho de treinador")).toBeInTheDocument();
 		expect(screen.getByText("Sim")).toBeInTheDocument();
-		expect(screen.queryByText(/associado a um treinador ativo/)).toBeNull();
+		expect(screen.queryByText(/associado a um treinador ou staff ativo/)).toBeNull();
 
 		await userEvent.click(screen.getByRole("button", { name: /Desconto filho de treinador/ }));
-		expect(await screen.findByText(/associado a um treinador ativo/)).toBeInTheDocument();
+		expect(await screen.findByText(/associado a um treinador ou staff ativo/)).toBeInTheDocument();
 	});
 
 	it("says no when neither a coach match nor a link applies", () => {

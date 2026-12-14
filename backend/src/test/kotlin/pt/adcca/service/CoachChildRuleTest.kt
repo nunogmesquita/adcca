@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
-import pt.adcca.model.CoachKind
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.CoachChildRepository
@@ -29,27 +28,26 @@ class CoachChildRuleTest {
 
     @Test
     fun `a parent who is an active coach by email applies the discount`() {
-        whenever(coaches.existsByActiveTrueAndKindAndEmailIgnoreCase(CoachKind.COACH, "Rui@Test.com")).thenReturn(true)
+        whenever(coaches.existsByActiveTrueAndEmailIgnoreCase("Rui@Test.com")).thenReturn(true)
         assertTrue(rule.applies(parent()))
     }
 
     @Test
     fun `a parent who is an active coach by NIF applies the discount`() {
-        whenever(coaches.existsByActiveTrueAndKindAndNif(CoachKind.COACH, "123456789")).thenReturn(true)
+        whenever(coaches.existsByActiveTrueAndNif("123456789")).thenReturn(true)
         assertTrue(rule.applies(parent()))
     }
 
     @Test
     fun `a missing NIF is never matched`() {
-        whenever(coaches.existsByActiveTrueAndKindAndNif(CoachKind.COACH, "")).thenReturn(true)
+        whenever(coaches.existsByActiveTrueAndNif("")).thenReturn(true)
         assertFalse(rule.applies(parent(nif = " ")))
     }
 
     @Test
     fun `a child linked to an active coach applies the discount`() {
         val parent = parent()
-        whenever(links.existsByAthleteParentIdAndCoachActiveTrueAndCoachKind(parent.id!!, CoachKind.COACH))
-            .thenReturn(true)
+        whenever(links.existsByAthleteParentIdAndCoachActiveTrue(parent.id!!)).thenReturn(true)
         assertTrue(rule.applies(parent))
     }
 

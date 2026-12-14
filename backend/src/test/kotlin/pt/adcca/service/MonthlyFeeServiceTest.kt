@@ -116,6 +116,30 @@ class MonthlyFeeServiceTest {
     }
 
     @Test
+    fun `an educator's child gets the educator-child discount the admin set`() {
+        val educatorChild = noDiscount.copy(isEducatorChild = true)
+        val withDiscount = AssociationSettings(educatorChildDiscount = BigDecimal("20"))
+
+        assertThat(fees.appliedDiscounts(withDiscount, educatorChild))
+            .containsExactly(DiscountResolver.EDUCATOR_CHILD_DISCOUNT_KEY to BigDecimal("20"))
+        assertThat(fees.newActivityFee(enrollment("40.00").activity, withDiscount, educatorChild))
+            .isEqualByComparingTo("32.00")
+    }
+
+    @Test
+    fun `at 0 percent the educator-child discount is no discount and no bill line`() {
+        assertThat(fees.appliedDiscounts(settings, noDiscount.copy(isEducatorChild = true))).isEmpty()
+    }
+
+    @Test
+    fun `the athlete's own answer decides the educator-child discount`() {
+        athlete.isEducatorChild = true
+        val fee = fees.standardFee(athlete, listOf(enrollment("30.00")), AssociationSettings(educatorChildDiscount = BigDecimal("10")))
+
+        assertThat(fee.total).isEqualByComparingTo("27.00")
+    }
+
+    @Test
     fun `a new activity costs its price less the discounts the athlete would get`() {
         val twoActivities = noDiscount.copy(activeEnrollmentCount = 2)
 

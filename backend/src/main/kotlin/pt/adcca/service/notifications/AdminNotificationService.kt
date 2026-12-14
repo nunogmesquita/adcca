@@ -24,6 +24,7 @@ import pt.adcca.controller.dto.ParentArchivedNotification
 import pt.adcca.controller.dto.ParentReactivatedNotification
 import pt.adcca.controller.dto.UnplacedAthleteNotification
 import pt.adcca.controller.dto.WaitlistNotification
+import pt.adcca.model.AdminNotificationKind
 import pt.adcca.model.ArchivedReason
 import pt.adcca.model.DuplicateMatchType
 import pt.adcca.repository.AthleteRepository
@@ -62,11 +63,32 @@ class AdminNotificationService(
     private val feriasSiblingService: pt.adcca.service.FeriasSiblingService,
     private val campRefundService: pt.adcca.service.CampRefundService,
     private val coloniasBillingGaps: pt.adcca.service.ColoniasBillingGaps,
+    private val preferences: AdminNotificationPreferenceService,
 ) {
 
+    /** The bell and the dashboard: every kind the admin keeps in the bell, the long lists capped. */
     @Transactional(readOnly = true)
-    @Suppress("LongMethod")
     fun getNotifications(): AdminNotificationsResponse {
+        val built = build(capped = true)
+        val hidden = preferences.hiddenFromBell()
+        return hidden.fold(built.response) { response, kind -> response.without(kind) }
+            .copy(badgeCount = built.badge.filterKeys { it !in hidden }.values.sum())
+    }
+
+    /** Every item now pending of each of [kinds], uncapped, as the notification email lists them. */
+    @Transactional(readOnly = true)
+    fun pendingLines(kinds: Set<AdminNotificationKind>): Map<AdminNotificationKind, List<NotificationLine>> {
+        if (kinds.isEmpty()) return emptyMap()
+        val response = build(capped = false).response
+        return kinds.associateWith { response.lines(it) }
+    }
+
+    private class Built(val response: AdminNotificationsResponse, val badge: Map<AdminNotificationKind, Int>)
+
+    private fun <T> List<T>.cappedAt(max: Int, capped: Boolean) = if (capped) take(max) else this
+
+    @Suppress("LongMethod")
+    private fun build(capped: Boolean): Built {
         // Strong-ID matches first, then newest first (listPending's order) within each tier.
         val duplicates = duplicateReviewService.listPending()
             .sortedBy { if (it.matchType == DuplicateMatchType.CONFIDENT.name) 0 else 1 }
@@ -90,6 +112,7 @@ class AdminNotificationService(
         val unplaced = unplacedItems()
         val siblingClaims = claimItems(DiscountClaimKind.SIBLING)
         val coachChildClaims = claimItems(DiscountClaimKind.COACH_CHILD)
+        val educatorChildClaims = claimItems(DiscountClaimKind.EDUCATOR_CHILD)
         val gamesMissingResult = adminGamesService.missingResults()
         val feriasSiblingClaims = feriasSiblingService.pendingClaims().map {
             pt.adcca.controller.dto.FeriasSiblingClaimNotification(
@@ -137,31 +160,56 @@ class AdminNotificationService(
             )
         }
 
-        return AdminNotificationsResponse(
-            badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + guardianCcExpiry.size +
-                waitlist.size + cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size +
-                emailChangeRequests.size + siblingClaims.size + coachChildClaims.size + gamesMissingResult.size +
-                campRefunds.size + feriasSiblingClaims.size + feriasEducatorClaims.size + campBillingGaps.size,
+        val badge = mapOf(
+            AdminNotificationKind.DUPLICATES to duplicates.size,
+            AdminNotificationKind.CC_EXPIRY to ccNeedingAction,
+            AdminNotificationKind.TEAM_CC_EXPIRY to teamCcExpiry.size,
+            AdminNotificationKind.GUARDIAN_CC_EXPIRY to guardianCcExpiry.size,
+            AdminNotificationKind.WAITLIST to waitlist.size,
+            AdminNotificationKind.CANCELLED_TO_SETTLE to cancelledToSettle.size,
+            AdminNotificationKind.KITS_ABOVE_PRICE to kitsAbovePrice.size,
+            AdminNotificationKind.PARENT_CHANGES to parentChanges.size,
+            AdminNotificationKind.EMAIL_CHANGE_REQUESTS to emailChangeRequests.size,
+            AdminNotificationKind.SIBLING_CLAIMS to siblingClaims.size,
+            AdminNotificationKind.COACH_CHILD_CLAIMS to coachChildClaims.size,
+            AdminNotificationKind.EDUCATOR_CHILD_CLAIMS to educatorChildClaims.size,
+            AdminNotificationKind.GAMES_MISSING_RESULT to gamesMissingResult.size,
+            AdminNotificationKind.CAMP_REFUNDS to campRefunds.size,
+            AdminNotificationKind.FERIAS_SIBLING_CLAIMS to feriasSiblingClaims.size,
+            AdminNotificationKind.FERIAS_EDUCATOR_CLAIMS to feriasEducatorClaims.size,
+            AdminNotificationKind.CAMP_BILLING_GAPS to campBillingGaps.size,
+        )
+
+        val response = AdminNotificationsResponse(
+            badgeCount = badge.values.sum(),
             campBillingGaps = NotificationSection(campBillingGaps.size, campBillingGaps),
             feriasEducatorClaims = NotificationSection(feriasEducatorClaims.size, feriasEducatorClaims),
             campRefunds = NotificationSection(campRefunds.size, campRefunds),
             feriasSiblingClaims = NotificationSection(feriasSiblingClaims.size, feriasSiblingClaims),
             siblingClaims = NotificationSection(siblingClaims.size, siblingClaims),
             coachChildClaims = NotificationSection(coachChildClaims.size, coachChildClaims),
-            gamesMissingResult = NotificationSection(gamesMissingResult.size, gamesMissingResult.take(MAX_MISSING)),
+            educatorChildClaims = NotificationSection(educatorChildClaims.size, educatorChildClaims),
+            gamesMissingResult = NotificationSection(
+                gamesMissingResult.size,
+                gamesMissingResult.cappedAt(MAX_MISSING, capped),
+            ),
             cancelledToSettle = NotificationSection(cancelledToSettle.size, cancelledToSettle),
             parentArchived = NotificationSection(parentArchived.size, parentArchived),
             parentReactivated = NotificationSection(parentReactivated.size, parentReactivated),
             kitsAbovePrice = NotificationSection(kitsAbovePrice.size, kitsAbovePrice),
-            unplaced = NotificationSection(unplaced.size, unplaced.take(MAX_UNPLACED_ITEMS)),
-            parentChanges = NotificationSection(parentChanges.size, parentChanges.take(MAX_PARENT_CHANGES)),
+            unplaced = NotificationSection(unplaced.size, unplaced.cappedAt(MAX_UNPLACED_ITEMS, capped)),
+            parentChanges = NotificationSection(parentChanges.size, parentChanges.cappedAt(MAX_PARENT_CHANGES, capped)),
             emailChangeRequests = NotificationSection(emailChangeRequests.size, emailChangeRequests),
-            waitlist = NotificationSection(total = waitlist.size, items = waitlist.take(MAX_WAITLIST_ITEMS)),
+            waitlist = NotificationSection(
+                total = waitlist.size,
+                items = waitlist.cappedAt(MAX_WAITLIST_ITEMS, capped),
+            ),
             duplicates = NotificationSection(total = duplicates.size, items = duplicates),
             teamCcExpiry = teamCcSection(teamCcExpiry),
             guardianCcExpiry = guardianCcSection(guardianCcExpiry),
-            ccExpiry = athleteCcSection(ccExpiry),
+            ccExpiry = athleteCcSection(ccExpiry, capped),
         )
+        return Built(response, badge)
     }
 
     private fun teamCcSection(expiring: List<TeamCcExpiry>) = NotificationSection(
@@ -189,9 +237,9 @@ class AdminNotificationService(
         },
     )
 
-    private fun athleteCcSection(expiring: List<CcExpiry>) = NotificationSection(
+    private fun athleteCcSection(expiring: List<CcExpiry>, capped: Boolean) = NotificationSection(
         total = expiring.size,
-        items = expiring.take(MAX_CC_ITEMS).map {
+        items = expiring.cappedAt(MAX_CC_ITEMS, capped).map {
             CcExpiryNotification(
                 athleteId = it.athlete.id.toString(),
                 athleteName = it.athlete.name,

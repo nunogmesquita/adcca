@@ -33,6 +33,19 @@ class AssociationSettings(
     @Column(name = "multi_activity_coach_child_cumulative", nullable = false)
     var multiActivityCoachChildCumulative: Boolean = false,
 
+    /** For a son or daughter of an educator of the Colégio ([Athlete.isEducatorChild]). */
+    @Column(name = "educator_child_discount", nullable = false, precision = 5, scale = 2)
+    var educatorChildDiscount: BigDecimal = BigDecimal.ZERO,
+
+    @Column(name = "sibling_educator_child_cumulative", nullable = false)
+    var siblingEducatorChildCumulative: Boolean = false,
+
+    @Column(name = "multi_activity_educator_child_cumulative", nullable = false)
+    var multiActivityEducatorChildCumulative: Boolean = false,
+
+    @Column(name = "coach_child_educator_child_cumulative", nullable = false)
+    var coachChildEducatorChildCumulative: Boolean = false,
+
     @Column(name = "payment_day_of_month", nullable = false)
     var paymentDayOfMonth: Int = 8,
 

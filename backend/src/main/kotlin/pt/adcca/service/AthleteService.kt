@@ -119,6 +119,7 @@ class AthleteService(
                 isCoachChild = coachChildByParent.getOrPut(
                     athlete.parent.id!!,
                 ) { coachChildRule.applies(athlete.parent) },
+                isEducatorChild = athlete.isEducatorChild,
             )
             val totalMonthlyFee = monthlyFeeService.standardFee(athlete, activeEnrollments, settings, discountContext)
                 .takeUnless { it.isEmpty }?.total?.toDouble()
@@ -188,6 +189,7 @@ class AthleteService(
             nif = athlete.nif,
             cc = athlete.cc,
             ccValidity = athlete.ccValidity?.toString(),
+            ccRenewalRequestedAt = athlete.ccRenewalRequestedAt?.toString(),
             address = athlete.address,
             zipCode = athlete.zipCode,
             city = athlete.city,

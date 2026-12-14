@@ -32,4 +32,11 @@ class AdminNotificationController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun rejectDiscountClaim(@PathVariable athleteId: UUID, @PathVariable kind: DiscountClaimKind) =
         discountClaimService.resolve(athleteId, kind)
+
+    /** The admin confirmed the parent's "filho/a de educador/a": the discount stays, item gone. */
+    @PostMapping("/discount-claims/{athleteId}/EDUCATOR_CHILD/confirm")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun confirmEducatorChildClaim(@PathVariable athleteId: UUID) =
+        discountClaimService.confirmEducatorChild(athleteId)
 }

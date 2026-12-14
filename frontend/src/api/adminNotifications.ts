@@ -105,6 +105,8 @@ export interface AdminNotifications {
 	siblingClaims?: NotificationSection<DiscountClaimNotification>;
 	/** "Filho(a) de treinador" declared on the enrolment form and not confirmed. */
 	coachChildClaims?: NotificationSection<DiscountClaimNotification>;
+	/** "Filho(a) de educador(a)" answered on a form: it already counts, to confirm or reject. */
+	educatorChildClaims?: NotificationSection<DiscountClaimNotification>;
 	/** Games that ended more than three hours ago without a score. */
 	gamesMissingResult?: NotificationSection<GameResultMissingNotification>;
 	/** Camp places whose billing failed, to bill again. */
@@ -156,7 +158,7 @@ export interface GameResultMissingNotification {
 	startsAt: string;
 }
 
-export type DiscountClaimKind = "SIBLING" | "COACH_CHILD";
+export type DiscountClaimKind = "SIBLING" | "COACH_CHILD" | "EDUCATOR_CHILD";
 
 /** A discount a parent declared on the enrolment form that an admin has to confirm or reject. */
 export interface DiscountClaimNotification {
@@ -260,6 +262,14 @@ export async function requestCcRenewal(athleteId: string): Promise<CcRenewalRequ
 }
 
 /** The declared sibling or coach parent does not exist: no discount, and the bell item goes. */
+/** The admin confirmed a parent's "filho(a) de educador(a)": the discount stays. */
+export async function confirmEducatorChildClaim(athleteId: string): Promise<void> {
+	await authFetch(
+		`${API_BASE_URL}/api/v1/admin/notifications/discount-claims/${athleteId}/EDUCATOR_CHILD/confirm`,
+		{ method: "POST" },
+	);
+}
+
 export async function rejectDiscountClaim(
 	athleteId: string,
 	kind: DiscountClaimKind,

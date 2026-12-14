@@ -2,10 +2,13 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { rejectDiscountClaim } from "@/api/adminNotifications";
+import { confirmEducatorChildClaim, rejectDiscountClaim } from "@/api/adminNotifications";
 import { DiscountClaimItem } from "./DiscountClaimItem";
 
-vi.mock("@/api/adminNotifications", () => ({ rejectDiscountClaim: vi.fn(async () => undefined) }));
+vi.mock("@/api/adminNotifications", () => ({
+	rejectDiscountClaim: vi.fn(async () => undefined),
+	confirmEducatorChildClaim: vi.fn(async () => undefined),
+}));
 
 afterEach(() => {
 	cleanup();
@@ -20,7 +23,7 @@ const claim = {
 	parentName: "Ana Silva",
 };
 
-function renderItem(kind: "SIBLING" | "COACH_CHILD", onSettled = vi.fn()) {
+function renderItem(kind: "SIBLING" | "COACH_CHILD" | "EDUCATOR_CHILD", onSettled = vi.fn()) {
 	render(
 		<MemoryRouter>
 			<ul>
@@ -32,6 +35,28 @@ function renderItem(kind: "SIBLING" | "COACH_CHILD", onSettled = vi.fn()) {
 }
 
 describe("DiscountClaimItem", () => {
+	it("confirms an educator-child answer, which already counts", async () => {
+		const onSettled = renderItem("EDUCATOR_CHILD");
+
+		expect(
+			screen.getByText(/Ana Silva indicou ser filho\(a\) de educador\(a\)/),
+		).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+
+		await waitFor(() => expect(onSettled).toHaveBeenCalled());
+		expect(confirmEducatorChildClaim).toHaveBeenCalledWith("a-1");
+		expect(rejectDiscountClaim).not.toHaveBeenCalled();
+	});
+
+	it("takes an educator-child discount away", async () => {
+		const onSettled = renderItem("EDUCATOR_CHILD");
+
+		await userEvent.click(screen.getByRole("button", { name: "Não é filho(a) de educador(a)" }));
+
+		await waitFor(() => expect(onSettled).toHaveBeenCalled());
+		expect(rejectDiscountClaim).toHaveBeenCalledWith("a-1", "EDUCATOR_CHILD");
+	});
+
 	it("sends a sibling claim to the athlete's page to link the sibling", () => {
 		renderItem("SIBLING");
 

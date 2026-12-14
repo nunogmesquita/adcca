@@ -210,7 +210,8 @@ Prefer stack outputs and names over IDs: the instance ID changes whenever the in
 | DB credentials | Secrets Manager `adcca/db-credentials` (RDS-generated) |
 | App secrets | Secrets Manager `adcca/app-secrets` (generated OTP signing secret) |
 | Image tag in use | SSM `/adcca/backend/image-tag` |
-| Alarm, alert, budget and log-notifier email | SSM `/adcca/alert-email` (created by hand; `AdccaBackend`, `AdccaSecurity` and `AdccaBudget` fail without it). `/adcca/notification-email` is no longer used |
+| Alarm, alert, budget and log-notifier email | SSM `/adcca/alert-email` (created by hand; `AdccaBackend`, `AdccaSecurity` and `AdccaBudget` fail without it). |
+| Admin bell notification email | SSM `/adcca/notification-email` (String, created by hand), read by the refresh script into `APP_EMAIL_NOTIFICATION_RECIPIENT`; without it the backend uses info@adcca.pt. Which kinds are emailed is chosen in Configurações > Notificações |
 | Logs | CloudWatch `/adcca/backend`, stream `backend`, 90 days, JSON with `flowId` |
 | Buckets | `adcca-frontend-600696219223`, `adcca-documents-600696219223` (versioned) |
 | Cognito | pool `adcca-users` (ADMIN and COACH groups only; invite-only) |

@@ -131,6 +131,15 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 			],
 		},
 		{
+			key: "educator",
+			label: t("admin.athletes.filterEducator"),
+			placeholder: t("admin.athletes.filterEducatorAll"),
+			options: [
+				{ value: "yes", label: t("common.yes") },
+				{ value: "no", label: t("common.no") },
+			],
+		},
+		{
 			key: "cc",
 			label: t("admin.athletes.filterCc"),
 			placeholder: t("admin.athletes.filterCcAll"),
@@ -149,6 +158,8 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 				return a.schoolYear === value;
 			case "caldinhas":
 				return value === "yes" ? a.isCaldinhasStudent : !a.isCaldinhasStudent;
+			case "educator":
+				return value === "yes" ? a.isEducatorChild === true : a.isEducatorChild !== true;
 			case "cc":
 				return value === CC_ALERT_FILTER ? !!a.ccStatus : true;
 			default:

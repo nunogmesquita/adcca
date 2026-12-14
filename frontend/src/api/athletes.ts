@@ -107,6 +107,8 @@ export interface AthleteDetail {
 	nif: string | null;
 	cc: string | null;
 	ccValidity: string | null;
+	/** When the parent was last asked for a new CC, or null. */
+	ccRenewalRequestedAt?: string | null;
 	address: string | null;
 	zipCode: string | null;
 	city: string | null;

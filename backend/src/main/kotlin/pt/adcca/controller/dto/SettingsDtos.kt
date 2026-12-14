@@ -19,6 +19,10 @@ data class SettingsResponse(
     val siblingMultiActivityCumulative: Boolean,
     val siblingCoachChildCumulative: Boolean,
     val multiActivityCoachChildCumulative: Boolean,
+    val educatorChildDiscount: BigDecimal,
+    val siblingEducatorChildCumulative: Boolean,
+    val multiActivityEducatorChildCumulative: Boolean,
+    val coachChildEducatorChildCumulative: Boolean,
     val paymentDayOfMonth: Int,
     val paymentDueDays: Int,
     val paymentGraceDays: Int,
@@ -51,6 +55,18 @@ data class UpdateSettingsRequest(
 
     @field:NotNull
     var multiActivityCoachChildCumulative: Boolean,
+
+    // The educator-child fields are optional so a page opened before they existed saves without
+    // touching them.
+    @field:Min(0)
+    @field:Max(MAX_DISCOUNT)
+    var educatorChildDiscount: BigDecimal? = null,
+
+    var siblingEducatorChildCumulative: Boolean? = null,
+
+    var multiActivityEducatorChildCumulative: Boolean? = null,
+
+    var coachChildEducatorChildCumulative: Boolean? = null,
 
     @field:NotNull
     @field:Min(1)

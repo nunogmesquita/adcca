@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="${total == 1} ? 'ADCCA - 1 nova notificação' : |ADCCA - ${total} novas notificações|">ADCCA - 3 novas notificações</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2 th:text="${total == 1} ? 'Nova notificação' : 'Novas notificações'">Novas notificações</h2>
+    <p>Apareceu na área de administração o que segue. Cada linha abre a página onde se resolve.</p>
+    <th:block th:each="section : ${sections}">
+        <p style="margin:16px 0 4px;">
+            <strong th:text="${section.title}">Filhos de educadores por confirmar</strong>
+            <span style="color:#777;" th:text="|(${#lists.size(section.lines)})|">(2)</span>
+        </p>
+        <ul style="margin:0 0 8px;padding-left:20px;">
+            <li th:each="line : ${section.lines}" style="margin:2px 0;">
+                <a th:href="|${assetBaseUrl}${line.path}|" href="#" style="color:#b30909;"
+                   th:text="${line.text}">Tomás Silva (EE Maria Silva)</a>
+            </li>
+        </ul>
+    </th:block>
+    <p style="margin-top:20px;">
+        <a th:href="|${assetBaseUrl}/admin|" href="#"
+           style="display:inline-block;padding:10px 20px;background-color:#b30909;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Abrir a administração</a>
+    </p>
+    <p style="color:#777;font-size:13px;">
+        Recebe este email porque estas notificações estão ligadas em Configurações &gt; Notificações.
+        Pode desligá-las aí.
+    </p>
+</th:block>
+</body>
+</html>

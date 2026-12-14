@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test
 import pt.adcca.model.AssociationSettings
 import pt.adcca.service.DiscountResolver.BROTHER_DISCOUNT_KEY as SIBLING
 import pt.adcca.service.DiscountResolver.COACH_SON_DISCOUNT_KEY as COACH
+import pt.adcca.service.DiscountResolver.EDUCATOR_CHILD_DISCOUNT_KEY as EDUCATOR
 import pt.adcca.service.DiscountResolver.MULTI_ACTIVITY_DISCOUNT_KEY as MULTI
 
 class DiscountResolverTest {
@@ -19,6 +20,37 @@ class DiscountResolverTest {
     private fun pct(vararg values: Pair<String, String>) = values.map { it.first to BigDecimal(it.second) }
 
     private fun keys(result: List<Pair<String, BigDecimal>>) = result.map { it.first }.toSet()
+
+    @Test
+    fun `the educator-child discount stacks only with the discounts the admin ticked`() {
+        val all = pct(EDUCATOR to "15", SIBLING to "10", MULTI to "5", COACH to "5")
+        assertEquals(setOf(EDUCATOR), keys(DiscountResolver.resolve(all, AssociationSettings())))
+
+        val withSibling = AssociationSettings(siblingEducatorChildCumulative = true)
+        assertEquals(setOf(EDUCATOR, SIBLING), keys(DiscountResolver.resolve(all, withSibling)))
+
+        val withEveryone = AssociationSettings(
+            siblingEducatorChildCumulative = true,
+            multiActivityEducatorChildCumulative = true,
+            coachChildEducatorChildCumulative = true,
+            siblingMultiActivityCumulative = true,
+            siblingCoachChildCumulative = true,
+            multiActivityCoachChildCumulative = true,
+        )
+        assertEquals(setOf(EDUCATOR, SIBLING, MULTI, COACH), keys(DiscountResolver.resolve(all, withEveryone)))
+    }
+
+    @Test
+    fun `a tie between educator-child and sibling keeps educator-child, after coach-child`() {
+        assertEquals(
+            setOf(EDUCATOR),
+            keys(DiscountResolver.resolve(pct(SIBLING to "10", EDUCATOR to "10"), AssociationSettings())),
+        )
+        assertEquals(
+            setOf(COACH),
+            keys(DiscountResolver.resolve(pct(EDUCATOR to "10", COACH to "10"), AssociationSettings())),
+        )
+    }
 
     @Test
     fun `a single discount is always kept`() {

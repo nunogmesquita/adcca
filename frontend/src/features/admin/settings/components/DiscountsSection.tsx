@@ -10,6 +10,18 @@ const PAIRS: { key: keyof AssociationSettings; label: string }[] = [
 	{ key: "siblingMultiActivityCumulative", label: t("admin.settings.discounts.pairSiblingMulti") },
 	{ key: "siblingCoachChildCumulative", label: t("admin.settings.discounts.pairSiblingCoach") },
 	{ key: "multiActivityCoachChildCumulative", label: t("admin.settings.discounts.pairMultiCoach") },
+	{
+		key: "siblingEducatorChildCumulative",
+		label: t("admin.settings.discounts.pairSiblingEducator"),
+	},
+	{
+		key: "multiActivityEducatorChildCumulative",
+		label: t("admin.settings.discounts.pairMultiEducator"),
+	},
+	{
+		key: "coachChildEducatorChildCumulative",
+		label: t("admin.settings.discounts.pairCoachEducator"),
+	},
 ];
 
 interface DiscountsSectionProps {
@@ -39,12 +51,7 @@ export function DiscountsSection({
 
 	function handleCumulativeToggle() {
 		if (anyPairActive()) {
-			onChange({
-				...form,
-				siblingMultiActivityCumulative: false,
-				siblingCoachChildCumulative: false,
-				multiActivityCoachChildCumulative: false,
-			});
+			onChange({ ...form, ...Object.fromEntries(PAIRS.map((p) => [p.key, false])) });
 		} else {
 			setShowCumulativeDialog(true);
 		}
@@ -76,6 +83,13 @@ export function DiscountsSection({
 						label={t("admin.settings.discounts.coachChildDiscount")}
 						value={form.coachChildDiscount}
 						onChange={(v) => setField("coachChildDiscount", v)}
+					/>
+
+					<PercentField
+						id="educator-child-discount"
+						label={t("admin.settings.discounts.educatorChildDiscount")}
+						value={form.educatorChildDiscount}
+						onChange={(v) => setField("educatorChildDiscount", v)}
 					/>
 
 					<div className="flex flex-wrap items-center justify-between gap-2">

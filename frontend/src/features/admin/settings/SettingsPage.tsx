@@ -13,6 +13,7 @@ import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
 import { CalendarLinksSection } from "./components/CalendarLinksSection";
 import { CollapsibleGroup } from "./components/CollapsibleSection";
 import { DiscountsSection } from "./components/DiscountsSection";
+import { NotificationsSection } from "./components/NotificationsSection";
 import { PaymentsSection } from "./components/PaymentsSection";
 import { SchedulesContentSection } from "./components/SchedulesContentSection";
 import { SeasonsSection } from "./components/SeasonsSection";
@@ -28,6 +29,10 @@ const SECTION_FIELDS = {
 		"siblingMultiActivityCumulative",
 		"siblingCoachChildCumulative",
 		"multiActivityCoachChildCumulative",
+		"educatorChildDiscount",
+		"siblingEducatorChildCumulative",
+		"multiActivityEducatorChildCumulative",
+		"coachChildEducatorChildCumulative",
 	],
 	payments: [
 		"paymentDayOfMonth",
@@ -156,6 +161,7 @@ export function SettingsPage() {
 				<SportsLocationsSection />
 				<WhatsAppLinksSection />
 				<CalendarLinksSection />
+				<NotificationsSection />
 			</CollapsibleGroup>
 		</div>
 	);

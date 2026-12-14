@@ -126,7 +126,12 @@ class EnrollmentService(
         // Side effects
         applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
         autoLinkSiblings(athlete, parent)
-        discountClaimService.record(athlete, request.hasSibling == true, request.isCoachChild)
+        discountClaimService.record(
+            athlete,
+            request.hasSibling == true,
+            request.isCoachChild,
+            newEducatorChild = athlete.isEducatorChild,
+        )
 
         // Uploads after a sign-up may only target what it created: the new athlete. The parent's
         // own documents stay with admins and the gated renewal flow.
@@ -181,7 +186,8 @@ class EnrollmentService(
             whatsAppConsent = request.parent.whatsAppConsent,
         )
 
-        // Update athlete fields
+        // Update athlete fields; a "Sim" to the educator question only goes to the bell if it is new.
+        val wasEducatorChild = athlete.isEducatorChild
         updateAthleteFromRequest(athlete, request.athlete, parent)
 
         // Build submission and enrollments
@@ -192,7 +198,12 @@ class EnrollmentService(
         // Side effects
         applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
         autoLinkSiblings(athlete, parent)
-        discountClaimService.record(athlete, request.hasSibling == true, request.isCoachChild)
+        discountClaimService.record(
+            athlete,
+            request.hasSibling == true,
+            request.isCoachChild,
+            newEducatorChild = athlete.isEducatorChild && !wasEducatorChild,
+        )
 
         // Renewing an archived athlete brings them back (and their parent).
         athleteArchivingService.syncArchiveState(

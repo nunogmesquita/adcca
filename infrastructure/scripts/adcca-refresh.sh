@@ -46,6 +46,11 @@ IFTHENPAY_ENV=$(aws ssm get-parameters-by-path --path /adcca/ifthenpay --with-de
   --query 'Parameters[].[Name,Value]' --output json \
   | jq -r '.[] | [(.[0] | split("/") | last | ascii_upcase | gsub("-"; "_")), .[1]] | select(.[0] | test("^[A-Z_]+$")) | select(.[1] | test("^[^\n\r]+$")) | "APP_IFTHENPAY_\(.[0])=\(.[1])"')
 
+# Where the admin bell's notifications are emailed (Configurações > Notificações). Without the
+# parameter the backend falls back to info@adcca.pt.
+NOTIFICATION_EMAIL=$(aws ssm get-parameter --name /adcca/notification-email --region "$REGION" \
+  --query Parameter.Value --output text 2>/dev/null || true)
+
 # Secrets go to the container through a root-only env file rather than `-e NAME=value`
 # arguments, so they never appear on the docker client's command line (ps, shell history).
 ENV_FILE=$(mktemp)
@@ -53,6 +58,9 @@ chmod 600 "$ENV_FILE"
 trap 'rm -f "$ENV_FILE"' EXIT
 printf 'DB_PASSWORD=%s\nAPP_OTP_JWT_SECRET=%s\n' "$DB_PASSWORD" "$OTP_JWT_SECRET" > "$ENV_FILE"
 [ -z "$IFTHENPAY_ENV" ] || printf '%s\n' "$IFTHENPAY_ENV" >> "$ENV_FILE"
+case "$NOTIFICATION_EMAIL" in
+  *@*) printf 'APP_EMAIL_NOTIFICATION_RECIPIENT=%s\n' "$NOTIFICATION_EMAIL" >> "$ENV_FILE" ;;
+esac
 
 echo "[adcca-refresh] Logging in to ECR..."
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$REPO"

@@ -18,6 +18,7 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
     fun findBySiblingClaimPendingTrueAndDeletedAtIsNull(): List<Athlete>
 
     fun findByCoachChildClaimPendingTrueAndDeletedAtIsNull(): List<Athlete>
+    fun findByEducatorChildClaimPendingTrueAndDeletedAtIsNull(): List<Athlete>
 
     /** Every athlete of the parent with the given email, archived ones included, active first. */
     @Query(

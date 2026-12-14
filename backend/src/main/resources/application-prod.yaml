@@ -89,6 +89,8 @@ app:
     # does not exist and cannot be verified in SES).
     sender: ${APP_EMAIL_SENDER:info@adcca.pt}
     contact-recipient: ${APP_EMAIL_CONTACT_RECIPIENT:info@adcca.pt}
+    # The bell's notification emails: SSM /adcca/notification-email, read by the refresh script.
+    notification-recipient: ${APP_EMAIL_NOTIFICATION_RECIPIENT:info@adcca.pt}
     # Public origin serving email images (logo): the site's address, below.
     asset-base-url: ${app.frontend-url}
   # Keys and the enabled switch come from SSM /adcca/ifthenpay/* as APP_IFTHENPAY_* (refresh
