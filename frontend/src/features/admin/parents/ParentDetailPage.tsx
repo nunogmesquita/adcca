@@ -24,6 +24,7 @@ import {
 	ICONS,
 	Icon,
 	LoadingState,
+	showSuccess,
 	TypedConfirmDialog,
 	useSectionEdit,
 } from "@/components/ui";
@@ -32,6 +33,7 @@ import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
@@ -82,6 +84,10 @@ export function ParentDetailPage() {
 	const [showEraseDialog, setShowEraseDialog] = useState(false);
 	const [erasing, setErasing] = useState(false);
 	const [eraseError, setEraseError] = useState<string | null>(null);
+	const ccRequest = useCcRenewalRequest((emailSent) => {
+		if (emailSent) showSuccess(t("admin.athletes.ccRequest.sent"));
+		refreshParent();
+	});
 
 	useEffect(() => {
 		if (!id) return;
@@ -314,6 +320,7 @@ export function ParentDetailPage() {
 			</EditDialog>
 
 			{!readOnly && <ParentCoachLinks parentId={detail.id} />}
+			{ccRequest.dialog}
 
 			{/* Athletes */}
 			<DetailSection title={t("admin.parents.sections.athletes")} count={detail.athletes.length}>
@@ -340,6 +347,27 @@ export function ParentDetailPage() {
 										<span className="text-xs text-text-light">
 											{a.activeSports.join(", ") || "—"}
 										</span>
+										{/* Asks the parent for a new CC, as the bell does; on phones on its own line, last. */}
+										{!readOnly && !isArchived && a.ccValidity && (
+											<span className="order-last basis-full sm:order-none sm:basis-auto">
+												<Button
+													variant="link"
+													size="sm"
+													disabled={ccRequest.sendingId !== null}
+													onClick={() =>
+														ccRequest.ask({
+															athleteId: a.id,
+															athleteName: a.name,
+															renewalRequestedAt: a.ccRenewalRequestedAt,
+														})
+													}
+												>
+													{a.ccRenewalRequestedAt
+														? t("admin.athletes.ccRequest.resend")
+														: t("admin.athletes.ccRequest.open")}
+												</Button>
+											</span>
+										)}
 										{/* Coaches are not shown what families pay. */}
 										{!readOnly && (
 											<>
@@ -366,6 +394,12 @@ export function ParentDetailPage() {
 										)}
 									</div>
 								</div>
+
+								{ccRequest.notice?.athleteId === a.id && (
+									<p className="border-t border-border px-4 py-2 text-xs text-text-light">
+										{ccRequest.notice.message}
+									</p>
+								)}
 
 								{/* Expanded fee breakdown */}
 								{expandedAthlete === a.id && (

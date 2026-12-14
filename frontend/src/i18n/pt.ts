@@ -1765,6 +1765,12 @@ export const pt = {
 				citizenCard: "Cartão de Cidadão",
 			},
 			physicalReport: "Relatório físico",
+			ccRequest: {
+				open: "Pedir novo CC",
+				resend: "Reenviar pedido de CC",
+				sending: "A enviar...",
+				sent: "Pedido de CC enviado ao encarregado de educação",
+			},
 			form: {
 				title: "Novo atleta",
 				createBtn: "Criar atleta",

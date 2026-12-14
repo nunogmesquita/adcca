@@ -188,6 +188,7 @@ class AthleteService(
             nif = athlete.nif,
             cc = athlete.cc,
             ccValidity = athlete.ccValidity?.toString(),
+            ccRenewalRequestedAt = athlete.ccRenewalRequestedAt?.toString(),
             address = athlete.address,
             zipCode = athlete.zipCode,
             city = athlete.city,

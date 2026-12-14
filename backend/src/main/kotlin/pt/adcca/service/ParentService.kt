@@ -467,6 +467,8 @@ class ParentService(
             totalMonthlyFee = totalMonthlyFee,
             hasAthleteOverride = hasAthleteOverride,
             enrollmentFees = enrollmentFees,
+            ccValidity = athlete.ccValidity?.toString(),
+            ccRenewalRequestedAt = athlete.ccRenewalRequestedAt?.toString(),
         )
     }
 

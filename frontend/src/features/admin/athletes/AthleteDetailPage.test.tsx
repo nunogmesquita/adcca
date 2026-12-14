@@ -149,6 +149,12 @@ vi.mock("@/api/athleteLifecycle", async (importOriginal) => ({
 	fetchAthleteHistory: vi.fn().mockResolvedValue([]),
 }));
 
+const mockRequestCcRenewal = vi.fn();
+vi.mock("@/api/adminNotifications", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/api/adminNotifications")>()),
+	requestCcRenewal: (...args: unknown[]) => mockRequestCcRenewal(...args),
+}));
+
 vi.mock("@/api/suspensions", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/api/suspensions")>()),
 	fetchSuspensionsByAthlete: vi.fn().mockResolvedValue([]),
@@ -294,6 +300,45 @@ describe("AthleteDetailPage", () => {
 
 		await user.click(screen.getByRole("button", { name: "Voltar aos atletas" }));
 		expect(mockNavigate).toHaveBeenCalledWith("/admin/atletas");
+	});
+
+	it("asks the parent for a new CC after the same confirmation as the bell", async () => {
+		const user = userEvent.setup();
+		mockRequestCcRenewal.mockResolvedValue({
+			requestedAt: "2026-12-14T10:00:00Z",
+			emailSent: true,
+		});
+		render(<AthleteDetailPage />);
+
+		await user.click(await screen.findByRole("button", { name: "Pedir novo CC" }));
+		const dialog = screen.getByRole("dialog", { name: "Pedir novo Cartão de Cidadão" });
+		expect(within(dialog).getByText(/encarregado de educação de Diogo Mendes/)).toBeInTheDocument();
+		expect(mockRequestCcRenewal).not.toHaveBeenCalled();
+
+		await user.click(within(dialog).getByRole("button", { name: "Enviar email" }));
+
+		expect(mockRequestCcRenewal).toHaveBeenCalledWith("ath-1");
+		await waitFor(() => expect(mockFetchAthleteById).toHaveBeenCalledTimes(2));
+	});
+
+	it("offers to resend once the CC was already asked for", async () => {
+		const user = userEvent.setup();
+		mockFetchAthleteById.mockResolvedValue({
+			...baseAthlete,
+			ccRenewalRequestedAt: "2026-12-01T10:00:00Z",
+		});
+		render(<AthleteDetailPage />);
+
+		await user.click(await screen.findByRole("button", { name: "Reenviar pedido de CC" }));
+		expect(screen.getByText(/Já foi pedido a 01\/12\/2026/)).toBeInTheDocument();
+	});
+
+	it("does not offer the CC request without a CC validity", async () => {
+		mockFetchAthleteById.mockResolvedValue({ ...baseAthlete, ccValidity: null });
+		render(<AthleteDetailPage />);
+
+		await screen.findAllByText("Diogo Mendes");
+		expect(screen.queryByRole("button", { name: "Pedir novo CC" })).not.toBeInTheDocument();
 	});
 
 	describe("Equipas section", () => {

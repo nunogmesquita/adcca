@@ -73,6 +73,9 @@ export interface ParentAthlete {
 	enrollmentFees: ParentAthleteEnrollmentFee[];
 	/** Signed link to the athlete's photo; null when there is none. */
 	photoUrl?: string | null;
+	ccValidity?: string | null;
+	/** When the parent was last asked for a new CC, or null. */
+	ccRenewalRequestedAt?: string | null;
 }
 
 export interface ParentAthleteEnrollmentFee {

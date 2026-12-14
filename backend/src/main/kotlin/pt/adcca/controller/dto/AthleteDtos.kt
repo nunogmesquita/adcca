@@ -65,6 +65,8 @@ data class AthleteDetailResponse(
     val nif: String?,
     val cc: String?,
     val ccValidity: String?,
+    /** When the parent was last asked for a new CC, or null. */
+    val ccRenewalRequestedAt: String? = null,
     val address: String?,
     val zipCode: String?,
     val city: String?,

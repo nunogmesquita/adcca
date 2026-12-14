@@ -22,6 +22,7 @@ import {
 	EntityLink,
 	LoadingState,
 	type MenuAction,
+	showSuccess,
 	TypedConfirmDialog,
 	useSectionEdit,
 } from "@/components/ui";
@@ -32,6 +33,7 @@ import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
+import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { type ExameMedicoData, isEligibleForExameMedico } from "@/utils/fillExameMedico";
@@ -164,6 +166,10 @@ export function AthleteDetailPage() {
 
 	// PDF state
 	const [showDocumentsDialog, setShowDocumentsDialog] = useState(false);
+	const ccRequest = useCcRenewalRequest((emailSent) => {
+		if (emailSent) showSuccess(t("admin.athletes.ccRequest.sent"));
+		refreshAthlete();
+	});
 
 	// --- Fetch ---
 	useEffect(() => {
@@ -360,6 +366,19 @@ export function AthleteDetailPage() {
 	const isArchived = !!athlete.deletedAt;
 	const isErased = !!athlete.anonymizedAt;
 
+	// The parent is asked for a new CC by email; the server needs the current CC's validity.
+	const canRequestCc = !isArchived && !!athlete.ccValidity;
+	const ccSending = ccRequest.sendingId === athleteId;
+	const ccRequestLabel = athlete.ccRenewalRequestedAt
+		? t("admin.athletes.ccRequest.resend")
+		: t("admin.athletes.ccRequest.open");
+	const askForCc = () =>
+		ccRequest.ask({
+			athleteId,
+			athleteName: athlete.name,
+			renewalRequestedAt: athlete.ccRenewalRequestedAt,
+		});
+
 	// An archived athlete is history: no enrolling, editing or team changes until restored. An erased
 	// one is final.
 	let menuActions: MenuAction[] | undefined;
@@ -408,6 +427,17 @@ export function AthleteDetailPage() {
 				icon: "folder_zip",
 				onSelect: () => setShowDocumentsDialog(true),
 			},
+			...(canRequestCc
+				? [
+						{
+							key: "cc-request",
+							label: ccRequestLabel,
+							icon: "badge",
+							disabled: ccSending,
+							onSelect: askForCc,
+						},
+					]
+				: []),
 		];
 	}
 
@@ -440,6 +470,16 @@ export function AthleteDetailPage() {
 			<Button variant="outline" onClick={() => setShowDocumentsDialog(true)}>
 				{t("admin.athletes.documentsBundle.open")}
 			</Button>
+			{canRequestCc && (
+				<Button
+					variant="outline"
+					onClick={askForCc}
+					loading={ccSending}
+					loadingText={t("admin.athletes.ccRequest.sending")}
+				>
+					{ccRequestLabel}
+				</Button>
+			)}
 		</>
 	);
 
@@ -501,6 +541,13 @@ export function AthleteDetailPage() {
 					)}
 				</Alert>
 			)}
+
+			{ccRequest.notice && (
+				<Alert tone="info" className="mb-6">
+					{ccRequest.notice.message}
+				</Alert>
+			)}
+			{ccRequest.dialog}
 
 			{athlete.consentsGivenBy && (
 				<Alert tone="info" className="mb-6">

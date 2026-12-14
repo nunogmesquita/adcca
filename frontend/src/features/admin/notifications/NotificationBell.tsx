@@ -1,19 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import {
-	type CcExpiryNotification,
-	requestCcRenewal,
-	type TeamCcExpiryNotification,
-} from "@/api/adminNotifications";
+import type { CcExpiryNotification, TeamCcExpiryNotification } from "@/api/adminNotifications";
 import type { CcExpiryStatus } from "@/api/athletes";
 import { campEnrollmentPath } from "@/api/campRefunds";
-import { apiErrorMessage } from "@/api/http";
 import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
+import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
@@ -596,25 +591,9 @@ function CcExpiryItem({
 	onNavigate: () => void;
 	onRequested: () => Promise<void>;
 }) {
-	const [sending, setSending] = useState(false);
-	const [confirming, setConfirming] = useState(false);
-	const [notice, setNotice] = useState<string | null>(null);
+	const ccRequest = useCcRenewalRequest(onRequested);
 	const expired = item.status === "EXPIRED";
 	const date = formatDate(item.ccValidity);
-
-	async function handleRequest() {
-		setConfirming(false);
-		setSending(true);
-		setNotice(null);
-		try {
-			const result = await requestCcRenewal(item.athleteId);
-			if (!result.emailSent) setNotice(t("admin.notifications.ccRequestEmailDisabled"));
-			await onRequested();
-		} catch (err) {
-			setNotice(apiErrorMessage(err, t("admin.notifications.ccRequestFailed")));
-		}
-		setSending(false);
-	}
 
 	return (
 		<li className="px-4 py-3 space-y-1">
@@ -641,30 +620,19 @@ function CcExpiryItem({
 						})}
 					</span>
 				)}
-				<Button onClick={() => setConfirming(true)} disabled={sending} variant="link" size="sm">
+				<Button
+					onClick={() => ccRequest.ask(item)}
+					disabled={ccRequest.sendingId !== null}
+					variant="link"
+					size="sm"
+				>
 					{item.renewalRequestedAt
 						? t("admin.notifications.ccResend")
 						: t("admin.notifications.ccRequest")}
 				</Button>
 			</div>
-			{notice && <p className="text-xs text-text-light">{notice}</p>}
-			{/* An email goes to the family, so the admin confirms before it is sent. */}
-			<ConfirmDialog
-				open={confirming}
-				variant="primary"
-				title={t("admin.notifications.ccRequestConfirmTitle")}
-				message={
-					item.renewalRequestedAt
-						? t("admin.notifications.ccResendConfirmMessage", {
-								name: item.athleteName,
-								date: formatDate(item.renewalRequestedAt),
-							})
-						: t("admin.notifications.ccRequestConfirmMessage", { name: item.athleteName })
-				}
-				confirmLabel={t("admin.notifications.ccRequestConfirm")}
-				onConfirm={() => void handleRequest()}
-				onCancel={() => setConfirming(false)}
-			/>
+			{ccRequest.notice && <p className="text-xs text-text-light">{ccRequest.notice.message}</p>}
+			{ccRequest.dialog}
 		</li>
 	);
 }
