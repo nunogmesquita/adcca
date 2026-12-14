@@ -1603,6 +1603,8 @@ export const pt = {
 			filterSchoolYearAll: "Todos",
 			filterCaldinhas: "Aluno CC",
 			filterCaldinhasAll: "Todos",
+			filterEducator: "Filho/a de educador/a",
+			filterEducatorAll: "Todos",
 			filterCc: "Validade do CC",
 			filterCcAll: "Todos",
 			filterCcAlert: "Expirado ou a expirar",
