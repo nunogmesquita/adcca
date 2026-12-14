@@ -3,6 +3,9 @@ import { type AdminNotifications, fetchAdminNotifications } from "@/api/adminNot
 
 const POLL_MS = 60_000;
 
+/** Fired on window when what the bell lists changed elsewhere (e.g. Configurações > Notificações). */
+export const ADMIN_NOTIFICATIONS_CHANGED = "adcca:admin-notifications-changed";
+
 const EMPTY: AdminNotifications = {
 	badgeCount: 0,
 	duplicates: { total: 0, items: [] },
@@ -18,7 +21,8 @@ const EMPTY: AdminNotifications = {
 };
 
 /**
- * Polls the admin notification bell. Refreshes on mount, on an interval, and on window focus.
+ * Polls the admin notification bell. Refreshes on mount, on an interval, on window focus and on
+ * [ADMIN_NOTIFICATIONS_CHANGED].
  * Exposes a manual refresh for use after an action (dismiss, request sent).
  */
 export function useAdminNotifications() {
@@ -37,9 +41,11 @@ export function useAdminNotifications() {
 		const timer = setInterval(refresh, POLL_MS);
 		const onFocus = () => refresh();
 		window.addEventListener("focus", onFocus);
+		window.addEventListener(ADMIN_NOTIFICATIONS_CHANGED, onFocus);
 		return () => {
 			clearInterval(timer);
 			window.removeEventListener("focus", onFocus);
+			window.removeEventListener(ADMIN_NOTIFICATIONS_CHANGED, onFocus);
 		};
 	}, [refresh]);
 

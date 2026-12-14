@@ -231,6 +231,49 @@ class EmailServiceTest {
     }
 
     @Test
+    fun `sendAdminNotifications lists the new items by kind, with links, to the notification address`() {
+        val sent = captureSent()
+        val service = EmailService(
+            sesClient = sesClient,
+            emailRenderer = testEmailRenderer(),
+            senderEmail = "noreply@adcca.pt",
+            enabled = true,
+            contactRecipient = "info@adcca.pt",
+            notificationRecipient = "avisos@adcca.pt",
+        )
+
+        val dispatched = service.sendAdminNotifications(
+            mapOf(
+                pt.adcca.model.AdminNotificationKind.EDUCATOR_CHILD_CLAIMS to listOf(
+                    pt.adcca.service.notifications.NotificationLine("a1", "Tomás Silva (EE Maria Silva)", "/admin/atletas/a1"),
+                ),
+                pt.adcca.model.AdminNotificationKind.DUPLICATES to listOf(
+                    pt.adcca.service.notifications.NotificationLine("d1", "Ana e Ana podem ser a mesma pessoa", "/admin/atletas/x"),
+                ),
+            ),
+        )
+
+        assertTrue(dispatched)
+        val email = sent.firstValue
+        assertEquals(listOf("avisos@adcca.pt"), email.destination().toAddresses())
+        assertEquals("ADCCA - 2 novas notificações", email.subject)
+        assertTrue(email.html.contains("Filhos de educadores por confirmar"))
+        assertTrue(email.html.contains("/admin/atletas/a1"))
+        // In the bell's order: duplicates first.
+        assertTrue(email.html.indexOf("Possíveis atletas duplicados") < email.html.indexOf("Filhos de educadores"))
+    }
+
+    @Test
+    fun `sendAdminNotifications sends nothing when email is disabled`() {
+        val line = pt.adcca.service.notifications.NotificationLine("a1", "x", "/admin")
+        val dispatched = createService(enabled = false)
+            .sendAdminNotifications(mapOf(pt.adcca.model.AdminNotificationKind.WAITLIST to listOf(line)))
+
+        assertEquals(false, dispatched)
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
     fun `sendPaymentCredited emails the parent and the club`() {
         val sent = captureSent()
         val parent = createParent()

@@ -40,13 +40,16 @@ import software.amazon.awssdk.services.sesv2.model.SendEmailRequest
  *       and the account is out of sandbox mode.
  */
 @Service
-@Suppress("TooManyFunctions") // Cohesive email dispatcher: one send* method per transactional email
+@Suppress("TooManyFunctions", "LargeClass") // Cohesive email dispatcher: one send* method per transactional email
 class EmailService(
     private val sesClient: SesV2Client,
     private val emailRenderer: EmailRenderer,
     @Value($$"${app.email.sender:info@adcca.pt}") private val senderEmail: String,
     @Value($$"${app.email.enabled:false}") private val enabled: Boolean,
     @Value($$"${app.email.contact-recipient:info@adcca.pt}") private val contactRecipient: String,
+    /** Where the bell's notifications are emailed: SSM /adcca/notification-email in production. */
+    @Value($$"${app.email.notification-recipient:${app.email.contact-recipient:info@adcca.pt}}")
+    private val notificationRecipient: String = contactRecipient,
     @org.springframework.beans.factory.annotation.Qualifier(pt.adcca.config.AsyncConfiguration.AFTER_COMMIT_EXECUTOR)
     private val sender: org.springframework.core.task.TaskExecutor = org.springframework.core.task.SyncTaskExecutor(),
 ) {
@@ -653,6 +656,34 @@ class EmailService(
         return true
     }
 
+    /** Where the bell's notifications are emailed, or null when this environment sends no email. */
+    fun notificationAddress(): String? = notificationRecipient.takeIf { enabled }
+
+    /**
+     * Tells the club's notification address about new items in the bell, grouped by kind, each
+     * with a link to the admin page that settles it. Returns true if dispatched.
+     */
+    fun sendAdminNotifications(
+        fresh: Map<pt.adcca.model.AdminNotificationKind, List<pt.adcca.service.notifications.NotificationLine>>,
+    ): Boolean {
+        if (!enabled || fresh.isEmpty()) {
+            log.debug("Email disabled or nothing new, skipping admin notification email")
+            return false
+        }
+        val email = emailRenderer.render(
+            TEMPLATE_ADMIN_NOTIFICATIONS,
+            mapOf(
+                "total" to fresh.values.sumOf { it.size },
+                "sections" to fresh.entries
+                    .sortedBy { it.key.ordinal }
+                    .map { (kind, lines) -> mapOf("title" to kind.label, "lines" to lines) },
+            ),
+        ) ?: return false
+
+        sendEmail(notificationRecipient, email.subject, email.html)
+        return true
+    }
+
     private fun sendEmail(to: String, subject: String, htmlBody: String, replyTo: String? = null) {
         val message = Message.builder()
             .subject(Content.builder().data(subject).charset("UTF-8").build())
@@ -821,6 +852,7 @@ class EmailService(
         const val TEMPLATE_CO_GUARDIAN_ADDED = "co-guardian-added"
         const val TEMPLATE_WAITLIST_RECEIVED = "waitlist-received"
         const val TEMPLATE_CC_RENEWAL_REQUEST = "cc-renewal-request"
+        const val TEMPLATE_ADMIN_NOTIFICATIONS = "admin-notifications"
 
         private val DATE_PT: java.time.format.DateTimeFormatter =
             java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")

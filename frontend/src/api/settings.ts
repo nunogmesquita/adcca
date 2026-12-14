@@ -37,3 +37,55 @@ export async function updateSettings(request: AssociationSettings): Promise<Asso
 	});
 	return response.json();
 }
+
+/** The kinds of item the admin bell lists, in the bell's order. */
+export type AdminNotificationKind =
+	| "DUPLICATES"
+	| "CC_EXPIRY"
+	| "TEAM_CC_EXPIRY"
+	| "GUARDIAN_CC_EXPIRY"
+	| "WAITLIST"
+	| "CANCELLED_TO_SETTLE"
+	| "PARENT_ARCHIVED"
+	| "PARENT_REACTIVATED"
+	| "KITS_ABOVE_PRICE"
+	| "UNPLACED"
+	| "PARENT_CHANGES"
+	| "EMAIL_CHANGE_REQUESTS"
+	| "SIBLING_CLAIMS"
+	| "COACH_CHILD_CLAIMS"
+	| "EDUCATOR_CHILD_CLAIMS"
+	| "GAMES_MISSING_RESULT"
+	| "CAMP_BILLING_GAPS"
+	| "CAMP_REFUNDS"
+	| "FERIAS_SIBLING_CLAIMS"
+	| "FERIAS_EDUCATOR_CLAIMS";
+
+/** Whether the bell (and the dashboard) shows a kind, and whether the club is emailed about it. */
+export interface AdminNotificationPreference {
+	kind: AdminNotificationKind;
+	inBell: boolean;
+	byEmail: boolean;
+}
+
+export interface AdminNotificationSettings {
+	/** Where the emails go; null when this environment sends no email. */
+	emailRecipient: string | null;
+	kinds: AdminNotificationPreference[];
+}
+
+export async function fetchNotificationSettings(): Promise<AdminNotificationSettings> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/settings/notifications`);
+	return response.json();
+}
+
+/** Saves the kinds given; the others keep their choice. Returns every kind as stored. */
+export async function updateNotificationSettings(
+	changes: AdminNotificationPreference[],
+): Promise<AdminNotificationSettings> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/settings/notifications`, {
+		method: "PUT",
+		body: JSON.stringify(changes),
+	});
+	return response.json();
+}

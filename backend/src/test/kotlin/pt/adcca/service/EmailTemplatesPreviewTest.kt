@@ -126,6 +126,30 @@ class EmailTemplatesPreviewTest {
             "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "ccValidity" to "20/11/2026",
             "expired" to false, "contactEmail" to "info@adcca.pt",
         ),
+        EmailService.TEMPLATE_ADMIN_NOTIFICATIONS to mapOf(
+            "total" to 3,
+            "sections" to listOf(
+                mapOf(
+                    "title" to "Possíveis atletas duplicados",
+                    "lines" to listOf(
+                        pt.adcca.service.notifications.NotificationLine(
+                            "d1", "Tomás Silva e Tomás M. Silva podem ser a mesma pessoa", "/admin/atletas/d1",
+                        ),
+                    ),
+                ),
+                mapOf(
+                    "title" to "Filhos de educadores por confirmar",
+                    "lines" to listOf(
+                        pt.adcca.service.notifications.NotificationLine(
+                            "a1", "Ana Costa (EE Rui Costa)", "/admin/atletas/a1",
+                        ),
+                        pt.adcca.service.notifications.NotificationLine(
+                            "a2", "Pedro Lopes (EE Maria Lopes)", "/admin/atletas/a2",
+                        ),
+                    ),
+                ),
+            ),
+        ),
         EmailService.TEMPLATE_CONTACT_FORM to mapOf(
             "formSubject" to "Inscrições", "name" to "João Costa", "phone" to "912345678",
             "email" to "joao@example.com", "subject" to "Inscrições",
