@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Gender } from "@/api/coaches";
 import type { ParentListItem } from "@/api/parents";
-import { renderParentCell } from "./parents.config";
+import { COACH_HIDDEN_PARENT_FIELDS, parentsConfig, renderParentCell } from "./parents.config";
 
 const parent = {
 	id: "par-1",
@@ -59,5 +59,21 @@ describe("parents export", () => {
 		const keys = (parentsConfig.exportColumns ?? []).map((c) => c.key);
 		expect(keys).not.toContain("address");
 		expect(keys).not.toContain("city");
+	});
+
+	it("leaves a coach the EE's contacts, athletes and document number only", () => {
+		const coachKeys = (parentsConfig.exportColumns ?? [])
+			.map((c) => c.key)
+			.filter((key) => !COACH_HIDDEN_PARENT_FIELDS.has(key));
+
+		expect(coachKeys).toEqual([
+			"name",
+			"email",
+			"phone",
+			"relation",
+			"athleteNames",
+			"cc",
+			"whatsAppConsent",
+		]);
 	});
 });
