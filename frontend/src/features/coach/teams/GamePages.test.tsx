@@ -186,15 +186,16 @@ describe("GameLayout", () => {
 		);
 	});
 
-	it("saves a new result keeping the rest of the game, with the event's version", async () => {
+	it("edits the result by clicking the score, keeping the rest of the game, with the event's version", async () => {
 		cal.updateEvent.mockResolvedValue({});
 		show("/jogos/g1/convocatoria");
 		await screen.findByRole("heading", { name: "ADCCA vs Académico" });
-		await userEvent.click(screen.getByText("Resultado", { selector: "summary" }));
-		const goalsFor = screen.getByLabelText("Resultado · Golos da ADCCA");
+		await userEvent.click(screen.getByRole("button", { name: "Editar resultado" }));
+		const goalsFor = screen.getByLabelText("Golos ADCCA");
+		expect(goalsFor).toHaveFocus();
 		await userEvent.clear(goalsFor);
 		await userEvent.type(goalsFor, "5");
-		await userEvent.click(screen.getByRole("button", { name: "Guardar resultado" }));
+		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 		await waitFor(() => expect(cal.updateEvent).toHaveBeenCalled());
 		const [teamId, id, input] = cal.updateEvent.mock.calls[0] ?? [];
 		expect([

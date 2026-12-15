@@ -4794,8 +4794,9 @@ export const pt = {
 			removeSet: "Tirar o último set",
 			setsProblem:
 				"Cada set precisa dos dois pontos e de um vencedor, e o jogo não pode acabar empatado.",
-			resultSave: "Guardar resultado",
-			resultSaved: "Resultado guardado",
+			editResult: "Editar resultado",
+			addResult: "Adicionar resultado",
+			goalsOf: "Golos {{team}}",
 			tabCallUp: "Convocatória",
 			tabGamePlan: "Plano de jogo",
 			tabVideo: "Vídeo",
