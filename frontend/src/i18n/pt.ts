@@ -6349,10 +6349,6 @@ export const pt = {
 				attendanceDetail: "{{attended}} de {{sessions}} treinos",
 				weekLoad: "Carga da semana",
 				weekChange: "Face à semana anterior",
-				loadNote:
-					"Estes números ajudam a conversar com o atleta. Não preveem lesões, por isso não há alertas automáticos.",
-				monotony: "Monotonia",
-				strain: "Tensão",
 				unit: "UA",
 				none: "—",
 				explain: {
@@ -6360,9 +6356,6 @@ export const pt = {
 					weekLoad:
 						"Esforço vezes minutos, somado nos treinos e jogos dos últimos 7 dias, em unidades de carga (UA).",
 					weekChange: "Quanto a carga subiu ou desceu face aos 7 dias anteriores.",
-					monotony:
-						"Quão parecidos foram os dias da última semana. Valores altos querem dizer dias todos iguais, sem descanso nem variação.",
-					strain: "Carga da semana vezes a monotonia: semanas pesadas e monótonas cansam mais.",
 				},
 				charts: {
 					weekly: "Carga semanal (UA)",

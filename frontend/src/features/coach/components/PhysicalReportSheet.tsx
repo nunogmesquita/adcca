@@ -34,16 +34,6 @@ export function PhysicalReportSheet({ report, issuedOn }: PhysicalReportSheetPro
 						load.weekChangePercent == null ? none : formatChange(load.weekChangePercent),
 						t("coach.physical.report.explain.weekChange"),
 					],
-					[
-						t("coach.physical.report.monotony"),
-						load.monotony == null ? none : formatNumber(load.monotony),
-						t("coach.physical.report.explain.monotony"),
-					],
-					[
-						t("coach.physical.report.strain"),
-						load.strain == null ? none : formatLoad(load.strain),
-						t("coach.physical.report.explain.strain"),
-					],
 				] satisfies [string, string, string][])
 			: []),
 	];
