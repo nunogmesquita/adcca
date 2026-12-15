@@ -66,7 +66,8 @@ export function PageHeader({
 		<header
 			className={`flex flex-wrap ${subtitle ? "items-end" : "items-center"} justify-between gap-x-6 gap-y-4 ${className}`}
 		>
-			<div className="min-w-0 flex-1 basis-64">
+			{/* Sized to the title and its aside, so the actions wrap below before the aside does. */}
+			<div className="min-w-0 flex-1 basis-auto">
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 					<h1 className="font-display text-3xl font-extrabold uppercase leading-none tracking-wide text-on-surface sm:text-4xl">
 						{title}
