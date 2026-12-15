@@ -136,7 +136,15 @@ describe("AttendancePage", () => {
 		expect(await screen.findByText("Presenças guardadas")).toBeInTheDocument();
 	});
 
+	it("asks no effort until the coach turns it on for the training", async () => {
+		show();
+		await screen.findByRole("heading", { name: /Presenças/ });
+		expect(screen.queryByText(/Esforço percebido \(0 a 10\)/)).not.toBeInTheDocument();
+		expect(screen.getByRole("switch", { name: "Esforço percebido" })).not.toBeChecked();
+	});
+
 	it("adds the effort and shows the total load", async () => {
+		api.fetchAttendance.mockImplementation(() => Promise.resolve(sheet({ wellnessEnabled: true })));
 		show();
 		await screen.findByRole("heading", { name: /Presenças/ });
 		await userEvent.click(screen.getAllByText("6")[0] as HTMLElement);
@@ -167,7 +175,7 @@ describe("AttendancePage", () => {
 	it("asks this training's wellness questions when the coach turns them on", async () => {
 		api.setAttendanceWellness.mockResolvedValue(sheet({ wellnessEnabled: true }));
 		show("Voleibol");
-		const toggle = await screen.findByRole("switch", { name: "Perguntas de bem-estar" });
+		const toggle = await screen.findByRole("switch", { name: "Esforço e bem-estar" });
 		expect(toggle).not.toBeChecked();
 		await userEvent.click(toggle);
 		await waitFor(() => expect(toggle).toBeChecked());

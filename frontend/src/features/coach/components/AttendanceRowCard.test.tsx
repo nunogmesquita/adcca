@@ -32,6 +32,7 @@ function show(
 			<AttendanceRowCard
 				row={{ ...base, ...row }}
 				minutes={90}
+				effortEnabled
 				wellnessEnabled={false}
 				onChange={onChange}
 				index={0}
@@ -81,6 +82,12 @@ describe("AttendanceRowCard", () => {
 		cleanup();
 		show({ status: "ABSENT" });
 		expect(screen.queryByText(/Esforço percebido/)).not.toBeInTheDocument();
+	});
+
+	it("asks no effort or wellness while the training's switch is off", () => {
+		show({ rpe: 6 }, { effortEnabled: false, wellnessEnabled: true });
+		expect(screen.queryByText(/Esforço percebido/)).not.toBeInTheDocument();
+		expect(screen.queryByText("Como chegou")).not.toBeInTheDocument();
 	});
 
 	it("shows the wellness questions only when the team uses them", () => {

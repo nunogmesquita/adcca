@@ -29,6 +29,9 @@ const WELLNESS_FIELDS = [
 interface AttendanceRowCardProps {
 	readonly row: AttendanceRow;
 	readonly minutes: number;
+	/** Asks each athlete who trained the perceived effort (0 to 10). */
+	readonly effortEnabled: boolean;
+	/** Also asks the four wellness questions. */
 	readonly wellnessEnabled: boolean;
 	readonly onChange: (row: AttendanceRow) => void;
 	/** Only guests and trial children can be taken off the sheet. */
@@ -43,6 +46,7 @@ interface AttendanceRowCardProps {
 export function AttendanceRowCard({
 	row,
 	minutes,
+	effortEnabled,
 	wellnessEnabled,
 	onChange,
 	onRemove,
@@ -123,15 +127,17 @@ export function AttendanceRowCard({
 							/>
 						</div>
 					)}
-					<ChipGroup<string>
-						legend={`${t("coach.attendance.effort")} · ${row.name}`}
-						name={`effort-${index}`}
-						options={EFFORT.map((n) => ({ value: String(n), label: String(n) }))}
-						value={row.rpe == null ? null : String(row.rpe)}
-						onChange={(v) => onChange(withEffort(row, Number(v), minutes))}
-						hint={effortHint(row.rpe, row.loadAu)}
-					/>
-					{wellnessEnabled && (
+					{effortEnabled && (
+						<ChipGroup<string>
+							legend={`${t("coach.attendance.effort")} · ${row.name}`}
+							name={`effort-${index}`}
+							options={EFFORT.map((n) => ({ value: String(n), label: String(n) }))}
+							value={row.rpe == null ? null : String(row.rpe)}
+							onChange={(v) => onChange(withEffort(row, Number(v), minutes))}
+							hint={effortHint(row.rpe, row.loadAu)}
+						/>
+					)}
+					{effortEnabled && wellnessEnabled && (
 						<fieldset>
 							<legend className="text-label mb-1 text-on-surface">
 								{t("coach.attendance.wellness")}
