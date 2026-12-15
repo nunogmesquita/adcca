@@ -333,6 +333,7 @@ export function AthleteDetailPage() {
 			gender: a.gender,
 			nif: a.nif,
 			cc: a.cc,
+			idDocumentType: a.idDocumentType,
 			address: a.address,
 			zipCode: a.zipCode,
 			city: a.city,
