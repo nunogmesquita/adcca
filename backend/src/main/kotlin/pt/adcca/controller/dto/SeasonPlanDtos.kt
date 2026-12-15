@@ -64,8 +64,3 @@ data class SaveWeekPlanRequest(
     @field:Size(max = 2000)
     val opponentNotes: String? = null,
 )
-
-data class GameTacticRequest(
-    @field:Size(max = 20)
-    val plannedTactic: String? = null,
-)

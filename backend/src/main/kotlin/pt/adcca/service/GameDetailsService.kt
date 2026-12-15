@@ -179,7 +179,6 @@ class GameDetailsService(
             ),
             externalSource = externalSource,
             externalId = externalId,
-            plannedTactic = plannedTactic,
         )
     }
 }

@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import pt.adcca.controller.dto.GameTacticRequest
 import pt.adcca.controller.dto.SaveSeasonPlanRequest
 import pt.adcca.controller.dto.SaveWeekPlanRequest
 import pt.adcca.controller.dto.SeasonPlanResponse
@@ -65,15 +64,6 @@ class SeasonPlanController(
         @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) day: LocalDate,
         @Valid @RequestBody request: SaveWeekPlanRequest,
     ): WeekPlanResponse = weekService.save(teamId, me(jwt), day, request)
-
-    @PutMapping("/games/{eventId}/tactic")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun saveTactic(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable teamId: UUID,
-        @PathVariable eventId: UUID,
-        @Valid @RequestBody request: GameTacticRequest,
-    ) = weekService.saveTactic(teamId, me(jwt), eventId, request)
 
     @PostMapping("/blocks")
     @ResponseStatus(HttpStatus.CREATED)
