@@ -6,6 +6,47 @@ import { PageHeader } from "./PageHeader";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("PageHeader", () => {
+	it("swaps in the crowded actions when the full ones do not fit beside the title", () => {
+		// Given: a header 300px wide, and actions 500px wide
+		vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
+		vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(500);
+
+		// When
+		render(
+			<PageHeader
+				title="Encarregados de educação"
+				actions={<button type="button">Outras atividades</button>}
+				crowdedActions={<button type="button">Mais ações</button>}
+			/>,
+		);
+
+		// Then: only the unseen measuring copy keeps the full actions
+		expect(screen.getByRole("button", { name: "Mais ações" })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Outras atividades" })).not.toBeInTheDocument();
+		vi.restoreAllMocks();
+	});
+
+	it("keeps the full actions when they fit beside the title", () => {
+		// Given
+		vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1200);
+		vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(500);
+
+		// When
+		render(
+			<PageHeader
+				title="Atletas"
+				subtitle="Lista"
+				actions={<button type="button">Outras atividades</button>}
+				crowdedActions={<button type="button">Mais ações</button>}
+			/>,
+		);
+
+		// Then
+		expect(screen.getByRole("button", { name: "Outras atividades" })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Mais ações" })).not.toBeInTheDocument();
+		vi.restoreAllMocks();
+	});
+
 	it("shows the title as the page heading, with subtitle, aside and actions", () => {
 		// When
 		render(
