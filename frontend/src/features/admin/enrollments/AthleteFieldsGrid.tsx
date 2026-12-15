@@ -1,11 +1,16 @@
-import { CheckboxField, Field, GenderField, SelectField } from "@/components/form";
+import {
+	CheckboxField,
+	Field,
+	GenderField,
+	IdDocumentFields,
+	SelectField,
+} from "@/components/form";
 import { SCHOOL_YEARS } from "@/data/constants.ts";
 import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
+import type { IdDocumentType, IdDocumentValue } from "@/utils/idDocuments";
 import {
-	CC_MAX_LENGTH,
 	validationMessages as msg,
-	validateCc,
 	validateNif,
 	validatePhone,
 	yesterdayIso,
@@ -19,6 +24,9 @@ interface AthleteFieldsGridProps {
 	athletePhone: string;
 	athleteNif: string;
 	athleteCc: string;
+	athleteIdDocumentType: IdDocumentType;
+	/** The document on file: an unchanged CC is not held to the check digit. */
+	athleteDocumentOnFile?: IdDocumentValue | null;
 	address: string;
 	zipCode: string;
 	city: string;
@@ -37,6 +45,7 @@ interface AthleteFieldsGridProps {
 	onAthletePhone: (v: string) => void;
 	onAthleteNif: (v: string) => void;
 	onAthleteCc: (v: string) => void;
+	onAthleteIdDocumentType: (v: IdDocumentType) => void;
 	onAddress: (v: string) => void;
 	onZipCode: (v: string) => void;
 	onCity: (v: string) => void;
@@ -54,6 +63,8 @@ export function AthleteFieldsGrid({
 	athletePhone,
 	athleteNif,
 	athleteCc,
+	athleteIdDocumentType,
+	athleteDocumentOnFile,
 	address,
 	zipCode,
 	city,
@@ -70,6 +81,7 @@ export function AthleteFieldsGrid({
 	onAthletePhone,
 	onAthleteNif,
 	onAthleteCc,
+	onAthleteIdDocumentType,
 	onAddress,
 	onZipCode,
 	onCity,
@@ -125,14 +137,15 @@ export function AthleteFieldsGrid({
 				validate={validateNif}
 				errorMessage={msg.invalidNif}
 			/>
-			<Field
-				label={t("admin.shared.fieldLabels.cc")}
-				value={athleteCc}
+			<IdDocumentFields
+				name="athlete-document"
+				type={athleteIdDocumentType}
+				number={athleteCc}
+				onTypeChange={onAthleteIdDocumentType}
+				onNumberChange={onAthleteCc}
+				original={athleteDocumentOnFile}
 				editing={editing}
-				onChange={onAthleteCc}
-				maxLength={CC_MAX_LENGTH}
-				validate={validateCc}
-				errorMessage={msg.invalidCc}
+				typeClassName={inDialog ? "sm:col-span-2" : "sm:col-span-2 lg:col-span-3"}
 			/>
 			<Field
 				label={t("admin.shared.fieldLabels.address")}

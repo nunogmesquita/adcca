@@ -1,4 +1,5 @@
 import type { CreateAdminEnrollmentRequest } from "@/api/admin.ts";
+import type { IdDocumentType } from "@/utils/idDocuments";
 import type { SelectionEntry } from "./useSelections";
 
 export interface EnrollmentFormFields {
@@ -8,6 +9,7 @@ export interface EnrollmentFormFields {
 	schoolYear: string;
 	athleteNif: string;
 	athleteCc: string;
+	athleteIdDocumentType: IdDocumentType;
 	address: string;
 	zipCode: string;
 	city: string;
@@ -22,6 +24,7 @@ export interface EnrollmentFormFields {
 	parentPhone: string;
 	parentNif: string;
 	parentCc: string;
+	parentIdDocumentType: IdDocumentType;
 	parentCcValidity: string;
 	relation: string;
 	whatsAppConsent: boolean;
@@ -45,6 +48,7 @@ export function buildEnrollmentRequest(fields: EnrollmentFormFields): CreateAdmi
 			schoolYear: fields.schoolYear || undefined,
 			nif: fields.athleteNif || undefined,
 			cc: fields.athleteCc || undefined,
+			idDocumentType: fields.athleteIdDocumentType,
 			address: fields.address || undefined,
 			zipCode: fields.zipCode || undefined,
 			city: fields.city || undefined,
@@ -60,6 +64,7 @@ export function buildEnrollmentRequest(fields: EnrollmentFormFields): CreateAdmi
 			phone: fields.parentPhone,
 			nif: fields.parentNif || undefined,
 			cc: fields.parentCc || undefined,
+			idDocumentType: fields.parentIdDocumentType,
 			ccValidity: fields.parentCcValidity || undefined,
 			relation: fields.relation,
 			whatsAppConsent: fields.whatsAppConsent,

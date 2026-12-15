@@ -459,6 +459,7 @@ class AdminEnrollmentService(
             parentPhone = submission.parent.phone,
             parentNif = submission.parent.nif,
             parentCc = submission.parent.cc,
+            parentIdDocumentType = submission.parent.idDocumentType,
             parentCcValidity = submission.parent.ccValidity?.toString(),
             parentRelation = submission.parent.relation.name,
             whatsAppConsent = submission.parent.whatsAppConsent,

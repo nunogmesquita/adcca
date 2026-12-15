@@ -3,7 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import { createAdminEnrollment, fetchLevelsBySport, fetchSports } from "@/api/admin.ts";
 import { fetchAthleteById } from "@/api/athletes";
 import type { Coach } from "@/api/coaches";
-import { CheckboxField, CoachChildField, Field, FormSection, SelectField } from "@/components/form";
+import {
+	CheckboxField,
+	CoachChildField,
+	Field,
+	FormSection,
+	IdDocumentFields,
+	SelectField,
+} from "@/components/form";
 import { Button } from "@/components/ui/Button";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { RELATIONS } from "@/data/constants.ts";
@@ -12,13 +19,8 @@ import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
 import { levelsOpenToAdmin } from "@/utils/activityEligibility";
 import { parseLocalDate } from "@/utils/dateUtils";
-import {
-	CC_MAX_LENGTH,
-	validationMessages as msg,
-	validateCc,
-	validateNif,
-	validatePhone,
-} from "@/utils/validation";
+import { type IdDocumentType, type IdDocumentValue, validateIdDocument } from "@/utils/idDocuments";
+import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
 import { ActivitySelectionsField } from "./ActivitySelectionsField";
 import { AthleteFieldsGrid } from "./AthleteFieldsGrid";
 import { buildEnrollmentRequest } from "./buildEnrollmentRequest";
@@ -44,6 +46,9 @@ export function CreateEnrollmentForm({
 	const [schoolYear, setSchoolYear] = useState("");
 	const [athleteNif, setAthleteNif] = useState("");
 	const [athleteCc, setAthleteCc] = useState("");
+	const [athleteIdDocumentType, setAthleteIdDocumentType] =
+		useState<IdDocumentType>("CITIZEN_CARD");
+	const [athleteDocumentOnFile, setAthleteDocumentOnFile] = useState<IdDocumentValue | null>(null);
 	const [address, setAddress] = useState("");
 	const [zipCode, setZipCode] = useState("");
 	const [city, setCity] = useState("");
@@ -59,6 +64,8 @@ export function CreateEnrollmentForm({
 	const [parentPhone, setParentPhone] = useState("");
 	const [parentNif, setParentNif] = useState("");
 	const [parentCc, setParentCc] = useState("");
+	const [parentIdDocumentType, setParentIdDocumentType] = useState<IdDocumentType>("CITIZEN_CARD");
+	const [parentDocumentOnFile, setParentDocumentOnFile] = useState<IdDocumentValue | null>(null);
 	const [parentCcValidity, setParentCcValidity] = useState("");
 	const [relation, setRelation] = useState("PAI");
 	const [whatsAppConsent, setWhatsAppConsent] = useState(false);
@@ -114,6 +121,12 @@ export function CreateEnrollmentForm({
 				setSchoolYear(athlete.schoolYear ?? "");
 				setAthleteNif(athlete.nif ?? "");
 				setAthleteCc(athlete.cc ?? "");
+				setAthleteIdDocumentType(athlete.idDocumentType ?? "CITIZEN_CARD");
+				setAthleteDocumentOnFile(
+					athlete.cc
+						? { type: athlete.idDocumentType ?? "CITIZEN_CARD", number: athlete.cc }
+						: null,
+				);
 				setAddress(athlete.address ?? "");
 				setZipCode(athlete.zipCode ?? "");
 				setCity(athlete.city ?? "");
@@ -128,6 +141,12 @@ export function CreateEnrollmentForm({
 				setParentPhone(athlete.parent.phone ?? "");
 				setParentNif(athlete.parent.nif ?? "");
 				setParentCc(athlete.parent.cc ?? "");
+				setParentIdDocumentType(athlete.parent.idDocumentType ?? "CITIZEN_CARD");
+				setParentDocumentOnFile(
+					athlete.parent.cc
+						? { type: athlete.parent.idDocumentType ?? "CITIZEN_CARD", number: athlete.parent.cc }
+						: null,
+				);
 				setParentCcValidity(athlete.parent.ccValidity ?? "");
 				setRelation(athlete.parent.relation);
 				setWhatsAppConsent(athlete.parent.whatsAppConsent);
@@ -142,10 +161,10 @@ export function CreateEnrollmentForm({
 		const checks: [string, (v: string) => boolean][] = [
 			[athletePhone, validatePhone],
 			[athleteNif, validateNif],
-			[athleteCc, validateCc],
+			[athleteCc, (v) => validateIdDocument(athleteIdDocumentType, v, athleteDocumentOnFile)],
 			[parentPhone, validatePhone],
 			[parentNif, validateNif],
-			[parentCc, validateCc],
+			[parentCc, (v) => validateIdDocument(parentIdDocumentType, v, parentDocumentOnFile)],
 		];
 		return checks.some(([value, validate]) => value && !validate(value));
 	}
@@ -166,6 +185,7 @@ export function CreateEnrollmentForm({
 			schoolYear,
 			athleteNif,
 			athleteCc,
+			athleteIdDocumentType,
 			address,
 			zipCode,
 			city,
@@ -179,6 +199,7 @@ export function CreateEnrollmentForm({
 			parentPhone,
 			parentNif,
 			parentCc,
+			parentIdDocumentType,
 			parentCcValidity,
 			relation,
 			whatsAppConsent,
@@ -236,6 +257,8 @@ export function CreateEnrollmentForm({
 					athletePhone={athletePhone}
 					athleteNif={athleteNif}
 					athleteCc={athleteCc}
+					athleteIdDocumentType={athleteIdDocumentType}
+					athleteDocumentOnFile={athleteDocumentOnFile}
 					address={address}
 					zipCode={zipCode}
 					city={city}
@@ -250,6 +273,7 @@ export function CreateEnrollmentForm({
 					onAthletePhone={setAthletePhone}
 					onAthleteNif={setAthleteNif}
 					onAthleteCc={setAthleteCc}
+					onAthleteIdDocumentType={setAthleteIdDocumentType}
 					onAddress={setAddress}
 					onZipCode={setZipCode}
 					onCity={setCity}
@@ -308,17 +332,18 @@ export function CreateEnrollmentForm({
 						validate={validateNif}
 						errorMessage={msg.invalidNif}
 					/>
-					<Field
-						label={t("admin.shared.fieldLabels.cc")}
-						value={parentCc}
+					<IdDocumentFields
+						name="parent-document"
+						type={parentIdDocumentType}
+						number={parentCc}
+						onTypeChange={setParentIdDocumentType}
+						onNumberChange={setParentCc}
+						original={parentDocumentOnFile}
 						editing={!athletePreselected}
-						onChange={setParentCc}
-						maxLength={CC_MAX_LENGTH}
-						validate={validateCc}
-						errorMessage={msg.invalidCc}
+						typeClassName="sm:col-span-2 lg:col-span-3"
 					/>
 					<Field
-						label={t("admin.shared.fieldLabels.ccValidity")}
+						label={t("components.idDocument.validityLabel")}
 						value={parentCcValidity}
 						type="date"
 						editing={!athletePreselected}

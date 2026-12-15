@@ -208,6 +208,7 @@ data class EnrollmentSubmissionAdminResponse(
     val parentPhone: String?,
     val parentNif: String?,
     val parentCc: String?,
+    val parentIdDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val parentCcValidity: String?,
     val parentRelation: String,
     val whatsAppConsent: Boolean,

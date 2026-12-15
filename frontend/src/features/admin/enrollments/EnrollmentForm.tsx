@@ -6,7 +6,7 @@ import {
 	fetchSports,
 	updateAdminEnrollment,
 } from "@/api/admin.ts";
-import { CheckboxField, Field, SelectField } from "@/components/form";
+import { CheckboxField, Field, IdDocumentFields, SelectField } from "@/components/form";
 import { DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { RELATIONS } from "@/data/constants.ts";
@@ -17,14 +17,9 @@ import { t } from "@/i18n";
 import { levelsOpenToAdmin } from "@/utils/activityEligibility";
 import { formatDate, parseLocalDate } from "@/utils/dateUtils";
 import { genderKey } from "@/utils/genderKey";
+import { validateIdDocument } from "@/utils/idDocuments";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
-import {
-	CC_MAX_LENGTH,
-	validationMessages as msg,
-	validateCc,
-	validateNif,
-	validatePhone,
-} from "@/utils/validation";
+import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
 import { ActivitySelectionsField } from "./ActivitySelectionsField";
 import { AthleteFieldsGrid } from "./AthleteFieldsGrid";
 import { buildEnrollmentRequest, type EnrollmentFormFields } from "./buildEnrollmentRequest";
@@ -47,6 +42,7 @@ function toFields(e: EnrollmentSubmissionAdmin): EnrollmentFormFields {
 		schoolYear: e.athlete.schoolYear ?? "",
 		athleteNif: e.athlete.nif ?? "",
 		athleteCc: e.athlete.cc ?? "",
+		athleteIdDocumentType: e.athlete.idDocumentType ?? "CITIZEN_CARD",
 		address: e.athlete.address ?? "",
 		zipCode: e.athlete.zipCode ?? "",
 		city: e.athlete.city ?? "",
@@ -59,6 +55,7 @@ function toFields(e: EnrollmentSubmissionAdmin): EnrollmentFormFields {
 		parentPhone: e.parentPhone ?? "",
 		parentNif: e.parentNif ?? "",
 		parentCc: e.parentCc ?? "",
+		parentIdDocumentType: e.parentIdDocumentType ?? "CITIZEN_CARD",
 		parentCcValidity: e.parentCcValidity ?? "",
 		relation: e.parentRelation,
 		whatsAppConsent: e.whatsAppConsent,
@@ -68,16 +65,29 @@ function toFields(e: EnrollmentSubmissionAdmin): EnrollmentFormFields {
 	};
 }
 
+/** The documents as saved: an unchanged CC is not held to the check digit. */
+function documentsOnFile(e: EnrollmentSubmissionAdmin) {
+	return {
+		athlete: e.athlete.cc
+			? { type: e.athlete.idDocumentType ?? ("CITIZEN_CARD" as const), number: e.athlete.cc }
+			: null,
+		parent: e.parentCc
+			? { type: e.parentIdDocumentType ?? ("CITIZEN_CARD" as const), number: e.parentCc }
+			: null,
+	};
+}
+
 /** A required field left empty, or a filled one in the wrong format. */
-function hasErrors(f: EnrollmentFormFields): boolean {
+function hasErrors(f: EnrollmentFormFields, saved: EnrollmentSubmissionAdmin): boolean {
+	const onFile = documentsOnFile(saved);
 	const required = [f.athleteName, f.birthDate, f.gender, f.parentName, f.parentEmail, f.relation];
 	const formats: [string, (v: string) => boolean][] = [
 		[f.athletePhone, validatePhone],
 		[f.athleteNif, validateNif],
-		[f.athleteCc, validateCc],
+		[f.athleteCc, (v) => validateIdDocument(f.athleteIdDocumentType, v, onFile.athlete)],
 		[f.parentPhone, validatePhone],
 		[f.parentNif, validateNif],
-		[f.parentCc, validateCc],
+		[f.parentCc, (v) => validateIdDocument(f.parentIdDocumentType, v, onFile.parent)],
 	];
 	return (
 		required.some((v) => !v.trim()) ||
@@ -158,7 +168,7 @@ export function EnrollmentForm({ season, enrollment, onClose }: Readonly<Enrollm
 	/** Saves one section's draft; the dialog closes when this resolves true. */
 	async function saveDraft(draft: EnrollmentFormFields | null): Promise<boolean> {
 		if (!draft) return false;
-		if (hasErrors(draft)) {
+		if (hasErrors(draft, current)) {
 			setEditError(msg.formHasErrors);
 			return false;
 		}
@@ -254,10 +264,22 @@ export function EnrollmentForm({ season, enrollment, onClose }: Readonly<Enrollm
 			)}
 
 			<EditDialog {...dialogProps(athlete, athleteTitle)}>
-				{athlete.draft && <AthleteFields fields={athlete.draft} onChange={athlete.setDraft} />}
+				{athlete.draft && (
+					<AthleteFields
+						fields={athlete.draft}
+						onChange={athlete.setDraft}
+						onFile={documentsOnFile(current)}
+					/>
+				)}
 			</EditDialog>
 			<EditDialog {...dialogProps(parent, parentTitle)}>
-				{parent.draft && <ParentFields fields={parent.draft} onChange={parent.setDraft} />}
+				{parent.draft && (
+					<ParentFields
+						fields={parent.draft}
+						onChange={parent.setDraft}
+						onFile={documentsOnFile(current)}
+					/>
+				)}
 			</EditDialog>
 			<EditDialog {...dialogProps(activities, activitiesTitle)}>
 				{activities.draft && (
@@ -289,9 +311,11 @@ interface SectionFieldsProps {
 	fields: EnrollmentFormFields;
 	/** Edits the fields; read-only when absent. */
 	onChange?: (fields: EnrollmentFormFields) => void;
+	/** The documents as saved: an unchanged CC is not held to the check digit. */
+	onFile?: ReturnType<typeof documentsOnFile>;
 }
 
-function AthleteFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
+function AthleteFields({ fields: f, onChange, onFile }: Readonly<SectionFieldsProps>) {
 	const set = (patch: Partial<EnrollmentFormFields>) => onChange?.({ ...f, ...patch });
 	return (
 		<AthleteFieldsGrid
@@ -302,6 +326,8 @@ function AthleteFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
 			athletePhone={f.athletePhone}
 			athleteNif={f.athleteNif}
 			athleteCc={f.athleteCc}
+			athleteIdDocumentType={f.athleteIdDocumentType}
+			athleteDocumentOnFile={onFile?.athlete}
 			address={f.address}
 			zipCode={f.zipCode}
 			city={f.city}
@@ -317,6 +343,7 @@ function AthleteFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
 			onAthletePhone={(athletePhone) => set({ athletePhone })}
 			onAthleteNif={(athleteNif) => set({ athleteNif })}
 			onAthleteCc={(athleteCc) => set({ athleteCc })}
+			onAthleteIdDocumentType={(athleteIdDocumentType) => set({ athleteIdDocumentType })}
 			onAddress={(address) => set({ address })}
 			onZipCode={(zipCode) => set({ zipCode })}
 			onCity={(city) => set({ city })}
@@ -327,7 +354,7 @@ function AthleteFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
 	);
 }
 
-function ParentFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
+function ParentFields({ fields: f, onChange, onFile }: Readonly<SectionFieldsProps>) {
 	const editing = onChange !== undefined;
 	const set = (patch: Partial<EnrollmentFormFields>) => onChange?.({ ...f, ...patch });
 	return (
@@ -375,17 +402,18 @@ function ParentFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
 				validate={validateNif}
 				errorMessage={msg.invalidNif}
 			/>
-			<Field
-				label={t("admin.shared.fieldLabels.cc")}
-				value={f.parentCc}
+			<IdDocumentFields
+				name="parent-document"
+				type={f.parentIdDocumentType}
+				number={f.parentCc}
+				onTypeChange={(parentIdDocumentType) => set({ parentIdDocumentType })}
+				onNumberChange={(parentCc) => set({ parentCc })}
+				original={onFile?.parent}
 				editing={editing}
-				onChange={(parentCc) => set({ parentCc })}
-				maxLength={CC_MAX_LENGTH}
-				validate={validateCc}
-				errorMessage={msg.invalidCc}
+				typeClassName="sm:col-span-2"
 			/>
 			<Field
-				label={t("admin.shared.fieldLabels.ccValidity")}
+				label={t("components.idDocument.validityLabel")}
 				value={f.parentCcValidity}
 				editing={editing}
 				onChange={(parentCcValidity) => set({ parentCcValidity })}

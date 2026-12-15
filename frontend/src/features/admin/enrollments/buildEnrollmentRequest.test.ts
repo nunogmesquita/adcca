@@ -8,6 +8,7 @@ const fields: EnrollmentFormFields = {
 	schoolYear: "",
 	athleteNif: "",
 	athleteCc: "",
+	athleteIdDocumentType: "CITIZEN_CARD",
 	address: "",
 	zipCode: "",
 	city: "",
@@ -20,6 +21,7 @@ const fields: EnrollmentFormFields = {
 	parentPhone: "912345678",
 	parentNif: "",
 	parentCc: "",
+	parentIdDocumentType: "CITIZEN_CARD",
 	parentCcValidity: "",
 	relation: "PAI",
 	whatsAppConsent: false,
@@ -40,5 +42,17 @@ describe("buildEnrollmentRequest", () => {
 	it("carries the coach the athlete is a son or daughter of", () => {
 		expect(buildEnrollmentRequest({ ...fields, coachId: "c-1" }).coachId).toBe("c-1");
 		expect(buildEnrollmentRequest(fields).coachId).toBeUndefined();
+	});
+
+	it("sends each person's document type with its number", () => {
+		const request = buildEnrollmentRequest({
+			...fields,
+			athleteCc: "P4821937",
+			athleteIdDocumentType: "PASSPORT",
+			parentCc: "R0583921",
+			parentIdDocumentType: "RESIDENCE_PERMIT",
+		});
+		expect(request.athlete).toMatchObject({ cc: "P4821937", idDocumentType: "PASSPORT" });
+		expect(request.parent).toMatchObject({ cc: "R0583921", idDocumentType: "RESIDENCE_PERMIT" });
 	});
 });
