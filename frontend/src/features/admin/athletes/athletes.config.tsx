@@ -4,6 +4,7 @@ import { ArchivedBadge, Badge } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { idDocumentLabel } from "@/utils/idDocuments";
 import { money } from "@/utils/money";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { formatSchoolYear } from "@/utils/schoolYear";
@@ -68,8 +69,9 @@ const EXPORTED_DOCUMENTS = [
 /** Beyond the table's columns: the rest of the record, none ticked by default. */
 const EXTRA_EXPORT_COLUMNS = [
 	{ key: "nif", label: t("admin.shared.fieldLabels.nif") },
-	{ key: "cc", label: t("admin.shared.fieldLabels.cc") },
-	{ key: "ccValidity", label: t("admin.shared.fieldLabels.ccValidity") },
+	{ key: "idDocumentType", label: t("components.idDocument.exportType") },
+	{ key: "cc", label: t("components.idDocument.numberLabel") },
+	{ key: "ccValidity", label: t("components.idDocument.validityLabel") },
 	{ key: "address", label: t("admin.shared.fieldLabels.address") },
 	{ key: "zipCode", label: t("admin.shared.fieldLabels.zipCode") },
 	{ key: "city", label: t("admin.shared.fieldLabels.city") },
@@ -208,6 +210,7 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 		siblingCount: String(a.siblingCount),
 		totalMonthlyFee: a.totalMonthlyFee != null ? money(a.totalMonthlyFee) : "",
 		nif: a.nif ?? "",
+		idDocumentType: a.cc ? idDocumentLabel(a.idDocumentType) : "",
 		cc: a.cc ?? "",
 		ccValidity: formatDate(a.ccValidity ?? null),
 		address: a.address ?? "",

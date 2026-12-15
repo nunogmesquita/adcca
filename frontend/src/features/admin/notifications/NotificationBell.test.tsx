@@ -90,19 +90,25 @@ describe("NotificationBell", () => {
 			guardianCcExpiry: {
 				total: 1,
 				items: [
-					{ parentId: "p1", parentName: "Ana Santos", ccValidity: "2026-10-01", status: "EXPIRED" },
+					{
+						parentId: "p1",
+						parentName: "Ana Santos",
+						ccValidity: "2026-10-01",
+						status: "EXPIRED",
+						idDocumentType: "PASSPORT",
+					},
 				],
 			},
 		});
 		renderBell();
 		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
 
-		expect(screen.getByText("CC de encarregados de educação a expirar")).toBeInTheDocument();
+		expect(screen.getByText("Documentos de encarregados de educação a expirar")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Ana Santos" })).toHaveAttribute(
 			"href",
 			"/admin/encarregados-educacao/p1",
 		);
-		expect(screen.getByText("CC expirado a 01/10/2026")).toBeInTheDocument();
+		expect(screen.getByText("Passaporte expirado a 01/10/2026")).toBeInTheDocument();
 	});
 
 	it("lists technical-team members whose CC expired or expires, without a renewal request", async () => {
@@ -142,7 +148,7 @@ describe("NotificationBell", () => {
 			"/admin/equipa-tecnica/c2",
 		);
 		expect(screen.getByText("Expirado")).toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: /Pedir novo CC/ })).not.toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /Pedir novo documento/ })).not.toBeInTheDocument();
 	});
 
 	it("lists games that ended without a result, linking to the team's season", async () => {
@@ -270,10 +276,10 @@ describe("NotificationBell", () => {
 
 		await userEvent.click(screen.getByLabelText("Notificações"));
 
-		expect(screen.getByText("CC de atletas a expirar")).toBeInTheDocument();
+		expect(screen.getByText("Documentos de atletas a expirar")).toBeInTheDocument();
 		expect(screen.getByText("Rui Expirado").getAttribute("href")).toBe("/admin/atletas/ath-old");
-		expect(screen.getByText("CC expirado a 01/10/2026")).toBeInTheDocument();
-		expect(screen.getByText("CC expira a 20/11/2026")).toBeInTheDocument();
+		expect(screen.getByText("Cartão de Cidadão expirado a 01/10/2026")).toBeInTheDocument();
+		expect(screen.getByText("Cartão de Cidadão expira a 20/11/2026")).toBeInTheDocument();
 		expect(screen.queryByText(/Ver todos/)).not.toBeInTheDocument();
 	});
 
@@ -297,7 +303,7 @@ describe("NotificationBell", () => {
 		await waitFor(() => expect(screen.getByText("1")).toBeInTheDocument());
 
 		await userEvent.click(screen.getByLabelText("Notificações"));
-		await userEvent.click(screen.getByText("Pedir novo CC ao encarregado de educação"));
+		await userEvent.click(screen.getByText("Pedir novo documento ao encarregado de educação"));
 		await userEvent.click(await screen.findByRole("button", { name: "Enviar email" }));
 
 		await waitFor(() => expect(requestCcRenewal).toHaveBeenCalledWith("ath-1"));
@@ -311,7 +317,7 @@ describe("NotificationBell", () => {
 		await waitFor(() => expect(screen.getByText("1")).toBeInTheDocument());
 
 		await userEvent.click(screen.getByLabelText("Notificações"));
-		await userEvent.click(screen.getByText("Pedir novo CC ao encarregado de educação"));
+		await userEvent.click(screen.getByText("Pedir novo documento ao encarregado de educação"));
 
 		const dialog = await screen.findByRole("dialog");
 		expect(dialog).toHaveTextContent(/email ao encarregado de educação/);
@@ -343,7 +349,7 @@ describe("NotificationBell", () => {
 		await waitFor(() => expect(screen.getByText("1")).toBeInTheDocument());
 
 		await userEvent.click(screen.getByLabelText("Notificações"));
-		await userEvent.click(screen.getByText("Pedir novo CC ao encarregado de educação"));
+		await userEvent.click(screen.getByText("Pedir novo documento ao encarregado de educação"));
 		await userEvent.click(await screen.findByRole("button", { name: "Enviar email" }));
 
 		expect(await screen.findByText(/envio de emails está desativado/)).toBeInTheDocument();

@@ -13,6 +13,7 @@ import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { idDocumentLabel } from "@/utils/idDocuments";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { ResolvableItems } from "./ResolvableItems";
@@ -493,6 +494,7 @@ export function NotificationBell() {
 													to={`/admin/encarregados-educacao/${item.parentId}`}
 													ccValidity={item.ccValidity}
 													status={item.status}
+													document={idDocumentLabel(item.idDocumentType)}
 													onNavigate={close}
 												/>
 											))}
@@ -549,13 +551,26 @@ function TeamCcExpiryItem({
 	);
 }
 
-/** A person whose CC expired or expires soon, opening their page: a coach or a guardian. */
+/** "CC expirado a …", or with the document named: "Passaporte expirado a …". */
+function expiryText(expired: boolean, date: string, document?: string): string {
+	if (document) {
+		return expired
+			? t("admin.notifications.documentExpired", { document, date })
+			: t("admin.notifications.documentExpiring", { document, date });
+	}
+	return expired
+		? t("admin.notifications.ccExpired", { date })
+		: t("admin.notifications.ccExpiring", { date });
+}
+
+/** A person whose document expired or expires soon, opening their page: a coach or a guardian. */
 function CcExpiryPersonItem({
 	name,
 	tag,
 	to,
 	ccValidity,
 	status,
+	document,
 	onNavigate,
 }: {
 	name: string;
@@ -563,6 +578,8 @@ function CcExpiryPersonItem({
 	to: string;
 	ccValidity: string;
 	status: CcExpiryStatus;
+	/** The document's name for an EE; a coach's is always the CC. */
+	document?: string;
 	onNavigate: () => void;
 }) {
 	const expired = status === "EXPIRED";
@@ -581,9 +598,7 @@ function CcExpiryPersonItem({
 				{expired && <Badge variant="red">{t("admin.notifications.ccExpiredTag")}</Badge>}
 			</div>
 			<p className={`text-xs ${expired ? "text-status-danger-text" : "text-text-light"}`}>
-				{expired
-					? t("admin.notifications.ccExpired", { date })
-					: t("admin.notifications.ccExpiring", { date })}
+				{expiryText(expired, date, document)}
 			</p>
 		</li>
 	);
@@ -615,9 +630,7 @@ function CcExpiryItem({
 				{expired && <Badge variant="red">{t("admin.notifications.ccExpiredTag")}</Badge>}
 			</div>
 			<p className={`text-xs ${expired ? "text-status-danger-text" : "text-text-light"}`}>
-				{expired
-					? t("admin.notifications.ccExpired", { date })
-					: t("admin.notifications.ccExpiring", { date })}
+				{expiryText(expired, date, idDocumentLabel(item.idDocumentType))}
 			</p>
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
 				{item.renewalRequestedAt && (
