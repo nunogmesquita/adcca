@@ -3718,8 +3718,8 @@ export const pt = {
 			children: "Os seus atletas",
 		},
 		alerts: {
-			CC_EXPIRING: "O Cartão de Cidadão de {{name}} expira a {{date}}",
-			CC_EXPIRED: "O Cartão de Cidadão de {{name}} expirou a {{date}}",
+			CC_EXPIRING: "O documento de identificação de {{name}} expira a {{date}}",
+			CC_EXPIRED: "O documento de identificação de {{name}} expirou a {{date}}",
 			EMD_EXPIRING: "O exame médico de {{name}} é válido até {{date}}",
 			EMD_EXPIRED: "O exame médico de {{name}} expirou a {{date}}",
 			EMD_MISSING: "Falta o exame médico de {{name}}",

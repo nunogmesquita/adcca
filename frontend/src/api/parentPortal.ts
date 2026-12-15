@@ -1,3 +1,4 @@
+import type { IdDocumentType } from "@/utils/idDocuments";
 import type { GalleryAlbumDetail } from "./gallery";
 import { API_BASE_URL, ApiError, networkFetch, throwIfNotOk } from "./http";
 import { getParentVerificationToken, setParentVerificationToken } from "./parentVerification";
@@ -56,6 +57,7 @@ export interface PortalMe {
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
+	idDocumentType: IdDocumentType;
 	ccValidity: string | null;
 	relation: string;
 	whatsAppConsent: boolean;
@@ -109,6 +111,7 @@ export interface PortalAthlete {
 	schoolYear: string | null;
 	nif: string | null;
 	cc: string | null;
+	idDocumentType: IdDocumentType;
 	ccValidity: string | null;
 	address: string | null;
 	zipCode: string | null;
@@ -387,6 +390,7 @@ export interface PortalParentUpdate {
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
+	idDocumentType: IdDocumentType;
 	ccValidity: string | null;
 	relation: string;
 	whatsAppConsent: boolean;
@@ -400,6 +404,7 @@ export interface PortalAthleteUpdate {
 	schoolYear: string | null;
 	nif: string | null;
 	cc: string | null;
+	idDocumentType: IdDocumentType;
 	ccValidity: string | null;
 	address: string | null;
 	zipCode: string | null;

@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { type PortalAthlete, updatePortalAthlete } from "@/api/parentPortal";
-import { CcValidityWarning, Field, SelectField } from "@/components/form";
+import { CcValidityWarning, Field, IdDocumentFields, SelectField } from "@/components/form";
 import { EditDialog } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
+import { type IdDocumentType, validateIdDocument } from "@/utils/idDocuments";
 import {
-	CC_MAX_LENGTH,
 	validationMessages as msg,
-	validateCc,
 	validateNif,
 	validatePhone,
 	validateZipCode,
@@ -30,6 +29,7 @@ export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditD
 		schoolYear: child.schoolYear ?? "",
 		nif: child.nif ?? "",
 		cc: child.cc ?? "",
+		idDocumentType: child.idDocumentType ?? ("CITIZEN_CARD" as IdDocumentType),
 		ccValidity: child.ccValidity ?? "",
 		address: child.address ?? "",
 		zipCode: child.zipCode ?? "",
@@ -39,6 +39,9 @@ export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditD
 	const [form, setForm] = useState(initial);
 	const [invalid, setInvalid] = useState(false);
 	const save = useSaveState();
+	const documentOnFile = child.cc
+		? { type: child.idDocumentType ?? "CITIZEN_CARD", number: child.cc }
+		: null;
 	const set = (field: keyof typeof form) => (value: string) =>
 		setForm((f) => ({ ...f, [field]: value }));
 
@@ -46,7 +49,7 @@ export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditD
 		const checks: [string, (v: string) => boolean][] = [
 			[form.phone, validatePhone],
 			[form.nif, validateNif],
-			[form.cc, validateCc],
+			[form.cc, (v) => validateIdDocument(form.idDocumentType, v, documentOnFile)],
 			[form.zipCode, validateZipCode],
 		];
 		const hasErrors = !form.name.trim() || checks.some(([v, ok]) => v && !ok(v));
@@ -62,6 +65,7 @@ export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditD
 				schoolYear: blank(form.schoolYear),
 				nif: blank(form.nif),
 				cc: blank(form.cc),
+				idDocumentType: form.idDocumentType,
 				ccValidity: blank(form.ccValidity),
 				address: blank(form.address),
 				zipCode: blank(form.zipCode),
@@ -135,17 +139,18 @@ export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditD
 					validate={validateNif}
 					errorMessage={msg.invalidNif}
 				/>
-				<Field
-					label={t("parent.fields.cc")}
-					value={form.cc}
-					onChange={set("cc")}
-					maxLength={CC_MAX_LENGTH}
-					validate={validateCc}
-					errorMessage={msg.invalidCc}
+				<IdDocumentFields
+					name="child-document"
+					type={form.idDocumentType}
+					number={form.cc}
+					onTypeChange={(idDocumentType) => setForm((f) => ({ ...f, idDocumentType }))}
+					onNumberChange={set("cc")}
+					original={documentOnFile}
+					typeClassName="sm:col-span-2"
 				/>
 				<div>
 					<Field
-						label={t("parent.fields.ccValidity")}
+						label={t("components.idDocument.validityLabel")}
 						value={form.ccValidity}
 						onChange={set("ccValidity")}
 						type="date"

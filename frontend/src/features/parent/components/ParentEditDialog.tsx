@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { type PortalMe, updatePortalMe } from "@/api/parentPortal";
-import { CcValidityWarning, CheckboxField, Field, SelectField } from "@/components/form";
+import {
+	CcValidityWarning,
+	CheckboxField,
+	Field,
+	IdDocumentFields,
+	SelectField,
+} from "@/components/form";
 import { Alert, EditDialog } from "@/components/ui";
 import { t } from "@/i18n";
-import {
-	CC_MAX_LENGTH,
-	validationMessages as msg,
-	validateCc,
-	validateNif,
-	validatePhone,
-} from "@/utils/validation";
+import { type IdDocumentType, validateIdDocument } from "@/utils/idDocuments";
+import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
 import { useSaveState } from "./useSaveState";
 
 const RELATIONS = ["PAI", "MAE", "TUTOR", "OUTRO"] as const;
@@ -27,6 +28,7 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 		phone: me.phone ?? "",
 		nif: me.nif ?? "",
 		cc: me.cc ?? "",
+		idDocumentType: me.idDocumentType ?? ("CITIZEN_CARD" as IdDocumentType),
 		ccValidity: me.ccValidity ?? "",
 		relation: me.relation,
 		whatsAppConsent: me.whatsAppConsent,
@@ -34,6 +36,9 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 	const [form, setForm] = useState(initial);
 	const [invalid, setInvalid] = useState(false);
 	const save = useSaveState();
+	const documentOnFile = me.cc
+		? { type: me.idDocumentType ?? "CITIZEN_CARD", number: me.cc }
+		: null;
 	const set = (field: keyof typeof form) => (value: string) =>
 		setForm((f) => ({ ...f, [field]: value }));
 	const identityLocked = me.archived;
@@ -42,7 +47,7 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 		const checks: [string, (v: string) => boolean][] = [
 			[form.phone, validatePhone],
 			[form.nif, validateNif],
-			[form.cc, validateCc],
+			[form.cc, (v) => validateIdDocument(form.idDocumentType, v, documentOnFile)],
 		];
 		const hasErrors = !form.name.trim() || checks.some(([v, ok]) => v && !ok(v));
 		setInvalid(hasErrors);
@@ -54,6 +59,7 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 				phone: form.phone || null,
 				nif: form.nif || null,
 				cc: form.cc || null,
+				idDocumentType: form.idDocumentType,
 				ccValidity: form.ccValidity || null,
 			}),
 		);
@@ -121,17 +127,18 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 							hint={t("parent.edit.nifHint")}
 							colSpan={2}
 						/>
-						<Field
-							label={t("parent.fields.cc")}
-							value={form.cc}
-							onChange={set("cc")}
-							maxLength={CC_MAX_LENGTH}
-							validate={validateCc}
-							errorMessage={msg.invalidCc}
+						<IdDocumentFields
+							name="parent-document"
+							type={form.idDocumentType}
+							number={form.cc}
+							onTypeChange={(idDocumentType) => setForm((f) => ({ ...f, idDocumentType }))}
+							onNumberChange={set("cc")}
+							original={documentOnFile}
+							typeClassName="sm:col-span-2"
 						/>
 						<div>
 							<Field
-								label={t("parent.fields.ccValidity")}
+								label={t("components.idDocument.validityLabel")}
 								value={form.ccValidity}
 								onChange={set("ccValidity")}
 								type="date"

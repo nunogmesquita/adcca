@@ -24,7 +24,7 @@ describe("PortalAlertList", () => {
 		);
 
 		expect(
-			screen.getByText("O Cartão de Cidadão de Tomás expira a 30/11/2026"),
+			screen.getByText("O documento de identificação de Tomás expira a 30/11/2026"),
 		).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Ver documentos" })).toHaveAttribute(
 			"href",
