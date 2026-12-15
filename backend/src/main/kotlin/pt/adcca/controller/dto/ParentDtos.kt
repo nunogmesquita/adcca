@@ -36,6 +36,8 @@ data class ParentListResponse(
     val athleteNames: List<String>,
     val totalMonthlyFee: Double?,
     val deletedAt: String? = null,
+    /** The ids of [athleteNames], in the same order. */
+    val athleteIds: List<String> = emptyList(),
     /** Whether the coach-child discount applies. */
     val isCoachChild: Boolean = false,
     /** Known only from a Férias or Colónias booking: no athlete or club enrolment. */

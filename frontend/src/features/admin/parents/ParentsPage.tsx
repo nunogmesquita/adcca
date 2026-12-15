@@ -22,7 +22,12 @@ import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelecti
 import { t } from "@/i18n";
 import { safeName } from "@/utils/pdfUtils";
 import { CreateParentForm } from "./CreateParentForm";
-import { type ParentSortField, parentsConfig, renderParentCell } from "./parents.config";
+import {
+	COACH_HIDDEN_PARENT_FIELDS,
+	type ParentSortField,
+	parentsConfig,
+	renderParentCell,
+} from "./parents.config";
 
 async function fetchParentCcUrl(id: string): Promise<DocumentUrlResult> {
 	const detail = await fetchParentById(id);
@@ -151,10 +156,9 @@ export function ParentsPage() {
 				{filterBar}
 
 				<DataTable
-					// Coaches are not shown what families pay.
 					columns={
 						readOnly
-							? parentsConfig.columns.filter((c) => c.key !== "totalMonthlyFee")
+							? parentsConfig.columns.filter((c) => !COACH_HIDDEN_PARENT_FIELDS.has(c.key))
 							: parentsConfig.columns
 					}
 					rows={list.sorted}
@@ -164,7 +168,11 @@ export function ParentsPage() {
 					onSort={list.handleSort}
 					rowHref={(row) => `${panelBase}/encarregados-educacao/${row.id}`}
 					exportTitle={t("admin.parents.title")}
-					exportColumns={list.exportColumns}
+					exportColumns={
+						readOnly
+							? list.exportColumns.filter((c) => !COACH_HIDDEN_PARENT_FIELDS.has(c.key))
+							: list.exportColumns
+					}
 					exportData={list.exportData}
 					entityLabel={t("admin.parents.countLabel")}
 					totalCount={list.items.length}
