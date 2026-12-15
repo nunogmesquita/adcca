@@ -2090,7 +2090,7 @@ export const pt = {
 		parents: {
 			title: "Encarregados de educação",
 			subtitle: "Lista de todos os encarregados de educação",
-			createLabel: "Novo encarregado de educação",
+			createLabel: "Novo EE",
 			emptyState: "Nenhum encarregado de educação registado.",
 			countLabel: "EE",
 			searchPlaceholder: "Nome, email ou atleta...",
