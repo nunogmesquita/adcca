@@ -1,3 +1,4 @@
+import type { IdDocumentType } from "@/utils/idDocuments";
 import type { CcExpiryStatus } from "./athletes";
 import { authFetch } from "./authFetch";
 import type { DocumentInfo } from "./documents";
@@ -18,6 +19,7 @@ export interface ParentListItem {
 	deletedAt: string | null;
 	// The rest of the record, for the export.
 	cc?: string | null;
+	idDocumentType?: IdDocumentType;
 	ccValidity?: string | null;
 	/** Whether the coach-child discount applies. */
 	isCoachChild?: boolean;
@@ -41,6 +43,7 @@ export interface ParentDetail {
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
+	idDocumentType?: IdDocumentType;
 	ccValidity: string | null;
 	relation: string;
 	whatsAppConsent: boolean;
@@ -95,6 +98,7 @@ export interface CreateParentRequest {
 	phone?: string;
 	nif?: string;
 	cc?: string;
+	idDocumentType?: IdDocumentType;
 	ccValidity?: string;
 	relation: string;
 	whatsAppConsent: boolean;
