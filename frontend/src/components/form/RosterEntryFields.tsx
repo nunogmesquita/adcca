@@ -63,7 +63,8 @@ export function RosterEntryFields({
 						autoFocus={autoFocus}
 						onChange={(e) => onJerseyNumberChange(e.target.value)}
 						aria-invalid={numberError ? true : undefined}
-						className="form-input text-center font-display text-xl text-primary"
+						// Same box as the position select beside it: its height and its gap under the label.
+						className="form-input mt-1 h-[2.625rem] min-h-0 py-0 text-center font-display text-xl text-primary"
 						placeholder={t("common.rosterEntry.numberPlaceholder")}
 					/>
 					{numberError && (
