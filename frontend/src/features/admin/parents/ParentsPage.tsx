@@ -115,11 +115,32 @@ export function ParentsPage() {
 		);
 	}
 
+	// Shown while the list loads too, so the page does not jump when the rows arrive.
+	const filterBar = (
+		<AdminFilterBar
+			search={list.search}
+			onSearchChange={list.setSearch}
+			searchPlaceholder={parentsConfig.searchPlaceholder}
+			hasActiveFilters={list.hasActiveFilters}
+			onClearFilters={list.clearFilters}
+			filters={parentsConfig.filters ?? []}
+			filterValues={list.filterValues}
+			onFilterChange={list.setFilterValue}
+			filterOptions={list.filterOptions}
+			resultCount={list.loading ? undefined : list.filtered.length}
+		/>
+	);
+
 	let content: ReactNode;
 	if (list.noActiveSeason) {
 		content = <NoActiveSeasonState />;
 	} else if (list.loading) {
-		content = <LoadingState />;
+		content = (
+			<>
+				{filterBar}
+				<LoadingState />
+			</>
+		);
 	} else if (list.error) {
 		content = <EmptyState message={list.error} variant="card" />;
 	} else if (list.items.length === 0) {
@@ -127,18 +148,7 @@ export function ParentsPage() {
 	} else {
 		content = (
 			<>
-				<AdminFilterBar
-					search={list.search}
-					onSearchChange={list.setSearch}
-					searchPlaceholder={parentsConfig.searchPlaceholder}
-					hasActiveFilters={list.hasActiveFilters}
-					onClearFilters={list.clearFilters}
-					filters={parentsConfig.filters ?? []}
-					filterValues={list.filterValues}
-					onFilterChange={list.setFilterValue}
-					filterOptions={list.filterOptions}
-					resultCount={list.filtered.length}
-				/>
+				{filterBar}
 
 				<DataTable
 					// Coaches are not shown what families pay.

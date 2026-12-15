@@ -335,11 +335,33 @@ export function AthletesPage() {
 
 	const filters = athletesConfig.filters ?? [];
 
+	// Shown while the list loads too, so the page does not jump when the rows arrive.
+	const filterBar = (
+		<AdminFilterBar
+			search={list.search}
+			onSearchChange={list.setSearch}
+			searchPlaceholder={athletesConfig.searchPlaceholder}
+			hasActiveFilters={list.hasActiveFilters}
+			onClearFilters={list.clearFilters}
+			filters={filters}
+			filterValues={list.filterValues}
+			onFilterChange={list.setFilterValue}
+			filterOptions={list.filterOptions}
+			resultCount={list.loading ? undefined : list.filtered.length}
+			trailing={<ListViewToggle name="athletes-view" value={view} onChange={setView} />}
+		/>
+	);
+
 	let tableContent: ReactNode;
 	if (list.noActiveSeason) {
 		tableContent = <NoActiveSeasonState />;
 	} else if (list.loading) {
-		tableContent = <LoadingState />;
+		tableContent = (
+			<>
+				{filterBar}
+				<LoadingState />
+			</>
+		);
 	} else if (list.error) {
 		tableContent = <EmptyState message={list.error} variant="card" />;
 	} else if (list.items.length === 0) {
@@ -347,19 +369,7 @@ export function AthletesPage() {
 	} else {
 		tableContent = (
 			<>
-				<AdminFilterBar
-					search={list.search}
-					onSearchChange={list.setSearch}
-					searchPlaceholder={athletesConfig.searchPlaceholder}
-					hasActiveFilters={list.hasActiveFilters}
-					onClearFilters={list.clearFilters}
-					filters={filters}
-					filterValues={list.filterValues}
-					onFilterChange={list.setFilterValue}
-					filterOptions={list.filterOptions}
-					resultCount={list.filtered.length}
-					trailing={<ListViewToggle name="athletes-view" value={view} onChange={setView} />}
-				/>
+				{filterBar}
 
 				{view === "photos" ? (
 					<PersonGrid
