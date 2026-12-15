@@ -119,9 +119,6 @@ class EmailTemplatesPreviewTest {
             "activity" to "Futsal - Petizes", "season" to "2026/2027",
         ),
         EmailService.TEMPLATE_CO_GUARDIAN_ADDED to mapOf("parentName" to "Rui Costa", "athleteName" to "Tomás"),
-        EmailService.TEMPLATE_GUARDIAN_CHANGED to mapOf(
-            "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "isNewGuardian" to true,
-        ),
         EmailService.TEMPLATE_CC_RENEWAL_REQUEST to mapOf(
             "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "ccValidity" to "20/11/2026",
             "expired" to false, "contactEmail" to "info@adcca.pt",

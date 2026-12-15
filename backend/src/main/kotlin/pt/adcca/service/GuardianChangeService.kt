@@ -28,7 +28,6 @@ class GuardianChangeService(
     private val parentService: ParentService,
     private val athleteArchivingService: AthleteArchivingService,
     private val athleteEventService: AthleteEventService,
-    private val emailService: EmailService,
     private val coGuardianRepository: pt.adcca.repository.AthleteCoGuardianRepository,
 ) {
 
@@ -68,8 +67,6 @@ class GuardianChangeService(
                 "toParentName" to next.name,
             ),
         )
-        emailService.sendGuardianChanged(previous, athlete.name, isNewGuardian = false)
-        emailService.sendGuardianChanged(next, athlete.name, isNewGuardian = true)
     }
 
     /** The coach's parent record, by email then NIF, or a new one from their data. */

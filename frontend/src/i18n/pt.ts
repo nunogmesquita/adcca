@@ -1658,7 +1658,7 @@ export const pt = {
 				create: "Novo encarregado de educação",
 				coach: "Treinador/a",
 				explain:
-					"As inscrições, os consentimentos e as faturas já emitidas ficam com {{from}}; as próximas faturas e a gestão das inscrições passam para o novo encarregado de educação. Ambos recebem um email.",
+					"As inscrições, os consentimentos e as faturas já emitidas ficam com {{from}}; as próximas faturas e a gestão das inscrições passam para o novo encarregado de educação.",
 				leftWithout: "{{from}} fica sem atletas ativos e será arquivado/a.",
 				confirm: "Mudar",
 				error: "Não foi possível mudar o encarregado de educação.",
@@ -1680,7 +1680,7 @@ export const pt = {
 				promoteLabel: "Tornar {{name}} encarregado principal",
 				promoteTitle: "Tornar encarregado principal",
 				promoteMessage:
-					"{{co}} passa a ser o encarregado principal de {{athlete}} e {{main}} fica como co-encarregado. As próximas faturas e os emails passam para {{co}}; ambos recebem um email.",
+					"{{co}} passa a ser o encarregado principal de {{athlete}} e {{main}} fica como co-encarregado. As próximas faturas e os emails passam para {{co}}.",
 				removeTitle: "Remover co-encarregado",
 				removeMessage: "{{name}} deixa de ver {{athlete}} no Portal do Encarregado.",
 				removeBtn: "Remover",

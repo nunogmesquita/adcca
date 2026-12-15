@@ -456,19 +456,6 @@ class EmailService(
         log.info("Email change result sent to {}", maskEmail(to))
     }
 
-    fun sendGuardianChanged(parent: Parent, athleteName: String, isNewGuardian: Boolean) {
-        if (!enabled) {
-            log.debug("Email disabled, skipping guardian change for {}", parent.email)
-            return
-        }
-        val email = emailRenderer.render(
-            TEMPLATE_GUARDIAN_CHANGED,
-            mapOf("parentName" to parent.name, "athleteName" to athleteName, "isNewGuardian" to isNewGuardian),
-        ) ?: return
-        sendEmail(parent.email, email.subject, email.html)
-        log.info("Guardian change email sent to {}", maskEmail(parent.email))
-    }
-
     /** Tells a new co-guardian they can follow [athleteName] in the portal: the only email a co-guardian gets. */
     fun sendCoGuardianAdded(parent: Parent, athleteName: String) {
         if (!enabled) {
@@ -849,7 +836,6 @@ class EmailService(
         const val TEMPLATE_BIRTHDAY_CONGRATULATIONS = "birthday-congratulations"
         const val TEMPLATE_WAITLIST_OPENING = "waitlist-opening"
         const val TEMPLATE_EMAIL_CHANGE_RESULT = "email-change-result"
-        const val TEMPLATE_GUARDIAN_CHANGED = "guardian-changed"
         const val TEMPLATE_CO_GUARDIAN_ADDED = "co-guardian-added"
         const val TEMPLATE_WAITLIST_RECEIVED = "waitlist-received"
         const val TEMPLATE_CC_RENEWAL_REQUEST = "cc-renewal-request"
