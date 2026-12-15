@@ -132,8 +132,6 @@ export interface AthleteDetail {
 	/** Set while the athlete is archived. */
 	deletedAt: string | null;
 	archivedReason: ArchivedReason | null;
-	/** The previous guardian, while the consents are still the ones they gave. */
-	consentsGivenBy?: string | null;
 	/** Set once the athlete was erased (terminal). */
 	anonymizedAt?: string | null;
 	/** The guardian's image answer on the latest enrolment; null when never answered. */

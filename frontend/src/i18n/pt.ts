@@ -1648,8 +1648,6 @@ export const pt = {
 					ANONYMIZED: "Dados pessoais do/a atleta apagados.",
 				},
 			},
-			consentsGivenBy:
-				"Os consentimentos em vigor foram dados por {{name}} (encarregado de educação anterior) e valem até à próxima renovação.",
 			guardian: {
 				open: "Mudar encarregado de educação",
 				title: "Mudar encarregado de educação",

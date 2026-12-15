@@ -90,8 +90,6 @@ data class AthleteDetailResponse(
     /** Set while the athlete is archived, with why. */
     val deletedAt: String? = null,
     val archivedReason: String? = null,
-    /** Set when the consents were given by a previous guardian (valid until the next renewal). */
-    val consentsGivenBy: String? = null,
     /** Set once the athlete was erased (terminal). */
     val anonymizedAt: String? = null,
     /** The guardian's image answer on the latest enrollment; null when never answered. */
