@@ -9,8 +9,6 @@ data class ClubBandRow(
     val athletes: Int,
     /** Share of game minutes by birth quarter, T1 to T4, in percent; null with too few to be anonymous. */
     val minutesShare: List<Int>?,
-    /** Share of past trainings with the 11+ logged, in percent; null with none. */
-    val preventionPercent: Int?,
     /** Injuries per 1,000 hours played and trained; null with too few hours to mean anything. */
     val injuriesPer1000h: Double?,
 )

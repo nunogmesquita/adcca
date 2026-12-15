@@ -71,9 +71,6 @@ export function ClubViewPage() {
 												{t("admin.clubView.minutesShare")}
 											</th>
 											<th scope="col" className="px-3 py-2 text-right font-medium">
-												{t("admin.clubView.prevention")}
-											</th>
-											<th scope="col" className="px-3 py-2 text-right font-medium">
 												{t("admin.clubView.injuries")}
 											</th>
 											<th scope="col" className="px-3 py-2 text-right font-medium">
@@ -92,13 +89,6 @@ export function ClubViewPage() {
 												</th>
 												<td className="px-3 py-2 text-text-light">
 													{band.minutesShare ? <QuarterShare shares={band.minutesShare} /> : few}
-												</td>
-												<td className="px-3 py-2 text-right tabular-nums">
-													{band.preventionPercent === null
-														? few
-														: t("admin.clubView.percent", {
-																value: String(band.preventionPercent),
-															})}
 												</td>
 												<td className="px-3 py-2 text-right tabular-nums">
 													{band.injuriesPer1000h === null

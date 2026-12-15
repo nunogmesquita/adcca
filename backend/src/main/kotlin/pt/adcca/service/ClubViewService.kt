@@ -23,7 +23,6 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
-import pt.adcca.repository.UtPlanRepository
 
 /**
  * The formation at club level, per escalão and for futsal only: who gets the minutes by birth quarter,
@@ -39,7 +38,6 @@ class ClubViewService(
     private val attendanceRepository: SessionAttendanceRepository,
     private val gameDetailsRepository: GameDetailsRepository,
     private val gameEventRepository: GameEventRepository,
-    private val planRepository: UtPlanRepository,
     private val injuryRepository: AthleteInjuryRepository,
 ) {
 
@@ -63,13 +61,11 @@ class ClubViewService(
         val gameSeconds = gameSeconds(past.filter { it.type == TeamEventType.GAME })
         val trainingMinutes = trainingMinutes(trainings)
         val hours = gameSeconds.values.sum() / SECONDS_PER_HOUR + trainingMinutes / MINUTES_PER_HOUR
-        val logged = planRepository.findByEventIdIn(trainings.map { it.id!! }).count { it.prevention.level != null }
         return ClubBandRow(
             ageBand = band,
             level = band.level,
             athletes = athletes.size,
             minutesShare = quarterShares(athletes, gameSeconds),
-            preventionPercent = percent(logged, trainings.size),
             injuriesPer1000h = injuryRate(athletes, season, hours),
         )
     }
@@ -110,9 +106,6 @@ class ClubViewService(
             .count { !it.startedOn.isBefore(start) && !it.startedOn.isAfter(end) }
         return (injuries / hours * PER_HOURS * ROUNDING).roundToInt() / ROUNDING
     }
-
-    private fun percent(part: Int, whole: Int): Int? =
-        if (whole == 0) null else (part * PERCENT / whole).roundToInt()
 
     private companion object {
         const val MIN_ATHLETES = 5

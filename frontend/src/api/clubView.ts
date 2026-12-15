@@ -8,7 +8,6 @@ export interface ClubBandRow {
 	athletes: number;
 	/** T1 to T4 in percent; null when the group is too small to hide someone in. */
 	minutesShare: number[] | null;
-	preventionPercent: number | null;
 	/** Null with too few hours to mean anything. */
 	injuriesPer1000h: number | null;
 }
