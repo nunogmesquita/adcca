@@ -2092,7 +2092,7 @@ export const pt = {
 			countLabel: "EE",
 			searchPlaceholder: "Nome, email ou atleta...",
 			notFound: "Encarregado de educação não encontrado.",
-			backToList: "Voltar à lista",
+			backToList: "Voltar aos encarregados de educação",
 			deleteTitle: "Arquivar encarregado de educação",
 			deleteMessage:
 				"Arquivar o encarregado de educação {{name}}? Só é possível quando não tem atletas ativos nem compras por concluir. Pode repor mais tarde.",
@@ -2200,7 +2200,7 @@ export const pt = {
 			form: {
 				sectionPersonal: "Dados pessoais",
 				backCancel: "Cancelar edição",
-				backToList: "Voltar à lista",
+				backToList: "Voltar aos encarregados de educação",
 				titleEdit: "Editar encarregado de educação",
 				titleCreate: "Novo encarregado de educação",
 				nameLabel: "Nome",
