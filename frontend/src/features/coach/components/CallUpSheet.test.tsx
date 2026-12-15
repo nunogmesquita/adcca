@@ -97,6 +97,23 @@ describe("CallUpSheet", () => {
 		).toBeInTheDocument();
 	});
 
+	it("prints in portrait, each player with their photo, else their initials", () => {
+		const withPhoto = {
+			...callUp,
+			players: callUp.players.map((p) =>
+				p.athleteId === "a" ? { ...p, photoUrl: "https://cdn/ana.jpg" } : p,
+			),
+		};
+		render(<CallUpSheet teamName="Iniciados A" event={event} callUp={withPhoto} />);
+		const sheet = screen.getByRole("article");
+		expect(document.body.innerHTML).toContain("A4 portrait");
+		expect(within(sheet).getByRole("img", { name: "Ana Reis" })).toHaveAttribute(
+			"src",
+			"https://cdn/ana.jpg",
+		);
+		expect(within(sheet).getByText("V")).toBeInTheDocument();
+	});
+
 	it("lists only those called up, with number and position, and marks guests", () => {
 		const sheet = show();
 		expect(within(sheet).getByRole("heading", { name: /Convocados \(2\)/ })).toBeInTheDocument();

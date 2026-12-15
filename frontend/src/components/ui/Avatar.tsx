@@ -8,6 +8,8 @@ interface AvatarProps {
 	alt?: string;
 	size?: AvatarSize;
 	className?: string;
+	/** Load the photo at once, e.g. on a sheet that is printed while hidden on screen. */
+	eager?: boolean;
 }
 
 const sizeClasses: Record<AvatarSize, string> = {
@@ -27,13 +29,14 @@ export function Avatar({
 	alt,
 	size = "lg",
 	className = "",
+	eager = false,
 }: Readonly<AvatarProps>) {
 	if (photoUrl) {
 		return (
 			<img
 				src={photoUrl}
 				alt={alt ?? initial}
-				loading="lazy"
+				loading={eager ? "eager" : "lazy"}
 				className={`shrink-0 rounded-full object-cover ${sizeClasses[size]} ${className}`}
 			/>
 		);

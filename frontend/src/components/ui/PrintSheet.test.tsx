@@ -18,4 +18,21 @@ describe("PrintSheet", () => {
 		expect(text.parentElement?.parentElement).toBe(document.body);
 		expect(document.getElementById("app")?.contains(text)).toBe(false);
 	});
+
+	it("prints in landscape unless asked for portrait", () => {
+		const { unmount } = render(
+			<PrintSheet>
+				<p>Deitado</p>
+			</PrintSheet>,
+		);
+		expect(document.body.innerHTML).not.toContain("A4 portrait");
+		unmount();
+
+		render(
+			<PrintSheet orientation="portrait">
+				<p>Em pé</p>
+			</PrintSheet>,
+		);
+		expect(document.body.innerHTML).toContain("@page { size: A4 portrait; }");
+	});
 });
