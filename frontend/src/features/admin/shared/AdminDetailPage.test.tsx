@@ -73,4 +73,29 @@ describe("AdminDetailPage", () => {
 		// Then
 		expect(onDuplicate).toHaveBeenCalled();
 	});
+
+	it("folds the buttons into one menu on a wide screen when they would not fit on one line", () => {
+		// Given: a 600px row, and buttons 900px wide
+		vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
+		vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(900);
+
+		// When
+		render(
+			<AdminDetailPage
+				backLabel="Back"
+				onBack={vi.fn()}
+				title="Atleta"
+				onDelete={vi.fn()}
+				extraActions={<button type="button">Inscrever</button>}
+				menuActions={[{ key: "enroll", label: "Inscrever", onSelect: vi.fn() }]}
+			>
+				<p>body</p>
+			</AdminDetailPage>,
+		);
+
+		// Then: only the menu button; the full buttons live in the unseen measuring copy
+		expect(screen.getByRole("button", { name: t("table.moreActions") })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Inscrever" })).toBeNull();
+		vi.restoreAllMocks();
+	});
 });

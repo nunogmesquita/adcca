@@ -1,4 +1,5 @@
-import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useRef } from "react";
+import { useActionsFit } from "@/hooks/useActionsFit";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { ActionMenu, type MenuAction } from "./ActionMenu";
@@ -49,7 +50,13 @@ export function PageHeader({
 	const actionsRef = useRef<HTMLDivElement>(null);
 	const measureRef = useRef<HTMLDivElement>(null);
 	const canFold = !compact && !(isNarrow && menuActions) && crowdedActions !== undefined;
-	const fits = useActionsFit(canFold, headerRef, titleRowRef, subtitleRef, actionsRef, measureRef);
+	const fits = useActionsFit({
+		enabled: canFold,
+		containerRef: headerRef,
+		besideWidth: () => titleBlockWidth(titleRowRef.current, subtitleRef.current) + ROW_GAP_PX,
+		actionsRef,
+		measureRef,
+	});
 	const folded = canFold && !fits;
 	let shownActions = actions;
 	if (isNarrow && menuActions) {
@@ -119,44 +126,17 @@ export function PageHeader({
 const ROW_GAP_PX = 24;
 const TITLE_GAP_PX = 12;
 
-/**
- * Whether the full actions fit on the title's row. Watches the header and the full actions (the
- * shown ones, or their unseen copy while folded), so it follows window resizes and buttons that
- * come and go (say, once a list loads). Without layout (tests) it says they fit.
- */
-function useActionsFit(
-	enabled: boolean,
-	headerRef: RefObject<HTMLElement | null>,
-	titleRowRef: RefObject<HTMLDivElement | null>,
-	subtitleRef: RefObject<HTMLParagraphElement | null>,
-	actionsRef: RefObject<HTMLDivElement | null>,
-	measureRef: RefObject<HTMLDivElement | null>,
-): boolean {
-	const [fits, setFits] = useState(true);
-	useLayoutEffect(() => {
-		const header = headerRef.current;
-		const measure = fits ? actionsRef.current : measureRef.current;
-		if (!enabled || !header || !measure) return;
-		const check = () => {
-			const row = titleRowRef.current;
-			const parts = row ? [...row.children] : [];
-			const rowWidth =
-				parts.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0) +
-				TITLE_GAP_PX * Math.max(parts.length - 1, 0);
-			let subtitleWidth = 0;
-			if (subtitleRef.current) {
-				const range = document.createRange();
-				range.selectNodeContents(subtitleRef.current);
-				subtitleWidth = range.getBoundingClientRect?.().width ?? 0;
-			}
-			const needed = Math.max(rowWidth, subtitleWidth) + ROW_GAP_PX + measure.scrollWidth;
-			setFits(header.clientWidth === 0 || needed <= header.clientWidth);
-		};
-		check();
-		const observer = new ResizeObserver(check);
-		observer.observe(header);
-		observer.observe(measure);
-		return () => observer.disconnect();
-	}, [enabled, fits, headerRef, titleRowRef, subtitleRef, actionsRef, measureRef]);
-	return fits;
+/** How wide the title block is when nothing squeezes it: the title row or the subtitle. */
+function titleBlockWidth(row: HTMLElement | null, subtitle: HTMLElement | null): number {
+	const parts = row ? [...row.children] : [];
+	const rowWidth =
+		parts.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0) +
+		TITLE_GAP_PX * Math.max(parts.length - 1, 0);
+	let subtitleWidth = 0;
+	if (subtitle) {
+		const range = document.createRange();
+		range.selectNodeContents(subtitle);
+		subtitleWidth = range.getBoundingClientRect?.().width ?? 0;
+	}
+	return Math.max(rowWidth, subtitleWidth);
 }
