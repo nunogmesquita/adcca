@@ -183,7 +183,7 @@ describe("TrainingPlanPage", () => {
 		const confirm = await screen.findByRole("dialog", { name: "Desmarcar este evento?" });
 		expect(within(confirm).getByText(/treinos seguintes são renumerados/)).toBeInTheDocument();
 		await userEvent.click(within(confirm).getByRole("button", { name: "Desmarcar evento" }));
-		await waitFor(() => expect(calApi.deleteEvent).toHaveBeenCalledWith("t1", "ev1"));
+		await waitFor(() => expect(calApi.deleteEvent).toHaveBeenCalledWith("t1", "ev1", "ONE"));
 		expect(await screen.findByText("Fora do plano")).toBeInTheDocument();
 	});
 

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import {
 	type AtStake,
 	EVENT_TYPES,
+	type SeriesScope,
 	type TeamEvent,
 	type TeamEventInput,
 	type TeamEventType,
@@ -28,6 +29,7 @@ import {
 	toGameForm,
 } from "../calendar/gameForm";
 import { GameFields } from "./GameFields";
+import { SeriesScopeDialog } from "./SeriesScopeDialog";
 
 const TITLE_MAX = 120;
 const LOCATION_MAX = 255;
@@ -45,11 +47,13 @@ interface EventDialogProps {
 		/** The competition entry a new official game starts on. */
 		competitionId?: string;
 		type?: TeamEventType;
+		/** The last day a weekly repeat offers: the end of the training season. */
+		repeatUntil?: string;
 	};
 	/** Saves the event; a rejection (e.g. someone saved first) is shown here and the dialog stays open. */
 	readonly onSave: (input: TeamEventInput) => Promise<void>;
-	/** Deletes the event. Only offered when editing. */
-	readonly onDelete?: () => Promise<void>;
+	/** Deletes the event, or with FOLLOWING the later ones of its weekly series too. Only offered when editing. */
+	readonly onDelete?: (scope: SeriesScope) => Promise<void>;
 	readonly onClose: () => void;
 	/** Where to take the attendance of this event; shown for trainings that already exist. */
 	readonly attendanceHref?: string;
@@ -101,12 +105,21 @@ export function EventDialog({
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
+	const [repeat, setRepeat] = useState(false);
+	const [until, setUntil] = useState(defaults.repeatUntil ?? "");
+	/** A change to a weekly event, waiting for the coach to say which events it reaches. */
+	const [pending, setPending] = useState<TeamEventInput | null>(null);
 
 	// A game only has a start time.
 	const isGame = type === "GAME";
+	// Only a new event other than a game can repeat; one already in a series is changed through it.
+	const repeating = !event && !isGame && repeat;
+	const inSeries = Boolean(event?.seriesId) && !isGame;
 	const endsBeforeStart = !isGame && start !== "" && end !== "" && end <= start;
+	const untilBeforeDate = repeating && until !== "" && date !== "" && until < date;
 	const incomplete =
 		date === "" ||
+		(repeating && until === "") ||
 		(start === "" && !(isGame && timeTbd)) ||
 		(!isGame && end === "") ||
 		(isGame && gameProblem(game, setScores) !== null);
@@ -119,6 +132,7 @@ export function EventDialog({
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
 			setConfirmingDelete(false);
+			setPending(null);
 		} finally {
 			setSaving(false);
 		}
@@ -131,21 +145,22 @@ export function EventDialog({
 	const submit = (e: React.SyntheticEvent) => {
 		e.preventDefault();
 		setTried(true);
-		if (incomplete || endsBeforeStart) return;
+		if (incomplete || endsBeforeStart || untilBeforeDate) return;
 		// A game's end and place are worked out by the server from its sport and home or away.
 		const startsAt = lisbonInstant(date, isGame && timeTbd ? TBD_TIME : start);
-		void run(() =>
-			onSave({
-				type,
-				title: isGame ? null : title.trim() || null,
-				startsAt,
-				endsAt: isGame ? startsAt : lisbonInstant(date, end),
-				location: isGame ? null : location.trim() || null,
-				notes: notes.trim() || null,
-				version: event?.version,
-				...(isGame ? { timeTbd, game: toGameDetails(gameToSave(), setScores) } : {}),
-			}),
-		);
+		const input: TeamEventInput = {
+			type,
+			title: isGame ? null : title.trim() || null,
+			startsAt,
+			endsAt: isGame ? startsAt : lisbonInstant(date, end),
+			location: isGame ? null : location.trim() || null,
+			notes: notes.trim() || null,
+			version: event?.version,
+			...(isGame ? { timeTbd, game: toGameDetails(gameToSave(), setScores) } : {}),
+			...(repeating ? { repeatWeeklyUntil: until } : {}),
+		};
+		if (inSeries) setPending(input);
+		else void run(() => onSave(input));
 	};
 
 	const whenAndWhere = (
@@ -181,6 +196,30 @@ export function EventDialog({
 				<p role="alert" className="text-xs text-status-danger-text">
 					{t("coach.calendar.eventEndBeforeStart")}
 				</p>
+			)}
+			{!event && !isGame && (
+				<>
+					<CheckboxField
+						label={t("coach.calendar.repeatWeekly")}
+						checked={repeat}
+						onChange={setRepeat}
+					/>
+					{repeat && (
+						<Field
+							label={t("coach.calendar.repeatUntil")}
+							type="date"
+							value={until}
+							min={date}
+							onChange={setUntil}
+							required
+						/>
+					)}
+					{untilBeforeDate && (
+						<p role="alert" className="text-xs text-status-danger-text">
+							{t("coach.calendar.repeatUntilBefore")}
+						</p>
+					)}
+				</>
 			)}
 			{isGame ? (
 				<CheckboxField label={t("games.timeTbd")} checked={timeTbd} onChange={setTimeTbd} />
@@ -297,7 +336,7 @@ export function EventDialog({
 						type="submit"
 						loading={saving}
 						loadingText={t("common.saving")}
-						disabled={saving || endsBeforeStart || (incomplete && !isGame)}
+						disabled={saving || endsBeforeStart || untilBeforeDate || (incomplete && !isGame)}
 					>
 						{t("coach.calendar.eventSave")}
 					</Button>
@@ -308,19 +347,38 @@ export function EventDialog({
 				<DeleteGameConfirm
 					loadAtStake={loadAtStake}
 					loading={saving}
-					onConfirm={() => onDelete && void run(onDelete)}
+					onConfirm={() => onDelete && void run(() => onDelete("ONE"))}
 					onCancel={() => setConfirmingDelete(false)}
 				/>
 			) : null}
+			{confirmingDelete && inSeries && (
+				<SeriesScopeDialog
+					title={t("coach.calendar.seriesDeleteTitle")}
+					message={t("coach.calendar.seriesDeleteMessage")}
+					danger
+					loading={saving}
+					onPick={(scope) => onDelete && void run(() => onDelete(scope))}
+					onCancel={() => setConfirmingDelete(false)}
+				/>
+			)}
+			{pending && (
+				<SeriesScopeDialog
+					title={t("coach.calendar.seriesSaveTitle")}
+					message={t("coach.calendar.seriesSaveMessage")}
+					loading={saving}
+					onPick={(scope) => void run(() => onSave({ ...pending, scope }))}
+					onCancel={() => setPending(null)}
+				/>
+			)}
 			<ConfirmDialog
-				open={confirmingDelete && !(isGame && loadAtStake)}
+				open={confirmingDelete && !inSeries && !(isGame && loadAtStake)}
 				title={t("coach.calendar.eventDeleteTitle")}
 				message={t("coach.calendar.eventDeleteMessage")}
 				confirmLabel={t("coach.calendar.eventDeleteConfirm")}
 				cancelLabel={t("coach.calendar.eventKeep")}
 				loading={saving}
 				loadingText={t("common.saving")}
-				onConfirm={() => onDelete && void run(onDelete)}
+				onConfirm={() => onDelete && void run(() => onDelete("ONE"))}
 				onCancel={() => setConfirmingDelete(false)}
 			/>
 		</Dialog>

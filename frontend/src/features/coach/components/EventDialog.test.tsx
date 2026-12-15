@@ -164,6 +164,55 @@ describe("EventDialog", () => {
 		expect(onSave).not.toHaveBeenCalled();
 	});
 
+	it("repeats a new event every week until the season's end, unless changed", async () => {
+		const { onSave } = show({ defaults: { ...defaults, repeatUntil: "2027-07-31" } });
+		expect(screen.queryByLabelText(/Até/)).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("checkbox", { name: "Repetir todas as semanas" }));
+		expect(screen.getByLabelText(/Até/)).toHaveValue("2027-07-31");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		expect(onSave).toHaveBeenCalledWith(
+			expect.objectContaining({ repeatWeeklyUntil: "2027-07-31" }),
+		);
+	});
+
+	it("will not repeat until a day before the event", async () => {
+		const { onSave } = show({ defaults: { ...defaults, repeatUntil: "2026-10-01" } });
+		await userEvent.click(screen.getByRole("checkbox", { name: "Repetir todas as semanas" }));
+		expect(screen.getByText("O último dia não pode ser antes do primeiro.")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Guardar evento" })).toBeDisabled();
+		expect(onSave).not.toHaveBeenCalled();
+	});
+
+	it("offers no repeat for a game or an existing event", async () => {
+		show({ event: training("a", "2026-10-13", 1) });
+		expect(screen.queryByRole("checkbox", { name: "Repetir todas as semanas" })).toBeNull();
+		cleanup();
+		show();
+		await userEvent.selectOptions(screen.getByRole("combobox"), "GAME");
+		expect(screen.queryByRole("checkbox", { name: "Repetir todas as semanas" })).toBeNull();
+	});
+
+	it("asks whether a change to a weekly event reaches the following ones", async () => {
+		const event = { ...training("a", "2026-10-13", 1), seriesId: "s1" };
+		const { onSave } = show({ event });
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		expect(screen.getByText("Alterar o evento repetido")).toBeInTheDocument();
+		expect(onSave).not.toHaveBeenCalled();
+		await userEvent.click(screen.getByRole("button", { name: "Este e os seguintes" }));
+		await waitFor(() =>
+			expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ scope: "FOLLOWING" })),
+		);
+	});
+
+	it("deletes only this weekly event when asked", async () => {
+		const event = { ...training("a", "2026-10-13", 1), seriesId: "s1" };
+		const { onDelete } = show({ event });
+		await userEvent.click(screen.getByRole("button", { name: "Desmarcar evento" }));
+		expect(screen.getByText("Desmarcar o evento repetido")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Só este" }));
+		await waitFor(() => expect(onDelete).toHaveBeenCalledWith("ONE"));
+	});
+
 	it("edits an existing event in Lisbon time and sends its version back", async () => {
 		const event = training("a", "2026-12-15", 3, { version: 4 });
 		const { onSave } = show({ event });

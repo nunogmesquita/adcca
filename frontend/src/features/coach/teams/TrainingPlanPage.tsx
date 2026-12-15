@@ -553,8 +553,8 @@ export function TrainingPlanPage() {
 						closeDialog();
 						reloadCalendar();
 					}}
-					onDelete={async () => {
-						await deleteEvent(teamId, event.id);
+					onDelete={async (scope) => {
+						await deleteEvent(teamId, event.id, scope);
 						// The page's training is gone: back where the coach came from, else to the UTs.
 						if (location.key === "default") navigate("../ut");
 						else navigate(-1);

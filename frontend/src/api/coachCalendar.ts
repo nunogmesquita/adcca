@@ -86,7 +86,12 @@ export interface TeamEvent {
 	updatedByName?: string | null;
 	/** Present for games. */
 	game?: GameDetails | null;
+	/** Shared by the events of a weekly series; null for a one-off. */
+	seriesId?: string | null;
 }
+
+/** Which events of a weekly series a change or a removal reaches. */
+export type SeriesScope = "ONE" | "FOLLOWING";
 
 /** What a game sends: the club by id; the server copies its name and works out the venue. */
 export interface GameDetailsInput {
@@ -128,6 +133,10 @@ export interface TeamEventInput {
 	timeTbd?: boolean;
 	/** Required when the type is GAME. */
 	game?: GameDetailsInput | null;
+	/** On create, for anything but a game: repeat every week until this day (YYYY-MM-DD), inclusive. */
+	repeatWeeklyUntil?: string | null;
+	/** On update of an event in a series: only it, or it and the later ones. */
+	scope?: SeriesScope;
 }
 
 export interface TeamSeasonSettings {
@@ -205,8 +214,14 @@ export async function updateEvent(
 	return response.json();
 }
 
-export async function deleteEvent(teamId: string, eventId: string): Promise<void> {
-	await authFetch(`${base(teamId)}/events/${eventId}`, { method: "DELETE" });
+/** Deletes the event; with FOLLOWING, the later events of its weekly series too. */
+export async function deleteEvent(
+	teamId: string,
+	eventId: string,
+	scope: SeriesScope = "ONE",
+): Promise<void> {
+	const query = scope === "FOLLOWING" ? "?scope=FOLLOWING" : "";
+	await authFetch(`${base(teamId)}/events/${eventId}${query}`, { method: "DELETE" });
 }
 
 /** Saves the objectives of a month or week; an empty note removes it. */

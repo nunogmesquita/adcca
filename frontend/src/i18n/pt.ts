@@ -5319,6 +5319,16 @@ export const pt = {
 			eventDeleteConfirm: "Desmarcar evento",
 			eventKeep: "Manter",
 			eventEndBeforeStart: "O fim tem de ser depois do início.",
+			repeatWeekly: "Repetir todas as semanas",
+			repeatUntil: "Até",
+			repeatUntilBefore: "O último dia não pode ser antes do primeiro.",
+			seriesSaveTitle: "Alterar o evento repetido",
+			seriesSaveMessage: "Este evento repete-se todas as semanas. A alteração aplica-se a quais?",
+			seriesDeleteTitle: "Desmarcar o evento repetido",
+			seriesDeleteMessage:
+				"Este evento repete-se todas as semanas. Os treinos seguintes são renumerados. Isto não se pode desfazer.",
+			seriesOne: "Só este",
+			seriesFollowing: "Este e os seguintes",
 			blackoutAdd: "Marcar dias sem treino",
 		},
 		importTeam: {
