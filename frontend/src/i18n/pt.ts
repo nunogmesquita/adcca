@@ -1650,7 +1650,7 @@ export const pt = {
 				},
 			},
 			guardian: {
-				open: "Mudar encarregado de educação",
+				open: "Mudar EE",
 				title: "Mudar encarregado de educação",
 				current: "Encarregado de educação atual: {{name}}",
 				existing: "EE existente",
@@ -1777,7 +1777,7 @@ export const pt = {
 			},
 			physicalReport: "Relatório físico",
 			ccRequest: {
-				open: "Pedir novo documento",
+				open: "Pedir documento",
 				resend: "Reenviar pedido de documento",
 				sending: "A enviar...",
 				sent: "Pedido de documento enviado ao encarregado de educação",

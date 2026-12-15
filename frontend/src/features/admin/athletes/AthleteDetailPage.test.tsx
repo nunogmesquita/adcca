@@ -311,7 +311,7 @@ describe("AthleteDetailPage", () => {
 		mockFetchAthleteById.mockResolvedValue({ ...baseAthlete, ccStatus: "EXPIRING" });
 		render(<AthleteDetailPage />);
 
-		await user.click(await screen.findByRole("button", { name: "Pedir novo documento" }));
+		await user.click(await screen.findByRole("button", { name: "Pedir documento" }));
 		const dialog = screen.getByRole("dialog", { name: "Pedir novo documento de identificação" });
 		expect(within(dialog).getByText(/encarregado de educação de Diogo Mendes/)).toBeInTheDocument();
 		expect(mockRequestCcRenewal).not.toHaveBeenCalled();
@@ -340,7 +340,7 @@ describe("AthleteDetailPage", () => {
 		render(<AthleteDetailPage />);
 
 		await screen.findAllByText("Diogo Mendes");
-		expect(screen.queryByRole("button", { name: "Pedir novo documento" })).not.toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Pedir documento" })).not.toBeInTheDocument();
 	});
 
 	describe("Equipas section", () => {
