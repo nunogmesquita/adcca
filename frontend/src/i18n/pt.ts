@@ -2114,7 +2114,7 @@ export const pt = {
 			archivedBanner: "Este encarregado de educação foi arquivado.",
 			showArchived: "Mostrar arquivados",
 			showActive: "Mostrar ativos",
-			showCampOnly: "Só campos de férias",
+			showCampOnly: "Outras atividades",
 			showClub: "Mostrar EE do clube",
 			columns: {
 				name: "Nome",
