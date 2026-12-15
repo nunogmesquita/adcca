@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { type AttendanceSummary, fetchAttendanceSummary } from "@/api/coachAttendance";
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
 import { Alert, EmptyState, LoadingState } from "@/components/ui";
@@ -25,7 +26,20 @@ export function PlantelPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [sortBy, setSortBy] = useState<SortField>(showJersey ? "jersey" : "name");
 	const [attendance, setAttendance] = useState<Map<string, AttendanceSummary>>(new Map());
-	const [selectedAthlete, setSelectedAthlete] = useState<SquadAthlete | null>(null);
+	// The open player lives in the address (?atleta=), so coming back from their injuries page
+	// opens their dialog again.
+	const [params, setParams] = useSearchParams();
+	const selectedAthlete = squad.find((a) => a.athleteId === params.get("atleta")) ?? null;
+	const setSelectedAthlete = (athlete: SquadAthlete | null) =>
+		setParams(
+			(prev) => {
+				const next = new URLSearchParams(prev);
+				if (athlete) next.set("atleta", athlete.athleteId);
+				else next.delete("atleta");
+				return next;
+			},
+			{ replace: true },
+		);
 
 	useEffect(() => {
 		let cancelled = false;

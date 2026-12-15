@@ -1,6 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PhysicalReport } from "@/api/coachPhysical";
 import { PanelBaseProvider } from "@/contexts/ReadOnlyContext";
@@ -47,12 +47,19 @@ const report = (over: Partial<PhysicalReport> = {}): PhysicalReport => ({
 	...over,
 });
 
-function show(base: "/treinador" | "/admin" = "/treinador") {
+function Where() {
+	const location = useLocation();
+	return <p>Em {location.pathname + location.search}</p>;
+}
+
+function show(base: "/treinador" | "/admin" = "/treinador", from?: string) {
+	const page = "/atletas/a1/fisico";
 	render(
-		<MemoryRouter initialEntries={["/atletas/a1/fisico"]}>
+		<MemoryRouter initialEntries={from ? [from, page] : [page]} initialIndex={from ? 1 : 0}>
 			<PanelBaseProvider base={base}>
 				<Routes>
 					<Route path="/atletas/:id/fisico" element={<PhysicalReportPage />} />
+					<Route path="*" element={<Where />} />
 				</Routes>
 			</PanelBaseProvider>
 		</MemoryRouter>,
@@ -75,10 +82,18 @@ describe("PhysicalReportPage", () => {
 		expect(screen.getAllByText("Carga da semana").length).toBeGreaterThan(0);
 		expect(screen.getAllByText("Carga semanal (UA)").length).toBeGreaterThan(0);
 		expect(screen.getByText("Sem lesões registadas.")).toBeInTheDocument();
-		expect(screen.getByRole("link", { name: /Voltar/ })).toHaveAttribute(
-			"href",
-			"/treinador/atletas/a1",
-		);
+	});
+
+	it("goes back where the coach came from, the squad with the player's dialog open", async () => {
+		show("/treinador", "/equipas/t1/plantel?atleta=a1");
+		await userEvent.click(await screen.findByRole("button", { name: /Voltar/ }));
+		expect(screen.getByText("Em /equipas/t1/plantel?atleta=a1")).toBeInTheDocument();
+	});
+
+	it("goes to the athlete's record when opened on its own", async () => {
+		show();
+		await userEvent.click(await screen.findByRole("button", { name: /Voltar/ }));
+		expect(screen.getByText("Em /treinador/atletas/a1")).toBeInTheDocument();
 	});
 
 	it("says only some seasons are shown to a coach of a past season, without injuries", async () => {
@@ -110,10 +125,8 @@ describe("PhysicalReportPage", () => {
 		show("/admin");
 		await screen.findByRole("heading", { level: 1, name: "Ana Reis" });
 		expect(screen.queryByRole("button", { name: "Registar lesão" })).not.toBeInTheDocument();
-		expect(screen.getByRole("link", { name: /Voltar/ })).toHaveAttribute(
-			"href",
-			"/admin/atletas/a1",
-		);
+		await userEvent.click(screen.getByRole("button", { name: /Voltar/ }));
+		expect(screen.getByText("Em /admin/atletas/a1")).toBeInTheDocument();
 	});
 
 	it("shows why the report could not load", async () => {
