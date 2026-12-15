@@ -151,6 +151,15 @@ describe("AttendancePage", () => {
 		expect(screen.getByText(/Carga total: 540 UA/)).toBeInTheDocument();
 	});
 
+	it("counts each status and marks everyone present at once", async () => {
+		show();
+		await userEvent.click((await screen.findAllByText("Falta"))[0] as HTMLElement);
+		expect(screen.getByText("1 presente · 1 falta")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Marcar todos presentes" }));
+		expect(screen.getByText("2 presentes")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Marcar todos presentes" })).toBeDisabled();
+	});
+
 	it("remembers an unsaved sheet for the session", async () => {
 		show();
 		await userEvent.click((await screen.findAllByText("Falta"))[0] as HTMLElement);

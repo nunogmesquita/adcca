@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
+	ATTENDANCE_STATUSES,
 	type AttendanceRow,
 	type AttendanceSheet,
 	fetchAttendance,
@@ -214,7 +215,18 @@ export function AttendancePage() {
 				</div>
 			)}
 
-			<ul className="space-y-3">
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<p className="text-sm text-text-light">{countsLine(rows)}</p>
+				<Button
+					variant="outline"
+					onClick={() => change(markAllPresent(rows, sheet.durationMinutes))}
+					disabled={rows.every((r) => r.status === "PRESENT")}
+				>
+					{t("coach.attendance.markAllPresent")}
+				</Button>
+			</div>
+
+			<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
 				{rows.map((row, index) => (
 					<AttendanceRowCard
 						key={row.athleteId ?? `trial-${row.name}-${index}`}
@@ -231,14 +243,6 @@ export function AttendancePage() {
 			</ul>
 
 			<div className="flex flex-wrap gap-2">
-				{lean && (
-					<Button
-						variant="outline"
-						onClick={() => change(markAllPresent(rows, sheet.durationMinutes))}
-					>
-						{t("coach.attendance.markAllPresent")}
-					</Button>
-				)}
 				<Button variant="outline" onClick={() => setAdding(true)}>
 					{t("coach.attendance.addGuest")}
 				</Button>
@@ -283,4 +287,18 @@ export function AttendancePage() {
 			)}
 		</div>
 	);
+}
+
+/** "18 presentes · 2 faltas · 1 tarde": how many of each status, in the order of the choices. */
+function countsLine(rows: readonly AttendanceRow[]): string {
+	return ATTENDANCE_STATUSES.map(
+		(status) => [status, rows.filter((r) => r.status === status).length] as const,
+	)
+		.filter(([, count]) => count > 0)
+		.map(([status, count]) =>
+			count === 1
+				? t(`coach.attendance.countOne.${status}`)
+				: t(`coach.attendance.count.${status}`, { count: String(count) }),
+		)
+		.join(" · ");
 }
