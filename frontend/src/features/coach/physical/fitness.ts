@@ -2,12 +2,10 @@ import type {
 	AssessmentProtocol,
 	AssessmentSummary,
 	FitnessVerdict,
-	Maturity,
 	Metric,
 	TestWindow,
 } from "@/api/coachPhysical";
 import { t } from "@/i18n";
-import { formatNumber } from "./physical";
 
 export const TEST_WINDOWS: readonly TestWindow[] = ["PRE_SEASON", "MID_SEASON", "END_SEASON"];
 
@@ -32,22 +30,6 @@ export function verdictLabel(verdict: FitnessVerdict | null): string {
 			return t("coach.physical.fitness.NOISE");
 		default:
 			return t("coach.physical.fitness.unknown");
-	}
-}
-
-/** The line a player's maturation reads as. */
-export function maturityLabel(maturity: Maturity): string {
-	switch (maturity.status) {
-		case "ESTIMATED":
-			return t("coach.physical.maturity.percent", {
-				percent: formatNumber(maturity.percentOfAdultHeight ?? 0, 0),
-			});
-		case "NO_PARENT_HEIGHTS":
-			return t("coach.physical.maturity.noParents");
-		case "NO_MEASUREMENTS":
-			return t("coach.physical.maturity.noMeasurements");
-		default:
-			return t("coach.physical.maturity.outOfAge");
 	}
 }
 

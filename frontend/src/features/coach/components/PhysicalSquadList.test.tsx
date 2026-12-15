@@ -30,7 +30,7 @@ function show(athletes: PhysicalAthlete[], showBirthQuarter = false) {
 }
 
 describe("PhysicalSquadList", () => {
-	it("shows the birth quarter and the maturation, with the growth phase marked", () => {
+	it("shows the birth quarter, with no maturation or growth phase", () => {
 		const maturity = {
 			status: "ESTIMATED" as const,
 			percentOfAdultHeight: 90,
@@ -39,8 +39,8 @@ describe("PhysicalSquadList", () => {
 		};
 		show([{ ...base, maturity }], true);
 		expect(screen.getByText("T3")).toBeInTheDocument();
-		expect(screen.getByText("90% da altura final")).toBeInTheDocument();
-		expect(screen.getByText("Fase de crescimento")).toBeInTheDocument();
+		expect(screen.queryByText("90% da altura final")).toBeNull();
+		expect(screen.queryByText("Fase de crescimento")).toBeNull();
 	});
 
 	it("leaves the birth quarter out for other sports", () => {

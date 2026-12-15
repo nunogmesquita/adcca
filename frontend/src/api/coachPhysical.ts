@@ -449,17 +449,6 @@ export async function fetchGrowth(athleteId: string): Promise<Growth> {
 	return response.json();
 }
 
-export async function saveParentHeights(
-	athleteId: string,
-	input: { fatherHeight: number | null; motherHeight: number | null },
-): Promise<Growth> {
-	const response = await authFetch(
-		`${COACH}/athletes/${athleteId}/parent-heights`,
-		json("PUT", input),
-	);
-	return response.json();
-}
-
 // --- The physical report ---
 
 export interface WeekLoad {

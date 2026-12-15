@@ -3,7 +3,6 @@ import type { AssessmentSummary, Metric } from "@/api/coachPhysical";
 import {
 	cleanProtocol,
 	comparableSessions,
-	maturityLabel,
 	offeredMetrics,
 	splitBattery,
 	verdictLabel,
@@ -66,16 +65,6 @@ describe("cleanProtocol", () => {
 });
 
 describe("labels", () => {
-	it("reads the maturation, or why it is missing", () => {
-		const base = { percentOfAdultHeight: null, predictedAdultHeight: null, growthPhase: false };
-		expect(maturityLabel({ ...base, status: "ESTIMATED", percentOfAdultHeight: 91.4 })).toBe(
-			"91% da altura final",
-		);
-		expect(maturityLabel({ ...base, status: "NO_PARENT_HEIGHTS" })).toBe("Sem alturas dos pais");
-		expect(maturityLabel({ ...base, status: "NO_MEASUREMENTS" })).toBe("Sem altura e peso");
-		expect(maturityLabel({ ...base, status: "OUT_OF_AGE" })).toBe("Fora da idade do cálculo");
-	});
-
 	it("names each verdict and each window", () => {
 		expect(verdictLabel("NOISE")).toBe("Dentro do ruído");
 		expect(verdictLabel(null)).toBe("Sem base");

@@ -91,7 +91,7 @@ export function PhysicalReportPage() {
 				<EmptyState variant="section" message={t("coach.physical.report.noSessions")} />
 			)}
 			<ReportCharts report={report} />
-			{report.allSeasons && <GrowthPanel athleteId={id} canEdit={canEdit} />}
+			{report.allSeasons && <GrowthPanel athleteId={id} />}
 
 			{(report.allSeasons || injuries.length > 0) && (
 				<InjuryLog
