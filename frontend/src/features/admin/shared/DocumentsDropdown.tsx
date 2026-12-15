@@ -29,14 +29,14 @@ interface DocumentsDropdownProps {
 /**
  * Click-to-open dropdown grouping document-related bulk actions
  * (Modelo 2, Exame Médico, Fotos, Cartão de Cidadão, ...) under one button.
- * Renders nothing if there are no items with a positive count.
+ * The button is always there, so the header does not shift while the list loads; with nothing
+ * to download yet, the menu says so.
  */
 export function DocumentsDropdown({ items }: Readonly<DocumentsDropdownProps>) {
 	const [open, setOpen] = useState(false);
 	useEscapeKey(open, () => setOpen(false));
 
 	const visibleItems = items.filter((item) => item.count > 0);
-	if (visibleItems.length === 0) return null;
 
 	return (
 		<div className="relative">
@@ -53,6 +53,11 @@ export function DocumentsDropdown({ items }: Readonly<DocumentsDropdownProps>) {
 						aria-label={t("common.close")}
 					/>
 					<div className="absolute left-0 top-full z-50 mt-1 min-w-56 sm:left-auto sm:right-0 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-lg">
+						{visibleItems.length === 0 && (
+							<p className="px-3 py-2 text-sm text-text-light">
+								{t("admin.documentsDropdown.empty")}
+							</p>
+						)}
 						{visibleItems.map((item) => (
 							<button
 								type="button"

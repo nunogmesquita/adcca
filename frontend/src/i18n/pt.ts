@@ -1346,6 +1346,7 @@ export const pt = {
 		},
 		documentsDropdown: {
 			label: "Documentos",
+			empty: "Sem documentos para descarregar",
 			fotos: "Fotos",
 			citizenCard: "Cartão de Cidadão",
 			semDocumento: "sem documento",
