@@ -19,6 +19,10 @@ function renderStepParent(overrides: Partial<Parameters<typeof StepParent>[0]> =
 		setNif: vi.fn(),
 		cc: "",
 		setCc: vi.fn(),
+		ccValidity: "",
+		setCcValidity: vi.fn(),
+		idDocumentType: "CITIZEN_CARD" as const,
+		setIdDocumentType: vi.fn(),
 		relation: "",
 		setRelation: vi.fn(),
 		whatsApp: null,
@@ -131,7 +135,15 @@ describe("StepParent", () => {
 		renderStepParent({ cc: "invalid" });
 
 		// Then
-		expect(screen.getByText("N.º CC inválido")).toBeInTheDocument();
+		expect(screen.getByText("N.º do Cartão de Cidadão inválido")).toBeInTheDocument();
+	});
+
+	it("checks a passport number by the passport's rule", () => {
+		renderStepParent({ idDocumentType: "PASSPORT", cc: "P4821937" });
+
+		expect(screen.getByRole("radio", { name: "Passaporte" })).toBeChecked();
+		expect(screen.getByLabelText("N.º do Passaporte")).toHaveValue("P4821937");
+		expect(screen.queryByText(/inválido/)).not.toBeInTheDocument();
 	});
 
 	it("should not show validation errors when fields are empty", () => {

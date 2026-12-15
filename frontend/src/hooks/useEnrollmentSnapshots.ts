@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import type { AthleteFormState } from "@/hooks/useAthleteForm";
 import type { EnrollmentPersistedState } from "@/hooks/useEnrollmentPersistence";
+import type { IdDocumentType } from "@/utils/idDocuments";
 
 export interface SnapshotValues {
 	step: string;
@@ -11,6 +12,7 @@ export interface SnapshotValues {
 	parentNif: string;
 	parentCc: string;
 	parentCcValidity: string;
+	parentIdDocumentType: IdDocumentType;
 	parentRelation: string;
 	parentWhatsApp: boolean | null;
 	selections: { sport: string; level: string }[];
@@ -33,6 +35,7 @@ export interface SnapshotSetters {
 	setParentNif: (v: string) => void;
 	setParentCc: (v: string) => void;
 	setParentCcValidity: (v: string) => void;
+	setParentIdDocumentType: (v: IdDocumentType) => void;
 	setParentRelation: (v: string) => void;
 	setParentWhatsApp: (v: boolean | null) => void;
 	setSelections: (v: { sport: string; level: string }[]) => void;
@@ -61,6 +64,7 @@ export function useEnrollmentSnapshots(values: SnapshotValues, setters: Snapshot
 				nif: values.parentNif,
 				cc: values.parentCc,
 				ccValidity: values.parentCcValidity,
+				idDocumentType: values.parentIdDocumentType,
 				relation: values.parentRelation,
 				whatsApp: values.parentWhatsApp,
 			},
@@ -82,6 +86,7 @@ export function useEnrollmentSnapshots(values: SnapshotValues, setters: Snapshot
 			values.parentNif,
 			values.parentCc,
 			values.parentCcValidity,
+			values.parentIdDocumentType,
 			values.parentRelation,
 			values.parentWhatsApp,
 			values.selections,
@@ -100,7 +105,11 @@ export function useEnrollmentSnapshots(values: SnapshotValues, setters: Snapshot
 			if (data.step && setters.validSteps.includes(data.step)) {
 				setters.setStep(data.step);
 			}
-			if (data.athlete) setters.setAthleteForm(data.athlete);
+			if (data.athlete)
+				setters.setAthleteForm({
+					...data.athlete,
+					idDocumentType: data.athlete.idDocumentType ?? "CITIZEN_CARD",
+				});
 			if (data.parent) {
 				setters.setParentName(data.parent.name);
 				setters.setParentEmail(data.parent.email);
@@ -108,6 +117,7 @@ export function useEnrollmentSnapshots(values: SnapshotValues, setters: Snapshot
 				setters.setParentNif(data.parent.nif);
 				setters.setParentCc(data.parent.cc);
 				setters.setParentCcValidity(data.parent.ccValidity);
+				setters.setParentIdDocumentType(data.parent.idDocumentType ?? "CITIZEN_CARD");
 				setters.setParentRelation(data.parent.relation);
 				setters.setParentWhatsApp(data.parent.whatsApp);
 			}
@@ -128,6 +138,7 @@ export function useEnrollmentSnapshots(values: SnapshotValues, setters: Snapshot
 			setters.setParentNif,
 			setters.setParentCc,
 			setters.setParentCcValidity,
+			setters.setParentIdDocumentType,
 			setters.setParentRelation,
 			setters.setParentWhatsApp,
 			setters.setSelections,

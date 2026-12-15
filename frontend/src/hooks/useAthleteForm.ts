@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import type { IdDocumentType } from "@/utils/idDocuments";
 
 export interface AthleteFormState {
 	name: string;
@@ -9,6 +10,7 @@ export interface AthleteFormState {
 	nif: string;
 	cc: string;
 	ccValidity: string;
+	idDocumentType: IdDocumentType;
 	address: string;
 	zipCode: string;
 	city: string;
@@ -28,6 +30,7 @@ const INITIAL_STATE: AthleteFormState = {
 	nif: "",
 	cc: "",
 	ccValidity: "",
+	idDocumentType: "CITIZEN_CARD",
 	address: "",
 	zipCode: "",
 	city: "",
@@ -56,6 +59,10 @@ export function useAthleteForm(initial?: Partial<AthleteFormState>) {
 	const setNif = useCallback((v: string) => setField("nif", v), [setField]);
 	const setCc = useCallback((v: string) => setField("cc", v), [setField]);
 	const setCcValidity = useCallback((v: string) => setField("ccValidity", v), [setField]);
+	const setIdDocumentType = useCallback(
+		(v: IdDocumentType) => setField("idDocumentType", v),
+		[setField],
+	);
 	const setAddress = useCallback((v: string) => setField("address", v), [setField]);
 	const setZipCode = useCallback((v: string) => setField("zipCode", v), [setField]);
 	const setCity = useCallback((v: string) => setField("city", v), [setField]);
@@ -93,6 +100,8 @@ export function useAthleteForm(initial?: Partial<AthleteFormState>) {
 		setCc,
 		ccValidity: form.ccValidity,
 		setCcValidity,
+		idDocumentType: form.idDocumentType,
+		setIdDocumentType,
 		address: form.address,
 		setAddress,
 		zipCode: form.zipCode,

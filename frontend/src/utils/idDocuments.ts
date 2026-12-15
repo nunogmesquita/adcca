@@ -85,6 +85,14 @@ export function idDocumentLabel(type: IdDocumentType | null | undefined): string
 	return t(`components.idDocument.types.${KEY[type ?? "CITIZEN_CARD"]}`);
 }
 
+/** "Passaporte · P4821937", or null without a number: one line for summaries and lists. */
+export function idDocumentSummary(
+	type: IdDocumentType | null | undefined,
+	number: string | null | undefined,
+): string | null {
+	return number ? `${idDocumentLabel(type)} · ${number}` : null;
+}
+
 /** The number field's label, hint and error for this type. */
 export function idDocumentNumberText(type: IdDocumentType) {
 	const key = KEY[type];

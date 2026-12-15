@@ -1,6 +1,7 @@
 import type { useAthleteForm } from "@/hooks/useAthleteForm";
 import type { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
 import type { useEnrollmentStepNavigation } from "@/hooks/useEnrollmentStepNavigation";
+import type { IdDocumentValue } from "@/utils/idDocuments";
 import type { NavigableStep } from "./enrollment.navigation";
 import { STEP_BACK, STEP_NEXT } from "./enrollment.navigation";
 
@@ -13,6 +14,8 @@ interface BuildEnrollmentStepsPropsParams {
 	onAthleteBack: () => void;
 	onConclude: () => void;
 	onConfirmedMatch?: (match: import("@/api/client").AthleteMatchResponse) => void;
+	/** The documents on file when renewing: an unchanged CC is not held to the check digit. */
+	documentsOnFile?: { athlete: IdDocumentValue | null; parent: IdDocumentValue | null };
 }
 
 export function buildEnrollmentStepsProps({
@@ -22,6 +25,7 @@ export function buildEnrollmentStepsProps({
 	onAthleteBack,
 	onConclude,
 	onConfirmedMatch,
+	documentsOnFile,
 }: BuildEnrollmentStepsPropsParams) {
 	const {
 		name: athleteName,
@@ -38,6 +42,8 @@ export function buildEnrollmentStepsProps({
 		setCc: setAthleteCc,
 		ccValidity: athleteCcValidity,
 		setCcValidity: setAthleteCcValidity,
+		idDocumentType: athleteIdDocumentType,
+		setIdDocumentType: setAthleteIdDocumentType,
 		address: athleteAddress,
 		setAddress: setAthleteAddress,
 		zipCode: athleteZipCode,
@@ -78,6 +84,8 @@ export function buildEnrollmentStepsProps({
 		setParentCc,
 		parentCcValidity,
 		setParentCcValidity,
+		parentIdDocumentType,
+		setParentIdDocumentType,
 		parentRelation,
 		setParentRelation,
 		parentWhatsApp,
@@ -122,6 +130,9 @@ export function buildEnrollmentStepsProps({
 			setCc: setAthleteCc,
 			ccValidity: athleteCcValidity,
 			setCcValidity: setAthleteCcValidity,
+			idDocumentType: athleteIdDocumentType,
+			setIdDocumentType: setAthleteIdDocumentType,
+			idDocumentOriginal: documentsOnFile?.athlete ?? null,
 			address: athleteAddress,
 			setAddress: setAthleteAddress,
 			zipCode: athleteZipCode,
@@ -164,6 +175,9 @@ export function buildEnrollmentStepsProps({
 			setCc: setParentCc,
 			ccValidity: parentCcValidity,
 			setCcValidity: setParentCcValidity,
+			idDocumentType: parentIdDocumentType,
+			setIdDocumentType: setParentIdDocumentType,
+			idDocumentOriginal: documentsOnFile?.parent ?? null,
 			relation: parentRelation,
 			setRelation: setParentRelation,
 			whatsApp: parentWhatsApp,
@@ -190,6 +204,7 @@ export function buildEnrollmentStepsProps({
 					nif: athleteNif,
 					cc: athleteCc,
 					ccValidity: athleteCcValidity,
+					idDocumentType: athleteIdDocumentType,
 					address: athleteAddress,
 					zipCode: athleteZipCode,
 					city: athleteCity,
@@ -206,6 +221,7 @@ export function buildEnrollmentStepsProps({
 					nif: parentNif,
 					cc: parentCc,
 					ccValidity: parentCcValidity,
+					idDocumentType: parentIdDocumentType,
 					relation: parentRelation,
 					whatsApp: parentWhatsApp,
 				},

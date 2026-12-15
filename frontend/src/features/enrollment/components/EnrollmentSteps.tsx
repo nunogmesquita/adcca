@@ -8,6 +8,7 @@ import { Stepper } from "@/components/form";
 import { schoolYearLabel } from "@/data/constants";
 import { pt, t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { type IdDocumentType, type IdDocumentValue, idDocumentSummary } from "@/utils/idDocuments";
 import { usePreselectedActivity } from "../activityPreselection";
 import { NAVIGABLE_STEPS, type NavigableStep } from "../enrollment.navigation";
 import { StepActivities } from "../steps/StepActivities";
@@ -40,6 +41,9 @@ interface Props {
 		setCc: (v: string) => void;
 		ccValidity: string;
 		setCcValidity: (v: string) => void;
+		idDocumentType: IdDocumentType;
+		setIdDocumentType: (v: IdDocumentType) => void;
+		idDocumentOriginal?: IdDocumentValue | null;
 		address: string;
 		setAddress: (v: string) => void;
 		zipCode: string;
@@ -82,6 +86,9 @@ interface Props {
 		setCc: (v: string) => void;
 		ccValidity: string;
 		setCcValidity: (v: string) => void;
+		idDocumentType: IdDocumentType;
+		setIdDocumentType: (v: IdDocumentType) => void;
+		idDocumentOriginal?: IdDocumentValue | null;
 		relation: string;
 		setRelation: (v: string) => void;
 		whatsApp: boolean | null;
@@ -200,6 +207,9 @@ export function EnrollmentSteps({
 					setCc={athlete.setCc}
 					ccValidity={athlete.ccValidity}
 					setCcValidity={athlete.setCcValidity}
+					idDocumentType={athlete.idDocumentType}
+					setIdDocumentType={athlete.setIdDocumentType}
+					idDocumentOriginal={athlete.idDocumentOriginal}
 					address={athlete.address}
 					setAddress={athlete.setAddress}
 					zipCode={athlete.zipCode}
@@ -251,6 +261,9 @@ export function EnrollmentSteps({
 					setCc={parent.setCc}
 					ccValidity={parent.ccValidity}
 					setCcValidity={parent.setCcValidity}
+					idDocumentType={parent.idDocumentType}
+					setIdDocumentType={parent.setIdDocumentType}
+					idDocumentOriginal={parent.idDocumentOriginal}
 					relation={parent.relation}
 					setRelation={parent.setRelation}
 					whatsApp={parent.whatsApp}
@@ -300,7 +313,13 @@ export function EnrollmentSteps({
 						{
 							title: t("enrollment.steps.athlete"),
 							onEdit: () => onStepClick("athlete"),
-							rows: [{ label: t("enrollment.stepAthlete.fullName"), value: athlete.name }],
+							rows: [
+								{ label: t("enrollment.stepAthlete.fullName"), value: athlete.name },
+								{
+									label: t("components.idDocument.typeLabel"),
+									value: idDocumentSummary(athlete.idDocumentType, athlete.cc),
+								},
+							],
 						},
 						{
 							title: t("enrollment.steps.parent"),
@@ -309,6 +328,10 @@ export function EnrollmentSteps({
 								{ label: t("enrollment.stepParent.fullName"), value: parent.name },
 								{ label: t("enrollment.stepParent.email"), value: parent.email },
 								{ label: t("enrollment.stepParent.phone"), value: parent.phone },
+								{
+									label: t("components.idDocument.typeLabel"),
+									value: idDocumentSummary(parent.idDocumentType, parent.cc),
+								},
 							],
 						},
 					]}

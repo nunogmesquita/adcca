@@ -1,7 +1,15 @@
-import { FieldGroup, FormField, FormStep, NavButtons, YesNoField } from "@/components/form";
+import {
+	FieldGroup,
+	FormField,
+	FormStep,
+	IdDocumentFields,
+	NavButtons,
+	YesNoField,
+} from "@/components/form";
 import { DateInput } from "@/components/form/DateInput";
 import { t } from "@/i18n";
-import { normalizePhone, validateCc, validateNif } from "@/utils/validation";
+import type { IdDocumentType, IdDocumentValue } from "@/utils/idDocuments";
+import { normalizePhone, validateNif } from "@/utils/validation";
 
 interface StepParentProps {
 	name: string;
@@ -16,6 +24,10 @@ interface StepParentProps {
 	setCc: (v: string) => void;
 	ccValidity: string;
 	setCcValidity: (v: string) => void;
+	idDocumentType: IdDocumentType;
+	setIdDocumentType: (v: IdDocumentType) => void;
+	/** The document on file (renewal): an unchanged CC is not held to the check digit. */
+	idDocumentOriginal?: IdDocumentValue | null;
 	relation: string;
 	setRelation: (v: string) => void;
 	whatsApp: boolean | null;
@@ -39,6 +51,9 @@ export function StepParent({
 	setCc,
 	ccValidity,
 	setCcValidity,
+	idDocumentType,
+	setIdDocumentType,
+	idDocumentOriginal,
 	relation,
 	setRelation,
 	whatsApp,
@@ -47,7 +62,6 @@ export function StepParent({
 	onNext,
 }: Readonly<StepParentProps>) {
 	const nifValid = !nif || validateNif(nif);
-	const ccValid = !cc || validateCc(cc);
 	const emailValid = !email || /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email);
 	const phoneValid = !phone || /^9\d{8}$/.test(phone);
 	const canProceed =
@@ -153,25 +167,16 @@ export function StepParent({
 						/>
 					)}
 				</FormField>
-				<FormField
-					label={t("enrollment.stepParent.cc")}
-					optional
-					hint={t("enrollment.hints.cc")}
-					error={ccValid ? null : t("enrollment.validation.invalidCc")}
-				>
-					{(control) => (
-						<input
-							{...control}
-							type="text"
-							autoCapitalize="characters"
-							value={cc}
-							onChange={(e) => setCc(e.target.value)}
-							maxLength={14}
-							className="form-input"
-						/>
-					)}
-				</FormField>
-				<FormField label={t("enrollment.stepParent.ccValidity")} optional>
+				<IdDocumentFields
+					name="parent-document"
+					type={idDocumentType}
+					number={cc}
+					onTypeChange={setIdDocumentType}
+					onNumberChange={setCc}
+					original={idDocumentOriginal}
+					typeClassName="sm:col-span-2"
+				/>
+				<FormField label={t("components.idDocument.validityLabel")} optional>
 					{(control) => (
 						<DateInput
 							{...control}

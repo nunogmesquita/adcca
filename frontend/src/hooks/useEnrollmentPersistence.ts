@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AthleteFormState } from "@/hooks/useAthleteForm";
 import { purgeLegacyDraft } from "@/hooks/useFormPersistence";
+import type { IdDocumentType } from "@/utils/idDocuments";
 
 const DEBOUNCE_MS = 500;
 
@@ -16,6 +17,8 @@ export interface EnrollmentPersistedState {
 		nif: string;
 		cc: string;
 		ccValidity: string;
+		/** Absent in drafts saved before the document type was asked. */
+		idDocumentType?: IdDocumentType;
 		relation: string;
 		whatsApp: boolean | null;
 	};
