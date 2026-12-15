@@ -5,6 +5,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.model.enums.PeriodNoteKind
+import pt.adcca.model.enums.SeriesScope
 import pt.adcca.model.enums.TeamEventType
 
 data class TeamSeasonSettingsResponse(
@@ -40,6 +41,8 @@ data class TeamEventResponse(
     val updatedByName: String? = null,
     /** Present for games. */
     val game: GameDetailsResponse? = null,
+    /** Shared by the events of a weekly series; null for a one-off. */
+    val seriesId: UUID? = null,
 )
 
 data class TeamEventRequest(
@@ -59,6 +62,10 @@ data class TeamEventRequest(
     val version: Long? = null,
     /** Required when the type is GAME: the opponent and the rest. */
     val game: GameDetailsRequest? = null,
+    /** On create, for anything but a game: repeat the event every week until this day, inclusive. */
+    val repeatWeeklyUntil: LocalDate? = null,
+    /** On update of an event in a series: only it, or it and the later ones. Only it when left out. */
+    val scope: SeriesScope? = null,
 )
 
 data class PeriodNoteResponse(val kind: PeriodNoteKind, val key: String, val note: String)

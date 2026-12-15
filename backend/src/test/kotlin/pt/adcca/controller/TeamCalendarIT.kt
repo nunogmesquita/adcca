@@ -3,6 +3,7 @@ package pt.adcca.controller
 import java.math.BigDecimal
 import java.time.LocalDate
 import org.hamcrest.Matchers.containsString
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -225,6 +226,78 @@ class TeamCalendarIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an event repeats weekly at the same Lisbon time, across the clock change`() {
+        put("${base(team)}/settings", """{}""")
+        post(
+            "${base(team)}/events",
+            """{"type":"GAME_ANALYSIS","startsAt":"2026-10-05T18:55:00Z","endsAt":"2026-10-05T19:15:00Z","repeatWeeklyUntil":"2026-11-02"}""",
+        ).andExpect {
+            status { isCreated() }
+            jsonPath("$.seriesId") { isNotEmpty() }
+        }
+        val events = series()
+        assertEquals(5, events.size)
+        assertEquals(1, events.map { it["seriesId"] }.toSet().size)
+        // 19:55 in Lisbon each week: UTC+1 before 25 October, UTC after.
+        assertEquals("2026-10-19T18:55:00Z", events[2]["startsAt"])
+        assertEquals("2026-11-02T19:55:00Z", events[4]["startsAt"])
+        assertEquals("2026-11-02T20:15:00Z", events[4]["endsAt"])
+    }
+
+    @Test
+    fun `changing this and the following events of a series leaves the earlier ones alone`() {
+        put("${base(team)}/settings", """{}""")
+        post(
+            "${base(team)}/events",
+            """{"type":"MEETING_ATHLETES","startsAt":"2026-10-05T17:00:00Z","endsAt":"2026-10-05T18:00:00Z","repeatWeeklyUntil":"2026-10-26"}""",
+        )
+        val third = series()[2]
+        // A day later and an hour later, in Lisbon.
+        put(
+            "${base(team)}/events/${third["id"]}",
+            """{"type":"MEETING_ATHLETES","title":"Palestra","startsAt":"2026-10-20T18:00:00Z","endsAt":"2026-10-20T19:30:00Z","version":${third["version"]},"scope":"FOLLOWING"}""",
+        ).andExpect { status { isOk() } }
+        val events = series()
+        assertEquals(listOf(null, null, "Palestra", "Palestra"), events.map { it["title"] })
+        assertEquals("2026-10-12T17:00:00Z", events[1]["startsAt"])
+        assertEquals("2026-10-20T18:00:00Z", events[2]["startsAt"])
+        // After the clock change: still 19:00–20:30 in Lisbon, on the Tuesday.
+        assertEquals("2026-10-27T19:00:00Z", events[3]["startsAt"])
+        assertEquals("2026-10-27T20:30:00Z", events[3]["endsAt"])
+    }
+
+    @Test
+    fun `deleting this and the following events of a series keeps the earlier ones`() {
+        put("${base(team)}/settings", """{}""")
+        post(
+            "${base(team)}/events",
+            """{"type":"TRAINING","startsAt":"2026-10-05T17:00:00Z","endsAt":"2026-10-05T18:00:00Z","repeatWeeklyUntil":"2026-10-26"}""",
+        ).andExpect { status { isCreated() } }
+        val events = series()
+        mvc.delete("${base(team)}/events/${events[1]["id"]}?scope=FOLLOWING") { with(coachJwt) }
+            .andExpect { status { isNoContent() } }
+        assertEquals(listOf(events[0]["id"]), series().map { it["id"] })
+        // Without a scope only the one picked goes.
+        post(
+            "${base(team)}/events",
+            """{"type":"OTHER","startsAt":"2026-11-02T17:00:00Z","endsAt":"2026-11-02T18:00:00Z","repeatWeeklyUntil":"2026-11-16"}""",
+        )
+        mvc.delete("${base(team)}/events/${series()[1]["id"]}") { with(coachJwt) }.andExpect { status { isNoContent() } }
+        assertEquals(3, series().size)
+    }
+
+    @Test
+    fun `a repeat must end between the event's day and a year later`() {
+        put("${base(team)}/settings", """{}""")
+        listOf("2026-10-04", "2027-12-01").forEach { until ->
+            post(
+                "${base(team)}/events",
+                """{"type":"OTHER","startsAt":"2026-10-05T17:00:00Z","endsAt":"2026-10-05T18:00:00Z","repeatWeeklyUntil":"$until"}""",
+            ).andExpect { status { isBadRequest() } }
+        }
+    }
+
+    @Test
     fun `other events have no UT number`() {
         put("${base(team)}/settings", """{}""")
         post(
@@ -303,6 +376,13 @@ class TeamCalendarIT : IntegrationTestBase() {
     fun `an unreasonable range is refused`() {
         mvc.get("${base(team)}?from=2020-01-01&to=2030-01-01") { with(coachJwt) }
             .andExpect { status { isBadRequest() } }
+    }
+
+    /** The team's events from October 2026 on, by start. */
+    private fun series(): List<Map<String, Any?>> {
+        val body = mvc.get("${base(team)}?from=2026-10-01&to=2027-01-31") { with(coachJwt) }
+            .andReturn().response.contentAsString
+        return com.jayway.jsonpath.JsonPath.read(body, "$.events")
     }
 
     private fun base(of: Team) = "/api/v1/admin/coaches/my-teams/${of.id}/calendar"

@@ -28,6 +28,7 @@ import pt.adcca.controller.dto.TeamEventRequest
 import pt.adcca.controller.dto.TeamEventResponse
 import pt.adcca.controller.dto.TeamSeasonSettingsResponse
 import pt.adcca.controller.dto.GameAtStakeResponse
+import pt.adcca.model.enums.SeriesScope
 import pt.adcca.service.AdminGamesService
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.TeamCalendarService
@@ -100,7 +101,8 @@ class TeamCalendarController(
         @AuthenticationPrincipal jwt: Jwt?,
         @PathVariable teamId: UUID,
         @PathVariable eventId: UUID,
-    ) = service.deleteEvent(teamId, eventId, me(jwt))
+        @RequestParam(defaultValue = "ONE") scope: SeriesScope,
+    ) = service.deleteEvent(teamId, eventId, me(jwt), scope)
 
     @PostMapping("/blackouts")
     @ResponseStatus(HttpStatus.CREATED)

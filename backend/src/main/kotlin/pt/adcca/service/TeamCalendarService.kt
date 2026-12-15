@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -30,6 +31,7 @@ import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.TeamSeason
 import pt.adcca.model.enums.BlackoutKind
+import pt.adcca.model.enums.SeriesScope
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.PeriodNoteRepository
@@ -145,11 +147,22 @@ class TeamCalendarService(
     fun updateEvent(teamId: UUID, eventId: UUID, coachId: UUID, request: TeamEventRequest): TeamEventResponse =
         update(accessibleTeam(teamId, coachId), eventId, Editor.coach(coachId), request)
 
-    /** Cancelling an event deletes it; the trainings after it are renumbered. */
+    /**
+     * Cancelling an event deletes it; the trainings after it are renumbered. With FOLLOWING, the later
+     * events of its weekly series go too.
+     */
     @Transactional
-    fun deleteEvent(teamId: UUID, eventId: UUID, coachId: UUID) {
+    fun deleteEvent(teamId: UUID, eventId: UUID, coachId: UUID, scope: SeriesScope = SeriesScope.ONE) {
         accessibleTeam(teamId, coachId)
-        eventRepository.delete(ownEvent(teamId, eventId))
+        val event = ownEvent(teamId, eventId)
+        eventRepository.deleteAll(if (scope == SeriesScope.FOLLOWING) seriesFrom(event) else listOf(event))
+    }
+
+    /** The event and the later ones of its series; just the event when it has none. */
+    private fun seriesFrom(event: TeamEvent): List<TeamEvent> {
+        val series = event.seriesId ?: return listOf(event)
+        return eventRepository.findBySeriesIdAndStartsAtGreaterThanEqualOrderByStartsAt(series, event.startsAt)
+            .filter { it.teamId == event.teamId }
     }
 
     /** Refuses unless the coach may open the team and the event is the team's. */
@@ -177,30 +190,73 @@ class TeamCalendarService(
         val type = request.type ?: required()
         val start = request.startsAt ?: required()
         val end = endOf(type, start, request)
-        if (type == TeamEventType.TRAINING) checkTraining(team, null, start, end)
-        val event = TeamEvent(team.id!!, type, null, start, end)
-        event.createdBy = editor.coachId
-        return save(team, event, editor, request, dateMoved = false)
+        val until = request.repeatWeeklyUntil?.takeIf { type != TeamEventType.GAME }
+        val times = if (until == null) listOf(start to end) else weekly(start, end, until)
+        if (type == TeamEventType.TRAINING) times.forEach { (s, e) -> checkTraining(team, emptySet(), s, e) }
+        val series = if (times.size > 1) UUID.randomUUID() else null
+        val saved = times.map { (s, e) ->
+            val event = TeamEvent(team.id!!, type, null, s, e, seriesId = series)
+            event.createdBy = editor.coachId
+            save(team, event, editor, request, dateMoved = false)
+        }
+        return saved.first()
+    }
+
+    /** The same Lisbon weekday and times every week from the start until the given day, inclusive. */
+    private fun weekly(start: Instant, end: Instant, until: LocalDate): List<Pair<Instant, Instant>> {
+        val from = start.atZone(CalendarRules.LISBON).toLocalDateTime()
+        val to = end.atZone(CalendarRules.LISBON).toLocalDateTime()
+        if (until.isBefore(from.toLocalDate()) || until.isAfter(from.toLocalDate().plusWeeks(MAX_REPEAT_WEEKS))) {
+            throw BadRequestException(Messages.EVENT_REPEAT_UNTIL.format(MAX_REPEAT_WEEKS))
+        }
+        return generateSequence(0L) { it + 1 }
+            .map { from.plusWeeks(it) to to.plusWeeks(it) }
+            .takeWhile { (s, _) -> !s.toLocalDate().isAfter(until) }
+            .map { (s, e) -> s.atZone(CalendarRules.LISBON).toInstant() to e.atZone(CalendarRules.LISBON).toInstant() }
+            .toList()
     }
 
     private fun update(team: Team, eventId: UUID, editor: Editor, request: TeamEventRequest): TeamEventResponse {
         val event = ownEvent(team.id!!, eventId)
         if (event.version != request.version) throw stale(event)
-        val previousStart = event.startsAt
         val type = request.type ?: required()
         val start = request.startsAt ?: required()
         val end = endOf(type, start, request)
-        // Checked before the event changes, so the queries never flush it half-edited. Only a new
+        // A game never repeats: it leaves its series and changes alone.
+        if (type == TeamEventType.GAME) event.seriesId = null
+        val events = if (request.scope == SeriesScope.FOLLOWING) seriesFrom(event) else listOf(event)
+        // Each later event keeps its own week: it moves by as many days as the one picked, to the new times.
+        val shift = ChronoUnit.DAYS.between(lisbonDay(event.startsAt), lisbonDay(start))
+        val startTime = start.atZone(CalendarRules.LISBON).toLocalTime()
+        val length = Duration.between(start, end)
+        val times = events.associate { e ->
+            val s = if (e.id == event.id) {
+                start
+            } else {
+                lisbonDay(e.startsAt).plusDays(shift).atTime(startTime).atZone(CalendarRules.LISBON).toInstant()
+            }
+            e.id!! to (s to if (e.id == event.id) end else s.plus(length))
+        }
+        // Checked before the events change, so the queries never flush them half-edited. Only a new
         // time is checked, so a UT left outside a period changed later can still be edited.
-        val retimed = type != event.type || start != event.startsAt || end != event.endsAt
-        if (type == TeamEventType.TRAINING && retimed) checkTraining(team, eventId, start, end)
-        event.type = type
-        event.startsAt = start
-        event.endsAt = end
-        val moved = previousStart.atZone(CalendarRules.LISBON).toLocalDate() !=
-            event.startsAt.atZone(CalendarRules.LISBON).toLocalDate()
-        return save(team, event, editor, request, moved)
+        val moving = events.map { it.id!! }.toSet()
+        events.forEach { e ->
+            val (s, en) = times.getValue(e.id!!)
+            val retimed = type != e.type || s != e.startsAt || en != e.endsAt
+            if (type == TeamEventType.TRAINING && retimed) checkTraining(team, moving, s, en)
+        }
+        val saved = events.map { e ->
+            val (s, en) = times.getValue(e.id!!)
+            val moved = lisbonDay(e.startsAt) != lisbonDay(s)
+            e.type = type
+            e.startsAt = s
+            e.endsAt = en
+            save(team, e, editor, request, moved)
+        }
+        return saved.first { it.id == event.id }
     }
+
+    private fun lisbonDay(instant: Instant): LocalDate = instant.atZone(CalendarRules.LISBON).toLocalDate()
 
     @Transactional
     fun addBlackout(teamId: UUID, coachId: UUID, request: BlackoutRequest): BlackoutResponse {
@@ -308,7 +364,7 @@ class TeamCalendarService(
      * A training (UT) must fall inside the season's training period and not overlap another UT of
      * the team, so the numbering and the week's load stay true.
      */
-    private fun checkTraining(team: Team, eventId: UUID?, start: Instant, end: Instant) {
+    private fun checkTraining(team: Team, skipped: Set<UUID>, start: Instant, end: Instant) {
         val season = settings(team)
         val day = start.atZone(CalendarRules.LISBON).toLocalDate()
         if (day.isBefore(season.trainingStart) || day.isAfter(season.trainingEnd)) {
@@ -321,7 +377,7 @@ class TeamCalendarService(
         }
         val trainings = eventRepository.findByTeamIdAndTypeOrderByStartsAt(team.id!!, TeamEventType.TRAINING)
         val clash = trainings.firstOrNull {
-            it.id != eventId && it.startsAt.isBefore(end) && start.isBefore(it.endsAt)
+            it.id !in skipped && it.startsAt.isBefore(end) && start.isBefore(it.endsAt)
         } ?: return
         val number = utNumbers(team)[clash.id]
         val name = if (number != null) "UT $number" else DAY.format(clash.startsAt.atZone(CalendarRules.LISBON))
@@ -403,9 +459,11 @@ class TeamCalendarService(
             timeTbd = timeTbd,
             updatedByName = editors[id],
             game = game,
+            seriesId = seriesId,
         )
 
         private const val MAX_RANGE_DAYS = 400L
+        private const val MAX_REPEAT_WEEKS = 53L
         private val MONTH_KEY = Regex("^\\d{4}-(0[1-9]|1[0-2])$")
     }
 }
