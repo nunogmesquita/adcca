@@ -2,9 +2,11 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.DecimalMax
 import jakarta.validation.constraints.DecimalMin
+import jakarta.validation.constraints.Positive
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
+import pt.adcca.error.Messages
 
 /** How far a player is towards adult height, or why that can't be said. */
 enum class MaturityStatus { ESTIMATED, NO_PARENT_HEIGHTS, NO_MEASUREMENTS, OUT_OF_AGE }
@@ -30,6 +32,16 @@ data class GrowthResponse(
     /** Null for escalões that don't show it. */
     val maturity: MaturityResponse?,
 )
+
+/** Height (cm) and weight (kg) typed by a coach: each one given replaces the athlete's own. */
+data class BodyMeasuresRequest(
+    @field:Positive(message = Messages.ATHLETE_HEIGHT_POSITIVE)
+    val height: Int? = null,
+    @field:Positive(message = Messages.ATHLETE_WEIGHT_POSITIVE)
+    val weight: Int? = null,
+)
+
+data class BodyMeasuresResponse(val height: Int?, val weight: Int?)
 
 data class ParentHeightsRequest(
     @field:DecimalMin("100.0")

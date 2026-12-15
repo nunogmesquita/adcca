@@ -539,3 +539,12 @@ export async function fetchCoachTodos(): Promise<CoachTodo[]> {
 	const response = await authFetch(`${COACH}/todos`);
 	return response.json();
 }
+
+/** Overwrites the athlete's height (cm) and weight (kg); one left out stays as it is. */
+export async function saveBodyMeasures(
+	athleteId: string,
+	input: { height?: number; weight?: number },
+): Promise<{ height: number | null; weight: number | null }> {
+	const response = await authFetch(`${COACH}/athletes/${athleteId}/body`, json("PUT", input));
+	return response.json();
+}
