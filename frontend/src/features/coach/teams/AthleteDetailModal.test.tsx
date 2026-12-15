@@ -9,6 +9,10 @@ const updateRosterEntry = vi.fn();
 vi.mock("@/api/coachTeams", () => ({
 	updateRosterEntry: (...args: unknown[]) => updateRosterEntry(...args),
 }));
+const saveBodyMeasures = vi.fn();
+vi.mock("@/api/coachPhysical", () => ({
+	saveBodyMeasures: (...args: unknown[]) => saveBodyMeasures(...args),
+}));
 
 const athlete: SquadAthlete = {
 	athleteId: "a1",
@@ -56,6 +60,7 @@ async function typeNumber(value: string) {
 afterEach(() => {
 	cleanup();
 	updateRosterEntry.mockReset();
+	saveBodyMeasures.mockReset();
 });
 
 describe("AthleteDetailModal", () => {
@@ -64,8 +69,8 @@ describe("AthleteDetailModal", () => {
 
 		expect(screen.getByText(/#7 · Masculino/)).toBeInTheDocument();
 		expect(screen.getByText("10/03/2013")).toBeInTheDocument();
-		expect(screen.getByText("150 cm")).toBeInTheDocument();
-		expect(screen.getByText("42 kg")).toBeInTheDocument();
+		expect(screen.getByLabelText("Altura (cm)")).toHaveValue("150");
+		expect(screen.getByLabelText("Peso (kg)")).toHaveValue("42");
 		expect(screen.queryByText(/SNS/)).toBeNull();
 	});
 
@@ -107,6 +112,21 @@ describe("AthleteDetailModal", () => {
 			position: "PIVOT",
 		});
 		expect(onClose).toHaveBeenCalled();
+	});
+
+	it("overwrites height and weight, leaving the number alone, and keeps an emptied box", async () => {
+		saveBodyMeasures.mockResolvedValue({ height: 152, weight: 42 });
+		const { onSaved } = show();
+		await userEvent.clear(screen.getByLabelText("Altura (cm)"));
+		await userEvent.type(screen.getByLabelText("Altura (cm)"), "152");
+		await userEvent.clear(screen.getByLabelText("Peso (kg)"));
+		await userEvent.click(guardar());
+
+		await waitFor(() =>
+			expect(onSaved).toHaveBeenCalledWith({ ...athlete, height: 152, weight: 42 }),
+		);
+		expect(saveBodyMeasures).toHaveBeenCalledWith("a1", { height: 152, weight: undefined });
+		expect(updateRosterEntry).not.toHaveBeenCalled();
 	});
 
 	it("asks before throwing away unsaved changes", async () => {

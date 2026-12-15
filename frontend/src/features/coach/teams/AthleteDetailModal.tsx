@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { saveBodyMeasures } from "@/api/coachPhysical";
 import { type SquadAthlete, updateRosterEntry } from "@/api/coachTeams";
+import { Field } from "@/components/form/Field";
 import { RosterEntryFields } from "@/components/form/RosterEntryFields";
 import { Avatar } from "@/components/ui/Avatar";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -31,13 +33,13 @@ interface AthleteDetailModalProps {
 	teammates?: readonly SquadAthlete[];
 	teamId: string;
 	onClose: () => void;
-	/** The player as saved; the dialog then closes. */
+	/** The player as saved (number, position, height, weight); the dialog then closes. */
 	onRosterEntrySaved: (updated: SquadAthlete) => void;
 }
 
 /**
- * A squad player: their profile and availability, and what the coach edits (shirt number and
- * position), saved with one Guardar. Closing with unsaved changes asks first.
+ * A squad player: their profile and availability, and what the coach edits (shirt number,
+ * position, height and weight), saved with one Guardar. Closing with unsaved changes asks first.
  */
 export function AthleteDetailModal({
 	sport,
@@ -51,6 +53,8 @@ export function AthleteDetailModal({
 }: Readonly<AthleteDetailModalProps>) {
 	const [jersey, setJersey] = useState(athlete.jerseyNumber?.toString() ?? "");
 	const [position, setPosition] = useState<PlayerPosition | null>(athlete.position);
+	const [height, setHeight] = useState(athlete.height?.toString() ?? "");
+	const [weight, setWeight] = useState(athlete.weight?.toString() ?? "");
 	const [error, setError] = useState<string | null>(null);
 
 	const editsRoster = hasJerseyNumbers(sport) || positionsOf(sport, level).length > 0;
@@ -60,18 +64,36 @@ export function AthleteDetailModal({
 		athlete.athleteId,
 		teammates.map((m) => ({ id: m.athleteId, name: m.name, jerseyNumber: m.jerseyNumber })),
 	);
-	const dirty = number !== athlete.jerseyNumber || position !== athlete.position;
+	const rosterDirty =
+		editsRoster && (number !== athlete.jerseyNumber || position !== athlete.position);
+	// An emptied box keeps what is on record: only a new value replaces it.
+	const newHeight = changed(height, athlete.height);
+	const newWeight = changed(weight, athlete.weight);
+	const bodyDirty = newHeight !== undefined || newWeight !== undefined;
+	const dirty = rosterDirty || bodyDirty;
 
 	const save = async () => {
-		if (number === undefined) return false;
+		if (rosterDirty && number === undefined) return false;
 		setError(null);
 		try {
-			onRosterEntrySaved(
-				await updateRosterEntry(teamId, athlete.athleteId, { jerseyNumber: number, position }),
-			);
+			let updated = athlete;
+			if (rosterDirty && number !== undefined) {
+				updated = await updateRosterEntry(teamId, athlete.athleteId, {
+					jerseyNumber: number,
+					position,
+				});
+			}
+			if (bodyDirty) {
+				const body = await saveBodyMeasures(athlete.athleteId, {
+					height: newHeight,
+					weight: newWeight,
+				});
+				updated = { ...updated, height: body.height, weight: body.weight };
+			}
+			onRosterEntrySaved(updated);
 			return true;
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.rosterEntry.saveError"));
+			setError(err instanceof Error ? err.message : t("coach.athleteModal.saveError"));
 			return false;
 		}
 	};
@@ -106,20 +128,34 @@ export function AthleteDetailModal({
 				</p>
 			</div>
 
-			<div className="mt-5 grid grid-cols-2 gap-3 rounded-lg bg-surface-dim p-4 text-sm">
+			<div className="mt-5 rounded-lg bg-surface-dim p-4 text-sm">
 				<DetailField
 					label={t("coach.athleteModal.birthDate")}
 					value={formatDate(athlete.birthDate, "—")}
 				/>
-				<DetailField
-					label={t("coach.athleteModal.height")}
-					value={athlete.height ? t("common.units.cm", { value: String(athlete.height) }) : "—"}
-				/>
-				<DetailField
-					label={t("coach.athleteModal.weight")}
-					value={athlete.weight ? t("common.units.kg", { value: String(athlete.weight) }) : "—"}
-				/>
 			</div>
+
+			<section className="mt-5" aria-label={t("coach.athleteModal.measuresTitle")}>
+				<h4 className="text-sm font-semibold text-on-surface">
+					{t("coach.athleteModal.measuresTitle")}
+				</h4>
+				<div className="mt-3 grid grid-cols-2 gap-3">
+					<Field
+						label={t("coach.athleteModal.heightCm")}
+						value={height}
+						onChange={setHeight}
+						digitsOnly
+						maxLength={3}
+					/>
+					<Field
+						label={t("coach.athleteModal.weightKg")}
+						value={weight}
+						onChange={setWeight}
+						digitsOnly
+						maxLength={3}
+					/>
+				</div>
+			</section>
 
 			{editsRoster && (
 				<section className="mt-5" aria-label={t("coach.rosterEntry.title")}>
@@ -157,6 +193,12 @@ export function AthleteDetailModal({
 			</div>
 		</EditDialog>
 	);
+}
+
+/** The typed whole number when it is new and above zero; undefined keeps the record's value. */
+function changed(typed: string, current: number | null): number | undefined {
+	const value = Number.parseInt(typed, 10);
+	return value > 0 && value !== current ? value : undefined;
 }
 
 function genderLabel(gender: string): string {

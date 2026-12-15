@@ -5423,13 +5423,14 @@ export const pt = {
 		},
 		rosterEntry: {
 			title: "Número e posição",
-			saveError: "Não foi possível guardar o número e a posição.",
 		},
 		athleteModal: {
 			openRecord: "Ver ficha completa",
 			birthDate: "Data de nascimento",
-			height: "Altura",
-			weight: "Peso",
+			measuresTitle: "Altura e peso",
+			heightCm: "Altura (cm)",
+			weightKg: "Peso (kg)",
+			saveError: "Não foi possível guardar as alterações.",
 			availabilityTitle: "Disponibilidade",
 			availabilityManage: "Lesões e regresso",
 			male: "Masculino",
