@@ -50,7 +50,9 @@ describe("StepUploads", () => {
 		show();
 
 		expect(screen.getByText("Fotografia do Tomás Silva")).toBeInTheDocument();
-		expect(screen.getByText("Cartão de Cidadão do Tomás Silva")).toBeInTheDocument();
+		expect(
+			screen.getByText("Documento de identificação do Tomás Silva (frente e verso)"),
+		).toBeInTheDocument();
 		expect(screen.queryByText(/Encarregado/)).not.toBeInTheDocument();
 	});
 
@@ -65,7 +67,7 @@ describe("StepUploads", () => {
 		show();
 
 		await userEvent.click(
-			within(row(/^Cartão de Cidadão/)).getByRole("button", { name: "Enviar" }),
+			within(row(/^Documento de identificação/)).getByRole("button", { name: "Enviar" }),
 		);
 		const dialog = screen.getByRole("dialog");
 		await userEvent.upload(
@@ -103,7 +105,7 @@ describe("StepUploads", () => {
 		await waitFor(() => expect(tab.location.href).toBe("https://s3/eu.jpg?sig"));
 		expect(fetchPublicDocumentUrl).toHaveBeenCalledWith("p1", "grant");
 		expect(
-			within(row(/^Cartão de Cidadão do/)).queryByRole("button", { name: "Descarregar" }),
+			within(row(/^Documento de identificação do/)).queryByRole("button", { name: "Descarregar" }),
 		).toBeNull();
 		open.mockRestore();
 	});

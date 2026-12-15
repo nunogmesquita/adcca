@@ -291,7 +291,7 @@ export function AthletesPage() {
 		},
 		{
 			key: "cc",
-			label: t("admin.documentsDropdown.citizenCard"),
+			label: t("admin.documentsDropdown.identityDocument"),
 			count: list.filtered.length,
 			onClick: () => setShowCcDialog(true),
 		},
@@ -475,7 +475,7 @@ export function AthletesPage() {
 			)}
 			{showCcDialog && (
 				<BulkDocumentDownloadDialog
-					title={t("admin.documentsDropdown.citizenCardTitle", {
+					title={t("admin.documentsDropdown.identityDocumentTitle", {
 						entity: t("admin.athletes.title"),
 					})}
 					subtitle={t("admin.documentsDropdown.selectSubtitle")}

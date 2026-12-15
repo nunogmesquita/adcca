@@ -98,12 +98,12 @@ describe("AthletesPage — Fotos / CC bulk download", () => {
 		vi.clearAllMocks();
 	});
 
-	it("shows Fotos and Cartão de Cidadão menu items with total count", async () => {
+	it("shows Fotos and Documento de identificação menu items with total count", async () => {
 		mockFetchAthletes.mockResolvedValue([FUTSAL_A, ANDEBOL_B]);
 		render(<AthletesPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		expect(screen.getByText("Fotos")).toBeInTheDocument();
-		expect(screen.getByText("Cartão de Cidadão")).toBeInTheDocument();
+		expect(screen.getByText("Documento de identificação")).toBeInTheDocument();
 	});
 
 	it("opens the Fotos dialog grouped by sport", async () => {
@@ -127,7 +127,7 @@ describe("AthletesPage — Fotos / CC bulk download", () => {
 		mockFetchAthletes.mockResolvedValue([FUTSAL_A]);
 		render(<AthletesPage />, { wrapper: MemoryRouter });
 		await screen.findByText("Documentos");
-		await openDocumentsMenuItem("Cartão de Cidadão");
+		await openDocumentsMenuItem("Documento de identificação");
 		await waitFor(() => expect(screen.getByRole("button", { name: "Descarregar" })).toBeEnabled());
 		await userEvent.click(screen.getByRole("button", { name: "Descarregar" }));
 		await waitFor(() => expect(mockDownloadDocumentsZip).toHaveBeenCalledTimes(1));

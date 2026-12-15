@@ -103,7 +103,9 @@ describe("NotificationBell", () => {
 		renderBell();
 		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
 
-		expect(screen.getByText("Documentos de encarregados de educação a expirar")).toBeInTheDocument();
+		expect(
+			screen.getByText("Documentos de encarregados de educação a expirar"),
+		).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Ana Santos" })).toHaveAttribute(
 			"href",
 			"/admin/encarregados-educacao/p1",

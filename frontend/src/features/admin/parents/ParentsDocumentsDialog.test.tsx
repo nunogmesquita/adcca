@@ -99,17 +99,17 @@ describe("ParentsPage — CC bulk download", () => {
 		});
 	});
 
-	it("shows the Documentos dropdown with only Cartão de Cidadão", async () => {
+	it("shows the Documentos dropdown with only Documento de identificação", async () => {
 		render(<ParentsPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
-		expect(screen.getByText("Cartão de Cidadão")).toBeInTheDocument();
+		expect(screen.getByText("Documento de identificação")).toBeInTheDocument();
 		expect(screen.queryByText("Fotos")).not.toBeInTheDocument();
 	});
 
 	it("shows parents sorted alphabetically in the CC dialog", async () => {
 		render(<ParentsPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
-		await userEvent.click(screen.getByText("Cartão de Cidadão"));
+		await userEvent.click(screen.getByText("Documento de identificação"));
 		await waitFor(() => expect(screen.getAllByText(/EE$/).length).toBeGreaterThan(0));
 		const checkboxLabels = screen
 			.getAllByRole("checkbox")
@@ -122,14 +122,14 @@ describe("ParentsPage — CC bulk download", () => {
 	it("marks parents without a CC as 'sem documento'", async () => {
 		render(<ParentsPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
-		await userEvent.click(screen.getByText("Cartão de Cidadão"));
+		await userEvent.click(screen.getByText("Documento de identificação"));
 		expect(await screen.findByText("sem documento")).toBeInTheDocument();
 	});
 
 	it("downloads the CC selection as a ZIP with the correct filename", async () => {
 		render(<ParentsPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
-		await userEvent.click(screen.getByText("Cartão de Cidadão"));
+		await userEvent.click(screen.getByText("Documento de identificação"));
 		await expectZipDownload("cc_encarregados_educacao.zip", ["cc_Bruno_EE.jpg"]);
 	});
 });
