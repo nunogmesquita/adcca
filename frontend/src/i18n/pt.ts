@@ -4752,6 +4752,9 @@ export const pt = {
 			noneDone: "Ainda não houve treinos.",
 			training: "Treino",
 			today: "Hoje",
+			cancel: "Desmarcar {{unit}}",
+			cancelTitle: "Desmarcar a {{unit}}?",
+			cancelConfirm: "Desmarcar treino",
 		},
 		games: {
 			tab: "Jogos",
