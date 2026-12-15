@@ -19,10 +19,14 @@ test("a coach records attendance with effort, and it comes back after a reload",
 		page.getByRole("group", { name: new RegExp(`Esforço percebido.*${name}`) });
 
 	await expect(presence(present.name).getByRole("radio", { name: "Presente" })).toBeChecked();
+	// Effort is asked only once the coach turns it on for this training.
+	await expect(effort(present.name)).toHaveCount(0);
+	await page.getByRole("switch", { name: "Esforço percebido" }).click();
+	await expect(page.getByRole("switch", { name: "Esforço percebido" })).toBeChecked();
 	await effort(present.name).getByText("7", { exact: true }).click();
 	await presence(absent.name).getByText("Falta", { exact: true }).click();
 	await expect(effort(absent.name)).toHaveCount(0);
-	await presence(late.name).getByText("Chegou tarde", { exact: true }).click();
+	await presence(late.name).getByText("Tarde", { exact: true }).click();
 	await effort(late.name).getByText("5", { exact: true }).click();
 
 	await page.getByRole("button", { name: /Guardar/ }).click();
