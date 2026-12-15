@@ -33,6 +33,20 @@ export const PARENTS_COLUMNS: AdminListConfig<ParentListItem, ParentSortField>["
 	{ key: "totalMonthlyFee", card: "amount", label: t("admin.parents.columns.totalMonthlyFee") },
 ];
 
+/**
+ * What a coach is not shown, in the table or the export: what families pay and their discounts,
+ * how many children they have (the server names only those in the coach's teams), and of the
+ * identity document only the number.
+ */
+export const COACH_HIDDEN_PARENT_FIELDS: ReadonlySet<string> = new Set([
+	"totalMonthlyFee",
+	"athleteCount",
+	"isCoachChild",
+	"nif",
+	"idDocumentType",
+	"ccValidity",
+]);
+
 /** Beyond the table's columns: the rest of the record, none ticked by default. */
 const EXTRA_EXPORT_COLUMNS = [
 	{ key: "nif", label: t("admin.shared.fieldLabels.nif") },

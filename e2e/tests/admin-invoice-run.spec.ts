@@ -17,7 +17,12 @@ test("the admin issues the month's missing invoices, from its payment day on", a
 
 	await signInAsAdmin(page);
 	await page.goto("/admin/financeiro/registos");
-	await page.getByRole("button", { name: "Emitir faturas em falta" }).click();
+	// When the header is crowded its buttons fold into "Mais ações".
+	const run = page.getByRole("button", { name: "Emitir faturas em falta" });
+	const more = page.getByRole("button", { name: "Mais ações" });
+	await expect(run.or(more).first()).toBeVisible();
+	if (!(await run.isVisible())) await more.click();
+	await run.click();
 
 	// Before the payment day the run issues nothing; from it on, the new family gets its invoice.
 	if (day < paymentDay) {

@@ -337,6 +337,25 @@ class AssessmentIT : IntegrationTestBase() {
         }
 
     @Test
+    fun `a coach overwrites the height and weight, keeping one left out`() {
+        val body = { json: String ->
+            mvc.put("/api/v1/coach/athletes/${ana.id}/body") {
+                with(coachJwt)
+                contentType = MediaType.APPLICATION_JSON
+                content = json
+            }
+        }
+        body("""{"height":161,"weight":48}""").andExpect {
+            status { isOk() }
+            jsonPath("$.height") { value(161) }
+        }
+        body("""{"weight":50}""").andExpect { status { isOk() } }
+        val saved = athleteRepository.findById(ana.id!!).orElseThrow()
+        assertEquals(161 to 50, saved.height to saved.weight)
+        body("""{"height":0}""").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `a height keeps its decimal and the athlete shows it rounded`() {
         val height = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "ALTURA" }.id!!
         save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, height, "158.4"))}}""")

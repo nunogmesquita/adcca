@@ -49,7 +49,7 @@ class ParentController(
             campOnly = campOnly,
         )
         val scope = coachScopeService.currentScope() ?: return parents
-        return parents.filter { UUID.fromString(it.id) in scope.parentIds }.map { it.forCoach() }
+        return parents.filter { UUID.fromString(it.id) in scope.parentIds }.map { it.forCoach(scope) }
     }
 
     @GetMapping("/search")

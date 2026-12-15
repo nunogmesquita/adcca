@@ -1,8 +1,7 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import {
 	ATTENDANCE_STATUSES,
 	type AttendanceRow,
-	type AttendanceStatus,
 	trained,
 	type Wellness,
 } from "@/api/coachAttendance";
@@ -14,6 +13,7 @@ import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
 import { withEffort, withMinutes, withStatus } from "../attendance/attendanceSheet";
+import { AttendanceStatusPicker } from "./AttendanceStatusPicker";
 
 const EFFORT = Array.from({ length: 11 }, (_, i) => i);
 const WELLNESS_SCALE = Array.from({ length: 7 }, (_, i) => String(i + 1));
@@ -29,6 +29,9 @@ const WELLNESS_FIELDS = [
 interface AttendanceRowCardProps {
 	readonly row: AttendanceRow;
 	readonly minutes: number;
+	/** Asks each athlete who trained the perceived effort (0 to 10). */
+	readonly effortEnabled: boolean;
+	/** Also asks the four wellness questions. */
 	readonly wellnessEnabled: boolean;
 	readonly onChange: (row: AttendanceRow) => void;
 	/** Only guests and trial children can be taken off the sheet. */
@@ -39,10 +42,14 @@ interface AttendanceRowCardProps {
 	readonly index: number;
 }
 
-/** One athlete on the attendance sheet: status, then effort and wellness for those who trained. */
+/**
+ * One athlete on the attendance sheet, one line: number, name and status, with a note on demand;
+ * under it, effort and wellness for those who trained when the training asks them.
+ */
 export function AttendanceRowCard({
 	row,
 	minutes,
+	effortEnabled,
 	wellnessEnabled,
 	onChange,
 	onRemove,
@@ -50,6 +57,8 @@ export function AttendanceRowCard({
 	index,
 }: AttendanceRowCardProps) {
 	const minutesId = useId();
+	// The note stays out of the way until the coach asks for it, or there already is one.
+	const [noteOpen, setNoteOpen] = useState(Boolean(row.note));
 	const didTrain = trained(row.status);
 	const wellness: Wellness = row.wellness ?? {
 		sleep: null,
@@ -58,56 +67,63 @@ export function AttendanceRowCard({
 		soreness: null,
 	};
 
+	const statuses = ATTENDANCE_STATUSES.filter(
+		(value) => !lean || value !== "INJURED" || row.status === "INJURED",
+	);
+	const showDetails = !lean && didTrain && !row.trial && (row.status === "LATE" || effortEnabled);
+
 	return (
-		<li className="rounded-xl border border-border bg-surface p-4">
-			<div className="flex items-start gap-3">
+		<li className="px-3 py-2.5 md:px-4">
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 				{!lean && (
-					<span className="w-9 shrink-0 pt-0.5 text-center font-display text-2xl leading-none text-primary">
+					<span className="w-7 shrink-0 text-center font-display text-xl leading-none text-primary">
 						{row.jerseyNumber ?? "–"}
 					</span>
 				)}
-				<div className="min-w-0 flex-1">
-					<p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-						<span className="text-sm font-semibold text-on-surface">{shortName(row.name)}</span>
-						{row.guest && <Badge variant="blue">{t("coach.attendance.guest")}</Badge>}
-						{row.trial && <Badge variant="navy">{t("coach.attendance.trial")}</Badge>}
-						{row.injured && !lean && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
-						{row.birthYear != null && row.guest && (
-							<span className="text-xs text-text-light">{row.birthYear}</span>
-						)}
-					</p>
+				<p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+					<span className="truncate text-sm font-semibold text-on-surface">
+						{shortName(row.name)}
+					</span>
+					{row.guest && <Badge variant="blue">{t("coach.attendance.guest")}</Badge>}
+					{row.trial && <Badge variant="navy">{t("coach.attendance.trial")}</Badge>}
+					{row.injured && !lean && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
+					{row.birthYear != null && row.guest && (
+						<span className="text-xs text-text-light">{row.birthYear}</span>
+					)}
+				</p>
+				<div className="flex shrink-0 items-center gap-1">
+					<AttendanceStatusPicker
+						name={row.name}
+						group={`status-${index}`}
+						options={statuses}
+						value={row.status}
+						onChange={(status) => onChange(withStatus(row, status, minutes))}
+					/>
+					{!noteOpen && (
+						<button
+							type="button"
+							onClick={() => setNoteOpen(true)}
+							aria-label={t("coach.attendance.addNote", { name: row.name })}
+							className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-on-surface"
+						>
+							<Icon name="edit_note" />
+						</button>
+					)}
+					{onRemove && (
+						<button
+							type="button"
+							onClick={onRemove}
+							aria-label={t("coach.attendance.removeRow", { name: row.name })}
+							className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-status-danger-text"
+						>
+							<Icon name="close" />
+						</button>
+					)}
 				</div>
-				{onRemove && (
-					<button
-						type="button"
-						onClick={onRemove}
-						aria-label={t("coach.attendance.removeRow", { name: row.name })}
-						className="flex h-10 w-10 shrink-0 cursor-pointer pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded text-text-muted transition hover:text-status-danger-text"
-					>
-						<Icon name="close" />
-					</button>
-				)}
 			</div>
 
-			<div className="mt-3">
-				<ChipGroup<AttendanceStatus>
-					legend={t("coach.attendance.statusFor", { name: row.name })}
-					hideLegend
-					wrap={lean}
-					name={`status-${index}`}
-					options={ATTENDANCE_STATUSES.filter(
-						(value) => !lean || value !== "INJURED" || row.status === "INJURED",
-					).map((value) => ({
-						value,
-						label: t(`coach.attendance.status.${value}`),
-					}))}
-					value={row.status}
-					onChange={(status) => onChange(withStatus(row, status, minutes))}
-				/>
-			</div>
-
-			{!lean && didTrain && !row.trial && (
-				<div className="mt-3 space-y-3">
+			{showDetails && (
+				<div className="mt-3 space-y-3 md:pl-10">
 					{row.status === "LATE" && (
 						<div className="max-w-40">
 							<label htmlFor={minutesId} className="text-label mb-1 block text-on-surface">
@@ -123,21 +139,23 @@ export function AttendanceRowCard({
 							/>
 						</div>
 					)}
-					<ChipGroup<string>
-						legend={`${t("coach.attendance.effort")} · ${row.name}`}
-						name={`effort-${index}`}
-						options={EFFORT.map((n) => ({ value: String(n), label: String(n) }))}
-						value={row.rpe == null ? null : String(row.rpe)}
-						onChange={(v) => onChange(withEffort(row, Number(v), minutes))}
-						hint={effortHint(row.rpe, row.loadAu)}
-					/>
-					{wellnessEnabled && (
+					{effortEnabled && (
+						<ChipGroup<string>
+							legend={`${t("coach.attendance.effort")} · ${row.name}`}
+							name={`effort-${index}`}
+							options={EFFORT.map((n) => ({ value: String(n), label: String(n) }))}
+							value={row.rpe == null ? null : String(row.rpe)}
+							onChange={(v) => onChange(withEffort(row, Number(v), minutes))}
+							hint={effortHint(row.rpe, row.loadAu)}
+						/>
+					)}
+					{effortEnabled && wellnessEnabled && (
 						<fieldset>
 							<legend className="text-label mb-1 text-on-surface">
 								{t("coach.attendance.wellness")}
 							</legend>
 							<p className="mb-2 text-xs text-text-light">{t("coach.attendance.wellnessHint")}</p>
-							<div className="grid grid-cols-2 gap-3">
+							<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
 								{WELLNESS_FIELDS.map(([key, label]) => (
 									<SelectField
 										key={key}
@@ -160,19 +178,23 @@ export function AttendanceRowCard({
 				</div>
 			)}
 
-			<label className="mt-3 block">
-				<span className="sr-only">
-					{t("coach.attendance.note")} · {row.name}
-				</span>
-				<input
-					type="text"
-					value={row.note ?? ""}
-					maxLength={NOTE_MAX}
-					onChange={(e) => onChange({ ...row, note: e.target.value })}
-					placeholder={`${t("coach.attendance.note")}: ${t("coach.attendance.notePlaceholder")}`}
-					className="min-h-10 w-full rounded border border-border bg-surface px-2 text-on-surface focus:border-on-surface focus:outline-none text-base md:text-sm"
-				/>
-			</label>
+			{noteOpen && (
+				<label className="mt-2 block md:pl-10">
+					<span className="sr-only">
+						{t("coach.attendance.note")} · {row.name}
+					</span>
+					<input
+						type="text"
+						value={row.note ?? ""}
+						maxLength={NOTE_MAX}
+						// biome-ignore lint/a11y/noAutofocus: opened by the coach's tap on the note button
+						autoFocus={!row.note}
+						onChange={(e) => onChange({ ...row, note: e.target.value })}
+						placeholder={`${t("coach.attendance.note")}: ${t("coach.attendance.notePlaceholder")}`}
+						className="min-h-10 w-full rounded border border-border bg-surface px-2 text-base text-on-surface focus:border-on-surface focus:outline-none md:text-sm"
+					/>
+				</label>
+			)}
 		</li>
 	);
 }

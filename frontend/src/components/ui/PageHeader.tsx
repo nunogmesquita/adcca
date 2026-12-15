@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
+import { useActionsFit } from "@/hooks/useActionsFit";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { ActionMenu, type MenuAction } from "./ActionMenu";
@@ -12,6 +13,11 @@ interface PageHeaderProps {
 	actions?: ReactNode;
 	/** The same actions as menu items; below laptop width they replace `actions` with one button. */
 	menuActions?: MenuAction[];
+	/**
+	 * A shorter stand-in for `actions` (say, one "more" menu and the create button), shown instead
+	 * when `actions` would not fit on the title's row, so the buttons never drop below the title.
+	 */
+	crowdedActions?: ReactNode;
 	/**
 	 * Phone list pages: the title and actions share one line, with the aside and subtitle on a
 	 * single small line under them.
@@ -33,16 +39,31 @@ export function PageHeader({
 	titleAside,
 	actions,
 	menuActions,
+	crowdedActions,
 	compact = false,
 	className = "",
 }: Readonly<PageHeaderProps>) {
 	const isNarrow = useMediaQuery("(max-width: 1023px)");
-	const shownActions =
-		isNarrow && menuActions ? (
-			<ActionMenu label={t("table.moreActions")} actions={menuActions} />
-		) : (
-			actions
-		);
+	const headerRef = useRef<HTMLElement>(null);
+	const titleRowRef = useRef<HTMLDivElement>(null);
+	const subtitleRef = useRef<HTMLParagraphElement>(null);
+	const actionsRef = useRef<HTMLDivElement>(null);
+	const measureRef = useRef<HTMLDivElement>(null);
+	const canFold = !compact && !(isNarrow && menuActions) && crowdedActions !== undefined;
+	const fits = useActionsFit({
+		enabled: canFold,
+		containerRef: headerRef,
+		besideWidth: () => titleBlockWidth(titleRowRef.current, subtitleRef.current) + ROW_GAP_PX,
+		actionsRef,
+		measureRef,
+	});
+	const folded = canFold && !fits;
+	let shownActions = actions;
+	if (isNarrow && menuActions) {
+		shownActions = <ActionMenu label={t("table.moreActions")} actions={menuActions} />;
+	} else if (folded) {
+		shownActions = crowdedActions;
+	}
 	if (compact) {
 		return (
 			<header className={className}>
@@ -64,19 +85,58 @@ export function PageHeader({
 	return (
 		// With a subtitle the actions sit on its line; with the title alone they centre on it.
 		<header
-			className={`flex flex-wrap ${subtitle ? "items-end" : "items-center"} justify-between gap-x-6 gap-y-4 ${className}`}
+			ref={headerRef}
+			className={`relative flex flex-wrap ${subtitle ? "items-end" : "items-center"} justify-between gap-x-6 gap-y-4 ${className}`}
 		>
 			{/* Sized to the title and its aside, so the actions wrap below before the aside does. */}
 			<div className="min-w-0 flex-1 basis-auto">
-				<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+				<div ref={titleRowRef} className="flex flex-wrap items-center gap-x-3 gap-y-1">
 					<h1 className="font-display text-3xl font-extrabold uppercase leading-none tracking-wide text-on-surface sm:text-4xl">
 						{title}
 					</h1>
 					{titleAside}
 				</div>
-				{subtitle && <p className="mt-2 text-sm text-text-light">{subtitle}</p>}
+				{subtitle && (
+					<p ref={subtitleRef} className="mt-2 text-sm text-text-light">
+						{subtitle}
+					</p>
+				)}
 			</div>
-			{shownActions && <div className="flex flex-wrap items-center gap-2">{shownActions}</div>}
+			{shownActions && (
+				<div ref={actionsRef} className="flex flex-wrap items-center gap-2">
+					{shownActions}
+				</div>
+			)}
+			{folded && (
+				// An unseen copy of the full actions, to know when they fit again.
+				<div
+					ref={measureRef}
+					aria-hidden="true"
+					inert
+					className="pointer-events-none invisible absolute left-0 top-0 flex items-center gap-2 whitespace-nowrap"
+				>
+					{actions}
+				</div>
+			)}
 		</header>
 	);
+}
+
+/** Gap between the title block and the actions (`gap-x-6`) and inside the title row (`gap-x-3`). */
+const ROW_GAP_PX = 24;
+const TITLE_GAP_PX = 12;
+
+/** How wide the title block is when nothing squeezes it: the title row or the subtitle. */
+function titleBlockWidth(row: HTMLElement | null, subtitle: HTMLElement | null): number {
+	const parts = row ? [...row.children] : [];
+	const rowWidth =
+		parts.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0) +
+		TITLE_GAP_PX * Math.max(parts.length - 1, 0);
+	let subtitleWidth = 0;
+	if (subtitle) {
+		const range = document.createRange();
+		range.selectNodeContents(subtitle);
+		subtitleWidth = range.getBoundingClientRect?.().width ?? 0;
+	}
+	return Math.max(rowWidth, subtitleWidth);
 }

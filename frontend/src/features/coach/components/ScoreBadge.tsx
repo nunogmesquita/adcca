@@ -8,10 +8,11 @@ interface ScoreBadgeProps {
 }
 
 /** A win reads as good news, a draw as so-so, a loss as bad: the status tones of every portal. */
-const RESULT_TONE = { win: "success", draw: "warning", loss: "danger" } as const satisfies Record<
-	ScoreBadgeProps["result"],
-	StatusTone
->;
+export const RESULT_TONE = {
+	win: "success",
+	draw: "warning",
+	loss: "danger",
+} as const satisfies Record<ScoreBadgeProps["result"], StatusTone>;
 
 const SIZE_CLASSES = {
 	md: "px-4 py-2 text-4xl sm:text-5xl",

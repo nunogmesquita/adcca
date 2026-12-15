@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TeamEvent } from "@/api/coachCalendar";
+import { playedGame } from "./calendarFixtures";
 import { WeekObjectives } from "./WeekObjectives";
 
 afterEach(cleanup);
@@ -22,11 +23,11 @@ describe("WeekObjectives", () => {
 			<WeekObjectives
 				week={week}
 				offered={["Cobertura em cada 1x1"]}
-				lastGame="V 4-2, CD Monte"
+				lastGame={playedGame(4, 2)}
 				onSave={onSave}
 			/>,
 		);
-		expect(screen.getByText("V 4-2, CD Monte")).toBeTruthy();
+		expect(screen.getByText("V 4-2")).toBeTruthy();
 		await userEvent.click(screen.getByRole("button", { name: "Cobertura em cada 1x1" }));
 		await waitFor(() => expect(onSave).toHaveBeenCalled());
 		expect(onSave.mock.calls[0]?.[0].objectives).toEqual(["Nota antiga", "Cobertura em cada 1x1"]);

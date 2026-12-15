@@ -141,4 +141,38 @@ class CoachViewsTest {
         assertEquals(0, view.suspendedAthleteCount)
         assertEquals(14, view.enrolledAthleteCount)
     }
+
+    @Test
+    fun `parent list view names only the children in the coach's teams`() {
+        val mine = UUID.randomUUID()
+        val other = UUID.randomUUID()
+        val row = pt.adcca.controller.dto.ParentListResponse(
+            id = UUID.randomUUID().toString(), name = "Mãe", email = "mae@example.com", phone = null,
+            nif = "123456789", cc = "12345678", ccValidity = "2030-01-01", relation = "MAE",
+            whatsAppConsent = false, athleteCount = 2, athleteNames = listOf("Rui", "Ana"),
+            totalMonthlyFee = 50.0, athleteIds = listOf(other.toString(), mine.toString()),
+        )
+
+        val view = row.forCoach(CoachScope(emptySet(), emptySet(), setOf(mine), emptySet()))
+
+        assertEquals(listOf("Ana"), view.athleteNames)
+        assertEquals(listOf(mine.toString()), view.athleteIds)
+        assertEquals(1, view.athleteCount)
+        assertEquals(null, view.totalMonthlyFee)
+    }
+
+    @Test
+    fun `parent list view gives a coach the document number, not the NIF or validity`() {
+        val row = pt.adcca.controller.dto.ParentListResponse(
+            id = UUID.randomUUID().toString(), name = "Mãe", email = "mae@example.com", phone = null,
+            nif = "123456789", cc = "12345678", ccValidity = "2030-01-01", relation = "MAE",
+            whatsAppConsent = false, athleteCount = 0, athleteNames = emptyList(), totalMonthlyFee = null,
+        )
+
+        val view = row.forCoach(CoachScope(emptySet(), emptySet(), emptySet(), emptySet()))
+
+        assertEquals("12345678", view.cc)
+        assertEquals(null, view.nif)
+        assertEquals(null, view.ccValidity)
+    }
 }

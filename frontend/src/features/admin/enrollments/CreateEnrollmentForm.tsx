@@ -17,7 +17,7 @@ import { RELATIONS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
-import { levelsOpenToAdmin } from "@/utils/activityEligibility";
+import { levelsOpenToAdmin, sportsOpenToAdmin } from "@/utils/activityEligibility";
 import { parseLocalDate } from "@/utils/dateUtils";
 import { type IdDocumentType, type IdDocumentValue, validateIdDocument } from "@/utils/idDocuments";
 import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
@@ -83,7 +83,6 @@ export function CreateEnrollmentForm({
 	}
 
 	// Submission flags
-	const [paperConsent, setPaperConsent] = useState(false);
 	const [coachParent, setCoachParent] = useState<Coach | null>(null);
 	const [observations, setObservations] = useState("");
 
@@ -105,6 +104,13 @@ export function CreateEnrollmentForm({
 			}),
 		);
 	}, [levelsBySport, activities, birthDate, schoolYear]);
+	// Likewise only the sports with such a level; a sport already picked stays, so its row keeps it.
+	const openSports = useMemo(() => {
+		if (!birthDate) return sports;
+		const athlete = { birthYear: parseLocalDate(birthDate).getFullYear(), schoolYear };
+		const picked = selections.map((s) => s.sport);
+		return sportsOpenToAdmin(activities, sports, athlete, picked);
+	}, [sports, selections, activities, birthDate, schoolYear]);
 
 	useEffect(() => {
 		fetchSports().then(setSports).catch(reportRequestFailure);
@@ -204,10 +210,10 @@ export function CreateEnrollmentForm({
 			relation,
 			whatsAppConsent,
 			selections,
-			// The coach link decides the discount; this only notes it on the submission.
-			isCoachChild: coachParent != null,
-			coachId: coachParent?.id,
-			paperConsent,
+			// The coach link decides the discount; this only notes it on the submission. An existing
+			// athlete's link is managed on their page, not here.
+			isCoachChild: !athletePreselected && coachParent != null,
+			coachId: athletePreselected ? undefined : coachParent?.id,
 			observations,
 			athleteId: athletePreselected ? preselectedAthleteId : undefined,
 		});
@@ -361,7 +367,7 @@ export function CreateEnrollmentForm({
 			<FormSection title={t("admin.enrollments.form.sectionActivities")}>
 				<ActivitySelectionsField
 					selections={selections}
-					sports={sports}
+					sports={openSports}
 					levelsBySport={openLevelsBySport}
 					onAdd={addSelection}
 					onRemove={removeSelection}
@@ -371,20 +377,11 @@ export function CreateEnrollmentForm({
 
 			{/* Flags */}
 			<FormSection title={t("admin.enrollments.form.sectionExtra")}>
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					<CheckboxField
-						label={t("admin.enrollments.form.paperConsent")}
-						checked={paperConsent}
-						onChange={setPaperConsent}
-					/>
-				</div>
-				<p className="mt-2 text-xs text-text-light">
-					{t("admin.enrollments.form.paperConsentHint")}
-				</p>
-				<div className="mt-4">
-					<CoachChildField gender={gender} coach={coachParent} onChange={setCoachParent} />
-				</div>
-				<div className="mt-4">
+				{/* Belongs to the athlete, not the enrolment: only asked when this form creates one. */}
+				<div className="space-y-4">
+					{!athletePreselected && (
+						<CoachChildField gender={gender} coach={coachParent} onChange={setCoachParent} />
+					)}
 					<Field label={t("common.observations")} value={observations} onChange={setObservations} />
 				</div>
 			</FormSection>

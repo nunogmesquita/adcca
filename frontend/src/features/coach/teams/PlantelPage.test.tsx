@@ -1,5 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SquadAthlete } from "@/api/coachTeams";
 import { PlantelPage } from "./PlantelPage";
@@ -36,11 +37,13 @@ function athlete(
 	};
 }
 
-function show(sport = "Futsal") {
+function show(sport = "Futsal", url = "/plantel") {
 	return render(
-		<TeamProvider value={{ teamId: "t1", teamName: "Iniciados A", sport, level: "Iniciados" }}>
-			<PlantelPage />
-		</TeamProvider>,
+		<MemoryRouter initialEntries={[url]}>
+			<TeamProvider value={{ teamId: "t1", teamName: "Iniciados A", sport, level: "Iniciados" }}>
+				<PlantelPage />
+			</TeamProvider>
+		</MemoryRouter>,
 	);
 }
 
@@ -91,6 +94,12 @@ describe("PlantelPage", () => {
 		await userEvent.click(await screen.findByRole("button", { name: /Rui/ }));
 
 		expect(screen.getByText("Detalhe de Rui")).toBeInTheDocument();
+	});
+
+	it("opens the player named in the address, as when coming back from their injuries", async () => {
+		api.fetchSquad.mockResolvedValue([athlete("Rui", 9)]);
+		show("Futsal", "/plantel?atleta=Rui");
+		expect(await screen.findByText("Detalhe de Rui")).toBeInTheDocument();
 	});
 
 	it("shows only the error when the squad fails to load", async () => {

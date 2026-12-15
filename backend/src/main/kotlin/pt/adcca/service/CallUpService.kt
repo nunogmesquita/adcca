@@ -15,6 +15,7 @@ import pt.adcca.model.CalledUpPlayer
 import pt.adcca.model.CallUp
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CallUpRepository
@@ -33,6 +34,7 @@ class CallUpService(
     private val coachRepository: CoachRepository,
     private val squadService: CoachSquadService,
     private val emdService: EmdService,
+    private val documentService: DocumentService,
 ) {
 
     @Transactional(readOnly = true)
@@ -104,6 +106,7 @@ class CallUpService(
         val injured = injuredIds(team)
         val everyone = squadService.activeSquad(team).map { it.athlete.id!! } + called.keys
         val emd = if (TeamFeatures.of(team).emd) emdService.statuses(everyone.toSet()) else emptyMap()
+        val photos = documentService.getPhotoUrls(EntityType.ATHLETE, everyone.toSet())
         val squad = squadService.activeSquad(team).sortedWith(compareBy(nullsLast()) { it.jerseyNumber }).map {
             CallUpPlayerResponse(
                 athleteId = it.athlete.id!!,
@@ -116,6 +119,7 @@ class CallUpService(
                 called = it.athlete.id in called,
                 injured = it.athlete.id in injured,
                 emd = emd[it.athlete.id],
+                photoUrl = photos[it.athlete.id],
             )
         }
         val squadIds = squad.map { it.athleteId }.toSet()
@@ -132,6 +136,7 @@ class CallUpService(
                 called = true,
                 injured = it.id in injured,
                 emd = emd[it.id],
+                photoUrl = photos[it.id],
             )
         }
         return CallUpResponse(

@@ -64,5 +64,4 @@ data class GameDetailsResponse(
     val result: GameResultDto,
     val externalSource: String?,
     val externalId: String?,
-    val plannedTactic: String? = null,
 )

@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/Button";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
-import { gameResultLine } from "../calendar/eventStyle";
 import { PeriodEvents } from "../components/PeriodEvents";
 import { PlanBand } from "../components/PlanBand";
 import { WeekGrid } from "../components/WeekGrid";
@@ -41,7 +40,6 @@ export function PlanWeekPage() {
 	}, [teamId, monday]);
 
 	const number = weekNumber(calendar.settings.trainingStart, monday);
-	const total = week?.sessions.reduce((sum, s) => sum + (s.plannedLoad ?? 0), 0) ?? 0;
 	const lastGame = calendar.events
 		.filter(
 			(e) =>
@@ -94,12 +92,6 @@ export function PlanWeekPage() {
 						suggest={features.planning === "REQUIRED"}
 					/>
 				</div>
-				<p className="px-3 pb-3 text-right text-sm text-text-light">
-					{t("coach.yearPlan.weekLoad")}{" "}
-					<strong className="tabular-nums text-on-surface">
-						{t("coach.yearPlan.load", { load: total.toLocaleString("pt-PT") })}
-					</strong>
-				</p>
 			</section>
 			<PeriodEvents
 				title={t("coach.plans.weekEvents")}
@@ -111,7 +103,7 @@ export function PlanWeekPage() {
 				<WeekObjectives
 					week={week}
 					offered={block?.objectives ?? []}
-					lastGame={lastGame ? gameResultLine(lastGame) : null}
+					lastGame={lastGame ?? null}
 					games={weekEvents.filter((e) => e.type === "GAME" && e.game)}
 					teamId={teamId}
 					readOnly={readOnly}

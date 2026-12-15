@@ -104,6 +104,7 @@ describe("AdminActivities", () => {
 		await waitFor(() =>
 			expect(within(container).getByLabelText("Selecionar época")).toHaveValue("2025/2026"),
 		);
-		expect(fetchAdminActivities).toHaveBeenLastCalledWith("2025/2026");
+		// The list is fetched in an effect after the season is picked; on a slow runner it lands later.
+		await waitFor(() => expect(fetchAdminActivities).toHaveBeenLastCalledWith("2025/2026"));
 	});
 });

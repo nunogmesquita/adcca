@@ -12,7 +12,7 @@ import { t } from "@/i18n";
 import { birthQuarterLabel } from "@/utils/birthQuarter";
 import { formatDate } from "@/utils/dateUtils";
 import { shortName } from "@/utils/shortName";
-import { comparableSessions, maturityLabel, verdictLabel, windowLabel } from "../physical/fitness";
+import { comparableSessions, verdictLabel, windowLabel } from "../physical/fitness";
 import { formatNumber } from "../physical/physical";
 
 interface FitnessComparisonPanelProps {
@@ -144,14 +144,9 @@ export function FitnessComparisonPanel({
 												{t("coach.physical.fitness.player")}
 											</th>
 											{showGrowth && (
-												<>
-													<th scope="col" className="hidden px-3 py-2 font-medium md:table-cell">
-														{t("coach.physical.fitness.born")}
-													</th>
-													<th scope="col" className="hidden px-3 py-2 font-medium md:table-cell">
-														{t("coach.physical.fitness.maturation")}
-													</th>
-												</>
+												<th scope="col" className="hidden px-3 py-2 font-medium md:table-cell">
+													{t("coach.physical.fitness.born")}
+												</th>
 											)}
 											<th
 												scope="col"
@@ -184,19 +179,9 @@ export function FitnessComparisonPanel({
 														{shortName(player.name)}
 													</th>
 													{showGrowth && (
-														<>
-															<td className="hidden px-3 py-2 text-text-light md:table-cell">
-																{athlete ? birthQuarterLabel(athlete.birthDate) : ""}
-															</td>
-															<td className="hidden whitespace-nowrap px-3 py-2 text-text-light md:table-cell">
-																{athlete?.maturity && maturityLabel(athlete.maturity)}
-																{athlete?.maturity?.growthPhase && (
-																	<span className="block text-xs text-on-surface">
-																		{t("coach.physical.maturity.growthPhase")}
-																	</span>
-																)}
-															</td>
-														</>
+														<td className="hidden px-3 py-2 text-text-light md:table-cell">
+															{athlete ? birthQuarterLabel(athlete.birthDate) : ""}
+														</td>
 													)}
 													<td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">
 														{result(player.before, decimals)}

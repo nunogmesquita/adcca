@@ -1,5 +1,7 @@
-import { Alert, EmptyState, LoadingState, ShowMoreList } from "@/components/ui";
-import { usePanelBase } from "@/contexts/ReadOnlyContext";
+import { useState } from "react";
+import { deleteEvent, type TeamEvent } from "@/api/coachCalendar";
+import { Alert, ConfirmDialog, EmptyState, LoadingState, ShowMoreList } from "@/components/ui";
+import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
@@ -14,12 +16,17 @@ const PAGE = 8;
 /**
  * The team's training units (UT) in two columns: the ones done on the left, newest first, and
  * today's and the next ones on the right; on a phone the next ones come first. Each column shows a
- * few at a time. Above them, this week's units (the current microciclo) sit side by side.
+ * few at a time. Above them, this week's units (the current microciclo) sit side by side. A unit
+ * still to come can be cancelled from its card.
  */
 export function TrainingUnitsPage() {
 	const { teamId } = useTeamContext();
 	const base = usePanelBase();
-	const { calendar, loading, error } = useTeamCalendar(teamId);
+	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
+	const readOnly = useReadOnly();
+	const [cancelling, setCancelling] = useState<TeamEvent | null>(null);
+	const [busy, setBusy] = useState(false);
+	const [cancelError, setCancelError] = useState<string | null>(null);
 
 	if (loading) return <LoadingState />;
 	if (error || !calendar) return <Alert>{error ?? t("coach.calendar.errorLoad")}</Alert>;
@@ -38,12 +45,39 @@ export function TrainingUnitsPage() {
 			event={event}
 			to={`${base}/equipas/${teamId}/treinos/${event.id}`}
 			today={today}
+			onCancel={
+				readOnly || lisbonParts(event.startsAt).date < today
+					? undefined
+					: () => {
+							setCancelError(null);
+							setCancelling(event);
+						}
+			}
 		/>
 	);
+	const cancel = async () => {
+		if (!cancelling) return;
+		setBusy(true);
+		try {
+			await deleteEvent(teamId, cancelling.id);
+			setCancelling(null);
+			await reload();
+		} catch (err) {
+			setCancelError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setCancelling(null);
+		} finally {
+			setBusy(false);
+		}
+	};
+	const cancellingLabel =
+		cancelling?.utNumber != null
+			? t("coach.calendar.utLabel", { number: String(cancelling.utNumber) })
+			: t("coach.units.training");
 
 	return (
 		<div className="space-y-6">
 			<h2 className="text-lg font-semibold text-on-surface">{t("coach.units.title")}</h2>
+			{cancelError && <Alert>{cancelError}</Alert>}
 
 			{units.length === 0 && <EmptyState variant="card" message={t("coach.units.empty")} />}
 
@@ -108,6 +142,18 @@ export function TrainingUnitsPage() {
 					))}
 				</div>
 			)}
+
+			<ConfirmDialog
+				open={cancelling !== null}
+				title={t("coach.units.cancelTitle", { unit: cancellingLabel })}
+				message={t("coach.calendar.eventDeleteMessage")}
+				confirmLabel={t("coach.units.cancelConfirm")}
+				cancelLabel={t("coach.calendar.eventKeep")}
+				loading={busy}
+				loadingText={t("common.saving")}
+				onConfirm={() => void cancel()}
+				onCancel={() => setCancelling(null)}
+			/>
 		</div>
 	);
 }

@@ -180,7 +180,7 @@ describe("PlansLayout", () => {
 		await userEvent.click(
 			screen.getAllByRole("button", { name: "Desmarcar evento" }).at(-1) as HTMLElement,
 		);
-		await waitFor(() => expect(api.deleteEvent).toHaveBeenCalledWith("t1", "a"));
+		await waitFor(() => expect(api.deleteEvent).toHaveBeenCalledWith("t1", "a", "ONE"));
 	});
 
 	it("saves the objectives of the month", async () => {

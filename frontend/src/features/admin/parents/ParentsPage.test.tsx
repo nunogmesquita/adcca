@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deleteParent, fetchParents } from "@/api/parents";
+import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ParentsPage } from "./ParentsPage";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
@@ -65,6 +66,20 @@ describe("ParentsPage", () => {
 		expect(seasonSelect.value).toBe("2026/2027");
 		// Active season forwarded to the API (not deleted, with season name).
 		expect(mockedFetchParents).toHaveBeenCalledWith(false, "2026/2027");
+	});
+
+	it("shows a coach neither how many children an EE has nor what they pay", async () => {
+		render(
+			<ReadOnlyProvider readOnly>
+				<ParentsPage />
+			</ReadOnlyProvider>,
+			{ wrapper: MemoryRouter },
+		);
+		await screen.findByText("Ana Ferreira");
+
+		expect(screen.getByRole("columnheader", { name: /Nomes dos atletas/ })).toBeInTheDocument();
+		expect(screen.queryByRole("columnheader", { name: /^Atletas/ })).not.toBeInTheDocument();
+		expect(screen.queryByRole("columnheader", { name: /Mensalidade/ })).not.toBeInTheDocument();
 	});
 
 	it("lists the EEs known only from the summer camps on their own", async () => {

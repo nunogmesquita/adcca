@@ -199,6 +199,7 @@ object Messages {
     const val EVENT_NOT_FOUND = "Evento não encontrado"
     const val EVENT_REQUIRED = "Indique o tipo, o início e o fim do evento."
     const val EVENT_TIMES = "O fim do evento tem de ser depois do início."
+    const val EVENT_REPEAT_UNTIL = "Repita até um dia entre a data do evento e %s semanas depois."
     const val EVENT_STALE = "Este evento foi alterado por %s. Recarregue para ver a versão mais recente."
     const val EVENT_STALE_ANON = "Este evento foi alterado entretanto. Recarregue para ver a versão mais recente."
     const val CALENDAR_RANGE = "Indique um intervalo de datas válido, até %s dias."

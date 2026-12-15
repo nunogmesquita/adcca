@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
+	ATTENDANCE_STATUSES,
 	type AttendanceRow,
 	type AttendanceSheet,
 	fetchAttendance,
@@ -125,7 +126,7 @@ export function AttendancePage() {
 		}
 	};
 
-	/** Turns this training's wellness questions on or off, keeping the rows being filled in. */
+	/** Turns this training's effort and wellness questions on or off, keeping the rows being filled in. */
 	const askWellness = async (enabled: boolean) => {
 		if (!sheet) return;
 		setAsking(true);
@@ -147,6 +148,8 @@ export function AttendancePage() {
 	const end = lisbonParts(sheet.endsAt);
 	const dirty = isDirty(rows, sheet.rows);
 	const load = totalLoad(rows);
+	// One switch asks this training's effort and, where the escalão uses them, the wellness questions.
+	const askLabel = t(features.wellness ? "coach.attendance.ask" : "coach.attendance.askEffort");
 	let status = "";
 	if (dirty) status = t("coach.attendance.unsaved");
 	else if (justSaved) status = t("coach.attendance.saved");
@@ -183,7 +186,10 @@ export function AttendancePage() {
 						present: String(presentCount(rows)),
 						total: String(rows.length),
 					})}
-					{!lean && load > 0 && ` · ${t("coach.attendance.totalLoad", { load: String(load) })}`}
+					{!lean &&
+						sheet.wellnessEnabled &&
+						load > 0 &&
+						` · ${t("coach.attendance.totalLoad", { load: String(load) })}`}
 				</p>
 			</header>
 
@@ -191,15 +197,17 @@ export function AttendancePage() {
 
 			{error && <Alert>{error}</Alert>}
 
-			{features.wellness && (
+			{!lean && (
 				<div className="flex items-start justify-between gap-4 border border-border bg-surface p-3">
 					<div>
-						<p className="text-sm font-medium text-on-surface">{t("coach.attendance.ask")}</p>
-						<p className="text-xs text-text-light">{t("coach.attendance.askHint")}</p>
+						<p className="text-sm font-medium text-on-surface">{askLabel}</p>
+						<p className="text-xs text-text-light">
+							{t(features.wellness ? "coach.attendance.askHint" : "coach.attendance.askEffortHint")}
+						</p>
 					</div>
 					<ToggleSwitch
 						size="md"
-						aria-label={t("coach.attendance.ask")}
+						aria-label={askLabel}
 						checked={sheet.wellnessEnabled}
 						disabled={asking || readOnly}
 						onChange={askWellness}
@@ -207,14 +215,26 @@ export function AttendancePage() {
 				</div>
 			)}
 
-			<ul className="space-y-3">
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<p className="text-sm text-text-light">{countsLine(rows)}</p>
+				<Button
+					variant="outline"
+					onClick={() => change(markAllPresent(rows, sheet.durationMinutes))}
+					disabled={rows.every((r) => r.status === "PRESENT")}
+				>
+					{t("coach.attendance.markAllPresent")}
+				</Button>
+			</div>
+
+			<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
 				{rows.map((row, index) => (
 					<AttendanceRowCard
 						key={row.athleteId ?? `trial-${row.name}-${index}`}
 						row={row}
 						index={index}
 						minutes={sheet.durationMinutes}
-						wellnessEnabled={sheet.wellnessEnabled}
+						effortEnabled={sheet.wellnessEnabled}
+						wellnessEnabled={sheet.wellnessEnabled && features.wellness}
 						lean={lean}
 						onChange={(next) => change(rows.map((r, i) => (i === index ? next : r)))}
 						onRemove={row.guest || row.trial ? () => change(removeVisitor(rows, index)) : undefined}
@@ -223,14 +243,6 @@ export function AttendancePage() {
 			</ul>
 
 			<div className="flex flex-wrap gap-2">
-				{lean && (
-					<Button
-						variant="outline"
-						onClick={() => change(markAllPresent(rows, sheet.durationMinutes))}
-					>
-						{t("coach.attendance.markAllPresent")}
-					</Button>
-				)}
 				<Button variant="outline" onClick={() => setAdding(true)}>
 					{t("coach.attendance.addGuest")}
 				</Button>
@@ -275,4 +287,18 @@ export function AttendancePage() {
 			)}
 		</div>
 	);
+}
+
+/** "18 presentes · 2 faltas · 1 tarde": how many of each status, in the order of the choices. */
+function countsLine(rows: readonly AttendanceRow[]): string {
+	return ATTENDANCE_STATUSES.map(
+		(status) => [status, rows.filter((r) => r.status === status).length] as const,
+	)
+		.filter(([, count]) => count > 0)
+		.map(([status, count]) =>
+			count === 1
+				? t(`coach.attendance.countOne.${status}`)
+				: t(`coach.attendance.count.${status}`, { count: String(count) }),
+		)
+		.join(" · ");
 }

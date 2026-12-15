@@ -26,7 +26,7 @@ interface AdminListPageProps {
 /**
  * Shared layout wrapper for all admin list pages.
  * Provides consistent header with title, subtitle, and optional create button. Below laptop
- * width the other actions fold into a menu. On phones the header is all the chrome there is: a
+ * width, or when they do not fit beside the title, the other actions fold into a menu. On phones the header is all the chrome there is: a
  * compact create button and one menu that also holds the list's tools (sort, select,
  * print, export), with the result count in place of the subtitle.
  */
@@ -48,6 +48,7 @@ export function AdminListPage({
 	const registry = useMemo(() => ({ register: setListTools }), []);
 
 	let headerActions: ReactNode;
+	let crowdedActions: ReactNode | undefined;
 	if (isPhone) {
 		const pageActions = readOnly ? [] : (menuActions ?? []);
 		headerActions = (
@@ -73,6 +74,15 @@ export function AdminListPage({
 				{canCreate && <CreateButton label={createLabel} onClick={onCreate} />}
 			</>
 		);
+		// When the buttons do not fit beside a long title, the extra ones fold into one menu.
+		if (!isNarrow && menuActions) {
+			crowdedActions = (
+				<>
+					<ActionMenu label={t("table.moreActions")} actions={menuActions} />
+					{canCreate && <CreateButton label={createLabel} onClick={onCreate} />}
+				</>
+			);
+		}
 	}
 
 	return (
@@ -82,6 +92,7 @@ export function AdminListPage({
 				subtitle={isPhone && listTools ? listTools.summary : subtitle}
 				titleAside={seasonSelector}
 				actions={headerActions}
+				crowdedActions={crowdedActions}
 				compact={isPhone}
 			/>
 			<div className={isPhone ? "mt-4" : "mt-6"}>

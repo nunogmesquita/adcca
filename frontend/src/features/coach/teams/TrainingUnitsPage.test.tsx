@@ -11,6 +11,7 @@ import { TrainingUnitsPage } from "./TrainingUnitsPage";
 const api = vi.hoisted(() => ({
 	fetchSeasonSettings: vi.fn(),
 	fetchCalendar: vi.fn(),
+	deleteEvent: vi.fn(),
 }));
 vi.mock("@/api/coachCalendar", () => api);
 
@@ -91,8 +92,28 @@ describe("TrainingUnitsPage", () => {
 		const upcoming = await screen.findByRole("region", { name: "Próximas" });
 		const link = within(upcoming).getByRole("link", { name: /UT 13/ });
 		expect(link).toHaveAttribute("href", "/treinador/equipas/t1/treinos/c");
-		expect(link).toHaveTextContent("18:00–19:30");
-		expect(link).toHaveTextContent("Pavilhão");
+		// The link is the UT's name and stretches over its card, which says when and where.
+		const unit = link.closest("li");
+		expect(unit).toHaveTextContent("18:00–19:30");
+		expect(unit).toHaveTextContent("Pavilhão");
+	});
+
+	it("cancels an upcoming unit from its card after confirming, and only the ones to come", async () => {
+		api.deleteEvent.mockReset().mockResolvedValue(undefined);
+		api.fetchCalendar.mockResolvedValue(
+			calendar([training("a", "2026-10-06", 11), training("d", "2026-10-16", 12)]),
+		);
+		show();
+		const upcoming = await screen.findByRole("region", { name: "Próximas" });
+		const done = screen.getByRole("region", { name: "Realizadas" });
+		expect(within(done).queryByRole("button", { name: /Desmarcar/ })).toBeNull();
+
+		await userEvent.click(within(upcoming).getByRole("button", { name: "Desmarcar UT 12" }));
+		const confirm = await screen.findByRole("dialog", { name: "Desmarcar a UT 12?" });
+		await userEvent.click(within(confirm).getByRole("button", { name: "Desmarcar treino" }));
+
+		expect(api.deleteEvent).toHaveBeenCalledWith("t1", "d");
+		expect(api.fetchCalendar).toHaveBeenCalledTimes(2);
 	});
 
 	it("leaves games and other events out", async () => {

@@ -203,6 +203,7 @@ export function PlansLayout() {
 						date: editing.date,
 						location: trainingLocation,
 						competitionId: defaultCompetitionId(competitions, calendar?.events ?? []),
+						repeatUntil: calendar?.settings.trainingEnd,
 					}}
 					liveGame={features.liveGame}
 					setScores={features.setScores}
@@ -210,8 +211,8 @@ export function PlansLayout() {
 					onSave={save}
 					onDelete={
 						editing.event
-							? async () => {
-									await deleteEvent(teamId, editing.event?.id ?? "");
+							? async (scope) => {
+									await deleteEvent(teamId, editing.event?.id ?? "", scope);
 									await refresh();
 								}
 							: undefined

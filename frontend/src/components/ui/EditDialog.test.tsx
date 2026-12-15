@@ -30,6 +30,13 @@ function show(props: Partial<Parameters<typeof EditDialog>[0]> = {}) {
 }
 
 describe("EditDialog", () => {
+	it("puts an extra way out before Cancelar and Guardar", () => {
+		show({ footerStart: <a href="/ficha">Ver ficha completa</a> });
+		const buttons = screen.getAllByRole("button").map((b) => b.textContent);
+		expect(screen.getByRole("link", { name: "Ver ficha completa" })).toBeInTheDocument();
+		expect(buttons.slice(-2)).toEqual(["Cancelar", "Guardar"]);
+	});
+
 	it("closes at once when nothing changed", () => {
 		const { onClose } = show();
 

@@ -55,6 +55,10 @@ class TeamEvent(
     @Column(nullable = false)
     var wellness: Boolean = false,
 
+    /** Shared by the events created together as repeating every week; null for a one-off. */
+    @Column(name = "series_id")
+    var seriesId: UUID? = null,
+
 ) : BaseEntity() {
 
     /** Two coaches editing the same event: the second save is refused instead of overwriting. */

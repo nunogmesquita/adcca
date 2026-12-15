@@ -22,14 +22,14 @@ describe("ReportIndicators", () => {
 		expect(screen.getByText("9 de 12 treinos")).toBeInTheDocument();
 		expect(screen.getByText(/690\s*UA/)).toBeInTheDocument();
 		expect(screen.getByText("+8%")).toBeInTheDocument();
-		expect(screen.getByText("1,45")).toBeInTheDocument();
-		expect(screen.getByText(/Valores altos querem dizer dias todos iguais/)).toBeInTheDocument();
+		expect(screen.getByText(/Quanto a carga subiu ou desceu/)).toBeInTheDocument();
 	});
 
-	it("raises no alarm: the numbers are there to talk about", () => {
+	it("shows no monotony, strain or note under the numbers", () => {
 		render(<ReportIndicators report={report} />);
-		expect(screen.getByText(/Não preveem lesões/)).toBeInTheDocument();
-		expect(screen.queryByText(/Carga alta|Rácio/)).toBeNull();
+		expect(screen.queryByText("Monotonia")).toBeNull();
+		expect(screen.queryByText("Tensão")).toBeNull();
+		expect(screen.queryByText(/Não preveem lesões/)).toBeNull();
 	});
 
 	it("shows only attendance below the age of the load numbers", () => {
@@ -54,6 +54,6 @@ describe("ReportIndicators", () => {
 				}}
 			/>,
 		);
-		expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(3);
+		expect(screen.getAllByText("—")).toHaveLength(2);
 	});
 });

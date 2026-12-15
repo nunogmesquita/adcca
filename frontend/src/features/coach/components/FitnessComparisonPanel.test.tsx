@@ -110,8 +110,7 @@ describe("FitnessComparisonPanel", () => {
 		expect(api.fetchFitnessComparison).toHaveBeenCalledWith("t", "t1", "t2");
 		const cells = within(row as HTMLElement);
 		expect(cells.getByText("T1")).toBeInTheDocument();
-		expect(cells.getByText("90% da altura final")).toBeInTheDocument();
-		expect(cells.getByText("Fase de crescimento")).toBeInTheDocument();
+		expect(cells.queryByText("90% da altura final")).toBeNull();
 		expect(cells.getByText("Melhoria real")).toBeInTheDocument();
 		expect(cells.getByText("+2")).toBeInTheDocument();
 		expect(cells.getByText("P72")).toBeInTheDocument();
@@ -134,7 +133,7 @@ describe("FitnessComparisonPanel", () => {
 	it("leaves growth out for other sports", async () => {
 		show(sessions, false);
 		await screen.findByRole("rowheader", { name: "Rui" });
-		expect(screen.queryByText("Maturação")).not.toBeInTheDocument();
+		expect(screen.queryByText("Nascimento")).not.toBeInTheDocument();
 	});
 
 	it("says why a comparison could not load", async () => {

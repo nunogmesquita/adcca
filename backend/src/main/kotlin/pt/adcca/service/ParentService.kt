@@ -227,6 +227,7 @@ class ParentService(
                 whatsAppConsent = parent.whatsAppConsent,
                 athleteCount = parentAthletes.size,
                 athleteNames = parentAthletes.map { it.name },
+                athleteIds = parentAthletes.map { it.id.toString() },
                 totalMonthlyFee = totalMonthlyFee,
                 deletedAt = parent.deletedAt?.toString(),
                 isCoachChild = coachChildRule.applies(parent),

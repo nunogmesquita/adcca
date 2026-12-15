@@ -8,7 +8,8 @@ afterEach(() => {
 });
 
 describe("DocumentsDropdown", () => {
-	it("renders nothing when all items have zero count", () => {
+	it("still shows the button when nothing can be downloaded yet, and says so in the menu", async () => {
+		const user = userEvent.setup();
 		render(
 			<DocumentsDropdown
 				items={[
@@ -17,7 +18,9 @@ describe("DocumentsDropdown", () => {
 				]}
 			/>,
 		);
-		expect(screen.queryByText("Documentos")).not.toBeInTheDocument();
+		await user.click(screen.getByText("Documentos"));
+		expect(screen.getByText("Sem documentos para descarregar")).toBeInTheDocument();
+		expect(screen.queryByText("Fotos")).not.toBeInTheDocument();
 	});
 
 	it("renders the Documentos button when at least one item has a positive count", () => {

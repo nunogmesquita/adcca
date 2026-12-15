@@ -6,7 +6,6 @@ import java.time.temporal.TemporalAdjusters
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.controller.dto.GameTacticRequest
 import pt.adcca.controller.dto.SaveWeekPlanRequest
 import pt.adcca.controller.dto.WeekPlanResponse
 import pt.adcca.controller.dto.WeekSessionResponse
@@ -16,7 +15,6 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.TeamWeekPlan
 import pt.adcca.model.UtPlan
 import pt.adcca.model.enums.TeamEventType
-import pt.adcca.repository.GameDetailsRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamWeekPlanRepository
@@ -31,7 +29,6 @@ class WeekPlanService(
     private val eventRepository: TeamEventRepository,
     private val planRepository: UtPlanRepository,
     private val exerciseRepository: UtPlanExerciseRepository,
-    private val gameRepository: GameDetailsRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -54,16 +51,6 @@ class WeekPlanService(
         week.opponentNotes = request.opponentNotes?.trim()?.ifEmpty { null }
         weekRepository.save(week)
         return response(teamId, monday)
-    }
-
-    @Transactional
-    fun saveTactic(teamId: UUID, coachId: UUID, eventId: UUID, request: GameTacticRequest) {
-        requireAccess(teamId, coachId)
-        val event = eventRepository.findById(eventId).filter { it.teamId == teamId }
-            .orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }
-        val game = gameRepository.findByEventId(event.id!!)
-            ?: throw NotFoundException(Messages.EVENT_NOT_FOUND)
-        game.plannedTactic = request.plannedTactic?.trim()?.ifEmpty { null }
     }
 
     private fun response(teamId: UUID, monday: LocalDate): WeekPlanResponse {

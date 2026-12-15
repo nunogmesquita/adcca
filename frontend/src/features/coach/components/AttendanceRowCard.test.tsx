@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AttendanceRow } from "@/api/coachAttendance";
 import { AttendanceRowCard } from "./AttendanceRowCard";
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.unstubAllGlobals();
+});
 
 const base: AttendanceRow = {
 	athleteId: "a1",
@@ -32,6 +35,7 @@ function show(
 			<AttendanceRowCard
 				row={{ ...base, ...row }}
 				minutes={90}
+				effortEnabled
 				wellnessEnabled={false}
 				onChange={onChange}
 				index={0}
@@ -51,7 +55,7 @@ describe("AttendanceRowCard", () => {
 				.some((el) => el.tagName === "SPAN" && el.className.includes("font-display")),
 		).toBe(true);
 		expect(screen.getByText("Ana Reis")).toBeInTheDocument();
-		for (const label of ["Presente", "Falta", "Falta justificada", "Chegou tarde", "Lesionado"]) {
+		for (const label of ["Presente", "Falta", "Justificada", "Tarde", "Lesionado"]) {
 			expect(screen.getByRole("radio", { name: label })).toBeInTheDocument();
 		}
 		expect(screen.getByRole("radio", { name: "Presente" })).toBeChecked();
@@ -69,7 +73,7 @@ describe("AttendanceRowCard", () => {
 
 	it("changes the status", async () => {
 		const onChange = show();
-		await userEvent.click(screen.getByText("Falta justificada"));
+		await userEvent.click(screen.getByText("Justificada"));
 		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ status: "EXCUSED" }));
 	});
 
@@ -81,6 +85,12 @@ describe("AttendanceRowCard", () => {
 		cleanup();
 		show({ status: "ABSENT" });
 		expect(screen.queryByText(/Esforço percebido/)).not.toBeInTheDocument();
+	});
+
+	it("asks no effort or wellness while the training's switch is off", () => {
+		show({ rpe: 6 }, { effortEnabled: false, wellnessEnabled: true });
+		expect(screen.queryByText(/Esforço percebido/)).not.toBeInTheDocument();
+		expect(screen.queryByText("Como chegou")).not.toBeInTheDocument();
 	});
 
 	it("shows the wellness questions only when the team uses them", () => {
@@ -118,10 +128,30 @@ describe("AttendanceRowCard", () => {
 		expect(onRemove).toHaveBeenCalled();
 	});
 
-	it("keeps a note", async () => {
+	it("keeps a note, opened on demand", async () => {
 		const onChange = show();
+		expect(screen.queryByRole("textbox")).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: "Nota de Ana Reis" }));
 		await userEvent.type(screen.getByRole("textbox", { name: /Nota/ }), "x");
 		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ note: "x" }));
+	});
+
+	it("shows a saved note straight away", () => {
+		show({ note: "Saiu mais cedo" });
+		expect(screen.getByRole("textbox", { name: /Nota/ })).toHaveValue("Saiu mais cedo");
+	});
+
+	it("on a phone shows the status as a pill that opens the choices", async () => {
+		vi.stubGlobal("matchMedia", (query: string) => ({
+			matches: query === "(max-width: 767px)",
+			addEventListener: () => {},
+			removeEventListener: () => {},
+		}));
+		const onChange = show();
+		expect(screen.queryByRole("radio", { name: "Presente" })).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: /Presença de Ana Reis: Presente/ }));
+		await userEvent.click(screen.getByRole("button", { name: "Falta justificada" }));
+		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ status: "EXCUSED" }));
 	});
 
 	it("in a lean sheet shows no shirt, effort or injured choice, only who came", () => {
@@ -129,10 +159,10 @@ describe("AttendanceRowCard", () => {
 		expect(screen.queryByText("7")).toBeNull();
 		expect(screen.queryByText("Como chegou")).toBeNull();
 		expect(screen.queryByRole("radio", { name: "Lesionado" })).toBeNull();
-		for (const label of ["Presente", "Falta", "Falta justificada", "Chegou tarde"]) {
+		for (const label of ["Presente", "Falta", "Justificada", "Tarde"]) {
 			expect(screen.getByRole("radio", { name: label })).toBeInTheDocument();
 		}
-		expect(screen.getByRole("textbox")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: /Nota de/ })).toBeInTheDocument();
 	});
 
 	it("in a lean sheet still shows an injured choice that was already saved", () => {

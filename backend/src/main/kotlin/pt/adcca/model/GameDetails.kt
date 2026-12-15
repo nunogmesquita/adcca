@@ -65,10 +65,6 @@ class GameDetails(
     @Column(nullable = false, length = 10)
     var status: GameStatus = GameStatus.SCHEDULED,
 
-    /** The tactic the game starts with; null falls back to the team's first. */
-    @Column(name = "planned_tactic", length = 20)
-    var plannedTactic: String? = null,
-
     /** Length of each half in minutes: 20, 25 or 30. */
     @Column(name = "half_minutes", nullable = false)
     var halfMinutes: Int = 25,

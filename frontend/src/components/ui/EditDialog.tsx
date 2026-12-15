@@ -25,6 +25,8 @@ interface EditDialogProps {
 	/** Keeps Guardar disabled, e.g. when the data changed elsewhere and must be reloaded first. */
 	saveDisabled?: boolean;
 	maxWidth?: string;
+	/** A way out on the left of the footer, e.g. a link to the full record. */
+	footerStart?: ReactNode;
 	children: ReactNode;
 }
 
@@ -43,6 +45,7 @@ export function EditDialog({
 	saveLabel,
 	saveDisabled = false,
 	maxWidth,
+	footerStart,
 	children,
 }: Readonly<EditDialogProps>) {
 	const [saving, setSaving] = useState(false);
@@ -84,6 +87,7 @@ export function EditDialog({
 						</Alert>
 					)}
 					<DialogFooter>
+						{footerStart && <div className="sm:mr-auto *:w-full sm:*:w-auto">{footerStart}</div>}
 						<Button variant="outline" onClick={requestClose} disabled={saving}>
 							{t("common.cancel")}
 						</Button>

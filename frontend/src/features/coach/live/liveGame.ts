@@ -414,15 +414,11 @@ export function stintSeconds(
 }
 
 /** The tactic on court: the last switch, else what was planned, else the first the team plays. */
-export function tacticOf(
-	events: readonly LiveEvent[],
-	planned: string | null | undefined,
-	tactics: readonly string[],
-): string | null {
+export function tacticOf(events: readonly LiveEvent[], tactics: readonly string[]): string | null {
 	const last = sortEvents(events)
 		.filter((e) => e.type === "TACTIC")
 		.at(-1);
-	return last?.details?.tactic ?? planned ?? tactics[0] ?? null;
+	return last?.details?.tactic ?? tactics[0] ?? null;
 }
 
 /** Goals that still miss a scorer or an origin: ours need both, theirs the origin. */

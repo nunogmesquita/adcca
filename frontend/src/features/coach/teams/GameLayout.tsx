@@ -25,8 +25,7 @@ import {
 import { competitionLabel, resultsLinkFor } from "../competitions";
 import { dayTitle } from "../components/CalendarAgenda";
 import { EventDialog } from "../components/EventDialog";
-import { GameResultFields } from "../components/GameResultFields";
-import { ScoreBadge } from "../components/ScoreBadge";
+import { GameScoreEditor } from "../components/GameScoreEditor";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { OfflineReadyPanel } from "../live/components/OfflineReadyPanel";
 import { liveStore } from "../live/liveQueue";
@@ -62,7 +61,7 @@ export function GameLayout() {
 	const [saved, setSaved] = useState<TeamEvent | null | undefined>(undefined);
 	const [form, setForm] = useState<ReturnType<typeof emptyGameForm> | null>(null);
 	const [saving, setSaving] = useState(false);
-	const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+	const [saveError, setSaveError] = useState<string | null>(null);
 	const [editingGame, setEditingGame] = useState(false);
 	const navigate = useNavigate();
 
@@ -87,14 +86,13 @@ export function GameLayout() {
 	const when = lisbonParts(event.startsAt);
 	const score = scoreLine(game);
 	const result = outcome(game);
-	const editing = form ?? toGameForm(game);
-	const problem = gameProblem(editing, features.setScores);
+	const problem = form && gameProblem(form, features.setScores);
 	const sets = setsLine(game);
 
 	const saveResult = async () => {
-		if (problem) return;
+		if (!form || problem) return;
 		setSaving(true);
-		setMessage(null);
+		setSaveError(null);
 		try {
 			const input: TeamEventInput = {
 				type: event.type,
@@ -105,18 +103,14 @@ export function GameLayout() {
 				notes: event.notes,
 				version: event.version,
 				timeTbd: event.timeTbd,
-				game: toGameDetails(editing, features.setScores),
+				game: toGameDetails(form, features.setScores),
 			};
 			await updateEvent(teamId, event.id, input);
 			void team.reloadCompetitions?.();
 			setForm(null);
-			setMessage({ ok: true, text: t("coach.games.resultSaved") });
 			await reload();
 		} catch (err) {
-			setMessage({
-				ok: false,
-				text: err instanceof Error ? err.message : t("coach.calendar.errorSave"),
-			});
+			setSaveError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
 		} finally {
 			setSaving(false);
 		}
@@ -167,12 +161,27 @@ export function GameLayout() {
 					</p>
 				</div>
 				<div className="flex flex-col items-end gap-2">
-					{score && result && (
-						<div className="text-right">
-							<ScoreBadge score={score} result={result} size="lg" />
-							{sets && <p className="mt-1 text-xs tabular-nums text-text-light">{sets}</p>}
-						</div>
-					)}
+					<GameScoreEditor
+						homeName={game.homeAway === "HOME" ? CLUB_NAME : game.opponent}
+						awayName={game.homeAway === "HOME" ? game.opponent : CLUB_NAME}
+						score={score}
+						result={result}
+						setsLine={sets}
+						sets={features.setScores}
+						readOnly={offline}
+						value={form}
+						onOpen={() => {
+							setSaveError(null);
+							setForm(toGameForm(game));
+						}}
+						onChange={setForm}
+						onCancel={() => setForm(null)}
+						onSave={() => void saveResult()}
+						saving={saving}
+						problem={problem === "sets" ? t("coach.games.setsProblem") : null}
+						canSave={!problem}
+						error={saveError}
+					/>
 					{!offline && (
 						<Button size="sm" variant="outline" onClick={() => setEditingGame(true)}>
 							<Icon name="edit" size={18} />
@@ -205,27 +214,6 @@ export function GameLayout() {
 					onClose={() => setEditingGame(false)}
 				/>
 			)}
-
-			<details className="rounded-xl border border-border bg-surface">
-				<summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-medium text-on-surface">
-					{t("coach.games.result")}
-				</summary>
-				<div className="space-y-3 border-t border-border p-4">
-					<GameResultFields value={editing} onChange={setForm} sets={features.setScores} />
-					{problem === "sets" && (
-						<p className="text-xs text-status-danger-text">{t("coach.games.setsProblem")}</p>
-					)}
-					{message && <Alert tone={message.ok ? "success" : "danger"}>{message.text}</Alert>}
-					<Button
-						onClick={saveResult}
-						loading={saving}
-						loadingText={t("common.saving")}
-						disabled={saving || form === null || problem !== null}
-					>
-						{t("coach.games.resultSave")}
-					</Button>
-				</div>
-			</details>
 
 			{readiness.wanted && (
 				<OfflineReadyPanel

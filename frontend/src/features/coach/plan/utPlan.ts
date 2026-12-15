@@ -271,12 +271,6 @@ export function fitAgainst(draft: PlanDraft, sessionMinutes: number): FitAgainst
 	};
 }
 
-/** Effort times minutes, once both are filled in. */
-export function plannedLoad(rpe: string, minutes: string): number | null {
-	if (rpe.trim() === "" || minutes.trim() === "") return null;
-	return Number(rpe) * Number(minutes);
-}
-
 /** Turns a library exercise into a copy for the plan, remembering where it came from. */
 export function fromLibrary(
 	exercise: ExerciseContent & { id: string; currentVersion: number },

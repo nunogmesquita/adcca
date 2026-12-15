@@ -32,6 +32,8 @@ interface TeamEventRepository : JpaRepository<TeamEvent, UUID> {
         to: Instant,
     ): List<TeamEvent>
 
+    fun findBySeriesIdAndStartsAtGreaterThanEqualOrderByStartsAt(seriesId: UUID, from: Instant): List<TeamEvent>
+
     fun existsByTeamIdAndTypeAndStartsAt(teamId: UUID, type: TeamEventType, startsAt: Instant): Boolean
 }
 

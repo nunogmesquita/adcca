@@ -1,6 +1,6 @@
 import type { PhysicalReport } from "@/api/coachPhysical";
 import { t } from "@/i18n";
-import { formatChange, formatLoad, formatNumber } from "../physical/physical";
+import { formatChange, formatLoad } from "../physical/physical";
 
 interface Indicator {
 	readonly key: string;
@@ -46,18 +46,6 @@ export function ReportIndicators({ report }: ReportIndicatorsProps) {
 						value: load.weekChangePercent == null ? none : formatChange(load.weekChangePercent),
 						explain: t("coach.physical.report.explain.weekChange"),
 					},
-					{
-						key: "monotony",
-						label: t("coach.physical.report.monotony"),
-						value: load.monotony == null ? none : formatNumber(load.monotony),
-						explain: t("coach.physical.report.explain.monotony"),
-					},
-					{
-						key: "strain",
-						label: t("coach.physical.report.strain"),
-						value: load.strain == null ? none : formatLoad(load.strain),
-						explain: t("coach.physical.report.explain.strain"),
-					},
 				]
 			: []),
 	];
@@ -78,7 +66,6 @@ export function ReportIndicators({ report }: ReportIndicatorsProps) {
 					</div>
 				))}
 			</dl>
-			{load && <p className="text-xs text-text-light">{t("coach.physical.report.loadNote")}</p>}
 		</section>
 	);
 }

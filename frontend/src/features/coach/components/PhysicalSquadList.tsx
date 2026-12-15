@@ -5,7 +5,6 @@ import { t } from "@/i18n";
 import { birthQuarterLabel } from "@/utils/birthQuarter";
 import { formatDate } from "@/utils/dateUtils";
 import { shortName } from "@/utils/shortName";
-import { maturityLabel } from "../physical/fitness";
 import { formatChange, formatLoad } from "../physical/physical";
 
 interface PhysicalSquadListProps {
@@ -43,10 +42,6 @@ export function PhysicalSquadList({
 						<p className="truncate font-medium text-on-surface">{shortName(athlete.name)}</p>
 						<div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-light">
 							{showBirthQuarter && <span>{birthQuarterLabel(athlete.birthDate)}</span>}
-							{athlete.maturity && <span>{maturityLabel(athlete.maturity)}</span>}
-							{athlete.maturity?.growthPhase && (
-								<Badge variant="amber">{t("coach.physical.maturity.growthPhase")}</Badge>
-							)}
 							{athlete.weekLoad != null && (
 								<span>
 									{t("coach.physical.squad.weekLoad", { load: formatLoad(athlete.weekLoad) })}

@@ -6,6 +6,8 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.BodyMeasuresRequest
+import pt.adcca.controller.dto.BodyMeasuresResponse
 import pt.adcca.controller.dto.GrowthResponse
 import pt.adcca.controller.dto.MaturityResponse
 import pt.adcca.controller.dto.MaturityStatus
@@ -44,6 +46,16 @@ class GrowthService(
             motherHeight = parents?.motherHeight,
             maturity = maturity(listOf(athlete))[athleteId].takeIf { showsMaturity(athleteId) },
         )
+    }
+
+    /** Overwrites the athlete's height and weight with those given; one left out stays. */
+    @Transactional
+    fun saveBody(athleteId: UUID, request: BodyMeasuresRequest): BodyMeasuresResponse {
+        val athlete = find(athleteId)
+        request.height?.let { athlete.height = it }
+        request.weight?.let { athlete.weight = it }
+        athleteRepository.save(athlete)
+        return BodyMeasuresResponse(athlete.height, athlete.weight)
     }
 
     /** The parents' heights of an athlete, used to estimate the final height. */

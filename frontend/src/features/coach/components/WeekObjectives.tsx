@@ -11,6 +11,7 @@ import { lisbonParts } from "../calendar/calendarDates";
 import { gameDetails, gameTitle } from "../calendar/eventStyle";
 import { eventHref } from "../plan/seasonPlan";
 import { dayTitle } from "./CalendarAgenda";
+import { GameResultText } from "./GameResultText";
 
 const MAX_OBJECTIVES = 6;
 
@@ -18,8 +19,8 @@ interface WeekObjectivesProps {
 	readonly week: WeekPlan;
 	/** What the current block offers. */
 	readonly offered: readonly string[];
-	/** The last result, to read beside the note on it. */
-	readonly lastGame: string | null;
+	/** The last game played, to read its result beside the note on it. */
+	readonly lastGame: TeamEvent | null;
 	/** The week's games, told under Adversário. */
 	readonly games?: readonly TeamEvent[];
 	readonly teamId?: string;
@@ -105,7 +106,11 @@ export function WeekObjectives({
 					<h2 className="text-base font-semibold text-on-surface">
 						{t("coach.yearPlan.lastGame")}
 					</h2>
-					{lastGame && <p className="text-sm font-semibold text-on-surface">{lastGame}</p>}
+					{lastGame && (
+						<p className="text-sm font-semibold text-on-surface">
+							<GameResultText event={lastGame} />
+						</p>
+					)}
 					<TextAreaField
 						label={t("coach.yearPlan.lastGameNotes")}
 						value={lastGameNotes}

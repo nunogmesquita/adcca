@@ -14,7 +14,6 @@ const view = {
 			level: "Petizes",
 			athletes: 3,
 			minutesShare: null,
-			preventionPercent: null,
 			injuriesPer1000h: null,
 		},
 		{
@@ -22,7 +21,6 @@ const view = {
 			level: "Iniciados",
 			athletes: 29,
 			minutesShare: [25, 27, 25, 23],
-			preventionPercent: 71,
 			injuriesPer1000h: 6.2,
 		},
 	],
@@ -42,7 +40,6 @@ describe("ClubViewPage", () => {
 		const row = (await screen.findByRole("rowheader", { name: "Iniciados" })).closest("tr");
 		const cells = within(row as HTMLElement);
 		expect(cells.getByText("T1 25%, T2 27%, T3 25%, T4 23%")).toBeInTheDocument();
-		expect(cells.getByText("71%")).toBeInTheDocument();
 		expect(cells.getByText("6,2")).toBeInTheDocument();
 		expect(cells.getByText("29")).toBeInTheDocument();
 	});
@@ -50,7 +47,7 @@ describe("ClubViewPage", () => {
 	it("says when there is too little to show", async () => {
 		render(<ClubViewPage />);
 		const row = (await screen.findByRole("rowheader", { name: "Petizes" })).closest("tr");
-		expect(within(row as HTMLElement).getAllByText("Poucos dados")).toHaveLength(3);
+		expect(within(row as HTMLElement).getAllByText("Poucos dados")).toHaveLength(2);
 	});
 
 	it("moves to another season", async () => {

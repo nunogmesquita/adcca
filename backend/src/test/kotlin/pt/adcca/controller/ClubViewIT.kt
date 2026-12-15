@@ -33,8 +33,6 @@ import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.TeamEvent
-import pt.adcca.model.UtPlan
-import pt.adcca.model.UtPrevention
 import pt.adcca.model.enums.AttendanceStatus
 import pt.adcca.model.enums.GameEventType
 import pt.adcca.model.enums.Gender
@@ -52,7 +50,6 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
-import pt.adcca.repository.UtPlanRepository
 
 /** The aggregated club view, over HTTP, for the admin only. */
 class ClubViewIT : IntegrationTestBase() {
@@ -68,7 +65,6 @@ class ClubViewIT : IntegrationTestBase() {
     @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
     @Autowired private lateinit var detailsRepository: GameDetailsRepository
     @Autowired private lateinit var gameEventRepository: GameEventRepository
-    @Autowired private lateinit var planRepository: UtPlanRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
 
     private lateinit var mvc: MockMvc
@@ -123,13 +119,13 @@ class ClubViewIT : IntegrationTestBase() {
     )
 
     @Test
-    fun `minutes are shared by birth quarter, the 11+ is counted and the rate waits for enough hours`() {
+    fun `minutes are shared by birth quarter and the rate waits for enough hours`() {
         val activity = activityRepository.save(activity("Futsal", "Infantis"))
         val early = squad(activity, 3, month = 2)
         val late = squad(activity, 2, month = 11)
         val team = teamOf("Infantis A", activity, early + late)
         game(team, early)
-        planRepository.save(UtPlan(eventId = training(team).id, prevention = UtPrevention(level = "2")))
+        training(team)
         training(team)
 
         view().andExpect {
@@ -138,7 +134,6 @@ class ClubViewIT : IntegrationTestBase() {
             jsonPath(bandPath("Infantis", "athletes")) { value(5) }
             jsonPath(bandPath("Infantis", "minutesShare[0]")) { value(100) }
             jsonPath(bandPath("Infantis", "minutesShare[3]")) { value(0) }
-            jsonPath(bandPath("Infantis", "preventionPercent")) { value(50) }
             jsonPath(bandPath("Infantis", "injuriesPer1000h")) {
                 value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue()))
             }

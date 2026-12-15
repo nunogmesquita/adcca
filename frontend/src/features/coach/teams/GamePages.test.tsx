@@ -34,8 +34,6 @@ vi.mock("@/api/opponentClubs", () => ({
 	fetchClubs: vi.fn().mockResolvedValue([]),
 	createClub: vi.fn(),
 }));
-const plan = vi.hoisted(() => ({ saveGameTactic: vi.fn() }));
-vi.mock("@/api/coachPlan", () => plan);
 
 const event: TeamEvent = {
 	id: "g1",
@@ -159,7 +157,7 @@ function show(path: string, tactics?: string[]) {
 }
 
 beforeEach(() => {
-	for (const group of [cal, games, att, teams, plan])
+	for (const group of [cal, games, att, teams])
 		for (const fn of Object.values(group)) fn.mockReset();
 	cal.fetchSeasonSettings.mockResolvedValue(calendar.settings);
 	cal.fetchCalendar.mockImplementation(() => Promise.resolve(calendar));
@@ -188,15 +186,16 @@ describe("GameLayout", () => {
 		);
 	});
 
-	it("saves a new result keeping the rest of the game, with the event's version", async () => {
+	it("edits the result by clicking the score, keeping the rest of the game, with the event's version", async () => {
 		cal.updateEvent.mockResolvedValue({});
 		show("/jogos/g1/convocatoria");
 		await screen.findByRole("heading", { name: "ADCCA vs Académico" });
-		await userEvent.click(screen.getByText("Resultado", { selector: "summary" }));
-		const goalsFor = screen.getByLabelText("Resultado · Golos da ADCCA");
+		await userEvent.click(screen.getByRole("button", { name: "Editar resultado" }));
+		const goalsFor = screen.getByLabelText("Golos ADCCA");
+		expect(goalsFor).toHaveFocus();
 		await userEvent.clear(goalsFor);
 		await userEvent.type(goalsFor, "5");
-		await userEvent.click(screen.getByRole("button", { name: "Guardar resultado" }));
+		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 		await waitFor(() => expect(cal.updateEvent).toHaveBeenCalled());
 		const [teamId, id, input] = cal.updateEvent.mock.calls[0] ?? [];
 		expect([
@@ -239,17 +238,8 @@ describe("GameLayout", () => {
 });
 
 describe("GameCallUpPage", () => {
-	it("saves the tactic the game starts with", async () => {
-		plan.saveGameTactic.mockResolvedValue(undefined);
+	it("asks for no planned tactic, even when the team has tactics", async () => {
 		show("/jogos/g1/convocatoria", ["1-2-1", "2-2"]);
-		expect(await screen.findByText("Tática prevista")).toBeInTheDocument();
-		await userEvent.selectOptions(screen.getByRole("combobox"), "2-2");
-		await userEvent.click(screen.getByRole("button", { name: "Guardar tática" }));
-		await waitFor(() => expect(plan.saveGameTactic).toHaveBeenCalledWith("t1", "g1", "2-2"));
-	});
-
-	it("asks for no tactic when the team has none", async () => {
-		show("/jogos/g1/convocatoria");
 		await screen.findByRole("button", { name: "Guardar convocatória" });
 		expect(screen.queryByText("Tática prevista")).toBeNull();
 	});

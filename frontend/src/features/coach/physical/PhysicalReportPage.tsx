@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import {
 	addGateTest,
 	deleteInjury,
@@ -13,7 +13,7 @@ import {
 	updateInjury,
 	uploadClearance,
 } from "@/api/coachPhysical";
-import { Alert, Button, EmptyState, Icon, LoadingState, PageHeader } from "@/components/ui";
+import { Alert, BackLink, Button, EmptyState, LoadingState, PageHeader } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
@@ -28,6 +28,8 @@ import { ReportIndicators } from "../components/ReportIndicators";
 export function PhysicalReportPage() {
 	const { id = "" } = useParams<{ id: string }>();
 	const base = usePanelBase();
+	const navigate = useNavigate();
+	const location = useLocation();
 	const [report, setReport] = useState<PhysicalReport | null>(null);
 	const [injuries, setInjuries] = useState<Injury[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -58,13 +60,15 @@ export function PhysicalReportPage() {
 
 	return (
 		<div className="space-y-6">
-			<Link
-				to={`${base}/atletas/${id}`}
-				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
+			{/* Back where the coach came from (e.g. the squad, its player dialog open again); a page
+			    opened on its own goes to the athlete's record. */}
+			<BackLink
+				onClick={() =>
+					location.key === "default" ? navigate(`${base}/atletas/${id}`) : navigate(-1)
+				}
 			>
-				<Icon name="arrow_back" size={18} />
 				{t("coach.physical.report.back")}
-			</Link>
+			</BackLink>
 
 			<PageHeader
 				title={report.name}
@@ -87,7 +91,7 @@ export function PhysicalReportPage() {
 				<EmptyState variant="section" message={t("coach.physical.report.noSessions")} />
 			)}
 			<ReportCharts report={report} />
-			{report.allSeasons && <GrowthPanel athleteId={id} canEdit={canEdit} />}
+			{report.allSeasons && <GrowthPanel athleteId={id} />}
 
 			{(report.allSeasons || injuries.length > 0) && (
 				<InjuryLog

@@ -26,7 +26,6 @@ export type EnrollmentSortField =
 	| "parentName"
 	| "parentEmail"
 	| "selections"
-	| "isCoachChild"
 	| "createdAt";
 
 export const ENROLLMENTS_COLUMNS: AdminListConfig<
@@ -53,11 +52,6 @@ export const ENROLLMENTS_COLUMNS: AdminListConfig<
 	{ key: "parentName", card: "hidden", label: t("admin.enrollments.config.colParent") },
 	{ key: "parentEmail", priority: "low", label: t("admin.enrollments.config.colEmail") },
 	{ key: "selections", card: "subtitle", label: t("admin.enrollments.config.colSelections") },
-	{
-		key: "isCoachChild",
-		label: t("admin.enrollments.config.colCoachChild"),
-		defaultVisible: false,
-	},
 	{ key: "createdAt", card: "meta", label: t("admin.enrollments.config.colCreatedAt") },
 ];
 
@@ -97,15 +91,6 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 			placeholder: t("admin.enrollments.config.filterSchoolYearAll"),
 			options: SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label })),
 		},
-		{
-			key: "coachChild",
-			label: t("admin.enrollments.config.filterCoachChild"),
-			placeholder: t("admin.enrollments.config.filterCoachChildAll"),
-			options: [
-				{ value: "yes", label: t("common.yes") },
-				{ value: "no", label: t("common.no") },
-			],
-		},
 	],
 	matchesSearch: (e, q) => matchesWords(q, e.athlete.name, e.parentName),
 	matchesFilter: (e, key, value) => {
@@ -116,8 +101,6 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 				return e.athlete.gender === value;
 			case "schoolYear":
 				return e.athlete.schoolYear === value;
-			case "coachChild":
-				return value === "yes" ? e.isCoachChild : !e.isCoachChild;
 			default:
 				return true;
 		}
@@ -156,8 +139,6 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 				return e.parentEmail;
 			case "selections":
 				return e.selections.map((s) => s.sport).join(", ");
-			case "isCoachChild":
-				return e.isCoachChild ? "1" : "0";
 			case "createdAt":
 				return e.createdAt;
 		}
@@ -179,7 +160,6 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 		parentName: e.parentName,
 		parentEmail: e.parentEmail,
 		selections: e.selections.map((s) => s.sport).join(", "),
-		isCoachChild: e.isCoachChild ? t("common.yes") : t("common.no"),
 		createdAt: formatDateTime(e.createdAt),
 	}),
 };
@@ -247,8 +227,6 @@ export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: Enroll
 					))}
 				</span>
 			);
-		case "isCoachChild":
-			return e.isCoachChild ? t("common.yes") : t("common.no");
 		case "createdAt":
 			return <span className="text-text-light">{formatDateTime(e.createdAt)}</span>;
 	}

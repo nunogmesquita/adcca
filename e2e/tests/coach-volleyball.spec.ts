@@ -30,7 +30,7 @@ test("a volleyball result is typed set by set, and the season adds it up", async
 	await signInAsCoach(page);
 	await page.goto(`${team.teamUrl}/jogos/${game}/convocatoria`);
 
-	await page.getByText("Resultado", { exact: true }).first().click();
+	await page.getByRole("button", { name: "Adicionar resultado" }).click();
 	const points: [string, string][] = [
 		["25", "20"],
 		["18", "25"],
@@ -42,8 +42,9 @@ test("a volleyball result is typed set by set, and the season adds it up", async
 		await page.getByLabel(`${index + 1}.º set · ADCCA`).fill(ours);
 		await page.getByLabel(`${index + 1}.º set · Adversário`).fill(theirs);
 	}
-	await page.getByRole("button", { name: "Guardar resultado" }).click();
-	await expect(page.getByText("Resultado guardado")).toBeVisible();
+	await page.getByRole("button", { name: "Guardar", exact: true }).click();
+	// Saved: the score is a button again, to edit it later.
+	await expect(page.getByRole("button", { name: "Editar resultado" })).toBeVisible();
 	await expect(page.getByText("3 – 1").first()).toBeVisible();
 	await expect(page.getByText("25-20 · 18-25 · 25-23 · 25-10").first()).toBeVisible();
 

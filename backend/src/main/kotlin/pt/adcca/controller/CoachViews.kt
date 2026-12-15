@@ -35,13 +35,20 @@ internal fun AthleteDetailResponse.forCoach(scope: CoachScope) = copy(
     documents = emptyList(),
 )
 
-internal fun ParentListResponse.forCoach() = copy(
-    nif = null,
-    cc = null,
-    ccValidity = null,
-    totalMonthlyFee = null,
-    isCoachChild = false,
-)
+internal fun ParentListResponse.forCoach(scope: CoachScope): ParentListResponse {
+    // Only the children in the coach's own teams.
+    val shown = athleteIds.indices.filter { UUID.fromString(athleteIds[it]) in scope.athleteIds }
+    // Of the identity document a coach gets the number only (e.g. for a match sheet).
+    return copy(
+        nif = null,
+        ccValidity = null,
+        totalMonthlyFee = null,
+        isCoachChild = false,
+        athleteIds = shown.map { athleteIds[it] },
+        athleteNames = shown.map { athleteNames[it] },
+        athleteCount = shown.size,
+    )
+}
 
 internal fun ParentDetailResponse.forCoach(scope: CoachScope) = copy(
     nif = null,

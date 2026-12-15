@@ -154,7 +154,7 @@ export function GameStatsPage() {
 				events={events}
 				halfMinutes={halfMinutes}
 				players={players}
-				startingTactic={game.plannedTactic ?? tactics?.[0] ?? null}
+				startingTactic={tactics?.[0] ?? null}
 				competitive={features.competitiveStats}
 			/>
 			{game.recordPlayers && players.length > 0 && (

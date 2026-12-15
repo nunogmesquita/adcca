@@ -164,7 +164,7 @@ export function LiveGamePage() {
 	const minutesOnly = features.playbook && !features.tagging;
 	const showBanco = recordPlayers;
 	const tactics = teamTactics ?? [];
-	const tactic = tacticOf(events, game.plannedTactic, tactics);
+	const tactic = tacticOf(events, tactics);
 	const goalkeeper = goalkeeperOf(events);
 	const stints = stintSeconds(events, halfMinutes, now);
 	const playerLines = playersOf(events, halfMinutes, {

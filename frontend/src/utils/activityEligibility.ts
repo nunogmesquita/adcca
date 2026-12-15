@@ -31,3 +31,19 @@ export function levelsOpenToAdmin(
 		.filter((a) => a.sport === sport && (isEligible(a, athlete) || isPlayingUp(a, athlete)))
 		.map((a) => a.level);
 }
+
+/**
+ * The sports an admin may enrol the athlete in: those with a level open to them (see
+ * [levelsOpenToAdmin]). Sports in [keep] stay listed regardless, so a row already picked keeps
+ * its sport.
+ */
+export function sportsOpenToAdmin(
+	activities: ActivityGroupResponse[],
+	sports: string[],
+	athlete: Athlete,
+	keep: string[] = [],
+): string[] {
+	return sports.filter(
+		(sport) => keep.includes(sport) || levelsOpenToAdmin(activities, sport, athlete).length > 0,
+	);
+}

@@ -165,7 +165,8 @@ describe("A4 sheets", () => {
 		};
 		const sheet = testSheet(true);
 		weekSheet(sheet, data);
-		expect(sheet.written).toEqual(expect.arrayContaining(["J-4", "UT 17", "Rondo", "540 UA"]));
+		expect(sheet.written).toEqual(expect.arrayContaining(["J-4", "UT 17", "Rondo"]));
+		expect(sheet.written.join(" ")).not.toContain("540 UA");
 		expect(sheet.written.join(" ")).not.toContain("Falhas de cobertura");
 	});
 

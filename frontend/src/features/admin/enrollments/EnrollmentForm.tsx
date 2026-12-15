@@ -16,7 +16,6 @@ import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
 import { levelsOpenToAdmin } from "@/utils/activityEligibility";
 import { formatDate, parseLocalDate } from "@/utils/dateUtils";
-import { genderKey } from "@/utils/genderKey";
 import { validateIdDocument } from "@/utils/idDocuments";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
 import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
@@ -434,19 +433,6 @@ function ExtraFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
 	const set = (patch: Partial<EnrollmentFormFields>) => onChange?.({ ...f, ...patch });
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-			<div>
-				{/* Shown, never edited: only a coach match or link decides the discount. */}
-				<CheckboxField
-					label={t(`gendered.${genderKey(f.gender)}.coachChild`)}
-					checked={f.isCoachChild}
-					editing={false}
-					onChange={() => {}}
-					info={{
-						title: t(`gendered.${genderKey(f.gender)}.coachChild`),
-						text: t("admin.parents.form.coachChildRule"),
-					}}
-				/>
-			</div>
 			<Field
 				label={t("common.observations")}
 				value={editing ? f.observations : f.observations || "—"}
