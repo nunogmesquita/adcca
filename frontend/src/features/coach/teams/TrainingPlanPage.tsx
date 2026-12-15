@@ -38,7 +38,6 @@ import { TrainingTabs } from "../components/TrainingTabs";
 import { UtAfterPanel } from "../components/UtAfterPanel";
 import { UtContextPanel } from "../components/UtContextPanel";
 import { UtGoalsField } from "../components/UtGoalsField";
-import { UtLoadPanel } from "../components/UtLoadPanel";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { ableCount } from "../physical/rtp";
 import { matchDayLabel } from "../plan/matchDay";
@@ -412,21 +411,8 @@ export function TrainingPlanPage() {
 			})}
 
 			{tagged && (
-				<div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+				<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
 					<UtContextPanel teamId={teamId} day={start.date} events={calendar?.events ?? []} />
-					<UtLoadPanel
-						rpe={draft.plannedRpe}
-						minutes={draft.plannedMinutes || String(sessionMinutes)}
-						emphasis={draft.physicalEmphasis}
-						onChange={({ rpe, minutes, emphasis }) =>
-							change({
-								...draft,
-								plannedRpe: rpe ?? draft.plannedRpe,
-								plannedMinutes: minutes ?? (draft.plannedMinutes || String(sessionMinutes)),
-								physicalEmphasis: emphasis ?? draft.physicalEmphasis,
-							})
-						}
-					/>
 					<UtAfterPanel
 						eventId={eventId}
 						actualMinutes={draft.actualMinutes}

@@ -40,7 +40,6 @@ export function PlanWeekPage() {
 	}, [teamId, monday]);
 
 	const number = weekNumber(calendar.settings.trainingStart, monday);
-	const total = week?.sessions.reduce((sum, s) => sum + (s.plannedLoad ?? 0), 0) ?? 0;
 	const lastGame = calendar.events
 		.filter(
 			(e) =>
@@ -93,12 +92,6 @@ export function PlanWeekPage() {
 						suggest={features.planning === "REQUIRED"}
 					/>
 				</div>
-				<p className="px-3 pb-3 text-right text-sm text-text-light">
-					{t("coach.yearPlan.weekLoad")}{" "}
-					<strong className="tabular-nums text-on-surface">
-						{t("coach.yearPlan.load", { load: total.toLocaleString("pt-PT") })}
-					</strong>
-				</p>
 			</section>
 			<PeriodEvents
 				title={t("coach.plans.weekEvents")}

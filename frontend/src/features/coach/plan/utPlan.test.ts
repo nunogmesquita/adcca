@@ -14,7 +14,6 @@ import {
 	moveExercise,
 	partMinutes,
 	planMaterials,
-	plannedLoad,
 	removeExercise,
 	replaceExercise,
 	toggleNotDone,
@@ -180,11 +179,6 @@ describe("training plan draft", () => {
 		// What the page does when the goals change.
 		const input = toSaveInput({ ...draft, goals: [], objectives: "" }, 1);
 		expect([input.objectives, input.goals]).toEqual([null, []]);
-	});
-
-	it("multiplies effort by minutes once both are there", () => {
-		expect(plannedLoad("6", "90")).toBe(540);
-		expect(plannedLoad("", "90")).toBeNull();
 	});
 
 	it("ticks an exercise as not done, and back", () => {

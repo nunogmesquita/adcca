@@ -56,10 +56,11 @@ describe("WeekGrid", () => {
 		expect(screen.getByText("J")).toBeTruthy();
 	});
 
-	it("sums up each part of a session and its planned load", () => {
+	it("sums up each part of a session, with no planned load", () => {
 		show();
 		expect(screen.getByText("Rondo, GR+3x2+GR")).toBeTruthy();
-		expect(screen.getByText("540 UA")).toBeTruthy();
+		expect(screen.queryByText("540 UA")).toBeNull();
+		expect(screen.queryByText("Carga planeada")).toBeNull();
 	});
 
 	it("suggests the UEFA C emphasis only where asked", () => {
@@ -110,7 +111,6 @@ describe("WeekGrid", () => {
 		show(true, [...events, analysis]);
 
 		expect(screen.getByText("Rondo, GR+3x2+GR")).toBeTruthy();
-		expect(screen.getByText("540 UA")).toBeTruthy();
 		expect(screen.getByRole("link", { name: /Análise de jogo/ })).toBeTruthy();
 	});
 

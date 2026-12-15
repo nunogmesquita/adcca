@@ -4,7 +4,7 @@ import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "../components/CalendarAgenda";
 import { exerciseVolume, playersText } from "../library/exerciseForm";
-import { inOrder, type PlanDraft, planMaterials, plannedLoad, volumes } from "../plan/utPlan";
+import { inOrder, type PlanDraft, planMaterials, volumes } from "../plan/utPlan";
 import { type A4Sheet, INK, lineHeight, type SheetOptions, SOFT, TINT } from "./a4Sheet";
 
 const PART = 8;
@@ -206,16 +206,5 @@ export function sessionSheet(sheet: A4Sheet, data: SessionSheetData, options: Sh
 		y += height;
 	}
 
-	const load = plannedLoad(draft.plannedRpe, draft.plannedMinutes);
-	if (load != null) {
-		y += 1.5;
-		sheet.text(
-			`${t("coach.yearPlan.plannedLoad")}: ${t("coach.yearPlan.load", { load: String(load) })}`,
-			left,
-			y,
-			{ font: "bold", size: 9.5 },
-		);
-		y += 4;
-	}
 	sheet.finish(`ADCCA, ${team}, época ${season}`);
 }

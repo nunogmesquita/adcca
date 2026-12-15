@@ -15,7 +15,6 @@ const SESSION = 23;
 const PART = 20;
 /** The parts give up height to the rows of other events, down to this. */
 const MIN_PART = 13;
-const LOAD = 7;
 /** One other event: its name and time. */
 const CHIP = 8;
 const PARTS = ["INITIAL", "MAIN", "FINAL"] as const;
@@ -63,23 +62,22 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 		PART - (before + after + (before ? GAP : 0) + (after ? GAP : 0)) / 3,
 	);
 	const body = top + HEAD + GAP;
-	// Rows: events before, session, three parts, load, events after; an empty one takes no room.
-	const rows = [before, SESSION, partHeight, partHeight, partHeight, LOAD, after];
+	// Rows: events before, session, three parts, events after; an empty one takes no room.
+	const rows = [before, SESSION, partHeight, partHeight, partHeight, after];
 	const rowTop = rows.map((_, i) =>
 		rows.slice(0, i).reduce((s, h) => s + (h > 0 ? h + GAP : 0), body),
 	);
 	const beforeRow = rowTop[0] as number;
 	const sessionRow = rowTop[1] as number;
-	const loadRow = rowTop[5] as number;
-	const afterRow = rowTop[6] as number;
-	const sessionsHeight = loadRow - sessionRow - GAP;
+	const afterRow = rowTop[5] as number;
+	const partsEnd = (rowTop[4] as number) + partHeight;
+	const sessionsHeight = partsEnd - sessionRow;
 
 	sheet.box(left, top, LABEL - GAP, HEAD, DARK_RED);
 	const labels = [
 		t("coach.yearPlan.eventsBefore"),
 		t("coach.yearPlan.session"),
 		...PARTS.map((p) => t(`coach.library.part.${p}`)),
-		t("coach.yearPlan.plannedLoad"),
 		t("coach.yearPlan.eventsAfter"),
 	];
 	labels.forEach((label, index) => {
@@ -158,15 +156,6 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 				const names = session?.parts[part]?.join(", ");
 				if (names) paragraph(sheet, names, x + 1.5, y + 1.5, width - 3, { size: 8.5 }, 6);
 			});
-			sheet.box(x, loadRow, width, LOAD, PALE);
-			sheet.text(
-				session?.plannedLoad != null
-					? t("coach.yearPlan.load", { load: String(session.plannedLoad) })
-					: "—",
-				x + width / 2,
-				loadRow + 2,
-				{ font: "bold", size: 10, align: "center" },
-			);
 			return;
 		}
 		const off = blackoutOn(blackouts, day);
@@ -196,19 +185,10 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 				align: "center",
 			});
 		}
-		sheet.box(x, loadRow, width, LOAD, PALE);
-		sheet.text("—", x + width / 2, loadRow + 2, { font: "bold", size: 10, align: "center" });
 	});
 
-	const total = week.sessions.reduce((sum, s) => sum + (s.plannedLoad ?? 0), 0);
-	const lower = (after > 0 ? afterRow + after : loadRow + LOAD) + 2.5;
-	sheet.text(
-		`${t("coach.yearPlan.weekLoad")} ${t("coach.yearPlan.load", { load: total.toLocaleString("pt-PT") })}. ${t("coach.print.loadExplained")}`,
-		left,
-		lower,
-		{ font: "bold", size: 9.5 },
-	);
-	notes(sheet, lower + 5.5, week, lastGame);
+	const lower = (after > 0 ? afterRow + after : partsEnd) + 2.5;
+	notes(sheet, lower, week, lastGame);
 	sheet.finish(`ADCCA, ${team}, época ${season}`);
 }
 

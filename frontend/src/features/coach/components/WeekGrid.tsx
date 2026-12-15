@@ -72,15 +72,13 @@ export function WeekGrid({
 	const hasAfter = days.some((day) => aroundOf(day).after.length > 0);
 	const BEFORE_ROW = 2;
 	const FIRST_ROW = hasBefore ? 3 : 2;
-	const LOAD_ROW = FIRST_ROW + SESSION_ROWS;
-	const AFTER_ROW = LOAD_ROW + 1;
+	const AFTER_ROW = FIRST_ROW + SESSION_ROWS;
 
 	const session = (day: string, event: TeamEvent, column: number) => {
 		const plan = sessionOf(event.id);
 		const emphasis = suggest
 			? suggestedEmphasis(trainings.length, daysToGame(day, gameDays))
 			: null;
-		const load = plan?.plannedLoad;
 		return [
 			<Link
 				key={`${day}-session`}
@@ -107,13 +105,6 @@ export function WeekGrid({
 					{plan?.parts[part]?.join(", ")}
 				</div>
 			)),
-			<span
-				key={`${day}-load`}
-				style={{ gridColumn: column, gridRow: LOAD_ROW }}
-				className="bg-surface-dim p-2 text-center text-[15px] font-bold tabular-nums text-on-surface"
-			>
-				{load != null ? t("coach.yearPlan.load", { load: String(load) }) : "—"}
-			</span>,
 		];
 	};
 
@@ -121,15 +112,6 @@ export function WeekGrid({
 		const event = mainEventOf(day);
 		const kind = event?.type;
 		const style = { gridColumn: column, gridRow: `${FIRST_ROW} / span ${SESSION_ROWS}` };
-		const noLoad = (
-			<span
-				key={`${day}-load`}
-				style={{ gridColumn: column, gridRow: LOAD_ROW }}
-				className="bg-surface-dim p-2 text-center text-[15px] font-bold tabular-nums text-on-surface"
-			>
-				—
-			</span>
-		);
 		if (!event || !kind) {
 			const { label, classes } = offDay(day);
 			return [
@@ -140,7 +122,6 @@ export function WeekGrid({
 				>
 					{label}
 				</div>,
-				noLoad,
 			];
 		}
 		const game = event.type === "GAME" ? event.game : null;
@@ -157,7 +138,6 @@ export function WeekGrid({
 				{game ? gameTitle(game) : event.title}
 				<span>{lisbonParts(event.startsAt).time.replace(":", "h")}</span>
 			</Link>,
-			noLoad,
 		];
 	};
 
@@ -300,16 +280,6 @@ export function WeekGrid({
 									</dd>
 								</div>
 							))}
-							<div className="flex gap-3 p-2.5">
-								<dt className="w-24 shrink-0 font-bold text-navy-ink">
-									{t("coach.yearPlan.plannedLoad")}
-								</dt>
-								<dd className="font-bold tabular-nums text-on-surface">
-									{plan?.plannedLoad != null
-										? t("coach.yearPlan.load", { load: String(plan.plannedLoad) })
-										: "—"}
-								</dd>
-							</div>
 						</dl>
 					)}
 					{phoneList(aroundOf(shownDay).after)}
@@ -343,7 +313,6 @@ export function WeekGrid({
 				{PARTS.map((part, index) =>
 					rowLabel(t(`coach.library.part.${part}`), FIRST_ROW + 1 + index),
 				)}
-				{rowLabel(t("coach.yearPlan.plannedLoad"), LOAD_ROW)}
 				{hasBefore && rowLabel(t("coach.yearPlan.eventsBefore"), BEFORE_ROW)}
 				{hasAfter && rowLabel(t("coach.yearPlan.eventsAfter"), AFTER_ROW)}
 				{days.flatMap((day, index) => {
