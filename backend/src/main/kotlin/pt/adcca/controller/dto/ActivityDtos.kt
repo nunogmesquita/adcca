@@ -314,7 +314,7 @@ data class AdminAthleteRequest(
     @field:Size(max = 9)
     override val nif: String? = null,
 
-    @field:Size(max = 12)
+    @field:Size(max = 14)
     override val cc: String? = null,
     override val idDocumentType: IdDocumentType? = null,
 
@@ -362,7 +362,7 @@ data class AdminParentRequest(
     @field:Size(max = 9)
     val nif: String? = null,
 
-    @field:Size(max = 12)
+    @field:Size(max = 14)
     val cc: String? = null,
     val idDocumentType: IdDocumentType? = null,
 
