@@ -4208,6 +4208,31 @@ export const pt = {
 	},
 
 	components: {
+		idDocument: {
+			legend: "Documento de identificação",
+			typeLabel: "Documento",
+			numberLabel: "N.º do documento",
+			types: {
+				citizenCard: "Cartão de Cidadão",
+				residencePermit: "Título de Residência",
+				passport: "Passaporte",
+			},
+			numberLabels: {
+				citizenCard: "N.º do Cartão de Cidadão",
+				residencePermit: "N.º do Título de Residência",
+				passport: "N.º do Passaporte",
+			},
+			hints: {
+				citizenCard: "Como aparece no cartão, por exemplo 12345678 9ZZ1.",
+				residencePermit: "O número impresso no cartão, só letras e números.",
+				passport: "O número na página da fotografia, só letras e números.",
+			},
+			invalid: {
+				citizenCard: "N.º do Cartão de Cidadão inválido",
+				residencePermit: "N.º do Título de Residência inválido (6 a 12 letras ou números)",
+				passport: "N.º do Passaporte inválido (6 a 9 letras ou números)",
+			},
+		},
 		errorBoundary: {
 			label: "Erro inesperado",
 			title: "Falhou uma jogada",
