@@ -66,7 +66,6 @@ export interface GameDetails {
 	result: GameResult;
 	externalSource: string | null;
 	externalId: string | null;
-	plannedTactic?: string | null;
 }
 
 export interface TeamEvent {

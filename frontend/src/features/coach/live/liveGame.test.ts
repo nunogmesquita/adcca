@@ -325,12 +325,11 @@ describe("goalkeeper, stints and tactic", () => {
 		expect(stintSeconds([...lineup, sub], 25, 100)).toEqual({ a: 100, c: 40 });
 	});
 
-	it("takes the tactic from the last switch, then the plan, then the team", () => {
+	it("takes the tactic from the last switch, else the team's first", () => {
 		const list = ["GR+3x1", "GR+4x0"];
-		expect(tacticOf([], null, list)).toBe("GR+3x1");
-		expect(tacticOf([], "GR+4x0", list)).toBe("GR+4x0");
-		const change = line({ type: "TACTIC", details: { tactic: "GR+3x1" } });
-		expect(tacticOf([change], "GR+4x0", list)).toBe("GR+3x1");
+		expect(tacticOf([], list)).toBe("GR+3x1");
+		const change = line({ type: "TACTIC", details: { tactic: "GR+4x0" } });
+		expect(tacticOf([change], list)).toBe("GR+4x0");
 	});
 
 	it("lists goals still to complete", () => {

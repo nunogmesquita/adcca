@@ -95,12 +95,3 @@ export async function saveWeekPlan(
 	const response = await authFetch(`${base(teamId)}/weeks/${day}`, json("PUT", week));
 	return response.json();
 }
-
-/** The tactic a game starts with; null falls back to the team's first. */
-export async function saveGameTactic(
-	teamId: string,
-	eventId: string,
-	plannedTactic: string | null,
-): Promise<void> {
-	await authFetch(`${base(teamId)}/games/${eventId}/tactic`, json("PUT", { plannedTactic }));
-}

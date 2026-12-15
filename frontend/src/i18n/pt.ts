@@ -4652,8 +4652,6 @@ export const pt = {
 			opponent: "Adversário",
 			opponentNotes: "O que preparar",
 			weekSaved: "Semana guardada",
-			plannedTactic: "Tática prevista",
-			saveTactic: "Guardar tática",
 			newBlock: "Novo bloco",
 			editBlock: "Editar bloco",
 			saveBlock: "Guardar bloco",
