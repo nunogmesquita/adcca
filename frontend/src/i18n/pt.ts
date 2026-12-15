@@ -2576,7 +2576,6 @@ export const pt = {
 				colParent: "EE",
 				colEmail: "Email",
 				colSelections: "Atividades",
-				colCoachChild: "Filho treinador",
 				colCreatedAt: "Data inscrição",
 				searchPlaceholder: "Nome do atleta ou EE...",
 				filterSport: "Modalidade",
@@ -2585,8 +2584,6 @@ export const pt = {
 				filterGenderAll: "Todos",
 				filterSchoolYear: "Ano escolar",
 				filterSchoolYearAll: "Todos",
-				filterCoachChild: "Filho/a treinador/a",
-				filterCoachChildAll: "Todos",
 			},
 		},
 		feriasDesportivas: {
