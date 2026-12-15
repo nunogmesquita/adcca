@@ -5,6 +5,8 @@ import pt.adcca.controller.dto.AthleteFieldsRequest
 import pt.adcca.model.Athlete
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.IdDocumentType
+import pt.adcca.service.identity.setIdDocument
 
 /**
  * Shared factory for creating Athlete entities from request DTOs.
@@ -33,6 +35,7 @@ object AthleteFactory {
         isCaldinhasStudent = request.isCaldinhasStudent,
         isEducatorChild = request.isEducatorChild ?: false,
         parent = parent,
+        idDocumentType = request.idDocumentType,
     )
 
     @Suppress("LongParameterList")
@@ -53,6 +56,7 @@ object AthleteFactory {
         isCaldinhasStudent: Boolean,
         isEducatorChild: Boolean = false,
         parent: Parent,
+        idDocumentType: IdDocumentType? = null,
     ): Athlete {
         return Athlete(
             name = name.trim(),
@@ -60,7 +64,6 @@ object AthleteFactory {
             gender = Gender.valueOf(gender),
             schoolYear = schoolYear,
             nif = nif?.ifBlank { null },
-            cc = cc?.ifBlank { null },
             ccValidity = ccValidity,
             address = address?.trim()?.ifBlank { null },
             zipCode = zipCode?.trim()?.ifBlank { null },
@@ -71,6 +74,6 @@ object AthleteFactory {
             isCaldinhasStudent = isCaldinhasStudent,
             isEducatorChild = isEducatorChild,
             parent = parent,
-        )
+        ).apply { setIdDocument(idDocumentType, cc) }
     }
 }

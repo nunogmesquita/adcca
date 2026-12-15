@@ -129,7 +129,8 @@ class ParentPortalService(
         return PortalMeResponse(
             id = parent.id!!, version = parent.version, name = parent.name, email = parent.email,
             phone = parent.phone, nif = parent.nif,
-            cc = parent.cc, ccValidity = parent.ccValidity, relation = parent.relation.name,
+            cc = parent.cc, idDocumentType = parent.idDocumentType, ccValidity = parent.ccValidity,
+            relation = parent.relation.name,
             whatsAppConsent = parent.whatsAppConsent, archived = parent.deletedAt != null,
             activeSeason = season, children = summaries,
             pendingEmailChange = changeLogRepository.findByParentIdAndKindAndStatus(
@@ -191,7 +192,9 @@ class ParentPortalService(
             id = id, version = athlete.version, name = athlete.name, birthDate = athlete.birthDate,
             photoUrl = documentService.getPhotoUrls(EntityType.ATHLETE, listOf(id))[id],
             gender = athlete.gender.name,
-            schoolYear = athlete.schoolYear, nif = athlete.nif, cc = athlete.cc, ccValidity = athlete.ccValidity,
+            schoolYear = athlete.schoolYear, nif = athlete.nif,
+            cc = athlete.cc, idDocumentType = athlete.idDocumentType,
+            ccValidity = athlete.ccValidity,
             address = athlete.address, zipCode = athlete.zipCode, city = athlete.city, phone = athlete.phone,
             archived = athlete.deletedAt != null,
             monthlyTotal = payments.totalMonthlyFee.takeIf { payments.enrollments.isNotEmpty() },

@@ -302,6 +302,7 @@ class EmailService(
             mapOf(
                 "parentName" to athlete.parent.name,
                 "athleteName" to athlete.name,
+                "documentName" to athlete.idDocumentType.label,
                 "ccValidity" to validity.format(DATE_PT),
                 "expired" to validity.isBefore(today),
                 "contactEmail" to contactRecipient,

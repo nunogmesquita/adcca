@@ -2,6 +2,7 @@ package pt.adcca.controller.dto
 
 import java.time.LocalDate
 import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.IdDocumentType
 
 data class AthleteSearchResult(
     val id: String,
@@ -26,6 +27,7 @@ data class AthleteRenewalResponse(
     val suggestedSchoolYear: String?,
     val nif: String?,
     val cc: String?,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val ccValidity: LocalDate?,
     val address: String?,
     val zipCode: String?,
@@ -46,6 +48,7 @@ data class ParentRenewalResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val ccValidity: LocalDate?,
     val relation: String,
     val whatsAppConsent: Boolean,

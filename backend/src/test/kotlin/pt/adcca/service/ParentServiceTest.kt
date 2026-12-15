@@ -484,7 +484,7 @@ class ParentServiceTest {
             email = "ana@example.com",
             phone = "912345678",
             nif = "123456789",
-            cc = "12345678ZZ90",
+            cc = "12345678ZZ91",
             ccValidity = LocalDate.of(2030, 12, 31),
             relation = "MAE",
             whatsAppConsent = true,
@@ -516,7 +516,7 @@ class ParentServiceTest {
         val request = UpdateParentRequest(
             name = "Maria Silva",
             email = "maria@example.com",
-            cc = "12345678ZZ90",
+            cc = "12345678ZZ91",
             ccValidity = LocalDate.of(2029, 6, 15),
             relation = "MAE",
             whatsAppConsent = true,
@@ -537,7 +537,7 @@ class ParentServiceTest {
     fun `Should return ccValidity in parent detail`() {
         // Given
         val parent = createParent("Maria Silva", "maria@example.com")
-        parent.cc = "12345678ZZ90"
+        parent.cc = "12345678ZZ91"
         parent.ccValidity = LocalDate.of(2028, 3, 1)
         val parentId = parent.id!!
 
@@ -548,7 +548,7 @@ class ParentServiceTest {
         val result = parentService.getParentById(parentId)
 
         // Then
-        assertEquals("12345678ZZ90", result.cc)
+        assertEquals("12345678ZZ91", result.cc)
         assertEquals("2028-03-01", result.ccValidity)
     }
 

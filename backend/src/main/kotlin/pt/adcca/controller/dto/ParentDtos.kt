@@ -1,12 +1,13 @@
 package pt.adcca.controller.dto
 
-import pt.adcca.controller.dto.validation.PtNif
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.time.LocalDate
+import pt.adcca.controller.dto.validation.PtNif
 import pt.adcca.error.Messages
+import pt.adcca.model.enums.IdDocumentType
 
 interface ParentFields {
     val name: String
@@ -14,6 +15,7 @@ interface ParentFields {
     val phone: String?
     val nif: String?
     val cc: String?
+    val idDocumentType: IdDocumentType?
     val ccValidity: LocalDate?
     val relation: String
     val whatsAppConsent: Boolean
@@ -26,6 +28,7 @@ data class ParentListResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val ccValidity: String?,
     val relation: String,
     val whatsAppConsent: Boolean,
@@ -46,6 +49,7 @@ data class ParentDetailResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val ccValidity: String?,
     val relation: String,
     val whatsAppConsent: Boolean,
@@ -153,8 +157,8 @@ data class CreateParentRequest(
     val nif: String? = null,
 
     @field:Size(max = 14)
-    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]\\s?[A-Z0-9]{2}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
     val cc: String? = null,
+    val idDocumentType: IdDocumentType? = null,
 
     val ccValidity: LocalDate? = null,
 
@@ -187,8 +191,8 @@ data class UpdateParentRequest(
     override val nif: String? = null,
 
     @field:Size(max = 14)
-    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]\\s?[A-Z0-9]{2}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
     override val cc: String? = null,
+    override val idDocumentType: IdDocumentType? = null,
 
     override val ccValidity: LocalDate? = null,
 

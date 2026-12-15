@@ -7,6 +7,8 @@ object Messages {
     const val BIRTH_DATE_REQUIRED = "Data de nascimento é obrigatória"
     const val NIF_INVALID = "NIF inválido"
     const val CC_INVALID = "N.º CC inválido"
+    const val RESIDENCE_PERMIT_INVALID = "N.º do título de residência inválido: use 6 a 12 letras ou algarismos."
+    const val PASSPORT_INVALID = "N.º do passaporte inválido: use 6 a 9 letras ou algarismos."
     const val IBAN_INVALID = "IBAN inválido (use um IBAN português, PT50...)"
     const val PRICE_POSITIVE = "Preço deve ser positivo"
     const val PRICE_NOT_NEGATIVE = "Os preços não podem ser negativos"
@@ -68,8 +70,9 @@ object Messages {
     const val PARENT_PORTAL_EMAIL_SAME = "Este já é o seu email de acesso."
     const val PARENT_PORTAL_EMAIL_REQUEST_PENDING = "Já tem um pedido de alteração de email à espera da secretaria."
     const val PARENT_CHANGE_NOT_FOUND = "Alteração não encontrada"
-    const val PARENT_PORTAL_CC_VALIDITY_REQUIRED = "Indique a validade do novo Cartão de Cidadão."
-    const val PARENT_PORTAL_CC_VALIDITY_PAST = "A validade do novo Cartão de Cidadão tem de ser uma data futura."
+    const val PARENT_PORTAL_CC_VALIDITY_REQUIRED = "Indique a validade do novo documento de identificação."
+    const val PARENT_PORTAL_CC_VALIDITY_PAST =
+        "A validade do novo documento de identificação tem de ser uma data futura."
     const val PARENT_CHANGE_NOT_PENDING = "Este pedido já foi tratado."
 
     // Season
@@ -281,8 +284,8 @@ object Messages {
 
     // Document
     const val DOCUMENT_NOT_FOUND = "Documento não encontrado"
-    const val CC_VALIDITY_PAST = "A validade do novo Cartão de Cidadão tem de ser hoje ou uma data futura."
-    const val CC_VALIDITY_NOT_A_CARD = "Só o Cartão de Cidadão tem validade."
+    const val CC_VALIDITY_PAST = "A validade do novo documento de identificação tem de ser hoje ou uma data futura."
+    const val CC_VALIDITY_NOT_A_CARD = "Só o documento de identificação tem validade."
     const val DOCUMENT_FILE_NOT_FOUND = "Ficheiro não encontrado no armazenamento"
     const val DOCUMENT_ALREADY_EXISTS = "Já existe um documento deste tipo para este registo"
 
@@ -407,7 +410,7 @@ object Messages {
 
     // DTO validation — schedules content
     const val SCHEDULES_INFO_ITEM_TOO_LONG = "Cada nota deve ter no máximo %d caracteres"
-    const val CC_VALIDITY_MISSING = "O atleta não tem validade do CC registada"
+    const val CC_VALIDITY_MISSING = "O atleta não tem validade do documento de identificação registada"
 
     // DTO validation — document
     const val DOCUMENT_ENTITY_TYPE_REQUIRED = "Tipo de entidade é obrigatório"

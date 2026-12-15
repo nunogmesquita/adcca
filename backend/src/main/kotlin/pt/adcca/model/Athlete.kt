@@ -13,6 +13,7 @@ import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
 import java.time.LocalDate
 import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.IdDocumentType
 
 @Entity
 @Table(name = "athletes")
@@ -35,8 +36,13 @@ class Athlete(
     @Column(length = 9)
     var nif: String? = null,
 
+    /** The number of the document [idDocumentType] names, despite the column's name. */
     @Column(length = 14)
-    var cc: String? = null,
+    override var cc: String? = null,
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "id_document_type", nullable = false, length = 20)
+    override var idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
 
     @Column(name = "cc_validity")
     var ccValidity: LocalDate? = null,
@@ -122,7 +128,7 @@ class Athlete(
     @Column(name = "educator_child_claim_pending", nullable = false)
     var educatorChildClaimPending: Boolean = false,
 
-) : BaseEntity() {
+) : BaseEntity(), HoldsIdDocument {
     /** Bumped on every save, so a parent's stale edit is refused instead of overwriting the club's. */
     @jakarta.persistence.Version
     var version: Long = 0

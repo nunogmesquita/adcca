@@ -1,6 +1,5 @@
 package pt.adcca.controller.dto
 
-import pt.adcca.controller.dto.validation.PtNif
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
@@ -12,7 +11,9 @@ import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 import java.time.LocalDate
 import java.util.UUID
+import pt.adcca.controller.dto.validation.PtNif
 import pt.adcca.error.Messages
+import pt.adcca.model.enums.IdDocumentType
 
 data class CreateEnrollmentRequest(
 
@@ -67,8 +68,8 @@ data class AthleteRequest(
     override val nif: String? = null,
 
     @field:Size(max = 14)
-    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]\\s?[A-Z0-9]{2}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
     override val cc: String? = null,
+    override val idDocumentType: IdDocumentType? = null,
 
     override val ccValidity: LocalDate? = null,
 
@@ -120,8 +121,8 @@ data class ParentRequest(
     val nif: String? = null,
 
     @field:Size(max = 14)
-    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]\\s?[A-Z0-9]{2}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
     val cc: String? = null,
+    val idDocumentType: IdDocumentType? = null,
 
     val ccValidity: LocalDate? = null,
 

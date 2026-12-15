@@ -10,11 +10,12 @@ import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
-import java.util.UUID
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.util.UUID
 import pt.adcca.error.Messages
 import pt.adcca.model.Activity
+import pt.adcca.model.enums.IdDocumentType
 import pt.adcca.model.enums.SchoolYear
 
 data class CreateActivityRequest(
@@ -228,6 +229,7 @@ data class AthleteAdminResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val address: String?,
     val zipCode: String?,
     val city: String?,
@@ -313,6 +315,7 @@ data class AdminAthleteRequest(
 
     @field:Size(max = 12)
     override val cc: String? = null,
+    override val idDocumentType: IdDocumentType? = null,
 
     override val ccValidity: LocalDate? = null,
 
@@ -360,6 +363,7 @@ data class AdminParentRequest(
 
     @field:Size(max = 12)
     val cc: String? = null,
+    val idDocumentType: IdDocumentType? = null,
 
     val ccValidity: LocalDate? = null,
 

@@ -31,7 +31,7 @@ class AthleteFactoryTest {
             gender = "M",
             schoolYear = "ANO_4",
             nif = "123456789",
-            cc = "12345678",
+            cc = "123456789ZZ1",
             ccValidity = LocalDate.of(2030, 1, 1),
             address = " Rua Principal 5 ",
             zipCode = " 4000-100 ",
@@ -49,7 +49,7 @@ class AthleteFactoryTest {
         assertEquals(Gender.M, athlete.gender)
         assertEquals("ANO_4", athlete.schoolYear)
         assertEquals("123456789", athlete.nif)
-        assertEquals("12345678", athlete.cc)
+        assertEquals("123456789ZZ1", athlete.cc)
         assertEquals(LocalDate.of(2030, 1, 1), athlete.ccValidity)
         assertEquals("Rua Principal 5", athlete.address) // trimmed
         assertEquals("4000-100", athlete.zipCode) // trimmed

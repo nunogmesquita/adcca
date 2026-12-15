@@ -42,10 +42,10 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
 
     @Test
     fun `finds confident match by CC despite spacing differences`() {
-        val existing = athlete(cc = "123456789ZZ0")
+        val existing = athlete(cc = "123456789ZZ1")
 
         val best = service.findMatches(
-            cc = "12345678 9zz0", nif = null,
+            cc = "12345678 9zz1", nif = null,
             name = "Totally Different", birthDate = LocalDate.of(2000, 1, 1),
         ).firstOrNull()
 
@@ -95,10 +95,10 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
 
     @Test
     fun `includes archived athletes (returning family)`() {
-        val archived = athlete(cc = "999888777AA1", archived = true)
+        val archived = athlete(cc = "999888777AA2", archived = true)
 
         val best = service.findMatches(
-            cc = "999888777AA1", nif = null,
+            cc = "999888777AA2", nif = null,
             name = null, birthDate = null,
         ).firstOrNull()
 
@@ -108,11 +108,11 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
     @Test
     fun `strong id ranked before near miss`() {
         val nmName = "Ranked Near${System.nanoTime()}"
-        val byId = athlete(name = "Alpha One", cc = "111222333BB2")
+        val byId = athlete(name = "Alpha One", cc = "111222333BB8")
         athlete(name = nmName, birthDate = dob)
 
         val matches = service.findMatches(
-            cc = "111222333BB2", nif = null,
+            cc = "111222333BB8", nif = null,
             name = nmName, birthDate = dob,
         )
 
@@ -122,10 +122,10 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
 
     @Test
     fun `excludeAthleteId drops self match`() {
-        val self = athlete(cc = "555666777CC3")
+        val self = athlete(cc = "555666777CC4")
 
         val matches = service.findMatches(
-            cc = "555666777CC3", nif = null,
+            cc = "555666777CC4", nif = null,
             name = null, birthDate = null, excludeAthleteId = self.id,
         )
 

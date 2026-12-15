@@ -157,6 +157,7 @@ class AthleteService(
         copy(
             nif = athlete.nif,
             cc = athlete.cc,
+            idDocumentType = athlete.idDocumentType,
             ccValidity = athlete.ccValidity?.toString(),
             address = athlete.address,
             zipCode = athlete.zipCode,
@@ -188,6 +189,7 @@ class AthleteService(
             phone = athlete.phone,
             nif = athlete.nif,
             cc = athlete.cc,
+            idDocumentType = athlete.idDocumentType,
             ccValidity = athlete.ccValidity?.toString(),
             ccRenewalRequestedAt = athlete.ccRenewalRequestedAt?.toString(),
             ccStatus = ccExpiryService.statusFor(athlete.ccValidity)?.name,
@@ -319,6 +321,7 @@ class AthleteService(
             phone = parent.phone,
             nif = parent.nif,
             cc = parent.cc,
+            idDocumentType = parent.idDocumentType,
             ccValidity = parent.ccValidity?.toString(),
             relation = parent.relation.name,
             whatsAppConsent = parent.whatsAppConsent,

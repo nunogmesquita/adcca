@@ -1,6 +1,7 @@
 package pt.adcca.controller.dto
 
 import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.IdDocumentType
 
 /**
  * Everything the admin notification bell shows, one section per alert type. [badgeCount] counts
@@ -147,6 +148,7 @@ data class CcExpiryNotification(
     val athleteName: String,
     val ccValidity: String,
     val status: String,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     /** When the parent was last asked for a new CC, or null. */
     val renewalRequestedAt: String?,
 )
@@ -165,6 +167,7 @@ data class GuardianCcExpiryNotification(
     val parentName: String,
     val ccValidity: String,
     val status: String,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
 )
 
 /** Result of asking a parent for a new CC. [emailSent] is false when email is disabled. */

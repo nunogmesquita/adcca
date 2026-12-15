@@ -1,18 +1,19 @@
 package pt.adcca.controller.dto
 
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.error.Messages
 import pt.adcca.model.enums.EmdStatus
 import pt.adcca.model.enums.HomeAway
+import pt.adcca.model.enums.IdDocumentType
 import pt.adcca.model.enums.TeamEventType
 
 // What the parent portal shows a family about itself. Nothing internal to the club travels here:
@@ -29,6 +30,7 @@ data class PortalMeResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val ccValidity: LocalDate?,
     val relation: String,
     val whatsAppConsent: Boolean,
@@ -82,6 +84,7 @@ data class PortalAthleteResponse(
     val schoolYear: String?,
     val nif: String?,
     val cc: String?,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val ccValidity: LocalDate?,
     val address: String?,
     val zipCode: String?,
@@ -338,6 +341,7 @@ data class PortalParentUpdate(
 
     @field:Size(max = 14)
     val cc: String? = null,
+    val idDocumentType: IdDocumentType? = null,
 
     val ccValidity: LocalDate? = null,
 
@@ -374,6 +378,7 @@ data class PortalAthleteUpdate(
 
     @field:Size(max = 14)
     val cc: String? = null,
+    val idDocumentType: IdDocumentType? = null,
 
     val ccValidity: LocalDate? = null,
 

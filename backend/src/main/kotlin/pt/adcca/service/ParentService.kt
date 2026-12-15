@@ -26,6 +26,7 @@ import pt.adcca.model.Parent
 import pt.adcca.model.ParentChangeActor
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
+import pt.adcca.model.enums.IdDocumentType
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteCoGuardianRepository
 import pt.adcca.repository.AthleteRepository
@@ -34,6 +35,7 @@ import pt.adcca.repository.ParentRepository
 import pt.adcca.service.cc.CcExpiryService
 import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
+import pt.adcca.service.identity.setIdDocument
 
 @Service
 class ParentService(
@@ -61,19 +63,22 @@ class ParentService(
         ccValidity: java.time.LocalDate?,
         relation: ParentRelation,
         whatsAppConsent: Boolean,
+        idDocumentType: IdDocumentType? = null,
     ): Parent {
         val normalizedEmail = email.trim().lowercase()
         val existing = parentRepository.findByEmail(normalizedEmail)
 
         return if (existing.isPresent) {
-            updateParentFields(existing.get(), name, phone, nif, cc, ccValidity, relation, whatsAppConsent)
+            updateParentFields(
+                existing.get(), name, phone, nif, idDocumentType, cc, ccValidity, relation, whatsAppConsent,
+            )
         } else {
             // Check if a soft-deleted parent exists with this email — restore it
             val softDeleted = parentRepository.findByEmailIncludingDeleted(normalizedEmail)
             if (softDeleted.isPresent && softDeleted.get().deletedAt != null) {
                 val parent = softDeleted.get()
                 parent.deletedAt = null
-                updateParentFields(parent, name, phone, nif, cc, ccValidity, relation, whatsAppConsent)
+                updateParentFields(parent, name, phone, nif, idDocumentType, cc, ccValidity, relation, whatsAppConsent)
             } else {
                 parentRepository.save(
                     Parent(
@@ -81,11 +86,10 @@ class ParentService(
                         email = normalizedEmail,
                         phone = phone,
                         nif = nif?.ifBlank { null },
-                        cc = cc?.ifBlank { null },
                         ccValidity = ccValidity,
                         relation = relation,
                         whatsAppConsent = whatsAppConsent,
-                    ),
+                    ).apply { setIdDocument(idDocumentType, cc) },
                 )
             }
         }
@@ -108,6 +112,7 @@ class ParentService(
         ccValidity: java.time.LocalDate?,
         relation: ParentRelation,
         whatsAppConsent: Boolean,
+        idDocumentType: IdDocumentType? = null,
     ): Parent {
         val normalizedEmail = verifiedEmail.trim().lowercase()
         val existing = parentRepository.findByEmail(normalizedEmail).orElse(null)
@@ -123,17 +128,16 @@ class ParentService(
                     email = normalizedEmail,
                     phone = phone,
                     nif = nif?.ifBlank { null },
-                    cc = cc?.ifBlank { null },
                     ccValidity = ccValidity,
                     relation = relation,
                     whatsAppConsent = whatsAppConsent,
-                ),
+                ).apply { setIdDocument(idDocumentType, cc) },
             )
 
         if (existing.phone.isNullOrBlank()) existing.phone = phone?.ifBlank { null }
         if (existing.nif.isNullOrBlank()) existing.nif = nif?.ifBlank { null }
         if (existing.cc.isNullOrBlank()) {
-            existing.cc = cc?.ifBlank { null }
+            existing.setIdDocument(idDocumentType, cc)
             existing.ccValidity = ccValidity
         }
         return parentRepository.save(existing)
@@ -217,6 +221,7 @@ class ParentService(
                 phone = parent.phone,
                 nif = parent.nif,
                 cc = parent.cc,
+                idDocumentType = parent.idDocumentType,
                 ccValidity = parent.ccValidity?.toString(),
                 relation = parent.relation.name,
                 whatsAppConsent = parent.whatsAppConsent,
@@ -259,11 +264,10 @@ class ParentService(
             email = normalizedEmail,
             phone = request.phone?.ifBlank { null },
             nif = request.nif?.ifBlank { null },
-            cc = request.cc?.ifBlank { null },
             ccValidity = request.ccValidity,
             relation = ParentRelation.valueOf(request.relation),
             whatsAppConsent = request.whatsAppConsent,
-        )
+        ).apply { setIdDocument(request.idDocumentType, request.cc) }
 
         return parentRepository.save(parent)
     }
@@ -333,6 +337,7 @@ class ParentService(
         name: String,
         phone: String?,
         nif: String?,
+        idDocumentType: IdDocumentType?,
         cc: String?,
         ccValidity: java.time.LocalDate?,
         relation: ParentRelation,
@@ -341,7 +346,7 @@ class ParentService(
         parent.name = name.trim()
         parent.phone = phone
         parent.nif = nif?.ifBlank { null }
-        parent.cc = cc?.ifBlank { null }
+        parent.setIdDocument(idDocumentType, cc)
         parent.ccValidity = ccValidity
         parent.relation = relation
         parent.whatsAppConsent = whatsAppConsent
@@ -372,6 +377,7 @@ class ParentService(
             phone = parent.phone,
             nif = parent.nif,
             cc = parent.cc,
+            idDocumentType = parent.idDocumentType,
             ccValidity = parent.ccValidity?.toString(),
             relation = parent.relation.name,
             whatsAppConsent = parent.whatsAppConsent,

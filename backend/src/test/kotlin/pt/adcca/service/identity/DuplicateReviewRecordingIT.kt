@@ -84,8 +84,11 @@ class DuplicateReviewRecordingIT : IntegrationTestBase() {
         )
     }
 
-    /** A CC in the accepted format that no other test athlete shares. */
-    private fun uniqueCc() = "%08d".format(System.nanoTime() % 100_000_000) + "9ZZ0"
+    /** A valid CC (check digit included) that no other test athlete shares. */
+    private fun uniqueCc(): String {
+        val base = "%08d".format(System.nanoTime() % 100_000_000) + "9ZZ"
+        return (0..9).map { "$base$it" }.first { IdDocuments.hasValidCheckDigit(it) }
+    }
 
     private fun enroll(name: String, email: String, cc: String? = null) = enrollmentService.createEnrollment(
         CreateEnrollmentRequest(

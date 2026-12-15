@@ -178,9 +178,9 @@ class EnrollmentServiceTest {
         )
         parent.id = UUID.randomUUID()
         if (publicSubmission) {
-            whenever(parentService.findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+            whenever(parentService.findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())).thenReturn(parent)
         } else {
-            whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+            whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())).thenReturn(parent)
         }
         return parent
     }
@@ -264,7 +264,7 @@ class EnrollmentServiceTest {
         enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then
-        verify(parentService).findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(parentService).findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())
     }
 
     @Test
@@ -399,7 +399,7 @@ class EnrollmentServiceTest {
         mockNoSiblings()
         mockActivityLookup()
         val parentWithCcValidity = validParentRequest.copy(
-            cc = "12345678ZZ90",
+            cc = "12345678ZZ91",
             ccValidity = LocalDate.of(2030, 12, 31),
         )
         val request = createValidRequest().copy(parent = parentWithCcValidity)
@@ -418,7 +418,7 @@ class EnrollmentServiceTest {
         enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then
-        verify(parentService).findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(parentService).findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())
     }
 
     @Test
@@ -429,7 +429,7 @@ class EnrollmentServiceTest {
         mockNoSiblings()
         mockActivityLookup()
         val parentWithCcValidity = validParentRequest.copy(
-            cc = "12345678ZZ90",
+            cc = "12345678ZZ91",
             ccValidity = LocalDate.of(2031, 6, 15),
         )
         val request = createValidRequest().copy(parent = parentWithCcValidity)
@@ -448,7 +448,7 @@ class EnrollmentServiceTest {
         enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then
-        verify(parentService).findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(parentService).findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())
     }
 
     // --- Team auto-assignment tests ---
@@ -558,7 +558,7 @@ class EnrollmentServiceTest {
             whatsAppConsent = true,
         )
         parent.id = UUID.randomUUID()
-        whenever(parentService.findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        whenever(parentService.findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())).thenReturn(parent)
 
         val existingSibling = Athlete(
             name = "Pedro Silva",
@@ -613,7 +613,7 @@ class EnrollmentServiceTest {
             whatsAppConsent = true,
         )
         parent.id = UUID.randomUUID()
-        whenever(parentService.findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        whenever(parentService.findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())).thenReturn(parent)
 
         val existingSibling = Athlete(
             name = "Ana Silva",
@@ -730,7 +730,7 @@ class EnrollmentServiceTest {
         enrollmentService.renewEnrollment(request, VERIFIED_EMAIL)
 
         verify(parentService).findOrCreate(
-            eq(VERIFIED_EMAIL), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(),
+            eq(VERIFIED_EMAIL), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull(),
         )
     }
 

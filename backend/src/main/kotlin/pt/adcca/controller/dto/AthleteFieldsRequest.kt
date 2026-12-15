@@ -1,6 +1,7 @@
 package pt.adcca.controller.dto
 
 import java.time.LocalDate
+import pt.adcca.model.enums.IdDocumentType
 
 /**
  * Common athlete fields shared between enrollment and update requests.
@@ -12,6 +13,7 @@ interface AthleteFieldsRequest {
     val schoolYear: String?
     val nif: String?
     val cc: String?
+    val idDocumentType: IdDocumentType?
     val ccValidity: LocalDate?
     val address: String?
     val zipCode: String?
