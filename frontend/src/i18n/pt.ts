@@ -5423,7 +5423,6 @@ export const pt = {
 		},
 		rosterEntry: {
 			title: "Número e posição",
-			save: "Guardar número e posição",
 			saveError: "Não foi possível guardar o número e a posição.",
 		},
 		athleteModal: {
@@ -5433,7 +5432,6 @@ export const pt = {
 			weight: "Peso",
 			availabilityTitle: "Disponibilidade",
 			availabilityManage: "Lesões e regresso",
-			close: "Fechar",
 			male: "Masculino",
 			female: "Feminino",
 		},
