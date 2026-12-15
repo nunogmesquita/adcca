@@ -51,10 +51,13 @@ describe("parents export", () => {
 			athleteCount: 1,
 			athleteNames: ["Tiago"],
 			totalMonthlyFee: null,
-			city: "Famalicão",
 			isCoachChild: true,
 		});
 		for (const { key } of parentsConfig.exportColumns ?? []) expect(row).toHaveProperty(key);
-		expect(row).toMatchObject({ nif: "123456789", city: "Famalicão", isCoachChild: "Sim" });
+		expect(row).toMatchObject({ nif: "123456789", isCoachChild: "Sim" });
+		// An EE has no address of their own; it belongs to the athlete.
+		const keys = (parentsConfig.exportColumns ?? []).map((c) => c.key);
+		expect(keys).not.toContain("address");
+		expect(keys).not.toContain("city");
 	});
 });

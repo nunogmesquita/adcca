@@ -30,9 +30,6 @@ data class PortalMeResponse(
     val nif: String?,
     val cc: String?,
     val ccValidity: LocalDate?,
-    val address: String?,
-    val postalCode: String?,
-    val city: String?,
     val relation: String,
     val whatsAppConsent: Boolean,
     val archived: Boolean,
@@ -343,15 +340,6 @@ data class PortalParentUpdate(
     val cc: String? = null,
 
     val ccValidity: LocalDate? = null,
-
-    @field:Size(max = 255)
-    val address: String? = null,
-
-    @field:Size(max = 20)
-    val postalCode: String? = null,
-
-    @field:Size(max = 120)
-    val city: String? = null,
 
     @field:Pattern(
         regexp = "^(PAI|MAE|TUTOR|OUTRO)$",

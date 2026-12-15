@@ -181,9 +181,6 @@ class PermanentDeletionService(
         parent.nif = null
         parent.cc = null
         parent.ccValidity = null
-        parent.address = null
-        parent.postalCode = null
-        parent.city = null
         parent.whatsAppConsent = false
         parent.anonymizedAt = Instant.now()
         parentRepository.saveAndFlush(parent)

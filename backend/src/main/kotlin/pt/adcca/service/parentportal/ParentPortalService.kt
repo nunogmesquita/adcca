@@ -129,8 +129,7 @@ class ParentPortalService(
         return PortalMeResponse(
             id = parent.id!!, version = parent.version, name = parent.name, email = parent.email,
             phone = parent.phone, nif = parent.nif,
-            cc = parent.cc, ccValidity = parent.ccValidity, address = parent.address,
-            postalCode = parent.postalCode, city = parent.city, relation = parent.relation.name,
+            cc = parent.cc, ccValidity = parent.ccValidity, relation = parent.relation.name,
             whatsAppConsent = parent.whatsAppConsent, archived = parent.deletedAt != null,
             activeSeason = season, children = summaries,
             pendingEmailChange = changeLogRepository.findByParentIdAndKindAndStatus(

@@ -200,7 +200,7 @@ class ClubViewIT : IntegrationTestBase() {
 
     private fun enrol(name: String, activity: Activity, month: Int): Athlete {
         val parent = parentRepository.save(
-            Parent(name = "$name Parent", email = "club-${System.nanoTime()}@test.com", relation = ParentRelation.MAE, nif = "999999990", address = "Rua A"),
+            Parent(name = "$name Parent", email = "club-${System.nanoTime()}@test.com", relation = ParentRelation.MAE, nif = "999999990"),
         )
         val athlete = athleteRepository.save(
             Athlete(name = name, birthDate = LocalDate.of(2013, month, 1), gender = Gender.M, parent = parent),

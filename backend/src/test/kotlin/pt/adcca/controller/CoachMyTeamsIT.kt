@@ -189,7 +189,6 @@ class CoachMyTeamsIT : IntegrationTestBase() {
                 email = "myteams-${System.nanoTime()}@test.com",
                 relation = ParentRelation.MAE,
                 nif = "999999990",
-                address = "Rua A",
             ),
         )
         val athlete = athleteRepository.save(

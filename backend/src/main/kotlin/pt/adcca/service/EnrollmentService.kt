@@ -102,12 +102,6 @@ class EnrollmentService(
         parentRepository.lockById(parent.id!!)
         refuseChildAlreadyEnrolled(parent, request)
 
-        parentService.fillBlankAddress(
-            parent,
-            request.athlete.address,
-            request.athlete.zipCode,
-            request.athlete.city,
-        )
         val athlete = athleteRepository.save(AthleteFactory.create(request = request.athlete, parent = parent))
         measurementService.reconcile(athlete)
 

@@ -139,19 +139,6 @@ class ParentService(
         return parentRepository.save(existing)
     }
 
-    /**
-     * The sign-up form asks for one address, the household's. A parent that has none yet takes it,
-     * so it shows in their portal; an address already on file is never overwritten.
-     */
-    @Transactional
-    fun fillBlankAddress(parent: Parent, address: String?, postalCode: String?, city: String?) {
-        if (!parent.address.isNullOrBlank() || address.isNullOrBlank()) return
-        parent.address = address.trim()
-        parent.postalCode = postalCode?.trim()?.ifBlank { null }
-        parent.city = city?.trim()?.ifBlank { null }
-        parentRepository.save(parent)
-    }
-
     @Transactional(readOnly = true)
     fun searchParents(query: String, includeDeleted: Boolean = false): List<ParentSearchResponse> {
         if (query.isBlank() || query.length < 2) return emptyList()
@@ -237,9 +224,6 @@ class ParentService(
                 athleteNames = parentAthletes.map { it.name },
                 totalMonthlyFee = totalMonthlyFee,
                 deletedAt = parent.deletedAt?.toString(),
-                address = parent.address,
-                postalCode = parent.postalCode,
-                city = parent.city,
                 isCoachChild = coachChildRule.applies(parent),
                 campOnly = parent.id in campOnlyIds,
             )
@@ -277,9 +261,6 @@ class ParentService(
             nif = request.nif?.ifBlank { null },
             cc = request.cc?.ifBlank { null },
             ccValidity = request.ccValidity,
-            address = request.address?.ifBlank { null },
-            postalCode = request.postalCode?.ifBlank { null },
-            city = request.city?.ifBlank { null },
             relation = ParentRelation.valueOf(request.relation),
             whatsAppConsent = request.whatsAppConsent,
         )
@@ -392,9 +373,6 @@ class ParentService(
             nif = parent.nif,
             cc = parent.cc,
             ccValidity = parent.ccValidity?.toString(),
-            address = parent.address,
-            postalCode = parent.postalCode,
-            city = parent.city,
             relation = parent.relation.name,
             whatsAppConsent = parent.whatsAppConsent,
             isCoachChild = coachChildRule.applies(parent),

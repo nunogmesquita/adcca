@@ -15,9 +15,6 @@ export function ParentProfilePage() {
 	const { me, reload } = useParentPortal();
 	const [editing, setEditing] = useState(false);
 	const [askingEmail, setAskingEmail] = useState(false);
-	const address = [me.address, [me.postalCode, me.city].filter(Boolean).join(" ")]
-		.filter(Boolean)
-		.join(", ");
 	const relation = t(`data.relations.${me.relation as "PAI"}`);
 	const refresh = reload;
 
@@ -50,9 +47,6 @@ export function ParentProfilePage() {
 						label={t("parent.profile.ccValidity")}
 						value={formatDate(me.ccValidity) || "—"}
 					/>
-					<div className="sm:col-span-2">
-						<DetailField label={t("parent.profile.address")} value={address || "—"} />
-					</div>
 					<div className="sm:col-span-2">
 						<DetailField
 							label={t("parent.profile.whatsApp")}

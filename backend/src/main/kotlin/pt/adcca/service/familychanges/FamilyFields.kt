@@ -18,9 +18,6 @@ object FamilyFields {
         "nif" to parent.nif,
         "cc" to parent.cc,
         "ccValidity" to parent.ccValidity?.toString(),
-        "address" to parent.address,
-        "postalCode" to parent.postalCode,
-        "city" to parent.city,
         "relation" to parent.relation.name,
         "whatsAppConsent" to parent.whatsAppConsent.toString(),
     )

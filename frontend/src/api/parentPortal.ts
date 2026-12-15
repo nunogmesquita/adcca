@@ -57,9 +57,6 @@ export interface PortalMe {
 	nif: string | null;
 	cc: string | null;
 	ccValidity: string | null;
-	address: string | null;
-	postalCode: string | null;
-	city: string | null;
 	relation: string;
 	whatsAppConsent: boolean;
 	archived: boolean;
@@ -391,9 +388,6 @@ export interface PortalParentUpdate {
 	nif: string | null;
 	cc: string | null;
 	ccValidity: string | null;
-	address: string | null;
-	postalCode: string | null;
-	city: string | null;
 	relation: string;
 	whatsAppConsent: boolean;
 }

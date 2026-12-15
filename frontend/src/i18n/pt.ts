@@ -3959,7 +3959,6 @@ export const pt = {
 			nif: "NIF",
 			cc: "Cartão de Cidadão",
 			ccValidity: "Validade",
-			address: "Morada",
 			whatsApp: "Grupos de WhatsApp das atividades",
 			whatsAppYes: "Sim",
 			whatsAppNo: "Não",

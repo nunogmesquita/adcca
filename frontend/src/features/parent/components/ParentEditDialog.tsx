@@ -9,7 +9,6 @@ import {
 	validateCc,
 	validateNif,
 	validatePhone,
-	validateZipCode,
 } from "@/utils/validation";
 import { useSaveState } from "./useSaveState";
 
@@ -29,9 +28,6 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 		nif: me.nif ?? "",
 		cc: me.cc ?? "",
 		ccValidity: me.ccValidity ?? "",
-		address: me.address ?? "",
-		postalCode: me.postalCode ?? "",
-		city: me.city ?? "",
 		relation: me.relation,
 		whatsAppConsent: me.whatsAppConsent,
 	}));
@@ -47,7 +43,6 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 			[form.phone, validatePhone],
 			[form.nif, validateNif],
 			[form.cc, validateCc],
-			[form.postalCode, validateZipCode],
 		];
 		const hasErrors = !form.name.trim() || checks.some(([v, ok]) => v && !ok(v));
 		setInvalid(hasErrors);
@@ -60,9 +55,6 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 				nif: form.nif || null,
 				cc: form.cc || null,
 				ccValidity: form.ccValidity || null,
-				address: form.address || null,
-				postalCode: form.postalCode || null,
-				city: form.city || null,
 			}),
 		);
 		if (ok) onSaved();
@@ -148,22 +140,6 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 						</div>
 					</>
 				)}
-				<Field
-					label={t("parent.fields.address")}
-					value={form.address}
-					onChange={set("address")}
-					autoComplete="street-address"
-					colSpan={2}
-				/>
-				<Field
-					label={t("parent.fields.postalCode")}
-					value={form.postalCode}
-					onChange={set("postalCode")}
-					zipCode
-					validate={validateZipCode}
-					errorMessage={msg.invalidZipCode}
-				/>
-				<Field label={t("parent.fields.city")} value={form.city} onChange={set("city")} />
 			</div>
 			<div className="mt-4">
 				<CheckboxField

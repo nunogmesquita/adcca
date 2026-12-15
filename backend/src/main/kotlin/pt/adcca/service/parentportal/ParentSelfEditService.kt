@@ -47,9 +47,6 @@ class ParentSelfEditService(
         checkChanged(parent.cc, request.cc, CC, Messages.CC_INVALID)
         val before = FamilyFields.of(parent)
         parent.phone = request.phone.clean()
-        parent.address = request.address.clean()
-        parent.postalCode = request.postalCode.clean()
-        parent.city = request.city.clean()
         parent.whatsAppConsent = request.whatsAppConsent
         if (parent.deletedAt == null) {
             parent.name = request.name.trim()
