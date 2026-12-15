@@ -67,6 +67,8 @@ data class AthleteDetailResponse(
     val ccValidity: String?,
     /** When the parent was last asked for a new CC, or null. */
     val ccRenewalRequestedAt: String? = null,
+    /** EXPIRED or EXPIRING when the athlete is in the CC-expiry alert, else null. */
+    val ccStatus: String? = null,
     val address: String?,
     val zipCode: String?,
     val city: String?,

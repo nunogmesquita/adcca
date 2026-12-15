@@ -85,6 +85,9 @@ class ParentServiceTest {
     @Mock
     private lateinit var coGuardianRepository: pt.adcca.repository.AthleteCoGuardianRepository
 
+    @Mock
+    private lateinit var ccExpiryService: pt.adcca.service.cc.CcExpiryService
+
     @BeforeEach
     fun setUp() {
         lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())

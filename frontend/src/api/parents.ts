@@ -1,3 +1,4 @@
+import type { CcExpiryStatus } from "./athletes";
 import { authFetch } from "./authFetch";
 import type { DocumentInfo } from "./documents";
 import { API_BASE_URL } from "./http";
@@ -76,6 +77,8 @@ export interface ParentAthlete {
 	ccValidity?: string | null;
 	/** When the parent was last asked for a new CC, or null. */
 	ccRenewalRequestedAt?: string | null;
+	/** EXPIRED or EXPIRING when the CC is in the bell's CC alert; only then can a new one be asked for. */
+	ccStatus?: CcExpiryStatus | null;
 }
 
 export interface ParentAthleteEnrollmentFee {

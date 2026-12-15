@@ -109,6 +109,8 @@ export interface AthleteDetail {
 	ccValidity: string | null;
 	/** When the parent was last asked for a new CC, or null. */
 	ccRenewalRequestedAt?: string | null;
+	/** EXPIRED or EXPIRING when the CC is in the bell's CC alert; only then can a new one be asked for. */
+	ccStatus?: CcExpiryStatus | null;
 	address: string | null;
 	zipCode: string | null;
 	city: string | null;

@@ -190,6 +190,7 @@ class AthleteService(
             cc = athlete.cc,
             ccValidity = athlete.ccValidity?.toString(),
             ccRenewalRequestedAt = athlete.ccRenewalRequestedAt?.toString(),
+            ccStatus = ccExpiryService.statusFor(athlete.ccValidity)?.name,
             address = athlete.address,
             zipCode = athlete.zipCode,
             city = athlete.city,

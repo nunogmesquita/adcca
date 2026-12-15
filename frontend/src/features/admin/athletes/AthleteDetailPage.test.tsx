@@ -308,6 +308,7 @@ describe("AthleteDetailPage", () => {
 			requestedAt: "2026-12-14T10:00:00Z",
 			emailSent: true,
 		});
+		mockFetchAthleteById.mockResolvedValue({ ...baseAthlete, ccStatus: "EXPIRING" });
 		render(<AthleteDetailPage />);
 
 		await user.click(await screen.findByRole("button", { name: "Pedir novo CC" }));
@@ -325,6 +326,7 @@ describe("AthleteDetailPage", () => {
 		const user = userEvent.setup();
 		mockFetchAthleteById.mockResolvedValue({
 			...baseAthlete,
+			ccStatus: "EXPIRED",
 			ccRenewalRequestedAt: "2026-12-01T10:00:00Z",
 		});
 		render(<AthleteDetailPage />);
@@ -333,8 +335,8 @@ describe("AthleteDetailPage", () => {
 		expect(screen.getByText(/Já foi pedido a 01\/12\/2026/)).toBeInTheDocument();
 	});
 
-	it("does not offer the CC request without a CC validity", async () => {
-		mockFetchAthleteById.mockResolvedValue({ ...baseAthlete, ccValidity: null });
+	it("does not offer the CC request while the CC is neither expired nor expiring", async () => {
+		mockFetchAthleteById.mockResolvedValue({ ...baseAthlete, ccStatus: null });
 		render(<AthleteDetailPage />);
 
 		await screen.findAllByText("Diogo Mendes");

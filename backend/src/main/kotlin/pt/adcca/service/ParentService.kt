@@ -31,6 +31,7 @@ import pt.adcca.repository.AthleteCoGuardianRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.service.cc.CcExpiryService
 import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
 
@@ -46,6 +47,7 @@ class ParentService(
     private val pendingPurchases: PendingPurchases,
     private val familyChangeLog: FamilyChangeLogService,
     private val coGuardianRepository: AthleteCoGuardianRepository,
+    private val ccExpiryService: CcExpiryService,
     private val clock: Clock,
 ) {
 
@@ -469,6 +471,7 @@ class ParentService(
             enrollmentFees = enrollmentFees,
             ccValidity = athlete.ccValidity?.toString(),
             ccRenewalRequestedAt = athlete.ccRenewalRequestedAt?.toString(),
+            ccStatus = ccExpiryService.statusFor(athlete.ccValidity)?.name,
         )
     }
 

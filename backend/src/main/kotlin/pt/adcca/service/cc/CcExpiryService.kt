@@ -57,6 +57,14 @@ class CcExpiryService(
             .map { GuardianCcExpiry(it, statusOf(it.ccValidity!!, today)) }
             .sortedWith(compareBy<GuardianCcExpiry> { it.status.ordinal }.thenBy { it.parent.ccValidity })
 
+    /**
+     * EXPIRED or EXPIRING when a CC of [ccValidity] would be in the bell's CC alert today, else null
+     * (no date, or valid past the cutoff). The detail pages offer "Pedir novo CC" only then.
+     */
+    @Transactional(readOnly = true)
+    fun statusFor(ccValidity: LocalDate?, today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID)): CcExpiryStatus? =
+        ccValidity?.takeIf { it.isBefore(cutoff(today)) }?.let { statusOf(it, today) }
+
     /** The active season's end, or the next 31 July without one, capped at [WARNING_DAYS] from [today]. */
     private fun cutoff(today: LocalDate): LocalDate {
         val seasonEnd = seasonRepository.findByIsActiveTrue().orElse(null)

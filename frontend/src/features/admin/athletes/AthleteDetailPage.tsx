@@ -366,8 +366,8 @@ export function AthleteDetailPage() {
 	const isArchived = !!athlete.deletedAt;
 	const isErased = !!athlete.anonymizedAt;
 
-	// The parent is asked for a new CC by email; the server needs the current CC's validity.
-	const canRequestCc = !isArchived && !!athlete.ccValidity;
+	// The parent is asked for a new CC by email, only when the bell would: the CC is expired or expiring.
+	const canRequestCc = !isArchived && !!athlete.ccStatus;
 	const ccSending = ccRequest.sendingId === athleteId;
 	const ccRequestLabel = athlete.ccRenewalRequestedAt
 		? t("admin.athletes.ccRequest.resend")

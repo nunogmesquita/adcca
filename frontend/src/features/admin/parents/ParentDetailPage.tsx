@@ -347,8 +347,8 @@ export function ParentDetailPage() {
 										<span className="text-xs text-text-light">
 											{a.activeSports.join(", ") || "—"}
 										</span>
-										{/* Asks the parent for a new CC, as the bell does; on phones on its own line, last. */}
-										{!readOnly && !isArchived && a.ccValidity && (
+										{/* Asks the parent for a new CC when the bell would (expired or expiring); on phones on its own line, last. */}
+										{!readOnly && !isArchived && a.ccStatus && (
 											<span className="order-last basis-full sm:order-none sm:basis-auto">
 												<Button
 													variant="link"
