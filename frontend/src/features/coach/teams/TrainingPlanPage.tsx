@@ -430,17 +430,7 @@ export function TrainingPlanPage() {
 					<UtAfterPanel
 						eventId={eventId}
 						actualMinutes={draft.actualMinutes}
-						prevention={draft.prevention}
-						futsalPrevention={sport === FUTSAL}
-						review={draft.review}
-						onChange={({ actualMinutes, prevention, review }) =>
-							change({
-								...draft,
-								actualMinutes: actualMinutes ?? draft.actualMinutes,
-								prevention: prevention ?? draft.prevention,
-								review: review ?? draft.review,
-							})
-						}
+						onChange={(actualMinutes) => change({ ...draft, actualMinutes })}
 					/>
 				</div>
 			)}

@@ -7,40 +7,28 @@ import { UtAfterPanel } from "./UtAfterPanel";
 afterEach(cleanup);
 
 describe("UtAfterPanel", () => {
-	it("leads to the attendance and records a review answer", async () => {
+	it("leads to the attendance and records how long the session really was", async () => {
 		const onChange = vi.fn();
 		render(
 			<MemoryRouter>
-				<UtAfterPanel
-					eventId="e1"
-					actualMinutes=""
-					prevention={{}}
-					review={{ improved: 3 }}
-					onChange={onChange}
-				/>
+				<UtAfterPanel eventId="ev1" actualMinutes="" onChange={onChange} />
 			</MemoryRouter>,
 		);
-		expect(screen.getByRole("link", { name: "Presenças e RPE" })).toBeTruthy();
-		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "5");
-		expect(onChange).toHaveBeenCalledWith({ review: { improved: 3, enjoyed: 5 } });
+		expect(screen.getByRole("link", { name: "Presenças e RPE" })).toHaveAttribute(
+			"href",
+			"/presencas/ev1",
+		);
+		await userEvent.type(screen.getByLabelText("Duração real (min)"), "9");
+		expect(onChange).toHaveBeenLastCalledWith("9");
 	});
 
-	it("asks other sports what prevention was done, without the futsal programmes", async () => {
-		const onChange = vi.fn();
+	it("asks no prevention log or review questions", () => {
 		render(
 			<MemoryRouter>
-				<UtAfterPanel
-					eventId="e1"
-					actualMinutes=""
-					prevention={{}}
-					review={{}}
-					futsalPrevention={false}
-					onChange={onChange}
-				/>
+				<UtAfterPanel eventId="ev1" actualMinutes="90" onChange={vi.fn()} />
 			</MemoryRouter>,
 		);
-		expect(screen.queryByLabelText(/Séries Nordic/)).toBeNull();
-		await userEvent.type(screen.getByLabelText("O que foi feito"), "o");
-		expect(onChange).toHaveBeenLastCalledWith({ prevention: { level: "o" } });
+		expect(screen.queryByText(/Prevenção de lesões/)).toBeNull();
+		expect(screen.queryByText(/Revisão rápida/)).toBeNull();
 	});
 });
