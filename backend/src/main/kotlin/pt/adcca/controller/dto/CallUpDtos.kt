@@ -21,6 +21,8 @@ data class CallUpPlayerResponse(
     val injured: Boolean,
     /** A warning, never a block. Null for sports without age rules. */
     val emd: EmdStatus?,
+    /** For the printed call-up; null without a photo. */
+    val photoUrl: String? = null,
 )
 
 data class CallUpResponse(

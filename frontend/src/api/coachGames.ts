@@ -18,6 +18,8 @@ export interface CallUpPlayer {
 	injured: boolean;
 	/** A warning, never a block. Null for sports without age rules. */
 	emd?: EmdStatus | null;
+	/** For the printed call-up; none without a photo. */
+	photoUrl?: string | null;
 }
 
 export interface CallUp {
