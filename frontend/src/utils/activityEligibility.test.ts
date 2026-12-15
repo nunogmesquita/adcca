@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ActivityGroupResponse } from "@/api/client";
-import { isEligible, isPlayingUp, levelsOpenToAdmin } from "./activityEligibility";
+import {
+	isEligible,
+	isPlayingUp,
+	levelsOpenToAdmin,
+	sportsOpenToAdmin,
+} from "./activityEligibility";
 
 function activity(
 	level: string,
@@ -47,5 +52,17 @@ describe("activityEligibility", () => {
 		expect(
 			levelsOpenToAdmin([infantil, iniciado], "Futsal", { birthYear: 2010, schoolYear: "" }),
 		).toEqual([]);
+	});
+
+	it("lists only the sports with a level open to the athlete, keeping ones already picked", () => {
+		const athlete = { birthYear: 2013, schoolYear: "" };
+		const chess = { ...activity("Sub-8", [2018]), sport: "Xadrez" };
+		const sports = ["Futsal", "Xadrez", "Voleibol"];
+
+		expect(sportsOpenToAdmin([infantil, chess], sports, athlete)).toEqual(["Futsal"]);
+		expect(sportsOpenToAdmin([infantil, chess], sports, athlete, ["Xadrez"])).toEqual([
+			"Futsal",
+			"Xadrez",
+		]);
 	});
 });

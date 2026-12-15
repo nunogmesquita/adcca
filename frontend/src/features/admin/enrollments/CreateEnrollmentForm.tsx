@@ -17,7 +17,7 @@ import { RELATIONS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
-import { levelsOpenToAdmin } from "@/utils/activityEligibility";
+import { levelsOpenToAdmin, sportsOpenToAdmin } from "@/utils/activityEligibility";
 import { parseLocalDate } from "@/utils/dateUtils";
 import { type IdDocumentType, type IdDocumentValue, validateIdDocument } from "@/utils/idDocuments";
 import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
@@ -105,6 +105,13 @@ export function CreateEnrollmentForm({
 			}),
 		);
 	}, [levelsBySport, activities, birthDate, schoolYear]);
+	// Likewise only the sports with such a level; a sport already picked stays, so its row keeps it.
+	const openSports = useMemo(() => {
+		if (!birthDate) return sports;
+		const athlete = { birthYear: parseLocalDate(birthDate).getFullYear(), schoolYear };
+		const picked = selections.map((s) => s.sport);
+		return sportsOpenToAdmin(activities, sports, athlete, picked);
+	}, [sports, selections, activities, birthDate, schoolYear]);
 
 	useEffect(() => {
 		fetchSports().then(setSports).catch(reportRequestFailure);
@@ -361,7 +368,7 @@ export function CreateEnrollmentForm({
 			<FormSection title={t("admin.enrollments.form.sectionActivities")}>
 				<ActivitySelectionsField
 					selections={selections}
-					sports={sports}
+					sports={openSports}
 					levelsBySport={openLevelsBySport}
 					onAdd={addSelection}
 					onRemove={removeSelection}
