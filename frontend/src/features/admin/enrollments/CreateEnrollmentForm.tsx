@@ -211,9 +211,10 @@ export function CreateEnrollmentForm({
 			relation,
 			whatsAppConsent,
 			selections,
-			// The coach link decides the discount; this only notes it on the submission.
-			isCoachChild: coachParent != null,
-			coachId: coachParent?.id,
+			// The coach link decides the discount; this only notes it on the submission. An existing
+			// athlete's link is managed on their page, not here.
+			isCoachChild: !athletePreselected && coachParent != null,
+			coachId: athletePreselected ? undefined : coachParent?.id,
 			paperConsent,
 			observations,
 			athleteId: athletePreselected ? preselectedAthleteId : undefined,
@@ -388,9 +389,12 @@ export function CreateEnrollmentForm({
 				<p className="mt-2 text-xs text-text-light">
 					{t("admin.enrollments.form.paperConsentHint")}
 				</p>
-				<div className="mt-4">
-					<CoachChildField gender={gender} coach={coachParent} onChange={setCoachParent} />
-				</div>
+				{/* Belongs to the athlete, not the enrolment: only asked when this form creates one. */}
+				{!athletePreselected && (
+					<div className="mt-4">
+						<CoachChildField gender={gender} coach={coachParent} onChange={setCoachParent} />
+					</div>
+				)}
 				<div className="mt-4">
 					<Field label={t("common.observations")} value={observations} onChange={setObservations} />
 				</div>
