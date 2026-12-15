@@ -4439,6 +4439,7 @@ export const pt = {
 			pickWeek: "Microciclo",
 			pickMonth: "Mesociclo",
 			error: "Não foi possível criar o PDF.",
+			making: "A preparar...",
 			loadExplained: "UA são unidades de carga: RPE vezes minutos.",
 			session: "Sessão n.º",
 			date: "Data",

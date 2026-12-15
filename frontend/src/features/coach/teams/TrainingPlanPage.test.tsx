@@ -46,6 +46,13 @@ vi.mock("@/api/coachLibrary", async (original) => ({
 	...library,
 }));
 vi.mock("../hooks/useTeamCalendar", () => calendar);
+const pdf = vi.hoisted(() => ({ downloadPdf: vi.fn(), sessionSheet: vi.fn() }));
+vi.mock("../print/a4Output", () => ({ downloadPdf: pdf.downloadPdf, printPdf: vi.fn() }));
+vi.mock("../print/a4Assets", () => ({ a4Assets: async () => ({}) }));
+vi.mock("../print/pdfSheet", () => ({
+	pdfSheet: async () => ({ blob: () => new Blob(["pdf"]) }),
+}));
+vi.mock("../print/sessionSheet", () => ({ sessionSheet: pdf.sessionSheet }));
 vi.mock("../profile/CoachProfileContext", () => ({
 	useCoachProfile: () => ({ profile: { id: "c1" } }),
 }));
@@ -178,6 +185,24 @@ describe("TrainingPlanPage", () => {
 		await userEvent.click(within(confirm).getByRole("button", { name: "Desmarcar evento" }));
 		await waitFor(() => expect(calApi.deleteEvent).toHaveBeenCalledWith("t1", "ev1"));
 		expect(await screen.findByText("Fora do plano")).toBeInTheDocument();
+	});
+
+	it("downloads the session sheet straight away, diagrams included, with no dialog", async () => {
+		calendar.useTeamCalendar.mockReturnValue({
+			calendar: {
+				events: [event],
+				settings: { trainingStart: "2026-09-01", trainingEnd: "2027-07-31" },
+			},
+			loading: false,
+			error: null,
+			reload: vi.fn(),
+		});
+		show();
+		await userEvent.click(await screen.findByRole("button", { name: "Descarregar" }));
+		await waitFor(() => expect(pdf.downloadPdf).toHaveBeenCalled());
+		expect(pdf.downloadPdf.mock.calls[0]?.[1]).toBe("ut-12.pdf");
+		expect(pdf.sessionSheet.mock.calls[0]?.[2]).toEqual({ diagrams: true });
+		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
 	it("shows why the server refused the new time, keeping the dialog open", async () => {

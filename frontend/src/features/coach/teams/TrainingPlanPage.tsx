@@ -25,7 +25,6 @@ import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/u
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
-import { A4ExportDialog } from "../components/A4ExportDialog";
 import { dayTitle } from "../components/CalendarAgenda";
 import { EventDialog } from "../components/EventDialog";
 import { LibraryPicker } from "../components/LibraryPicker";
@@ -64,7 +63,9 @@ import {
 	toTemplateInput,
 	volumes,
 } from "../plan/utPlan";
-import { imageAsPng } from "../print/a4Assets";
+import { a4Assets, imageAsPng } from "../print/a4Assets";
+import { downloadPdf } from "../print/a4Output";
+import { pdfSheet } from "../print/pdfSheet";
 import { sessionSheet } from "../print/sessionSheet";
 import { useCoachProfile } from "../profile/CoachProfileContext";
 import { useReferencial } from "../referencial/useReferencial";
@@ -83,7 +84,6 @@ type Dialog =
 	| { kind: "library"; part: (typeof UT_PARTS)[number] }
 	| { kind: "templates" }
 	| { kind: "saveTemplate" }
-	| { kind: "export" }
 	| { kind: "delete" }
 	| { kind: "when" };
 
@@ -119,6 +119,7 @@ export function TrainingPlanPage() {
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
+	const [downloading, setDownloading] = useState(false);
 	const [justSaved, setJustSaved] = useState(false);
 	const [dialog, setDialog] = useState<Dialog | null>(null);
 	const [squad, setSquad] = useState<PhysicalAthlete[]>([]);
@@ -249,6 +250,49 @@ export function TrainingPlanPage() {
 	};
 
 	const closeDialog = () => setDialog(null);
+
+	/** The session on an A4 page, diagrams included, straight to the coach's downloads. */
+	const download = async () => {
+		if (!calendar) return;
+		setDownloading(true);
+		setError(null);
+		try {
+			const sheet = await pdfSheet(false, await a4Assets());
+			const pictures = await Promise.all(
+				draft.exercises.map(async ({ content }) => {
+					const url = content.diagramUrl;
+					const picture = url ? await imageAsPng(url) : null;
+					return [content.diagramDocumentId, picture] as const;
+				}),
+			);
+			const diagrams = new Map(
+				pictures.flatMap(([id, picture]) => (id && picture ? [[id, picture] as const] : [])),
+			);
+			const gameDays = new Set(
+				calendar.events.filter((e) => e.type === "GAME").map((e) => lisbonParts(e.startsAt).date),
+			);
+			sessionSheet(
+				sheet,
+				{
+					team: teamName,
+					season: seasonLabel(calendar.settings),
+					event,
+					draft,
+					matchDay: matchDayLabel(start.date, gameDays),
+					sessionMinutes,
+					principleName: (code) =>
+						referencial?.principles.find((p) => p.code === code)?.name ?? code,
+					diagrams,
+				},
+				{ diagrams: true },
+			);
+			downloadPdf(sheet.blob(), `ut-${event.utNumber ?? start.date}.pdf`);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.print.error"));
+		} finally {
+			setDownloading(false);
+		}
+	};
 
 	return (
 		<div className="space-y-5">
@@ -421,8 +465,14 @@ export function TrainingPlanPage() {
 				>
 					{t("coach.plan.saveTemplate")}
 				</Button>
-				<Button variant="outline" onClick={() => setDialog({ kind: "export" })}>
-					{t("coach.print.open")}
+				<Button
+					variant="outline"
+					onClick={() => void download()}
+					loading={downloading}
+					loadingText={t("coach.print.making")}
+					disabled={downloading || !calendar}
+				>
+					{t("common.download")}
 				</Button>
 				{exists && (
 					<Button variant="danger" onClick={() => setDialog({ kind: "delete" })}>
@@ -520,58 +570,6 @@ export function TrainingPlanPage() {
 						else navigate(-1);
 					}}
 					onClose={closeDialog}
-				/>
-			)}
-
-			{dialog?.kind === "export" && calendar && (
-				<A4ExportDialog
-					onClose={closeDialog}
-					sheets={[
-						{
-							id: "session",
-							label: t("coach.print.sheetSession"),
-							hint: "",
-							landscape: false,
-							fileName: `ut-${event.utNumber ?? start.date}`,
-							options: ["diagrams"],
-							draw: async (sheet, options) => {
-								const pictures = options.diagrams
-									? await Promise.all(
-											draft.exercises.map(async ({ content }) => {
-												const url = content.diagramUrl;
-												const picture = url ? await imageAsPng(url) : null;
-												return [content.diagramDocumentId, picture] as const;
-											}),
-										)
-									: [];
-								const diagrams = new Map(
-									pictures.flatMap(([id, picture]) =>
-										id && picture ? [[id, picture] as const] : [],
-									),
-								);
-								const gameDays = new Set(
-									calendar.events
-										.filter((e) => e.type === "GAME")
-										.map((e) => lisbonParts(e.startsAt).date),
-								);
-								sessionSheet(
-									sheet,
-									{
-										team: teamName,
-										season: seasonLabel(calendar.settings),
-										event,
-										draft,
-										matchDay: matchDayLabel(start.date, gameDays),
-										sessionMinutes,
-										principleName: (code) =>
-											referencial?.principles.find((p) => p.code === code)?.name ?? code,
-										diagrams,
-									},
-									options,
-								);
-							},
-						},
-					]}
 				/>
 			)}
 		</div>
