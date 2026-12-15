@@ -4405,7 +4405,6 @@ export const pt = {
 			subtitle: "Consulte as equipas que lhe estão atribuídas.",
 			noTeams: "Não tem equipas atribuídas para esta época.",
 			errorLoad: "Erro ao carregar equipas",
-			seasonLabel: "Época:",
 			athleteCount: "{{count}} atleta",
 			athleteCountPlural: "{{count}} atletas",
 			points: "pts",

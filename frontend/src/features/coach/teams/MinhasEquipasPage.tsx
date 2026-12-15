@@ -45,16 +45,13 @@ export function MinhasEquipasPage() {
 			<PageHeader
 				title={t("coach.myTeams.title")}
 				subtitle={t("coach.myTeams.subtitle")}
-				actions={
+				titleAside={
 					seasons.length > 0 && (
-						<div className="flex items-center gap-2">
-							<span className="text-xs text-text-light">{t("coach.myTeams.seasonLabel")}</span>
-							<SeasonSelector
-								seasons={seasons}
-								selected={selectedSeason}
-								onSelect={setSelectedSeason}
-							/>
-						</div>
+						<SeasonSelector
+							seasons={seasons}
+							selected={selectedSeason}
+							onSelect={setSelectedSeason}
+						/>
 					)
 				}
 			/>
