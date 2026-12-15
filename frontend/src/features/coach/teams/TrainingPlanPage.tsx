@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
-import { updateEvent } from "@/api/coachCalendar";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { deleteEvent, updateEvent } from "@/api/coachCalendar";
 import {
 	createExercise,
 	fetchExercise,
@@ -99,6 +99,8 @@ const updateInLibrary = async (id: string, input: Parameters<typeof createExerci
 
 /** The plan of one training: objectives, material, exercises in three parts, and the notes after. */
 export function TrainingPlanPage() {
+	const navigate = useNavigate();
+	const location = useLocation();
 	const { teamId, teamName, sport } = useTeamContext();
 	const features = useTeamFeatures();
 	const tagged = features.tagging;
@@ -510,6 +512,12 @@ export function TrainingPlanPage() {
 						await updateEvent(teamId, event.id, input);
 						closeDialog();
 						reloadCalendar();
+					}}
+					onDelete={async () => {
+						await deleteEvent(teamId, event.id);
+						// The page's training is gone: back where the coach came from, else to the UTs.
+						if (location.key === "default") navigate("../ut");
+						else navigate(-1);
 					}}
 					onClose={closeDialog}
 				/>

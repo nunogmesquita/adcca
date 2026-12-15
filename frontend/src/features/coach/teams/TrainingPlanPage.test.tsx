@@ -35,7 +35,7 @@ const library = vi.hoisted(() => ({
 	UT_PARTS: ["INITIAL", "MAIN", "FINAL"],
 }));
 const calendar = vi.hoisted(() => ({ useTeamCalendar: vi.fn() }));
-const calApi = vi.hoisted(() => ({ updateEvent: vi.fn() }));
+const calApi = vi.hoisted(() => ({ updateEvent: vi.fn(), deleteEvent: vi.fn() }));
 vi.mock("@/api/coachCalendar", async (original) => ({
 	...(await original<typeof import("@/api/coachCalendar")>()),
 	...calApi,
@@ -102,6 +102,7 @@ function show() {
 						path="/treinador/equipas/:teamId/treinos/:eventId"
 						element={<TrainingPlanPage />}
 					/>
+					<Route path="*" element={<p>Fora do plano</p>} />
 				</Routes>
 			</TeamProvider>
 		</MemoryRouter>,
@@ -165,6 +166,18 @@ describe("TrainingPlanPage", () => {
 			"2026-10-13T19:30:00.000Z",
 		]);
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	});
+
+	it("cancels the training from its date line, after confirming, and leaves its page", async () => {
+		calApi.deleteEvent.mockReset().mockResolvedValue(undefined);
+		show();
+		await userEvent.click(await screen.findByRole("button", { name: /Alterar dia e hora/ }));
+		await userEvent.click(await screen.findByRole("button", { name: "Desmarcar evento" }));
+		const confirm = await screen.findByRole("dialog", { name: "Desmarcar este evento?" });
+		expect(within(confirm).getByText(/treinos seguintes são renumerados/)).toBeInTheDocument();
+		await userEvent.click(within(confirm).getByRole("button", { name: "Desmarcar evento" }));
+		await waitFor(() => expect(calApi.deleteEvent).toHaveBeenCalledWith("t1", "ev1"));
+		expect(await screen.findByText("Fora do plano")).toBeInTheDocument();
 	});
 
 	it("shows why the server refused the new time, keeping the dialog open", async () => {
