@@ -12,6 +12,7 @@ import {
 	FileField,
 	FormSection,
 	GenderField,
+	IdDocumentFields,
 	ParentTypeahead,
 	SelectField,
 } from "@/components/form";
@@ -25,11 +26,10 @@ import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { genderKey } from "@/utils/genderKey";
+import { type IdDocumentType, validateIdDocument } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
 import {
-	CC_MAX_LENGTH,
 	validationMessages as msg,
-	validateCc,
 	validateEmail,
 	validateNif,
 	validatePhone,
@@ -69,6 +69,8 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 		setCc,
 		ccValidity,
 		setCcValidity,
+		idDocumentType,
+		setIdDocumentType,
 		address,
 		setAddress,
 		zipCode,
@@ -95,6 +97,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 	const [parentPhone, setParentPhone] = useState("");
 	const [parentNif, setParentNif] = useState("");
 	const [parentCc, setParentCc] = useState("");
+	const [parentIdDocumentType, setParentIdDocumentType] = useState<IdDocumentType>("CITIZEN_CARD");
 	const [parentCcValidity, setParentCcValidity] = useState("");
 	const [relation, setRelation] = useState("PAI");
 	const [whatsAppConsent, setWhatsAppConsent] = useState(false);
@@ -117,7 +120,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 		const checks: [string, (v: string) => boolean][] = [
 			[phone, validatePhone],
 			[nif, validateNif],
-			[cc, validateCc],
+			[cc, (v) => validateIdDocument(idDocumentType, v)],
 			[zipCode, validateZipCode],
 		];
 
@@ -127,6 +130,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 				[parentEmail, validateEmail],
 				[parentPhone, validatePhone],
 				[parentNif, validateNif],
+				[parentCc, (v) => validateIdDocument(parentIdDocumentType, v)],
 			);
 		}
 
@@ -161,6 +165,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 				schoolYear: schoolYear || null,
 				nif: nif || null,
 				cc: cc || null,
+				idDocumentType,
 				ccValidity: ccValidity || null,
 				address: address || null,
 				zipCode: zipCode || null,
@@ -181,6 +186,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 								phone: parentPhone || null,
 								nif: parentNif || null,
 								cc: parentCc || null,
+								idDocumentType: parentIdDocumentType,
 								ccValidity: parentCcValidity || null,
 								relation,
 								whatsAppConsent,
@@ -332,16 +338,16 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							validate={validateNif}
 							errorMessage={msg.invalidNif}
 						/>
-						<Field
-							label={t("admin.shared.fieldLabels.cc")}
-							value={cc}
-							onChange={setCc}
-							maxLength={CC_MAX_LENGTH}
-							validate={validateCc}
-							errorMessage={msg.invalidCc}
+						<IdDocumentFields
+							name="athlete-document"
+							type={idDocumentType}
+							number={cc}
+							onTypeChange={setIdDocumentType}
+							onNumberChange={setCc}
+							typeClassName="sm:col-span-2 lg:col-span-3"
 						/>
 						<Field
-							label={t("admin.shared.fieldLabels.ccValidity")}
+							label={t("components.idDocument.validityLabel")}
 							value={ccValidity}
 							type="date"
 							onChange={setCcValidity}
@@ -450,14 +456,16 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 								validate={validateNif}
 								errorMessage={msg.invalidNif}
 							/>
-							<Field
-								label={t("admin.shared.fieldLabels.cc")}
-								value={parentCc}
-								onChange={setParentCc}
-								maxLength={CC_MAX_LENGTH}
+							<IdDocumentFields
+								name="parent-document"
+								type={parentIdDocumentType}
+								number={parentCc}
+								onTypeChange={setParentIdDocumentType}
+								onNumberChange={setParentCc}
+								typeClassName="sm:col-span-2 lg:col-span-3"
 							/>
 							<Field
-								label={t("admin.shared.fieldLabels.ccValidity")}
+								label={t("components.idDocument.validityLabel")}
 								value={parentCcValidity}
 								type="date"
 								onChange={setParentCcValidity}

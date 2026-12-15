@@ -39,12 +39,12 @@ import { formatDate } from "@/utils/dateUtils";
 import { type ExameMedicoData, isEligibleForExameMedico } from "@/utils/fillExameMedico";
 import type { Modelo2Data } from "@/utils/fillModelo2";
 import { genderKey } from "@/utils/genderKey";
+import { validateIdDocument } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
 import {
 	validationMessages as msg,
-	validateCc,
 	validateEmail,
 	validateNif,
 	validatePhone,
@@ -79,6 +79,7 @@ function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
 		schoolYear: a.schoolYear,
 		nif: a.nif,
 		cc: a.cc,
+		idDocumentType: a.idDocumentType ?? "CITIZEN_CARD",
 		ccValidity: a.ccValidity,
 		address: a.address,
 		zipCode: a.zipCode,
@@ -95,6 +96,7 @@ function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
 			phone: a.parent.phone ?? "",
 			nif: a.parent.nif,
 			cc: a.parent.cc,
+			idDocumentType: a.parent.idDocumentType ?? "CITIZEN_CARD",
 			ccValidity: a.parent.ccValidity,
 			relation: a.parent.relation,
 			whatsAppConsent: a.parent.whatsAppConsent,
@@ -230,11 +232,26 @@ export function AthleteDetailPage() {
 	}, [athlete, seasonStatus]);
 
 	// --- Actions ---
+	const athleteDocument = athlete?.cc
+		? { type: athlete.idDocumentType ?? "CITIZEN_CARD", number: athlete.cc }
+		: null;
+	const parentDocument = athlete?.parent.cc
+		? { type: athlete.parent.idDocumentType ?? "CITIZEN_CARD", number: athlete.parent.cc }
+		: null;
+
 	function hasValidationErrors(draft: UpdateAthleteRequest): boolean {
 		const checks: [string | null | undefined, (v: string) => boolean][] = [
 			[draft.phone, validatePhone],
 			[draft.nif, validateNif],
-			[draft.cc, validateCc],
+			[
+				draft.cc,
+				(v) => validateIdDocument(draft.idDocumentType ?? "CITIZEN_CARD", v, athleteDocument),
+			],
+			[
+				draft.parent?.cc,
+				(v) =>
+					validateIdDocument(draft.parent?.idDocumentType ?? "CITIZEN_CARD", v, parentDocument),
+			],
 			[draft.zipCode, validateZipCode],
 			[draft.parent?.email, validateEmail],
 			[draft.parent?.phone, validatePhone],
@@ -604,6 +621,7 @@ export function AthleteDetailPage() {
 						editing
 						onChange={personal.setDraft}
 						inDialog
+						documentOnFile={athleteDocument}
 					/>
 				)}
 			</EditDialog>
@@ -627,6 +645,7 @@ export function AthleteDetailPage() {
 						editing
 						onChange={guardian.setDraft}
 						inDialog
+						documentOnFile={parentDocument}
 					/>
 				)}
 			</EditDialog>

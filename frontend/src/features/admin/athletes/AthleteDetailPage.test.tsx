@@ -230,7 +230,8 @@ describe("AthleteDetailPage", () => {
 		render(<AthleteDetailPage />);
 
 		await waitFor(() => {
-			expect(screen.getByText("Cartão de Cidadão")).toBeInTheDocument();
+			// The upload card and the athlete's document type both name it.
+			expect(screen.getAllByText("Cartão de Cidadão").length).toBeGreaterThanOrEqual(2);
 		});
 	});
 
