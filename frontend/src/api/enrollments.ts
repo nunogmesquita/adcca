@@ -1,3 +1,4 @@
+import type { IdDocumentType } from "@/utils/idDocuments";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
 import type { AthletePaymentOverview } from "./payments";
@@ -21,6 +22,7 @@ export interface AthleteAdmin {
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
+	idDocumentType?: IdDocumentType;
 	address: string | null;
 	zipCode: string | null;
 	city: string | null;
@@ -37,6 +39,7 @@ export interface EnrollmentSubmissionAdmin {
 	parentPhone: string | null;
 	parentNif: string | null;
 	parentCc: string | null;
+	parentIdDocumentType?: IdDocumentType;
 	parentCcValidity: string | null;
 	parentRelation: string;
 	whatsAppConsent: boolean;
@@ -61,6 +64,7 @@ export interface CreateAdminEnrollmentRequest {
 		schoolYear?: string;
 		nif?: string;
 		cc?: string;
+		idDocumentType?: IdDocumentType;
 		address?: string;
 		zipCode?: string;
 		city?: string;
@@ -76,6 +80,7 @@ export interface CreateAdminEnrollmentRequest {
 		phone: string;
 		nif?: string;
 		cc?: string;
+		idDocumentType?: IdDocumentType;
 		ccValidity?: string;
 		relation: string;
 		whatsAppConsent: boolean;

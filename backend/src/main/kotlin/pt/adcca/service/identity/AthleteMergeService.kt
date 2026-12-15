@@ -208,6 +208,7 @@ class AthleteMergeService(
         birthDate = birthDate.toString(),
         schoolYear = schoolYear,
         cc = cc,
+        idDocumentType = idDocumentType,
         ccValidity = ccValidity?.toString(),
         nif = nif,
         address = address,
@@ -253,7 +254,10 @@ class AthleteMergeService(
             Field("name", { it.name }) { f, t -> t.name = f.name },
             Field("birthDate", { it.birthDate }) { f, t -> t.birthDate = f.birthDate },
             Field("schoolYear", { it.schoolYear }) { f, t -> t.schoolYear = f.schoolYear },
-            Field("cc", { it.cc }) { f, t -> t.cc = f.cc },
+            Field("cc", { it.cc }) { f, t ->
+                t.cc = f.cc
+                t.idDocumentType = f.idDocumentType
+            },
             Field("ccValidity", { it.ccValidity }) { f, t -> t.ccValidity = f.ccValidity },
             Field("nif", { it.nif }) { f, t -> t.nif = f.nif },
             Field("address", { it.address }) { f, t -> t.address = f.address },

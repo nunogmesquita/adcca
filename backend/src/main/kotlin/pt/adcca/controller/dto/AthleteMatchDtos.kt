@@ -2,6 +2,7 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.NotNull
 import java.time.LocalDate
+import pt.adcca.model.enums.IdDocumentType
 
 /**
  * Public duplicate-check request from the enrollment form. Carries only the identity-bearing
@@ -16,6 +17,7 @@ data class AthleteMatchRequest(
 
     val nif: String? = null,
     val cc: String? = null,
+    val idDocumentType: IdDocumentType? = null,
 )
 
 /**

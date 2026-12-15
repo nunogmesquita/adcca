@@ -1,12 +1,13 @@
 package pt.adcca.controller.dto
 
-import pt.adcca.controller.dto.validation.PtNif
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.time.LocalDate
+import pt.adcca.controller.dto.validation.PtNif
 import pt.adcca.error.Messages
+import pt.adcca.model.enums.IdDocumentType
 
 interface ParentFields {
     val name: String
@@ -14,10 +15,8 @@ interface ParentFields {
     val phone: String?
     val nif: String?
     val cc: String?
+    val idDocumentType: IdDocumentType?
     val ccValidity: LocalDate?
-    val address: String?
-    val postalCode: String?
-    val city: String?
     val relation: String
     val whatsAppConsent: Boolean
 }
@@ -29,6 +28,7 @@ data class ParentListResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val ccValidity: String?,
     val relation: String,
     val whatsAppConsent: Boolean,
@@ -36,10 +36,6 @@ data class ParentListResponse(
     val athleteNames: List<String>,
     val totalMonthlyFee: Double?,
     val deletedAt: String? = null,
-    // The rest of the record, for the export.
-    val address: String? = null,
-    val postalCode: String? = null,
-    val city: String? = null,
     /** Whether the coach-child discount applies. */
     val isCoachChild: Boolean = false,
     /** Known only from a Férias or Colónias booking: no athlete or club enrolment. */
@@ -53,10 +49,8 @@ data class ParentDetailResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val ccValidity: String?,
-    val address: String?,
-    val postalCode: String?,
-    val city: String?,
     val relation: String,
     val whatsAppConsent: Boolean,
     /** Whether the coach-child discount applies: the parent is an active coach, or a child is linked to one. */
@@ -99,6 +93,8 @@ data class ParentAthleteResponse(
     val ccValidity: String? = null,
     /** When the parent was last asked for a new CC, or null. */
     val ccRenewalRequestedAt: String? = null,
+    /** EXPIRED or EXPIRING when the athlete is in the CC-expiry alert, else null. */
+    val ccStatus: String? = null,
 )
 
 data class CoGuardedAthleteResponse(
@@ -161,19 +157,10 @@ data class CreateParentRequest(
     val nif: String? = null,
 
     @field:Size(max = 14)
-    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]\\s?[A-Z0-9]{2}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
     val cc: String? = null,
+    val idDocumentType: IdDocumentType? = null,
 
     val ccValidity: LocalDate? = null,
-
-    @field:Size(max = 255)
-    val address: String? = null,
-
-    @field:Size(max = 20)
-    val postalCode: String? = null,
-
-    @field:Size(max = 120)
-    val city: String? = null,
 
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(
@@ -204,19 +191,10 @@ data class UpdateParentRequest(
     override val nif: String? = null,
 
     @field:Size(max = 14)
-    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]\\s?[A-Z0-9]{2}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
     override val cc: String? = null,
+    override val idDocumentType: IdDocumentType? = null,
 
     override val ccValidity: LocalDate? = null,
-
-    @field:Size(max = 255)
-    override val address: String? = null,
-
-    @field:Size(max = 20)
-    override val postalCode: String? = null,
-
-    @field:Size(max = 120)
-    override val city: String? = null,
 
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(

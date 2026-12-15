@@ -1,11 +1,16 @@
 import type { UpdateParentRequest } from "@/api/parents";
-import { CcValidityWarning, CheckboxField, Field, SelectField } from "@/components/form";
+import {
+	CcValidityWarning,
+	CheckboxField,
+	Field,
+	IdDocumentFields,
+	SelectField,
+} from "@/components/form";
 import { RELATIONS } from "@/data/constants";
 import { t } from "@/i18n";
+import type { IdDocumentValue } from "@/utils/idDocuments";
 import {
-	CC_MAX_LENGTH,
 	validationMessages as msg,
-	validateCc,
 	validateEmail,
 	validateNif,
 	validatePhone,
@@ -21,6 +26,8 @@ interface ParentFormProps {
 	hideIdentity?: boolean;
 	/** Two columns at most, for the narrower edit dialog. */
 	inDialog?: boolean;
+	/** The document on file: an unchanged CC is not held to the check digit. */
+	documentOnFile?: IdDocumentValue | null;
 }
 
 /** The guardian's own data: read-only in the record's section, editable in its dialog. */
@@ -31,6 +38,7 @@ export function ParentFields({
 	coachChild = false,
 	hideIdentity = false,
 	inDialog = false,
+	documentOnFile,
 }: Readonly<ParentFormProps>) {
 	function set(patch: Partial<UpdateParentRequest>) {
 		onChange({ ...form, ...patch });
@@ -83,18 +91,19 @@ export function ParentFields({
 						validate={validateNif}
 						errorMessage={msg.invalidNif}
 					/>
-					<Field
-						label={t("admin.parents.form.ccLabel")}
-						value={form.cc ?? ""}
+					<IdDocumentFields
+						name="parent-document"
+						type={form.idDocumentType ?? "CITIZEN_CARD"}
+						number={form.cc ?? ""}
+						onTypeChange={(idDocumentType) => set({ idDocumentType })}
+						onNumberChange={(v) => set({ cc: v || undefined })}
+						original={documentOnFile}
 						editing={editing}
-						onChange={(v) => set({ cc: v || undefined })}
-						maxLength={CC_MAX_LENGTH}
-						validate={validateCc}
-						errorMessage={msg.invalidCc}
+						typeClassName="sm:col-span-2"
 					/>
 					<div>
 						<Field
-							label={t("admin.parents.form.ccValidityLabel")}
+							label={t("components.idDocument.validityLabel")}
 							value={form.ccValidity ?? ""}
 							type="date"
 							editing={editing}

@@ -388,7 +388,7 @@ class LiveGameIT : IntegrationTestBase() {
 
     private fun enrol(name: String, activity: Activity): Athlete {
         val parent = parentRepository.save(
-            Parent(name = "$name Parent", email = "att-${System.nanoTime()}@test.com", relation = ParentRelation.MAE, nif = "999999990", address = "Rua A"),
+            Parent(name = "$name Parent", email = "att-${System.nanoTime()}@test.com", relation = ParentRelation.MAE, nif = "999999990"),
         )
         val athlete = athleteRepository.save(
             Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),

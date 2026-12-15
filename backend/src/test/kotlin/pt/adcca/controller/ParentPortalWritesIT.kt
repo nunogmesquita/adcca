@@ -348,7 +348,7 @@ class ParentPortalWritesIT : IntegrationTestBase() {
             content = "{}"
         }.andExpect {
             status { isBadRequest() }
-            jsonPath("$.detail") { value("Indique a validade do novo Cartão de Cidadão.") }
+            jsonPath("$.detail") { value("Indique a validade do novo documento de identificação.") }
         }
     }
 

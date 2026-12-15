@@ -28,6 +28,8 @@ function renderStepAthlete(overrides: Partial<Parameters<typeof StepAthlete>[0]>
 		cc: "",
 		setCc: vi.fn(),
 		ccValidity: "",
+		idDocumentType: "CITIZEN_CARD" as const,
+		setIdDocumentType: vi.fn(),
 		setCcValidity: vi.fn(),
 		address: "",
 		setAddress: vi.fn(),
@@ -99,7 +101,7 @@ describe("StepAthlete", () => {
 		renderStepAthlete({ cc: "invalid" });
 
 		// Then
-		expect(screen.getByText("N.º CC inválido")).toBeInTheDocument();
+		expect(screen.getByText("N.º do Cartão de Cidadão inválido")).toBeInTheDocument();
 	});
 
 	it("should show phone validation error when phone is invalid", () => {

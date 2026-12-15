@@ -4,6 +4,7 @@ import { HOOPI_SCHOOL_KEYS } from "@/features/enrollment/enrollment.constants";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { useEnrollmentSubmit } from "@/hooks/useEnrollmentSubmit";
 import { parseLocalDate } from "@/utils/dateUtils";
+import type { IdDocumentType } from "@/utils/idDocuments";
 
 interface UseEnrollmentFormStateOptions {
 	schoolYear: string;
@@ -38,6 +39,7 @@ export function useEnrollmentFormState({
 	const [parentNif, setParentNif] = useState("");
 	const [parentCc, setParentCc] = useState("");
 	const [parentCcValidity, setParentCcValidity] = useState("");
+	const [parentIdDocumentType, setParentIdDocumentType] = useState<IdDocumentType>("CITIZEN_CARD");
 	const [parentRelation, setParentRelation] = useState("");
 	const [parentWhatsApp, setParentWhatsApp] = useState<boolean | null>(null);
 
@@ -97,6 +99,8 @@ export function useEnrollmentFormState({
 		setParentCc,
 		parentCcValidity,
 		setParentCcValidity,
+		parentIdDocumentType,
+		setParentIdDocumentType,
 		parentRelation,
 		setParentRelation,
 		parentWhatsApp,

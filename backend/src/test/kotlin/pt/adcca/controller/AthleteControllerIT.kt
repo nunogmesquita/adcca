@@ -155,7 +155,7 @@ class AthleteControllerIT : IntegrationTestBase() {
             email = "it-detail-${System.nanoTime()}@example.com",
             phone = "921000002",
             nif = "123456789",
-            cc = "12345678ZZ90",
+            cc = "12345678ZZ91",
             ccValidity = LocalDate.of(2029, 8, 15),
             relation = ParentRelation.PAI,
             whatsAppConsent = false,
@@ -166,7 +166,7 @@ class AthleteControllerIT : IntegrationTestBase() {
             gender = Gender.F,
             schoolYear = "ANO_7",
             nif = "987654321",
-            cc = "12345678ZZ9",
+            cc = "123456789ZZ1",
             ccValidity = LocalDate.of(2030, 6, 30),
             address = "Rua IT, 42",
             zipCode = "4700-100",
@@ -185,7 +185,7 @@ class AthleteControllerIT : IntegrationTestBase() {
                 jsonPath("$.gender") { value("F") }
                 jsonPath("$.schoolYear") { value("ANO_7") }
                 jsonPath("$.nif") { value("987654321") }
-                jsonPath("$.cc") { value("12345678ZZ9") }
+                jsonPath("$.cc") { value("123456789ZZ1") }
                 jsonPath("$.ccValidity") { value("2030-06-30") }
                 jsonPath("$.address") { value("Rua IT, 42") }
                 jsonPath("$.zipCode") { value("4700-100") }
@@ -195,7 +195,7 @@ class AthleteControllerIT : IntegrationTestBase() {
                 jsonPath("$.parent.name") { value("IT Detail Parent") }
                 jsonPath("$.parent.email") { exists() }
                 jsonPath("$.parent.nif") { value("123456789") }
-                jsonPath("$.parent.cc") { value("12345678ZZ90") }
+                jsonPath("$.parent.cc") { value("12345678ZZ91") }
                 jsonPath("$.parent.ccValidity") { value("2029-08-15") }
                 jsonPath("$.parent.relation") { value("PAI") }
                 jsonPath("$.enrollmentHistory") { isArray() }

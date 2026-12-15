@@ -4,6 +4,7 @@ import { submitEnrollment, submitRenewal } from "@/api/client";
 import { ApiError } from "@/api/http";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { t } from "@/i18n";
+import type { IdDocumentType } from "@/utils/idDocuments";
 
 const RELATION_MAP: Record<string, string> = {
 	pai: "PAI",
@@ -20,6 +21,7 @@ interface AthleteFields {
 	nif: string;
 	cc: string;
 	ccValidity: string;
+	idDocumentType: IdDocumentType;
 	address: string;
 	zipCode: string;
 	city: string;
@@ -37,6 +39,7 @@ interface ParentFields {
 	nif: string;
 	cc: string;
 	ccValidity: string;
+	idDocumentType: IdDocumentType;
 	relation: string;
 	whatsApp: boolean | null;
 }
@@ -85,6 +88,7 @@ export function useEnrollmentSubmit(
 				schoolYear: a.schoolYear,
 				nif: a.nif || undefined,
 				cc: a.cc || undefined,
+				idDocumentType: a.idDocumentType,
 				ccValidity: a.ccValidity || undefined,
 				address: a.address || undefined,
 				zipCode: a.zipCode || undefined,
@@ -101,6 +105,7 @@ export function useEnrollmentSubmit(
 				phone: p.phone,
 				nif: p.nif || undefined,
 				cc: p.cc || undefined,
+				idDocumentType: p.idDocumentType,
 				ccValidity: p.ccValidity || undefined,
 				relation: RELATION_MAP[p.relation] || "OUTRO",
 				whatsAppConsent: p.whatsApp === true,

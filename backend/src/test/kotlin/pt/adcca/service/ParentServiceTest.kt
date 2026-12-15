@@ -85,6 +85,9 @@ class ParentServiceTest {
     @Mock
     private lateinit var coGuardianRepository: pt.adcca.repository.AthleteCoGuardianRepository
 
+    @Mock
+    private lateinit var ccExpiryService: pt.adcca.service.cc.CcExpiryService
+
     @BeforeEach
     fun setUp() {
         lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
@@ -122,38 +125,6 @@ class ParentServiceTest {
         athlete.createdAt = Instant.now()
         athlete.updatedAt = Instant.now()
         return athlete
-    }
-
-    @Test
-    fun `fillBlankAddress gives a parent without one the address of the sign-up`() {
-        val parent = createParent("Maria Silva", "maria@example.com")
-
-        parentService.fillBlankAddress(parent, " Rua A, 1 ", "4780-035", "Santo Tirso")
-
-        assertEquals("Rua A, 1", parent.address)
-        assertEquals("4780-035", parent.postalCode)
-        assertEquals("Santo Tirso", parent.city)
-        verify(parentRepository).save(parent)
-    }
-
-    @Test
-    fun `fillBlankAddress never overwrites an address already on file`() {
-        val parent = createParent("Maria Silva", "maria@example.com").also { it.address = "Rua Antiga" }
-
-        parentService.fillBlankAddress(parent, "Rua Nova", "4780-035", "Santo Tirso")
-
-        assertEquals("Rua Antiga", parent.address)
-        verify(parentRepository, never()).save(any<Parent>())
-    }
-
-    @Test
-    fun `fillBlankAddress ignores a sign-up without an address`() {
-        val parent = createParent("Maria Silva", "maria@example.com")
-
-        parentService.fillBlankAddress(parent, "  ", "4780-035", "Santo Tirso")
-
-        assertEquals(null, parent.address)
-        verify(parentRepository, never()).save(any<Parent>())
     }
 
     @Test
@@ -513,7 +484,7 @@ class ParentServiceTest {
             email = "ana@example.com",
             phone = "912345678",
             nif = "123456789",
-            cc = "12345678ZZ90",
+            cc = "12345678ZZ91",
             ccValidity = LocalDate.of(2030, 12, 31),
             relation = "MAE",
             whatsAppConsent = true,
@@ -545,7 +516,7 @@ class ParentServiceTest {
         val request = UpdateParentRequest(
             name = "Maria Silva",
             email = "maria@example.com",
-            cc = "12345678ZZ90",
+            cc = "12345678ZZ91",
             ccValidity = LocalDate.of(2029, 6, 15),
             relation = "MAE",
             whatsAppConsent = true,
@@ -566,7 +537,7 @@ class ParentServiceTest {
     fun `Should return ccValidity in parent detail`() {
         // Given
         val parent = createParent("Maria Silva", "maria@example.com")
-        parent.cc = "12345678ZZ90"
+        parent.cc = "12345678ZZ91"
         parent.ccValidity = LocalDate.of(2028, 3, 1)
         val parentId = parent.id!!
 
@@ -577,7 +548,7 @@ class ParentServiceTest {
         val result = parentService.getParentById(parentId)
 
         // Then
-        assertEquals("12345678ZZ90", result.cc)
+        assertEquals("12345678ZZ91", result.cc)
         assertEquals("2028-03-01", result.ccValidity)
     }
 

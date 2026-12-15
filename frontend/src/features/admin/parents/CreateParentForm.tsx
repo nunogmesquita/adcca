@@ -6,14 +6,21 @@ import {
 	type ParentDetail,
 	updateParent,
 } from "@/api/admin.ts";
-import { CheckboxField, Field, FileField, FormSection, SelectField } from "@/components/form";
+import {
+	CheckboxField,
+	Field,
+	FileField,
+	FormSection,
+	IdDocumentFields,
+	SelectField,
+} from "@/components/form";
 import { Alert } from "@/components/ui";
 import { RELATIONS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
 import { t } from "@/i18n";
+import { type IdDocumentType, validateIdDocument } from "@/utils/idDocuments";
 import {
-	CC_MAX_LENGTH,
 	validationMessages as msg,
 	validateEmail,
 	validateNif,
@@ -33,18 +40,25 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 	const [phone, setPhone] = useState(initial?.phone ?? "");
 	const [nif, setNif] = useState(initial?.nif ?? "");
 	const [cc, setCc] = useState(initial?.cc ?? "");
+	const [idDocumentType, setIdDocumentType] = useState<IdDocumentType>(
+		initial?.idDocumentType ?? "CITIZEN_CARD",
+	);
 	const [ccValidity, setCcValidity] = useState(initial?.ccValidity ?? "");
 	const [relation, setRelation] = useState(initial?.relation ?? "");
 	const [whatsAppConsent, setWhatsAppConsent] = useState(initial?.whatsAppConsent ?? false);
 	const [ccFile, setCcFile] = useState<File | undefined>();
 	const [createdWithoutCc, setCreatedWithoutCc] = useState<ParentDetail | null>(null);
 	const [loading, setLoading] = useState(false);
+	const documentOnFile = initial?.cc
+		? { type: initial.idDocumentType ?? "CITIZEN_CARD", number: initial.cc }
+		: null;
 	const [error, setError] = useState<string | null>(null);
 
 	function hasValidationErrors(): boolean {
 		if (phone && !validatePhone(phone)) return true;
 		if (email && !validateEmail(email)) return true;
 		if (nif && !validateNif(nif)) return true;
+		if (cc && !validateIdDocument(idDocumentType, cc, documentOnFile)) return true;
 		return false;
 	}
 
@@ -68,6 +82,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 			phone: phone || undefined,
 			nif: nif || undefined,
 			cc: cc || undefined,
+			idDocumentType,
 			ccValidity: ccValidity || undefined,
 			relation,
 			whatsAppConsent,
@@ -149,14 +164,17 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 							validate={validateNif}
 							errorMessage={msg.invalidNif}
 						/>
-						<Field
-							label={t("admin.parents.form.ccLabel")}
-							value={cc}
-							onChange={setCc}
-							maxLength={CC_MAX_LENGTH}
+						<IdDocumentFields
+							name="parent-document"
+							type={idDocumentType}
+							number={cc}
+							onTypeChange={setIdDocumentType}
+							onNumberChange={setCc}
+							original={documentOnFile}
+							typeClassName="sm:col-span-2 lg:col-span-3"
 						/>
 						<Field
-							label={t("admin.parents.form.ccValidityLabel")}
+							label={t("components.idDocument.validityLabel")}
 							value={ccValidity}
 							type="date"
 							onChange={setCcValidity}

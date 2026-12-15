@@ -34,6 +34,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { emdStatusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { idDocumentLabel } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
 import { formatSchoolYear } from "@/utils/schoolYear";
@@ -325,9 +326,13 @@ function PersonalSection({
 					label={t("parent.child.schoolYear")}
 					value={formatSchoolYear(child.schoolYear) || "—"}
 				/>
-				<DetailField label={t("parent.child.cc")} value={child.cc ?? "—"} />
 				<DetailField
-					label={t("parent.child.ccValidity")}
+					label={t("components.idDocument.typeLabel")}
+					value={idDocumentLabel(child.idDocumentType)}
+				/>
+				<DetailField label={t("components.idDocument.numberLabel")} value={child.cc ?? "—"} />
+				<DetailField
+					label={t("components.idDocument.validityShort")}
 					value={formatDate(child.ccValidity) || "—"}
 				/>
 				<div className="sm:col-span-2">

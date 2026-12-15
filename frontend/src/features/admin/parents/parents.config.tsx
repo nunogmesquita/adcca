@@ -6,6 +6,7 @@ import { RELATIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import { coachTitle } from "@/utils/coachTitle";
 import { formatDate } from "@/utils/dateUtils";
+import { idDocumentLabel } from "@/utils/idDocuments";
 import { money } from "@/utils/money";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { shortName } from "@/utils/shortName";
@@ -35,11 +36,9 @@ export const PARENTS_COLUMNS: AdminListConfig<ParentListItem, ParentSortField>["
 /** Beyond the table's columns: the rest of the record, none ticked by default. */
 const EXTRA_EXPORT_COLUMNS = [
 	{ key: "nif", label: t("admin.shared.fieldLabels.nif") },
-	{ key: "cc", label: t("admin.shared.fieldLabels.cc") },
-	{ key: "ccValidity", label: t("admin.shared.fieldLabels.ccValidity") },
-	{ key: "address", label: t("admin.shared.fieldLabels.address") },
-	{ key: "postalCode", label: t("admin.shared.fieldLabels.zipCode") },
-	{ key: "city", label: t("admin.shared.fieldLabels.city") },
+	{ key: "idDocumentType", label: t("components.idDocument.exportType") },
+	{ key: "cc", label: t("components.idDocument.numberLabel") },
+	{ key: "ccValidity", label: t("components.idDocument.validityLabel") },
 	{ key: "whatsAppConsent", label: t("admin.shared.fieldLabels.whatsAppConsent") },
 	{ key: "isCoachChild", label: t("admin.parents.form.coachChildDiscount") },
 ];
@@ -82,11 +81,9 @@ export const parentsConfig: AdminListConfig<ParentListItem, ParentSortField> = {
 		athleteNames: p.athleteNames.join(", "),
 		totalMonthlyFee: p.totalMonthlyFee != null ? `${money(p.totalMonthlyFee)}` : "",
 		nif: p.nif ?? "",
+		idDocumentType: p.cc ? idDocumentLabel(p.idDocumentType) : "",
 		cc: p.cc ?? "",
 		ccValidity: formatDate(p.ccValidity ?? null),
-		address: p.address ?? "",
-		postalCode: p.postalCode ?? "",
-		city: p.city ?? "",
 		whatsAppConsent: p.whatsAppConsent ? t("common.yes") : t("common.no"),
 		isCoachChild: p.isCoachChild ? t("common.yes") : t("common.no"),
 	}),

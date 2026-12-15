@@ -1,6 +1,5 @@
 package pt.adcca.controller.dto
 
-import pt.adcca.controller.dto.validation.PtNif
 import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
@@ -9,7 +8,9 @@ import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 import java.time.LocalDate
+import pt.adcca.controller.dto.validation.PtNif
 import pt.adcca.error.Messages
+import pt.adcca.model.enums.IdDocumentType
 
 // --- Athlete List Response (one row per athlete, deduplicated) ---
 
@@ -40,6 +41,7 @@ data class AthleteListResponse(
     // The rest of the record, for the export.
     val nif: String? = null,
     val cc: String? = null,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val ccValidity: String? = null,
     val address: String? = null,
     val zipCode: String? = null,
@@ -64,9 +66,12 @@ data class AthleteDetailResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val ccValidity: String?,
     /** When the parent was last asked for a new CC, or null. */
     val ccRenewalRequestedAt: String? = null,
+    /** EXPIRED or EXPIRING when the athlete is in the CC-expiry alert, else null. */
+    val ccStatus: String? = null,
     val address: String?,
     val zipCode: String?,
     val city: String?,
@@ -110,6 +115,7 @@ data class AthleteParentResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val ccValidity: String?,
     val relation: String,
     val whatsAppConsent: Boolean,
@@ -176,8 +182,8 @@ data class UpdateAthleteRequest(
     override val nif: String? = null,
 
     @field:Size(max = 14)
-    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]\\s?[A-Z0-9]{2}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
     override val cc: String? = null,
+    override val idDocumentType: IdDocumentType? = null,
 
     override val ccValidity: LocalDate? = null,
 
@@ -240,19 +246,10 @@ data class UpdateAthleteParentRequest(
     override val nif: String? = null,
 
     @field:Size(max = 14)
-    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]\\s?[A-Z0-9]{2}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
     override val cc: String? = null,
+    override val idDocumentType: IdDocumentType? = null,
 
     override val ccValidity: LocalDate? = null,
-
-    @field:Size(max = 255)
-    override val address: String? = null,
-
-    @field:Size(max = 20)
-    override val postalCode: String? = null,
-
-    @field:Size(max = 120)
-    override val city: String? = null,
 
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(

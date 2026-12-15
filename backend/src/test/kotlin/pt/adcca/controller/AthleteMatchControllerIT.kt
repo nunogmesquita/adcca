@@ -38,11 +38,11 @@ class AthleteMatchControllerIT : IntegrationTestBase() {
 
     @Test
     fun `a CC alone, without the child's birth date, reveals nothing`() {
-        seedAthlete("Rui Probe${System.nanoTime()}", LocalDate.of(2015, 4, 4), cc = "777888999EE5")
+        seedAthlete("Rui Probe${System.nanoTime()}", LocalDate.of(2015, 4, 4), cc = "777888999EE0")
 
         mockMvc.post("/api/v1/enrollments/athletes/match") {
             contentType = MediaType.APPLICATION_JSON
-            content = matchBody(name = "Someone Else", birthDate = "2001-01-01", cc = "777888999EE5")
+            content = matchBody(name = "Someone Else", birthDate = "2001-01-01", cc = "777888999EE0")
         }.andExpect {
             status { isOk() }
             jsonPath("$.tier") { value("NONE") }
@@ -51,11 +51,11 @@ class AthleteMatchControllerIT : IntegrationTestBase() {
 
     @Test
     fun `confident match returns tier and opaque id without leaking identity`() {
-        val existing = seedAthlete("Rui Match${System.nanoTime()}", LocalDate.of(2015, 4, 4), cc = "444555666DD4")
+        val existing = seedAthlete("Rui Match${System.nanoTime()}", LocalDate.of(2015, 4, 4), cc = "444555666DD7")
 
         mockMvc.post("/api/v1/enrollments/athletes/match") {
             contentType = MediaType.APPLICATION_JSON
-            content = matchBody(name = "Someone Else", birthDate = "2015-04-04", cc = "44455566 6dd4")
+            content = matchBody(name = "Someone Else", birthDate = "2015-04-04", cc = "44455566 6dd7")
         }.andExpect {
             status { isOk() }
             jsonPath("$.tier") { value("CONFIDENT") }

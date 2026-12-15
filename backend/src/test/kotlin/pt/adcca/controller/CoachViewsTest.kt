@@ -68,9 +68,6 @@ class CoachViewsTest {
             nif = null,
             cc = null,
             ccValidity = null,
-            address = null,
-            postalCode = null,
-            city = null,
             relation = "MAE",
             whatsAppConsent = false,
             isCoachChild = true,
@@ -89,7 +86,7 @@ class CoachViewsTest {
         val archived = org.mockito.Mockito.mock(pt.adcca.controller.dto.ParentAthleteResponse::class.java)
         val parent = ParentDetailResponse(
             id = UUID.randomUUID().toString(), name = "Mãe", email = "mae@example.com", phone = null, nif = null,
-            cc = null, ccValidity = null, address = null, postalCode = null, city = null, relation = "MAE",
+            cc = null, ccValidity = null, relation = "MAE",
             whatsAppConsent = false, isCoachChild = false, athletes = emptyList(),
             documents = emptyList(), createdAt = "2026-01-01T00:00:00Z", archivedAthletes = listOf(archived),
         )

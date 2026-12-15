@@ -48,7 +48,7 @@ test("a new athlete can be enrolled after email verification and upload a docume
 	// The row label shortens the athlete to first and last name.
 	const cardRow = page
 		.getByRole("listitem")
-		.filter({ has: page.getByText(/^Cartão de Cidadão do /) });
+		.filter({ has: page.getByText(/^Documento de identificação do /) });
 	await cardRow.getByRole("button", { name: "Enviar" }).click();
 	const dialog = page.getByRole("dialog");
 	await dialog.locator("input[type=file]").setInputFiles("fixtures/files/sample.pdf");

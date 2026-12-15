@@ -170,7 +170,7 @@ class AdminGamesIT : IntegrationTestBase() {
     fun `deleting a game with a call-up says what is at stake`() {
         val id = create(futsal, "2026-11-07T10:00:00Z")
         val parent = parentRepository.save(
-            Parent(name = "Mãe", email = "agenda@test.com", relation = ParentRelation.MAE, nif = "999999990", address = "Rua A"),
+            Parent(name = "Mãe", email = "agenda@test.com", relation = ParentRelation.MAE, nif = "999999990"),
         )
         val athlete = athleteRepository.save(
             Athlete(name = "Ana", birthDate = LocalDate.of(2014, 3, 1), gender = Gender.F, parent = parent),

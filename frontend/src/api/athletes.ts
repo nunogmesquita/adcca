@@ -1,3 +1,4 @@
+import type { IdDocumentType } from "@/utils/idDocuments";
 import type { ArchivedReason } from "./athleteLifecycle";
 import { authFetch } from "./authFetch";
 import type { AthleteSearchResult } from "./client";
@@ -32,6 +33,7 @@ export interface AthleteListItem {
 	// The rest of the record, for the export (left out for coaches where it is private).
 	nif?: string | null;
 	cc?: string | null;
+	idDocumentType?: IdDocumentType;
 	ccValidity?: string | null;
 	address?: string | null;
 	zipCode?: string | null;
@@ -56,6 +58,7 @@ export interface AthleteParent {
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
+	idDocumentType?: IdDocumentType;
 	ccValidity: string | null;
 	relation: string;
 	whatsAppConsent: boolean;
@@ -106,9 +109,12 @@ export interface AthleteDetail {
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
+	idDocumentType?: IdDocumentType;
 	ccValidity: string | null;
 	/** When the parent was last asked for a new CC, or null. */
 	ccRenewalRequestedAt?: string | null;
+	/** EXPIRED or EXPIRING when the CC is in the bell's CC alert; only then can a new one be asked for. */
+	ccStatus?: CcExpiryStatus | null;
 	address: string | null;
 	zipCode: string | null;
 	city: string | null;
@@ -141,6 +147,7 @@ export interface UpdateAthleteRequest {
 	schoolYear?: string | null;
 	nif?: string | null;
 	cc?: string | null;
+	idDocumentType?: IdDocumentType;
 	ccValidity?: string | null;
 	address?: string | null;
 	zipCode?: string | null;
@@ -159,6 +166,7 @@ export interface UpdateAthleteRequest {
 		phone?: string | null;
 		nif?: string | null;
 		cc?: string | null;
+		idDocumentType?: IdDocumentType;
 		ccValidity?: string | null;
 		relation: string;
 		whatsAppConsent: boolean;

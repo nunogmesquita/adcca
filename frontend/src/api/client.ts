@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import type { IdDocumentType } from "@/utils/idDocuments";
 import { API_BASE_URL, publicFetch } from "./http";
 
 // --- Public: Active season ---
@@ -109,6 +110,7 @@ export interface CreateEnrollmentRequest {
 		schoolYear: string;
 		nif?: string;
 		cc?: string;
+		idDocumentType?: IdDocumentType;
 		ccValidity?: string;
 		address?: string;
 		zipCode?: string;
@@ -125,6 +127,7 @@ export interface CreateEnrollmentRequest {
 		phone: string;
 		nif?: string;
 		cc?: string;
+		idDocumentType?: IdDocumentType;
 		ccValidity?: string;
 		relation: string;
 		whatsAppConsent: boolean;
@@ -288,6 +291,7 @@ export interface ParentRenewalData {
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
+	idDocumentType: IdDocumentType;
 	ccValidity: string | null;
 	relation: string;
 	whatsAppConsent: boolean;
@@ -310,6 +314,7 @@ export interface AthleteRenewalData {
 	suggestedSchoolYear: string | null;
 	nif: string | null;
 	cc: string | null;
+	idDocumentType: IdDocumentType;
 	ccValidity: string | null;
 	address: string | null;
 	zipCode: string | null;

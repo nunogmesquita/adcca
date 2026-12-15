@@ -475,7 +475,7 @@ class AthleteServiceTest {
             gender = Gender.M,
             schoolYear = "ANO_9",
             nif = "999888777",
-            cc = "99887766ZZ3",
+            cc = "987654321ZZ1",
             ccValidity = LocalDate.of(2030, 12, 31),
             address = "Av. da Liberdade, 100",
             zipCode = "4700-001",
@@ -516,7 +516,7 @@ class AthleteServiceTest {
         assertEquals("M", result.gender)
         assertEquals("ANO_9", result.schoolYear)
         assertEquals("999888777", result.nif)
-        assertEquals("99887766ZZ3", result.cc)
+        assertEquals("987654321ZZ1", result.cc)
         assertEquals("2030-12-31", result.ccValidity)
         assertEquals("Av. da Liberdade, 100", result.address)
         assertEquals("4700-001", result.zipCode)
@@ -859,7 +859,7 @@ class AthleteServiceTest {
             gender = "F",
             schoolYear = "ANO_5",
             nif = "111222333",
-            cc = "11223344ZZ0",
+            cc = "123456780ZZ0",
             address = "Rua Nova, 10",
             zipCode = "4710-200",
             city = "Braga",
@@ -872,7 +872,7 @@ class AthleteServiceTest {
                 email = "new.parent@email.com",
                 phone = "929876543",
                 nif = "998877665",
-                cc = "99887766ZZ5",
+                cc = "123456789ZZ1",
                 relation = "PAI",
                 whatsAppConsent = true,
             ),
@@ -894,7 +894,7 @@ class AthleteServiceTest {
         assertEquals("F", result.gender)
         assertEquals("ANO_5", result.schoolYear)
         assertEquals("111222333", result.nif)
-        assertEquals("11223344ZZ0", result.cc)
+        assertEquals("123456780ZZ0", result.cc)
         assertEquals("Rua Nova, 10", result.address)
         assertEquals("4710-200", result.zipCode)
         assertEquals("Braga", result.city)
@@ -907,7 +907,7 @@ class AthleteServiceTest {
         assertEquals("new.parent@email.com", result.parent.email)
         assertEquals("929876543", result.parent.phone)
         assertEquals("998877665", result.parent.nif)
-        assertEquals("99887766ZZ5", result.parent.cc)
+        assertEquals("123456789ZZ1", result.parent.cc)
         assertEquals("PAI", result.parent.relation)
         assertEquals(true, result.parent.whatsAppConsent)
 

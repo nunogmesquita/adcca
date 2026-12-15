@@ -7,6 +7,7 @@ import {
 	FormField,
 	FormStep,
 	GenderField,
+	IdDocumentFields,
 	NavButtons,
 	YesNoField,
 } from "@/components/form";
@@ -14,7 +15,9 @@ import { DateInput } from "@/components/form/DateInput";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
-import { normalizePhone, validateCc, validateNif } from "@/utils/validation";
+import type { IdDocumentType, IdDocumentValue } from "@/utils/idDocuments";
+import { validateIdDocument } from "@/utils/idDocuments";
+import { normalizePhone, validateNif } from "@/utils/validation";
 import { DuplicateMatchDialog } from "../components/DuplicateMatchDialog";
 
 const ZIP_CODE = /^\d{4}-\d{3}$/;
@@ -33,6 +36,10 @@ interface StepAthleteProps {
 	setCc: (v: string) => void;
 	ccValidity: string;
 	setCcValidity: (v: string) => void;
+	idDocumentType: IdDocumentType;
+	setIdDocumentType: (v: IdDocumentType) => void;
+	/** The document on file (renewal): an unchanged CC is not held to the check digit. */
+	idDocumentOriginal?: IdDocumentValue | null;
 	address: string;
 	setAddress: (v: string) => void;
 	zipCode: string;
@@ -72,6 +79,9 @@ export function StepAthlete({
 	setCc,
 	ccValidity,
 	setCcValidity,
+	idDocumentType,
+	setIdDocumentType,
+	idDocumentOriginal,
 	address,
 	setAddress,
 	zipCode,
@@ -105,7 +115,7 @@ export function StepAthlete({
 	const activeMatch = detectedMatch && !matchDismissed ? detectedMatch : null;
 
 	const nifValid = !nif || validateNif(nif);
-	const ccValid = !cc || validateCc(cc);
+	const ccValid = !cc || validateIdDocument(idDocumentType, cc, idDocumentOriginal);
 	const zipValid = !zipCode || ZIP_CODE.test(zipCode);
 	const phoneValid = !athletePhone || MOBILE.test(athletePhone);
 	const canProceed =
@@ -163,18 +173,16 @@ export function StepAthlete({
 					maxLength={9}
 					autoComplete="off"
 				/>
-				<Field
-					label={t("enrollment.stepAthlete.cc")}
-					value={cc}
-					onChange={setCc}
-					hint={t("enrollment.hints.cc")}
-					validate={validateCc}
-					errorMessage={t("enrollment.validation.invalidCc")}
-					maxLength={14}
-					autoComplete="off"
-					autoCapitalize="characters"
+				<IdDocumentFields
+					name="athlete-document"
+					type={idDocumentType}
+					number={cc}
+					onTypeChange={setIdDocumentType}
+					onNumberChange={setCc}
+					original={idDocumentOriginal}
+					typeClassName="sm:col-span-2"
 				/>
-				<FormField label={t("enrollment.stepAthlete.ccValidity")} optional>
+				<FormField label={t("components.idDocument.validityLabel")} optional>
 					{(control) => (
 						<>
 							<DateInput

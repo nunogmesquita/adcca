@@ -251,7 +251,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
                 name = "Ana CC Validity",
                 email = "ana.ccvalidity.enr@example.com",
                 phone = "913456700",
-                cc = "12345678ZZ90",
+                cc = "12345678ZZ91",
                 ccValidity = LocalDate.of(2030, 12, 31),
                 relation = "MAE",
                 whatsAppConsent = true,

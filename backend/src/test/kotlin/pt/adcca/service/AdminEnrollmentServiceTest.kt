@@ -176,6 +176,7 @@ class AdminEnrollmentServiceTest {
             ccValidity = eq(null),
             relation = eq(ParentRelation.MAE),
             whatsAppConsent = eq(false),
+            idDocumentType = anyOrNull(),
         )).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).apply { id = UUID.randomUUID() }
@@ -235,7 +236,7 @@ class AdminEnrollmentServiceTest {
 
         assertEquals("Existing", result.athlete.name)
         verify(athleteRepository, never()).save(any<Athlete>())
-        verify(parentService, never()).findOrCreate(any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(parentService, never()).findOrCreate(any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())
         verify(duplicateCheck, never()).afterCommit(any())
     }
 
@@ -361,6 +362,7 @@ class AdminEnrollmentServiceTest {
             ccValidity = anyOrNull(),
             relation = any(),
             whatsAppConsent = any(),
+            idDocumentType = anyOrNull(),
         )).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).apply { id = UUID.randomUUID() }
@@ -387,6 +389,7 @@ class AdminEnrollmentServiceTest {
             ccValidity = anyOrNull(),
             relation = any(),
             whatsAppConsent = any(),
+            idDocumentType = anyOrNull(),
         )).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).apply { id = UUID.randomUUID() }
@@ -414,7 +417,7 @@ class AdminEnrollmentServiceTest {
         whenever(
             parentService.findOrCreate(
                 email = any(), name = any(), phone = any(), nif = anyOrNull(), cc = anyOrNull(),
-                ccValidity = anyOrNull(), relation = any(), whatsAppConsent = any(),
+                ccValidity = anyOrNull(), relation = any(), whatsAppConsent = any(), idDocumentType = anyOrNull(),
             ),
         ).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {

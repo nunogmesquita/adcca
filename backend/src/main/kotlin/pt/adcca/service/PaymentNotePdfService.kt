@@ -53,8 +53,6 @@ class PaymentNotePdfService(
             .replace("{{assoc_phone}}", esc(association.phone))
             .replace("{{assoc_website}}", esc(association.website))
             .replace("{{payer_name}}", esc(parent.name))
-            .replace("{{payer_address}}", esc(parent.address ?: ""))
-            .replace("{{payer_postal_city}}", esc(listOfNotNull(parent.postalCode, parent.city).joinToString(" ")))
             .replace("{{payer_nif}}", esc(parent.nif ?: "—"))
             .replace("{{issue_date}}", esc(dateFormatter.format(invoice.sentAt ?: Instant.now())))
             .replace("{{due_date}}", esc(invoice.dueDate?.let { DATE.format(it) } ?: "—"))

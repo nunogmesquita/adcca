@@ -23,8 +23,8 @@ class AthleteIdentityMatcherTest {
 
     @Test
     fun `confident when CC matches despite spacing`() {
-        val a = identity(cc = "12345678 9zz0")
-        val b = identity(cc = "123456789ZZ0")
+        val a = identity(cc = "12345678 9zz1")
+        val b = identity(cc = "123456789ZZ1")
         assertEquals(MatchTier.CONFIDENT, matcher.classify(a, b))
     }
 
@@ -37,8 +37,8 @@ class AthleteIdentityMatcherTest {
 
     @Test
     fun `confident when strong id matches even if name differs`() {
-        val a = identity(cc = "123456789ZZ0", name = "João Silva", birthDate = dob)
-        val b = identity(cc = "123456789ZZ0", name = "Different Name", birthDate = LocalDate.of(2000, 1, 1))
+        val a = identity(cc = "123456789ZZ1", name = "João Silva", birthDate = dob)
+        val b = identity(cc = "123456789ZZ1", name = "Different Name", birthDate = LocalDate.of(2000, 1, 1))
         assertEquals(MatchTier.CONFIDENT, matcher.classify(a, b))
     }
 

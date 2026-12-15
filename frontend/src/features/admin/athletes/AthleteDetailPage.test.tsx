@@ -230,7 +230,7 @@ describe("AthleteDetailPage", () => {
 		render(<AthleteDetailPage />);
 
 		await waitFor(() => {
-			expect(screen.getByText("Cartão de Cidadão")).toBeInTheDocument();
+			expect(screen.getByText("Documento de identificação")).toBeInTheDocument();
 		});
 	});
 
@@ -308,10 +308,11 @@ describe("AthleteDetailPage", () => {
 			requestedAt: "2026-12-14T10:00:00Z",
 			emailSent: true,
 		});
+		mockFetchAthleteById.mockResolvedValue({ ...baseAthlete, ccStatus: "EXPIRING" });
 		render(<AthleteDetailPage />);
 
-		await user.click(await screen.findByRole("button", { name: "Pedir novo CC" }));
-		const dialog = screen.getByRole("dialog", { name: "Pedir novo Cartão de Cidadão" });
+		await user.click(await screen.findByRole("button", { name: "Pedir novo documento" }));
+		const dialog = screen.getByRole("dialog", { name: "Pedir novo documento de identificação" });
 		expect(within(dialog).getByText(/encarregado de educação de Diogo Mendes/)).toBeInTheDocument();
 		expect(mockRequestCcRenewal).not.toHaveBeenCalled();
 
@@ -325,20 +326,21 @@ describe("AthleteDetailPage", () => {
 		const user = userEvent.setup();
 		mockFetchAthleteById.mockResolvedValue({
 			...baseAthlete,
+			ccStatus: "EXPIRED",
 			ccRenewalRequestedAt: "2026-12-01T10:00:00Z",
 		});
 		render(<AthleteDetailPage />);
 
-		await user.click(await screen.findByRole("button", { name: "Reenviar pedido de CC" }));
+		await user.click(await screen.findByRole("button", { name: "Reenviar pedido de documento" }));
 		expect(screen.getByText(/Já foi pedido a 01\/12\/2026/)).toBeInTheDocument();
 	});
 
-	it("does not offer the CC request without a CC validity", async () => {
-		mockFetchAthleteById.mockResolvedValue({ ...baseAthlete, ccValidity: null });
+	it("does not offer the CC request while the CC is neither expired nor expiring", async () => {
+		mockFetchAthleteById.mockResolvedValue({ ...baseAthlete, ccStatus: null });
 		render(<AthleteDetailPage />);
 
 		await screen.findAllByText("Diogo Mendes");
-		expect(screen.queryByRole("button", { name: "Pedir novo CC" })).not.toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Pedir novo documento" })).not.toBeInTheDocument();
 	});
 
 	describe("Equipas section", () => {

@@ -96,18 +96,13 @@ class EnrollmentService(
             ccValidity = request.parent.ccValidity,
             relation = ParentRelation.valueOf(request.parent.relation),
             whatsAppConsent = request.parent.whatsAppConsent,
+            idDocumentType = request.parent.idDocumentType,
         )
 
         // One family's sign-ups run one after the other, so a form sent twice finds the first child.
         parentRepository.lockById(parent.id!!)
         refuseChildAlreadyEnrolled(parent, request)
 
-        parentService.fillBlankAddress(
-            parent,
-            request.athlete.address,
-            request.athlete.zipCode,
-            request.athlete.city,
-        )
         val athlete = athleteRepository.save(AthleteFactory.create(request = request.athlete, parent = parent))
         measurementService.reconcile(athlete)
 
@@ -184,6 +179,7 @@ class EnrollmentService(
             ccValidity = request.parent.ccValidity,
             relation = ParentRelation.valueOf(request.parent.relation),
             whatsAppConsent = request.parent.whatsAppConsent,
+            idDocumentType = request.parent.idDocumentType,
         )
 
         // Update athlete fields; a "Sim" to the educator question only goes to the bell if it is new.
@@ -625,6 +621,7 @@ class EnrollmentService(
             suggestedSchoolYear = suggestedSchoolYear,
             nif = athlete.nif,
             cc = athlete.cc,
+            idDocumentType = athlete.idDocumentType,
             ccValidity = athlete.ccValidity,
             address = athlete.address,
             zipCode = athlete.zipCode,
@@ -640,6 +637,7 @@ class EnrollmentService(
                 phone = parent.phone,
                 nif = parent.nif,
                 cc = parent.cc,
+                idDocumentType = parent.idDocumentType,
                 ccValidity = parent.ccValidity,
                 relation = parent.relation.name,
                 whatsAppConsent = parent.whatsAppConsent,

@@ -9,6 +9,7 @@ import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
 import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
+import type { IdDocumentValue } from "@/utils/idDocuments";
 import { useForwardPreselection } from "./activityPreselection";
 import { buildEnrollmentStepsProps } from "./buildEnrollmentStepsProps";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
@@ -35,6 +36,7 @@ export function RenewalPage() {
 		setParentNif,
 		setParentCc,
 		setParentCcValidity,
+		setParentIdDocumentType,
 		setParentRelation,
 		setParentWhatsApp,
 	} = formState;
@@ -42,6 +44,10 @@ export function RenewalPage() {
 	const [loadingData, setLoadingData] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [alreadyEnrolled, setAlreadyEnrolled] = useState(false);
+	const [documentsOnFile, setDocumentsOnFile] = useState<{
+		athlete: IdDocumentValue | null;
+		parent: IdDocumentValue | null;
+	}>({ athlete: null, parent: null });
 	const [renewalDocuments, setRenewalDocuments] = useState<
 		import("@/api/client").DocumentSummary[]
 	>([]);
@@ -74,6 +80,7 @@ export function RenewalPage() {
 					nif: data.nif ?? "",
 					cc: data.cc ?? "",
 					ccValidity: data.ccValidity ?? "",
+					idDocumentType: data.idDocumentType ?? "CITIZEN_CARD",
 					address: data.address ?? "",
 					zipCode: data.zipCode ?? "",
 					city: data.city ?? "",
@@ -89,6 +96,15 @@ export function RenewalPage() {
 				setParentNif(data.parent.nif ?? "");
 				setParentCc(data.parent.cc ?? "");
 				setParentCcValidity(data.parent.ccValidity ?? "");
+				setParentIdDocumentType(data.parent.idDocumentType ?? "CITIZEN_CARD");
+				setDocumentsOnFile({
+					athlete: data.cc
+						? { type: data.idDocumentType ?? "CITIZEN_CARD", number: data.cc }
+						: null,
+					parent: data.parent.cc
+						? { type: data.parent.idDocumentType ?? "CITIZEN_CARD", number: data.parent.cc }
+						: null,
+				});
 				setParentRelation(mapRelation(data.parent.relation));
 				setParentWhatsApp(data.parent.whatsAppConsent);
 				setAlreadyEnrolled(data.alreadyEnrolledInActiveSeason);
@@ -112,6 +128,7 @@ export function RenewalPage() {
 		setParentNif,
 		setParentCc,
 		setParentCcValidity,
+		setParentIdDocumentType,
 		setParentRelation,
 		setParentWhatsApp,
 		portal.verify,
@@ -123,6 +140,7 @@ export function RenewalPage() {
 		formState,
 		onAthleteBack: () => navigate(forward("/inscricoes/renovacao")),
 		onConclude: () => navigate(portal.done("/")),
+		documentsOnFile,
 	});
 
 	const pageHeader = (

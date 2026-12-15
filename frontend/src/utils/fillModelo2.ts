@@ -1,3 +1,4 @@
+import type { IdDocumentType } from "@/utils/idDocuments";
 import { mergeAndPrint, safeName, triggerDownload } from "./pdfUtils";
 
 export interface Modelo2Data {
@@ -6,6 +7,8 @@ export interface Modelo2Data {
 	gender: string; // "M" | "F"
 	nif?: string | null;
 	cc?: string | null;
+	/** Which document [cc] is the number of; absent reads as a Cartão de Cidadão. */
+	idDocumentType?: IdDocumentType;
 	address?: string | null;
 	zipCode?: string | null;
 	city?: string | null;
@@ -20,6 +23,13 @@ export interface Modelo2Data {
 	season?: string | null; // e.g. "2026/2027"
 	level?: string | null; // e.g. "Petizes", "Traquinas", "Benjamins", "Infantis", "Iniciados", "Juvenis", "Juniores"
 }
+
+/** The form's document codes: NIC (BI or CC), PAS (passport), TR (título de residência). */
+export const MODELO2_DOCUMENT_CODES: Record<IdDocumentType, string> = {
+	CITIZEN_CARD: "NIC",
+	RESIDENCE_PERMIT: "TR",
+	PASSPORT: "PAS",
+};
 
 export async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
 	const response = await fetch("/docs/modelo2.pdf");
@@ -70,7 +80,9 @@ export async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
 	setText("Text Field 40124", month);
 	setText("Text Field 40125", year);
 
-	// Doc. de Identificação — CC number in "Números" field (y≈572)
+	// Doc. de Identificação — the type's code in "Letras", the number in "Números" (y≈572)
+	if (data.cc)
+		setText("Text Field 40126", MODELO2_DOCUMENT_CODES[data.idDocumentType ?? "CITIZEN_CARD"]);
 	setText("Text Field 40127", data.cc ?? "");
 
 	// Check digit do nº de identificação civil (y≈546)

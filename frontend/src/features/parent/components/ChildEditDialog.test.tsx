@@ -58,4 +58,29 @@ describe("ChildEditDialog", () => {
 			expect.objectContaining({ version: 4, phone: "912345678" }),
 		);
 	});
+
+	it("sends a passport with its type, and keeps an old CC on file saveable", async () => {
+		vi.mocked(updatePortalAthlete).mockResolvedValue(undefined);
+		const onSaved = vi.fn();
+		render(
+			<ChildEditDialog
+				child={{ ...child, cc: "12345678 9ZZ2", idDocumentType: "CITIZEN_CARD" }}
+				onClose={vi.fn()}
+				onSaved={onSaved}
+			/>,
+		);
+		expect(screen.queryByText("N.º do Cartão de Cidadão inválido")).not.toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole("radio", { name: "Passaporte" }));
+		fireEvent.change(screen.getByLabelText("N.º do Passaporte"), {
+			target: { value: "p482 1937" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+		await waitFor(() => expect(onSaved).toHaveBeenCalled());
+		expect(updatePortalAthlete).toHaveBeenCalledWith(
+			"a1",
+			expect.objectContaining({ idDocumentType: "PASSPORT", cc: "P4821937" }),
+		);
+	});
 });

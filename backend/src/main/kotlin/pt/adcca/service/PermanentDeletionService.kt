@@ -15,6 +15,7 @@ import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteEventType
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.EntityType
+import pt.adcca.model.enums.IdDocumentType
 import pt.adcca.repository.AthleteEventRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.DocumentRepository
@@ -137,6 +138,7 @@ class PermanentDeletionService(
         athlete.schoolYear = null
         athlete.nif = null
         athlete.cc = null
+        athlete.idDocumentType = IdDocumentType.CITIZEN_CARD
         athlete.ccValidity = null
         athlete.address = null
         athlete.zipCode = null
@@ -180,10 +182,8 @@ class PermanentDeletionService(
         parent.phone = null
         parent.nif = null
         parent.cc = null
+        parent.idDocumentType = IdDocumentType.CITIZEN_CARD
         parent.ccValidity = null
-        parent.address = null
-        parent.postalCode = null
-        parent.city = null
         parent.whatsAppConsent = false
         parent.anonymizedAt = Instant.now()
         parentRepository.saveAndFlush(parent)

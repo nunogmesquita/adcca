@@ -5,6 +5,7 @@ import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { idDocumentLabel } from "@/utils/idDocuments";
 import { EmailChangeDialog } from "../components/EmailChangeDialog";
 import { ParentEditDialog } from "../components/ParentEditDialog";
 import { useParentPortal } from "../layout/ParentPortalContext";
@@ -15,9 +16,6 @@ export function ParentProfilePage() {
 	const { me, reload } = useParentPortal();
 	const [editing, setEditing] = useState(false);
 	const [askingEmail, setAskingEmail] = useState(false);
-	const address = [me.address, [me.postalCode, me.city].filter(Boolean).join(" ")]
-		.filter(Boolean)
-		.join(", ");
 	const relation = t(`data.relations.${me.relation as "PAI"}`);
 	const refresh = reload;
 
@@ -45,14 +43,15 @@ export function ParentProfilePage() {
 					<DetailField label={t("parent.profile.phone")} value={me.phone ?? "—"} />
 					<DetailField label={t("parent.profile.relation")} value={relation} />
 					<DetailField label={t("parent.profile.nif")} value={me.nif ?? "—"} />
-					<DetailField label={t("parent.profile.cc")} value={me.cc ?? "—"} />
 					<DetailField
-						label={t("parent.profile.ccValidity")}
+						label={t("components.idDocument.typeLabel")}
+						value={idDocumentLabel(me.idDocumentType)}
+					/>
+					<DetailField label={t("components.idDocument.numberLabel")} value={me.cc ?? "—"} />
+					<DetailField
+						label={t("components.idDocument.validityShort")}
 						value={formatDate(me.ccValidity) || "—"}
 					/>
-					<div className="sm:col-span-2">
-						<DetailField label={t("parent.profile.address")} value={address || "—"} />
-					</div>
 					<div className="sm:col-span-2">
 						<DetailField
 							label={t("parent.profile.whatsApp")}

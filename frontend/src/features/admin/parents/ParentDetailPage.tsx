@@ -35,12 +35,12 @@ import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrde
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
+import { validateIdDocument } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";
 import {
 	validationMessages as msg,
-	validateCc,
 	validateEmail,
 	validateNif,
 	validatePhone,
@@ -60,6 +60,7 @@ function buildFormFromParent(p: ParentDetail): UpdateParentRequest {
 		phone: p.phone ?? undefined,
 		nif: p.nif ?? undefined,
 		cc: p.cc ?? undefined,
+		idDocumentType: p.idDocumentType ?? "CITIZEN_CARD",
 		ccValidity: p.ccValidity ?? undefined,
 		relation: p.relation,
 		whatsAppConsent: p.whatsAppConsent,
@@ -111,12 +112,19 @@ export function ParentDetailPage() {
 			.catch(reportRequestFailure);
 	}
 
+	const documentOnFile = detail?.cc
+		? { type: detail.idDocumentType ?? "CITIZEN_CARD", number: detail.cc }
+		: null;
+
 	function hasValidationErrors(draft: UpdateParentRequest): boolean {
 		const checks: [string | undefined, (v: string) => boolean][] = [
 			[draft.phone, validatePhone],
 			[draft.email, validateEmail],
 			[draft.nif, validateNif],
-			[draft.cc, validateCc],
+			[
+				draft.cc,
+				(v) => validateIdDocument(draft.idDocumentType ?? "CITIZEN_CARD", v, documentOnFile),
+			],
 		];
 		return checks.some(([value, validate]) => value && !validate(value));
 	}
@@ -315,6 +323,7 @@ export function ParentDetailPage() {
 						onChange={personal.setDraft}
 						coachChild={detail.isCoachChild}
 						inDialog
+						documentOnFile={documentOnFile}
 					/>
 				)}
 			</EditDialog>
@@ -347,8 +356,8 @@ export function ParentDetailPage() {
 										<span className="text-xs text-text-light">
 											{a.activeSports.join(", ") || "—"}
 										</span>
-										{/* Asks the parent for a new CC, as the bell does; on phones on its own line, last. */}
-										{!readOnly && !isArchived && a.ccValidity && (
+										{/* Asks the parent for a new CC when the bell would (expired or expiring); on phones on its own line, last. */}
+										{!readOnly && !isArchived && a.ccStatus && (
 											<span className="order-last basis-full sm:order-none sm:basis-auto">
 												<Button
 													variant="link"

@@ -37,7 +37,7 @@ class PaymentNotePdfServiceTest {
     private fun invoice(status: InvoiceStatus = InvoiceStatus.SENT, credit: String = "0.00"): Invoice {
         val parent = Parent(
             name = "Maria São Pião", email = "maria@test.com", relation = ParentRelation.MAE,
-            nif = "123456789", address = "Rua das Flores, 10", postalCode = "4780-123", city = "Santo Tirso",
+            nif = "123456789",
         ).apply { id = UUID.randomUUID() }
         val net = BigDecimal("50.00").subtract(BigDecimal(credit))
         return Invoice(

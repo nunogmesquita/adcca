@@ -233,6 +233,7 @@ class AdminNotificationService(
                 parentName = it.parent.name,
                 ccValidity = it.parent.ccValidity.toString(),
                 status = it.status.name,
+                idDocumentType = it.parent.idDocumentType,
             )
         },
     )
@@ -245,6 +246,7 @@ class AdminNotificationService(
                 athleteName = it.athlete.name,
                 ccValidity = it.athlete.ccValidity.toString(),
                 status = it.status.name,
+                idDocumentType = it.athlete.idDocumentType,
                 renewalRequestedAt = it.athlete.ccRenewalRequestedAt?.toString(),
             )
         },

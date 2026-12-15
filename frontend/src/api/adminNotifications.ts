@@ -1,3 +1,4 @@
+import type { IdDocumentType } from "@/utils/idDocuments";
 import type { CcExpiryStatus } from "./athletes";
 import { authFetch } from "./authFetch";
 import type { DuplicateReview } from "./duplicateReviews";
@@ -13,6 +14,7 @@ export interface CcExpiryNotification {
 	athleteName: string;
 	ccValidity: string;
 	status: CcExpiryStatus;
+	idDocumentType?: IdDocumentType;
 	/** When the parent was last asked for a new CC, or null. */
 	renewalRequestedAt: string | null;
 }
@@ -32,6 +34,7 @@ export interface GuardianCcExpiryNotification {
 	parentName: string;
 	ccValidity: string;
 	status: CcExpiryStatus;
+	idDocumentType?: IdDocumentType;
 }
 
 /** emailSent is false when email is disabled in this environment (the request is still recorded). */

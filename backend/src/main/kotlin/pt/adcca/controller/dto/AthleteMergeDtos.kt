@@ -2,6 +2,7 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.NotNull
 import java.util.UUID
+import pt.adcca.model.enums.IdDocumentType
 
 /** Which of the two records a conflicting field is taken from. */
 enum class MergeChoice { KEEP, OTHER }
@@ -15,6 +16,7 @@ data class MergeAthleteView(
     val birthDate: String,
     val schoolYear: String?,
     val cc: String?,
+    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
     val ccValidity: String?,
     val nif: String?,
     val address: String?,

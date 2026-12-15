@@ -170,7 +170,7 @@ export function ParentsPage() {
 	const documentItems = [
 		{
 			key: "cc",
-			label: t("admin.documentsDropdown.citizenCard"),
+			label: t("admin.documentsDropdown.identityDocument"),
 			count: alphabeticalParents.length,
 			onClick: () => setShowCcDialog(true),
 		},
@@ -219,7 +219,7 @@ export function ParentsPage() {
 
 			{showCcDialog && (
 				<BulkDocumentDownloadDialog
-					title={t("admin.documentsDropdown.citizenCardTitle", {
+					title={t("admin.documentsDropdown.identityDocumentTitle", {
 						entity: t("admin.parents.title"),
 					})}
 					subtitle={t("admin.documentsDropdown.selectSubtitle")}

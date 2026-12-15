@@ -20,6 +20,8 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
+import pt.adcca.service.identity.IdDocuments
+import pt.adcca.service.identity.setIdDocument
 
 /**
  * A parent's own edits in the portal. Every field but the sign-in email is editable (that one goes
@@ -44,17 +46,13 @@ class ParentSelfEditService(
         requireCurrent(request.version, parent.version)
         checkChanged(parent.phone, request.phone, PHONE, Messages.PHONE_INVALID)
         checkChanged(parent.nif, request.nif, PtNifs::isValid, Messages.NIF_INVALID)
-        checkChanged(parent.cc, request.cc, CC, Messages.CC_INVALID)
         val before = FamilyFields.of(parent)
         parent.phone = request.phone.clean()
-        parent.address = request.address.clean()
-        parent.postalCode = request.postalCode.clean()
-        parent.city = request.city.clean()
         parent.whatsAppConsent = request.whatsAppConsent
         if (parent.deletedAt == null) {
             parent.name = request.name.trim()
             parent.nif = request.nif.clean()
-            parent.cc = request.cc.clean()
+            parent.setIdDocument(request.idDocumentType, request.cc)
             parent.ccValidity = request.ccValidity
             parent.relation = ParentRelation.valueOf(request.relation)
         } else if (identityChanged(parent, request)) {
@@ -70,7 +68,6 @@ class ParentSelfEditService(
         requireCurrent(request.version, athlete.version)
         checkChanged(athlete.phone, request.phone, PHONE, Messages.PHONE_INVALID)
         checkChanged(athlete.nif, request.nif, PtNifs::isValid, Messages.NIF_INVALID)
-        checkChanged(athlete.cc, request.cc, CC, Messages.CC_INVALID)
         checkChanged(athlete.zipCode, request.zipCode, ZIP_CODE, Messages.ATHLETE_ZIP_CODE_INVALID)
         // A birth date that takes the child out of an activity's age group changes their escalão and
         // eligibility: that goes through the club, not a portal edit.
@@ -83,7 +80,7 @@ class ParentSelfEditService(
         athlete.gender = Gender.valueOf(request.gender)
         athlete.schoolYear = request.schoolYear.clean()
         athlete.nif = request.nif.clean()
-        athlete.cc = request.cc.clean()
+        athlete.setIdDocument(request.idDocumentType, request.cc)
         // A new validity answers any pending "send us your new CC" request.
         if (request.ccValidity != athlete.ccValidity) athlete.ccRenewalRequestedAt = null
         athlete.ccValidity = request.ccValidity
@@ -106,7 +103,8 @@ class ParentSelfEditService(
     private fun identityChanged(parent: Parent, request: PortalParentUpdate): Boolean =
         parent.name != request.name.trim() ||
             parent.nif != request.nif.clean() ||
-            parent.cc != request.cc.clean() ||
+            (request.idDocumentType ?: parent.idDocumentType) != parent.idDocumentType ||
+            parent.cc != IdDocuments.normalize(request.idDocumentType ?: parent.idDocumentType, request.cc) ||
             parent.ccValidity != request.ccValidity ||
             parent.relation.name != request.relation
 
@@ -129,7 +127,6 @@ class ParentSelfEditService(
     companion object {
         const val STALE = "PORTAL_STALE"
         private val PHONE = Regex("^9\\d{8}$")
-        private val CC = Regex("^\\d{8}\\s?[A-Z0-9]\\s?[A-Z0-9]{2}\\s?[A-Z0-9]$")
         private val ZIP_CODE = Regex("^\\d{4}-\\d{3}$")
     }
 }

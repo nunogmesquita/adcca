@@ -1,12 +1,17 @@
 import type { UpdateAthleteRequest } from "@/api/athletes";
-import { CcValidityWarning, CheckboxField, Field, SelectField } from "@/components/form";
+import {
+	CcValidityWarning,
+	CheckboxField,
+	Field,
+	IdDocumentFields,
+	SelectField,
+} from "@/components/form";
 import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
+import type { IdDocumentValue } from "@/utils/idDocuments";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import {
-	CC_MAX_LENGTH,
 	validationMessages as msg,
-	validateCc,
 	validateEmail,
 	validateNif,
 	validatePhone,
@@ -43,6 +48,8 @@ interface AthleteFieldsProps {
 	hideIdentity?: boolean;
 	/** Two columns at most, for the narrower edit dialog. */
 	inDialog?: boolean;
+	/** The document on file: an unchanged CC is not held to the check digit. */
+	documentOnFile?: IdDocumentValue | null;
 	/**
 	 * Whether the image consent can be set: it is kept on the latest enrolment, so not before the
 	 * first one. The box shows only when the form carries the consent (an existing record).
@@ -73,6 +80,7 @@ export function AthletePersonalFields({
 	onChange,
 	hideIdentity = false,
 	inDialog,
+	documentOnFile,
 }: Readonly<AthleteFieldsProps>) {
 	function set(patch: Partial<UpdateAthleteRequest>) {
 		onChange({ ...form, ...patch });
@@ -138,18 +146,19 @@ export function AthletePersonalFields({
 						validate={validateNif}
 						errorMessage={msg.invalidNif}
 					/>
-					<Field
-						label={t("admin.shared.fieldLabels.cc")}
-						value={form.cc ?? ""}
+					<IdDocumentFields
+						name="athlete-document"
+						type={form.idDocumentType ?? "CITIZEN_CARD"}
+						number={form.cc ?? ""}
+						onTypeChange={(idDocumentType) => set({ idDocumentType })}
+						onNumberChange={(v) => set({ cc: v || null })}
+						original={documentOnFile}
 						editing={editing}
-						onChange={(v) => set({ cc: v || null })}
-						maxLength={CC_MAX_LENGTH}
-						validate={validateCc}
-						errorMessage={msg.invalidCc}
+						typeClassName="sm:col-span-2"
 					/>
 					<div>
 						<Field
-							label={t("admin.shared.fieldLabels.ccValidity")}
+							label={t("components.idDocument.validityLabel")}
 							value={form.ccValidity ?? ""}
 							type="date"
 							editing={editing}
@@ -225,6 +234,7 @@ export function AthleteGuardianFields({
 	onChange,
 	hideIdentity = false,
 	inDialog,
+	documentOnFile,
 }: Readonly<AthleteFieldsProps>) {
 	const parent = form.parent ?? EMPTY_PARENT;
 	function setParent(patch: Partial<UpdateAthleteRequest["parent"]>) {
@@ -271,17 +281,18 @@ export function AthleteGuardianFields({
 						validate={validateNif}
 						errorMessage={msg.invalidNif}
 					/>
-					<Field
-						label={t("admin.shared.fieldLabels.cc")}
-						value={parent.cc ?? ""}
+					<IdDocumentFields
+						name="guardian-document"
+						type={parent.idDocumentType ?? "CITIZEN_CARD"}
+						number={parent.cc ?? ""}
+						onTypeChange={(idDocumentType) => setParent({ idDocumentType })}
+						onNumberChange={(v) => setParent({ cc: v || null })}
+						original={documentOnFile}
 						editing={editing}
-						onChange={(v) => setParent({ cc: v || null })}
-						maxLength={CC_MAX_LENGTH}
-						validate={validateCc}
-						errorMessage={msg.invalidCc}
+						typeClassName="sm:col-span-2"
 					/>
 					<Field
-						label={t("admin.shared.fieldLabels.ccValidity")}
+						label={t("components.idDocument.validityLabel")}
 						value={parent.ccValidity ?? ""}
 						type="date"
 						editing={editing}

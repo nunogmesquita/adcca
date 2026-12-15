@@ -307,4 +307,12 @@ class CcExpiryServiceIT : IntegrationTestBase() {
             notifications.guardianCcExpiry.items.first { it.parentId == guardian.toString() }.status,
         )
     }
+
+    @Test
+    fun `statusFor follows the bell's cutoff`() {
+        assertEquals(CcExpiryStatus.EXPIRED, ccExpiryService.statusFor(today.minusDays(1), today))
+        assertEquals(CcExpiryStatus.EXPIRING, ccExpiryService.statusFor(today.plusDays(59), today))
+        assertEquals(null, ccExpiryService.statusFor(today.plusDays(60), today))
+        assertEquals(null, ccExpiryService.statusFor(null, today))
+    }
 }

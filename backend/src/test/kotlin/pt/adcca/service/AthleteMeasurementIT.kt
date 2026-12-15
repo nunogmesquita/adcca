@@ -28,7 +28,7 @@ class AthleteMeasurementIT : IntegrationTestBase() {
     @BeforeEach
     fun seed() {
         val parent = parentRepository.save(
-            Parent(name = "Pai", email = "m-${System.nanoTime()}@x.pt", relation = ParentRelation.PAI, nif = "999999990", address = "Rua"),
+            Parent(name = "Pai", email = "m-${System.nanoTime()}@x.pt", relation = ParentRelation.PAI, nif = "999999990"),
         )
         athlete = athleteRepository.save(
             Athlete(name = "Atleta", birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),

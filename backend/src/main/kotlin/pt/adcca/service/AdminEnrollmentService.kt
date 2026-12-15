@@ -30,6 +30,7 @@ import pt.adcca.repository.SportRepository
 import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
 import pt.adcca.service.familychanges.SubmissionSnapshot
+import pt.adcca.service.identity.setIdDocument
 import pt.adcca.service.identity.toIdentity
 
 @Service
@@ -175,6 +176,7 @@ class AdminEnrollmentService(
             ccValidity = request.parent.ccValidity,
             relation = ParentRelation.valueOf(request.parent.relation),
             whatsAppConsent = request.parent.whatsAppConsent,
+            idDocumentType = request.parent.idDocumentType,
         )
         val athlete = if (existing != null) {
             // An existing athlete gets the new activities only: no second record, nothing to dedupe.
@@ -269,7 +271,7 @@ class AdminEnrollmentService(
         parent.email = request.parent.email.trim().lowercase()
         parent.phone = request.parent.phone
         parent.nif = request.parent.nif?.ifBlank { null }
-        parent.cc = request.parent.cc?.ifBlank { null }
+        parent.setIdDocument(request.parent.idDocumentType, request.parent.cc)
         parent.ccValidity = request.parent.ccValidity
         parent.relation = ParentRelation.valueOf(request.parent.relation)
         parent.whatsAppConsent = request.parent.whatsAppConsent
@@ -444,6 +446,7 @@ class AdminEnrollmentService(
                 phone = athlete.phone,
                 nif = athlete.nif,
                 cc = athlete.cc,
+                idDocumentType = athlete.idDocumentType,
                 address = athlete.address,
                 zipCode = athlete.zipCode,
                 city = athlete.city,
@@ -456,6 +459,7 @@ class AdminEnrollmentService(
             parentPhone = submission.parent.phone,
             parentNif = submission.parent.nif,
             parentCc = submission.parent.cc,
+            parentIdDocumentType = submission.parent.idDocumentType,
             parentCcValidity = submission.parent.ccValidity?.toString(),
             parentRelation = submission.parent.relation.name,
             whatsAppConsent = submission.parent.whatsAppConsent,

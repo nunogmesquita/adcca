@@ -40,9 +40,6 @@ internal fun ParentListResponse.forCoach() = copy(
     cc = null,
     ccValidity = null,
     totalMonthlyFee = null,
-    address = null,
-    postalCode = null,
-    city = null,
     isCoachChild = false,
 )
 
@@ -50,9 +47,6 @@ internal fun ParentDetailResponse.forCoach(scope: CoachScope) = copy(
     nif = null,
     cc = null,
     ccValidity = null,
-    address = null,
-    postalCode = null,
-    city = null,
     isCoachChild = false,
     documents = emptyList(),
     athletes = athletes

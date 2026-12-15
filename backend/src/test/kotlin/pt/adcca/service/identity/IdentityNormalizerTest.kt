@@ -10,7 +10,7 @@ class IdentityNormalizerTest {
 
     @Test
     fun `normalizeId strips spaces and uppercases`() {
-        assertEquals("123456789ZZ0", IdentityNormalizer.normalizeId("12345678 9zz0"))
+        assertEquals("123456789ZZ1", IdentityNormalizer.normalizeId("12345678 9zz1"))
     }
 
     @Test

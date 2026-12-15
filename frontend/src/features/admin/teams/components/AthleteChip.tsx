@@ -55,6 +55,7 @@ export function AthleteChip({
 				gender: full.gender,
 				nif: full.nif,
 				cc: full.cc,
+				idDocumentType: full.idDocumentType,
 				address: full.address,
 				zipCode: full.zipCode,
 				city: full.city,

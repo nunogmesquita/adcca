@@ -35,9 +35,6 @@ class ReceiptPdfServiceTest {
             email = "maria@test.com",
             relation = ParentRelation.MAE,
             nif = "123456789",
-            address = "Rua das Flores, 10",
-            postalCode = "4780-123",
-            city = "Santo Tirso",
         )
         parent.id = UUID.randomUUID()
         val invoice = Invoice(
@@ -92,10 +89,8 @@ class ReceiptPdfServiceTest {
 
             // Receipt number (top-right) and reference.
             assertTrue(text.contains("2025/3081"), "missing receipt number; text=$text")
-            // Payer identity (accents preserved) and address.
+            // Payer identity (accents preserved); an EE has no address.
             assertTrue(text.contains("Maria São Pião"), "missing payer name; text=$text")
-            assertTrue(text.contains("Rua das Flores, 10"), "missing payer address; text=$text")
-            assertTrue(text.contains("4780-123") && text.contains("Santo Tirso"), "missing postal/city; text=$text")
             assertTrue(text.contains("123456789"), "missing payer NIF; text=$text")
             // Association NIF.
             assertTrue(text.contains("509848206"), "missing association NIF; text=$text")

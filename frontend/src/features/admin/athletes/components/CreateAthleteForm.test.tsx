@@ -17,8 +17,8 @@ vi.mock("@/api/athletes", () => athletes);
 vi.mock("@/features/admin/shared/uploadStagedDocuments", () => upload);
 
 const cc = new File(["x"], "cc.pdf", { type: "application/pdf" });
-const ATHLETE_CC = "Cartão de Cidadão do atleta";
-const PARENT_CC = "Cartão de Cidadão do encarregado de educação";
+const ATHLETE_CC = "Documento de identificação do atleta";
+const PARENT_CC = "Documento de identificação do encarregado de educação";
 
 beforeEach(() => {
 	api.createAthlete.mockReset().mockResolvedValue({ id: "a1", parent: { id: "p1" } });
@@ -148,7 +148,7 @@ describe("CreateAthleteForm", () => {
 		await submit();
 
 		expect(
-			await screen.findByText(/não foi possível enviar: Cartão de Cidadão do atleta/),
+			await screen.findByText(/não foi possível enviar: Documento de identificação do atleta/),
 		).toBeInTheDocument();
 		expect(onSave).not.toHaveBeenCalled();
 
