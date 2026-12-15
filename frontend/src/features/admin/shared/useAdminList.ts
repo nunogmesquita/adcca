@@ -5,6 +5,7 @@ import type { ColumnDef } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { t } from "@/i18n";
+import { currentListKey, readListState, storeListState } from "./rememberedListState";
 
 // --- Types ---
 
@@ -100,7 +101,12 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 	const [items, setItems] = useState<T[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const [search, setSearch] = useState("");
+	// Search, filters and sort come back from this tab's last visit to the same list.
+	const [storageKey] = useState(currentListKey);
+	const [remembered] = useState(() => readListState(storageKey));
+	const [search, setSearch] = useState(() =>
+		typeof remembered?.search === "string" ? remembered.search : "",
+	);
 	const [selectedSeason, setSelectedSeason] = useState("");
 	const { status: activeSeasonStatus } = useActiveSeasonStatus();
 	const noActiveSeason = !!config.useSeasons && !selectedSeason && activeSeasonStatus === "none";
@@ -108,12 +114,32 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 	// Dynamic filter state: one value per filter key
 	const [filterValues, setFilterValues] = useState<Record<string, string>>(() => {
 		const initial: Record<string, string> = {};
-		for (const f of config.filters ?? []) initial[f.key] = f.defaultValue ?? "";
+		const kept = remembered?.filterValues;
+		for (const f of config.filters ?? []) {
+			const value = kept && typeof kept === "object" ? kept[f.key] : undefined;
+			initial[f.key] = typeof value === "string" ? value : (f.defaultValue ?? "");
+		}
 		return initial;
 	});
 
-	const [sortField, setSortField] = useState<SortField>(config.defaultSortField);
-	const [sortDir, setSortDir] = useState<"asc" | "desc">(config.defaultSortDir ?? "asc");
+	// A remembered sort field counts only while the list still has that column.
+	const [sortField, setSortField] = useState<SortField>(() => {
+		const kept = remembered?.sortField;
+		return config.columns.some((c) => c.key === kept)
+			? (kept as SortField)
+			: config.defaultSortField;
+	});
+	const [sortDir, setSortDir] = useState<"asc" | "desc">(() =>
+		remembered?.sortField !== undefined &&
+		config.columns.some((c) => c.key === remembered.sortField) &&
+		(remembered.sortDir === "asc" || remembered.sortDir === "desc")
+			? remembered.sortDir
+			: (config.defaultSortDir ?? "asc"),
+	);
+
+	useEffect(() => {
+		storeListState(storageKey, { search, filterValues, sortField, sortDir });
+	}, [storageKey, search, filterValues, sortField, sortDir]);
 
 	// Fetch. Only the latest request may update the list: when the admin switches season twice
 	// quickly, a slower answer for the first season must not land under the second one's label.
