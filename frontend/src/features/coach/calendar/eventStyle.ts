@@ -35,15 +35,34 @@ export function gameMatchup(
 	return t("coach.games.matchup", { home, away });
 }
 
-/** "V 4-2, CD Monte", from a finished game. */
-export function gameResultLine(event: TeamEvent): string | null {
+export interface GameResult {
+	readonly outcome: "win" | "draw" | "loss";
+	/** "V 4-2": the outcome's letter and our goals first. */
+	readonly score: string;
+	readonly opponent: string;
+}
+
+const OUTCOME_LETTER = { win: "V", draw: "E", loss: "D" } as const;
+
+/** A finished game's outcome and score, from our side; null while it has no result. */
+export function gameResult(event: TeamEvent): GameResult | null {
 	const goalsFor = event.game?.result.goalsFor;
 	const goalsAgainst = event.game?.result.goalsAgainst;
 	if (goalsFor == null || goalsAgainst == null) return null;
-	let outcome = "E";
-	if (goalsFor > goalsAgainst) outcome = "V";
-	else if (goalsFor < goalsAgainst) outcome = "D";
-	return `${outcome} ${goalsFor}-${goalsAgainst}, ${event.game?.opponent}`;
+	let outcome: GameResult["outcome"] = "draw";
+	if (goalsFor > goalsAgainst) outcome = "win";
+	else if (goalsFor < goalsAgainst) outcome = "loss";
+	return {
+		outcome,
+		score: `${OUTCOME_LETTER[outcome]} ${goalsFor}-${goalsAgainst}`,
+		opponent: event.game?.opponent ?? "",
+	};
+}
+
+/** "V 4-2, CD Monte", from a finished game. */
+export function gameResultLine(event: TeamEvent): string | null {
+	const result = gameResult(event);
+	return result && `${result.score}, ${result.opponent}`;
 }
 
 /**

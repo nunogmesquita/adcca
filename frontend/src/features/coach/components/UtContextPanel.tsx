@@ -7,6 +7,7 @@ import { lisbonParts } from "../calendar/calendarDates";
 import { gameResultLine, gameTitle } from "../calendar/eventStyle";
 import { AvailabilityBadge } from "./AvailabilityBadge";
 import { dayTitle } from "./CalendarAgenda";
+import { GameResultText } from "./GameResultText";
 
 interface UtContextPanelProps {
 	readonly teamId: string;
@@ -34,7 +35,7 @@ export function UtContextPanel({ teamId, day, events }: UtContextPanelProps) {
 	const next = games.find((e) => lisbonParts(e.startsAt).date >= day);
 	const out = squad?.filter((a) => a.injury !== null) ?? [];
 	const rows: [string, ReactNode][] = [
-		[t("coach.yearPlan.lastGame"), last && gameResultLine(last)],
+		[t("coach.yearPlan.lastGame"), last && <GameResultText event={last} />],
 		[
 			t("coach.plan.nextGame"),
 			next?.game && (

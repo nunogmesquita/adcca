@@ -28,3 +28,23 @@ export const holiday: Blackout = {
 	endDate: "2026-10-05",
 	teamId: null,
 };
+
+/** An away game against CR Candoso with the given score (null: not played yet). */
+export function playedGame(goalsFor: number | null, goalsAgainst: number | null): TeamEvent {
+	return {
+		id: "g1",
+		type: "GAME",
+		title: null,
+		startsAt: "2026-12-13T11:30:00Z",
+		endsAt: "2026-12-13T13:00:00Z",
+		location: null,
+		notes: null,
+		version: 0,
+		utNumber: null,
+		game: {
+			homeAway: "AWAY",
+			opponent: "CR Candoso",
+			result: { goalsFor, goalsAgainst },
+		},
+	} as unknown as TeamEvent;
+}

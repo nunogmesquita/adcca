@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/Button";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
-import { gameResultLine } from "../calendar/eventStyle";
 import { PeriodEvents } from "../components/PeriodEvents";
 import { PlanBand } from "../components/PlanBand";
 import { WeekGrid } from "../components/WeekGrid";
@@ -111,7 +110,7 @@ export function PlanWeekPage() {
 				<WeekObjectives
 					week={week}
 					offered={block?.objectives ?? []}
-					lastGame={lastGame ? gameResultLine(lastGame) : null}
+					lastGame={lastGame ?? null}
 					games={weekEvents.filter((e) => e.type === "GAME" && e.game)}
 					teamId={teamId}
 					readOnly={readOnly}
