@@ -266,7 +266,7 @@ class AdminEnrollmentServiceTest {
     }
 
     @Test
-    fun `an admin enrolment of an athlete never asked leaves the consents pending`() {
+    fun `an admin enrolment records every consent as given, image included, for an athlete never asked`() {
         val season = "2025/2026"
         val athlete = existingAthlete()
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
@@ -282,12 +282,15 @@ class AdminEnrollmentServiceTest {
 
         val saved = argumentCaptor<EnrollmentSubmission>()
         verify(enrollmentSubmissionRepository).save(saved.capture())
-        assertEquals(null, saved.firstValue.consentData)
-        assertEquals(true, saved.firstValue.consentsPending)
+        assertEquals(true, saved.firstValue.consentData)
+        assertEquals(true, saved.firstValue.consentCancel)
+        assertEquals(true, saved.firstValue.consentImage)
+        assertEquals(false, saved.firstValue.consentsPending)
+        assertEquals(true, athlete.imageConsent)
     }
 
     @Test
-    fun `an admin enrolment with the paper form records the consents as given on paper`() {
+    fun `an admin enrolment keeps an image consent the guardian refused`() {
         val season = "2025/2026"
         val athlete = existingAthlete()
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
@@ -299,12 +302,16 @@ class AdminEnrollmentServiceTest {
         whenever(enrollmentStatusResolver.resolve(any())).thenReturn(EnrollmentStatus.ACTIVE)
         stubSubmissionSave()
 
-        service.createAdminEnrollment(season, createCreateRequest().copy(athleteId = athlete.id, paperConsent = true))
+        athlete.imageConsent = false
+
+        service.createAdminEnrollment(season, createCreateRequest().copy(athleteId = athlete.id))
 
         val saved = argumentCaptor<EnrollmentSubmission>()
         verify(enrollmentSubmissionRepository).save(saved.capture())
         assertEquals(pt.adcca.model.ConsentSource.PAPER, saved.firstValue.consentSource)
         assertEquals(false, saved.firstValue.consentsPending)
+        assertEquals(false, saved.firstValue.consentImage)
+        assertEquals(false, athlete.imageConsent)
     }
 
     @Test

@@ -145,18 +145,16 @@ class AdminEnrollmentService(
         season = season,
         observations = request.observations?.trim()?.ifBlank { null },
     ).also { submission ->
-        // Never assumed: a consent form signed on paper, or what the guardian answered before.
-        // Otherwise the guardian is asked on their next portal visit.
-        if (request.paperConsent) {
-            submission.recordConsents(
-                cancel = true,
-                data = true,
-                image = latest?.consentImage,
-                source = ConsentSource.PAPER,
-            )
-        } else {
-            submission.carryConsentsFrom(latest)
-        }
+        // The club enrols only with the consents in hand, so they are recorded as given (PAPER: taken
+        // by the club, not on a form). An image consent the guardian refused stays refused.
+        val imageRefused = athlete.imageConsent == false || latest?.consentImage == false
+        submission.recordConsents(
+            cancel = true,
+            data = true,
+            image = !imageRefused,
+            source = ConsentSource.PAPER,
+        )
+        if (!imageRefused) athlete.imageConsent = true
     }
 
     @Transactional

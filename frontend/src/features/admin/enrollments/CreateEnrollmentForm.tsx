@@ -83,7 +83,6 @@ export function CreateEnrollmentForm({
 	}
 
 	// Submission flags
-	const [paperConsent, setPaperConsent] = useState(false);
 	const [coachParent, setCoachParent] = useState<Coach | null>(null);
 	const [observations, setObservations] = useState("");
 
@@ -215,7 +214,6 @@ export function CreateEnrollmentForm({
 			// athlete's link is managed on their page, not here.
 			isCoachChild: !athletePreselected && coachParent != null,
 			coachId: athletePreselected ? undefined : coachParent?.id,
-			paperConsent,
 			observations,
 			athleteId: athletePreselected ? preselectedAthleteId : undefined,
 		});
@@ -379,23 +377,11 @@ export function CreateEnrollmentForm({
 
 			{/* Flags */}
 			<FormSection title={t("admin.enrollments.form.sectionExtra")}>
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					<CheckboxField
-						label={t("admin.enrollments.form.paperConsent")}
-						checked={paperConsent}
-						onChange={setPaperConsent}
-					/>
-				</div>
-				<p className="mt-2 text-xs text-text-light">
-					{t("admin.enrollments.form.paperConsentHint")}
-				</p>
 				{/* Belongs to the athlete, not the enrolment: only asked when this form creates one. */}
-				{!athletePreselected && (
-					<div className="mt-4">
+				<div className="space-y-4">
+					{!athletePreselected && (
 						<CoachChildField gender={gender} coach={coachParent} onChange={setCoachParent} />
-					</div>
-				)}
-				<div className="mt-4">
+					)}
 					<Field label={t("common.observations")} value={observations} onChange={setObservations} />
 				</div>
 			</FormSection>
