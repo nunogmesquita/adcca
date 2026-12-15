@@ -44,9 +44,6 @@ class GuardianChangeIT : IntegrationTestBase() {
         assertNull(parentRepository.findById(next.id!!).get().deletedAt)
         // The submission (and its consents) stays as the previous parent's log.
         assertEquals(previous.id, submissionRepository.findById(submission.id!!).get().parent.id)
-        mockMvc.get("/api/v1/admin/athletes/${athlete.id}").andExpect {
-            jsonPath("$.consentsGivenBy") { value(previous.name) }
-        }
         mockMvc.get("/api/v1/admin/athletes/${athlete.id}/history").andExpect {
             jsonPath("$[0].type") { value("PARENT_CHANGED") }
             jsonPath("$[0].details.fromParentName") { value(previous.name) }

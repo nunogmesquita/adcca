@@ -208,21 +208,10 @@ class AthleteService(
             createdAt = athlete.createdAt.toString(),
             deletedAt = athlete.deletedAt?.toString(),
             archivedReason = athlete.archivedReason?.name,
-            consentsGivenBy = consentsGivenByPreviousGuardian(submissions, parent),
             anonymizedAt = athlete.anonymizedAt?.toString(),
             imageConsent = athlete.imageConsent,
         )
     }
-
-    /**
-     * The consents come from the latest submission. After a change of guardian they were given by the
-     * previous one and stay valid until the next renewal; returns that parent's name, else null.
-     */
-    private fun consentsGivenByPreviousGuardian(submissions: List<EnrollmentSubmission>, current: Parent): String? =
-        submissions.maxByOrNull { it.createdAt ?: java.time.Instant.EPOCH }
-            ?.parent
-            ?.takeIf { it.id != current.id }
-            ?.name
 
     /** Each athlete's siblings: the same guardian's other athletes, plus the explicitly linked ones. */
     private fun computeSiblings(allAthletes: List<Athlete>): Map<UUID, List<Athlete>> {

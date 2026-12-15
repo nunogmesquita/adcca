@@ -567,12 +567,6 @@ export function AthleteDetailPage() {
 			)}
 			{ccRequest.dialog}
 
-			{athlete.consentsGivenBy && (
-				<Alert tone="info" className="mb-6">
-					{t("admin.athletes.consentsGivenBy", { name: athlete.consentsGivenBy })}
-				</Alert>
-			)}
-
 			<DetailSection
 				title={t("admin.athletes.form.personalData")}
 				onEdit={isArchived ? undefined : personal.open}
