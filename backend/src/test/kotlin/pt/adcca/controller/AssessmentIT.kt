@@ -353,6 +353,9 @@ class AssessmentIT : IntegrationTestBase() {
         val saved = athleteRepository.findById(ana.id!!).orElseThrow()
         assertEquals(161 to 50, saved.height to saved.weight)
         body("""{"height":0}""").andExpect { status { isBadRequest() } }
+        body("""{"height":251}""").andExpect { status { isBadRequest() } }
+        body("""{"weight":201}""").andExpect { status { isBadRequest() } }
+        assertEquals(161 to 50, athleteRepository.findById(ana.id!!).orElseThrow().let { it.height to it.weight })
     }
 
     @Test
