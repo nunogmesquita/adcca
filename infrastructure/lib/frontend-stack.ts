@@ -28,9 +28,10 @@ export class FrontendStack extends cdk.Stack {
 		});
 
 		// Browser security headers for the SPA (it holds Cognito tokens).
-		// The CSP ships in Report-Only mode: violations show in the browser console without
-		// blocking anything. Once a click-through of the public site, admin and coach panels
-		// shows no violations, switch it to `contentSecurityPolicy` under securityHeadersBehavior.
+		// The CSP ships in Report-Only mode: browsers block nothing and post each violation to the
+		// backend, which logs it as a CSP_VIOLATION WARN line (in the daily WARN digest). Once a week
+		// of normal use shows none, switch it to `contentSecurityPolicy` under securityHeadersBehavior.
+		const cspReportUrl = `${props.apiUrl}/api/v1/csp-reports`;
 		const contentSecurityPolicy = [
 			"default-src 'self'",
 			"script-src 'self'",
@@ -48,6 +49,9 @@ export class FrontendStack extends cdk.Stack {
 			"base-uri 'self'",
 			"form-action 'self'",
 			"frame-ancestors 'none'",
+			// report-uri for browsers without the Reporting API; those with it use report-to.
+			`report-uri ${cspReportUrl}`,
+			"report-to csp",
 		].join("; ");
 		const securityHeaders = new cloudfront.ResponseHeadersPolicy(this, "SecurityHeaders", {
 			comment: "ADCCA SPA security headers",
@@ -67,6 +71,7 @@ export class FrontendStack extends cdk.Stack {
 			customHeadersBehavior: {
 				customHeaders: [
 					{ header: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy, override: true },
+					{ header: "Reporting-Endpoints", value: `csp="${cspReportUrl}"`, override: true },
 					// Features the site never uses stay off for it and anything it embeds. Clipboard, share
 					// and fullscreen (copy addresses, share a PDF, the live game) are left at their default.
 					{
