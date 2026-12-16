@@ -50,12 +50,6 @@ class UtPlan(
     @Column(nullable = false, columnDefinition = "jsonb")
     var goals: List<UtGoal> = emptyList(),
 
-    @Column(name = "planned_rpe")
-    var plannedRpe: Int? = null,
-
-    @Column(name = "planned_minutes")
-    var plannedMinutes: Int? = null,
-
     @Column(name = "physical_emphasis", length = 60)
     var physicalEmphasis: String? = null,
 

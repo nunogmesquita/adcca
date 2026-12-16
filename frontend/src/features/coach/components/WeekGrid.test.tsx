@@ -41,7 +41,6 @@ function show(suggest = true, shown: readonly TeamEvent[] = events) {
 						eventId: "t1",
 						goals: [],
 						parts: { INITIAL: ["11+"], MAIN: ["Rondo", "GR+3x2+GR"] },
-						plannedLoad: 540,
 					},
 				]}
 			/>

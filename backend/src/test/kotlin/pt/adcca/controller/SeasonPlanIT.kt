@@ -142,12 +142,11 @@ class SeasonPlanIT : IntegrationTestBase() {
         mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${training.id}/plan") {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"plannedRpe":6,"plannedMinutes":90,"exercises":[
+            content = """{"exercises":[
                 {"content":{"name":"Rondo","part":"INITIAL"}},
                 {"notDone":true,"content":{"name":"Ignorado","part":"MAIN"}}]}"""
         }.andExpect { status { isOk() } }
         mvc.get("${base(team)}/weeks/2026-11-02") { with(coachJwt) }.andExpect {
-            jsonPath("$.sessions[0].plannedLoad") { value(540) }
             jsonPath("$.sessions[0].parts.INITIAL[0]") { value("Rondo") }
             jsonPath("$.sessions[0].parts.MAIN") { doesNotExist() }
         }

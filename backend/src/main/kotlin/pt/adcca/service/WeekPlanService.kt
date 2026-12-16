@@ -13,7 +13,6 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.TeamWeekPlan
-import pt.adcca.model.UtPlan
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
@@ -81,15 +80,8 @@ class WeekPlanService(
                 goals = plan.goals,
                 parts = exercises[plan.id].orEmpty().filter { !it.notDone }
                     .groupBy({ it.content.part.name }) { it.content.name },
-                plannedLoad = plan.plannedLoad(),
             )
         }
-    }
-
-    private fun UtPlan.plannedLoad(): Int? {
-        val rpe = plannedRpe ?: return null
-        val minutes = plannedMinutes ?: return null
-        return rpe * minutes
     }
 
     private fun mondayOf(day: LocalDate) = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))

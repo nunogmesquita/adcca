@@ -145,14 +145,14 @@ class UtPlanIT : IntegrationTestBase() {
         val principle = referencial.referencial().principles.first().code
         savePlan(
             """{"goals":[{"text":" Fechar a linha de passe ","principle":"$principle"}],
-            "plannedRpe":6,"plannedMinutes":90,"actualMinutes":80,"physicalEmphasis":"Resistência",
+            "actualMinutes":80,"physicalEmphasis":"Resistência",
             "prevention":{"level":"11+ nível 2","nordicSets":2},
             "review":{"enjoyed":5,"sessionObjectives":3},
             "exercises":[{"notDone":true,"content":{"name":"Rondo","part":"INITIAL"}}]}""",
         ).andExpect {
             status { isOk() }
             jsonPath("$.goals[0].text") { value("Fechar a linha de passe") }
-            jsonPath("$.plannedRpe") { value(6) }
+            jsonPath("$.plannedRpe") { doesNotExist() }
             jsonPath("$.actualMinutes") { value(80) }
             jsonPath("$.prevention.nordicSets") { value(2) }
             jsonPath("$.review.enjoyed") { value(5) }
@@ -162,7 +162,7 @@ class UtPlanIT : IntegrationTestBase() {
 
     @Test
     fun `refuses a dose or review outside the scale`() {
-        savePlan("""{"plannedRpe":11}""").andExpect { status { isBadRequest() } }
+        savePlan("""{"actualMinutes":301}""").andExpect { status { isBadRequest() } }
         savePlan("""{"review":{"enjoyed":6}}""").andExpect { status { isBadRequest() } }
         savePlan("""{"goals":[{"text":"x","principle":"NOPE"}]}""").andExpect { status { isBadRequest() } }
     }

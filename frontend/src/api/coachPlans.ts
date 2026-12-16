@@ -49,8 +49,6 @@ export interface UtPlan {
 	updatedByName: string | null;
 	updatedAt: string | null;
 	goals?: UtGoal[];
-	plannedRpe?: number | null;
-	plannedMinutes?: number | null;
 	physicalEmphasis?: string | null;
 	actualMinutes?: number | null;
 	prevention?: UtPrevention;
@@ -65,8 +63,6 @@ export interface SavePlanInput {
 	observations: string | null;
 	exercises: PlanExerciseInput[];
 	goals: UtGoal[];
-	plannedRpe: number | null;
-	plannedMinutes: number | null;
 	physicalEmphasis: string | null;
 	actualMinutes: number | null;
 	prevention: UtPrevention;
