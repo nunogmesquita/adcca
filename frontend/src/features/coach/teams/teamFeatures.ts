@@ -16,7 +16,6 @@ const LEAN: TeamFeatures = {
 	wellness: false,
 	loadNumbers: false,
 	growth: false,
-	maturity: false,
 	emd: false,
 	fitnessTests: [],
 	goalkeeper: false,
@@ -65,7 +64,6 @@ export function featuresOfSport(sport: string): TeamFeatures {
 			wellness: true,
 			loadNumbers: true,
 			growth: true,
-			maturity: true,
 			emd: true,
 			competitiveStats: true,
 		};

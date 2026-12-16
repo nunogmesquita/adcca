@@ -37,7 +37,6 @@ data class TeamFeatures(
     val loadNumbers: Boolean,
     /** Growth records and the birth quarter. */
     val growth: Boolean,
-    val maturity: Boolean,
     /** The exame médico desportivo. */
     val emd: Boolean,
     /** The test battery of the escalão, by metric code; empty when the coach chooses freely. */
@@ -68,7 +67,7 @@ data class TeamFeatures(
             full = false, games = false, liveGame = false, setScores = false, video = false, playbook = false,
             warmup = false, planning = PlanningNeed.NONE, tagging = false,
             tactics = false, physical = false, wellness = false, loadNumbers = false, growth = false,
-            maturity = false, emd = false, fitnessTests = emptyList(), goalkeeper = false,
+            emd = false, fitnessTests = emptyList(), goalkeeper = false,
             positions = emptyList(), showPositions = false, playerRatings = false, competitiveStats = false,
         )
 
@@ -96,7 +95,6 @@ data class TeamFeatures(
             wellness = rules?.wellness == true,
             loadNumbers = rules?.loadNumbers ?: true,
             growth = rules != null,
-            maturity = rules?.maturity == true,
             emd = rules != null,
             fitnessTests = rules?.fitnessTests.orEmpty(),
             goalkeeper = true,
@@ -124,7 +122,6 @@ data class TeamFeatures(
                 wellness = true,
                 loadNumbers = true,
                 growth = true,
-                maturity = true,
                 emd = true,
                 fitnessTests = emptyList(),
                 goalkeeper = false,

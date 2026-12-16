@@ -8,7 +8,6 @@ import pt.adcca.model.AssessmentValueId
 import pt.adcca.model.AthleteEmd
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.AthleteMeasurement
-import pt.adcca.model.AthleteParentHeights
 import pt.adcca.model.InjuryStageChange
 import pt.adcca.model.MetricDefinition
 import pt.adcca.model.enums.MeasurementKind
@@ -28,13 +27,6 @@ interface AthleteEmdRepository : JpaRepository<AthleteEmd, UUID> {
     fun findByAthleteId(athleteId: UUID): AthleteEmd?
 
     fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<AthleteEmd>
-}
-
-interface AthleteParentHeightsRepository : JpaRepository<AthleteParentHeights, UUID> {
-
-    fun findByAthleteId(athleteId: UUID): AthleteParentHeights?
-
-    fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<AthleteParentHeights>
 }
 
 interface MetricDefinitionRepository : JpaRepository<MetricDefinition, UUID> {

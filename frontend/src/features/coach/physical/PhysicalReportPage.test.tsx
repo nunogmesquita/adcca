@@ -12,9 +12,6 @@ const api = vi.hoisted(() => ({
 	fetchGrowth: vi.fn(async () => ({
 		heights: [],
 		weights: [],
-		fatherHeight: null,
-		motherHeight: null,
-		maturity: null,
 	})),
 	fetchEmd: vi.fn(async () => ({ applies: false })),
 	moveInjuryStage: vi.fn(),

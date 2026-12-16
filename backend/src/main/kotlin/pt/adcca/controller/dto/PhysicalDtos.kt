@@ -270,8 +270,6 @@ data class PhysicalAthleteResponse(
     /** Null below the age these numbers are shown. */
     val weekLoad: Int?,
     val weekChangePercent: Int?,
-    /** Null for escalões that don't show it. */
-    val maturity: MaturityResponse?,
 )
 
 /** One thing the coach should look at, with where to go to do it. */

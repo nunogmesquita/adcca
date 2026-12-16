@@ -22,7 +22,6 @@ class TeamFeaturesTest {
             assertEquals(rules.tactics, features.tactics, band.level)
             assertEquals(rules.wellness, features.wellness, band.level)
             assertEquals(rules.loadNumbers, features.loadNumbers, band.level)
-            assertEquals(rules.maturity, features.maturity, band.level)
             assertEquals(rules.positions, features.showPositions, band.level)
             assertEquals(rules.playerRatings, features.playerRatings, band.level)
             assertEquals(rules.competitiveStats, features.competitiveStats, band.level)
@@ -49,7 +48,7 @@ class TeamFeaturesTest {
             assertFalse(features.tagging || features.tactics || features.playerRatings || features.goalkeeper, level)
             assertEquals(PlanningNeed.OPTIONAL, features.planning, level)
             assertTrue(features.physical && features.wellness && features.loadNumbers, level)
-            assertTrue(features.growth && features.maturity && features.emd, level)
+            assertTrue(features.growth && features.emd, level)
             assertTrue(features.fitnessTests.isEmpty(), level)
         }
     }

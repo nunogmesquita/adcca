@@ -14,7 +14,6 @@ const base: PhysicalAthlete = {
 	injury: null,
 	weekLoad: 1840,
 	weekChangePercent: 8,
-	maturity: null,
 };
 
 function show(athletes: PhysicalAthlete[], showBirthQuarter = false) {
@@ -31,13 +30,7 @@ function show(athletes: PhysicalAthlete[], showBirthQuarter = false) {
 
 describe("PhysicalSquadList", () => {
 	it("shows the birth quarter, with no maturation or growth phase", () => {
-		const maturity = {
-			status: "ESTIMATED" as const,
-			percentOfAdultHeight: 90,
-			predictedAdultHeight: 178,
-			growthPhase: true,
-		};
-		show([{ ...base, maturity }], true);
+		show([base], true);
 		expect(screen.getByText("T3")).toBeInTheDocument();
 		expect(screen.queryByText("90% da altura final")).toBeNull();
 		expect(screen.queryByText("Fase de crescimento")).toBeNull();

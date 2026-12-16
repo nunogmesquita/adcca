@@ -329,13 +329,6 @@ class AssessmentIT : IntegrationTestBase() {
 
     private fun growthOf(athlete: Athlete) = mvc.get("/api/v1/coach/athletes/${athlete.id}/growth") { with(coachJwt) }
 
-    private fun saveHeights(athlete: Athlete, father: String, mother: String) =
-        mvc.put("/api/v1/coach/athletes/${athlete.id}/parent-heights") {
-            with(coachJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"fatherHeight":$father,"motherHeight":$mother}"""
-        }
-
     @Test
     fun `a coach overwrites the height and weight, keeping one left out`() {
         val body = { json: String ->
@@ -366,35 +359,6 @@ class AssessmentIT : IntegrationTestBase() {
         growthOf(ana).andExpect {
             status { isOk() }
             jsonPath("$.heights[0].value") { value(158.4) }
-        }
-    }
-
-    @Test
-    fun `the %PAH appears once the parents' heights are in`() {
-        val metrics = metricRepository.findAllByOrderByBuiltinDescNameAsc().associateBy { it.code }
-        val rows = values(Triple(ana, metrics.getValue("ALTURA").id!!, "160"), Triple(ana, metrics.getValue("PESO").id!!, "50"))
-        save("""{"assessedOn":"2026-09-01","values":$rows}""")
-        growthOf(ana).andExpect { jsonPath("$.maturity.status") { value("NO_PARENT_HEIGHTS") } }
-
-        saveHeights(ana, "178", "164").andExpect { status { isOk() } }
-        growthOf(ana).andExpect {
-            jsonPath("$.fatherHeight") { value(178.0) }
-            jsonPath("$.maturity.status") { value("ESTIMATED") }
-            jsonPath("$.maturity.percentOfAdultHeight") { isNumber() }
-        }
-        mvc.get("${base()}/physical") { with(coachJwt) }.andExpect {
-            jsonPath("$[?(@.name == 'Ana')].maturity.status") { value("ESTIMATED") }
-        }
-    }
-
-    @Test
-    fun `a team below U13 does not show the %PAH`() {
-        val petizes = activityRepository.save(activity("PETIZES"))
-        val coach = team.coaches.first()
-        val rita = enrol("Rita", petizes)
-        val young = teamOf("Petizes", petizes, coach, rita)
-        mvc.get("${base(young)}/physical") { with(coachJwt) }.andExpect {
-            jsonPath("$[0].maturity") { value(org.hamcrest.Matchers.nullValue()) }
         }
     }
 

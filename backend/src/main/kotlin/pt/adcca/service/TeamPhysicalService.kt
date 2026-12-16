@@ -16,7 +16,6 @@ class TeamPhysicalService(
     private val squadService: CoachSquadService,
     private val injuryService: InjuryService,
     private val reportService: PhysicalReportService,
-    private val growthService: GrowthService,
 ) {
 
     @Transactional(readOnly = true)
@@ -29,11 +28,6 @@ class TeamPhysicalService(
         val injuries = injuryService.open(ids)
         val features = TeamFeatures.of(team)
         val showLoad = features.loadNumbers
-        val maturity = if (features.maturity) {
-            growthService.maturity(squad.map { it.athlete })
-        } else {
-            emptyMap()
-        }
         return squad.map { member ->
             val id = member.athlete.id!!
             val load = if (showLoad) reportService.report(id, HistoryScope.ALL).load else null
@@ -53,7 +47,6 @@ class TeamPhysicalService(
                 },
                 weekLoad = load?.weekLoad,
                 weekChangePercent = load?.weekChangePercent,
-                maturity = maturity[id],
             )
         }
     }

@@ -259,7 +259,6 @@ class PermanentDeletionService(
 
         private val HEALTH_TABLES = listOf(
             "athlete_measurements",
-            "athlete_parent_heights",
             "athlete_emd",
             "assessment_values",
             "athlete_injuries",

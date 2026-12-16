@@ -10,14 +10,6 @@ const growth: Growth = {
 	athleteId: "a1",
 	heights: [{ date: "2026-09-01", value: 158.4 }],
 	weights: [{ date: "2026-09-01", value: 48.2 }],
-	fatherHeight: 178,
-	motherHeight: 164.5,
-	maturity: {
-		status: "ESTIMATED",
-		percentOfAdultHeight: 90.2,
-		predictedAdultHeight: 176,
-		growthPhase: true,
-	},
 };
 
 beforeEach(() => {
