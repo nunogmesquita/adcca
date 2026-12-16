@@ -92,9 +92,9 @@ class MonthlyFeeReadersIT : IntegrationTestBase() {
         return Readings(
             paymentPanel = feeCalculationService.getAthletePayments(athlete.id!!).totalMonthlyFee,
             athleteList = athleteService.getAthletes().single { it.id == athlete.id.toString() }
-                .totalMonthlyFee?.let(::money),
-            parentDetail = detail.totalMonthlyFee?.let(::money),
-            parentDetailActivities = detail.enrollmentFees.sumOf { money(it.monthlyFee) },
+                .totalMonthlyFee,
+            parentDetail = detail.totalMonthlyFee,
+            parentDetailActivities = detail.enrollmentFees.sumOf { it.monthlyFee },
             changePreview = changePreviewService.preview(athlete.id!!, emptyList(), emptyList()).monthlyBefore,
             octoberInvoice = october?.let { monthlyFeesOn(it.id!!, athlete) } ?: BigDecimal.ZERO,
         )
@@ -109,9 +109,7 @@ class MonthlyFeeReadersIT : IntegrationTestBase() {
     }
 
     private fun parentListTotal(parent: Parent): BigDecimal? =
-        parentService.getParents().single { it.id == parent.id.toString() }.totalMonthlyFee?.let(::money)
-
-    private fun money(value: Double) = BigDecimal(value).setScale(2, java.math.RoundingMode.HALF_UP)
+        parentService.getParents().single { it.id == parent.id.toString() }.totalMonthlyFee
 
     private fun assertReadings(actual: Readings, expected: Readings) {
         assertThat(actual.paymentPanel).describedAs("payment panel").isEqualByComparingTo(expected.paymentPanel)

@@ -1,5 +1,7 @@
 package pt.adcca.controller.dto
 
+import java.math.BigDecimal
+
 /**
  * Condensed activity group shown to parents in the enrollment form.
  * Groups activities by sport + level.
@@ -8,14 +10,14 @@ data class ActivityGroupResponse(
     val sport: String,
     val level: String,
     val program: String,
-    val price: Double,
+    val price: BigDecimal,
     val location: String,
     val birthYears: List<Int>,
     val schoolYears: List<String>,
     val scheduleOptions: List<ScheduleOptionResponse>,
     val note: String?,
-    val insuranceFee: Double?,
-    val annualEnrollmentFee: Double?,
+    val insuranceFee: BigDecimal?,
+    val annualEnrollmentFee: BigDecimal?,
     /** Every activity of the group is at capacity. */
     val full: Boolean = false,
     /** A full group still takes sign-ups, onto its waiting list. */

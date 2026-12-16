@@ -122,7 +122,7 @@ class AthleteService(
                 isEducatorChild = athlete.isEducatorChild,
             )
             val totalMonthlyFee = monthlyFeeService.standardFee(athlete, activeEnrollments, settings, discountContext)
-                .takeUnless { it.isEmpty }?.total?.toDouble()
+                .takeUnless { it.isEmpty }?.total
 
             AthleteListResponse(
                 id = athlete.id.toString(),

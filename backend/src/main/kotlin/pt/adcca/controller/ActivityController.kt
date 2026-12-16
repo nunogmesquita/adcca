@@ -76,7 +76,7 @@ private fun groupActivities(
                 sport = first.sport,
                 level = first.level,
                 program = first.program,
-                price = first.price.toDouble(),
+                price = first.price,
                 location = first.location,
                 birthYears = group.flatMap { it.birthYears }.distinct().sorted(),
                 schoolYears = group.flatMap { it.validSchoolYears() }.distinct(),
@@ -87,8 +87,8 @@ private fun groupActivities(
                         ?: listOf(ScheduleOptionResponse(slots = activity.schedule.map(::publicSlot)))
                 },
                 note = group.firstNotNullOfOrNull { it.note },
-                insuranceFee = first.insuranceFee?.toDouble(),
-                annualEnrollmentFee = first.annualEnrollmentFee?.toDouble(),
+                insuranceFee = first.insuranceFee,
+                annualEnrollmentFee = first.annualEnrollmentFee,
                 full = fullOnes.size == group.size,
                 waitlistEnabled = fullOnes.isNotEmpty() && fullOnes.all { it.waitlistEnabled },
             )

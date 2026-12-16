@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
+import java.math.BigDecimal
 import java.time.LocalDate
 import pt.adcca.controller.dto.validation.PtNif
 import pt.adcca.error.Messages
@@ -31,7 +32,7 @@ data class AthleteListResponse(
     val activeSports: List<String>,
     val siblingCount: Int,
     val futsalLevel: String?,
-    val totalMonthlyFee: Double?,
+    val totalMonthlyFee: BigDecimal?,
     val status: String,
     val deletedAt: String? = null,
     /** EXPIRED or EXPIRING when the athlete is in the CC-expiry alert, else null. */
