@@ -467,8 +467,6 @@ export interface PhysicalReport {
 		weekLoad: number;
 		/** Against the week before; null with nothing to compare. */
 		weekChangePercent: number | null;
-		monotony: number | null;
-		strain: number | null;
 		weeks: WeekLoad[];
 	} | null;
 	sessions: SessionPoint[];

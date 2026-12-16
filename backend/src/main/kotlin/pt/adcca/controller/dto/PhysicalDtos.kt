@@ -131,8 +131,6 @@ data class LoadStatsResponse(
     val weekLoad: Int,
     /** Against the seven days before; null with nothing to compare. */
     val weekChangePercent: Int?,
-    val monotony: Double?,
-    val strain: Double?,
     /** The last eight weeks, oldest first. */
     val weeks: List<WeekLoadResponse>,
 )

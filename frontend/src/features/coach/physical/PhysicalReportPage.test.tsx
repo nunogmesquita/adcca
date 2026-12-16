@@ -32,8 +32,6 @@ const report = (over: Partial<PhysicalReport> = {}): PhysicalReport => ({
 	load: {
 		weekLoad: 690,
 		weekChangePercent: null,
-		monotony: 1.4,
-		strain: 966,
 		weeks: [{ weekStart: "2026-10-05", load: 690 }],
 	},
 	sessions: [

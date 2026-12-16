@@ -20,7 +20,7 @@ data class AgeRules(
     val tagging: Boolean,
     val planning: PlanningNeed,
     val effortScale: EffortScale,
-    /** Weekly load, monotony and week change. */
+    /** Weekly load and week change. */
     val loadNumbers: Boolean,
     val wellness: Boolean,
     val positions: Boolean,

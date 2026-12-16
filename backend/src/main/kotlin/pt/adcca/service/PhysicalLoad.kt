@@ -3,7 +3,6 @@ package pt.adcca.service
 import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
 data class WeekLoad(val weekStart: LocalDate, val load: Int)
 
@@ -33,21 +32,6 @@ object PhysicalLoad {
         if (previous == 0) return null
         return ((weekLoad(daily, reference) - previous) * PERCENT / previous).roundToInt()
     }
-
-    /**
-     * How uniform the last week was: the mean daily load over its standard deviation, with rest days
-     * counting as zero. A high value means every day looked the same. Null when there is no variation
-     * to divide by, i.e. no load at all or exactly the same load every day.
-     */
-    fun monotony(daily: Map<LocalDate, Int>, reference: LocalDate): Double? {
-        val loads = (0 until WEEK_DAYS).map { daily[reference.minusDays(it.toLong())] ?: 0 }
-        val mean = loads.average()
-        val deviation = sqrt(loads.sumOf { (it - mean) * (it - mean) } / loads.size)
-        return if (deviation == 0.0) null else mean / deviation
-    }
-
-    /** Weekly load times monotony: heavy weeks that were also monotonous. */
-    fun strain(weekLoad: Int, monotony: Double?): Double? = monotony?.let { weekLoad * it }
 
     /** The load of each of the last [weeks] weeks (Monday to Sunday), oldest first. */
     fun weekly(daily: Map<LocalDate, Int>, reference: LocalDate, weeks: Int): List<WeekLoad> {

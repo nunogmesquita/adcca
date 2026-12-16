@@ -53,8 +53,6 @@ class PhysicalReportService(
         val seasonOf = seasonsOfTeams(athleteId)
         val points = sessionPoints(athleteId, scope, seasonOf)
         val daily = PhysicalLoad.daily(points.mapNotNull { p -> p.load?.let { p.date to it } })
-        val weekLoad = PhysicalLoad.weekLoad(daily, today)
-        val monotony = PhysicalLoad.monotony(daily, today)
 
         return PhysicalReportResponse(
             athleteId = athleteId,
@@ -62,10 +60,8 @@ class PhysicalReportService(
             allSeasons = scope.allSeasons,
             attendance = attendance(athleteId, scope, seasonOf),
             load = LoadStatsResponse(
-                weekLoad = weekLoad,
+                weekLoad = PhysicalLoad.weekLoad(daily, today),
                 weekChangePercent = PhysicalLoad.weekChangePercent(daily, today),
-                monotony = monotony,
-                strain = PhysicalLoad.strain(weekLoad, monotony),
                 weeks = PhysicalLoad.weekly(daily, today, WEEKS_SHOWN).map { WeekLoadResponse(it.weekStart, it.load) },
             ).takeIf { showsLoad(seasonOf) },
             sessions = points.sortedBy { it.date },
