@@ -9,12 +9,6 @@ export interface UtGoal {
 	principle: string | null;
 }
 
-export interface UtPrevention {
-	level?: string | null;
-	nordicSets?: number | null;
-	copenhagenSets?: number | null;
-}
-
 /** The UEFA C quick review, each answer from 1 to 5. */
 export interface UtReview {
 	enjoyed?: number | null;
@@ -51,7 +45,6 @@ export interface UtPlan {
 	goals?: UtGoal[];
 	physicalEmphasis?: string | null;
 	actualMinutes?: number | null;
-	prevention?: UtPrevention;
 	review?: UtReview;
 }
 
@@ -65,7 +58,6 @@ export interface SavePlanInput {
 	goals: UtGoal[];
 	physicalEmphasis: string | null;
 	actualMinutes: number | null;
-	prevention: UtPrevention;
 	review: UtReview;
 }
 

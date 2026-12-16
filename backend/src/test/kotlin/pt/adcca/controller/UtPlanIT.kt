@@ -141,12 +141,11 @@ class UtPlanIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `the form keeps goals, dose, what was not done, the log and the review`() {
+    fun `the form keeps goals, minutes, what was not done and the review`() {
         val principle = referencial.referencial().principles.first().code
         savePlan(
             """{"goals":[{"text":" Fechar a linha de passe ","principle":"$principle"}],
             "actualMinutes":80,"physicalEmphasis":"Resistência",
-            "prevention":{"level":"11+ nível 2","nordicSets":2},
             "review":{"enjoyed":5,"sessionObjectives":3},
             "exercises":[{"notDone":true,"content":{"name":"Rondo","part":"INITIAL"}}]}""",
         ).andExpect {
@@ -154,7 +153,7 @@ class UtPlanIT : IntegrationTestBase() {
             jsonPath("$.goals[0].text") { value("Fechar a linha de passe") }
             jsonPath("$.plannedRpe") { doesNotExist() }
             jsonPath("$.actualMinutes") { value(80) }
-            jsonPath("$.prevention.nordicSets") { value(2) }
+            jsonPath("$.prevention") { doesNotExist() }
             jsonPath("$.review.enjoyed") { value(5) }
             jsonPath("$.exercises[0].notDone") { value(true) }
         }

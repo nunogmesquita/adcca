@@ -67,11 +67,6 @@ class UtPlanService(
         plan.actualMinutes = inRange(request.actualMinutes, 1..MAX_MINUTES) ?: plan.actualMinutes
         plan.physicalEmphasis = request.physicalEmphasis?.trim()?.take(MAX_EMPHASIS)?.ifEmpty { null }
             ?: plan.physicalEmphasis
-        request.prevention?.let {
-            inRange(it.nordicSets, 0..MAX_SETS)
-            inRange(it.copenhagenSets, 0..MAX_SETS)
-            plan.prevention = it
-        }
         request.review?.let {
             listOf(it.enjoyed, it.improved, it.playerObjectives, it.sessionObjectives).forEach { answer ->
                 inRange(answer, 1..MAX_REVIEW)
@@ -115,7 +110,6 @@ class UtPlanService(
             goals = plan.goals,
             physicalEmphasis = plan.physicalEmphasis,
             actualMinutes = plan.actualMinutes,
-            prevention = plan.prevention,
             review = plan.review,
         )
     }
@@ -140,7 +134,6 @@ class UtPlanService(
         const val MAX_GOAL_LENGTH = 4000
         const val MAX_MINUTES = 300
         const val MAX_EMPHASIS = 60
-        const val MAX_SETS = 20
         const val MAX_REVIEW = 5
     }
 }
