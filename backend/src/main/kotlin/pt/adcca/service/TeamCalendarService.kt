@@ -245,16 +245,38 @@ class TeamCalendarService(
             val retimed = type != e.type || s != e.startsAt || en != e.endsAt
             if (type == TeamEventType.TRAINING && retimed) checkTraining(team, moving, s, en)
         }
+        val laterRequest = changesOnly(event, request)
         val saved = events.map { e ->
             val (s, en) = times.getValue(e.id!!)
             val moved = lisbonDay(e.startsAt) != lisbonDay(s)
             e.type = type
             e.startsAt = s
             e.endsAt = en
-            save(team, e, editor, request, moved)
+            save(team, e, editor, if (e.id == event.id) request else laterRequest(e), moved)
         }
         return saved.first { it.id == event.id }
     }
+
+    /**
+     * What a later event of the series takes from [request]: only the title, place and notes changed
+     * on [picked]; each one left as it was keeps the later event's own (say, its own notes).
+     */
+    private fun changesOnly(picked: TeamEvent, request: TeamEventRequest): (TeamEvent) -> TeamEventRequest {
+        val title = request.title.orNullIfBlank()
+        val location = request.location.orNullIfBlank()
+        val notes = request.notes.orNullIfBlank()
+        // Read now: the picked event is saved, with the new values, before the later ones.
+        val before = Triple(picked.title, picked.location, picked.notes)
+        return { later ->
+            request.copy(
+                title = if (title != before.first) title else later.title,
+                location = if (location != before.second) location else later.location,
+                notes = if (notes != before.third) notes else later.notes,
+            )
+        }
+    }
+
+    private fun String?.orNullIfBlank(): String? = this?.trim()?.ifEmpty { null }
 
     private fun lisbonDay(instant: Instant): LocalDate = instant.atZone(CalendarRules.LISBON).toLocalDate()
 
