@@ -383,6 +383,9 @@ jobs:
 
       # Build for arm64 to match what actually ships to the Graviton instance,
       # otherwise Trivy would be scanning a different image than production runs.
+      # QEMU (binfmt) and Buildx (BuildKit) pull their own images from Docker Hub through the daemon.
+      - uses: ./.github/actions/docker-hub-mirror
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
 
