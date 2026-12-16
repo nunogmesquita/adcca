@@ -129,6 +129,21 @@ describe("AthleteDetailModal", () => {
 		expect(updateRosterEntry).not.toHaveBeenCalled();
 	});
 
+	it("passes on the saved number when the measures then fail, and stays open with the reason", async () => {
+		const updated = { ...athlete, jerseyNumber: 10 };
+		updateRosterEntry.mockResolvedValue(updated);
+		saveBodyMeasures.mockRejectedValue(new Error("Altura deve ser no máximo 250 cm"));
+		const { onSaved, onClose } = show();
+		await typeNumber("10");
+		await userEvent.clear(screen.getByLabelText("Altura (cm)"));
+		await userEvent.type(screen.getByLabelText("Altura (cm)"), "300");
+		await userEvent.click(guardar());
+
+		expect(await screen.findByText("Altura deve ser no máximo 250 cm")).toBeInTheDocument();
+		expect(onSaved).toHaveBeenCalledWith(updated);
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
 	it("asks before throwing away unsaved changes", async () => {
 		const { onClose } = show();
 		await typeNumber("11");

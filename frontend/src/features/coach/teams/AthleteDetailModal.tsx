@@ -82,15 +82,16 @@ export function AthleteDetailModal({
 					jerseyNumber: number,
 					position,
 				});
+				// Shown at once: should the measures fail next, the squad still has the new number.
+				onRosterEntrySaved(updated);
 			}
 			if (bodyDirty) {
 				const body = await saveBodyMeasures(athlete.athleteId, {
 					height: newHeight,
 					weight: newWeight,
 				});
-				updated = { ...updated, height: body.height, weight: body.weight };
+				onRosterEntrySaved({ ...updated, height: body.height, weight: body.weight });
 			}
-			onRosterEntrySaved(updated);
 			return true;
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.athleteModal.saveError"));
