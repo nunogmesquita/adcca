@@ -156,10 +156,31 @@ class IfthenpayClient(
         } catch (e: RestClientException) {
             // No cause: an I/O error's message holds the request URL, which carries the gateway or
             // backoffice key, and the log alert would email it. The kinds and status are enough.
-            val status = (e as? RestClientResponseException)?.let { ", HTTP ${it.statusCode.value()}" } ?: ""
+            val status = (e as? RestClientResponseException)?.let { ", HTTP ${it.statusCode.value()}${hint(it)}" } ?: ""
             val kind = e.mostSpecificCause.javaClass.simpleName
             throw IfthenpayException("$what: ifthenpay call failed (${e.javaClass.simpleName}: $kind$status)")
         }
+
+    /**
+     * Who answered an error and how it starts, so a refusal tells a firewall (Cloudflare, say) from
+     * ifthenpay's own service. Tags and control characters go, and so does any of our keys, in case
+     * the page echoes the request URL.
+     */
+    private fun hint(e: RestClientResponseException): String {
+        val server = e.responseHeaders?.getFirst("Server")?.let(::clean)?.take(MAX_HINT_SERVER)
+        val text = clean(e.responseBodyAsString.replace(TAGS, " ")).take(MAX_HINT_BODY)
+        return buildString {
+            if (!server.isNullOrBlank()) append(", server=").append(server)
+            if (text.isNotBlank()) append(", reply=\"").append(text).append('"')
+        }
+    }
+
+    private fun clean(text: String): String {
+        val plain = text.replace(CONTROL, " ").replace(SPACES, " ").trim()
+        return listOf(properties.backofficeKey, properties.gatewayKey, properties.mbKey, properties.mbwayKey)
+            .filter { it.isNotBlank() }
+            .fold(plain) { acc, key -> acc.replace(key, "***") }
+    }
 
     private fun formatAmount(amount: BigDecimal): String = amount.setScale(2, RoundingMode.HALF_UP).toPlainString()
 
@@ -170,6 +191,11 @@ class IfthenpayClient(
         const val MBWAY_METHOD = "2"
         const val MAX_MB_DESCRIPTION = 100
         const val MAX_LINK_DESCRIPTION = 200
+        const val MAX_HINT_SERVER = 40
+        const val MAX_HINT_BODY = 120
+        val TAGS = Regex("<[^>]*>")
+        val CONTROL = Regex("\\p{Cntrl}")
+        val SPACES = Regex("\\s+")
     }
 }
 
