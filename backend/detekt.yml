@@ -1,7 +1,7 @@
 style:
   active: true
   ForbiddenComment:
-    active: false
+    active: true
   SerialVersionUIDInSerializableClass:
     active: false
   ReturnCount:
