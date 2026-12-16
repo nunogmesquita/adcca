@@ -134,6 +134,8 @@ class SecurityConfiguration(
             .requestMatchers(HttpMethod.POST, "/api/v1/contact").permitAll()
             // Crash reports from the SPA, including from visitors who are not signed in.
             .requestMatchers(HttpMethod.POST, "/api/v1/client-errors").permitAll()
+            // Content-Security-Policy violation reports, sent by the browser itself.
+            .requestMatchers(HttpMethod.POST, "/api/v1/csp-reports").permitAll()
     }
 
     /**

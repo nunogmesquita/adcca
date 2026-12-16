@@ -104,6 +104,8 @@ class PublicRateLimitFilter(
             "/api/v1/documents/public-upload-url" to Rule(60, LONGEST_WINDOW),
             // The SPA sends at most a handful per page load, so this is generous even for a school's shared IP.
             "/api/v1/client-errors" to Rule(60, LONGEST_WINDOW),
+            // One page breaking the policy sends a report per blocked item; this still caps a flood.
+            "/api/v1/csp-reports" to Rule(60, LONGEST_WINDOW),
         )
     }
 }
