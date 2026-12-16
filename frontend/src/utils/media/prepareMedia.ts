@@ -2,8 +2,11 @@
  * Turns a picked photo or video into what the team gallery stores, in the browser so the small
  * server never processes media:
  * - a photo becomes a JPEG at most 2048 px on its longest side, plus a 400 px thumbnail;
- * - a video goes as it is (up to 5 minutes and 500 MB), plus a thumbnail of an early frame.
+ * - a video goes as recorded (up to 5 minutes and 500 MB) but without its metadata, plus a
+ *   thumbnail of an early frame.
  */
+
+import { stripVideoMetadata } from "./stripVideoMetadata";
 
 export const PHOTO_MAX_SIDE = 2048;
 export const THUMB_MAX_SIDE = 400;
@@ -136,7 +139,8 @@ async function prepareVideo(file: File): Promise<PreparedMedia> {
 		return {
 			kind: "VIDEO",
 			fileName: file.name,
-			media: file,
+			// Where it was filmed stays on the phone; the gallery is seen by every family of the team.
+			media: await withoutMetadata(file),
 			contentType: videoType(file),
 			thumb,
 			width: video.videoWidth,
@@ -147,6 +151,14 @@ async function prepareVideo(file: File): Promise<PreparedMedia> {
 		video.removeAttribute("src");
 		URL.revokeObjectURL(url);
 	}
+}
+
+/** WebM is left as it is: phones record MP4 or QuickTime, which is where the location goes. */
+function withoutMetadata(file: File): Promise<File> {
+	const type = videoType(file);
+	return type === "video/mp4" || type === "video/quicktime"
+		? stripVideoMetadata(file)
+		: Promise.resolve(file);
 }
 
 export function prepareMedia(file: File): Promise<PreparedMedia> {
