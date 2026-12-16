@@ -1,0 +1,25 @@
+name: Download Maven Central artifacts through Google's mirror
+description: >
+  GitHub-hosted runners share addresses, and Maven Central answers them "429 Too Many Requests"
+  when the Maven cache misses (any pom.xml change) and a job downloads everything. Google's
+  mirror serves the same artifacts. Run it after actions/setup-java, which writes its own
+  settings.xml.
+runs:
+  using: composite
+  steps:
+    - name: Use Google's Maven Central mirror
+      shell: bash
+      run: |
+        mkdir -p ~/.m2
+        cat > ~/.m2/settings.xml <<'XML'
+        <settings>
+          <mirrors>
+            <mirror>
+              <id>google-maven-central</id>
+              <name>Google mirror of Maven Central</name>
+              <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+              <mirrorOf>central</mirrorOf>
+            </mirror>
+          </mirrors>
+        </settings>
+        XML

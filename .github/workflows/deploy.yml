@@ -146,6 +146,8 @@ jobs:
           java-version: 21
           cache: maven
 
+      - uses: ./.github/actions/maven-central-mirror
+
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6
         with:

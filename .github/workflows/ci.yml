@@ -31,6 +31,8 @@ jobs:
           java-version: 21
           cache: maven
 
+      - uses: ./.github/actions/maven-central-mirror
+
       - name: Run Detekt
         run: mvn validate --no-transfer-progress
         working-directory: backend
@@ -113,6 +115,8 @@ jobs:
           java-version: 21
           cache: maven
 
+      - uses: ./.github/actions/maven-central-mirror
+
       # Testcontainers pulls postgres and ryuk from Docker Hub.
       - uses: ./.github/actions/docker-hub-mirror
 
@@ -182,6 +186,8 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+
+      - uses: ./.github/actions/maven-central-mirror
 
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -273,6 +279,8 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+
+      - uses: ./.github/actions/maven-central-mirror
 
       # The NVD database is refreshed and cached by the daily security.yml run on main.
       # CI scans against that cache without contacting the NVD API: the API is slow (a
