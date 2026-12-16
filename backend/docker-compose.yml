@@ -38,10 +38,14 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: local
+      # The jar leaves the local seed out; it comes from the source tree instead.
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,filesystem:/app/migration-local
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/adcca
       SPRING_DATASOURCE_USERNAME: adcca
       SPRING_DATASOURCE_PASSWORD: adcca
       APP_STORAGE_ENDPOINT: http://floci:4566
+    volumes:
+      - ./src/main/resources/db/migration-local:/app/migration-local:ro
     depends_on:
       postgres:
         condition: service_healthy
