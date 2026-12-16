@@ -145,16 +145,16 @@ class AdminEnrollmentService(
         season = season,
         observations = request.observations?.trim()?.ifBlank { null },
     ).also { submission ->
-        // The club enrols only with the consents in hand, so they are recorded as given (PAPER: taken
-        // by the club, not on a form). An image consent the guardian refused stays refused.
-        val imageRefused = athlete.imageConsent == false || latest?.consentImage == false
-        submission.recordConsents(
-            cancel = true,
-            data = true,
-            image = !imageRefused,
-            source = ConsentSource.PAPER,
-        )
-        if (!imageRefused) athlete.imageConsent = true
+        // The club enrols only with the cancellation and data consents in hand, so they are recorded as
+        // given (PAPER: taken by the club, not on a form). Image use is the admin's tick: a refusal
+        // stays refused, an earlier yes stays, and with neither it stays unasked.
+        val image = when {
+            athlete.imageConsent == false || latest?.consentImage == false -> false
+            request.imageConsent || athlete.imageConsent == true || latest?.consentImage == true -> true
+            else -> null
+        }
+        submission.recordConsents(cancel = true, data = true, image = image, source = ConsentSource.PAPER)
+        if (image == true) athlete.imageConsent = true
     }
 
     @Transactional

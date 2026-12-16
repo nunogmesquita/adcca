@@ -273,6 +273,8 @@ data class CreateAdminEnrollmentRequest(
     /** The coach this athlete is a son or daughter of. */
     val coachId: UUID? = null,
 
+    /** Ticked by the admin when the guardian authorised image use; unticked leaves it unasked. */
+    val imageConsent: Boolean = false,
 )
 
 data class UpdateAdminEnrollmentRequest(

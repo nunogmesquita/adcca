@@ -33,6 +33,8 @@ export interface EnrollmentFormFields {
 	/** The coach this athlete is a son or daughter of, if any. */
 	coachId?: string;
 	observations: string;
+	/** The admin ticked that the guardian authorised image use; unticked leaves it unasked. */
+	imageConsent?: boolean;
 	/** The existing athlete to add the activities to; none creates a new athlete. */
 	athleteId?: string;
 }
@@ -72,5 +74,6 @@ export function buildEnrollmentRequest(fields: EnrollmentFormFields): CreateAdmi
 		observations: fields.observations || undefined,
 		athleteId: fields.athleteId,
 		coachId: fields.coachId,
+		imageConsent: fields.imageConsent || undefined,
 	};
 }

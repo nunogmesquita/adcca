@@ -85,6 +85,7 @@ export function CreateEnrollmentForm({
 	// Submission flags
 	const [coachParent, setCoachParent] = useState<Coach | null>(null);
 	const [observations, setObservations] = useState("");
+	const [imageConsent, setImageConsent] = useState(false);
 
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -215,6 +216,7 @@ export function CreateEnrollmentForm({
 			isCoachChild: !athletePreselected && coachParent != null,
 			coachId: athletePreselected ? undefined : coachParent?.id,
 			observations,
+			imageConsent,
 			athleteId: athletePreselected ? preselectedAthleteId : undefined,
 		});
 
@@ -382,6 +384,12 @@ export function CreateEnrollmentForm({
 					{!athletePreselected && (
 						<CoachChildField gender={gender} coach={coachParent} onChange={setCoachParent} />
 					)}
+					<CheckboxField
+						label={t("admin.enrollments.form.imageConsent")}
+						checked={imageConsent}
+						editing
+						onChange={setImageConsent}
+					/>
 					<Field label={t("common.observations")} value={observations} onChange={setObservations} />
 				</div>
 			</FormSection>

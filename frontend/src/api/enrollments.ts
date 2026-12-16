@@ -88,6 +88,8 @@ export interface CreateAdminEnrollmentRequest {
 	selections: { sport: string; level: string }[];
 	isCoachChild: boolean;
 	observations?: string;
+	/** The guardian authorised image use (ticked by the admin); left out, it stays unasked. */
+	imageConsent?: boolean;
 }
 
 export type UpdateAdminEnrollmentRequest = CreateAdminEnrollmentRequest;

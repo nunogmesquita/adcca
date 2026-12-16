@@ -44,6 +44,12 @@ describe("buildEnrollmentRequest", () => {
 		expect(buildEnrollmentRequest(fields).coachId).toBeUndefined();
 	});
 
+	it("sends the image consent only when the admin ticked it", () => {
+		expect(buildEnrollmentRequest({ ...fields, imageConsent: true }).imageConsent).toBe(true);
+		expect(buildEnrollmentRequest({ ...fields, imageConsent: false }).imageConsent).toBeUndefined();
+		expect(buildEnrollmentRequest(fields).imageConsent).toBeUndefined();
+	});
+
 	it("sends each person's document type with its number", () => {
 		const request = buildEnrollmentRequest({
 			...fields,
