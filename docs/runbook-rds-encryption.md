@@ -3,6 +3,10 @@
 > **Done.** The encrypted instance has been live since 2026-11-07 (PR #64), and the old
 > unencrypted instance and its snapshots have been deleted. Kept as a record of how the
 > replacement was done.
+>
+> Checked 2026-12-16 (read-only `describe-db-instances`, `describe-db-snapshots`,
+> `describe-db-instance-automated-backups`, eu-west-1): one instance, encrypted; every manual
+> snapshot and the automated backups encrypted; nothing left of the old instance.
 
 **Why:** the production instance was created with `StorageEncrypted=false`, so the
 database, its automated backups and every snapshot hold minors' and payment data
