@@ -110,7 +110,7 @@ The OpenAPI spec is generated from the backend's controllers (springdoc). Run th
 
 ### Prerequisites
 
-- Node.js 22, Java 21, Docker
+- Node.js 26 (`.nvmrc`), Java 21 (`.java-version`), Docker
 
 ### Run locally
 
