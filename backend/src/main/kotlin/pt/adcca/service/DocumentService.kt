@@ -95,8 +95,12 @@ class DocumentService(
             return toResponse(document)
         }
 
-        if (!storageService.objectExists(document.s3Key)) {
-            throw BadRequestException(Messages.DOCUMENT_FILE_NOT_FOUND)
+        val head = storageService.readStart(document.s3Key, FileSignatures.HEAD_BYTES)
+            ?: throw BadRequestException(Messages.DOCUMENT_FILE_NOT_FOUND)
+        if (!FileSignatures.matches(document.contentType, head)) {
+            // Never kept: what was sent is not the kind of file it claimed to be.
+            storageService.deleteObject(document.s3Key)
+            throw BadRequestException(Messages.DOCUMENT_CONTENT_MISMATCH)
         }
 
         if (document.entityType == EntityType.GALLERY_ALBUM) storageService.removeTags(document.s3Key)

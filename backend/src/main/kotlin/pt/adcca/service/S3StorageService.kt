@@ -8,8 +8,9 @@ import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.CopyObjectRequest
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
 import software.amazon.awssdk.services.s3.model.DeleteObjectTaggingRequest
-import software.amazon.awssdk.services.s3.model.HeadObjectRequest
+import software.amazon.awssdk.services.s3.model.GetObjectRequest
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
+import software.amazon.awssdk.services.s3.model.S3Exception
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest
@@ -85,19 +86,21 @@ class S3StorageService(
         return s3Presigner.presignGetObject(presignRequest).url()
     }
 
-    override fun objectExists(key: String): Boolean {
-        return try {
-            s3Client.headObject(
-                HeadObjectRequest.builder()
+    override fun readStart(key: String, length: Int): ByteArray? =
+        try {
+            s3Client.getObjectAsBytes(
+                GetObjectRequest.builder()
                     .bucket(storageProperties.bucketName)
                     .key(key)
+                    .range("bytes=0-${length - 1}")
                     .build(),
-            )
-            true
+            ).asByteArray()
         } catch (_: NoSuchKeyException) {
-            false
+            null
+        } catch (e: S3Exception) {
+            // An empty file has no byte 0 to give: S3 answers 416 to the range.
+            if (e.statusCode() == RANGE_NOT_SATISFIABLE) ByteArray(0) else throw e
         }
-    }
 
     override fun copyObject(sourceKey: String, targetKey: String) {
         s3Client.copyObject(
@@ -117,5 +120,9 @@ class S3StorageService(
                 .key(key)
                 .build(),
         )
+    }
+
+    private companion object {
+        const val RANGE_NOT_SATISFIABLE = 416
     }
 }

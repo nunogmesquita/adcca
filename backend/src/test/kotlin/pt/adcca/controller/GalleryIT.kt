@@ -55,6 +55,7 @@ import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamRepository
 import pt.adcca.service.ParentVerificationTokenService
+import pt.adcca.service.FileSamples
 import pt.adcca.service.StorageService
 
 /** The team gallery: who may open and change it, uploads, and what parents see. */
@@ -106,7 +107,7 @@ class GalleryIT : IntegrationTestBase() {
         whenever(storageService.generatePresignedUploadUrl(any(), any(), any(), any())).thenReturn(signed)
         whenever(storageService.generatePresignedTaggedUploadUrl(any(), any(), any(), any(), any())).thenReturn(signed)
         whenever(storageService.generatePresignedDownloadUrl(any(), any())).thenReturn(signed)
-        whenever(storageService.objectExists(any())).thenReturn(true)
+        whenever(storageService.readStart(any(), any())).thenAnswer { FileSamples.headOf(it.getArgument(0)) }
     }
 
     private fun team(name: String, staff: Coach): Team =
