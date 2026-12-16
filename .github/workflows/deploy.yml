@@ -247,6 +247,11 @@ jobs:
       - name: Set up Buildx
         if: steps.image.outputs.exists != 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+        with:
+          # The base image comes from Docker Hub, which refuses anonymous runners at times.
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Build & push Docker image (arm64)
         if: steps.image.outputs.exists != 'true'

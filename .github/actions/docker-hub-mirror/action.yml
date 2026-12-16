@@ -1,0 +1,18 @@
+name: Pull Docker Hub images through mirror.gcr.io
+description: >
+  Points the runner's Docker daemon at Google's public Docker Hub cache. GitHub-hosted runners
+  pull anonymously from shared IPs, which Docker Hub rate-limits and at times refuses outright
+  (429, "authentication required"). Image names stay the same; an image the mirror lacks still
+  comes from Docker Hub.
+runs:
+  using: composite
+  steps:
+    - name: Use mirror.gcr.io for Docker Hub
+      shell: bash
+      run: |
+        config=/etc/docker/daemon.json
+        current=$(sudo cat "$config" 2>/dev/null || echo '{}')
+        echo "$current" | jq '."registry-mirrors" = ["https://mirror.gcr.io"]' | sudo tee "$config" >/dev/null
+        sudo systemctl restart docker
+        for _ in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 1; done
+        docker info --format '{{.RegistryConfig.Mirrors}}'
