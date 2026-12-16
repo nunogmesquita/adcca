@@ -48,14 +48,12 @@ export function PageHeader({
 	const titleRowRef = useRef<HTMLDivElement>(null);
 	const subtitleRef = useRef<HTMLParagraphElement>(null);
 	const actionsRef = useRef<HTMLDivElement>(null);
-	const measureRef = useRef<HTMLDivElement>(null);
 	const canFold = !compact && !(isNarrow && menuActions) && crowdedActions !== undefined;
 	const fits = useActionsFit({
 		enabled: canFold,
 		containerRef: headerRef,
 		besideWidth: () => titleBlockWidth(titleRowRef.current, subtitleRef.current) + ROW_GAP_PX,
 		actionsRef,
-		measureRef,
 	});
 	const folded = canFold && !fits;
 	let shownActions = actions;
@@ -86,7 +84,7 @@ export function PageHeader({
 		// With a subtitle the actions sit on its line; with the title alone they centre on it.
 		<header
 			ref={headerRef}
-			className={`relative flex flex-wrap ${subtitle ? "items-end" : "items-center"} justify-between gap-x-6 gap-y-4 ${className}`}
+			className={`flex flex-wrap ${subtitle ? "items-end" : "items-center"} justify-between gap-x-6 gap-y-4 ${className}`}
 		>
 			{/* Sized to the title and its aside, so the actions wrap below before the aside does. */}
 			<div className="min-w-0 flex-1 basis-auto">
@@ -105,17 +103,6 @@ export function PageHeader({
 			{shownActions && (
 				<div ref={actionsRef} className="flex flex-wrap items-center gap-2">
 					{shownActions}
-				</div>
-			)}
-			{folded && (
-				// An unseen copy of the full actions, to know when they fit again.
-				<div
-					ref={measureRef}
-					aria-hidden="true"
-					inert
-					className="pointer-events-none invisible absolute left-0 top-0 flex items-center gap-2 whitespace-nowrap"
-				>
-					{actions}
 				</div>
 			)}
 		</header>

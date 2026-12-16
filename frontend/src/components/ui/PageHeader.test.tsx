@@ -1,9 +1,19 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { t } from "@/i18n";
 import { PageHeader } from "./PageHeader";
 
 afterEach(() => vi.unstubAllGlobals());
+
+/** Full actions that count how often they mount. */
+let mounts = 0;
+function Counted() {
+	useEffect(() => {
+		mounts += 1;
+	}, []);
+	return <button type="button">Outras atividades</button>;
+}
 
 describe("PageHeader", () => {
 	it("swaps in the crowded actions when the full ones do not fit beside the title", () => {
@@ -20,9 +30,65 @@ describe("PageHeader", () => {
 			/>,
 		);
 
-		// Then: only the unseen measuring copy keeps the full actions
+		// Then
 		expect(screen.getByRole("button", { name: "Mais ações" })).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: "Outras atividades" })).not.toBeInTheDocument();
+		vi.restoreAllMocks();
+	});
+
+	it("keeps no hidden copy of the folded actions, so they mount once", () => {
+		// Given: actions that count their mounts, too wide for the header
+		vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
+		vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(500);
+		mounts = 0;
+
+		// When
+		const { container } = render(
+			<PageHeader
+				title="Encarregados de educação"
+				actions={<Counted />}
+				crowdedActions={<button type="button">Mais ações</button>}
+			/>,
+		);
+
+		// Then: mounted for the first measure only, and gone from the page once folded
+		expect(mounts).toBe(1);
+		expect(container.textContent).not.toContain("Outras atividades");
+		vi.restoreAllMocks();
+	});
+
+	it("unfolds when the header widens enough for the width the full actions had", () => {
+		// Given: a header that starts too narrow, with resizes we can fire
+		const resized: (() => void)[] = [];
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				constructor(callback: () => void) {
+					resized.push(callback);
+				}
+				observe() {}
+				disconnect() {}
+			},
+		);
+		let width = 300;
+		vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+		vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(500);
+		render(
+			<PageHeader
+				title="Encarregados de educação"
+				actions={<button type="button">Outras atividades</button>}
+				crowdedActions={<button type="button">Mais ações</button>}
+			/>,
+		);
+		expect(screen.getByRole("button", { name: "Mais ações" })).toBeInTheDocument();
+
+		// When
+		width = 1200;
+		act(() => resized.at(-1)?.());
+
+		// Then
+		expect(screen.getByRole("button", { name: "Outras atividades" })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Mais ações" })).not.toBeInTheDocument();
 		vi.restoreAllMocks();
 	});
 
