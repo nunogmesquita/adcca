@@ -168,6 +168,7 @@ class CoachViewsTest {
             id = UUID.randomUUID().toString(), name = "Mãe", email = "mae@example.com", phone = null,
             nif = "123456789", cc = "12345678", ccValidity = "2030-01-01", relation = "MAE",
             whatsAppConsent = false, athleteCount = 0, athleteNames = emptyList(), totalMonthlyFee = null,
+            idDocumentType = pt.adcca.model.enums.IdDocumentType.PASSPORT,
         )
 
         val view = row.forCoach(CoachScope(emptySet(), emptySet(), emptySet(), emptySet()))
@@ -175,5 +176,6 @@ class CoachViewsTest {
         assertEquals("12345678", view.cc)
         assertEquals(null, view.nif)
         assertEquals(null, view.ccValidity)
+        assertEquals(null, view.idDocumentType)
     }
 }

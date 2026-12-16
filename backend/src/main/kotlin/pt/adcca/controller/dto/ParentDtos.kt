@@ -29,7 +29,8 @@ data class ParentListResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
-    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
+    /** Null for a coach, who gets the number only. */
+    val idDocumentType: IdDocumentType? = IdDocumentType.CITIZEN_CARD,
     val ccValidity: String?,
     val relation: String,
     val whatsAppConsent: Boolean,
