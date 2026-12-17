@@ -1,0 +1,8 @@
+# Each entry names one CVE, why it is ignored, and an expiry: after that date the scan fails on it
+# again, so nobody has to remember to come back and the ignore cannot outlive its reason.
+
+# busybox: heap overflow in the shell's ifsbreakup() (word splitting). Fixed in 1.37.0-r33, which
+# Alpine 3.24 had not published by 2026-12-17 (only r32); the Dockerfile's `apk upgrade` takes it
+# as soon as it ships. busybox stays because the HEALTHCHECK uses its sh and wget, and the app never
+# hands outside input to a shell.
+CVE-2026-38754 exp:2027-01-17

@@ -413,6 +413,8 @@ jobs:
           image-ref: adcca-service:latest
           severity: CRITICAL,HIGH
           exit-code: "1"
+          # CVEs waived for a while, each with its reason and expiry date.
+          trivyignores: .trivyignore
           format: table
           cache: "false"
 
