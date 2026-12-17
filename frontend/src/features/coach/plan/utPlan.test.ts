@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ExerciseContent } from "@/api/coachLibrary";
+import { type ExerciseContent, NO_DETAILS } from "@/api/coachLibrary";
 import type { UtPlan } from "@/api/coachPlans";
 import {
 	addExercise,
@@ -14,6 +14,8 @@ import {
 	fromLibrary,
 	inOrder,
 	isDirty,
+	laneMinutes,
+	laneOf,
 	moveExercise,
 	partMinutes,
 	placeExercise,
@@ -147,7 +149,7 @@ describe("training plan draft", () => {
 		const up = dropOnExercise(draft, "m2", "i1");
 		expect(keys(up)).toEqual(["m2", "i1", "m1", "m3"]);
 		expect(up.exercises.find((e) => e.key === "m2")?.content.part).toBe("INITIAL");
-		const toFinal = dropInPart(draft, "i1", "FINAL");
+		const toFinal = dropInPart(draft, "i1", "FINAL", "field");
 		expect(inOrder(toFinal.exercises).map((e) => `${e.key}:${e.content.part}`)).toEqual([
 			"m1:MAIN",
 			"m2:MAIN",
@@ -155,6 +157,44 @@ describe("training plan draft", () => {
 			"i1:FINAL",
 		]);
 		expect(dropOnExercise(draft, "m1", "m1")).toBe(draft);
+	});
+
+	it("keeps the goalkeepers' exercises in their own lane", () => {
+		const gk = (key: string, over: Partial<ExerciseContent> = {}) =>
+			ex(key, { ...over, details: { ...NO_DETAILS, goalkeeper: true } });
+		const draft = draftOf(
+			ex("f1", { durationSeconds: 600, repetitions: 1 }),
+			gk("g1", { durationSeconds: 900, repetitions: 1 }),
+			ex("f2", { durationSeconds: 600, repetitions: 1 }),
+			ex("f3", { part: "FINAL", durationSeconds: 300, repetitions: 1 }),
+		);
+		expect(laneOf(draft.exercises[1] as DraftExercise)).toBe("goalkeeper");
+		expect(inOrder(draft.exercises).map((e) => e.key)).toEqual(["f1", "f2", "g1", "f3"]);
+		// The lanes run side by side: a part is as long as its longer lane.
+		expect(laneMinutes(draft, "MAIN", "field")).toBe(20);
+		expect(laneMinutes(draft, "MAIN", "goalkeeper")).toBe(15);
+		expect(partMinutes(draft, "MAIN")).toBe(20);
+		expect(totalMinutes(draft)).toBe(25);
+		// The time between exercises follows the field players: 3 of them, 2 gaps.
+		expect(transitionMinutes(draft)).toBe(4);
+		// The goalkeepers' clock starts with the part, like the field players'.
+		const rows = new Map(volumes(draft).map((r) => [r.key, r.cumulative]));
+		expect(rows.get("g1")).toBe(15);
+		expect(rows.get("f3")).toBe(25);
+		// Moving and dropping never cross lanes.
+		expect(
+			laneOf(moveExercise(draft, "g1", -1).exercises.find((e) => e.key === "g1") as DraftExercise),
+		).toBe("goalkeeper");
+		expect(moveExercise(draft, "g1", -1).exercises.find((e) => e.key === "g1")?.content.part).toBe(
+			"INITIAL",
+		);
+		expect(dropOnExercise(draft, "g1", "f1")).toBe(draft);
+		expect(dropInPart(draft, "g1", "FINAL", "field")).toBe(draft);
+		expect(
+			dropInPart(draft, "g1", "FINAL", "goalkeeper").exercises.find((e) => e.key === "g1")?.content
+				.part,
+		).toBe("FINAL");
+		expect(canMove(draft, "f1", -1)).toBe(true);
 	});
 
 	it("places an exercise at a spot in any part", () => {

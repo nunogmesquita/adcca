@@ -5,7 +5,7 @@ import { durationText, minutesText } from "@/utils/duration";
 import { lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "../components/CalendarAgenda";
 import { exerciseVolume, playersText } from "../library/exerciseForm";
-import { inOrder, type PlanDraft, planMaterials, volumes } from "../plan/utPlan";
+import { inOrder, laneOf, type PlanDraft, planMaterials, volumes } from "../plan/utPlan";
 import { type A4Sheet, INK, lineHeight, type SheetOptions, SOFT, TINT } from "./a4Sheet";
 
 const PART = 8;
@@ -162,7 +162,13 @@ export function sessionSheet(sheet: A4Sheet, data: SessionSheetData, options: Sh
 			y = startPage();
 		}
 		sheet.box(left, y, PART, height, TINT, RULE);
-		sheet.text(t(`coach.library.part.${content.part}`), left + PART / 2, y + height / 2, {
+		const partName = t(`coach.library.part.${content.part}`);
+		// The goalkeepers' exercises follow their part's field ones, marked as theirs.
+		const partLabel =
+			laneOf(exercise) === "goalkeeper"
+				? t("coach.print.goalkeeperPart", { part: partName })
+				: partName;
+		sheet.text(partLabel, left + PART / 2, y + height / 2, {
 			font: "bold",
 			size: 8,
 			angle: 90,

@@ -215,10 +215,12 @@ describe("TrainingPlanPage", () => {
 		expect(await within(dialog).findByText(/Já há um treino a essa hora/)).toBeInTheDocument();
 	});
 
-	it("says what to do in a part without exercises", async () => {
+	it("says what to do in a part without exercises, in each lane", async () => {
 		show();
 		await screen.findByRole("heading", { level: 2, name: /Plano de treino/ });
-		expect(screen.getAllByText("Sem exercícios nesta parte.")).toHaveLength(2);
+		// Three parts, each with the field players' and the goalkeepers' lane; one has the rondo.
+		expect(screen.getAllByText("Sem exercícios nesta parte.")).toHaveLength(5);
+		expect(screen.getAllByRole("region", { name: "Guarda-redes" })).toHaveLength(3);
 	});
 
 	it("saves the edited plan with the version it loaded", async () => {

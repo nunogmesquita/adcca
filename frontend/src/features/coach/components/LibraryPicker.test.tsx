@@ -36,6 +36,19 @@ describe("LibraryPicker", () => {
 		expect(onPick).toHaveBeenCalledWith(rondo);
 	});
 
+	it("starts from the filters it is given, such as goalkeepers' exercises only", async () => {
+		const search = vi.fn().mockResolvedValue([rondo]);
+		render(
+			<LibraryPicker
+				search={search}
+				onPick={vi.fn()}
+				onClose={vi.fn()}
+				initialFilters={{ goalkeeper: true }}
+			/>,
+		);
+		await waitFor(() => expect(search).toHaveBeenCalledWith({ goalkeeper: true }));
+	});
+
 	it("searches as the coach types", async () => {
 		const search = vi.fn().mockResolvedValue([rondo]);
 		render(<LibraryPicker search={search} onPick={vi.fn()} onClose={vi.fn()} />);

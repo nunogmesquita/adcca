@@ -42,8 +42,8 @@ import { HistoryBackLink } from "../components/HistoryBackLink";
 import { LibraryPicker } from "../components/LibraryPicker";
 import { PlanExerciseCard } from "../components/PlanExerciseCard";
 import { PlanExerciseDialog } from "../components/PlanExerciseDialog";
+import { PlanLane } from "../components/PlanLane";
 import { PlanMaterials } from "../components/PlanMaterials";
-import { PlanPartDropZone } from "../components/PlanPartDropZone";
 import { PlanVolumeSummary } from "../components/PlanVolumeSummary";
 import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
 import { TemplatePicker } from "../components/TemplatePicker";
@@ -67,6 +67,10 @@ import {
 	fitAgainst,
 	fromLibrary,
 	isDirty,
+	LANES,
+	type Lane,
+	laneExercises,
+	laneMinutes,
 	moveExercise,
 	type PlanDraft,
 	partMinutes,
@@ -93,10 +97,11 @@ type Dialog =
 			kind: "exercise";
 			exercise: DraftExercise | null;
 			part: (typeof UT_PARTS)[number];
+			lane: Lane;
 			/** A library exercise not yet in the plan. */
 			adding?: boolean;
 	  }
-	| { kind: "library"; part: (typeof UT_PARTS)[number] }
+	| { kind: "library"; part: (typeof UT_PARTS)[number]; lane: Lane }
 	| { kind: "templates" }
 	| { kind: "saveTemplate" }
 	| { kind: "delete" }
@@ -186,6 +191,9 @@ export function TrainingPlanPage() {
 		setJustSaved(false);
 	};
 
+	// Futsal trains the goalkeepers apart, at the same time; other sports have one lane.
+	const lanes: readonly Lane[] = sport === FUTSAL ? LANES : ["field"];
+
 	// A small move first, so a tap on the handle or a scroll on a tablet is not a drag.
 	const dragSensors = useSensors(
 		useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -194,10 +202,10 @@ export function TrainingPlanPage() {
 	const onDragEnd = ({ active, over }: DragEndEvent) => {
 		if (!over) return;
 		const key = String(active.id);
-		const [kind, target] = String(over.id).split(":") as [string, string];
+		const [kind, target, lane] = String(over.id).split(":") as [string, string, Lane];
 		const next =
 			kind === "part"
-				? dropInPart(draft, key, target as UtPart)
+				? dropInPart(draft, key, target as UtPart, lane)
 				: dropOnExercise(draft, key, target);
 		if (next !== draft) change(next);
 	};
@@ -265,12 +273,12 @@ export function TrainingPlanPage() {
 	};
 
 	/** Opens the picked exercise so its part and load in this training can be said. */
-	const pickFromLibrary = async (id: string, part: (typeof UT_PARTS)[number]) => {
+	const pickFromLibrary = async (id: string, part: (typeof UT_PARTS)[number], lane: Lane) => {
 		setDialog(null);
 		try {
 			const copy = fromLibrary(await fetchExercise(id));
 			const exercise = { ...copy, content: { ...copy.content, part } };
-			setDialog({ kind: "exercise", exercise, part, adding: true });
+			setDialog({ kind: "exercise", exercise, part, lane, adding: true });
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.plan.picker.errorLoad"));
 		}
@@ -382,68 +390,52 @@ export function TrainingPlanPage() {
 			</fieldset>
 
 			<DndContext sensors={dragSensors} onDragEnd={onDragEnd}>
-				{UT_PARTS.map((part) => {
-					const exercises = draft.exercises.filter((e) => e.content.part === part);
-					return (
-						<PlanPartDropZone key={part} part={part}>
-							<section aria-label={t(`coach.library.part.${part}`)} className="space-y-3">
-								<div className="flex flex-wrap items-center justify-between gap-2">
-									<h3 className="text-base font-semibold text-on-surface">
-										{t(`coach.library.part.${part}`)}
-										<span className="ml-2 text-sm font-normal text-text-light">
-											{t("coach.plan.partTotal", {
-												minutes: minutesText(partMinutes(draft, part)),
-											})}
-										</span>
-									</h3>
-									{!readOnly && (
-										<div className="flex flex-wrap gap-2">
-											<Button
-												size="sm"
-												variant="outline"
-												onClick={() => setDialog({ kind: "library", part })}
-											>
-												{t("coach.plan.addFromLibrary")}
-											</Button>
-											<Button
-												size="sm"
-												variant="outline"
-												onClick={() => setDialog({ kind: "exercise", exercise: null, part })}
-											>
-												{t("coach.plan.addNew")}
-											</Button>
-										</div>
-									)}
-								</div>
-								{exercises.length === 0 && (
-									<p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-text-light">
-										{t("coach.plan.emptyPart")}
-									</p>
-								)}
-								<ul className="space-y-2">
-									{exercises.map((exercise) => (
-										<PlanExerciseCard
-											key={exercise.key}
-											exercise={exercise}
-											volume={
-												rows.get(exercise.key) ?? { key: exercise.key, minutes: 0, cumulative: 0 }
-											}
-											canMoveUp={canMove(draft, exercise.key, -1)}
-											canMoveDown={canMove(draft, exercise.key, 1)}
-											onEdit={() => setDialog({ kind: "exercise", exercise, part })}
-											onMove={(direction) => change(moveExercise(draft, exercise.key, direction))}
-											onRemove={() => change(removeExercise(draft, exercise.key))}
-											ableText={ableText(exercise.content.details?.controlChaos)}
-											onToggleNotDone={
-												tagged ? () => change(toggleNotDone(draft, exercise.key)) : undefined
-											}
-										/>
-									))}
-								</ul>
-							</section>
-						</PlanPartDropZone>
-					);
-				})}
+				{UT_PARTS.map((part) => (
+					<section key={part} aria-label={t(`coach.library.part.${part}`)} className="space-y-3">
+						<h3 className="text-base font-semibold text-on-surface">
+							{t(`coach.library.part.${part}`)}
+							<span className="ml-2 text-sm font-normal text-text-light">
+								{t("coach.plan.partTotal", { minutes: minutesText(partMinutes(draft, part)) })}
+							</span>
+						</h3>
+						<div className={lanes.length > 1 ? "grid grid-cols-1 gap-4 lg:grid-cols-2" : ""}>
+							{lanes.map((lane) => {
+								const exercises = laneExercises(draft.exercises, part, lane);
+								return (
+									<PlanLane
+										key={lane}
+										part={part}
+										lane={lane}
+										title={lanes.length > 1 ? t(`coach.plan.lanes.${lane}`) : undefined}
+										minutes={laneMinutes(draft, part, lane)}
+										empty={exercises.length === 0}
+										onAddFromLibrary={() => setDialog({ kind: "library", part, lane })}
+										onAddNew={() => setDialog({ kind: "exercise", exercise: null, part, lane })}
+									>
+										{exercises.map((exercise) => (
+											<PlanExerciseCard
+												key={exercise.key}
+												exercise={exercise}
+												volume={
+													rows.get(exercise.key) ?? { key: exercise.key, minutes: 0, cumulative: 0 }
+												}
+												canMoveUp={canMove(draft, exercise.key, -1)}
+												canMoveDown={canMove(draft, exercise.key, 1)}
+												onEdit={() => setDialog({ kind: "exercise", exercise, part, lane })}
+												onMove={(direction) => change(moveExercise(draft, exercise.key, direction))}
+												onRemove={() => change(removeExercise(draft, exercise.key))}
+												ableText={ableText(exercise.content.details?.controlChaos)}
+												onToggleNotDone={
+													tagged ? () => change(toggleNotDone(draft, exercise.key)) : undefined
+												}
+											/>
+										))}
+									</PlanLane>
+								);
+							})}
+						</div>
+					</section>
+				))}
 			</DndContext>
 
 			{tagged && (
@@ -520,6 +512,7 @@ export function TrainingPlanPage() {
 					exercise={dialog.exercise}
 					adding={dialog.adding}
 					defaultPart={dialog.part}
+					defaultGoalkeeper={dialog.lane === "goalkeeper"}
 					sport={sport}
 					upload={uploadDiagram}
 					createInLibrary={createInLibrary}
@@ -539,7 +532,8 @@ export function TrainingPlanPage() {
 				<LibraryPicker
 					search={searchLibrary}
 					futsal={sport === FUTSAL}
-					onPick={(exercise) => void pickFromLibrary(exercise.id, dialog.part)}
+					initialFilters={sport === FUTSAL ? { goalkeeper: dialog.lane === "goalkeeper" } : {}}
+					onPick={(exercise) => void pickFromLibrary(exercise.id, dialog.part, dialog.lane)}
 					onClose={closeDialog}
 				/>
 			)}

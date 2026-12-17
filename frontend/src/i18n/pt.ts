@@ -4469,6 +4469,7 @@ export const pt = {
 			rest: "Tempo de pausa",
 			volume: "Volume do exercício",
 			cumulative: "Volume acumulado",
+			goalkeeperPart: "GR · {{part}}",
 			sheetSession: "Unidade de treino",
 			sheetWeek: "Microciclo",
 			sheetMonth: "Mesociclo",
@@ -6016,6 +6017,10 @@ export const pt = {
 			observations: "Observações e avaliação",
 			observationsPlaceholder: "Como correu o treino e o que ajustar",
 			emptyPart: "Sem exercícios nesta parte.",
+			lanes: {
+				field: "Jogadores de campo",
+				goalkeeper: "Guarda-redes",
+			},
 			addFromLibrary: "Da biblioteca",
 			addNew: "Novo exercício",
 			fromLibrary: "Biblioteca",

@@ -38,8 +38,16 @@ interface PlanExerciseDialogProps {
 	readonly onClose: () => void;
 	/** Which part a new exercise starts in. */
 	readonly defaultPart?: ExerciseForm["part"];
+	/** A new exercise starts as a goalkeepers' one (added from the goalkeepers' lane). */
+	readonly defaultGoalkeeper?: boolean;
 	/** The team's sport: only futsal's exercises carry the referencial. */
 	readonly sport?: string;
+}
+
+/** A blank exercise for a part, already a goalkeepers' one when added from their lane. */
+function newForm(part: ExerciseForm["part"], goalkeeper: boolean): ExerciseForm {
+	const form = emptyExerciseForm(part);
+	return goalkeeper ? { ...form, details: { ...form.details, goalkeeper: true } } : form;
 }
 
 /**
@@ -56,12 +64,13 @@ export function PlanExerciseDialog({
 	onSave,
 	onClose,
 	defaultPart = "MAIN",
+	defaultGoalkeeper = false,
 	sport,
 }: PlanExerciseDialogProps) {
 	// Read-only: the exercise is shown, nothing in it changes.
 	const readOnly = useReadOnly();
 	const [form, setForm] = useState<ExerciseForm>(
-		exercise ? toExerciseForm(exercise.content) : emptyExerciseForm(defaultPart),
+		exercise ? toExerciseForm(exercise.content) : newForm(defaultPart, defaultGoalkeeper),
 	);
 	const [choosing, setChoosing] = useState(false);
 	const [busy, setBusy] = useState(false);
