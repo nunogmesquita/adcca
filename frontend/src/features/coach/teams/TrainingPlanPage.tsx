@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { deleteEvent, updateEvent } from "@/api/coachCalendar";
 import {
 	createExercise,
@@ -28,6 +28,7 @@ import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "../components/CalendarAgenda";
 import { EventDialog } from "../components/EventDialog";
+import { HistoryBackLink } from "../components/HistoryBackLink";
 import { LibraryPicker } from "../components/LibraryPicker";
 import { PlanExerciseCard } from "../components/PlanExerciseCard";
 import { PlanExerciseDialog } from "../components/PlanExerciseDialog";
@@ -297,13 +298,7 @@ export function TrainingPlanPage() {
 
 	return (
 		<div className="space-y-5">
-			<Link
-				to="../planos"
-				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
-			>
-				<Icon name="arrow_back" size={18} />
-				{t("coach.plan.back")}
-			</Link>
+			<HistoryBackLink fallback="../planos" />
 
 			<header>
 				<h2 className="text-lg font-semibold text-on-surface">

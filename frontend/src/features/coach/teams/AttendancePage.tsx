@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import {
 	ATTENDANCE_STATUSES,
 	type AttendanceRow,
@@ -10,7 +10,7 @@ import {
 	setAttendanceWellness,
 } from "@/api/coachAttendance";
 import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGameExtras";
-import { Alert, Button, Icon, LoadingState, ToggleSwitch } from "@/components/ui";
+import { Alert, Button, LoadingState, ToggleSwitch } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import {
@@ -27,6 +27,7 @@ import { lisbonParts } from "../calendar/calendarDates";
 import { AttendanceRowCard } from "../components/AttendanceRowCard";
 import { dayTitle } from "../components/CalendarAgenda";
 import { GuestDialog } from "../components/GuestDialog";
+import { HistoryBackLink } from "../components/HistoryBackLink";
 import { MediaLinksPanel } from "../components/MediaLinksPanel";
 import { TrainingTabs } from "../components/TrainingTabs";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -158,13 +159,7 @@ export function AttendancePage() {
 
 	return (
 		<div className="space-y-5">
-			<Link
-				to="../planos"
-				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
-			>
-				<Icon name="arrow_back" size={18} />
-				{t("coach.attendance.back")}
-			</Link>
+			<HistoryBackLink fallback="../planos" />
 
 			<header>
 				<h2 className="text-lg font-semibold text-on-surface">

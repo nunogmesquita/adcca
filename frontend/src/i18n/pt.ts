@@ -5199,7 +5199,6 @@ export const pt = {
 		},
 		attendance: {
 			title: "Presenças",
-			back: "Voltar aos planos",
 			errorLoad: "Não foi possível carregar as presenças.",
 			errorSave: "Não foi possível guardar as presenças.",
 			errorSaveOffline:
@@ -5989,7 +5988,6 @@ export const pt = {
 			tab: "Plano",
 			tabAttendance: "Presenças",
 			open: "Plano",
-			back: "Voltar ao calendário",
 			errorLoad: "Não foi possível carregar o plano.",
 			errorSave: "Não foi possível guardar o plano.",
 			notTraining: "Só as sessões de treino têm plano.",
