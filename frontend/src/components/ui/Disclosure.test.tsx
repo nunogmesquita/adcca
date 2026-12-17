@@ -18,6 +18,27 @@ describe("Disclosure", () => {
 		expect(screen.getByText("Plantel")).toBeVisible();
 	});
 
+	it("keeps the aside's own controls apart from the row", () => {
+		let pressed = 0;
+		render(
+			<Disclosure
+				summary="Linha"
+				aside={
+					<button type="button" onClick={() => pressed++}>
+						Foto
+					</button>
+				}
+			>
+				Conteúdo
+			</Disclosure>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "Foto" }));
+
+		expect(pressed).toBe(1);
+		expect(screen.getByRole("button", { name: "Linha" })).toHaveAttribute("aria-expanded", "false");
+	});
+
 	it("closes again on a second press", () => {
 		render(<Disclosure summary="Linha">Conteúdo</Disclosure>);
 		const row = screen.getByRole("button", { name: "Linha" });
