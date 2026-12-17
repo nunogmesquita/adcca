@@ -48,7 +48,9 @@ export function TrainingUnitCard({ event, to, today, onCancel }: TrainingUnitCar
 				<IconButton
 					icon="delete"
 					tone="danger"
-					label={t("coach.units.cancel", { unit: label })}
+					label={t(start.date < today ? "coach.units.delete" : "coach.units.cancel", {
+						unit: label,
+					})}
 					onClick={onCancel}
 					className="relative z-10"
 				/>

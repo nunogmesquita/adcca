@@ -17,7 +17,7 @@ const PAGE = 8;
  * The team's training units (UT) in two columns: the ones done on the left, newest first, and
  * today's and the next ones on the right; on a phone the next ones come first. Each column shows a
  * few at a time. Above them, this week's units (the current microciclo) sit side by side. A unit
- * still to come can be cancelled from its card.
+ * still to come can be cancelled from its card, and one already done deleted, with its attendance.
  */
 export function TrainingUnitsPage() {
 	const { teamId } = useTeamContext();
@@ -46,7 +46,7 @@ export function TrainingUnitsPage() {
 			to={`${base}/equipas/${teamId}/treinos/${event.id}`}
 			today={today}
 			onCancel={
-				readOnly || lisbonParts(event.startsAt).date < today
+				readOnly
 					? undefined
 					: () => {
 							setCancelError(null);
@@ -69,6 +69,8 @@ export function TrainingUnitsPage() {
 			setBusy(false);
 		}
 	};
+	// A past training is deleted, with what was recorded for it; a coming one is only called off.
+	const past = cancelling != null && lisbonParts(cancelling.startsAt).date < todayIso();
 	const cancellingLabel =
 		cancelling?.utNumber != null
 			? t("coach.calendar.utLabel", { number: String(cancelling.utNumber) })
@@ -145,9 +147,11 @@ export function TrainingUnitsPage() {
 
 			<ConfirmDialog
 				open={cancelling !== null}
-				title={t("coach.units.cancelTitle", { unit: cancellingLabel })}
-				message={t("coach.calendar.eventDeleteMessage")}
-				confirmLabel={t("coach.units.cancelConfirm")}
+				title={t(past ? "coach.units.deleteTitle" : "coach.units.cancelTitle", {
+					unit: cancellingLabel,
+				})}
+				message={t(past ? "coach.units.deleteMessage" : "coach.calendar.eventDeleteMessage")}
+				confirmLabel={t(past ? "coach.units.deleteConfirm" : "coach.units.cancelConfirm")}
 				cancelLabel={t("coach.calendar.eventKeep")}
 				loading={busy}
 				loadingText={t("common.saving")}

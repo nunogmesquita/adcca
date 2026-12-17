@@ -4762,6 +4762,11 @@ export const pt = {
 			cancel: "Desmarcar {{unit}}",
 			cancelTitle: "Desmarcar a {{unit}}?",
 			cancelConfirm: "Desmarcar treino",
+			delete: "Apagar {{unit}}",
+			deleteTitle: "Apagar a {{unit}}?",
+			deleteMessage:
+				"O treino é apagado com o seu plano, as presenças e o esforço registados, e os treinos seguintes são renumerados. Isto não se pode desfazer.",
+			deleteConfirm: "Apagar treino",
 		},
 		games: {
 			tab: "Jogos",

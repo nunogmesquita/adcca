@@ -98,7 +98,7 @@ describe("TrainingUnitsPage", () => {
 		expect(unit).toHaveTextContent("Pavilhão");
 	});
 
-	it("cancels an upcoming unit from its card after confirming, and only the ones to come", async () => {
+	it("cancels an upcoming unit from its card after confirming", async () => {
 		api.deleteEvent.mockReset().mockResolvedValue(undefined);
 		api.fetchCalendar.mockResolvedValue(
 			calendar([training("a", "2026-10-06", 11), training("d", "2026-10-16", 12)]),
@@ -107,6 +107,7 @@ describe("TrainingUnitsPage", () => {
 		const upcoming = await screen.findByRole("region", { name: "Próximas" });
 		const done = screen.getByRole("region", { name: "Realizadas" });
 		expect(within(done).queryByRole("button", { name: /Desmarcar/ })).toBeNull();
+		expect(within(done).getByRole("button", { name: "Apagar UT 11" })).toBeTruthy();
 
 		await userEvent.click(within(upcoming).getByRole("button", { name: "Desmarcar UT 12" }));
 		const confirm = await screen.findByRole("dialog", { name: "Desmarcar a UT 12?" });
@@ -114,6 +115,18 @@ describe("TrainingUnitsPage", () => {
 
 		expect(api.deleteEvent).toHaveBeenCalledWith("t1", "d");
 		expect(api.fetchCalendar).toHaveBeenCalledTimes(2);
+	});
+
+	it("deletes a unit already done, warning that its attendance goes with it", async () => {
+		api.deleteEvent.mockReset().mockResolvedValue(undefined);
+		api.fetchCalendar.mockResolvedValue(calendar([training("a", "2026-10-06", 11)]));
+		show();
+		const done = await screen.findByRole("region", { name: "Realizadas" });
+		await userEvent.click(within(done).getByRole("button", { name: "Apagar UT 11" }));
+		const confirm = await screen.findByRole("dialog", { name: "Apagar a UT 11?" });
+		expect(within(confirm).getByText(/presenças/)).toBeTruthy();
+		await userEvent.click(within(confirm).getByRole("button", { name: "Apagar treino" }));
+		expect(api.deleteEvent).toHaveBeenCalledWith("t1", "a");
 	});
 
 	it("leaves games and other events out", async () => {
