@@ -3,6 +3,7 @@ import type { ExerciseContent } from "@/api/coachLibrary";
 import type { UtPlan } from "@/api/coachPlans";
 import {
 	addExercise,
+	canMove,
 	type DraftExercise,
 	draftFromPlan,
 	draftFromTemplate,
@@ -13,6 +14,7 @@ import {
 	isDirty,
 	moveExercise,
 	partMinutes,
+	placeExercise,
 	planMaterials,
 	removeExercise,
 	replaceExercise,
@@ -89,13 +91,39 @@ describe("training plan draft", () => {
 		expect(fitAgainst(draft, 45)).toMatchObject({ remaining: -15, over: true });
 	});
 
-	it("moves an exercise only among the exercises of its own part", () => {
+	it("moves an exercise within its part, and on into the part before or after", () => {
 		const draft = draftOf(ex("m1"), ex("i1", { part: "INITIAL" }), ex("m2"), ex("m3"));
-		const down = moveExercise(draft, "m1", 1);
-		expect(inOrder(down.exercises).map((e) => e.key)).toEqual(["i1", "m2", "m1", "m3"]);
-		expect(moveExercise(draft, "m1", -1)).toBe(draft);
-		expect(moveExercise(draft, "m3", 1)).toBe(draft);
+		const order = (d: typeof draft) =>
+			inOrder(d.exercises).map((e) => `${e.key}:${e.content.part}`);
+		expect(order(moveExercise(draft, "m1", 1))).toEqual([
+			"i1:INITIAL",
+			"m2:MAIN",
+			"m1:MAIN",
+			"m3:MAIN",
+		]);
+		expect(order(moveExercise(draft, "m1", -1))).toEqual([
+			"i1:INITIAL",
+			"m1:INITIAL",
+			"m2:MAIN",
+			"m3:MAIN",
+		]);
+		expect(order(moveExercise(draft, "m3", 1))).toEqual([
+			"i1:INITIAL",
+			"m1:MAIN",
+			"m2:MAIN",
+			"m3:FINAL",
+		]);
+		expect(moveExercise(draft, "i1", -1)).toBe(draft);
+		expect(canMove(draft, "i1", -1)).toBe(false);
+		expect(canMove(draft, "m3", 1)).toBe(true);
 		expect(moveExercise(draft, "missing", 1)).toBe(draft);
+	});
+
+	it("places an exercise at a spot in any part", () => {
+		const draft = draftOf(ex("i1", { part: "INITIAL" }), ex("m1"), ex("m2"));
+		const placed = placeExercise(draft, "m2", "INITIAL", 0);
+		expect(inOrder(placed.exercises).map((e) => e.key)).toEqual(["m2", "i1", "m1"]);
+		expect(placed.exercises.find((e) => e.key === "m2")?.content.part).toBe("INITIAL");
 	});
 
 	it("adds, replaces and removes an exercise", () => {

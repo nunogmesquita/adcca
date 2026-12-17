@@ -47,6 +47,7 @@ import { matchDayLabel } from "../plan/matchDay";
 import { seasonLabel } from "../plan/seasonPlan";
 import {
 	addExercise,
+	canMove,
 	type DraftExercise,
 	draftFromPlan,
 	draftFromTemplate,
@@ -388,15 +389,15 @@ export function TrainingPlanPage() {
 							</p>
 						)}
 						<ul className="space-y-2">
-							{exercises.map((exercise, index) => (
+							{exercises.map((exercise) => (
 								<PlanExerciseCard
 									key={exercise.key}
 									exercise={exercise}
 									volume={
 										rows.get(exercise.key) ?? { key: exercise.key, minutes: 0, cumulative: 0 }
 									}
-									canMoveUp={index > 0}
-									canMoveDown={index < exercises.length - 1}
+									canMoveUp={canMove(draft, exercise.key, -1)}
+									canMoveDown={canMove(draft, exercise.key, 1)}
 									onEdit={() => setDialog({ kind: "exercise", exercise, part })}
 									onMove={(direction) => change(moveExercise(draft, exercise.key, direction))}
 									onRemove={() => change(removeExercise(draft, exercise.key))}

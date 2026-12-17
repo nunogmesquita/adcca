@@ -192,24 +192,50 @@ export function removeExercise(draft: PlanDraft, key: string): PlanDraft {
 	return { ...draft, exercises: draft.exercises.filter((e) => e.key !== key) };
 }
 
-/** Moves an exercise one place earlier or later among the exercises of its own part. */
+/**
+ * Puts an exercise in a part of the training at a place among that part's exercises (0 is first),
+ * taking it out of where it was. The exercises come back in training order.
+ */
+export function placeExercise(
+	draft: PlanDraft,
+	key: string,
+	part: UtPart,
+	index: number,
+): PlanDraft {
+	const moved = draft.exercises.find((e) => e.key === key);
+	if (!moved) return draft;
+	const rest = inOrder(draft.exercises).filter((e) => e.key !== key);
+	const peers = rest.filter((e) => e.content.part === part);
+	const at = Math.max(0, Math.min(index, peers.length));
+	peers.splice(at, 0, { ...moved, content: { ...moved.content, part } });
+	return {
+		...draft,
+		exercises: UT_PARTS.flatMap((p) =>
+			p === part ? peers : rest.filter((e) => e.content.part === p),
+		),
+	};
+}
+
+/**
+ * Moves an exercise one place earlier or later in the training. Past the first or the last of its
+ * part it goes on to the end of the part before or the start of the part after.
+ */
 export function moveExercise(draft: PlanDraft, key: string, direction: -1 | 1): PlanDraft {
 	const moved = draft.exercises.find((e) => e.key === key);
 	if (!moved) return draft;
-	const peers = draft.exercises.filter((e) => e.content.part === moved.content.part);
-	const from = peers.findIndex((e) => e.key === key);
-	const to = from + direction;
-	if (to < 0 || to >= peers.length) return draft;
-	const reordered = [...peers];
-	reordered.splice(from, 1);
-	reordered.splice(to, 0, moved);
-	let next = 0;
-	return {
-		...draft,
-		exercises: draft.exercises.map((e) =>
-			e.content.part === moved.content.part ? (reordered[next++] as DraftExercise) : e,
-		),
-	};
+	const { part } = moved.content;
+	const peers = draft.exercises.filter((e) => e.content.part === part);
+	const to = peers.findIndex((e) => e.key === key) + direction;
+	if (to >= 0 && to < peers.length) return placeExercise(draft, key, part, to);
+	const next = UT_PARTS[UT_PARTS.indexOf(part) + direction];
+	if (!next) return draft;
+	const nextCount = draft.exercises.filter((e) => e.content.part === next).length;
+	return placeExercise(draft, key, next, direction < 0 ? nextCount : 0);
+}
+
+/** Whether an exercise can move one place earlier (-1) or later (1): only the very first and last cannot. */
+export function canMove(draft: PlanDraft, key: string, direction: -1 | 1): boolean {
+	return moveExercise(draft, key, direction) !== draft;
 }
 
 export interface VolumeRow {
