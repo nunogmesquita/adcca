@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AttendanceRow } from "@/api/coachAttendance";
 import { AttendanceRowCard } from "./AttendanceRowCard";
@@ -31,17 +32,19 @@ function show(
 ) {
 	const onChange = vi.fn();
 	render(
-		<ul>
-			<AttendanceRowCard
-				row={{ ...base, ...row }}
-				minutes={90}
-				effortEnabled
-				wellnessEnabled={false}
-				onChange={onChange}
-				index={0}
-				{...props}
-			/>
-		</ul>,
+		<MemoryRouter initialEntries={["/treinador/equipas/t1/presencas/e1"]}>
+			<ul>
+				<AttendanceRowCard
+					row={{ ...base, ...row }}
+					minutes={90}
+					effortEnabled
+					wellnessEnabled={false}
+					onChange={onChange}
+					index={0}
+					{...props}
+				/>
+			</ul>
+		</MemoryRouter>,
 	);
 	return onChange;
 }
@@ -110,6 +113,26 @@ describe("AttendanceRowCard", () => {
 				wellness: { sleep: 5, fatigue: null, stress: null, soreness: null },
 			}),
 		);
+	});
+
+	it("links a squad player's name to their card on the squad, a guest's to their record", () => {
+		show();
+		expect(screen.getByRole("link", { name: "Ana Reis" }).getAttribute("href")).toContain(
+			"plantel?atleta=a1",
+		);
+		cleanup();
+		show({ guest: true });
+		expect(screen.getByRole("link", { name: "Ana Reis" }).getAttribute("href")).toMatch(
+			/\/atletas\/a1$/,
+		);
+	});
+
+	it("shows the player's photo, and no link for a trial child", () => {
+		show({ photoUrl: "https://fotos/ana.jpg" });
+		expect(document.querySelector('img[src="https://fotos/ana.jpg"]')).not.toBeNull();
+		cleanup();
+		show({ athleteId: null, trial: true });
+		expect(screen.queryByRole("link")).toBeNull();
 	});
 
 	it("marks guests, trial children and open injuries", () => {

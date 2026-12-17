@@ -19,6 +19,7 @@ import pt.adcca.model.SessionAttendance
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.AttendanceStatus
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
@@ -38,6 +39,7 @@ class AttendanceService(
     private val injuryService: InjuryService,
     private val enrollmentRepository: EnrollmentRepository,
     private val squadService: CoachSquadService,
+    private val documentService: DocumentService,
 ) {
 
     @Transactional(readOnly = true)
@@ -178,6 +180,7 @@ class AttendanceService(
         val squad = squadService.activeSquad(team)
         val athleteIds = squad.map { it.athlete.id!! } + saved.filter { it.guest }.mapNotNull { it.athleteId }
         val injured = injuryService.outOfTraining(athleteIds)
+        val photos = documentService.getPhotoUrls(EntityType.ATHLETE, athleteIds)
         val savedByAthlete = saved.filter { it.athleteId != null }.associateBy { it.athleteId!! }
         val guestAthletes = athleteRepository.findAllById(saved.filter { it.guest }.mapNotNull { it.athleteId })
             .associateBy { it.id!! }
@@ -185,10 +188,11 @@ class AttendanceService(
         val squadRows = squad.sortedWith(compareBy(nullsLast()) { it.jerseyNumber }).map { member ->
             val entry = savedByAthlete[member.athlete.id]
             row(member.athlete, member.jerseyNumber, entry, false, injured, minutes)
+                .copy(photoUrl = photos[member.athlete.id])
         }
         val guestRows = saved.filter { it.guest }.mapNotNull { entry ->
             guestAthletes[entry.athleteId]?.let {
-                row(it, null, entry, true, injured, minutes)
+                row(it, null, entry, true, injured, minutes).copy(photoUrl = photos[it.id])
             }
         }
         val trialRows = saved.filter { it.athleteId == null }.map { entry ->
