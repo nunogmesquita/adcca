@@ -21,6 +21,7 @@ export const ICONS = {
 	visible: "visibility",
 	hidden: "visibility_off",
 	expand: "expand_more",
+	trophy: "emoji_events",
 	collapse: "expand_less",
 	sortAscending: "arrow_upward",
 	sortDescending: "arrow_downward",

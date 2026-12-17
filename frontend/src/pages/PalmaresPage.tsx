@@ -9,6 +9,7 @@ import {
 	sportsWithResults,
 } from "@/features/conquistas/conquistas";
 import { PalmaresRow } from "@/features/conquistas/PalmaresRow";
+import { TrophyCount } from "@/features/conquistas/TrophyCount";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 
@@ -17,7 +18,7 @@ const rowsOf = (sport: ConquistaSport): Conquista[] =>
 		(b.season ?? "").localeCompare(a.season ?? ""),
 	);
 
-/** Palmarés: one tab per sport, one row per result, each opening to the team that won it. */
+/** Palmarés: one tab per sport; its titles as large rows, then the rest in a box beneath. */
 export function PalmaresPage() {
 	usePageMeta({
 		title: t("pages.conquistas.title"),
@@ -30,6 +31,12 @@ export function PalmaresPage() {
 	const [sport, setSport] = useState<ConquistaSport | undefined>(fromHash ?? sports[0]);
 	if (!sport) return null;
 
+	const rows = rowsOf(sport);
+	const titles = rows.filter((c) => c.tier === "title");
+	const others = rows.filter((c) => c.tier !== "title");
+	const finalsAndPodiums = others.filter((c) => c.tier === "final" || c.tier === "podium").length;
+	const sportName = pt.pages.modalidades[sport].title;
+
 	return (
 		<div>
 			<PageHero
@@ -37,6 +44,11 @@ export function PalmaresPage() {
 				title={t("pages.conquistas.title")}
 				subtitle={t("pages.conquistas.description")}
 				height="short"
+				aside={
+					titles.length > 0 && (
+						<TrophyCount titles={titles.length} sport={sportName} others={finalsAndPodiums} />
+					)
+				}
 			>
 				<Link
 					to="/modalidades"
@@ -57,13 +69,37 @@ export function PalmaresPage() {
 					label={t("pages.conquistas.sports")}
 					idPrefix="palmares"
 				>
-					<ul>
-						{rowsOf(sport).map((result) => (
-							<li key={`${result.name}-${result.season ?? ""}`}>
-								<PalmaresRow result={result} />
-							</li>
-						))}
-					</ul>
+					{titles.length > 0 && (
+						<ul aria-label={t("pages.conquistas.titles")}>
+							{titles.map((result) => (
+								<li key={`${result.name}-${result.season ?? ""}`}>
+									<PalmaresRow result={result} />
+								</li>
+							))}
+						</ul>
+					)}
+					{others.length > 0 && (
+						<section
+							aria-labelledby="palmares-others"
+							className="mt-12 rounded-xl bg-surface-dim px-5 py-6 sm:px-8"
+						>
+							<h2
+								id="palmares-others"
+								className="font-display text-2xl font-extrabold uppercase text-navy-ink"
+							>
+								{others.some((c) => c.tier === "participation")
+									? t("pages.conquistas.othersHeadingMixed")
+									: t("pages.conquistas.othersHeading")}
+							</h2>
+							<ul className="mt-2 grid grid-cols-1 gap-x-10 md:grid-cols-2">
+								{others.map((result) => (
+									<li key={`${result.name}-${result.season ?? ""}`}>
+										<PalmaresRow result={result} size="compact" />
+									</li>
+								))}
+							</ul>
+						</section>
+					)}
 				</Tabs>
 			</div>
 		</div>

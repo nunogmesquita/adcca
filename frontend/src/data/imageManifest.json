@@ -305,6 +305,40 @@
 		],
 		"ratio": 0.9052
 	},
+	"/images/palmares/iniciados-2014-2015.jpg": {
+		"widths": [
+			640,
+			1280,
+			1920
+		],
+		"ratio": 1.3333
+	},
+	"/images/palmares/iniciados-2017-2018.jpg": {
+		"widths": [
+			640,
+			1280,
+			1920
+		],
+		"ratio": 1.3333
+	},
+	"/images/palmares/iniciados-2021-2022.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 1.9048
+	},
+	"/images/palmares/juniores-2024-2025.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 1.9048
+	},
+	"/images/palmares/taca.png": {
+		"widths": [
+			404
+		],
+		"ratio": 1.572
+	},
 	"/images/pavilhao/pavilhao1.jpg": {
 		"widths": [
 			640,
