@@ -106,6 +106,7 @@ export const pt = {
 		searchPlaceholder: "Pesquisar...",
 		noResultsShort: "Sem resultados",
 		selected: "{{count}} selecionado(s)",
+		viewPhoto: "Ver a fotografia de {{name}}",
 		downloadZip: "Descarregar ZIP",
 		downloadPdf: "Descarregar PDF",
 		print: "Imprimir",

@@ -510,7 +510,12 @@ export function AthleteDetailPage() {
 			avatarInitial={initials(athlete.name)}
 			avatarContent={
 				readOnly ? (
-					<Avatar initial={initials(athlete.name)} photoUrl={athlete.photoUrl} alt={athlete.name} />
+					<Avatar
+						initial={initials(athlete.name)}
+						photoUrl={athlete.photoUrl}
+						alt={athlete.name}
+						expandable
+					/>
 				) : (
 					<PhotoAvatar
 						photoUrl={athlete.photoUrl}

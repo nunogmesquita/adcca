@@ -121,6 +121,7 @@ export function AthleteDetailModal({
 					photoUrl={athlete.photoUrl}
 					alt={athlete.name}
 					size="md"
+					expandable
 				/>
 				<p className="text-sm text-text-light">
 					{athlete.jerseyNumber != null && `#${athlete.jerseyNumber} · `}

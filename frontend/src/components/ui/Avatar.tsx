@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { t } from "@/i18n";
+import { ImageLightbox } from "./ImageLightbox";
+
 export type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 interface AvatarProps {
@@ -10,6 +14,8 @@ interface AvatarProps {
 	className?: string;
 	/** Load the photo at once, e.g. on a sheet that is printed while hidden on screen. */
 	eager?: boolean;
+	/** A click on the photo opens it full screen. */
+	expandable?: boolean;
 }
 
 const sizeClasses: Record<AvatarSize, string> = {
@@ -30,7 +36,36 @@ export function Avatar({
 	size = "lg",
 	className = "",
 	eager = false,
+	expandable = false,
 }: Readonly<AvatarProps>) {
+	const [open, setOpen] = useState(false);
+	if (photoUrl && expandable) {
+		return (
+			<>
+				<button
+					type="button"
+					onClick={() => setOpen(true)}
+					aria-label={t("common.viewPhoto", { name: alt || initial })}
+					className="shrink-0 cursor-zoom-in rounded-full"
+				>
+					<Avatar
+						initial={initial}
+						photoUrl={photoUrl}
+						alt={alt}
+						size={size}
+						className={className}
+						eager={eager}
+					/>
+				</button>
+				<ImageLightbox
+					open={open}
+					onClose={() => setOpen(false)}
+					src={photoUrl}
+					alt={alt || initial}
+				/>
+			</>
+		);
+	}
 	if (photoUrl) {
 		return (
 			<img
