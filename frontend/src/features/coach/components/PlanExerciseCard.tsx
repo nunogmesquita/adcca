@@ -1,5 +1,6 @@
 import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
+import { ZoomableImage } from "@/components/ui/ZoomableImage";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { playersText } from "../library/exerciseForm";
@@ -41,11 +42,10 @@ export function PlanExerciseCard({
 	return (
 		<li className="flex gap-3 rounded-xl border border-border bg-surface p-3">
 			{content.diagramUrl && (
-				<img
+				<ZoomableImage
 					src={content.diagramUrl}
-					alt=""
-					loading="lazy"
-					className="h-20 w-20 shrink-0 rounded-lg border border-border bg-white object-contain"
+					alt={name}
+					className="h-20 w-20 rounded-lg border border-border bg-white object-contain"
 				/>
 			)}
 			<div className="min-w-0 flex-1">
