@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
 	fetchSeasonSettings: vi.fn(),
 	fetchCalendar: vi.fn(),
 	deleteEvent: vi.fn(),
+	deleteEvents: vi.fn(),
 }));
 vi.mock("@/api/coachCalendar", () => api);
 
@@ -127,6 +128,28 @@ describe("TrainingUnitsPage", () => {
 		expect(within(confirm).getByText(/presenças/)).toBeTruthy();
 		await userEvent.click(within(confirm).getByRole("button", { name: "Apagar treino" }));
 		expect(api.deleteEvent).toHaveBeenCalledWith("t1", "a");
+	});
+
+	it("deletes several units at once, a whole column or a few ticked", async () => {
+		api.deleteEvents.mockReset().mockResolvedValue(undefined);
+		api.fetchCalendar.mockResolvedValue(
+			calendar([
+				training("a", "2026-10-01", 10),
+				training("b", "2026-10-06", 11),
+				training("d", "2026-10-16", 12),
+			]),
+		);
+		show();
+		await userEvent.click(await screen.findByRole("button", { name: "Selecionar" }));
+		const done = screen.getByRole("region", { name: "Realizadas" });
+		await userEvent.click(within(done).getByRole("button", { name: "Selecionar todas" }));
+		const upcoming = screen.getByRole("region", { name: "Próximas" });
+		await userEvent.click(within(upcoming).getByRole("checkbox", { name: "Selecionar UT 12" }));
+		await userEvent.click(screen.getByRole("button", { name: "Apagar (3)" }));
+		const confirm = await screen.findByRole("dialog", { name: "Apagar 3 treino(s)?" });
+		await userEvent.click(within(confirm).getByRole("button", { name: "Apagar (3)" }));
+		expect(api.deleteEvents).toHaveBeenCalledWith("t1", ["b", "a", "d"]);
+		expect(screen.queryByRole("checkbox")).toBeNull();
 	});
 
 	it("leaves games and other events out", async () => {

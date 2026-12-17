@@ -1,5 +1,6 @@
 package pt.adcca.controller.dto
 
+import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.time.LocalDate
@@ -86,3 +87,10 @@ data class TeamCalendarResponse(
 )
 
 data class GenerateTrainingsResponse(val created: Int)
+
+/** The events to delete at once; a season holds a few hundred at most. */
+data class DeleteEventsRequest(
+    @field:NotEmpty
+    @field:Size(max = 500)
+    val ids: List<UUID>?,
+)

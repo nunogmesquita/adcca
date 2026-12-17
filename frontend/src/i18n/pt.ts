@@ -4767,6 +4767,14 @@ export const pt = {
 			deleteMessage:
 				"O treino é apagado com o seu plano, as presenças e o esforço registados, e os treinos seguintes são renumerados. Isto não se pode desfazer.",
 			deleteConfirm: "Apagar treino",
+			selectMode: "Selecionar",
+			select: "Selecionar {{unit}}",
+			selectAll: "Selecionar todas",
+			selectNone: "Limpar",
+			deleteSelected: "Apagar ({{count}})",
+			deleteSelectedTitle: "Apagar {{count}} treino(s)?",
+			deleteSelectedMessage:
+				"Os treinos são apagados com os seus planos, as presenças e o esforço registados, e os seguintes são renumerados. Isto não se pode desfazer.",
 		},
 		games: {
 			tab: "Jogos",

@@ -183,6 +183,28 @@ class TeamCalendarIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `several trainings are deleted at once, and none when one is not the team's`() {
+        val first = createEvent("2026-10-06T17:00:00Z", "2026-10-06T18:00:00Z")
+        val second = createEvent("2026-10-13T17:00:00Z", "2026-10-13T18:00:00Z")
+        val third = createEvent("2026-10-20T17:00:00Z", "2026-10-20T18:00:00Z")
+
+        post("${base(team)}/events/delete", """{"ids":["$first","${java.util.UUID.randomUUID()}"]}""")
+            .andExpect { status { isNotFound() } }
+        post("${base(foreign)}/events/delete", """{"ids":["$first"]}""").andExpect { status { isForbidden() } }
+        post("${base(team)}/events/delete", """{"ids":[]}""").andExpect { status { isBadRequest() } }
+        mvc.get("${base(team)}?from=2026-10-01&to=2026-10-31") { with(coachJwt) }.andExpect {
+            jsonPath("$.events.length()") { value(3) }
+        }
+
+        post("${base(team)}/events/delete", """{"ids":["$first","$second"]}""")
+            .andExpect { status { isNoContent() } }
+        mvc.get("${base(team)}?from=2026-10-01&to=2026-10-31") { with(coachJwt) }.andExpect {
+            jsonPath("$.events.length()") { value(1) }
+            jsonPath("$.events[?(@.id=='$third')].utNumber") { value(1) }
+        }
+    }
+
+    @Test
     fun `a training outside the season's training period is refused`() {
         put("${base(team)}/settings", """{"trainingStart":"2026-09-01","trainingEnd":"2027-07-31"}""")
         post("${base(team)}/events", """{"type":"TRAINING","startsAt":"2026-08-25T17:00:00Z","endsAt":"2026-08-25T18:00:00Z"}""")

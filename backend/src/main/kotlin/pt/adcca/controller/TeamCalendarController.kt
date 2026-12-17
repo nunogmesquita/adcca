@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.BlackoutRequest
 import pt.adcca.controller.dto.BlackoutResponse
+import pt.adcca.controller.dto.DeleteEventsRequest
 import pt.adcca.controller.dto.GenerateTrainingsResponse
 import pt.adcca.controller.dto.SavePeriodNoteRequest
 import pt.adcca.controller.dto.SaveSeasonSettingsRequest
@@ -94,6 +95,15 @@ class TeamCalendarController(
         service.requireEvent(teamId, eventId, me(jwt))
         return adminGamesService.atStake(eventId)
     }
+
+    /** Deletes several events at once, as the UT page's "Apagar selecionados". */
+    @PostMapping("/events/delete")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteEvents(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @Valid @RequestBody request: DeleteEventsRequest,
+    ) = service.deleteEvents(teamId, request.ids.orEmpty(), me(jwt))
 
     @DeleteMapping("/events/{eventId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

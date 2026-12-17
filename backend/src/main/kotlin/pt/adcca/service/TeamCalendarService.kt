@@ -161,6 +161,19 @@ class TeamCalendarService(
         eventRepository.deleteAll(if (scope == SeriesScope.FOLLOWING) seriesFrom(event) else listOf(event))
     }
 
+    /**
+     * Deletes several of the team's events at once, all or none: one that is not the team's refuses
+     * the whole request. The trainings left are renumbered.
+     */
+    @Transactional
+    fun deleteEvents(teamId: UUID, ids: List<UUID>, coachId: UUID) {
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
+        val wanted = ids.toSet()
+        val events = eventRepository.findAllById(wanted).filter { it.teamId == teamId }
+        if (events.size != wanted.size) throw NotFoundException(Messages.EVENT_NOT_FOUND)
+        eventRepository.deleteAll(events)
+    }
+
     /** The event and the later ones of its series; just the event when it has none. */
     private fun seriesFrom(event: TeamEvent): List<TeamEvent> {
         val series = event.seriesId ?: return listOf(event)
