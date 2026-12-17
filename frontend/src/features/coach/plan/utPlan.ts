@@ -290,17 +290,30 @@ export function totalMinutes(draft: PlanDraft): number {
 }
 
 export interface FitAgainstSession {
+	/** The exercises plus the minutes between them. */
 	planned: number;
+	/** Of the planned minutes, those between exercises. */
+	transitions: number;
 	session: number;
 	/** Positive when the plan is shorter than the training, negative when it runs over. */
 	remaining: number;
 	over: boolean;
 }
 
+/** Between two exercises: 1 min to explain the next one and 1 min for water. */
+export const TRANSITION_MINUTES = 2;
+
+/** The minutes spent between exercises: one transition fewer than there are exercises. */
+export function transitionMinutes(draft: PlanDraft): number {
+	return Math.max(0, draft.exercises.length - 1) * TRANSITION_MINUTES;
+}
+
 export function fitAgainst(draft: PlanDraft, sessionMinutes: number): FitAgainstSession {
-	const planned = totalMinutes(draft);
+	const transitions = transitionMinutes(draft);
+	const planned = totalMinutes(draft) + transitions;
 	return {
 		planned,
+		transitions,
 		session: sessionMinutes,
 		remaining: sessionMinutes - planned,
 		over: planned > sessionMinutes,

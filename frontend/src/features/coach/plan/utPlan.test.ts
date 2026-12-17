@@ -24,6 +24,7 @@ import {
 	toSaveInput,
 	toTemplateInput,
 	totalMinutes,
+	transitionMinutes,
 	volumes,
 } from "./utPlan";
 
@@ -89,8 +90,25 @@ describe("training plan draft", () => {
 
 	it("compares the plan with the length of the training", () => {
 		const draft = draftOf(ex("a", { durationSeconds: 1200, repetitions: 3 }));
-		expect(fitAgainst(draft, 90)).toEqual({ planned: 60, session: 90, remaining: 30, over: false });
+		expect(fitAgainst(draft, 90)).toEqual({
+			planned: 60,
+			transitions: 0,
+			session: 90,
+			remaining: 30,
+			over: false,
+		});
 		expect(fitAgainst(draft, 45)).toMatchObject({ remaining: -15, over: true });
+	});
+
+	it("adds 2 min between exercises: 1 to explain, 1 for water", () => {
+		const draft = draftOf(
+			ex("a", { durationSeconds: 600, repetitions: 1 }),
+			ex("b", { durationSeconds: 600, repetitions: 1 }),
+			ex("c", { durationSeconds: 600, repetitions: 1 }),
+		);
+		expect(transitionMinutes(draft)).toBe(4);
+		expect(fitAgainst(draft, 60)).toMatchObject({ planned: 34, transitions: 4, remaining: 26 });
+		expect(transitionMinutes(draftOf())).toBe(0);
 	});
 
 	it("moves an exercise within its part, and on into the part before or after", () => {

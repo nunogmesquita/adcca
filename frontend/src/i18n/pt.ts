@@ -6036,6 +6036,9 @@ export const pt = {
 				remaining: "Faltam {{minutes}} min para preencher o treino.",
 				over: "O plano passa {{minutes}} min do tempo do treino.",
 				exact: "O plano ocupa o treino todo.",
+				transitionsTitle: "Tempo entre exercícios",
+				transitionsInfo:
+					"Inclui 2 min entre exercícios: 1 min para explicar o seguinte e 1 min para beber água. Neste plano são {{minutes}} min.",
 			},
 			save: "Guardar plano",
 			saved: "Plano guardado",
