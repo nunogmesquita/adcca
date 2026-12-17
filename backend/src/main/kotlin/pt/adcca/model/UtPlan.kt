@@ -11,9 +11,6 @@ import org.hibernate.type.SqlTypes
 /** An objective of a session, linked to the princípio it works on. */
 data class UtGoal(val text: String = "", val principle: String? = null)
 
-/** The optional injury-prevention log of a session. */
-data class UtPrevention(val level: String? = null, val nordicSets: Int? = null, val copenhagenSets: Int? = null)
-
 /** The UEFA C quick review after a session, each answer from 1 to 5. */
 data class UtReview(
     val enjoyed: Int? = null,
@@ -50,21 +47,11 @@ class UtPlan(
     @Column(nullable = false, columnDefinition = "jsonb")
     var goals: List<UtGoal> = emptyList(),
 
-    @Column(name = "planned_rpe")
-    var plannedRpe: Int? = null,
-
-    @Column(name = "planned_minutes")
-    var plannedMinutes: Int? = null,
-
     @Column(name = "physical_emphasis", length = 60)
     var physicalEmphasis: String? = null,
 
     @Column(name = "actual_minutes")
     var actualMinutes: Int? = null,
-
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false, columnDefinition = "jsonb")
-    var prevention: UtPrevention = UtPrevention(),
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false, columnDefinition = "jsonb")

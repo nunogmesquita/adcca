@@ -254,18 +254,6 @@ export interface PhysicalAthlete {
 	/** Null below the age these numbers are shown. */
 	weekLoad: number | null;
 	weekChangePercent: number | null;
-	/** Null for escalões that don't show it. */
-	maturity: Maturity | null;
-}
-
-export type MaturityStatus = "ESTIMATED" | "NO_PARENT_HEIGHTS" | "NO_MEASUREMENTS" | "OUT_OF_AGE";
-
-export interface Maturity {
-	status: MaturityStatus;
-	percentOfAdultHeight: number | null;
-	predictedAdultHeight: number | null;
-	/** In the fast-growth band: jump and sprint volume come down. */
-	growthPhase: boolean;
 }
 
 export async function fetchPhysicalOverview(teamId: string): Promise<PhysicalAthlete[]> {
@@ -438,10 +426,6 @@ export interface Growth {
 	athleteId: string;
 	heights: MeasurementPoint[];
 	weights: MeasurementPoint[];
-	fatherHeight: number | null;
-	motherHeight: number | null;
-	/** Null for escalões that don't show it. */
-	maturity: Maturity | null;
 }
 
 export async function fetchGrowth(athleteId: string): Promise<Growth> {
@@ -483,8 +467,6 @@ export interface PhysicalReport {
 		weekLoad: number;
 		/** Against the week before; null with nothing to compare. */
 		weekChangePercent: number | null;
-		monotony: number | null;
-		strain: number | null;
 		weeks: WeekLoad[];
 	} | null;
 	sessions: SessionPoint[];

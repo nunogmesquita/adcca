@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
+import java.math.BigDecimal
 import java.time.LocalDate
 import pt.adcca.controller.dto.validation.PtNif
 import pt.adcca.error.Messages
@@ -28,13 +29,14 @@ data class ParentListResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
-    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
+    /** Null for a coach, who gets the number only. */
+    val idDocumentType: IdDocumentType? = IdDocumentType.CITIZEN_CARD,
     val ccValidity: String?,
     val relation: String,
     val whatsAppConsent: Boolean,
     val athleteCount: Int,
     val athleteNames: List<String>,
-    val totalMonthlyFee: Double?,
+    val totalMonthlyFee: BigDecimal?,
     val deletedAt: String? = null,
     /** The ids of [athleteNames], in the same order. */
     val athleteIds: List<String> = emptyList(),
@@ -87,7 +89,7 @@ data class ParentAthleteResponse(
     val gender: String,
     val schoolYear: String?,
     val activeSports: List<String>,
-    val totalMonthlyFee: Double?,
+    val totalMonthlyFee: BigDecimal?,
     val hasAthleteOverride: Boolean = false,
     val enrollmentFees: List<ParentAthleteEnrollmentFeeResponse> = emptyList(),
     /** Signed link to the athlete's photo; null when there is none. */
@@ -113,9 +115,9 @@ data class ParentAthleteEnrollmentFeeResponse(
     val enrollmentId: String,
     val sport: String,
     val level: String,
-    val basePrice: Double,
+    val basePrice: BigDecimal,
     val discounts: List<DiscountLineResponse>,
-    val monthlyFee: Double,
+    val monthlyFee: BigDecimal,
     val isOverridden: Boolean,
     val overrideNote: String?,
 )

@@ -36,6 +36,7 @@ import pt.adcca.repository.FinancialEntryRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.PaymentAttachmentService
+import pt.adcca.service.FileSamples
 import pt.adcca.service.StorageService
 
 /** The invoice files an admin attaches to a financial entry or to a parent invoice. */
@@ -58,7 +59,7 @@ class PaymentAttachmentIT : IntegrationTestBase() {
             .thenReturn(URI("https://s3.example.com/upload").toURL())
         whenever(storageService.generatePresignedDownloadUrl(any(), any()))
             .thenReturn(URI("https://s3.example.com/download").toURL())
-        whenever(storageService.objectExists(any())).thenReturn(true)
+        whenever(storageService.readStart(any(), any())).thenAnswer { FileSamples.headOf(it.getArgument(0)) }
         category = categoryRepository.save(
             FinancialCategory(name = "Fatura ${System.nanoTime()}", type = FinancialCategoryType.COST),
         )

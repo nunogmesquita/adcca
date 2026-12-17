@@ -267,6 +267,31 @@ class TeamCalendarIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `changing the following events keeps each one's own details the change left alone`() {
+        put("${base(team)}/settings", """{}""")
+        post(
+            "${base(team)}/events",
+            """{"type":"MEETING_ATHLETES","title":"Reunião","location":"Sala 1","startsAt":"2026-10-05T17:00:00Z","endsAt":"2026-10-05T18:00:00Z","repeatWeeklyUntil":"2026-10-26"}""",
+        )
+        val third = series()[2]
+        put(
+            "${base(team)}/events/${third["id"]}",
+            """{"type":"MEETING_ATHLETES","title":"Reunião","location":"Pavilhão","notes":"Levar coletes","startsAt":"2026-10-19T17:00:00Z","endsAt":"2026-10-19T18:00:00Z","version":${third["version"]}}""",
+        ).andExpect { status { isOk() } }
+        val first = series()[0]
+        // A new time and title from the first week; the third week's own place and notes stay.
+        put(
+            "${base(team)}/events/${first["id"]}",
+            """{"type":"MEETING_ATHLETES","title":"Palestra","location":"Sala 1","startsAt":"2026-10-05T18:00:00Z","endsAt":"2026-10-05T19:00:00Z","version":${first["version"]},"scope":"FOLLOWING"}""",
+        ).andExpect { status { isOk() } }
+        val events = series()
+        assertEquals(listOf("Palestra", "Palestra", "Palestra", "Palestra"), events.map { it["title"] })
+        assertEquals(listOf("Sala 1", "Sala 1", "Pavilhão", "Sala 1"), events.map { it["location"] })
+        assertEquals(listOf(null, null, "Levar coletes", null), events.map { it["notes"] })
+        assertEquals("2026-10-19T18:00:00Z", events[2]["startsAt"])
+    }
+
+    @Test
     fun `deleting this and the following events of a series keeps the earlier ones`() {
         put("${base(team)}/settings", """{}""")
         post(

@@ -55,7 +55,7 @@ const week = {
 	objectives: ["Cobertura em cada 1x1"],
 	lastGameNotes: "Falhas de cobertura",
 	opponentNotes: null,
-	sessions: [{ eventId: "t1", goals: [], parts: { MAIN: ["Rondo"] }, plannedLoad: 540 }],
+	sessions: [{ eventId: "t1", goals: [], parts: { MAIN: ["Rondo"] } }],
 };
 
 const exercise = (key: string, over: Partial<ExerciseContent> = {}) => ({

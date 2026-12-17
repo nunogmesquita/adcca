@@ -67,8 +67,6 @@ export interface WeekSession {
 	goals: { text: string; principle: string | null }[];
 	/** Exercise names by part of the session. */
 	parts: Partial<Record<"INITIAL" | "MAIN" | "FINAL", string[]>>;
-	/** Planned RPE times minutes; null until both are filled in. */
-	plannedLoad: number | null;
 }
 
 export interface WeekPlan {

@@ -37,7 +37,7 @@ Within an activity, athletes can be organized into competition teams with jersey
 
 ### Coach portal
 
-Coaches are invited by an admin, set their own password, complete a profile and see only their own teams (never government ids, health numbers or fee status):
+Coaches are invited by an admin, set their own password, complete a profile and see only their own teams (no NIF, health numbers or fee status; of the guardians' identity documents only the number, in the guardians list, for match sheets):
 
 - **Attendance** per session and **call-ups** per game, with a printable sheet
 - **Calendar** of sessions, games and competitions; **season plan** and weekly/session plans (UT plans, warm-ups, match-day plans, game plans)
@@ -110,7 +110,7 @@ The OpenAPI spec is generated from the backend's controllers (springdoc). Run th
 
 ### Prerequisites
 
-- Node.js 22, Java 21, Docker
+- Node.js 26 (`.nvmrc`), Java 21 (`.java-version`), Docker
 
 ### Run locally
 
@@ -416,7 +416,8 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
 - **`api.adcca.pt` stays proxied** through Cloudflare for now.
 - **No deploy blocking** around enrollment periods, and **no Savings Plan** yet.
 - **Coaches see only their own teams** (staff on the team, or head coach of its activity) and never
-  government ids, health numbers or fee status. What they may *write* is limited to their own
+  the NIF, health numbers or fee status. The one exception is a guardian's identity document
+  number, shown in the guardians list only (for match sheets). What they may *write* is limited to their own
   profile and, in the coming phases, the data they own on their teams (attendance, call-ups,
   plans, games). Rosters, enrollments, fees, athlete records, coach pay and invites stay admin-only.
 - **Coach accounts are invite-only.** The admin creates the coach (name and email), then invites;

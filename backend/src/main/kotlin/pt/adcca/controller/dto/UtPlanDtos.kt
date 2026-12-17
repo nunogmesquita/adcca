@@ -5,7 +5,6 @@ import java.util.UUID
 import pt.adcca.model.ExerciseDetails
 import pt.adcca.model.ExerciseMaterial
 import pt.adcca.model.UtGoal
-import pt.adcca.model.UtPrevention
 import pt.adcca.model.UtReview
 
 /** An exercise to put in a plan: the content as the coach left it, and the library exercise it came from. */
@@ -24,11 +23,8 @@ data class SavePlanRequest(
     val observations: String? = null,
     val exercises: List<PlanExerciseRequest>? = null,
     val goals: List<UtGoal>? = null,
-    val plannedRpe: Int? = null,
-    val plannedMinutes: Int? = null,
     val physicalEmphasis: String? = null,
     val actualMinutes: Int? = null,
-    val prevention: UtPrevention? = null,
     val review: UtReview? = null,
 )
 
@@ -79,11 +75,8 @@ data class PlanResponse(
     val updatedByName: String?,
     val updatedAt: Instant?,
     val goals: List<UtGoal> = emptyList(),
-    val plannedRpe: Int? = null,
-    val plannedMinutes: Int? = null,
     val physicalEmphasis: String? = null,
     val actualMinutes: Int? = null,
-    val prevention: UtPrevention = UtPrevention(),
     val review: UtReview = UtReview(),
 )
 

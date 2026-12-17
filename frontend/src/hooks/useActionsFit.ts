@@ -9,39 +9,39 @@ interface ActionsFitOptions {
 	besideWidth: () => number;
 	/** The full actions as shown, measured while they fit. */
 	actionsRef: RefObject<HTMLElement | null>;
-	/** An unseen copy of the full actions, measured while they are folded. */
-	measureRef: RefObject<HTMLElement | null>;
 }
 
 /**
  * Whether a row of actions fits on one line beside the rest of its row, so a page can fold them
- * into one menu instead of letting them wrap. Watches the row and the full actions, so it follows
- * window resizes and buttons that come and go (say, once a list loads). Without layout (tests) it
- * says they fit.
+ * into one menu instead of letting them wrap. While they are shown it watches the row and the
+ * actions, so it follows window resizes and buttons that come and go (say, once a list loads).
+ * Once folded, the full actions are not on the page at all: it keeps their last width and unfolds
+ * when the row has room for it again. Without layout (tests) it says they fit.
  */
 export function useActionsFit({
 	enabled,
 	containerRef,
 	besideWidth,
 	actionsRef,
-	measureRef,
 }: ActionsFitOptions): boolean {
 	const [fits, setFits] = useState(true);
 	const besideRef = useRef(besideWidth);
 	besideRef.current = besideWidth;
+	const fullWidth = useRef(0);
 	useLayoutEffect(() => {
 		const container = containerRef.current;
-		const actions = fits ? actionsRef.current : measureRef.current;
-		if (!enabled || !container || !actions) return;
+		const actions = fits ? actionsRef.current : null;
+		if (!enabled || !container || (fits && !actions)) return;
 		const check = () => {
 			const available = container.clientWidth;
-			setFits(available === 0 || besideRef.current() + actions.scrollWidth <= available);
+			if (actions) fullWidth.current = actions.scrollWidth;
+			setFits(available === 0 || besideRef.current() + fullWidth.current <= available);
 		};
 		check();
 		const observer = new ResizeObserver(check);
 		observer.observe(container);
-		observer.observe(actions);
+		if (actions) observer.observe(actions);
 		return () => observer.disconnect();
-	}, [enabled, fits, containerRef, actionsRef, measureRef]);
+	}, [enabled, fits, containerRef, actionsRef]);
 	return fits;
 }

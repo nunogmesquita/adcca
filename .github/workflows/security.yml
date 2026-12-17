@@ -30,6 +30,8 @@ jobs:
           java-version: 21
           cache: maven
 
+      - uses: ./.github/actions/maven-central-mirror
+
       # This scheduled job is what keeps the NVD database cache fresh for every CI run.
       # The refresh and the cache save are deliberately separate from the check: a plain
       # actions/cache only saves when the whole job succeeds, so while the check kept

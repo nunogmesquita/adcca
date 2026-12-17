@@ -9,8 +9,6 @@ const report = {
 	load: {
 		weekLoad: 690,
 		weekChangePercent: 8,
-		monotony: 1.45,
-		strain: 1000.5,
 		weeks: [],
 	},
 };
@@ -47,8 +45,6 @@ describe("ReportIndicators", () => {
 					load: {
 						weekLoad: 0,
 						weekChangePercent: null,
-						monotony: null,
-						strain: null,
 						weeks: [],
 					},
 				}}

@@ -44,8 +44,6 @@ data class WeekSessionResponse(
     val goals: List<UtGoal>,
     /** Exercise names by part of the session. */
     val parts: Map<String, List<String>>,
-    /** Planned RPE times minutes; null until both are filled in. */
-    val plannedLoad: Int?,
 )
 
 data class WeekPlanResponse(

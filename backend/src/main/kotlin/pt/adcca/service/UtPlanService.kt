@@ -64,16 +64,9 @@ class UtPlanService(
     /** An older page leaves these out: what it doesn't send stays as it was. */
     private fun applyForm(plan: UtPlan, request: SavePlanRequest) {
         request.goals?.let { plan.goals = checkedGoals(it) }
-        plan.plannedRpe = inRange(request.plannedRpe, 0..MAX_RPE) ?: plan.plannedRpe
-        plan.plannedMinutes = inRange(request.plannedMinutes, 1..MAX_MINUTES) ?: plan.plannedMinutes
         plan.actualMinutes = inRange(request.actualMinutes, 1..MAX_MINUTES) ?: plan.actualMinutes
         plan.physicalEmphasis = request.physicalEmphasis?.trim()?.take(MAX_EMPHASIS)?.ifEmpty { null }
             ?: plan.physicalEmphasis
-        request.prevention?.let {
-            inRange(it.nordicSets, 0..MAX_SETS)
-            inRange(it.copenhagenSets, 0..MAX_SETS)
-            plan.prevention = it
-        }
         request.review?.let {
             listOf(it.enjoyed, it.improved, it.playerObjectives, it.sessionObjectives).forEach { answer ->
                 inRange(answer, 1..MAX_REVIEW)
@@ -115,11 +108,8 @@ class UtPlanService(
             updatedByName = plan.updatedBy?.let { coachRepository.findById(it).orElse(null)?.name },
             updatedAt = plan.updatedAt,
             goals = plan.goals,
-            plannedRpe = plan.plannedRpe,
-            plannedMinutes = plan.plannedMinutes,
             physicalEmphasis = plan.physicalEmphasis,
             actualMinutes = plan.actualMinutes,
-            prevention = plan.prevention,
             review = plan.review,
         )
     }
@@ -142,10 +132,8 @@ class UtPlanService(
         val EMPTY = PlanResponse(false, null, null, null, null, emptyList(), null, null)
         const val MAX_GOALS = 3
         const val MAX_GOAL_LENGTH = 4000
-        const val MAX_RPE = 10
         const val MAX_MINUTES = 300
         const val MAX_EMPHASIS = 60
-        const val MAX_SETS = 20
         const val MAX_REVIEW = 5
     }
 }

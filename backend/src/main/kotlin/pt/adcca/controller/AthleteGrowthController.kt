@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.BodyMeasuresRequest
 import pt.adcca.controller.dto.BodyMeasuresResponse
 import pt.adcca.controller.dto.GrowthResponse
-import pt.adcca.controller.dto.ParentHeightsRequest
 import pt.adcca.error.ForbiddenException
 import pt.adcca.error.Messages
 import pt.adcca.service.GrowthService
@@ -46,11 +45,4 @@ class AthleteGrowthController(
         access.forPaperwork(jwt, athleteId)
         return growth.saveBody(athleteId, request)
     }
-
-    @PutMapping("/parent-heights")
-    fun saveParentHeights(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable athleteId: UUID,
-        @Valid @RequestBody request: ParentHeightsRequest,
-    ): GrowthResponse = growth.saveParentHeights(athleteId, access.forWriting(jwt, athleteId).coachId, request)
 }

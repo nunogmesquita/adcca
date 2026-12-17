@@ -211,7 +211,7 @@ class ParentService(
                 val total = parentAthletes.sumOf { athlete ->
                     monthlyFeeService.standardFee(athlete, settings).total
                 }
-                if (total.compareTo(BigDecimal.ZERO) == 0) null else total.toDouble()
+                if (total.compareTo(BigDecimal.ZERO) == 0) null else total
             }
 
             ParentListResponse(
@@ -432,16 +432,16 @@ class ParentService(
                     enrollmentId = enrollment.id.toString(),
                     sport = enrollment.activity.sport,
                     level = enrollment.activity.level,
-                    basePrice = breakdown.basePrice.toDouble(),
+                    basePrice = breakdown.basePrice,
                     discounts = breakdown.discounts,
-                    monthlyFee = breakdown.totalMonthlyFee.toDouble(),
+                    monthlyFee = breakdown.totalMonthlyFee,
                     isOverridden = breakdown.isOverridden,
                     overrideNote = breakdown.overrideNote,
                 )
             }
 
         val totalMonthlyFee = fee.total.let { total ->
-            if (total.compareTo(BigDecimal.ZERO) == 0) null else total.toDouble()
+            if (total.compareTo(BigDecimal.ZERO) == 0) null else total
         }
 
         return ParentAthleteResponse(

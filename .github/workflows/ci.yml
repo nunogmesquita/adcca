@@ -31,6 +31,8 @@ jobs:
           java-version: 21
           cache: maven
 
+      - uses: ./.github/actions/maven-central-mirror
+
       - name: Run Detekt
         run: mvn validate --no-transfer-progress
         working-directory: backend
@@ -113,6 +115,11 @@ jobs:
           java-version: 21
           cache: maven
 
+      - uses: ./.github/actions/maven-central-mirror
+
+      # Testcontainers pulls postgres and ryuk from Docker Hub.
+      - uses: ./.github/actions/docker-hub-mirror
+
       - name: Run tests (unit + integration)
         run: mvn verify --no-transfer-progress
         working-directory: backend
@@ -180,6 +187,8 @@ jobs:
           java-version: 21
           cache: maven
 
+      - uses: ./.github/actions/maven-central-mirror
+
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
@@ -193,6 +202,8 @@ jobs:
       - name: Build backend jar
         run: mvn package -DskipTests --no-transfer-progress
         working-directory: backend
+
+      - uses: ./.github/actions/docker-hub-mirror
 
       - name: Start backend stack
         run: >
@@ -268,6 +279,8 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+
+      - uses: ./.github/actions/maven-central-mirror
 
       # The NVD database is refreshed and cached by the daily security.yml run on main.
       # CI scans against that cache without contacting the NVD API: the API is slow (a
@@ -370,11 +383,19 @@ jobs:
 
       # Build for arm64 to match what actually ships to the Graviton instance,
       # otherwise Trivy would be scanning a different image than production runs.
+      # QEMU (binfmt) and Buildx (BuildKit) pull their own images from Docker Hub through the daemon.
+      - uses: ./.github/actions/docker-hub-mirror
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+        with:
+          # The base image comes from Docker Hub, which refuses anonymous runners at times.
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Build Docker image (arm64)
         run: |

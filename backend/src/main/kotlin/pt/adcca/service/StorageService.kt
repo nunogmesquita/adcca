@@ -36,7 +36,8 @@ interface StorageService {
         expiry: Duration,
     ): URL
 
-    fun objectExists(key: String): Boolean
+    /** The first [length] bytes of [key] (all of it when smaller), or null when nothing is stored there. */
+    fun readStart(key: String, length: Int): ByteArray?
 
     fun deleteObject(key: String)
 

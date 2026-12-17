@@ -2545,6 +2545,7 @@ export const pt = {
 				sectionParent: "Encarregado de educação",
 				sectionActivities: "Atividades",
 				sectionExtra: "Informações adicionais",
+				imageConsent: "O encarregado de educação autorizou o uso de imagem",
 				sectionOriginal: "Inscrição original",
 				originalIntro:
 					"O que o encarregado de educação enviou a {{date}}. As alterações feitas depois não mudam este registo.",

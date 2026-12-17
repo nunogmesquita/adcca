@@ -190,6 +190,7 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             "GET /api/v1/agenda",
             "GET /api/v1/webhooks/ifthenpay",
             "POST /api/v1/client-errors",
+            "POST /api/v1/csp-reports",
             "POST /api/v1/colonias/enrollments",
             "POST /api/v1/contact",
             "POST /api/v1/documents/public-upload-url",

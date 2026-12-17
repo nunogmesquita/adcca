@@ -21,6 +21,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.config.StorageProperties
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Document
 import pt.adcca.model.enums.DocumentStatus
@@ -420,7 +421,7 @@ class DocumentServiceTest {
         val doc = createDoc(UUID.randomUUID(), DocumentStatus.PENDING)
         doc.id = docId
         whenever(documentRepository.findById(docId)).thenReturn(Optional.of(doc))
-        whenever(storageService.objectExists(doc.s3Key)).thenReturn(true)
+        whenever(storageService.readStart(doc.s3Key, FileSignatures.HEAD_BYTES)).thenReturn(FileSamples.JPEG)
         whenever(documentRepository.save(any<Document>())).thenAnswer { it.getArgument<Document>(0) }
         whenever(storageProperties.presignedDownloadExpiryMinutes).thenReturn(15L)
         whenever(storageService.generatePresignedDownloadUrl(any(), any<Duration>()))
@@ -442,12 +443,28 @@ class DocumentServiceTest {
         val doc = createDoc(UUID.randomUUID(), DocumentStatus.PENDING)
         doc.id = docId
         whenever(documentRepository.findById(docId)).thenReturn(Optional.of(doc))
-        whenever(storageService.objectExists(doc.s3Key)).thenReturn(false)
+        whenever(storageService.readStart(doc.s3Key, FileSignatures.HEAD_BYTES)).thenReturn(null)
 
         // When/Then
         assertThrows<BadRequestException> {
             documentService.confirmUpload(docId)
         }
+    }
+
+    @Test
+    fun `confirmUpload refuses and removes a file whose bytes are not its declared type`() {
+        // Given
+        val docId = UUID.randomUUID()
+        val doc = createDoc(UUID.randomUUID(), DocumentStatus.PENDING)
+        doc.id = docId
+        whenever(documentRepository.findById(docId)).thenReturn(Optional.of(doc))
+        whenever(storageService.readStart(doc.s3Key, FileSignatures.HEAD_BYTES)).thenReturn(FileSamples.HTML)
+
+        // When/Then
+        val error = assertThrows<BadRequestException> { documentService.confirmUpload(docId) }
+        assertEquals(Messages.DOCUMENT_CONTENT_MISMATCH, error.message)
+        verify(storageService).deleteObject(doc.s3Key)
+        verify(documentRepository, never()).save(any<Document>())
     }
 
     @Test

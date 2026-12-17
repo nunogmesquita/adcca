@@ -266,7 +266,7 @@ class AdminEnrollmentServiceTest {
     }
 
     @Test
-    fun `an admin enrolment records every consent as given, image included, for an athlete never asked`() {
+    fun `an admin enrolment leaves image use unasked when the admin does not tick it`() {
         val season = "2025/2026"
         val athlete = existingAthlete()
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
@@ -279,6 +279,29 @@ class AdminEnrollmentServiceTest {
         stubSubmissionSave()
 
         service.createAdminEnrollment(season, createCreateRequest().copy(athleteId = athlete.id))
+
+        val saved = argumentCaptor<EnrollmentSubmission>()
+        verify(enrollmentSubmissionRepository).save(saved.capture())
+        assertEquals(true, saved.firstValue.consentData)
+        assertEquals(true, saved.firstValue.consentCancel)
+        assertEquals(null, saved.firstValue.consentImage)
+        assertEquals(null, athlete.imageConsent)
+    }
+
+    @Test
+    fun `an admin enrolment records image use as given when the admin ticks it`() {
+        val season = "2025/2026"
+        val athlete = existingAthlete()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(emptyList())
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, season)).thenReturn(emptyList())
+        whenever(sportRepository.existsById("Futsal")).thenReturn(true)
+        whenever(activityRepository.findBySeasonAndSportAndLevel(season, "Futsal", "PETIZES"))
+            .thenReturn(listOf(createActivity(season)))
+        whenever(enrollmentStatusResolver.resolve(any())).thenReturn(EnrollmentStatus.ACTIVE)
+        stubSubmissionSave()
+
+        service.createAdminEnrollment(season, createCreateRequest().copy(athleteId = athlete.id, imageConsent = true))
 
         val saved = argumentCaptor<EnrollmentSubmission>()
         verify(enrollmentSubmissionRepository).save(saved.capture())

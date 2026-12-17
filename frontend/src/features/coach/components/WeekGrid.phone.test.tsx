@@ -35,7 +35,7 @@ function show() {
 				monday="2026-11-02"
 				events={events}
 				suggest={false}
-				sessions={[{ eventId: "t1", goals: [], parts: { MAIN: ["Rondo"] }, plannedLoad: 540 }]}
+				sessions={[{ eventId: "t1", goals: [], parts: { MAIN: ["Rondo"] } }]}
 			/>
 		</MemoryRouter>,
 	);

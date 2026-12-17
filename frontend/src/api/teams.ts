@@ -43,8 +43,6 @@ export interface AgeRules {
 	playerRatings: boolean;
 	goalkeeperEvents: boolean;
 	competitiveStats: boolean;
-	/** %PAH and the growth phase, from U13. */
-	maturity?: boolean;
 	/** The test battery of the escalão, by metric code. */
 	fitnessTests?: string[];
 }
@@ -65,7 +63,6 @@ export interface TeamFeatures {
 	wellness: boolean;
 	loadNumbers: boolean;
 	growth: boolean;
-	maturity: boolean;
 	emd: boolean;
 	fitnessTests: string[];
 	goalkeeper: boolean;

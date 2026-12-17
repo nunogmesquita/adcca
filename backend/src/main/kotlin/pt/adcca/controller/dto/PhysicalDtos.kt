@@ -131,8 +131,6 @@ data class LoadStatsResponse(
     val weekLoad: Int,
     /** Against the seven days before; null with nothing to compare. */
     val weekChangePercent: Int?,
-    val monotony: Double?,
-    val strain: Double?,
     /** The last eight weeks, oldest first. */
     val weeks: List<WeekLoadResponse>,
 )
@@ -270,8 +268,6 @@ data class PhysicalAthleteResponse(
     /** Null below the age these numbers are shown. */
     val weekLoad: Int?,
     val weekChangePercent: Int?,
-    /** Null for escalões that don't show it. */
-    val maturity: MaturityResponse?,
 )
 
 /** One thing the coach should look at, with where to go to do it. */

@@ -20,7 +20,7 @@ data class AgeRules(
     val tagging: Boolean,
     val planning: PlanningNeed,
     val effortScale: EffortScale,
-    /** Weekly load, monotony and week change. */
+    /** Weekly load and week change. */
     val loadNumbers: Boolean,
     val wellness: Boolean,
     val positions: Boolean,
@@ -29,8 +29,6 @@ data class AgeRules(
     val goalkeeperEvents: Boolean,
     /** Leaderboards, top scorers and win percentage, hidden from the youngest. */
     val competitiveStats: Boolean,
-    /** %PAH and the growth phase, from U13 up to the age the method covers. */
-    val maturity: Boolean,
     /** The test battery of the escalão, by metric code; other tests stay available. */
     val fitnessTests: List<String>,
 ) {
@@ -55,7 +53,6 @@ data class AgeRules(
             playerRatings = band >= AgeBand.U13,
             goalkeeperEvents = band >= AgeBand.U13,
             competitiveStats = band >= AgeBand.U13,
-            maturity = band >= AgeBand.U13,
             fitnessTests = FitnessBattery.of(band),
         )
 

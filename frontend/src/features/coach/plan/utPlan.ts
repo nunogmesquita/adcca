@@ -13,7 +13,6 @@ import type {
 	SaveTemplateInput,
 	UtGoal,
 	UtPlan,
-	UtPrevention,
 	UtReview,
 } from "@/api/coachPlans";
 import { exerciseVolume } from "../library/exerciseForm";
@@ -33,21 +32,15 @@ export interface PlanDraft {
 	observations: string;
 	exercises: DraftExercise[];
 	goals: UtGoal[];
-	plannedRpe: string;
-	plannedMinutes: string;
 	physicalEmphasis: string;
 	actualMinutes: string;
-	prevention: UtPrevention;
 	review: UtReview;
 }
 
 const NO_FORM = {
 	goals: [],
-	plannedRpe: "",
-	plannedMinutes: "",
 	physicalEmphasis: "",
 	actualMinutes: "",
-	prevention: {},
 	review: {},
 } satisfies Partial<PlanDraft>;
 
@@ -81,11 +74,8 @@ export function draftFromPlan(plan: UtPlan): PlanDraft {
 		observations: plan.observations ?? "",
 		exercises: plan.exercises.map(draftExercise),
 		goals: goalsFrom(plan.goals, plan.objectives),
-		plannedRpe: number(plan.plannedRpe),
-		plannedMinutes: number(plan.plannedMinutes),
 		physicalEmphasis: plan.physicalEmphasis ?? "",
 		actualMinutes: number(plan.actualMinutes),
-		prevention: plan.prevention ?? {},
 		review: plan.review ?? {},
 	};
 }
@@ -159,11 +149,8 @@ export function toSaveInput(draft: PlanDraft, version: number | null): SavePlanI
 		observations: orNull(draft.observations),
 		exercises: exerciseInputs(draft),
 		goals: draft.goals.filter((g) => g.text.trim()),
-		plannedRpe: numberOrNull(draft.plannedRpe),
-		plannedMinutes: numberOrNull(draft.plannedMinutes),
 		physicalEmphasis: orNull(draft.physicalEmphasis),
 		actualMinutes: numberOrNull(draft.actualMinutes),
-		prevention: draft.prevention,
 		review: draft.review,
 	};
 }

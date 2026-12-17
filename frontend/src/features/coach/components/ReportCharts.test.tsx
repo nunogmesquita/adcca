@@ -21,8 +21,6 @@ describe("ReportCharts", () => {
 					load: {
 						weekLoad: 0,
 						weekChangePercent: null,
-						monotony: null,
-						strain: null,
 						weeks: [{ weekStart: "2026-10-05", load: 450 }],
 					},
 					sessions: [session("2026-10-06", 5, 12)],
@@ -62,8 +60,6 @@ describe("ReportCharts", () => {
 					load: {
 						weekLoad: 0,
 						weekChangePercent: null,
-						monotony: null,
-						strain: null,
 						weeks: [{ weekStart: "2026-10-05", load: 0 }],
 					},
 					sessions: [],

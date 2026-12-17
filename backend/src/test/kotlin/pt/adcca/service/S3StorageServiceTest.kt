@@ -2,9 +2,10 @@ package pt.adcca.service
 
 import java.net.URI
 import java.time.Duration
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -16,12 +17,14 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.config.StorageProperties
+import software.amazon.awssdk.core.ResponseBytes
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
 import software.amazon.awssdk.services.s3.model.DeleteObjectResponse
-import software.amazon.awssdk.services.s3.model.HeadObjectRequest
-import software.amazon.awssdk.services.s3.model.HeadObjectResponse
+import software.amazon.awssdk.services.s3.model.GetObjectRequest
+import software.amazon.awssdk.services.s3.model.GetObjectResponse
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
+import software.amazon.awssdk.services.s3.model.S3Exception
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest
@@ -88,31 +91,43 @@ class S3StorageServiceTest {
     }
 
     @Test
-    fun `objectExists returns true when object found`() {
+    fun `readStart asks S3 for the first bytes only`() {
         // Given
         whenever(storageProperties.bucketName).thenReturn("test-bucket")
-        whenever(s3Client.headObject(any<HeadObjectRequest>()))
-            .thenReturn(HeadObjectResponse.builder().build())
+        whenever(s3Client.getObjectAsBytes(any<GetObjectRequest>()))
+            .thenReturn(ResponseBytes.fromByteArray(GetObjectResponse.builder().build(), FileSamples.JPEG))
 
         // When
-        val result = service.objectExists("documents/ATHLETE/123/PHOTO/file.jpg")
+        val result = service.readStart("documents/ATHLETE/123/PHOTO/file.jpg", 1024)
 
         // Then
-        assertTrue(result)
+        assertArrayEquals(FileSamples.JPEG, result)
+        val captor = argumentCaptor<GetObjectRequest>()
+        verify(s3Client).getObjectAsBytes(captor.capture())
+        assertEquals("bytes=0-1023", captor.firstValue.range())
+        assertEquals("documents/ATHLETE/123/PHOTO/file.jpg", captor.firstValue.key())
     }
 
     @Test
-    fun `objectExists returns false when NoSuchKeyException`() {
+    fun `readStart returns null when nothing is stored`() {
         // Given
         whenever(storageProperties.bucketName).thenReturn("test-bucket")
-        whenever(s3Client.headObject(any<HeadObjectRequest>()))
+        whenever(s3Client.getObjectAsBytes(any<GetObjectRequest>()))
             .thenThrow(NoSuchKeyException.builder().message("Not found").build())
 
-        // When
-        val result = service.objectExists("documents/ATHLETE/123/PHOTO/missing.jpg")
+        // When/Then
+        assertNull(service.readStart("documents/ATHLETE/123/PHOTO/missing.jpg", 1024))
+    }
 
-        // Then
-        assertFalse(result)
+    @Test
+    fun `readStart returns no bytes for an empty file`() {
+        // Given
+        whenever(storageProperties.bucketName).thenReturn("test-bucket")
+        whenever(s3Client.getObjectAsBytes(any<GetObjectRequest>()))
+            .thenThrow(S3Exception.builder().statusCode(416).message("InvalidRange").build())
+
+        // When/Then
+        assertEquals(0, service.readStart("documents/ATHLETE/123/PHOTO/empty.jpg", 1024)?.size)
     }
 
     @Test

@@ -146,6 +146,8 @@ jobs:
           java-version: 21
           cache: maven
 
+      - uses: ./.github/actions/maven-central-mirror
+
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6
         with:
@@ -240,6 +242,10 @@ jobs:
       # The backend runs on a Graviton (t4g) instance, so the image must be arm64.
       # Emulation is cheap here because the Dockerfile only does an apk upgrade and a
       # COPY of the already-built JAR — no compilation happens inside the image build.
+      # QEMU (binfmt) and Buildx (BuildKit) pull their own images from Docker Hub through the daemon.
+      - if: steps.image.outputs.exists != 'true'
+        uses: ./.github/actions/docker-hub-mirror
+
       - name: Set up QEMU
         if: steps.image.outputs.exists != 'true'
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
@@ -247,6 +253,11 @@ jobs:
       - name: Set up Buildx
         if: steps.image.outputs.exists != 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+        with:
+          # The base image comes from Docker Hub, which refuses anonymous runners at times.
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Build & push Docker image (arm64)
         if: steps.image.outputs.exists != 'true'

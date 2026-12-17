@@ -55,14 +55,12 @@ export function AdminDetailPage({
 	const rowRef = useRef<HTMLDivElement>(null);
 	const backRef = useRef<HTMLDivElement>(null);
 	const actionsRef = useRef<HTMLDivElement>(null);
-	const measureRef = useRef<HTMLDivElement>(null);
 	const canFold = !readOnly && !isNarrow && menuActions !== undefined;
 	const fits = useActionsFit({
 		enabled: canFold,
 		containerRef: rowRef,
 		besideWidth: () => (backRef.current?.getBoundingClientRect().width ?? 0) + ROW_GAP_PX,
 		actionsRef,
-		measureRef,
 	});
 	const folded = menuActions !== undefined && (isNarrow || !fits);
 	const foldedActions: MenuAction[] = [
@@ -92,7 +90,7 @@ export function AdminDetailPage({
 	return (
 		<div className={wide ? "" : "max-w-4xl"}>
 			{/* Back + Actions */}
-			<div ref={rowRef} className="relative mb-6 flex flex-wrap items-center justify-between gap-2">
+			<div ref={rowRef} className="mb-6 flex flex-wrap items-center justify-between gap-2">
 				<div ref={backRef}>
 					<BackLink onClick={onBack}>{backLabel}</BackLink>
 				</div>
@@ -101,17 +99,6 @@ export function AdminDetailPage({
 				)}
 				{!readOnly && !folded && (
 					<div ref={actionsRef} className="flex flex-wrap gap-2">
-						{fullActions}
-					</div>
-				)}
-				{canFold && !fits && (
-					// An unseen copy of the full actions, to know when they fit again.
-					<div
-						ref={measureRef}
-						aria-hidden="true"
-						inert
-						className="pointer-events-none invisible absolute left-0 top-0 flex gap-2 whitespace-nowrap"
-					>
 						{fullActions}
 					</div>
 				)}

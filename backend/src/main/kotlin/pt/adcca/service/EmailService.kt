@@ -35,9 +35,6 @@ import software.amazon.awssdk.services.sesv2.model.SendEmailRequest
 /**
  * Sends transactional emails via AWS SES. Content comes from the classpath Thymeleaf templates
  * rendered by [EmailRenderer]; each send method only gathers the template variables.
- *
- * TODO: For production, ensure the sender email is verified in SES
- *       and the account is out of sandbox mode.
  */
 @Service
 @Suppress("TooManyFunctions", "LargeClass") // Cohesive email dispatcher: one send* method per transactional email

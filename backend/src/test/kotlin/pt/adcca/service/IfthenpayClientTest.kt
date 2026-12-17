@@ -177,4 +177,40 @@ class IfthenpayClientTest {
         assertFalse(chain.contains(properties.backofficeKey), chain)
         assertEquals(true, e.message!!.contains("SocketTimeoutException"), e.message)
     }
+
+    @Test
+    fun `a refusal says who answered and how, without the key the page echoes`() {
+        // Given a firewall refuses the payments list with an HTML page that repeats the request URL
+        server.expect(requestTo(org.hamcrest.Matchers.startsWith("https://list.test/")))
+            .andRespond(
+                withStatus(HttpStatus.FORBIDDEN)
+                    .header("Server", "cloudflare")
+                    .contentType(MediaType.TEXT_HTML)
+                    .body("<html><head><title>Attention Required!</title></head>\n<body>Blocked: " +
+                        "https://list.test/x?chavebackoffice=BO-KEY</body></html>"),
+            )
+
+        // When
+        val e = assertThrows(IfthenpayException::class.java) {
+            client.listPayments(java.time.LocalDateTime.now(), java.time.LocalDateTime.now())
+        }
+
+        // Then the server and the start of the reply are told, the key is not
+        val message = e.message!!
+        assertEquals(true, message.contains("HTTP 403, server=cloudflare, reply=\"Attention Required! Blocked:"), message)
+        assertFalse(message.contains("BO-KEY"), message)
+        assertFalse(message.contains("<"), message)
+    }
+
+    @Test
+    fun `an error with no body or server header keeps the short message`() {
+        server.expect(requestTo("https://api.test/gateway/pinpay/GATEWAY-KEY"))
+            .andRespond(withStatus(HttpStatus.FORBIDDEN))
+
+        val e = assertThrows(IfthenpayException::class.java) {
+            client.createMbwayPayByLink("1", BigDecimal.TEN, "x", LocalDate.now())
+        }
+
+        assertEquals("Pay By Link: ifthenpay call failed (Forbidden: Forbidden, HTTP 403)", e.message)
+    }
 }

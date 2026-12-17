@@ -24,12 +24,6 @@ const athlete: PhysicalAthlete = {
 	injury: null,
 	weekLoad: null,
 	weekChangePercent: null,
-	maturity: {
-		status: "ESTIMATED",
-		percentOfAdultHeight: 90,
-		predictedAdultHeight: 178,
-		growthPhase: true,
-	},
 };
 
 const comparison: FitnessComparison = {

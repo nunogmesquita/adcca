@@ -2,10 +2,8 @@ package pt.adcca.service
 
 import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
-import kotlin.math.sqrt
 
 /** The training-load indicators, against loads worked out by hand. */
 class PhysicalLoadTest {
@@ -37,29 +35,6 @@ class PhysicalLoadTest {
     @Test
     fun `a first week has nothing to compare with`() {
         assertNull(PhysicalLoad.weekChangePercent(mapOf(day(0) to 400), today))
-    }
-
-    @Test
-    fun `monotony is the mean daily load over its deviation, rest days counting as zero`() {
-        // Loads over the 7 days: 100, 0, 100, 0, 100, 0, 100 -> mean 400/7, population sd as computed by hand.
-        val daily = mapOf(day(0) to 100, day(2) to 100, day(4) to 100, day(6) to 100)
-        val mean = 400 / 7.0
-        val variance = (4 * (100 - mean) * (100 - mean) + 3 * mean * mean) / 7
-        assertEquals(mean / sqrt(variance), PhysicalLoad.monotony(daily, today)!!, 0.0001)
-    }
-
-    @Test
-    fun `monotony needs some variation`() {
-        assertNull(PhysicalLoad.monotony(emptyMap(), today))
-        val flat = (0L..6L).associate { day(it) to 200 }
-        assertNull(PhysicalLoad.monotony(flat, today))
-    }
-
-    @Test
-    fun `strain is the week's load times its monotony`() {
-        assertEquals(1200.0, PhysicalLoad.strain(600, 2.0)!!, 0.0001)
-        assertNull(PhysicalLoad.strain(600, null))
-        assertNotNull(PhysicalLoad.monotony(mapOf(day(0) to 100), today))
     }
 
     @Test

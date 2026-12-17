@@ -1,5 +1,6 @@
 package pt.adcca.controller
 
+import java.math.BigDecimal
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -42,7 +43,7 @@ class CoachViewsTest {
         val row = AthleteListResponse(
             id = "a1", name = "Tiago", birthDate = "2015-01-01", gender = "M", schoolYear = null, phone = null,
             isCaldinhasStudent = false, parentName = "Ana", parentEmail = "ana@test.com", enrollmentCount = 1,
-            activeSports = listOf("Futsal"), siblingCount = 0, futsalLevel = null, totalMonthlyFee = 30.0,
+            activeSports = listOf("Futsal"), siblingCount = 0, futsalLevel = null, totalMonthlyFee = BigDecimal("30.00"),
             status = "ACTIVE", nif = "123456789", cc = "12345678", ccValidity = "2030-01-01",
             parentNif = "234567899", documentTypes = listOf("CITIZEN_CARD"), city = "Famalicão",
         )
@@ -123,7 +124,7 @@ class CoachViewsTest {
             season = "2026/2027",
             schedule = emptyList(),
             coach = null,
-            price = 30.0,
+            price = BigDecimal("30.00"),
             location = "Pavilhão",
             program = "",
             birthYears = emptyList(),
@@ -150,7 +151,7 @@ class CoachViewsTest {
             id = UUID.randomUUID().toString(), name = "Mãe", email = "mae@example.com", phone = null,
             nif = "123456789", cc = "12345678", ccValidity = "2030-01-01", relation = "MAE",
             whatsAppConsent = false, athleteCount = 2, athleteNames = listOf("Rui", "Ana"),
-            totalMonthlyFee = 50.0, athleteIds = listOf(other.toString(), mine.toString()),
+            totalMonthlyFee = BigDecimal("50.00"), athleteIds = listOf(other.toString(), mine.toString()),
         )
 
         val view = row.forCoach(CoachScope(emptySet(), emptySet(), setOf(mine), emptySet()))
@@ -167,6 +168,7 @@ class CoachViewsTest {
             id = UUID.randomUUID().toString(), name = "Mãe", email = "mae@example.com", phone = null,
             nif = "123456789", cc = "12345678", ccValidity = "2030-01-01", relation = "MAE",
             whatsAppConsent = false, athleteCount = 0, athleteNames = emptyList(), totalMonthlyFee = null,
+            idDocumentType = pt.adcca.model.enums.IdDocumentType.PASSPORT,
         )
 
         val view = row.forCoach(CoachScope(emptySet(), emptySet(), emptySet(), emptySet()))
@@ -174,5 +176,6 @@ class CoachViewsTest {
         assertEquals("12345678", view.cc)
         assertEquals(null, view.nif)
         assertEquals(null, view.ccValidity)
+        assertEquals(null, view.idDocumentType)
     }
 }

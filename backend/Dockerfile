@@ -4,7 +4,9 @@
 FROM eclipse-temurin:21-jre-alpine@sha256:ac05c3c42b7c2f1a52c9bd52f01041fa1958231b15ebeae7420429cbc5baf474
 WORKDIR /app
 
-RUN apk update && apk upgrade --no-cache && rm -rf /var/cache/apk/* \
+# gnupg is left over from the base image's own build; the JRE never uses it, and it brings
+# sqlite-libs (CVE-2026-119586, no fixed Alpine package yet) with it.
+RUN apk update && apk upgrade --no-cache && apk del --no-cache gnupg && rm -rf /var/cache/apk/* \
     && addgroup -S app && adduser -S app -G app
 USER app
 

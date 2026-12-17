@@ -288,6 +288,7 @@ object Messages {
     const val CC_VALIDITY_PAST = "A validade do novo documento de identificação tem de ser hoje ou uma data futura."
     const val CC_VALIDITY_NOT_A_CARD = "Só o documento de identificação tem validade."
     const val DOCUMENT_FILE_NOT_FOUND = "Ficheiro não encontrado no armazenamento"
+    const val DOCUMENT_CONTENT_MISMATCH = "O ficheiro não corresponde ao tipo indicado."
     const val DOCUMENT_ALREADY_EXISTS = "Já existe um documento deste tipo para este registo"
 
     // News
@@ -381,6 +382,8 @@ object Messages {
     const val ATHLETE_BIRTH_DATE_PAST = "Data de nascimento deve ser no passado"
     const val ATHLETE_HEIGHT_POSITIVE = "Altura deve ser positiva"
     const val ATHLETE_WEIGHT_POSITIVE = "Peso deve ser positivo"
+    const val ATHLETE_HEIGHT_MAX = "Altura deve ser no máximo 250 cm"
+    const val ATHLETE_WEIGHT_MAX = "Peso deve ser no máximo 200 kg"
     const val ATHLETE_ZIP_CODE_INVALID = "Código postal inválido"
     const val ATHLETE_SCHOOL_YEAR_REQUIRED = "Ano escolar é obrigatório"
 
