@@ -700,6 +700,7 @@ export const pt = {
 			description: "Títulos, finais e presenças das equipas da ADCCA.",
 			tierTitle: "Título",
 			tierFinal: "Final",
+			tierPodium: "Pódio",
 			tierParticipation: "Participação",
 			sports: "Modalidades",
 			photoCount: "{{count}} fotografias",

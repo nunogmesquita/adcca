@@ -5,6 +5,7 @@ import type { Conquista } from "./conquistas";
 const TIER_LABEL: Record<Conquista["tier"], string> = {
 	title: pt.pages.conquistas.tierTitle,
 	final: pt.pages.conquistas.tierFinal,
+	podium: pt.pages.conquistas.tierPodium,
 	participation: pt.pages.conquistas.tierParticipation,
 };
 

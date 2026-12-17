@@ -21,7 +21,7 @@ describe("PalmaresPage", () => {
 		renderAt("/modalidades/palmares");
 
 		const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
-		expect(tabs).toEqual(["Futsal5", "Voleibol3", "Xadrez2"]);
+		expect(tabs).toEqual(["Futsal21", "Voleibol4", "Xadrez2"]);
 		expect(screen.getByRole("tab", { name: /Futsal/ })).toHaveAttribute("aria-selected", "true");
 		expect(screen.getByRole("heading", { level: 1, name: "Palmarés" })).toBeInTheDocument();
 	});
@@ -30,7 +30,7 @@ describe("PalmaresPage", () => {
 		renderAt("/modalidades/palmares");
 
 		const rows = screen.getAllByRole("button", { expanded: false });
-		expect(rows[0]).toHaveTextContent("2024/2025");
+		expect(rows[0]).toHaveTextContent("2025/2026");
 		expect(screen.queryByText(/Inscreva/)).toBeNull();
 	});
 
