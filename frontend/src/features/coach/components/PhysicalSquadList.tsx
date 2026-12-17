@@ -2,7 +2,6 @@ import { Link } from "react-router";
 import type { PhysicalAthlete } from "@/api/coachPhysical";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
-import { birthQuarterLabel } from "@/utils/birthQuarter";
 import { formatDate } from "@/utils/dateUtils";
 import { shortName } from "@/utils/shortName";
 import { formatChange, formatLoad } from "../physical/physical";
@@ -11,7 +10,6 @@ interface PhysicalSquadListProps {
 	readonly athletes: readonly PhysicalAthlete[];
 	/** Where an athlete's report is. */
 	readonly reportHref: (athleteId: string) => string;
-	readonly showBirthQuarter?: boolean;
 }
 
 /** The stage on the way back, or only that the athlete is out when there is no consent for more. */
@@ -23,11 +21,7 @@ function injuryLine(injury: NonNullable<PhysicalAthlete["injury"]>): string {
 }
 
 /** The squad with what matters for monitoring: who may be monitored, who is injured, whose load is off. */
-export function PhysicalSquadList({
-	athletes,
-	reportHref,
-	showBirthQuarter = false,
-}: PhysicalSquadListProps) {
+export function PhysicalSquadList({ athletes, reportHref }: PhysicalSquadListProps) {
 	return (
 		<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
 			{athletes.map((athlete) => (
@@ -41,7 +35,6 @@ export function PhysicalSquadList({
 					<div className="min-w-0 flex-1">
 						<p className="truncate font-medium text-on-surface">{shortName(athlete.name)}</p>
 						<div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-light">
-							{showBirthQuarter && <span>{birthQuarterLabel(athlete.birthDate)}</span>}
 							{athlete.weekLoad != null && (
 								<span>
 									{t("coach.physical.squad.weekLoad", { load: formatLoad(athlete.weekLoad) })}

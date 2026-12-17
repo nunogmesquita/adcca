@@ -4,12 +4,10 @@ import {
 	type FitnessComparison,
 	type FitnessVerdict,
 	fetchFitnessComparison,
-	type PhysicalAthlete,
 } from "@/api/coachPhysical";
 import { SelectField } from "@/components/form/SelectField";
 import { Alert, Badge, ChipGroup, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
-import { birthQuarterLabel } from "@/utils/birthQuarter";
 import { formatDate } from "@/utils/dateUtils";
 import { shortName } from "@/utils/shortName";
 import { comparableSessions, verdictLabel, windowLabel } from "../physical/fitness";
@@ -18,9 +16,6 @@ import { formatNumber } from "../physical/physical";
 interface FitnessComparisonPanelProps {
 	readonly teamId: string;
 	readonly assessments: readonly AssessmentSummary[];
-	readonly athletes: readonly PhysicalAthlete[];
-	/** Birth quarter and maturation are the futsal escalões' columns. */
-	readonly showGrowth: boolean;
 }
 
 const MAX_DECIMALS = 2;
@@ -55,12 +50,7 @@ function changeText(change: number | null): string {
  * Two sessions side by side, one test at a time, each player against themselves. On a phone the
  * birth quarter, maturation and the old result give way to the change itself.
  */
-export function FitnessComparisonPanel({
-	teamId,
-	assessments,
-	athletes,
-	showGrowth,
-}: FitnessComparisonPanelProps) {
+export function FitnessComparisonPanel({ teamId, assessments }: FitnessComparisonPanelProps) {
 	const sessions = useMemo(() => comparableSessions(assessments), [assessments]);
 	const [from, setFrom] = useState<string | null>(null);
 	const [to, setTo] = useState<string | null>(null);
@@ -93,7 +83,6 @@ export function FitnessComparisonPanel({
 	const options = sessions.map((s) => ({ value: s.id, label: sessionLabel(s) }));
 	const metric =
 		comparison?.metrics.find((m) => m.metricId === metricId) ?? comparison?.metrics[0] ?? null;
-	const byId = new Map(athletes.map((a) => [a.athleteId, a]));
 	const decimals = decimalsIn(metric?.players.flatMap((p) => [p.before, p.after]) ?? []);
 
 	return (
@@ -143,11 +132,6 @@ export function FitnessComparisonPanel({
 											>
 												{t("coach.physical.fitness.player")}
 											</th>
-											{showGrowth && (
-												<th scope="col" className="hidden px-3 py-2 font-medium md:table-cell">
-													{t("coach.physical.fitness.born")}
-												</th>
-											)}
 											<th
 												scope="col"
 												className="hidden px-3 py-2 text-right font-medium sm:table-cell"
@@ -169,7 +153,6 @@ export function FitnessComparisonPanel({
 									</thead>
 									<tbody className="divide-y divide-border">
 										{metric.players.map((player) => {
-											const athlete = byId.get(player.athleteId);
 											return (
 												<tr key={player.athleteId}>
 													<th
@@ -178,11 +161,6 @@ export function FitnessComparisonPanel({
 													>
 														{shortName(player.name)}
 													</th>
-													{showGrowth && (
-														<td className="hidden px-3 py-2 text-text-light md:table-cell">
-															{athlete ? birthQuarterLabel(athlete.birthDate) : ""}
-														</td>
-													)}
 													<td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">
 														{result(player.before, decimals)}
 													</td>

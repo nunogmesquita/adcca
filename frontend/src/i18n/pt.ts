@@ -6115,7 +6115,6 @@ export const pt = {
 				weekLoad: "{{load}} UA esta semana",
 				empty: "O plantel ainda não tem atletas.",
 			},
-			birthQuarter: "Nascido no {{quarter}}.º trimestre",
 			window: {
 				label: "Momento da época",
 				none: "Sem momento",
@@ -6142,7 +6141,6 @@ export const pt = {
 				to: "Depois",
 				test: "Teste",
 				player: "Atleta",
-				born: "Nascimento",
 				evolution: "Evolução",
 				club: "No clube",
 				percentile: "P{{value}}",

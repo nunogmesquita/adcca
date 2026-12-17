@@ -25,10 +25,7 @@ function athlete(overrides: Partial<SquadAthlete> = {}): SquadAthlete {
 }
 
 describe("SquadList", () => {
-	it("shows the birth quarter only when asked", () => {
-		render(<SquadList athletes={[athlete()]} onSelect={() => {}} showBirthQuarter />);
-		expect(screen.getByText("T1")).toBeInTheDocument();
-		cleanup();
+	it("shows no birth quarter", () => {
 		render(<SquadList athletes={[athlete()]} onSelect={() => {}} />);
 		expect(screen.queryByText("T1")).not.toBeInTheDocument();
 	});

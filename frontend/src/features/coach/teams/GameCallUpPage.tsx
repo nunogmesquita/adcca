@@ -123,7 +123,6 @@ export function GameCallUpPage() {
 			)}
 			<CallUpEditor
 				showPositions={features.showPositions}
-				showBirthQuarter={features.growth}
 				draft={draft}
 				recordPlayers={event.game?.recordPlayers ?? true}
 				searchGuests={searchGuests}

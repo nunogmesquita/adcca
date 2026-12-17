@@ -33,12 +33,10 @@ const base = (players: CallUpPlayer[], overrides: Partial<CallUpDraft> = {}): Ca
 function Harness({
 	initial,
 	recordPlayers = true,
-	showBirthQuarter = false,
 	onChange,
 }: {
 	initial: CallUpDraft;
 	recordPlayers?: boolean;
-	showBirthQuarter?: boolean;
 	onChange?: (d: CallUpDraft) => void;
 }) {
 	const [draft, setDraft] = useState(initial);
@@ -46,7 +44,6 @@ function Harness({
 		<CallUpEditor
 			draft={draft}
 			recordPlayers={recordPlayers}
-			showBirthQuarter={showBirthQuarter}
 			searchGuests={vi.fn().mockResolvedValue([])}
 			onChange={(d) => {
 				setDraft(d);
@@ -69,7 +66,7 @@ describe("CallUpEditor", () => {
 	});
 
 	it("warns about the EMD but never blocks the player", () => {
-		render(<Harness initial={base([player("Rui", { emd: "UNSIGNED" })])} showBirthQuarter />);
+		render(<Harness initial={base([player("Rui", { emd: "UNSIGNED" })])} />);
 		expect(screen.getByText("EMD sem assinatura")).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: /Rui/ })).toBeEnabled();
 	});
