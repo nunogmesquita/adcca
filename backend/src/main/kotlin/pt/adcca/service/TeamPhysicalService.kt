@@ -7,6 +7,7 @@ import pt.adcca.controller.dto.OpenInjuryResponse
 import pt.adcca.controller.dto.PhysicalAthleteResponse
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.TeamRepository
 
 /** The squad as the physical tab shows it: who may be monitored, who is injured, and each one's load. */
@@ -17,6 +18,7 @@ class TeamPhysicalService(
     private val squadService: CoachSquadService,
     private val injuryService: InjuryService,
     private val reportService: PhysicalReportService,
+    private val documentService: DocumentService,
 ) {
 
     @Transactional(readOnly = true)
@@ -27,6 +29,7 @@ class TeamPhysicalService(
         val squad = squadService.activeSquad(team).sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
         val ids = squad.map { it.athlete.id!! }
         val injuries = injuryService.open(ids)
+        val photos = documentService.getPhotoUrls(EntityType.ATHLETE, ids)
         val features = TeamFeatures.of(team)
         val showLoad = features.loadNumbers
         return squad.map { member ->
@@ -48,6 +51,7 @@ class TeamPhysicalService(
                 },
                 weekLoad = load?.weekLoad,
                 weekChangePercent = load?.weekChangePercent,
+                photoUrl = photos[id],
             )
         }
     }

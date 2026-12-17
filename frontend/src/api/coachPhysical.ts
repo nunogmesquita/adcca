@@ -281,6 +281,8 @@ export interface PhysicalAthlete {
 	/** Null below the age these numbers are shown. */
 	weekLoad: number | null;
 	weekChangePercent: number | null;
+	/** The athlete's photo; null without one. */
+	photoUrl?: string | null;
 }
 
 export async function fetchPhysicalOverview(teamId: string): Promise<PhysicalAthlete[]> {

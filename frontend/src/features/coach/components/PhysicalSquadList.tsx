@@ -1,8 +1,10 @@
 import { Link } from "react-router";
 import type { PhysicalAthlete } from "@/api/coachPhysical";
+import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { initials } from "@/utils/initials";
 import { shortName } from "@/utils/shortName";
 import { formatChange, formatLoad } from "../physical/physical";
 
@@ -32,6 +34,7 @@ export function PhysicalSquadList({ athletes, reportHref }: PhysicalSquadListPro
 					<span className="w-8 text-right font-display text-lg text-text-light">
 						{athlete.jerseyNumber ?? ""}
 					</span>
+					<Avatar initial={initials(athlete.name)} photoUrl={athlete.photoUrl} alt="" size="xs" />
 					<div className="min-w-0 flex-1">
 						<p className="truncate font-medium text-on-surface">{shortName(athlete.name)}</p>
 						<div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-light">

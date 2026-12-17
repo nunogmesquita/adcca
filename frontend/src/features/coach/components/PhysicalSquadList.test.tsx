@@ -28,6 +28,11 @@ function show(athletes: PhysicalAthlete[]) {
 }
 
 describe("PhysicalSquadList", () => {
+	it("shows each athlete's photo", () => {
+		show([{ ...base, photoUrl: "https://fotos/ana.jpg" }]);
+		expect(document.querySelector('img[src="https://fotos/ana.jpg"]')).not.toBeNull();
+	});
+
 	it("shows no birth quarter, maturation or growth phase", () => {
 		show([base]);
 		expect(screen.queryByText("T3")).not.toBeInTheDocument();
