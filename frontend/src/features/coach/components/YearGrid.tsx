@@ -17,6 +17,7 @@ import {
 	PAUSE_CLASSES,
 } from "../calendar/eventStyle";
 import {
+	blackoutOn,
 	blockOn,
 	type DayEntry,
 	dayEntries,
@@ -68,9 +69,12 @@ export function YearGrid({
 	const byDay = eventsByDay(events);
 
 	const dayClass = (day: string) => {
-		const off = blackouts.find((b) => b.startDate <= day && day <= b.endDate);
-		if (off) return off.kind === "HOLIDAY" ? HOLIDAY_CLASSES : PAUSE_CLASSES;
+		const off = blackoutOn(blackouts, day);
 		const kind = mainKind(byDay.get(day) ?? []);
+		// A holiday that still has something on shows it, with a dark band on top for the holiday.
+		if (off?.kind === "HOLIDAY" && kind)
+			return `${EVENT_CLASSES[kind]} border-t-4 border-plan-holiday-bg`;
+		if (off) return off.kind === "HOLIDAY" ? HOLIDAY_CLASSES : PAUSE_CLASSES;
 		if (kind) return EVENT_CLASSES[kind];
 		return isWeekend(day)
 			? "bg-surface-dim text-text-light"
@@ -262,9 +266,10 @@ function MonthSheet({
 									<span
 										// biome-ignore lint/suspicious/noArrayIndexKey: entries of one day keep their order
 										key={i}
-										className={`flex min-h-0 w-full flex-1 flex-col items-center justify-center overflow-hidden px-0.5 text-center text-[10.5px] font-bold leading-tight ${
-											entry.kind === "PAUSE" ? "text-status-neutral-text" : entryClasses(entry)
-										}`}
+										className={`flex min-h-0 w-full flex-col items-center justify-center overflow-hidden px-0.5 text-center text-[10.5px] font-bold leading-tight ${
+											// Beside what still happens, a holiday is only a thin band with its name.
+											entry.kind === "HOLIDAY" && entries.length > 1 ? "flex-none py-0.5" : "flex-1"
+										} ${entry.kind === "PAUSE" ? "text-status-neutral-text" : entryClasses(entry)}`}
 									>
 										{entry.lines.map((line, j) => (
 											// biome-ignore lint/suspicious/noArrayIndexKey: lines of one entry keep their order

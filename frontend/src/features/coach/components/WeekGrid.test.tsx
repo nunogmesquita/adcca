@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
-import type { TeamEvent } from "@/api/coachCalendar";
+import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import { WeekGrid } from "./WeekGrid";
 
 afterEach(cleanup);
@@ -28,13 +28,18 @@ const events = [
 	} as TeamEvent,
 ];
 
-function show(suggest = true, shown: readonly TeamEvent[] = events) {
+function show(
+	suggest = true,
+	shown: readonly TeamEvent[] = events,
+	blackouts: readonly Blackout[] = [],
+) {
 	render(
 		<MemoryRouter>
 			<WeekGrid
 				teamId="t"
 				monday="2026-11-02"
 				events={shown}
+				blackouts={blackouts}
 				suggest={suggest}
 				sessions={[
 					{
@@ -48,7 +53,29 @@ function show(suggest = true, shown: readonly TeamEvent[] = events) {
 	);
 }
 
+const holiday = (day: string): Blackout => ({
+	id: "h",
+	season: "2026/2027",
+	kind: "HOLIDAY",
+	name: "Feriado",
+	startDate: day,
+	endDate: day,
+	teamId: null,
+});
+
 describe("WeekGrid", () => {
+	it("keeps a training on a holiday, with Feriado over it", () => {
+		show(false, events, [holiday("2026-11-03")]);
+		const session = screen.getByRole("link", { name: /UT 14/ });
+		expect(session).toHaveTextContent("Feriado");
+	});
+
+	it("fills a holiday with Feriado once its training is cancelled", () => {
+		show(false, events.slice(1), [holiday("2026-11-03")]);
+		expect(screen.getByText("Feriado")).toBeTruthy();
+		expect(screen.queryByRole("link", { name: /UT 14/ })).toBeNull();
+	});
+
 	it("counts the days to the game across the top", () => {
 		show();
 		expect(screen.getByText("J-4")).toBeTruthy();

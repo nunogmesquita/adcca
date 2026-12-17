@@ -170,6 +170,32 @@ describe("A4 sheets", () => {
 		expect(sheet.written.join(" ")).not.toContain("Falhas de cobertura");
 	});
 
+	it("keeps a training on a holiday in the week, with Feriado over it", () => {
+		const sheet = testSheet(true);
+		weekSheet(sheet, {
+			...common,
+			sport: "Futsal",
+			number: 9,
+			monday: "2026-11-02",
+			events: [training],
+			blackouts: [
+				{
+					id: "h",
+					season: "2026/2027",
+					kind: "HOLIDAY",
+					name: "Feriado",
+					startDate: "2026-11-03",
+					endDate: "2026-11-03",
+					teamId: null,
+				},
+			],
+			week,
+			suggest: false,
+			lastGame: null,
+		});
+		expect(sheet.written).toEqual(expect.arrayContaining(["Feriado", "UT 17"]));
+	});
+
 	it("prints the week's other events around the session, in time order", () => {
 		const analysis = {
 			id: "a1",

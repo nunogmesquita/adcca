@@ -53,6 +53,6 @@ describe("CalendarMonth", () => {
 	it("names a holiday in the day's panel", async () => {
 		show();
 		await userEvent.click(screen.getByRole("button", { name: "2026-10-05: 0 eventos" }));
-		expect(screen.getByText("Sem treino: Implantação da República")).toBeInTheDocument();
+		expect(screen.getByText("Feriado: Implantação da República")).toBeInTheDocument();
 	});
 });

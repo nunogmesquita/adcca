@@ -5325,7 +5325,7 @@ export const pt = {
 			},
 			setupTitle: "Período de treinos",
 			setupBody:
-				"Criamos todos os treinos do horário, sem os feriados nacionais nem os dias sem treino da equipa (ex: pausas letivas). Depois pode manter, alterar ou remover cada treino.",
+				"Criamos todos os treinos do horário, também nos feriados, sem os dias sem treino da equipa (ex: pausas letivas). Depois pode manter, alterar ou cancelar cada treino.",
 			setupPeriod: "Os treinos começam a {{start}} e vão até {{end}}.",
 			setupSchedule: "Horário: {{schedule}}",
 			notSetUp: "O calendário desta equipa ainda não foi preparado.",

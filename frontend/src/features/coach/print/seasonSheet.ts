@@ -29,6 +29,8 @@ import {
 import { type DayColor, HOLIDAY_COLOR, KIND_COLORS, PAUSE_COLOR } from "./dayColors";
 
 /** The month name, turned, in its period's colour. */
+/** The height of a holiday's band over a training still on it. */
+const HOLIDAY_BAND = 3;
 const LABEL = 9;
 const LABEL_GAP = 1.5;
 const DAYS = 31;
@@ -195,9 +197,13 @@ function monthRow(
 		const pause = entries.some((e) => e.kind === "PAUSE");
 		sheet.box(x, entryTop, w, entryHeight, entries.length === 0 && weekend ? PALE : WHITE, BORDER);
 		if (pause) hatch(sheet, x, entryTop, w, entryHeight);
-		const slot = entries.length > 0 ? entryHeight / entries.length : 0;
-		entries.forEach((entry, i) => {
-			entryBox(sheet, entry, x, entryTop + i * slot, w, slot);
+		// Beside what still happens, a holiday is only a thin band with its name.
+		const band = entries.length > 1 && entries[0]?.kind === "HOLIDAY" ? HOLIDAY_BAND : 0;
+		const rest = band > 0 ? entries.slice(1) : entries;
+		if (band > 0) entryBox(sheet, entries[0] as DayEntry, x, entryTop, w, band);
+		const slot = rest.length > 0 ? (entryHeight - band) / rest.length : 0;
+		rest.forEach((entry, i) => {
+			entryBox(sheet, entry, x, entryTop + band + i * slot, w, slot);
 		});
 	});
 

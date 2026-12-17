@@ -20,6 +20,7 @@ import {
 	isPause,
 	weekNumber,
 } from "../plan/seasonPlan";
+import { HolidayStrip } from "./HolidayStrip";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
@@ -116,11 +117,14 @@ export function MonthGrid({
 													</span>
 												) : (
 													<>
-														{blackoutOn(blackouts, day)?.kind === "HOLIDAY" && (
-															<span className={`p-2 text-center text-[13px] ${HOLIDAY_CLASSES}`}>
-																{t("coach.yearPlan.holiday")}
-															</span>
-														)}
+														{blackoutOn(blackouts, day)?.kind === "HOLIDAY" &&
+															(byDay.has(day) ? (
+																<HolidayStrip />
+															) : (
+																<span className={`p-2 text-center text-[13px] ${HOLIDAY_CLASSES}`}>
+																	{t("coach.yearPlan.holiday")}
+																</span>
+															))}
 														{byDay.get(day)?.map(slot)}
 													</>
 												)}
@@ -176,16 +180,18 @@ export function MonthGrid({
 										{t("coach.yearPlan.pause")}
 									</span>
 								) : blackoutOn(blackouts, day)?.kind === "HOLIDAY" ? (
-									<>
+									byDay.has(day) ? (
+										<>
+											<HolidayStrip />
+											{byDay.get(day)?.map(slot)}
+										</>
+									) : (
 										<span
-											className={`flex flex-1 items-center justify-center p-1 text-[13px] ${HOLIDAY_CLASSES} ${
-												byDay.has(day) ? "" : "min-h-[58px]"
-											}`}
+											className={`flex min-h-[58px] flex-1 items-center justify-center p-1 text-[13px] ${HOLIDAY_CLASSES}`}
 										>
 											{t("coach.yearPlan.holiday")}
 										</span>
-										{byDay.get(day)?.map(slot)}
-									</>
+									)
 								) : (
 									(byDay.get(day)?.map(slot) ?? (
 										<span className="flex min-h-[58px] flex-1 items-center justify-center text-[13px] text-text-light">
