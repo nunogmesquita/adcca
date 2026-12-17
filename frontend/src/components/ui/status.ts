@@ -93,6 +93,10 @@ export const STATUS_TONES = {
 		UNSIGNED: "warning",
 		DONE: "success",
 	},
+	modelo2: {
+		PENDING: "danger",
+		DELIVERED: "success",
+	},
 	attendance: {
 		PRESENT: "success",
 		LATE: "warning",

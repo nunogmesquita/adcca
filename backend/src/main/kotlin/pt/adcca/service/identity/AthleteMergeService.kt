@@ -282,6 +282,7 @@ class AthleteMergeService(
         private val SLOT_TABLES = mapOf(
             "team_athletes" to listOf("team_id"),
             "athlete_emd" to listOf("season"),
+            "athlete_modelo2" to listOf("season"),
             "coach_children" to listOf("coach_id"),
             "athlete_co_guardians" to listOf("parent_id"),
             "session_attendance" to listOf("event_id"),

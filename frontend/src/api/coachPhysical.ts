@@ -227,6 +227,33 @@ export interface Emd {
 	season: string | null;
 }
 
+// --- The Modelo 2 (Futsal) ---
+
+/** This season's Modelo 2, the Futsal federation's form: still to hand in, or handed in. */
+export type Modelo2Status = "PENDING" | "DELIVERED";
+
+export const MODELO2_STATUSES: readonly Modelo2Status[] = ["PENDING", "DELIVERED"];
+
+export interface Modelo2 {
+	/** Only Futsal players hand one in. */
+	applies: boolean;
+	status: Modelo2Status;
+	season: string | null;
+}
+
+export async function fetchModelo2(athleteId: string): Promise<Modelo2> {
+	const response = await authFetch(`${COACH}/athletes/${athleteId}/modelo2`);
+	return response.json();
+}
+
+export async function saveModelo2(
+	athleteId: string,
+	input: { status: Modelo2Status },
+): Promise<Modelo2> {
+	const response = await authFetch(`${COACH}/athletes/${athleteId}/modelo2`, json("PUT", input));
+	return response.json();
+}
+
 export async function fetchEmd(athleteId: string): Promise<Emd> {
 	const response = await authFetch(`${COACH}/athletes/${athleteId}/emd`);
 	return response.json();
@@ -494,6 +521,7 @@ export type TodoType =
 	| "PLAN_MISSING"
 	| "GROWTH_DUE"
 	| "EMD_DUE"
+	| "MODELO2_DUE"
 	| "PROFILE_INCOMPLETE";
 
 export interface CoachTodo {

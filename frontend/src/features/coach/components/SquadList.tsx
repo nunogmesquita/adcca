@@ -9,7 +9,7 @@ import { initials } from "@/utils/initials";
 import { positionLabel } from "@/utils/playerPosition";
 import { shortName } from "@/utils/shortName";
 import { AvailabilityBadge } from "./AvailabilityBadge";
-import { EmdBadge } from "./EmdBadge";
+import { PaperworkBadges } from "./PaperworkBadges";
 
 interface SquadListProps {
 	athletes: SquadAthlete[];
@@ -94,7 +94,7 @@ function SquadRow({
 				)}
 				<span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
 					<AvailabilityBadge injury={athlete.injury} />
-					<EmdBadge status={athlete.emd} />
+					<PaperworkBadges emd={athlete.emd} modelo2={athlete.modelo2} />
 					{showBirthQuarter && (
 						<span
 							className="text-[11px] text-text-light"

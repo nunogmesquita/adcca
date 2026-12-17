@@ -11,6 +11,7 @@ import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.EmdStatus
 import pt.adcca.model.enums.MeasurementKind
+import pt.adcca.model.enums.Modelo2Status
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.AthleteMeasurementRepository
 import pt.adcca.repository.CallUpRepository
@@ -44,6 +45,7 @@ class CoachTodoService(
     private val measurementRepository: AthleteMeasurementRepository,
     private val effortRepository: GameEffortRepository,
     private val emdService: EmdService,
+    private val modelo2Service: Modelo2Service,
 ) {
 
     @Transactional(readOnly = true)
@@ -58,7 +60,7 @@ class CoachTodoService(
     private fun teamTodos(team: Team, now: Instant): List<CoachTodoResponse> {
         val events = eventRepository.findByTeamIdOrderByStartsAt(team.id!!)
         return eventTodos(team, events, now) + effortTodos(team, events, now) + athleteTodos(team) +
-            planTodos(team, now) + growthTodos(team, now) + emdTodos(team)
+            planTodos(team, now) + growthTodos(team, now) + emdTodos(team) + modelo2Todos(team)
     }
 
     /**
@@ -89,6 +91,15 @@ class CoachTodoService(
         val due = emdService.statuses(squad).count { it.value != EmdStatus.DONE }
         if (due == 0) return emptyList()
         return listOf(CoachTodoResponse(TodoType.EMD_DUE.name, team.id, team.name, detail = due.toString()))
+    }
+
+    /** Futsal players whose Modelo 2 is still to hand in this season. */
+    private fun modelo2Todos(team: Team): List<CoachTodoResponse> {
+        if (!SportRules.needsModelo2(team.activity.sport)) return emptyList()
+        val squad = squadService.activeSquad(team).map { it.athlete.id!! }
+        val due = modelo2Service.statuses(squad).count { it.value != Modelo2Status.DELIVERED }
+        if (due == 0) return emptyList()
+        return listOf(CoachTodoResponse(TodoType.MODELO2_DUE.name, team.id, team.name, detail = due.toString()))
     }
 
     /** From U13 a team plans in blocks: a nudge when this week has none, never a block on saving. */
@@ -178,6 +189,7 @@ class CoachTodoService(
         PLAN_MISSING,
         GROWTH_DUE,
         EMD_DUE,
+        MODELO2_DUE,
         PROFILE_INCOMPLETE,
     }
 

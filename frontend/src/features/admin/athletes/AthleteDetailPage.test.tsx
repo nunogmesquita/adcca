@@ -20,6 +20,8 @@ vi.mock("@/api/coachFamily", async (original) => ({
 const emdApi = vi.hoisted(() => ({
 	fetchEmd: vi.fn(),
 	saveEmd: vi.fn(),
+	fetchModelo2: vi.fn(),
+	saveModelo2: vi.fn(),
 }));
 vi.mock("@/api/coachPhysical", async (original) => ({
 	...(await original<typeof import("@/api/coachPhysical")>()),
@@ -177,6 +179,10 @@ describe("AthleteDetailPage", () => {
 			.mockReset()
 			.mockResolvedValue({ applies: true, status: "TODO", season: "2026/2027" });
 		emdApi.saveEmd.mockReset();
+		emdApi.fetchModelo2
+			.mockReset()
+			.mockResolvedValue({ applies: true, status: "PENDING", season: "2026/2027" });
+		emdApi.saveModelo2.mockReset();
 		mockNavigate.mockClear();
 		mockUpdateAthlete.mockClear();
 		mockFetchAthleteById.mockClear();
@@ -211,6 +217,20 @@ describe("AthleteDetailPage", () => {
 		expect(within(panel).getByText("EMD em falta")).toBeInTheDocument();
 		await userEvent.click(within(panel).getByRole("radio", { name: "Feito" }));
 		expect(emdApi.saveEmd).toHaveBeenCalledWith("ath-1", { status: "DONE" });
+	});
+
+	it("lets the admin mark this season's Modelo 2 handed in", async () => {
+		emdApi.saveModelo2.mockResolvedValue({
+			applies: true,
+			status: "DELIVERED",
+			season: "2026/2027",
+		});
+		render(<AthleteDetailPage />);
+		const panel = await screen.findByRole("region", { name: "Modelo 2" });
+		expect(within(panel).getByText("Modelo 2 em falta")).toBeInTheDocument();
+		await userEvent.click(within(panel).getByRole("radio", { name: "Entregue" }));
+		expect(emdApi.saveModelo2).toHaveBeenCalledWith("ath-1", { status: "DELIVERED" });
+		expect(await within(panel).findByText("Modelo 2 entregue")).toBeInTheDocument();
 	});
 
 	it("should render athlete personal details", async () => {

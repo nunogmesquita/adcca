@@ -1,6 +1,6 @@
 import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
-import type { EmdStatus } from "./coachPhysical";
+import type { EmdStatus, Modelo2Status } from "./coachPhysical";
 import { API_BASE_URL } from "./http";
 
 // --- Types ---
@@ -48,6 +48,8 @@ export interface SquadAthlete {
 	} | null;
 	/** Null for sports without age rules. */
 	emd: EmdStatus | null;
+	/** Null for sports without a Modelo 2 (all but Futsal). */
+	modelo2?: Modelo2Status | null;
 }
 
 /** A league ("Campeonato"), which has a table, or a cup or tournament ("Taça / Torneio"). */

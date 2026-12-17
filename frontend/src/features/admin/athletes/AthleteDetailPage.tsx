@@ -34,6 +34,7 @@ import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrde
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
 import { EmdPanel } from "@/features/coach/components/EmdPanel";
+import { Modelo2Panel } from "@/features/coach/components/Modelo2Panel";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -710,6 +711,7 @@ export function AthleteDetailPage() {
 
 					{/* This season's paperwork, for athletes on teams that ask for it. */}
 					<EmdPanel athleteId={athleteId} canEdit={!readOnly} card />
+					<Modelo2Panel athleteId={athleteId} canEdit={!readOnly} card />
 				</>
 			)}
 

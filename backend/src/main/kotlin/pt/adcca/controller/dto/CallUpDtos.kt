@@ -5,6 +5,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.model.enums.EmdStatus
+import pt.adcca.model.enums.Modelo2Status
 import pt.adcca.model.enums.PlayerPosition
 
 /** One athlete who can be called up: a squad member, or a guest already on the call-up. */
@@ -21,6 +22,8 @@ data class CallUpPlayerResponse(
     val injured: Boolean,
     /** A warning, never a block. Null for sports without age rules. */
     val emd: EmdStatus?,
+    /** A warning too; null for sports without a Modelo 2. */
+    val modelo2: Modelo2Status? = null,
     /** For the printed call-up; null without a photo. */
     val photoUrl: String? = null,
 )

@@ -24,6 +24,7 @@ class CoachSquadService(
     private val documentService: DocumentService,
     private val teamService: TeamService,
     private val emdService: EmdService,
+    private val modelo2Service: Modelo2Service,
 ) {
 
     fun getSquad(teamId: UUID, coachId: UUID): List<SquadAthleteResponse> {
@@ -37,11 +38,12 @@ class CoachSquadService(
         val injuries = injuryService.open(ids)
         val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, ids)
         val emd = emdOf(team, ids)
+        val modelo2 = if (SportRules.needsModelo2(team.activity.sport)) modelo2Service.statuses(ids) else emptyMap()
 
         return squad
             .map { ta ->
                 val id = ta.athlete.id
-                ta.toSquadResponse(injuries[id], photoUrls[id], emd[id])
+                ta.toSquadResponse(injuries[id], photoUrls[id], emd[id]).copy(modelo2 = modelo2[id])
             }
             .sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
     }

@@ -1,6 +1,6 @@
 import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
-import type { EmdStatus } from "./coachPhysical";
+import type { EmdStatus, Modelo2Status } from "./coachPhysical";
 import { API_BASE_URL } from "./http";
 
 export interface CallUpPlayer {
@@ -18,6 +18,7 @@ export interface CallUpPlayer {
 	injured: boolean;
 	/** A warning, never a block. Null for sports without age rules. */
 	emd?: EmdStatus | null;
+	modelo2?: Modelo2Status | null;
 	/** For the printed call-up; none without a photo. */
 	photoUrl?: string | null;
 }

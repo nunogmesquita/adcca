@@ -20,7 +20,7 @@ import {
 import { shortName } from "@/utils/shortName";
 import { hasJerseyNumbers } from "@/utils/sportRules";
 import { AvailabilityBadge } from "../components/AvailabilityBadge";
-import { EmdBadge } from "../components/EmdBadge";
+import { PaperworkBadges } from "../components/PaperworkBadges";
 
 interface AthleteDetailModalProps {
 	sport: string;
@@ -184,7 +184,7 @@ export function AthleteDetailModal({
 				</h4>
 				<div className="flex flex-wrap items-center gap-2">
 					<AvailabilityBadge injury={athlete.injury} />
-					<EmdBadge status={athlete.emd} />
+					<PaperworkBadges emd={athlete.emd} modelo2={athlete.modelo2} />
 				</div>
 				{athlete.injury?.description && (
 					<p className="text-sm text-text-light">{athlete.injury.description}</p>

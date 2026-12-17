@@ -35,6 +35,7 @@ class CallUpService(
     private val coachRepository: CoachRepository,
     private val squadService: CoachSquadService,
     private val emdService: EmdService,
+    private val modelo2Service: Modelo2Service,
     private val documentService: DocumentService,
 ) {
 
@@ -107,6 +108,11 @@ class CallUpService(
         val injured = injuredIds(team)
         val everyone = squadService.activeSquad(team).map { it.athlete.id!! } + called.keys
         val emd = if (TeamFeatures.of(team).emd) emdService.statuses(everyone.toSet()) else emptyMap()
+        val modelo2 = if (SportRules.needsModelo2(team.activity.sport)) {
+            modelo2Service.statuses(everyone.toSet())
+        } else {
+            emptyMap()
+        }
         val photos = documentService.getPhotoUrls(EntityType.ATHLETE, everyone.toSet())
         val squad = squadService.activeSquad(team).sortedWith(compareBy(nullsLast()) { it.jerseyNumber }).map {
             CallUpPlayerResponse(
@@ -120,6 +126,7 @@ class CallUpService(
                 called = it.athlete.id in called,
                 injured = it.athlete.id in injured,
                 emd = emd[it.athlete.id],
+                modelo2 = modelo2[it.athlete.id],
                 photoUrl = photos[it.athlete.id],
             )
         }
@@ -137,6 +144,7 @@ class CallUpService(
                 called = true,
                 injured = it.id in injured,
                 emd = emd[it.id],
+                modelo2 = modelo2[it.id],
                 photoUrl = photos[it.id],
             )
         }

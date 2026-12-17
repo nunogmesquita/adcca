@@ -49,6 +49,9 @@ class CoachSquadServiceTest {
     private lateinit var emdService: EmdService
 
     @Mock
+    private lateinit var modelo2Service: Modelo2Service
+
+    @Mock
     private lateinit var documentService: DocumentService
 
     @Mock

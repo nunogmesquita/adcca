@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
 		weights: [],
 	})),
 	fetchEmd: vi.fn(async () => ({ applies: false })),
+	fetchModelo2: vi.fn(async () => ({ applies: false })),
 	moveInjuryStage: vi.fn(),
 	addGateTest: vi.fn(),
 	uploadClearance: vi.fn(),
@@ -22,7 +23,11 @@ const api = vi.hoisted(() => ({
 	updateInjury: vi.fn(),
 	deleteInjury: vi.fn(),
 }));
-vi.mock("@/api/coachPhysical", () => ({ ...api, EMD_STATUSES: ["TODO", "UNSIGNED", "DONE"] }));
+vi.mock("@/api/coachPhysical", () => ({
+	...api,
+	EMD_STATUSES: ["TODO", "UNSIGNED", "DONE"],
+	MODELO2_STATUSES: ["PENDING", "DELIVERED"],
+}));
 
 const report = (over: Partial<PhysicalReport> = {}): PhysicalReport => ({
 	athleteId: "a1",

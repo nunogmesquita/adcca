@@ -316,6 +316,10 @@ export const pt = {
 			UNSIGNED: "EMD sem assinatura",
 			DONE: "EMD feito",
 		},
+		modelo2: {
+			PENDING: "Modelo 2 em falta",
+			DELIVERED: "Modelo 2 entregue",
+		},
 		attendance: {
 			PRESENT: "Presente",
 			LATE: "Chegou tarde",
@@ -6175,6 +6179,16 @@ export const pt = {
 				errorLoad: "Não foi possível carregar o EMD.",
 				errorSave: "Não foi possível guardar o EMD.",
 			},
+			modelo2: {
+				title: "Modelo 2",
+				states: {
+					PENDING: "Por entregar",
+					DELIVERED: "Entregue",
+				},
+				saved: "Modelo 2 guardado.",
+				errorLoad: "Não foi possível carregar o Modelo 2.",
+				errorSave: "Não foi possível guardar o Modelo 2.",
+			},
 			rtp: {
 				title: "Regresso à competição",
 				current: "Etapa atual: {{stage}}",
@@ -6440,6 +6454,7 @@ export const pt = {
 			PLAN_MISSING: "Por completar: {{team}} não tem bloco para esta semana",
 			GROWTH_DUE: "{{team}}: medir altura e peso de {{count}} atletas (há mais de 3 meses)",
 			EMD_DUE: "{{team}}: {{count}} atletas sem o exame médico-desportivo feito",
+			MODELO2_DUE: "{{team}}: {{count}} atletas sem o Modelo 2 entregue",
 		},
 		notACoach: {
 			message:

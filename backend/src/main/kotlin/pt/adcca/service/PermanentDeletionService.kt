@@ -260,6 +260,7 @@ class PermanentDeletionService(
         private val HEALTH_TABLES = listOf(
             "athlete_measurements",
             "athlete_emd",
+            "athlete_modelo2",
             "assessment_values",
             "athlete_injuries",
         )

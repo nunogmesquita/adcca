@@ -18,8 +18,8 @@ import {
 	overMax,
 	toggle,
 } from "../attendance/callUpDraft";
-import { EmdBadge } from "./EmdBadge";
 import { GuestDialog } from "./GuestDialog";
+import { PaperworkBadges } from "./PaperworkBadges";
 
 interface CallUpEditorProps {
 	/** False below the age where positions matter. */
@@ -182,7 +182,7 @@ function PlayerList({
 									{birthQuarterLabel(player.birthDate)}
 								</span>
 							)}
-							<EmdBadge status={player.emd} />
+							<PaperworkBadges emd={player.emd} modelo2={player.modelo2} />
 							{player.guest && <Badge variant="blue">{t("coach.callUp.guest")}</Badge>}
 							{player.injured && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
 						</button>

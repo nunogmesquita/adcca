@@ -113,6 +113,8 @@ export function todoText(todo: CoachTodo): string {
 			return t("coach.todos.GROWTH_DUE", { ...params, count: todo.detail ?? "" });
 		case "EMD_DUE":
 			return t("coach.todos.EMD_DUE", { ...params, count: todo.detail ?? "" });
+		case "MODELO2_DUE":
+			return t("coach.todos.MODELO2_DUE", { ...params, count: todo.detail ?? "" });
 		default:
 			return "";
 	}
@@ -166,6 +168,7 @@ export function todoHref(todo: CoachTodo): string | null {
 		case "GROWTH_DUE":
 			return `${team}/fisico/avaliacoes/nova`;
 		case "EMD_DUE":
+		case "MODELO2_DUE":
 			return `${team}/plantel`;
 		default:
 			return null;
