@@ -516,12 +516,8 @@ export async function fetchPhysicalReport(athleteId: string): Promise<PhysicalRe
 
 export type TodoType =
 	| "ATTENDANCE_MISSING"
-	| "CALL_UP_MISSING"
-	| "RESULT_MISSING"
-	| "EFFORT_MISSING"
 	| "INJURY_OPEN"
 	| "PLAN_MISSING"
-	| "GROWTH_DUE"
 	| "EMD_DUE"
 	| "MODELO2_DUE"
 	| "PROFILE_INCOMPLETE";

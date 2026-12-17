@@ -19,11 +19,8 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteInjury
-import pt.adcca.model.AthleteMeasurement
 import pt.adcca.model.CallUp
 import pt.adcca.model.CalledUpPlayer
-import pt.adcca.model.GameEffort
-import pt.adcca.model.GameEffortId
 import pt.adcca.model.Coach
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
@@ -41,18 +38,14 @@ import pt.adcca.model.enums.AttendanceStatus
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.HomeAway
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.model.enums.MeasurementKind
-import pt.adcca.model.enums.MeasurementSource
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteInjuryRepository
-import pt.adcca.repository.AthleteMeasurementRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.GameDetailsRepository
-import pt.adcca.repository.GameEffortRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
@@ -77,8 +70,6 @@ class CoachTodoIT : IntegrationTestBase() {
     @Autowired private lateinit var gameRepository: GameDetailsRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
     @Autowired private lateinit var blockRepository: TrainingBlockRepository
-    @Autowired private lateinit var measurementRepository: AthleteMeasurementRepository
-    @Autowired private lateinit var effortRepository: GameEffortRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var me: Coach
@@ -141,26 +132,18 @@ class CoachTodoIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a game in the next week needs a call-up`() {
-        val game = at(3, team, TeamEventType.GAME)
-        gameRepository.saveAndFlush(GameDetails(game.id!!, HomeAway.HOME, "Rivais"))
-        at(10, team, TeamEventType.GAME).also { gameRepository.saveAndFlush(GameDetails(it.id!!, HomeAway.AWAY, "Longe")) }
+    fun `games, effort and height are not on the list`() {
+        val next = at(3, team, TeamEventType.GAME)
+        gameRepository.saveAndFlush(GameDetails(next.id!!, HomeAway.HOME, "Rivais"))
+        val played = at(-1, team, TeamEventType.GAME)
+        gameRepository.saveAndFlush(GameDetails(played.id!!, HomeAway.HOME, "Rivais"))
+        callUpRepository.saveAndFlush(CallUp(played.id!!).apply { players.add(CalledUpPlayer(ana.id!!)) })
         todos().andExpect {
-            jsonPath("$[?(@.type=='CALL_UP_MISSING')].eventId") { value(game.id.toString()) }
+            jsonPath("$[?(@.type=='CALL_UP_MISSING')]") { isEmpty() }
+            jsonPath("$[?(@.type=='RESULT_MISSING')]") { isEmpty() }
+            jsonPath("$[?(@.type=='EFFORT_MISSING')]") { isEmpty() }
+            jsonPath("$[?(@.type=='GROWTH_DUE')]") { isEmpty() }
         }
-        callUpRepository.saveAndFlush(CallUp(game.id!!))
-        todos().andExpect { jsonPath("$[?(@.type=='CALL_UP_MISSING')]") { isEmpty() } }
-    }
-
-    @Test
-    fun `a played game without a result is a to-do until the result is in`() {
-        val game = at(-2, team, TeamEventType.GAME)
-        val details = gameRepository.saveAndFlush(GameDetails(game.id!!, HomeAway.HOME, "Rivais"))
-        todos().andExpect { jsonPath("$[?(@.type=='RESULT_MISSING')].eventId") { value(game.id.toString()) } }
-        details.goalsFor = 3
-        details.goalsAgainst = 1
-        gameRepository.saveAndFlush(details)
-        todos().andExpect { jsonPath("$[?(@.type=='RESULT_MISSING')]") { isEmpty() } }
     }
 
     @Test
@@ -191,35 +174,10 @@ class CoachTodoIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a team is reminded to measure while an athlete has no recent height`() {
-        todos().andExpect {
-            jsonPath("$[?(@.type=='GROWTH_DUE')].teamId") { value(team.id.toString()) }
-            jsonPath("$[?(@.type=='GROWTH_DUE')].detail") { value("1") }
-        }
-        measurementRepository.saveAndFlush(
-            AthleteMeasurement(ana.id!!, MeasurementKind.HEIGHT, BigDecimal("158.4"), LocalDate.now(), MeasurementSource.COACH),
-        )
-        todos().andExpect { jsonPath("$[?(@.type=='GROWTH_DUE')]") { isEmpty() } }
-    }
-
-    @Test
     fun `other teams' work is not on this coach's list`() {
         at(-1, foreign, TeamEventType.TRAINING)
         todos().andExpect { jsonPath("$[?(@.type=='ATTENDANCE_MISSING')]") { isEmpty() } }
         mvc.get("/api/v1/coach/todos").andExpect { status { isUnauthorized() } }
-    }
-
-    @Test
-    fun `a volleyball game of the last week with a call-up asks for its effort`() {
-        val volleyball = activityRepository.save(activity("Infantis", sport = "Voleibol"))
-        val rita = enrol("Rita", volleyball)
-        val own = teamOf("Infantis", volleyball, me, rita)
-        val game = at(-1, own, TeamEventType.GAME)
-        gameRepository.saveAndFlush(GameDetails(game.id!!, HomeAway.HOME, "Rivais"))
-        callUpRepository.saveAndFlush(CallUp(game.id!!).apply { players.add(CalledUpPlayer(rita.id!!)) })
-        todos().andExpect { jsonPath("$[?(@.type=='EFFORT_MISSING')].eventId") { value(game.id.toString()) } }
-        effortRepository.saveAndFlush(GameEffort(GameEffortId(game.id!!, rita.id!!), rpe = 5, minutes = 60))
-        todos().andExpect { jsonPath("$[?(@.type=='EFFORT_MISSING')]") { isEmpty() } }
     }
 
     @Test
@@ -228,14 +186,6 @@ class CoachTodoIT : IntegrationTestBase() {
             jsonPath("$[?(@.type=='EMD_DUE')].teamName") { value("Iniciados A") }
             jsonPath("$[?(@.type=='EMD_DUE')].detail") { value("1") }
         }
-    }
-
-    @Test
-    fun `a futsal game asks for no effort to-do, since its stats page asks for it`() {
-        val game = at(-1, team, TeamEventType.GAME)
-        gameRepository.saveAndFlush(GameDetails(game.id!!, HomeAway.HOME, "Rivais"))
-        callUpRepository.saveAndFlush(CallUp(game.id!!).apply { players.add(CalledUpPlayer(ana.id!!)) })
-        todos().andExpect { jsonPath("$[?(@.type=='EFFORT_MISSING')]") { isEmpty() } }
     }
 
     private fun activity(level: String, sport: String = "Futsal") = Activity(

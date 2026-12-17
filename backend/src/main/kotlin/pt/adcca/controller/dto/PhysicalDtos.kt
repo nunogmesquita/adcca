@@ -277,7 +277,7 @@ data class PhysicalAthleteResponse(
 /** One thing the coach should look at, with where to go to do it. */
 data class CoachTodoResponse(
     /**
-     * ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN, GROWTH_DUE or PROFILE_INCOMPLETE.
+     * ATTENDANCE_MISSING, INJURY_OPEN, PLAN_MISSING, EMD_DUE, MODELO2_DUE or PROFILE_INCOMPLETE.
      */
     val type: String,
     val teamId: UUID? = null,
