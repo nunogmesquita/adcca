@@ -391,9 +391,9 @@ class TeamCalendarIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `another team's calendar is refused`() {
+    fun `another coach's calendar of the same sport is read, never changed`() {
         mvc.get("${base(foreign)}?from=2026-10-01&to=2026-10-31") { with(coachJwt) }
-            .andExpect { status { isForbidden() } }
+            .andExpect { status { isOk() } }
         post("${base(foreign)}/generate", "").andExpect { status { isForbidden() } }
     }
 

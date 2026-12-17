@@ -276,9 +276,9 @@ class TeamStaffIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `another team's staff is refused`() {
+    fun `another coach's staff of the same sport is read, never changed`() {
         mvc.get("/api/v1/admin/coaches/my-teams/${otherTeam.id}/staff") { with(coachJwt) }
-            .andExpect { status { isForbidden() } }
+            .andExpect { status { isOk() } }
         post("/api/v1/admin/coaches/my-teams/${otherTeam.id}/staff", """{"coachId":"${outsider.id}","functions":[{"function":"DELEGADO"}]}""")
             .andExpect { status { isForbidden() } }
     }

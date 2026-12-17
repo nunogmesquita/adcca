@@ -1,5 +1,6 @@
 import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { playersText } from "../library/exerciseForm";
 import type { DraftExercise, VolumeRow } from "../plan/utPlan";
@@ -36,6 +37,7 @@ export function PlanExerciseCard({
 	const { content } = exercise;
 	const unclassified = onToggleNotDone && !content.details?.principles.length;
 	const name = content.name;
+	const readOnly = useReadOnly();
 	return (
 		<li className="flex gap-3 rounded-xl border border-border bg-surface p-3">
 			{content.diagramUrl && (
@@ -76,7 +78,7 @@ export function PlanExerciseCard({
 				{content.objectives && (
 					<p className="mt-1 line-clamp-2 text-xs text-text-light">{content.objectives}</p>
 				)}
-				{onToggleNotDone && (
+				{onToggleNotDone && !readOnly && (
 					<button
 						type="button"
 						aria-pressed={exercise.notDone ?? false}
@@ -88,34 +90,36 @@ export function PlanExerciseCard({
 					</button>
 				)}
 			</div>
-			<div className="flex shrink-0 flex-col items-center sm:flex-row">
-				<button
-					type="button"
-					className={BUTTON}
-					disabled={!canMoveUp}
-					onClick={() => onMove(-1)}
-					aria-label={`${t("coach.plan.moveUp")}: ${name}`}
-				>
-					<Icon name="arrow_upward" size={24} />
-				</button>
-				<button
-					type="button"
-					className={BUTTON}
-					disabled={!canMoveDown}
-					onClick={() => onMove(1)}
-					aria-label={`${t("coach.plan.moveDown")}: ${name}`}
-				>
-					<Icon name="arrow_downward" size={24} />
-				</button>
-				<button
-					type="button"
-					className={BUTTON}
-					onClick={onRemove}
-					aria-label={`${t("coach.plan.remove")}: ${name}`}
-				>
-					<Icon name="close" size={24} />
-				</button>
-			</div>
+			{!readOnly && (
+				<div className="flex shrink-0 flex-col items-center sm:flex-row">
+					<button
+						type="button"
+						className={BUTTON}
+						disabled={!canMoveUp}
+						onClick={() => onMove(-1)}
+						aria-label={`${t("coach.plan.moveUp")}: ${name}`}
+					>
+						<Icon name="arrow_upward" size={24} />
+					</button>
+					<button
+						type="button"
+						className={BUTTON}
+						disabled={!canMoveDown}
+						onClick={() => onMove(1)}
+						aria-label={`${t("coach.plan.moveDown")}: ${name}`}
+					>
+						<Icon name="arrow_downward" size={24} />
+					</button>
+					<button
+						type="button"
+						className={BUTTON}
+						onClick={onRemove}
+						aria-label={`${t("coach.plan.remove")}: ${name}`}
+					>
+						<Icon name="close" size={24} />
+					</button>
+				</div>
+			)}
 		</li>
 	);
 }

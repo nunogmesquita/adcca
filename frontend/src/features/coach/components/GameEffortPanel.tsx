@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { GameEffort } from "@/api/coachGameExtras";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
 import type { LivePlayer } from "../live/livePlayers";
@@ -37,6 +38,7 @@ export function GameEffortPanel({ players, efforts, onSave, typedMinutes }: Game
 		),
 	);
 	const typedMode = typedMinutes !== undefined;
+	const readOnly = useReadOnly();
 	const minutesOf = (athleteId: string, seconds: number) => {
 		if (!typedMode) return Math.round(seconds / 60);
 		const n = Number.parseInt(typed[athleteId] ?? "", 10);
@@ -104,6 +106,7 @@ export function GameEffortPanel({ players, efforts, onSave, typedMinutes }: Game
 												maxLength={3}
 												aria-label={`${t("coach.effort.minutes")}: ${player.name}`}
 												value={typed[player.id] ?? ""}
+												disabled={readOnly}
 												onChange={(e) => {
 													setSaved(false);
 													setTyped({ ...typed, [player.id]: e.target.value.replace(/\D/g, "") });
@@ -118,6 +121,7 @@ export function GameEffortPanel({ players, efforts, onSave, typedMinutes }: Game
 										<select
 											aria-label={`${t("coach.effort.effort")}: ${player.name}`}
 											value={rpe ?? ""}
+											disabled={readOnly}
 											onChange={(e) => {
 												setSaved(false);
 												setDraft({
@@ -150,14 +154,16 @@ export function GameEffortPanel({ players, efforts, onSave, typedMinutes }: Game
 						{t("coach.effort.saved")}
 					</span>
 				)}
-				<Button
-					onClick={submit}
-					loading={saving}
-					loadingText={t("common.saving")}
-					disabled={saving}
-				>
-					{t("coach.effort.save")}
-				</Button>
+				{!readOnly && (
+					<Button
+						onClick={submit}
+						loading={saving}
+						loadingText={t("common.saving")}
+						disabled={saving}
+					>
+						{t("coach.effort.save")}
+					</Button>
+				)}
 			</div>
 		</section>
 	);

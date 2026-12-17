@@ -44,6 +44,7 @@ import pt.adcca.repository.TeamSeasonRepository
 @Service
 @Suppress("TooManyFunctions")
 class TeamCalendarService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val coachRepository: CoachRepository,
     private val seasonRepository: TeamSeasonRepository,
@@ -55,7 +56,7 @@ class TeamCalendarService(
 
     @Transactional
     fun calendar(teamId: UUID, coachId: UUID, from: LocalDate, to: LocalDate): TeamCalendarResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.READ)
         if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) > MAX_RANGE_DAYS) {
             throw BadRequestException(Messages.CALENDAR_RANGE.format(MAX_RANGE_DAYS))
         }
@@ -81,11 +82,13 @@ class TeamCalendarService(
     }
 
     @Transactional(readOnly = true)
-    fun settings(teamId: UUID, coachId: UUID): TeamSeasonSettingsResponse = settings(accessibleTeam(teamId, coachId))
+    fun settings(teamId: UUID, coachId: UUID): TeamSeasonSettingsResponse = settings(
+        accessibleTeam(teamId, coachId, TeamAccess.READ),
+    )
 
     @Transactional
     fun saveSettings(teamId: UUID, coachId: UUID, request: SaveSeasonSettingsRequest): TeamSeasonSettingsResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val (defaultStart, defaultEnd) = CalendarRules.trainingPeriodOf(team.activity.season, team.activity.startDate)
         val current = seasonRepository.findByTeamId(teamId)
         val start = request.trainingStart ?: current?.trainingStart ?: defaultStart
@@ -108,7 +111,7 @@ class TeamCalendarService(
      */
     @Transactional
     fun generateTrainings(teamId: UUID, coachId: UUID): GenerateTrainingsResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val schedule = team.schedule ?: team.activity.schedule
         if (schedule.isEmpty()) throw BadRequestException(Messages.TEAM_NO_SCHEDULE)
         val season = seasonRepository.findByTeamId(teamId) ?: run {
@@ -141,11 +144,11 @@ class TeamCalendarService(
 
     @Transactional
     fun createEvent(teamId: UUID, coachId: UUID, request: TeamEventRequest): TeamEventResponse =
-        create(accessibleTeam(teamId, coachId), Editor.coach(coachId), request)
+        create(accessibleTeam(teamId, coachId, TeamAccess.WRITE), Editor.coach(coachId), request)
 
     @Transactional
     fun updateEvent(teamId: UUID, eventId: UUID, coachId: UUID, request: TeamEventRequest): TeamEventResponse =
-        update(accessibleTeam(teamId, coachId), eventId, Editor.coach(coachId), request)
+        update(accessibleTeam(teamId, coachId, TeamAccess.WRITE), eventId, Editor.coach(coachId), request)
 
     /**
      * Cancelling an event deletes it; the trainings after it are renumbered. With FOLLOWING, the later
@@ -153,7 +156,7 @@ class TeamCalendarService(
      */
     @Transactional
     fun deleteEvent(teamId: UUID, eventId: UUID, coachId: UUID, scope: SeriesScope = SeriesScope.ONE) {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = ownEvent(teamId, eventId)
         eventRepository.deleteAll(if (scope == SeriesScope.FOLLOWING) seriesFrom(event) else listOf(event))
     }
@@ -168,7 +171,7 @@ class TeamCalendarService(
     /** Refuses unless the coach may open the team and the event is the team's. */
     @Transactional(readOnly = true)
     fun requireEvent(teamId: UUID, eventId: UUID, coachId: UUID) {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.READ)
         ownEvent(teamId, eventId)
     }
 
@@ -283,7 +286,7 @@ class TeamCalendarService(
 
     @Transactional
     fun addBlackout(teamId: UUID, coachId: UUID, request: BlackoutRequest): BlackoutResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val start = request.startDate!!
         val end = request.endDate!!
         if (end.isBefore(start)) throw BadRequestException(Messages.BLACKOUT_DATES)
@@ -300,7 +303,7 @@ class TeamCalendarService(
 
     @Transactional
     fun removeBlackout(teamId: UUID, blackoutId: UUID, coachId: UUID) {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val blackout = blackoutRepository.findById(
             blackoutId,
         ).orElseThrow { NotFoundException(Messages.BLACKOUT_NOT_FOUND) }
@@ -311,7 +314,7 @@ class TeamCalendarService(
     /** Saves the objectives of a month; an empty note removes it. */
     @Transactional
     fun saveNote(teamId: UUID, coachId: UUID, request: SavePeriodNoteRequest) {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val kind = request.kind ?: throw BadRequestException(Messages.NOTE_KEY_INVALID)
         val key = request.key.orEmpty()
         if (!MONTH_KEY.matches(key)) throw BadRequestException(Messages.NOTE_KEY_INVALID)
@@ -462,9 +465,9 @@ class TeamCalendarService(
 
     private fun startOf(day: LocalDate): Instant = day.atStartOfDay(CalendarRules.LISBON).toInstant()
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
         val team = team(teamId)
-        CoachTeamAccess.require(team, coachId)
+        coachTeamAccess.require(team, coachId, access)
         return team
     }
 

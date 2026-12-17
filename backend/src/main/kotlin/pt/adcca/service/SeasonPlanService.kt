@@ -19,6 +19,7 @@ import pt.adcca.repository.TrainingBlockRepository
 /** A team's season plan and its training blocks, for the coaches of that team. */
 @Service
 class SeasonPlanService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val planRepository: TeamSeasonPlanRepository,
     private val blockRepository: TrainingBlockRepository,
@@ -27,13 +28,13 @@ class SeasonPlanService(
 
     @Transactional(readOnly = true)
     fun plan(teamId: UUID, coachId: UUID): SeasonPlanResponse {
-        requireAccess(teamId, coachId)
+        requireAccess(teamId, coachId, TeamAccess.READ)
         return response(teamId)
     }
 
     @Transactional
     fun save(teamId: UUID, coachId: UUID, request: SaveSeasonPlanRequest): SeasonPlanResponse {
-        requireAccess(teamId, coachId)
+        requireAccess(teamId, coachId, TeamAccess.WRITE)
         val start = request.competitiveStart
         val end = request.competitiveEnd
         if ((start == null) != (end == null) || (start != null && end!!.isBefore(start))) {
@@ -49,7 +50,7 @@ class SeasonPlanService(
 
     @Transactional
     fun createBlock(teamId: UUID, coachId: UUID, request: TrainingBlockRequest): TrainingBlockResponse {
-        requireAccess(teamId, coachId)
+        requireAccess(teamId, coachId, TeamAccess.WRITE)
         val block = TrainingBlock(teamId, "", request.startsOn ?: invalid(), request.endsOn ?: invalid())
         return apply(block, request)
     }
@@ -61,13 +62,13 @@ class SeasonPlanService(
         blockId: UUID,
         request: TrainingBlockRequest,
     ): TrainingBlockResponse {
-        requireAccess(teamId, coachId)
+        requireAccess(teamId, coachId, TeamAccess.WRITE)
         return apply(block(teamId, blockId), request)
     }
 
     @Transactional
     fun deleteBlock(teamId: UUID, coachId: UUID, blockId: UUID) {
-        requireAccess(teamId, coachId)
+        requireAccess(teamId, coachId, TeamAccess.WRITE)
         blockRepository.delete(block(teamId, blockId))
     }
 
@@ -112,10 +113,10 @@ class SeasonPlanService(
         )
     }
 
-    private fun requireAccess(teamId: UUID, coachId: UUID) {
+    private fun requireAccess(teamId: UUID, coachId: UUID, access: TeamAccess) {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFeature(team, coachId, Feature.PLANNING)
+        coachTeamAccess.requireFeature(team, coachId, Feature.PLANNING, access)
     }
 
     private fun invalid(): Nothing = throw BadRequestException(Messages.BLOCK_DATES_INVALID)

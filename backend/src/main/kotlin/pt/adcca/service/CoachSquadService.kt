@@ -17,6 +17,7 @@ import pt.adcca.repository.TeamRepository
 
 @Service
 class CoachSquadService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val injuryService: InjuryService,
     private val enrollmentRepository: EnrollmentRepository,
@@ -29,7 +30,7 @@ class CoachSquadService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException("Equipa não encontrada")
 
-        CoachTeamAccess.require(team, coachId)
+        coachTeamAccess.require(team, coachId, TeamAccess.READ)
 
         val squad = activeSquad(team)
         val ids = squad.map { it.athlete.id!! }
@@ -54,7 +55,7 @@ class CoachSquadService(
     ): SquadAthleteResponse {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException("Equipa não encontrada")
-        CoachTeamAccess.require(team, coachId)
+        coachTeamAccess.require(team, coachId, TeamAccess.WRITE)
         if (activeSquad(team).none { it.athlete.id == athleteId }) {
             throw NotFoundException("Atleta não encontrado nesta equipa")
         }

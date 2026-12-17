@@ -198,7 +198,8 @@ class UtPlanIT : IntegrationTestBase() {
         savePlan(twoExercises, game).andExpect { status { isBadRequest() } }
         val foreignTraining = event(foreign, TeamEventType.TRAINING)
         savePlan(twoExercises, foreignTraining, foreign).andExpect { status { isForbidden() } }
-        mvc.get(planUrl(foreignTraining, foreign)) { with(coachJwt) }.andExpect { status { isForbidden() } }
+        // Another coach's futsal session is read, never planned.
+        mvc.get(planUrl(foreignTraining, foreign)) { with(coachJwt) }.andExpect { status { isOk() } }
         // A session of another team is not found through this team.
         savePlan(twoExercises, foreignTraining).andExpect { status { isNotFound() } }
     }

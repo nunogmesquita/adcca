@@ -10,6 +10,7 @@ import {
 	teamStaffFunctions,
 } from "@/api/coachTeams";
 import { Alert, ConfirmDialog, CreateButton, EmptyState, LoadingState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { AddStaffDialog } from "../components/AddStaffDialog";
 import { StaffFunctionsDialog } from "../components/StaffFunctionsDialog";
@@ -26,6 +27,7 @@ export function StaffPage() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [adding, setAdding] = useState(false);
+	const readOnly = useReadOnly();
 	const [editing, setEditing] = useState<TeamStaffMember | null>(null);
 	const [removing, setRemoving] = useState<TeamStaffMember | null>(null);
 	const [removeBusy, setRemoveBusy] = useState(false);
@@ -80,7 +82,7 @@ export function StaffPage() {
 					<h2 className="text-lg font-semibold text-on-surface">{t("coach.staff.title")}</h2>
 					<p className="mt-1 max-w-xl text-sm text-text-light">{t("coach.staff.subtitle")}</p>
 				</div>
-				<CreateButton label={t("coach.staff.add")} onClick={() => setAdding(true)} />
+				{!readOnly && <CreateButton label={t("coach.staff.add")} onClick={() => setAdding(true)} />}
 			</div>
 
 			{error && <Alert>{error}</Alert>}

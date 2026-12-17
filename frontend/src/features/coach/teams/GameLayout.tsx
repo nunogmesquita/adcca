@@ -9,6 +9,7 @@ import {
 } from "@/api/coachCalendar";
 import type { TeamFeatures } from "@/api/teams";
 import { Alert, Badge, Button, Icon, LoadingState, NavTabs } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -63,6 +64,7 @@ export function GameLayout() {
 	const [saving, setSaving] = useState(false);
 	const [saveError, setSaveError] = useState<string | null>(null);
 	const [editingGame, setEditingGame] = useState(false);
+	const readOnly = useReadOnly();
 	const navigate = useNavigate();
 
 	useEffect(() => {
@@ -168,7 +170,7 @@ export function GameLayout() {
 						result={result}
 						setsLine={sets}
 						sets={features.setScores}
-						readOnly={offline}
+						readOnly={offline || readOnly}
 						value={form}
 						onOpen={() => {
 							setSaveError(null);
@@ -182,7 +184,7 @@ export function GameLayout() {
 						canSave={!problem}
 						error={saveError}
 					/>
-					{!offline && (
+					{!offline && !readOnly && (
 						<Button size="sm" variant="outline" onClick={() => setEditingGame(true)}>
 							<Icon name="edit" size={18} />
 							{t("coach.games.editGame")}

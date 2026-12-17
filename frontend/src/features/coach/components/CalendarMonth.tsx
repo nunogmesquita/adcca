@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import { Icon } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { lisbonParts, monthGrid } from "../calendar/calendarDates";
 import { EVENT_CLASSES, eventLabel } from "../calendar/eventStyle";
@@ -32,6 +33,7 @@ export function CalendarMonth({
 	onSelectEvent,
 	onAddEvent,
 }: CalendarMonthProps) {
+	const readOnly = useReadOnly();
 	const [picked, setPicked] = useState<string | null>(null);
 	const selected = picked?.startsWith(month) ? picked : null;
 	const byDay = new Map<string, TeamEvent[]>();
@@ -107,10 +109,12 @@ export function CalendarMonth({
 						alwaysShow={[selected]}
 						onSelectEvent={onSelectEvent}
 					/>
-					<Button onClick={() => onAddEvent(selected)} variant="outline" className="mt-3">
-						<Icon name="add" size={18} />
-						{t("coach.calendar.addEvent")}
-					</Button>
+					{!readOnly && (
+						<Button onClick={() => onAddEvent(selected)} variant="outline" className="mt-3">
+							<Icon name="add" size={18} />
+							{t("coach.calendar.addEvent")}
+						</Button>
+					)}
 				</section>
 			)}
 		</div>

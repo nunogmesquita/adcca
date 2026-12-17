@@ -23,6 +23,7 @@ import {
 	Panel,
 	showSuccess,
 } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -43,6 +44,8 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 	const teams = useAsync(() => fetchGalleryTeams(teamId), [teamId]);
 	const noImageConsent = useAsync(() => fetchNoImageConsent(teamId), [teamId]);
 	const [adding, setAdding] = useState(false);
+	// Another coach's team or a past season: the album shows, nothing in it changes.
+	const readOnly = useReadOnly();
 	const [editing, setEditing] = useState<AlbumFieldsValue | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [deletingAlbum, setDeletingAlbum] = useState(false);
@@ -124,55 +127,61 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 						</div>
 					)}
 				</div>
-				<div className="flex items-center gap-2">
-					<Button onClick={() => setAdding(true)}>
-						<Icon name="add" size={20} />
-						{t("gallery.album.add")}
-					</Button>
-					<ActionMenu
-						label={t("gallery.album.actions")}
-						actions={[
-							{
-								key: "edit",
-								label: t("gallery.album.edit"),
-								onSelect: () =>
-									setEditing({
-										title: album.title,
-										takenOn: album.takenOn,
-										teamIds: album.teams.map((team) => team.id),
-									}),
-							},
-							{
-								key: "delete",
-								label: t("gallery.album.delete"),
-								variant: "danger",
-								onSelect: () => setDeletingAlbum(true),
-							},
-						]}
-					/>
-				</div>
+				{!readOnly && (
+					<div className="flex items-center gap-2">
+						<Button onClick={() => setAdding(true)}>
+							<Icon name="add" size={20} />
+							{t("gallery.album.add")}
+						</Button>
+						<ActionMenu
+							label={t("gallery.album.actions")}
+							actions={[
+								{
+									key: "edit",
+									label: t("gallery.album.edit"),
+									onSelect: () =>
+										setEditing({
+											title: album.title,
+											takenOn: album.takenOn,
+											teamIds: album.teams.map((team) => team.id),
+										}),
+								},
+								{
+									key: "delete",
+									label: t("gallery.album.delete"),
+									variant: "danger",
+									onSelect: () => setDeletingAlbum(true),
+								},
+							]}
+						/>
+					</div>
+				)}
 			</div>
 
 			<AlbumMedia
 				title={album.title}
 				items={items}
-				actions={(item) => [
-					...(item.kind === "PHOTO" && !item.cover
-						? [
+				actions={
+					readOnly
+						? undefined
+						: (item) => [
+								...(item.kind === "PHOTO" && !item.cover
+									? [
+											{
+												key: "cover",
+												label: t("gallery.album.makeCover"),
+												onSelect: () => void makeCover(item),
+											},
+										]
+									: []),
 								{
-									key: "cover",
-									label: t("gallery.album.makeCover"),
-									onSelect: () => void makeCover(item),
+									key: "delete",
+									label: t("gallery.album.deleteItem"),
+									variant: "danger" as const,
+									onSelect: () => setDeletingItem(item),
 								},
 							]
-						: []),
-					{
-						key: "delete",
-						label: t("gallery.album.deleteItem"),
-						variant: "danger" as const,
-						onSelect: () => setDeletingItem(item),
-					},
-				]}
+				}
 			/>
 
 			{adding && (

@@ -165,6 +165,8 @@ data class PhysicalReportResponse(
     val name: String,
     /** Whether every season is shown, or only those of the coach's own teams. */
     val allSeasons: Boolean,
+    /** Whether the coach may add to the athlete's health record (injuries, EMD, measures). */
+    val canEdit: Boolean = false,
     val attendance: AttendanceStatsResponse?,
     val load: LoadStatsResponse?,
     val sessions: List<SessionPointResponse>,

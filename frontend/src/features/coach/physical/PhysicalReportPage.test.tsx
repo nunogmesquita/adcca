@@ -28,6 +28,7 @@ const report = (over: Partial<PhysicalReport> = {}): PhysicalReport => ({
 	athleteId: "a1",
 	name: "Ana Reis",
 	allSeasons: true,
+	canEdit: true,
 	attendance: { sessions: 12, attended: 9, percent: 75 },
 	load: {
 		weekLoad: 690,
@@ -92,13 +93,20 @@ describe("PhysicalReportPage", () => {
 	});
 
 	it("says only some seasons are shown to a coach of a past season, without injuries", async () => {
-		api.fetchPhysicalReport.mockResolvedValue(report({ allSeasons: false }));
+		api.fetchPhysicalReport.mockResolvedValue(report({ allSeasons: false, canEdit: false }));
 		show();
 		expect(
 			await screen.findByText(/Vê apenas as épocas em que o atleta esteve nas suas equipas/),
 		).toBeInTheDocument();
 		expect(api.fetchInjuries).not.toHaveBeenCalled();
 		expect(screen.queryByText("Lesões")).not.toBeInTheDocument();
+	});
+
+	it("shows another coach's athlete in full, but offers no way to add an injury", async () => {
+		api.fetchPhysicalReport.mockResolvedValue(report({ canEdit: false }));
+		show();
+		expect(await screen.findByText("Sem lesões registadas.")).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Registar lesão" })).not.toBeInTheDocument();
 	});
 
 	it("lets a coach of the current squad register an injury and shows it", async () => {

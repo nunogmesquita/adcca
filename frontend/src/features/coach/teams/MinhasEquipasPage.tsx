@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchMyTeams, type MyTeam } from "@/api/coachTeams";
+import { fetchMyTeams, fetchOtherTeams, type MyTeam } from "@/api/coachTeams";
 import { Alert, EmptyState, LoadingState, PageHeader } from "@/components/ui";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
@@ -12,6 +12,8 @@ export function MinhasEquipasPage() {
 	const { seasons, selectedSeason, setSelectedSeason } =
 		useRememberedSeasonSelection("minhas-equipas");
 	const [teams, setTeams] = useState<MyTeam[]>([]);
+	// Other coaches' teams of the same sports, which the coach reads only; none if they fail to load.
+	const [others, setOthers] = useState<MyTeam[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [notACoach, setNotACoach] = useState(false);
@@ -22,6 +24,10 @@ export function MinhasEquipasPage() {
 		setLoading(true);
 		setError(null);
 		setNotACoach(false);
+		setOthers([]);
+		fetchOtherTeams(selectedSeason)
+			.then((data) => !cancelled && setOthers(data))
+			.catch(() => {});
 		fetchMyTeams(selectedSeason)
 			.then((data) => {
 				if (!cancelled) setTeams(data);
@@ -75,6 +81,20 @@ export function MinhasEquipasPage() {
 						<TeamCard key={team.id} team={team} />
 					))}
 				</div>
+			)}
+
+			{!loading && others.length > 0 && (
+				<section className="mt-10" aria-labelledby="other-teams">
+					<h2 id="other-teams" className="text-base font-semibold text-on-surface">
+						{t("coach.myTeams.others")}
+					</h2>
+					<p className="mt-1 text-sm text-text-light">{t("coach.myTeams.othersSubtitle")}</p>
+					<div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+						{others.map((team) => (
+							<TeamCard key={team.id} team={team} readOnly />
+						))}
+					</div>
+				</section>
 			)}
 		</div>
 	);

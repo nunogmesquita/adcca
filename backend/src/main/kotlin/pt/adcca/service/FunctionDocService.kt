@@ -27,6 +27,7 @@ import pt.adcca.repository.TeamRepository
 /** The "Funções de jogo" and "Funções de treino" documents of a team. */
 @Service
 class FunctionDocService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val coachRepository: CoachRepository,
     private val functionDocRepository: FunctionDocRepository,
@@ -37,7 +38,7 @@ class FunctionDocService(
 
     @Transactional(readOnly = true)
     fun get(teamId: UUID, kind: FunctionDocKind, coachId: UUID, eventId: UUID? = null): FunctionDocResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.READ)
         if (eventId == null) {
             return toResponse(team, kind, functionDocRepository.findByTeamIdAndKindAndEventIdIsNull(teamId, kind))
         }
@@ -50,7 +51,7 @@ class FunctionDocService(
     /** Drops one game's own version, so the game uses the team's document again. */
     @Transactional
     fun deleteOverride(teamId: UUID, kind: FunctionDocKind, coachId: UUID, eventId: UUID) {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         checkGame(teamId, eventId)
         functionDocRepository.findByEventIdAndKind(eventId, kind)?.let { functionDocRepository.delete(it) }
     }
@@ -72,7 +73,7 @@ class FunctionDocService(
         request: SaveFunctionDocRequest,
         eventId: UUID? = null,
     ): FunctionDocResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         if (eventId != null) checkGame(teamId, eventId)
         val staffIds = teamStaffService.members(team).map { it.coachId }.toSet()
         val content = FunctionDocRules.validated(request, staffIds)
@@ -82,7 +83,7 @@ class FunctionDocService(
     /** Teams of this sport, any season and any coach, whose document of this kind can be imported. */
     @Transactional(readOnly = true)
     fun sources(teamId: UUID, kind: FunctionDocKind, coachId: UUID): List<ImportSourceResponse> {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val withDoc = functionDocRepository
             .findByKindAndTeamIdInAndEventIdIsNull(kind, importSources.candidateIds(team))
             .map { it.teamId }
@@ -92,7 +93,7 @@ class FunctionDocService(
     /** Replaces this team's document with a copy of another team's, its columns given to this team's staff. */
     @Transactional
     fun copyFrom(teamId: UUID, kind: FunctionDocKind, coachId: UUID, sourceTeamId: UUID): FunctionDocResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val source = importSources.source(team, sourceTeamId)
         val sourceDoc = functionDocRepository.findByTeamIdAndKindAndEventIdIsNull(sourceTeamId, kind)
             ?: throw NotFoundException(Messages.FUNCTION_DOC_NOT_FOUND)
@@ -191,10 +192,10 @@ class FunctionDocService(
         )
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFeature(team, coachId, Feature.STAFF)
+        coachTeamAccess.requireFeature(team, coachId, Feature.STAFF, access)
         return team
     }
 }

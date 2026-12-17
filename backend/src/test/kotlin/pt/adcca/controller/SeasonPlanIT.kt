@@ -153,8 +153,9 @@ class SeasonPlanIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `another team's plan stays closed`() {
-        mvc.get(base(foreign)) { with(coachJwt) }.andExpect { status { isForbidden() } }
+    fun `another coach's plan of the same sport is read, never changed`() {
+        mvc.get(base(foreign)) { with(coachJwt) }.andExpect { status { isOk() } }
+        send(base(foreign), """{"objectives":"x"}""").andExpect { status { isForbidden() } }
     }
 
     private fun send(put: String, body: String) = mvc.put(put) {

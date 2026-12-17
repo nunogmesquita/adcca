@@ -100,6 +100,21 @@ export async function fetchMyTeams(season?: string): Promise<MyTeam[]> {
 	return response.json();
 }
 
+/** The season's teams of the coach's sports run by other coaches, which the coach reads only. */
+export async function fetchOtherTeams(season?: string): Promise<MyTeam[]> {
+	const qs = season ? `?${new URLSearchParams({ season })}` : "";
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/my-teams/others${qs}`);
+	return response.json();
+}
+
+/** Whether the coach may change the team, or only read it (another coach's team, or a past season). */
+export async function fetchTeamAccess(teamId: string): Promise<{ editable: boolean }> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/access`,
+	);
+	return response.json();
+}
+
 export async function fetchSquad(teamId: string): Promise<SquadAthlete[]> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/squad`);
 	return response.json();

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { createEvent, type TeamEventInput } from "@/api/coachCalendar";
 import { Alert, CreateButton, EmptyState, LoadingState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
@@ -19,6 +20,7 @@ export function GamesPage() {
 	const features = useTeamFeatures();
 	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
 	const [adding, setAdding] = useState(false);
+	const readOnly = useReadOnly();
 
 	if (loading) return <LoadingState />;
 	if (error || !calendar) return <Alert>{error ?? t("coach.calendar.errorLoad")}</Alert>;
@@ -43,7 +45,9 @@ export function GamesPage() {
 					<Link to="/treinador/clubes" className="text-sm font-medium text-primary hover:underline">
 						{t("games.clubs.title")}
 					</Link>
-					<CreateButton label={t("coach.games.add")} onClick={() => setAdding(true)} />
+					{!readOnly && (
+						<CreateButton label={t("coach.games.add")} onClick={() => setAdding(true)} />
+					)}
 				</div>
 			</div>
 

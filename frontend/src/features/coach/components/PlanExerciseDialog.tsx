@@ -3,6 +3,7 @@ import type { ExerciseInput, UploadedDiagram } from "@/api/coachLibrary";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
 import {
@@ -57,6 +58,8 @@ export function PlanExerciseDialog({
 	defaultPart = "MAIN",
 	sport,
 }: PlanExerciseDialogProps) {
+	// Read-only: the exercise is shown, nothing in it changes.
+	const readOnly = useReadOnly();
 	const [form, setForm] = useState<ExerciseForm>(
 		exercise ? toExerciseForm(exercise.content) : emptyExerciseForm(defaultPart),
 	);
@@ -147,7 +150,7 @@ export function PlanExerciseDialog({
 					form={form}
 					onChange={setForm}
 					upload={upload}
-					disabled={busy}
+					disabled={busy || readOnly}
 					futsal={(sport ?? FUTSAL) === FUTSAL}
 					inTraining
 				/>
@@ -157,16 +160,18 @@ export function PlanExerciseDialog({
 			)}
 			<DialogFooter>
 				<Button variant="outline" onClick={onClose} disabled={busy}>
-					{t("confirmDialog.cancel")}
+					{readOnly ? t("common.close") : t("confirmDialog.cancel")}
 				</Button>
-				<Button
-					loading={busy}
-					loadingText={t("coach.library.saving")}
-					disabled={busy || problem !== null}
-					onClick={submit}
-				>
-					{t("coach.plan.exerciseDialog.save")}
-				</Button>
+				{!readOnly && (
+					<Button
+						loading={busy}
+						loadingText={t("coach.library.saving")}
+						disabled={busy || problem !== null}
+						onClick={submit}
+					>
+						{t("coach.plan.exerciseDialog.save")}
+					</Button>
+				)}
 			</DialogFooter>
 		</Dialog>
 	);

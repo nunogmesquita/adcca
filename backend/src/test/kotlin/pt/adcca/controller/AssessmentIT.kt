@@ -168,8 +168,14 @@ class AssessmentIT : IntegrationTestBase() {
     @Test
     fun `a coach cannot use another team's sessions`() {
         val id = idOf(save("""{"assessedOn":"2026-10-10","values":[]}"""))
-        mvc.get("${base(foreign)}/assessments") { with(coachJwt) }.andExpect { status { isForbidden() } }
-        mvc.get("${base(foreign)}/assessments/$id") { with(coachJwt) }.andExpect { status { isForbidden() } }
+        // Another coach's futsal team is read, but this session is not one of its sessions.
+        mvc.get("${base(foreign)}/assessments") { with(coachJwt) }.andExpect { status { isOk() } }
+        mvc.get("${base(foreign)}/assessments/$id") { with(coachJwt) }.andExpect { status { isNotFound() } }
+        mvc.post("${base(foreign)}/assessments") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"assessedOn":"2026-10-10","values":[]}"""
+        }.andExpect { status { isForbidden() } }
         mvc.get("${base()}/assessments/${UUID.randomUUID()}") { with(coachJwt) }.andExpect { status { isNotFound() } }
     }
 
@@ -234,7 +240,7 @@ class AssessmentIT : IntegrationTestBase() {
             jsonPath("$[?(@.name=='Rui')].injury.startedOn") { exists() }
             jsonPath("$[?(@.name=='Rui')].injury.description") { value(org.hamcrest.Matchers.contains("Joelho")) }
         }
-        mvc.get("${base(foreign)}/physical") { with(coachJwt) }.andExpect { status { isForbidden() } }
+        mvc.get("${base(foreign)}/physical") { with(coachJwt) }.andExpect { status { isOk() } }
     }
 
     @Test

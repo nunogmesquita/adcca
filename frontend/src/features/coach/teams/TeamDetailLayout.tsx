@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import { Outlet, useParams } from "react-router";
-import { fetchCompetitions, fetchStaff, type TeamCompetition } from "@/api/coachTeams";
+import {
+	fetchCompetitions,
+	fetchStaff,
+	fetchTeamAccess,
+	type TeamCompetition,
+} from "@/api/coachTeams";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import type { TeamFeatures } from "@/api/teams";
 import { fetchTeamById } from "@/api/teams";
-import { Alert, LoadingState, NavTabs } from "@/components/ui";
+import { Alert, ICONS, Icon, LoadingState, NavTabs } from "@/components/ui";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
@@ -49,11 +54,15 @@ export function TeamDetailLayout() {
 	const [competitions, setCompetitions] = useState<TeamCompetition[] | undefined>(undefined);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	// Another coach's team, or one of a past season, opens read-only. Until the server says, nothing
+	// can be changed; a team opened offline from a game saved here stays editable.
+	const [editable, setEditable] = useState(false);
 
 	useEffect(() => {
 		let cancelled = false;
 		setTeamContext(null);
 		setCompetitions(undefined);
+		setEditable(false);
 		if (!teamId) {
 			setError(t("coach.team.notFound"));
 			setLoading(false);
@@ -61,9 +70,10 @@ export function TeamDetailLayout() {
 		}
 		setError(null);
 		setLoading(true);
-		withinConnectionTime(fetchTeamById(teamId))
-			.then((team) => {
+		withinConnectionTime(Promise.all([fetchTeamById(teamId), fetchTeamAccess(teamId)]))
+			.then(([team, access]) => {
 				if (cancelled) return;
+				setEditable(access.editable);
 				setStaff(team.coaches);
 				setTeamContext({
 					teamId: team.id,
@@ -95,6 +105,7 @@ export function TeamDetailLayout() {
 					: undefined;
 				if (cancelled) return;
 				if (saved) {
+					setEditable(true);
 					setTeamContext({
 						teamId: saved.teamId,
 						teamName: saved.teamName,
@@ -166,9 +177,19 @@ export function TeamDetailLayout() {
 					}))}
 				/>
 
-				{/* Content — override ReadOnly to false for coach-owned team pages */}
+				{!editable && (
+					<p className="mt-3 flex items-center gap-1.5 text-xs text-text-light">
+						<Icon name={ICONS.visible} size={16} />
+						<span>
+							<span className="font-semibold">{t("coach.team.readOnly")}.</span>{" "}
+							{t("coach.team.readOnlyHint")}
+						</span>
+					</p>
+				)}
+
+				{/* The coach's own teams of this season on are editable; any other team opens read-only. */}
 				<div className="mt-6">
-					<ReadOnlyProvider readOnly={false}>
+					<ReadOnlyProvider readOnly={!editable}>
 						<Outlet />
 					</ReadOnlyProvider>
 				</div>

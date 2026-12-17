@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,9 +6,16 @@ import type { MyTeam } from "@/api/coachTeams";
 import { ApiError } from "@/api/http";
 import { MinhasEquipasPage } from "./MinhasEquipasPage";
 
-const api = vi.hoisted(() => ({ fetchMyTeams: vi.fn(), fetchSeasons: vi.fn() }));
+const api = vi.hoisted(() => ({
+	fetchMyTeams: vi.fn(),
+	fetchOtherTeams: vi.fn(),
+	fetchSeasons: vi.fn(),
+}));
 
-vi.mock("@/api/coachTeams", () => ({ fetchMyTeams: api.fetchMyTeams }));
+vi.mock("@/api/coachTeams", () => ({
+	fetchMyTeams: api.fetchMyTeams,
+	fetchOtherTeams: api.fetchOtherTeams,
+}));
 vi.mock("@/api/seasons", () => ({ fetchSeasons: api.fetchSeasons }));
 vi.mock("@/auth/AuthContext", () => ({ useAuth: () => ({ user: { isAdmin: true } }) }));
 
@@ -39,6 +46,7 @@ function show() {
 
 beforeEach(() => {
 	api.fetchMyTeams.mockReset();
+	api.fetchOtherTeams.mockReset().mockResolvedValue([]);
 	api.fetchSeasons.mockReset().mockResolvedValue(seasons);
 });
 
@@ -47,6 +55,21 @@ afterEach(() => {
 });
 
 describe("MinhasEquipasPage", () => {
+	it("lists other coaches' teams of the season apart, marked read-only", async () => {
+		api.fetchMyTeams.mockResolvedValue([team("a", "Iniciados A")]);
+		api.fetchOtherTeams.mockResolvedValue([team("b", "Juvenis A")]);
+
+		show();
+
+		const others = await screen.findByRole("region", { name: "Outras equipas" });
+		expect(within(others).getByRole("link", { name: /Juvenis A/ })).toHaveAttribute(
+			"href",
+			"/treinador/equipas/b",
+		);
+		expect(within(others).getByText("Só consulta")).toBeInTheDocument();
+		expect(api.fetchOtherTeams).toHaveBeenCalledWith("2026/2027");
+	});
+
 	it("lists the teams of the active season as links", async () => {
 		api.fetchMyTeams.mockResolvedValue([team("a", "Iniciados A"), team("b", "Iniciados B")]);
 

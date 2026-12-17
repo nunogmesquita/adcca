@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { birthQuarterLabel } from "@/utils/birthQuarter";
 import { positionLabel } from "@/utils/playerPosition";
@@ -45,6 +46,8 @@ export function CallUpEditor({
 }: CallUpEditorProps) {
 	const [tab, setTab] = useState<"called" | "available">("called");
 	const [adding, setAdding] = useState(false);
+	// Another coach's team or a past season: the lists show, nothing moves.
+	const readOnly = useReadOnly();
 	const called = draft.players.filter((p) => p.called);
 	const available = draft.players.filter((p) => !p.called);
 	const count = calledCount(draft);
@@ -80,6 +83,7 @@ export function CallUpEditor({
 					players={called}
 					emptyText={t("coach.callUp.noPlayers")}
 					visible={tab === "called"}
+					readOnly={readOnly}
 					onToggle={(id) => onChange(toggle(draft, id))}
 				/>
 				<PlayerList
@@ -88,12 +92,15 @@ export function CallUpEditor({
 					title={t("coach.callUp.available")}
 					players={available}
 					visible={tab === "available"}
+					readOnly={readOnly}
 					onToggle={(id) => onChange(toggle(draft, id))}
 					footer={
-						<Button onClick={() => setAdding(true)} variant="outline" className="mt-2">
-							<Icon name="person_add" size={18} />
-							{t("coach.callUp.addGuest")}
-						</Button>
+						!readOnly && (
+							<Button onClick={() => setAdding(true)} variant="outline" className="mt-2">
+								<Icon name="person_add" size={18} />
+								{t("coach.callUp.addGuest")}
+							</Button>
+						)
 					}
 				/>
 			</div>
@@ -117,6 +124,7 @@ function PlayerList({
 	title,
 	players,
 	visible,
+	readOnly = false,
 	onToggle,
 	emptyText,
 	footer,
@@ -126,6 +134,7 @@ function PlayerList({
 	title: string;
 	players: CallUpPlayer[];
 	visible: boolean;
+	readOnly?: boolean;
 	onToggle: (athleteId: string) => void;
 	emptyText?: string;
 	footer?: React.ReactNode;
@@ -142,14 +151,18 @@ function PlayerList({
 						<button
 							type="button"
 							onClick={() => onToggle(player.athleteId)}
-							disabled={player.injured}
+							disabled={player.injured || readOnly}
 							aria-label={
 								player.called
 									? t("coach.callUp.remove", { name: player.name })
 									: t("coach.callUp.add", { name: player.name })
 							}
 							title={player.injured ? t("coach.callUp.injuredBlocked") : undefined}
-							className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface px-3 text-start transition hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-60"
+							className={`flex min-h-12 w-full items-center gap-3 rounded-lg border border-border bg-surface px-3 text-start transition ${
+								readOnly
+									? "cursor-default"
+									: "cursor-pointer hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-60"
+							}`}
 						>
 							<span className="w-8 shrink-0 text-center font-display text-xl text-primary">
 								{player.jerseyNumber ?? "–"}

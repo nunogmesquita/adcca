@@ -31,6 +31,7 @@ import pt.adcca.repository.TeamRepository
  */
 @Service
 class AssessmentService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val assessmentRepository: AssessmentRepository,
     private val valueRepository: AssessmentValueRepository,
@@ -42,7 +43,7 @@ class AssessmentService(
 
     @Transactional(readOnly = true)
     fun list(teamId: UUID, coachId: UUID): List<AssessmentSummaryResponse> {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.READ)
         val assessments = assessmentRepository.findByTeamIdOrderByAssessedOnDesc(teamId)
         val values = valueRepository.findByIdAssessmentIdIn(assessments.map { it.id!! }).groupBy { it.id.assessmentId }
         return assessments.map { a ->
@@ -61,20 +62,20 @@ class AssessmentService(
 
     @Transactional(readOnly = true)
     fun get(teamId: UUID, assessmentId: UUID, coachId: UUID): AssessmentResponse {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.READ)
         return toResponse(find(teamId, assessmentId))
     }
 
     @Transactional
     fun create(teamId: UUID, coachId: UUID, request: SaveAssessmentRequest): AssessmentResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val assessment = Assessment(teamId, request.assessedOn ?: throw dateRequired(), createdBy = coachId)
         return store(team, assessment, coachId, request)
     }
 
     @Transactional
     fun update(teamId: UUID, assessmentId: UUID, coachId: UUID, request: SaveAssessmentRequest): AssessmentResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val assessment = find(teamId, assessmentId)
         if (assessment.version != request.version) throw ConflictException(Messages.ASSESSMENT_STALE)
         assessment.assessedOn = request.assessedOn ?: throw dateRequired()
@@ -83,7 +84,7 @@ class AssessmentService(
 
     @Transactional
     fun delete(teamId: UUID, assessmentId: UUID, coachId: UUID) {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         assessmentRepository.delete(find(teamId, assessmentId))
     }
 
@@ -205,10 +206,10 @@ class AssessmentService(
 
     private fun dateRequired() = BadRequestException(Messages.ASSESSMENT_DATE_REQUIRED)
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFeature(team, coachId, Feature.PHYSICAL)
+        coachTeamAccess.requireFeature(team, coachId, Feature.PHYSICAL, access)
         return team
     }
 

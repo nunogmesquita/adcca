@@ -462,6 +462,8 @@ export interface PhysicalReport {
 	athleteId: string;
 	name: string;
 	allSeasons: boolean;
+	/** Whether the coach may add to the athlete's health record; false for other coaches' teams. */
+	canEdit: boolean;
 	attendance: { sessions: number; attended: number; percent: number | null } | null;
 	load: {
 		weekLoad: number;

@@ -9,6 +9,7 @@ import {
 } from "@/api/coachTeams";
 import { Alert, Button, ConfirmDialog, LoadingState, showSuccess } from "@/components/ui";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { FunctionsEditor } from "../components/FunctionsEditor";
 import { FunctionsPoster } from "../components/FunctionsPoster";
@@ -29,6 +30,7 @@ export function FunctionsPage() {
 	const [saving, setSaving] = useState(false);
 	const [justSaved, setJustSaved] = useState(false);
 	const [copying, setCopying] = useState(false);
+	const readOnly = useReadOnly();
 
 	useEffect(() => {
 		let cancelled = false;
@@ -104,9 +106,11 @@ export function FunctionsPage() {
 					onChange={switchKind}
 				/>
 				<div className="flex flex-wrap gap-2">
-					<Button variant="outline" onClick={() => setCopying(true)}>
-						{t("coach.importTeam.open")}
-					</Button>
+					{!readOnly && (
+						<Button variant="outline" onClick={() => setCopying(true)}>
+							{t("coach.importTeam.open")}
+						</Button>
+					)}
 					<Button variant="outline" onClick={() => window.print()} disabled={!draft || dirty}>
 						{t("coach.functions.print")}
 					</Button>
@@ -118,34 +122,39 @@ export function FunctionsPage() {
 
 			{draft && !loading && (
 				<>
-					<FunctionsEditor
-						doc={draft}
-						onChange={(next) => {
-							setJustSaved(false);
-							setDraft(next);
-						}}
-					/>
+					{/* Read-only: the document shows as it is, every control off. */}
+					<fieldset disabled={readOnly} className="min-w-0">
+						<FunctionsEditor
+							doc={draft}
+							onChange={(next) => {
+								setJustSaved(false);
+								setDraft(next);
+							}}
+						/>
+					</fieldset>
 
-					<div className="flex flex-wrap items-center justify-between gap-3">
-						<p className="text-sm text-text-light" role="status">
-							{(() => {
-								if (dirty) return t("coach.functions.unsaved");
-								if (justSaved) return t("coach.functions.saved");
-								if (saved?.updatedByName) {
-									return t("coach.functions.lastSaved", { name: saved.updatedByName });
-								}
-								return "";
-							})()}
-						</p>
-						<Button
-							onClick={save}
-							loading={saving}
-							loadingText={t("common.saving")}
-							disabled={saving || !dirty || problem !== null}
-						>
-							{t("coach.functions.save")}
-						</Button>
-					</div>
+					{!readOnly && (
+						<div className="flex flex-wrap items-center justify-between gap-3">
+							<p className="text-sm text-text-light" role="status">
+								{(() => {
+									if (dirty) return t("coach.functions.unsaved");
+									if (justSaved) return t("coach.functions.saved");
+									if (saved?.updatedByName) {
+										return t("coach.functions.lastSaved", { name: saved.updatedByName });
+									}
+									return "";
+								})()}
+							</p>
+							<Button
+								onClick={save}
+								loading={saving}
+								loadingText={t("common.saving")}
+								disabled={saving || !dirty || problem !== null}
+							>
+								{t("coach.functions.save")}
+							</Button>
+						</div>
+					)}
 
 					<FunctionsPoster doc={draft} teamName={teamName} subtitle={`${sport} · ${level}`} />
 				</>

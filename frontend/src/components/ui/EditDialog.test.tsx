@@ -30,6 +30,24 @@ function show(props: Partial<Parameters<typeof EditDialog>[0]> = {}) {
 }
 
 describe("EditDialog", () => {
+	it("only shows the record on a read-only page: fields off, Fechar instead of Cancelar and Guardar", () => {
+		const onClose = vi.fn();
+		render(
+			<ReadOnlyProvider readOnly>
+				<EditDialog open title="Atleta" dirty onSave={vi.fn(async () => true)} onClose={onClose}>
+					<label>
+						NIF
+						<input defaultValue="123" />
+					</label>
+				</EditDialog>
+			</ReadOnlyProvider>,
+		);
+		expect(screen.getByLabelText("NIF")).toBeDisabled();
+		expect(screen.queryByRole("button", { name: "Guardar" })).not.toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+		expect(onClose).toHaveBeenCalled();
+	});
+
 	it("puts an extra way out before Cancelar and Guardar", () => {
 		show({ footerStart: <a href="/ficha">Ver ficha completa</a> });
 		const buttons = screen.getAllByRole("button").map((b) => b.textContent);

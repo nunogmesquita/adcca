@@ -23,6 +23,7 @@ import pt.adcca.repository.UtPlanRepository
 /** The plan of a training session: objectives, material, exercises in three parts, and the notes after. */
 @Service
 class UtPlanService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val planRepository: UtPlanRepository,
@@ -33,14 +34,14 @@ class UtPlanService(
 
     @Transactional(readOnly = true)
     fun get(teamId: UUID, eventId: UUID, coachId: UUID): PlanResponse {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.READ)
         val event = training(teamId, eventId)
         return planRepository.findByEventId(event.id!!)?.let { toResponse(it) } ?: EMPTY
     }
 
     @Transactional
     fun save(teamId: UUID, eventId: UUID, coachId: UUID, request: SavePlanRequest): PlanResponse {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = training(teamId, eventId)
         val exercises = support.validated(request.exercises)
         val existing = planRepository.findByEventId(event.id!!)
@@ -91,7 +92,7 @@ class UtPlanService(
 
     @Transactional
     fun delete(teamId: UUID, eventId: UUID, coachId: UUID) {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = training(teamId, eventId)
         planRepository.findByEventId(event.id!!)?.let { planRepository.delete(it) }
     }
@@ -121,10 +122,10 @@ class UtPlanService(
         return event
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFeature(team, coachId, Feature.PLANNING)
+        coachTeamAccess.requireFeature(team, coachId, Feature.PLANNING, access)
         return team
     }
 

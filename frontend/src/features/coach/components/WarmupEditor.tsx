@@ -96,7 +96,7 @@ export function WarmupEditor({ teamId, eventId, game }: WarmupEditorProps) {
 				<Alert
 					tone="info"
 					action={
-						saved.override ? (
+						saved.override && !readOnly ? (
 							<Button
 								variant="outline"
 								disabled={busy}

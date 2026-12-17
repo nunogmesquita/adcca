@@ -23,6 +23,7 @@ import pt.adcca.repository.TeamRepository
 /** A futsal team's Caderno Tático: its chapters and the library moves each one shows, read and saved whole. */
 @Service
 class PlaybookService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val repository: TeamPlaybookRepository,
     private val moveRepository: TacticalMoveRepository,
@@ -32,7 +33,7 @@ class PlaybookService(
 
     @Transactional(readOnly = true)
     fun get(teamId: UUID, coachId: UUID): PlaybookResponse {
-        val team = futsalTeam(teamId, coachId)
+        val team = futsalTeam(teamId, coachId, TeamAccess.READ)
         val playbook = repository.findByTeamId(teamId)
         val content = playbook?.content
             ?: PlaybookContent(PlaybookDefaults.title(team.activity.season), PlaybookDefaults.chapters())
@@ -41,7 +42,7 @@ class PlaybookService(
 
     @Transactional
     fun save(teamId: UUID, coachId: UUID, request: SavePlaybookRequest): PlaybookResponse {
-        val team = futsalTeam(teamId, coachId)
+        val team = futsalTeam(teamId, coachId, TeamAccess.WRITE)
         val content = checked(request)
         val existing = repository.findByTeamId(teamId)
         if (existing != null && existing.version != request.version) throw ConflictException(Messages.PLAYBOOK_STALE)
@@ -59,7 +60,7 @@ class PlaybookService(
     /** The cadernos of the other teams of this sport, any season and any coach, newest season first. */
     @Transactional(readOnly = true)
     fun sources(teamId: UUID, coachId: UUID): List<ImportSourceResponse> {
-        val team = futsalTeam(teamId, coachId)
+        val team = futsalTeam(teamId, coachId, TeamAccess.WRITE)
         return importSources.list(repository.findByTeamIdIn(importSources.candidateIds(team)).map { it.teamId })
     }
 
@@ -69,7 +70,7 @@ class PlaybookService(
      */
     @Transactional
     fun copy(teamId: UUID, coachId: UUID, sourceTeamId: UUID): PlaybookResponse {
-        val team = futsalTeam(teamId, coachId)
+        val team = futsalTeam(teamId, coachId, TeamAccess.WRITE)
         val sourceTeam = importSources.source(team, sourceTeamId)
         val source = repository.findByTeamId(sourceTeam.id!!) ?: throw NotFoundException(Messages.PLAYBOOK_NOT_FOUND)
         val referenced = source.content.chapters.flatMap { it.moveIds }.toSet()
@@ -143,16 +144,16 @@ class PlaybookService(
 
     private fun invalid(field: String) = Messages.PLAYBOOK_INVALID.format(field)
 
-    private fun futsalTeam(teamId: UUID, coachId: UUID): Team {
-        val team = accessibleTeam(teamId, coachId)
+    private fun futsalTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
+        val team = accessibleTeam(teamId, coachId, access)
         if (!TeamFeatures.of(team).playbook) throw BadRequestException(Messages.PLAYBOOK_FUTSAL_ONLY)
         return team
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.require(team, coachId)
+        coachTeamAccess.require(team, coachId, access)
         return team
     }
 

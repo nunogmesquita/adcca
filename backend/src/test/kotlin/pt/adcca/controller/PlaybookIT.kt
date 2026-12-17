@@ -90,7 +90,9 @@ class PlaybookIT : IntegrationTestBase() {
     fun `refuses unknown moves, other teams and other sports`() {
         save(team, chapters(moveId = "00000000-0000-0000-0000-000000000000"), null)
             .andExpect { status { isBadRequest() } }
-        mvc.get(base(notMine)) { with(coachJwt) }.andExpect { status { isForbidden() } }
+        // Another coach's futsal caderno is read, never changed.
+        mvc.get(base(notMine)) { with(coachJwt) }.andExpect { status { isOk() } }
+        save(notMine, chapters(), null).andExpect { status { isForbidden() } }
         mvc.get(base(volleyball)) { with(coachJwt) }.andExpect { status { isBadRequest() } }
     }
 

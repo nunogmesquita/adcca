@@ -4413,6 +4413,10 @@ export const pt = {
 			subtitle: "Consulte as equipas que lhe estão atribuídas.",
 			noTeams: "Não tem equipas atribuídas para esta época.",
 			errorLoad: "Erro ao carregar equipas",
+			others: "Outras equipas",
+			othersSubtitle:
+				"Equipas das suas modalidades orientadas por outros treinadores, só para consulta.",
+			readOnly: "Só consulta",
 			athleteCount: "{{count}} atleta",
 			athleteCountPlural: "{{count}} atletas",
 			points: "pts",
@@ -4685,6 +4689,9 @@ export const pt = {
 			staffAria: "{{count}} pessoas na equipa técnica",
 			errorLoad: "Erro ao carregar equipa",
 			notFound: "Equipa não encontrada",
+			readOnly: "Só consulta",
+			readOnlyHint:
+				"Pode ver tudo nesta equipa, mas não alterar: é de outro treinador ou de uma época passada.",
 		},
 		plantel: {
 			title: "Plantel",
@@ -5326,6 +5333,7 @@ export const pt = {
 				"Criamos todos os treinos do horário, sem os feriados nacionais nem os dias sem treino da equipa (ex: pausas letivas). Depois pode manter, alterar ou remover cada treino.",
 			setupPeriod: "Os treinos começam a {{start}} e vão até {{end}}.",
 			setupSchedule: "Horário: {{schedule}}",
+			notSetUp: "O calendário desta equipa ainda não foi preparado.",
 			setupNoSchedule: "A equipa ainda não tem horário. Peça à direção para o definir.",
 			setupConfirm: "Gerar treinos",
 			setupGenerating: "A gerar...",
@@ -5776,6 +5784,7 @@ export const pt = {
 			title: "Caderno tático",
 			errorLoad: "Não foi possível carregar o caderno.",
 			errorSave: "Não foi possível guardar o caderno.",
+			noneYet: "Esta equipa ainda não tem caderno tático.",
 			summary: "{{chapters}} capítulos, {{moves}} jogadas.",
 			present: "Apresentar",
 			print: "Imprimir",

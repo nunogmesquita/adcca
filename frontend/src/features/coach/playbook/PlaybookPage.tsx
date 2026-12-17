@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { fetchPlaybookSources, type PlaybookChapter } from "@/api/coachPlaybook";
 import { Alert, Button, ButtonLink, EmptyState, LoadingState, showSuccess } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { A4ExportDialog } from "../components/A4ExportDialog";
 import { ImportFromTeamDialog } from "../components/ImportFromTeamDialog";
@@ -27,6 +28,8 @@ export function PlaybookPage() {
 	const [presenting, setPresenting] = useState(false);
 	const [printing, setPrinting] = useState(false);
 	const [importing, setImporting] = useState(false);
+	// Another coach's caderno or a past season's: read, printed and presented, never changed.
+	const readOnly = useReadOnly();
 	const referencial = useReferencial();
 
 	if (loading) return <LoadingState />;
@@ -50,6 +53,10 @@ export function PlaybookPage() {
 			onClose={() => setImporting(false)}
 		/>
 	);
+
+	if (!playbook.exists && readOnly) {
+		return <EmptyState variant="section" message={t("coach.playbook.noneYet")} />;
+	}
 
 	if (!playbook.exists) {
 		return (
@@ -102,9 +109,11 @@ export function PlaybookPage() {
 					</p>
 				</div>
 				<div className="flex flex-wrap gap-2">
-					<Button variant="outline" onClick={() => setImporting(true)}>
-						{t("coach.importTeam.open")}
-					</Button>
+					{!readOnly && (
+						<Button variant="outline" onClick={() => setImporting(true)}>
+							{t("coach.importTeam.open")}
+						</Button>
+					)}
 					<Button variant="outline" onClick={() => setPrinting(true)}>
 						{t("coach.playbook.print")}
 					</Button>
@@ -125,9 +134,11 @@ export function PlaybookPage() {
 						/>
 					) : (
 						<PlaybookIndex chapters={chapters} current={chapter?.id ?? null} onPick={pick}>
-							<Button onClick={() => setOrganising(true)} variant="link">
-								{t("coach.playbook.organise")}
-							</Button>
+							{!readOnly && (
+								<Button onClick={() => setOrganising(true)} variant="link">
+									{t("coach.playbook.organise")}
+								</Button>
+							)}
 						</PlaybookIndex>
 					)}
 				</div>
@@ -143,23 +154,25 @@ export function PlaybookPage() {
 						/>
 						<div className="mt-6 flex flex-wrap items-center justify-between gap-2">
 							<h3 className="text-lg font-semibold text-navy-ink">{t("coach.playbook.moves")}</h3>
-							<div className="flex flex-wrap gap-2">
-								<Button
-									size="sm"
-									variant="outline"
-									onClick={() => setPicking(true)}
-									disabled={saving}
-								>
-									{t("coach.playbook.addFromLibrary")}
-								</Button>
-								<ButtonLink
-									size="sm"
-									variant="outline"
-									to={`/treinador/biblioteca/jogadas/nova?equipa=${teamId}&capitulo=${chapter.id}`}
-								>
-									{t("coach.playbook.newMove")}
-								</ButtonLink>
-							</div>
+							{!readOnly && (
+								<div className="flex flex-wrap gap-2">
+									<Button
+										size="sm"
+										variant="outline"
+										onClick={() => setPicking(true)}
+										disabled={saving}
+									>
+										{t("coach.playbook.addFromLibrary")}
+									</Button>
+									<ButtonLink
+										size="sm"
+										variant="outline"
+										to={`/treinador/biblioteca/jogadas/nova?equipa=${teamId}&capitulo=${chapter.id}`}
+									>
+										{t("coach.playbook.newMove")}
+									</ButtonLink>
+								</div>
+							)}
 						</div>
 						{chapter.moves.length === 0 ? (
 							<EmptyState
@@ -174,7 +187,11 @@ export function PlaybookPage() {
 										key={move.id}
 										move={move}
 										number={`${currentIndex + 1}.${index + 1}`}
-										to={`/treinador/biblioteca/jogadas/${move.id}?equipa=${teamId}`}
+										to={
+											readOnly
+												? `/treinador/biblioteca/jogadas/${move.id}`
+												: `/treinador/biblioteca/jogadas/${move.id}?equipa=${teamId}`
+										}
 										first={index === 0}
 										last={index === chapter.moves.length - 1}
 										onUp={() => reorder(index, -1)}

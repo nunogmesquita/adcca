@@ -216,17 +216,19 @@ class PhysicalReportIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `the coach of a past season sees only that season, and no injuries`() {
+    fun `a coach of the same sport reads everything but adds nothing`() {
         attended(at(1, current), AttendanceStatus.PRESENT, rpe = 5)
         attended(at(400, past), AttendanceStatus.PRESENT, rpe = 6)
         injuryRepository.saveAndFlush(AthleteInjury(athleteId = ana.id!!, startedOn = today.minusDays(3)))
 
+        // The past season's coach reads the current squad's team too, as every futsal coach does.
         get(pastCoachJwt).andExpect {
-            jsonPath("$.allSeasons") { value(false) }
-            jsonPath("$.sessions.length()") { value(1) }
-            jsonPath("$.sessions[0].load") { value(540) }
-            jsonPath("$.injuries.length()") { value(0) }
+            jsonPath("$.allSeasons") { value(true) }
+            jsonPath("$.canEdit") { value(false) }
+            jsonPath("$.sessions.length()") { value(2) }
+            jsonPath("$.injuries.length()") { value(1) }
         }
+        get(currentCoachJwt).andExpect { jsonPath("$.canEdit") { value(true) } }
     }
 
     @Test

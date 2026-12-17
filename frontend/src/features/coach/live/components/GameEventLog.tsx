@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import {
 	firstHalfSeconds,
@@ -57,6 +58,8 @@ export function GameEventLog({
 	const [editing, setEditing] = useState<LiveEvent | null>(null);
 	const [deleting, setDeleting] = useState<LiveEvent | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	// Read-only: the lines show, with no way to change them.
+	const readOnly = useReadOnly();
 	const names = new Map(players.map((p) => [p.id, p.name]));
 	const lines = sortEvents(events).filter((e) => !isClockEvent(e.type));
 	const firstHalf = firstHalfSeconds(sortEvents(events), halfMinutes);
@@ -90,31 +93,33 @@ export function GameEventLog({
 	return (
 		<section aria-label={t("coach.stats.correct")} className="space-y-3">
 			<h3 className="text-sm font-semibold text-on-surface">{t("coach.stats.correct")}</h3>
-			<p className="text-xs text-text-light">{t("coach.stats.correctHint")}</p>
+			{!readOnly && <p className="text-xs text-text-light">{t("coach.stats.correctHint")}</p>}
 			{error && <Alert>{error}</Alert>}
 			{lines.length === 0 && <EmptyState variant="section" message={t("coach.stats.noEvents")} />}
 			<ol className="divide-y divide-border rounded-lg border border-border">
 				{lines.map((e) => (
 					<li key={e.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
 						<span className="min-w-0 text-on-surface">{describe(e)}</span>
-						<span className="flex shrink-0 gap-1">
-							<button
-								type="button"
-								onClick={() => setEditing(e)}
-								aria-label={`${t("coach.stats.edit")}: ${describe(e)}`}
-								className="min-h-11 min-w-11 cursor-pointer rounded text-text-muted transition hover:text-primary"
-							>
-								<Icon name="edit" />
-							</button>
-							<button
-								type="button"
-								onClick={() => setDeleting(e)}
-								aria-label={`${t("coach.stats.delete")}: ${describe(e)}`}
-								className="min-h-11 min-w-11 cursor-pointer rounded text-text-muted transition hover:text-status-danger-text"
-							>
-								<Icon name="delete" />
-							</button>
-						</span>
+						{!readOnly && (
+							<span className="flex shrink-0 gap-1">
+								<button
+									type="button"
+									onClick={() => setEditing(e)}
+									aria-label={`${t("coach.stats.edit")}: ${describe(e)}`}
+									className="min-h-11 min-w-11 cursor-pointer rounded text-text-muted transition hover:text-primary"
+								>
+									<Icon name="edit" />
+								</button>
+								<button
+									type="button"
+									onClick={() => setDeleting(e)}
+									aria-label={`${t("coach.stats.delete")}: ${describe(e)}`}
+									className="min-h-11 min-w-11 cursor-pointer rounded text-text-muted transition hover:text-status-danger-text"
+								>
+									<Icon name="delete" />
+								</button>
+							</span>
+						)}
 					</li>
 				))}
 			</ol>

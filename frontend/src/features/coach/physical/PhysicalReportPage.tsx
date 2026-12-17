@@ -55,8 +55,8 @@ export function PhysicalReportPage() {
 		return <LoadingState />;
 	}
 
-	// Only the coaches of the athlete's current squad write; the admin only reads.
-	const canEdit = base === "/treinador" && report.allSeasons;
+	// Only the coaches of the athlete's current squad, on their own team, write; the admin only reads.
+	const canEdit = base === "/treinador" && report.canEdit;
 
 	return (
 		<div className="space-y-6">

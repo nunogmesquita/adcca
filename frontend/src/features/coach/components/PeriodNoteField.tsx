@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 
 const NOTE_MAX = 2000;
@@ -19,6 +20,7 @@ export function PeriodNoteField({ period, value, onSave }: PeriodNoteFieldProps)
 	const [saving, setSaving] = useState(false);
 	const [saved, setSaved] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const readOnly = useReadOnly();
 
 	// Follow a new value while rendering: an effect would also run just after the box first shows,
 	// and could undo what was typed in between.
@@ -55,6 +57,7 @@ export function PeriodNoteField({ period, value, onSave }: PeriodNoteFieldProps)
 					value={draft}
 					maxLength={NOTE_MAX}
 					rows={3}
+					disabled={readOnly}
 					onChange={(e) => {
 						setDraft(e.target.value);
 						setSaved(false);
@@ -64,22 +67,24 @@ export function PeriodNoteField({ period, value, onSave }: PeriodNoteFieldProps)
 				/>
 			</label>
 			{error && <Alert>{error}</Alert>}
-			<div className="flex items-center justify-end gap-3">
-				{saved && (
-					<span role="status" className="text-xs text-text-light">
-						{t("coach.calendar.objectivesSaved")}
-					</span>
-				)}
-				<Button
-					type="submit"
-					variant="outline"
-					loading={saving}
-					loadingText={t("common.saving")}
-					disabled={saving || !dirty}
-				>
-					{t("coach.calendar.saveObjectives")}
-				</Button>
-			</div>
+			{!readOnly && (
+				<div className="flex items-center justify-end gap-3">
+					{saved && (
+						<span role="status" className="text-xs text-text-light">
+							{t("coach.calendar.objectivesSaved")}
+						</span>
+					)}
+					<Button
+						type="submit"
+						variant="outline"
+						loading={saving}
+						loadingText={t("common.saving")}
+						disabled={saving || !dirty}
+					>
+						{t("coach.calendar.saveObjectives")}
+					</Button>
+				</div>
+			)}
 		</form>
 	);
 }

@@ -97,7 +97,10 @@ class GamePlanIT : IntegrationTestBase() {
         save(game, null).andExpect { status { isOk() } }
         save(game, null, note = "Outra").andExpect { status { isConflict() } }
         save(game, 0, moveId = "00000000-0000-0000-0000-000000000000").andExpect { status { isBadRequest() } }
-        mvc.get(base(game(other, Instant.now()))) { with(coachJwt) }.andExpect { status { isForbidden() } }
+        // Another coach's futsal game plan is read, never changed.
+        val theirs = game(other, Instant.now())
+        mvc.get(base(theirs)) { with(coachJwt) }.andExpect { status { isOk() } }
+        save(theirs, null).andExpect { status { isForbidden() } }
         val training = eventRepository.saveAndFlush(
             TeamEvent(
                 team.id!!,

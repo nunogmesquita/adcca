@@ -202,9 +202,17 @@ class AttendanceIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `another team's session is refused`() {
+    fun `another coach's session of the same sport is read, never recorded`() {
+        val theirs = event(foreign, TeamEventType.TRAINING, "2026-10-14T17:00:00Z", "2026-10-14T18:00:00Z")
+        val theirSheet = "/api/v1/admin/coaches/my-teams/${foreign.id}/calendar/events/${theirs.id}/attendance"
+        mvc.get(theirSheet) { with(coachJwt) }.andExpect { status { isOk() } }
+        mvc.put(theirSheet) {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"rows":[]}"""
+        }.andExpect { status { isForbidden() } }
         mvc.get("/api/v1/admin/coaches/my-teams/${foreign.id}/calendar/events/${training.id}/attendance") { with(coachJwt) }
-            .andExpect { status { isForbidden() } }
+            .andExpect { status { isNotFound() } }
         mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${event(foreign, TeamEventType.TRAINING, "2026-10-13T17:00:00Z", "2026-10-13T18:00:00Z").id}/attendance") {
             with(coachJwt)
         }.andExpect { status { isNotFound() } }

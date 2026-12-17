@@ -18,6 +18,9 @@ data class MyTeamResponse(
     val competitionSummary: CompetitionSummaryResponse? = null,
 )
 
+/** What the coach may do on a team: change it, or only read it. */
+data class MyTeamAccessResponse(val editable: Boolean)
+
 /** The team's league as it stands: its latest phase, and the place in its table. */
 data class CompetitionSummaryResponse(
     val competitionName: String,

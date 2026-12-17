@@ -1,12 +1,18 @@
 import { Link } from "react-router";
 import type { MyTeam } from "@/api/coachTeams";
-import { Badge, Icon } from "@/components/ui";
+import { Badge, ICONS, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { competitionLabel } from "../competitions";
 import { sportIcon } from "../sportIcon";
 
-/** A team the coach works with: where it trains, how big it is and where it stands. */
-export function TeamCard({ team }: Readonly<{ team: MyTeam }>) {
+/**
+ * A team the coach works with: where it trains, how big it is and where it stands. Another coach's
+ * team, which the coach only reads, says so.
+ */
+export function TeamCard({
+	team,
+	readOnly = false,
+}: Readonly<{ team: MyTeam; readOnly?: boolean }>) {
 	const { competitionSummary } = team;
 
 	return (
@@ -22,6 +28,12 @@ export function TeamCard({ team }: Readonly<{ team: MyTeam }>) {
 						<p className="mt-0.5 text-xs text-text-light">
 							{team.sport} · {team.level}
 						</p>
+						{readOnly && (
+							<p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-text-light">
+								<Icon name={ICONS.visible} size={14} />
+								{t("coach.myTeams.readOnly")}
+							</p>
+						)}
 					</div>
 				</div>
 				<Badge variant="gray">

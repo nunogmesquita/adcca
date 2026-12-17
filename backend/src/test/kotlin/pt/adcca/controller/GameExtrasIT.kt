@@ -155,10 +155,16 @@ class GameExtrasIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `another team's game has no effort or media for this coach`() {
+    fun `another coach's game of the same sport is read, never changed`() {
         mvc.get("/api/v1/admin/coaches/my-teams/${foreign.id}/calendar/events/${game.id}/media") { with(coachJwt) }
-            .andExpect { status { isForbidden() } }
-        mvc.get("/api/v1/admin/coaches/my-teams/${foreign.id}/games/logs") { with(coachJwt) }.andExpect { status { isForbidden() } }
+            .andExpect { status { isNotFound() } }
+        mvc.get("/api/v1/admin/coaches/my-teams/${foreign.id}/games/logs") { with(coachJwt) }.andExpect { status { isOk() } }
+        val theirs = event(foreign, TeamEventType.GAME, "2026-10-21T09:00:00Z", "2026-10-21T10:30:00Z")
+        mvc.post("/api/v1/admin/coaches/my-teams/${foreign.id}/calendar/events/${theirs.id}/media") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"url":"https://example.com/v"}"""
+        }.andExpect { status { isForbidden() } }
         mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${event(foreign, TeamEventType.GAME, "2026-10-20T09:00:00Z", "2026-10-20T10:30:00Z").id}/media") {
             with(coachJwt)
         }.andExpect { status { isNotFound() } }

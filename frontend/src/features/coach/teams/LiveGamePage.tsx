@@ -4,6 +4,7 @@ import { fetchCallUp } from "@/api/coachGames";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { useGameSessionHold } from "@/auth/useGameSessionHold";
 import { Alert, Button, Dialog, DialogFooter, Icon, LoadingState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { t } from "@/i18n";
@@ -74,6 +75,8 @@ export function LiveGamePage() {
 	const [toast, setToast] = useState<string | null>(null);
 	const [lockError, setLockError] = useState<string | null>(null);
 	const autoPaused = useRef<number | null>(null);
+	// Read-only: the game is followed as another device records it; this one never takes the recorder.
+	const readOnly = useReadOnly();
 
 	useEffect(() => {
 		withinConnectionTime(fetchCallUp(teamId, event.id))
@@ -247,15 +250,19 @@ export function LiveGamePage() {
 								<p className="text-sm text-text-light">
 									{t("coach.live.recorderTaken", { name: live.lock.holderName })}
 								</p>
-								<Button variant="outline" onClick={() => acquire(true)}>
-									{t("coach.live.recorderTakeOver")}
-								</Button>
+								{!readOnly && (
+									<Button variant="outline" onClick={() => acquire(true)}>
+										{t("coach.live.recorderTakeOver")}
+									</Button>
+								)}
 							</>
 						) : (
-							<>
-								<p className="text-sm text-text-light">{t("coach.live.recorderBody")}</p>
-								<Button onClick={() => acquire(false)}>{t("coach.live.recorderStart")}</Button>
-							</>
+							!readOnly && (
+								<>
+									<p className="text-sm text-text-light">{t("coach.live.recorderBody")}</p>
+									<Button onClick={() => acquire(false)}>{t("coach.live.recorderStart")}</Button>
+								</>
+							)
 						)}
 						{lockError && <Alert>{lockError}</Alert>}
 						<p className="text-xs text-text-light">{t("coach.live.viewing")}</p>

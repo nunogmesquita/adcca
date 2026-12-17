@@ -22,6 +22,7 @@ import {
 } from "@/api/coachPlans";
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -121,6 +122,7 @@ export function TrainingPlanPage() {
 	const [downloading, setDownloading] = useState(false);
 	const [justSaved, setJustSaved] = useState(false);
 	const [dialog, setDialog] = useState<Dialog | null>(null);
+	const readOnly = useReadOnly();
 	const [squad, setSquad] = useState<PhysicalAthlete[]>([]);
 
 	useEffect(() => {
@@ -311,6 +313,7 @@ export function TrainingPlanPage() {
 				</h2>
 				<button
 					type="button"
+					disabled={readOnly}
 					onClick={() => setDialog({ kind: "when" })}
 					title={t("coach.plan.changeWhen")}
 					className="group mt-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-left text-sm text-text-light transition hover:text-primary"
@@ -323,7 +326,7 @@ export function TrainingPlanPage() {
 							minutes: String(sessionMinutes),
 						})}
 					</span>
-					<Icon name="edit" size={16} />
+					{!readOnly && <Icon name="edit" size={16} />}
 					<span className="sr-only">{t("coach.plan.changeWhen")}</span>
 				</button>
 			</header>
@@ -334,7 +337,7 @@ export function TrainingPlanPage() {
 
 			<PlanVolumeSummary fit={fitAgainst(draft, sessionMinutes)} />
 
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			<fieldset disabled={readOnly} className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
 				{tagged ? (
 					<UtGoalsField
 						goals={draft.goals}
@@ -351,7 +354,7 @@ export function TrainingPlanPage() {
 					/>
 				)}
 				<PlanMaterials materials={planMaterials(draft)} legacy={draft.material} />
-			</div>
+			</fieldset>
 
 			{UT_PARTS.map((part) => {
 				const exercises = draft.exercises.filter((e) => e.content.part === part);
@@ -364,22 +367,24 @@ export function TrainingPlanPage() {
 									{t("coach.plan.partTotal", { minutes: String(partMinutes(draft, part)) })}
 								</span>
 							</h3>
-							<div className="flex flex-wrap gap-2">
-								<Button
-									size="sm"
-									variant="outline"
-									onClick={() => setDialog({ kind: "library", part })}
-								>
-									{t("coach.plan.addFromLibrary")}
-								</Button>
-								<Button
-									size="sm"
-									variant="outline"
-									onClick={() => setDialog({ kind: "exercise", exercise: null, part })}
-								>
-									{t("coach.plan.addNew")}
-								</Button>
-							</div>
+							{!readOnly && (
+								<div className="flex flex-wrap gap-2">
+									<Button
+										size="sm"
+										variant="outline"
+										onClick={() => setDialog({ kind: "library", part })}
+									>
+										{t("coach.plan.addFromLibrary")}
+									</Button>
+									<Button
+										size="sm"
+										variant="outline"
+										onClick={() => setDialog({ kind: "exercise", exercise: null, part })}
+									>
+										{t("coach.plan.addNew")}
+									</Button>
+								</div>
+							)}
 						</div>
 						{exercises.length === 0 && (
 							<p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-text-light">
@@ -422,6 +427,7 @@ export function TrainingPlanPage() {
 			)}
 
 			<TextAreaField
+				disabled={readOnly}
 				label={t("coach.plan.observations")}
 				value={draft.observations}
 				rows={4}
@@ -431,16 +437,20 @@ export function TrainingPlanPage() {
 			/>
 
 			<div className="flex flex-wrap gap-2">
-				<Button variant="outline" onClick={() => setDialog({ kind: "templates" })}>
-					{t("coach.plan.useTemplate")}
-				</Button>
-				<Button
-					variant="outline"
-					disabled={draft.exercises.length === 0}
-					onClick={() => setDialog({ kind: "saveTemplate" })}
-				>
-					{t("coach.plan.saveTemplate")}
-				</Button>
+				{!readOnly && (
+					<>
+						<Button variant="outline" onClick={() => setDialog({ kind: "templates" })}>
+							{t("coach.plan.useTemplate")}
+						</Button>
+						<Button
+							variant="outline"
+							disabled={draft.exercises.length === 0}
+							onClick={() => setDialog({ kind: "saveTemplate" })}
+						>
+							{t("coach.plan.saveTemplate")}
+						</Button>
+					</>
+				)}
 				<Button
 					variant="outline"
 					onClick={() => void download()}
@@ -450,26 +460,28 @@ export function TrainingPlanPage() {
 				>
 					{t("common.download")}
 				</Button>
-				{exists && (
+				{exists && !readOnly && (
 					<Button variant="danger" onClick={() => setDialog({ kind: "delete" })}>
 						{t("coach.plan.delete")}
 					</Button>
 				)}
 			</div>
 
-			<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
-				<p role="status" className="text-sm text-text-light">
-					{status}
-				</p>
-				<Button
-					onClick={save}
-					loading={saving}
-					loadingText={t("common.saving")}
-					disabled={saving || !dirty}
-				>
-					{t("coach.plan.save")}
-				</Button>
-			</div>
+			{!readOnly && (
+				<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
+					<p role="status" className="text-sm text-text-light">
+						{status}
+					</p>
+					<Button
+						onClick={save}
+						loading={saving}
+						loadingText={t("common.saving")}
+						disabled={saving || !dirty}
+					>
+						{t("coach.plan.save")}
+					</Button>
+				</div>
+			)}
 
 			{dialog?.kind === "exercise" && (
 				<PlanExerciseDialog

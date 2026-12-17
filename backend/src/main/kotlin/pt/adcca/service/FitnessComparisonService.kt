@@ -24,6 +24,7 @@ import pt.adcca.repository.TeamRepository
  */
 @Service
 class FitnessComparisonService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val assessmentRepository: AssessmentRepository,
     private val valueRepository: AssessmentValueRepository,
@@ -35,7 +36,7 @@ class FitnessComparisonService(
     fun compare(teamId: UUID, coachId: UUID, fromId: UUID, toId: UUID): FitnessComparisonResponse {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFeature(team, coachId, Feature.PHYSICAL)
+        coachTeamAccess.requireFeature(team, coachId, Feature.PHYSICAL, TeamAccess.READ)
         val from = find(teamId, fromId)
         val to = find(teamId, toId)
         val before = valueRepository.findByIdAssessmentId(fromId).groupBy { it.id.metricId }
