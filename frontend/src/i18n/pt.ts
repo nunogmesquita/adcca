@@ -6080,6 +6080,9 @@ export const pt = {
 				meta: "{{count}} exercícios · {{minutes}} min",
 				replaceWarn: "Substitui os objetivos, o material e os exercícios deste plano.",
 				delete: "Eliminar",
+				deleteTitle: "Eliminar o modelo?",
+				deleteMessage:
+					"O modelo “{{name}}” deixa de estar disponível para todos os treinadores. Os planos já feitos a partir dele não mudam.",
 				errorLoad: "Não foi possível carregar os modelos.",
 				errorUse: "Não foi possível abrir o modelo.",
 				saveTitle: "Guardar como modelo",

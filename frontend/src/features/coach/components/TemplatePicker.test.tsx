@@ -53,8 +53,21 @@ describe("TemplatePicker", () => {
 		await screen.findByText("Treino de pressão");
 		expect(screen.queryByRole("button", { name: "Eliminar: Finalização" })).not.toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Eliminar: Treino de pressão" }));
+		expect(screen.getByText("Eliminar o modelo?")).toBeInTheDocument();
+		expect(h.onDelete).not.toHaveBeenCalled();
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar" }));
 		await waitFor(() => expect(h.onDelete).toHaveBeenCalledWith(mine));
 		await waitFor(() => expect(screen.queryByText("Treino de pressão")).not.toBeInTheDocument());
+	});
+
+	it("keeps the template when the deletion is cancelled", async () => {
+		const h = show();
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Eliminar: Treino de pressão" }),
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+		expect(h.onDelete).not.toHaveBeenCalled();
+		expect(screen.getByText("Treino de pressão")).toBeInTheDocument();
 	});
 
 	it("says what to do when there are no templates", async () => {
