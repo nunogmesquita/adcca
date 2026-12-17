@@ -90,16 +90,25 @@ describe("PlanExerciseCard", () => {
 		expect(screen.getByText("12 de 14 podem fazer")).toBeInTheDocument();
 	});
 
-	it("edits, moves and removes", async () => {
-		const { onEdit, onMove, onRemove } = show();
+	it("edits and moves", async () => {
+		const { onEdit, onMove } = show();
 		await userEvent.click(screen.getByRole("button", { name: "Editar: Rondo 4x2" }));
 		await userEvent.click(screen.getByRole("button", { name: "Subir: Rondo 4x2" }));
 		await userEvent.click(screen.getByRole("button", { name: "Descer: Rondo 4x2" }));
-		await userEvent.click(screen.getByRole("button", { name: "Remover: Rondo 4x2" }));
 		expect(onEdit).toHaveBeenCalled();
 		expect(onMove).toHaveBeenNthCalledWith(1, -1);
 		expect(onMove).toHaveBeenNthCalledWith(2, 1);
-		expect(onRemove).toHaveBeenCalled();
+	});
+
+	it("asks before removing, and keeps it on cancel", async () => {
+		const { onRemove } = show();
+		await userEvent.click(screen.getByRole("button", { name: "Remover: Rondo 4x2" }));
+		expect(screen.getByText("Remover o exercício do plano?")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+		expect(onRemove).not.toHaveBeenCalled();
+		await userEvent.click(screen.getByRole("button", { name: "Remover: Rondo 4x2" }));
+		await userEvent.click(screen.getByRole("button", { name: "Remover" }));
+		expect(onRemove).toHaveBeenCalledOnce();
 	});
 
 	it("cannot move past the ends of its part", () => {

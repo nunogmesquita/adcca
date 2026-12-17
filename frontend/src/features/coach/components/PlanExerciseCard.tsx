@@ -1,4 +1,5 @@
-import { Icon } from "@/components/ui";
+import { useState } from "react";
+import { ConfirmDialog, Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { ZoomableImage } from "@/components/ui/ZoomableImage";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
@@ -40,6 +41,7 @@ export function PlanExerciseCard({
 	const unclassified = onToggleNotDone && !content.details?.principles.length;
 	const name = content.name;
 	const readOnly = useReadOnly();
+	const [confirming, setConfirming] = useState(false);
 	return (
 		<li className="flex gap-3 rounded-xl border border-border bg-surface p-3">
 			{content.diagramUrl && (
@@ -114,11 +116,22 @@ export function PlanExerciseCard({
 					<button
 						type="button"
 						className={BUTTON}
-						onClick={onRemove}
+						onClick={() => setConfirming(true)}
 						aria-label={`${t("coach.plan.remove")}: ${name}`}
 					>
 						<Icon name="close" size={24} />
 					</button>
+					<ConfirmDialog
+						open={confirming}
+						title={t("coach.plan.removeTitle")}
+						message={t("coach.plan.removeMessage", { name })}
+						confirmLabel={t("coach.plan.removeConfirm")}
+						onConfirm={() => {
+							setConfirming(false);
+							onRemove();
+						}}
+						onCancel={() => setConfirming(false)}
+					/>
 				</div>
 			)}
 		</li>
