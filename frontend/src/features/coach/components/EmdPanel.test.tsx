@@ -1,11 +1,16 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EmdPanel } from "./EmdPanel";
 
-const api = vi.hoisted(() => ({ fetchEmd: vi.fn(), saveEmd: vi.fn() }));
+const api = vi.hoisted(() => ({
+	fetchEmd: vi.fn(),
+	saveEmd: vi.fn(),
+	EMD_STATUSES: ["TODO", "UNSIGNED", "DONE"],
+}));
 vi.mock("@/api/coachPhysical", () => api);
 
-const missing = { applies: true, expiresOn: null, fit: null, status: "MISSING" };
+const todo = { applies: true, status: "TODO", season: "2026/2027" };
 
 beforeEach(() => {
 	api.fetchEmd.mockReset();
@@ -15,47 +20,36 @@ afterEach(cleanup);
 
 describe("EmdPanel", () => {
 	it("shows nothing for sports that don't ask for one", async () => {
-		api.fetchEmd.mockResolvedValue({ ...missing, applies: false });
+		api.fetchEmd.mockResolvedValue({ ...todo, applies: false });
 		const { container } = render(<EmdPanel athleteId="a1" canEdit />);
 		await waitFor(() => expect(api.fetchEmd).toHaveBeenCalled());
 		expect(container).toBeEmptyDOMElement();
 	});
 
-	it("warns and saves the expiry and the verdict", async () => {
-		api.fetchEmd.mockResolvedValue(missing);
-		api.saveEmd.mockResolvedValue({
-			...missing,
-			expiresOn: "2027-01-01",
-			fit: true,
-			status: "VALID",
-		});
+	it("warns, and saves a state as soon as it is picked", async () => {
+		api.fetchEmd.mockResolvedValue(todo);
+		api.saveEmd.mockResolvedValue({ ...todo, status: "UNSIGNED" });
 		render(<EmdPanel athleteId="a1" canEdit />);
 		expect(await screen.findByText("EMD em falta")).toBeInTheDocument();
-		fireEvent.change(screen.getByLabelText("Validade"), { target: { value: "2027-01-01" } });
-		fireEvent.click(screen.getByRole("button", { name: "Guardar EMD" }));
-		await waitFor(() =>
-			expect(api.saveEmd).toHaveBeenCalledWith("a1", { expiresOn: "2027-01-01", fit: true }),
-		);
-		expect(await screen.findByText("EMD válido")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("radio", { name: "Feito, falta assinatura" }));
+		expect(api.saveEmd).toHaveBeenCalledWith("a1", { status: "UNSIGNED" });
+		expect(await screen.findByText("EMD sem assinatura")).toBeInTheDocument();
+		expect(screen.getByText("EMD guardado.")).toBeInTheDocument();
 	});
 
-	it("needs a date", async () => {
-		api.fetchEmd.mockResolvedValue(missing);
+	it("goes back to what it was when saving fails", async () => {
+		api.fetchEmd.mockResolvedValue(todo);
+		api.saveEmd.mockRejectedValue(new Error("Sem ligação"));
 		render(<EmdPanel athleteId="a1" canEdit />);
-		fireEvent.click(await screen.findByRole("button", { name: "Guardar EMD" }));
-		expect(await screen.findByText("Indique a validade do exame.")).toBeInTheDocument();
-		expect(api.saveEmd).not.toHaveBeenCalled();
+		await userEvent.click(await screen.findByRole("radio", { name: "Feito" }));
+		expect(await screen.findByText("Sem ligação")).toBeInTheDocument();
+		expect(screen.getByText("EMD em falta")).toBeInTheDocument();
 	});
 
 	it("only reads for those who don't write", async () => {
-		api.fetchEmd.mockResolvedValue({
-			applies: true,
-			expiresOn: "2026-12-01",
-			fit: true,
-			status: "EXPIRING",
-		});
+		api.fetchEmd.mockResolvedValue({ ...todo, status: "DONE" });
 		render(<EmdPanel athleteId="a1" canEdit={false} />);
-		expect(await screen.findByText("EMD a caducar")).toBeInTheDocument();
-		expect(screen.queryByRole("button")).not.toBeInTheDocument();
+		expect(await screen.findByText("EMD feito")).toBeInTheDocument();
+		expect(screen.queryByRole("radio")).not.toBeInTheDocument();
 	});
 });

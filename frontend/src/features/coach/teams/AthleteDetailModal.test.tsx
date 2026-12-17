@@ -25,7 +25,7 @@ const athlete: SquadAthlete = {
 	height: 150,
 	weight: 42,
 	injury: null,
-	emd: "VALID",
+	emd: "DONE",
 };
 
 function show(
@@ -85,10 +85,10 @@ describe("AthleteDetailModal", () => {
 	});
 
 	it("shows availability and leads to where injuries are managed", () => {
-		show({ injury: { description: "Entorse", expectedReturn: null, stage: 4 }, emd: "EXPIRED" });
+		show({ injury: { description: "Entorse", expectedReturn: null, stage: 4 }, emd: "TODO" });
 		expect(screen.getByText("Etapa 4")).toBeInTheDocument();
 		expect(screen.getByText("Entorse")).toBeInTheDocument();
-		expect(screen.getByText("EMD caducado")).toBeInTheDocument();
+		expect(screen.getByText("EMD em falta")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Lesões e regresso" })).toHaveAttribute(
 			"href",
 			"/treinador/atletas/a1/fisico",

@@ -569,7 +569,8 @@ object Messages {
     const val CONSENT_NO_ENROLLMENT = "O atleta ainda não tem inscrições."
 
     // Injuries
-    const val EMD_INVALID = "Indique a validade do exame e se o atleta está apto."
+    const val EMD_INVALID = "Indique o estado do exame médico-desportivo."
+    const val EMD_NO_SEASON = "Não há uma época ativa para registar o exame médico-desportivo."
     const val INJURY_NOT_FOUND = "Lesão não encontrada."
     const val INJURY_ALREADY_OPEN = "O atleta já tem uma lesão em aberto. Termine-a antes de registar outra."
     const val INJURY_DATES = "O fim da lesão não pode ser antes do início."

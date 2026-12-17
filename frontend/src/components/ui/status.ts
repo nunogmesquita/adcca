@@ -89,11 +89,9 @@ export const STATUS_TONES = {
 		WAITLISTED: "warning",
 	},
 	emd: {
-		VALID: "success",
-		EXPIRING: "warning",
-		EXPIRED: "danger",
-		NOT_FIT: "danger",
-		MISSING: "danger",
+		TODO: "danger",
+		UNSIGNED: "warning",
+		DONE: "success",
 	},
 	attendance: {
 		PRESENT: "success",
@@ -145,15 +143,4 @@ export function campStatus(enrollment: Readonly<{ status: string; waitlisted: bo
 	return enrollment.waitlisted && enrollment.status !== "CANCELLED"
 		? "WAITLISTED"
 		: enrollment.status;
-}
-
-/**
- * The EMD label with its date when there is one ("Válido até 12/03/2029"), else the short label
- * ("EMD em falta"). The colour still comes from the status.
- */
-export function emdStatusLabel(status: string, date?: string | null): string {
-	if (date && (status === "VALID" || status === "EXPIRING" || status === "EXPIRED")) {
-		return t(`status.emdDated.${status}` as "status.emdDated.VALID", { date });
-	}
-	return statusLabel("emd", status);
 }

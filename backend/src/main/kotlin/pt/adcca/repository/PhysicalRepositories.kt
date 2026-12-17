@@ -24,9 +24,9 @@ interface AthleteMeasurementRepository : JpaRepository<AthleteMeasurement, UUID>
 
 interface AthleteEmdRepository : JpaRepository<AthleteEmd, UUID> {
 
-    fun findByAthleteId(athleteId: UUID): AthleteEmd?
+    fun findByAthleteIdAndSeason(athleteId: UUID, season: String): AthleteEmd?
 
-    fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<AthleteEmd>
+    fun findByAthleteIdInAndSeason(athleteIds: Collection<UUID>, season: String): List<AthleteEmd>
 }
 
 interface MetricDefinitionRepository : JpaRepository<MetricDefinition, UUID> {

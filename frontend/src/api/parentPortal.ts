@@ -34,12 +34,7 @@ export interface PortalChildSummary {
 
 export type PortalGuardianRole = "MAIN" | "CO";
 
-export type PortalAlertKind =
-	| "CC_EXPIRING"
-	| "CC_EXPIRED"
-	| "EMD_EXPIRING"
-	| "EMD_EXPIRED"
-	| "EMD_MISSING";
+export type PortalAlertKind = "CC_EXPIRING" | "CC_EXPIRED" | "EMD_MISSING" | "EMD_UNSIGNED";
 
 export interface PortalAlert {
 	kind: PortalAlertKind;
@@ -94,7 +89,7 @@ export interface PortalEnrollment {
 	submittedAt: string | null;
 }
 
-export type EmdStatus = "VALID" | "EXPIRING" | "EXPIRED" | "NOT_FIT" | "MISSING";
+export type EmdStatus = "TODO" | "UNSIGNED" | "DONE";
 
 export interface PortalMeasurement {
 	value: number;
@@ -123,7 +118,7 @@ export interface PortalAthlete {
 	enrollments: PortalEnrollment[];
 	teams: { name: string; activity: string; jerseyNumber: number | null }[];
 	/** [applies] is false for a child in no sport that asks for the exam. */
-	emd: { status: EmdStatus; expiresOn: string | null; applies: boolean };
+	emd: { status: EmdStatus; applies: boolean };
 	consents: {
 		image: boolean;
 		givenAt: string | null;

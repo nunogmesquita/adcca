@@ -33,6 +33,7 @@ import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
+import { EmdPanel } from "@/features/coach/components/EmdPanel";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -706,6 +707,9 @@ export function AthleteDetailPage() {
 							setError={setError}
 						/>
 					</DetailSection>
+
+					{/* This season's paperwork, for athletes on teams that ask for it. */}
+					<EmdPanel athleteId={athleteId} canEdit={!readOnly} card />
 				</>
 			)}
 

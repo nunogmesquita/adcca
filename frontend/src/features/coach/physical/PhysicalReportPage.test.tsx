@@ -22,7 +22,7 @@ const api = vi.hoisted(() => ({
 	updateInjury: vi.fn(),
 	deleteInjury: vi.fn(),
 }));
-vi.mock("@/api/coachPhysical", () => api);
+vi.mock("@/api/coachPhysical", () => ({ ...api, EMD_STATUSES: ["TODO", "UNSIGNED", "DONE"] }));
 
 const report = (over: Partial<PhysicalReport> = {}): PhysicalReport => ({
 	athleteId: "a1",

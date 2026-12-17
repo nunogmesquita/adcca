@@ -214,14 +214,17 @@ export async function saveClearance(
 
 // --- The EMD ---
 
-export type EmdStatus = "VALID" | "EXPIRING" | "EXPIRED" | "NOT_FIT" | "MISSING";
+/** This season's EMD: to do, done but not yet signed, done. */
+export type EmdStatus = "TODO" | "UNSIGNED" | "DONE";
+
+export const EMD_STATUSES: readonly EmdStatus[] = ["TODO", "UNSIGNED", "DONE"];
 
 export interface Emd {
 	/** Only athletes of a team with age rules are asked for one. */
 	applies: boolean;
-	expiresOn: string | null;
-	fit: boolean | null;
 	status: EmdStatus;
+	/** The season the state is for; null without an active season. */
+	season: string | null;
 }
 
 export async function fetchEmd(athleteId: string): Promise<Emd> {
@@ -229,10 +232,7 @@ export async function fetchEmd(athleteId: string): Promise<Emd> {
 	return response.json();
 }
 
-export async function saveEmd(
-	athleteId: string,
-	input: { expiresOn: string; fit: boolean },
-): Promise<Emd> {
+export async function saveEmd(athleteId: string, input: { status: EmdStatus }): Promise<Emd> {
 	const response = await authFetch(`${COACH}/athletes/${athleteId}/emd`, json("PUT", input));
 	return response.json();
 }

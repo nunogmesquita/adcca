@@ -86,7 +86,7 @@ class CoachTodoService(
     private fun emdTodos(team: Team): List<CoachTodoResponse> {
         if (!TeamFeatures.of(team).emd) return emptyList()
         val squad = squadService.activeSquad(team).map { it.athlete.id!! }
-        val due = emdService.statuses(squad).count { it.value != EmdStatus.VALID }
+        val due = emdService.statuses(squad).count { it.value != EmdStatus.DONE }
         if (due == 0) return emptyList()
         return listOf(CoachTodoResponse(TodoType.EMD_DUE.name, team.id, team.name, detail = due.toString()))
     }

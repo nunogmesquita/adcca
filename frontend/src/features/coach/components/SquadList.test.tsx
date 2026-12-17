@@ -97,8 +97,8 @@ describe("SquadList", () => {
 describe("SquadList warnings", () => {
 	it("warns about the EMD whenever the team's sport sends one", () => {
 		// The backend leaves emd out (null) for sports without an EMD, so the badge follows the data.
-		render(<SquadList athletes={[athlete({ emd: "EXPIRED" })]} onSelect={() => {}} />);
-		expect(screen.getByText("EMD caducado")).toBeInTheDocument();
+		render(<SquadList athletes={[athlete({ emd: "TODO" })]} onSelect={() => {}} />);
+		expect(screen.getByText("EMD em falta")).toBeInTheDocument();
 		cleanup();
 		render(<SquadList athletes={[athlete({ emd: null })]} onSelect={() => {}} />);
 		expect(screen.queryByText(/EMD/)).not.toBeInTheDocument();

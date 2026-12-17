@@ -69,8 +69,8 @@ describe("CallUpEditor", () => {
 	});
 
 	it("warns about the EMD but never blocks the player", () => {
-		render(<Harness initial={base([player("Rui", { emd: "EXPIRED" })])} showBirthQuarter />);
-		expect(screen.getByText("EMD caducado")).toBeInTheDocument();
+		render(<Harness initial={base([player("Rui", { emd: "UNSIGNED" })])} showBirthQuarter />);
+		expect(screen.getByText("EMD sem assinatura")).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: /Rui/ })).toBeEnabled();
 	});
 

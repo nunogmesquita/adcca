@@ -50,7 +50,6 @@ import pt.adcca.model.enums.EmdStatus
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.MeasurementKind
-import pt.adcca.repository.AthleteEmdRepository
 import pt.adcca.repository.AthleteMeasurementRepository
 import pt.adcca.repository.ColoniasEnrollmentRepository
 import pt.adcca.repository.DocumentRepository
@@ -78,7 +77,6 @@ class ParentPortalService(
     private val teamAthleteRepository: TeamAthleteRepository,
     private val seasonRepository: SeasonRepository,
     private val emdService: EmdService,
-    private val emdRepository: AthleteEmdRepository,
     private val measurementRepository: AthleteMeasurementRepository,
     private val documentRepository: DocumentRepository,
     private val athleteRepository: pt.adcca.repository.AthleteRepository,
@@ -172,7 +170,6 @@ class ParentPortalService(
         val main = auth.isMain(parent, athlete)
         val season = activeSeason()
         val latest = submissionRepository.findByAthleteId(id).maxByOrNull { it.createdAt ?: java.time.Instant.EPOCH }
-        val emd = emdRepository.findByAthleteId(id)
         // A team may train on its own days; the activity's timetable then lists every team's slots.
         val memberships = teamAthleteRepository.findByIdAthleteId(id)
         val teamSchedules = memberships
@@ -210,8 +207,7 @@ class ParentPortalService(
                 }
             }.orEmpty(),
             emd = PortalEmd(
-                emdService.statuses(listOf(id))[id] ?: EmdStatus.MISSING,
-                emd?.expiresOn,
+                emdService.statuses(listOf(id))[id] ?: EmdStatus.TODO,
                 applies = enrollments.any {
                     it.status == EnrollmentStatus.ACTIVE && it.activity.season == season &&
                         SportRules.needsEmd(it.activity.sport)
@@ -361,7 +357,6 @@ class ParentPortalService(
     private fun alerts(children: List<Athlete>): List<PortalAlert> {
         val today = LocalDate.now(BusinessTime.ZONE_ID)
         val ids = children.mapNotNull { it.id }
-        val emds = emdRepository.findByAthleteIdIn(ids).associateBy { it.athleteId }
         val statuses = emdService.statuses(ids)
         val current = enrollmentRepository.findByAthleteIdIn(ids)
             .filter { it.status == EnrollmentStatus.ACTIVE && it.activity.season == activeSeason() }
@@ -378,11 +373,9 @@ class ParentPortalService(
                     else -> null
                 }
             }
-            val emdDate = emds[child.id]?.expiresOn
             val emd = when (statuses[child.id].takeIf { child.id in needsEmd }) {
-                EmdStatus.EXPIRING -> PortalAlert(PortalAlertKind.EMD_EXPIRING, child.id!!, child.name, emdDate)
-                EmdStatus.EXPIRED -> PortalAlert(PortalAlertKind.EMD_EXPIRED, child.id!!, child.name, emdDate)
-                EmdStatus.MISSING -> PortalAlert(PortalAlertKind.EMD_MISSING, child.id!!, child.name, null)
+                EmdStatus.TODO -> PortalAlert(PortalAlertKind.EMD_MISSING, child.id!!, child.name, null)
+                EmdStatus.UNSIGNED -> PortalAlert(PortalAlertKind.EMD_UNSIGNED, child.id!!, child.name, null)
                 else -> null
             }
             listOfNotNull(cc, emd)

@@ -119,7 +119,7 @@ describe("physical helpers", () => {
 			"/treinador/equipas/t1/jogos/e1/esforco",
 		);
 		expect(todoText(todo({ type: "EMD_DUE", detail: "2" }))).toBe(
-			"Iniciados A: 2 atletas sem exame médico desportivo válido",
+			"Iniciados A: 2 atletas sem o exame médico-desportivo feito",
 		);
 		expect(todoHref(todo({ type: "EMD_DUE" }))).toBe("/treinador/equipas/t1/plantel");
 	});

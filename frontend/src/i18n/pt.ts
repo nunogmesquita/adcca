@@ -312,16 +312,9 @@ export const pt = {
 			WAITLISTED: "Lista de espera",
 		},
 		emd: {
-			VALID: "EMD válido",
-			EXPIRING: "EMD a caducar",
-			EXPIRED: "EMD caducado",
-			NOT_FIT: "Não apto",
-			MISSING: "EMD em falta",
-		},
-		emdDated: {
-			VALID: "Válido até {{date}}",
-			EXPIRING: "Caduca a {{date}}",
-			EXPIRED: "Caducou a {{date}}",
+			TODO: "EMD em falta",
+			UNSIGNED: "EMD sem assinatura",
+			DONE: "EMD feito",
 		},
 		attendance: {
 			PRESENT: "Presente",
@@ -3726,9 +3719,8 @@ export const pt = {
 		alerts: {
 			CC_EXPIRING: "O documento de identificação de {{name}} expira a {{date}}",
 			CC_EXPIRED: "O documento de identificação de {{name}} expirou a {{date}}",
-			EMD_EXPIRING: "O exame médico de {{name}} é válido até {{date}}",
-			EMD_EXPIRED: "O exame médico de {{name}} expirou a {{date}}",
 			EMD_MISSING: "Falta o exame médico de {{name}}",
+			EMD_UNSIGNED: "Falta a assinatura no exame médico de {{name}}",
 			ccAction: "Ver documentos",
 			emdHint: "Entregue o exame médico ao treinador.",
 		},
@@ -6173,15 +6165,15 @@ export const pt = {
 			},
 			emd: {
 				title: "Exame médico-desportivo",
-				expiresOn: "Validade",
-				verdict: "Resultado",
-				fit: "Apto",
-				notFit: "Não apto",
-				save: "Guardar EMD",
+				state: "Estado nesta época",
+				states: {
+					TODO: "Por fazer",
+					UNSIGNED: "Feito, falta assinatura",
+					DONE: "Feito",
+				},
 				saved: "EMD guardado.",
 				errorLoad: "Não foi possível carregar o EMD.",
 				errorSave: "Não foi possível guardar o EMD.",
-				required: "Indique a validade do exame.",
 			},
 			rtp: {
 				title: "Regresso à competição",
@@ -6447,7 +6439,7 @@ export const pt = {
 			INJURY_OPEN: "{{athlete}} ({{team}}) está lesionado desde {{date}}",
 			PLAN_MISSING: "Por completar: {{team}} não tem bloco para esta semana",
 			GROWTH_DUE: "{{team}}: medir altura e peso de {{count}} atletas (há mais de 3 meses)",
-			EMD_DUE: "{{team}}: {{count}} atletas sem exame médico desportivo válido",
+			EMD_DUE: "{{team}}: {{count}} atletas sem o exame médico-desportivo feito",
 		},
 		notACoach: {
 			message:

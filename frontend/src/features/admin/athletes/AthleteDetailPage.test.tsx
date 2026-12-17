@@ -17,6 +17,14 @@ vi.mock("@/api/coachFamily", async (original) => ({
 	...(await original<typeof import("@/api/coachFamily")>()),
 	fetchAthleteCoachFamily: vi.fn().mockRejectedValue(new Error("not under test")),
 }));
+const emdApi = vi.hoisted(() => ({
+	fetchEmd: vi.fn(),
+	saveEmd: vi.fn(),
+}));
+vi.mock("@/api/coachPhysical", async (original) => ({
+	...(await original<typeof import("@/api/coachPhysical")>()),
+	...emdApi,
+}));
 vi.mock("@/api/equipment", async (original) => ({
 	...(await original<typeof import("@/api/equipment")>()),
 	fetchAllEquipmentOrders: vi.fn().mockRejectedValue(new Error("not under test")),
@@ -165,6 +173,10 @@ describe("AthleteDetailPage", () => {
 	afterEach(() => cleanup());
 
 	beforeEach(() => {
+		emdApi.fetchEmd
+			.mockReset()
+			.mockResolvedValue({ applies: true, status: "TODO", season: "2026/2027" });
+		emdApi.saveEmd.mockReset();
 		mockNavigate.mockClear();
 		mockUpdateAthlete.mockClear();
 		mockFetchAthleteById.mockClear();
@@ -190,6 +202,15 @@ describe("AthleteDetailPage", () => {
 			enrollmentHistory: [],
 			siblings: [],
 		});
+	});
+
+	it("lets the admin set this season's EMD", async () => {
+		emdApi.saveEmd.mockResolvedValue({ applies: true, status: "DONE", season: "2026/2027" });
+		render(<AthleteDetailPage />);
+		const panel = await screen.findByRole("region", { name: "Exame médico-desportivo" });
+		expect(within(panel).getByText("EMD em falta")).toBeInTheDocument();
+		await userEvent.click(within(panel).getByRole("radio", { name: "Feito" }));
+		expect(emdApi.saveEmd).toHaveBeenCalledWith("ath-1", { status: "DONE" });
 	});
 
 	it("should render athlete personal details", async () => {

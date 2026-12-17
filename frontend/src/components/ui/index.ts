@@ -80,7 +80,6 @@ export { SuccessToast, showSuccess } from "./SuccessToast";
 export type { StatusKind, StatusTone } from "./status";
 export {
 	campStatus,
-	emdStatusLabel,
 	isUnpaidInvoice,
 	STATUS_TONES,
 	statusLabel,

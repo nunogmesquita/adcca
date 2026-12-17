@@ -1,6 +1,5 @@
 package pt.adcca.service
 
-import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -13,61 +12,54 @@ import pt.adcca.model.AthleteEmd
 import pt.adcca.model.enums.EmdStatus
 import pt.adcca.repository.AthleteEmdRepository
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamRepository
 
-/** The exame médico-desportivo of athletes on teams that ask for one ([TeamFeatures.emd]). It warns, never blocks. */
+/**
+ * The exame médico-desportivo of athletes on teams that ask for one ([TeamFeatures.emd]), one state a
+ * season: to do until someone says otherwise. It warns, never blocks.
+ */
 @Service
 class EmdService(
     private val emdRepository: AthleteEmdRepository,
     private val athleteRepository: AthleteRepository,
     private val teamRepository: TeamRepository,
+    private val seasonRepository: SeasonRepository,
 ) {
 
     @Transactional(readOnly = true)
     fun statuses(athleteIds: Collection<UUID>): Map<UUID, EmdStatus> {
-        val known = emdRepository.findByAthleteIdIn(athleteIds).associateBy { it.athleteId }
-        return athleteIds.associateWith { statusOf(known[it]) }
+        val season = activeSeason() ?: return athleteIds.associateWith { EmdStatus.TODO }
+        val known = emdRepository.findByAthleteIdInAndSeason(athleteIds, season).associateBy { it.athleteId }
+        return athleteIds.associateWith { known[it]?.status ?: EmdStatus.TODO }
     }
 
     @Transactional(readOnly = true)
     fun get(athleteId: UUID): EmdResponse {
         requireAthlete(athleteId)
-        val emd = emdRepository.findByAthleteId(athleteId)
+        val season = activeSeason()
+        val status = season?.let { emdRepository.findByAthleteIdAndSeason(athleteId, it)?.status } ?: EmdStatus.TODO
         val applies = teamRepository.findByAthleteId(athleteId).any { TeamFeatures.of(it).emd }
-        return EmdResponse(applies, emd?.expiresOn, emd?.fit, statusOf(emd))
+        return EmdResponse(applies, status, season)
     }
 
     @Transactional
     fun save(athleteId: UUID, coachId: UUID?, request: EmdRequest): EmdResponse {
         requireAthlete(athleteId)
-        val expiresOn = request.expiresOn ?: throw BadRequestException(Messages.EMD_INVALID)
-        val fit = request.fit ?: throw BadRequestException(Messages.EMD_INVALID)
-        val emd = emdRepository.findByAthleteId(athleteId) ?: AthleteEmd(athleteId, expiresOn, fit)
-        emd.expiresOn = expiresOn
-        emd.fit = fit
+        val status = request.status ?: throw BadRequestException(Messages.EMD_INVALID)
+        val season = activeSeason() ?: throw BadRequestException(Messages.EMD_NO_SEASON)
+        val emd = emdRepository.findByAthleteIdAndSeason(athleteId, season) ?: AthleteEmd(athleteId, season, status)
+        emd.status = status
         emd.updatedBy = coachId
         emdRepository.save(emd)
         return get(athleteId)
     }
 
-    private fun statusOf(emd: AthleteEmd?): EmdStatus {
-        val today = LocalDate.now(CalendarRules.LISBON)
-        return when {
-            emd == null -> EmdStatus.MISSING
-            emd.expiresOn.isBefore(today) -> EmdStatus.EXPIRED
-            !emd.fit -> EmdStatus.NOT_FIT
-            emd.expiresOn.isBefore(today.plusDays(WARNING_DAYS)) -> EmdStatus.EXPIRING
-            else -> EmdStatus.VALID
-        }
-    }
+    private fun activeSeason(): String? = seasonRepository.findByIsActiveTrue().map { it.name }.orElse(null)
 
     private fun requireAthlete(athleteId: UUID) {
         if (!athleteRepository.existsById(athleteId)) {
             throw NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId))
         }
-    }
-
-    private companion object {
-        const val WARNING_DAYS = 30L
     }
 }
