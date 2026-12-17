@@ -19,11 +19,13 @@ import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
+import { CurrentWeekObjectives } from "../components/CurrentWeekObjectives";
 import { EventDialog } from "../components/EventDialog";
 import { TrainingUnitCard } from "../components/TrainingUnitCard";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
-import { weekNumber } from "../plan/seasonPlan";
-import { useTeamContext } from "./TeamContext";
+import { blockOn, weekNumber } from "../plan/seasonPlan";
+import { usePlan } from "../plan/usePlan";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** How many UT each column shows before "Ver mais". */
 const PAGE = 8;
@@ -39,6 +41,9 @@ export function TrainingUnitsPage() {
 	const { teamId } = useTeamContext();
 	const base = usePanelBase();
 	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
+	// Only a team that plans has week objectives, ticked from its training blocks.
+	const plans = useTeamFeatures().planning !== "NONE";
+	const { plan } = usePlan(teamId, plans);
 	const readOnly = useReadOnly();
 	const [cancelling, setCancelling] = useState<TeamEvent | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -181,7 +186,18 @@ export function TrainingUnitsPage() {
 							{t("coach.units.weekNumber", {
 								week: String(weekNumber(calendar.settings.trainingStart, monday)),
 							})}
-						</span>
+						</span>{" "}
+						{plans && plan && (
+							<CurrentWeekObjectives
+								teamId={teamId}
+								monday={monday}
+								offered={
+									(blockOn(plan.blocks, monday) ?? blockOn(plan.blocks, addDays(monday, 6)))
+										?.objectives ?? []
+								}
+								readOnly={readOnly}
+							/>
+						)}
 					</h3>
 					{thisWeek.length === 0 ? (
 						<p className="text-sm text-text-light">{t("coach.units.noneThisWeek")}</p>

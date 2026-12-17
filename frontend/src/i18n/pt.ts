@@ -4769,6 +4769,8 @@ export const pt = {
 			deleteConfirm: "Apagar treino",
 			selectMode: "Selecionar",
 			add: "Nova UT",
+			noObjectives: "Sem objetivos da semana",
+			editObjectives: "Editar os objetivos da semana",
 			select: "Selecionar {{unit}}",
 			selectAll: "Selecionar todas",
 			selectNone: "Limpar",

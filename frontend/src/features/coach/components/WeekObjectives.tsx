@@ -12,7 +12,8 @@ import { eventHref } from "../plan/seasonPlan";
 import { dayTitle } from "./CalendarAgenda";
 import { GameResultText } from "./GameResultText";
 
-const MAX_OBJECTIVES = 6;
+/** The most objectives ticked from the block for one week. */
+export const MAX_OBJECTIVES = 6;
 
 interface WeekObjectivesProps {
 	readonly week: WeekPlan;
@@ -28,7 +29,7 @@ interface WeekObjectivesProps {
 }
 
 /** Ticked from the block: the objectives the block offers; anything else is the coach's own text. */
-function splitObjectives(objectives: readonly string[], offered: readonly string[]) {
+export function splitObjectives(objectives: readonly string[], offered: readonly string[]) {
 	return {
 		picked: objectives.filter((o) => offered.includes(o)),
 		text: objectives.filter((o) => !offered.includes(o)).join("\n"),
