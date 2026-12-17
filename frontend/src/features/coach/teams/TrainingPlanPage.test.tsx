@@ -150,11 +150,8 @@ describe("TrainingPlanPage", () => {
 		show();
 		await userEvent.click(await screen.findByRole("button", { name: /Alterar dia e hora/ }));
 		const dialog = await screen.findByRole("dialog");
-		expect(
-			within(within(dialog).getByLabelText(/Tipo/))
-				.getAllByRole("option")
-				.map((o) => o.textContent),
-		).toEqual(["Treino"]);
+		// Only trainings are on offer, so there is no kind to choose.
+		expect(within(dialog).queryByLabelText(/Tipo/)).toBeNull();
 		const startField = within(dialog).getByLabelText(/^Início/);
 		await userEvent.clear(startField);
 		await userEvent.type(startField, "19:00");

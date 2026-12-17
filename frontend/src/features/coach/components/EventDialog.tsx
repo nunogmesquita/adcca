@@ -61,6 +61,8 @@ interface EventDialogProps {
 	readonly planHref?: string;
 	/** The kinds of event to offer; all of them when left out. An existing event keeps its own kind. */
 	readonly eventTypes?: readonly TeamEventType[];
+	/** The title of a new event, e.g. "Nova UT" when only trainings are offered. */
+	readonly newTitle?: string;
 	/** Whether the team records games live (futsal): only then do the half length and mode apply. */
 	readonly liveGame?: boolean;
 	/** Whether the team types results set by set (volleyball), so they are kept on save. */
@@ -81,6 +83,7 @@ export function EventDialog({
 	attendanceHref,
 	planHref,
 	eventTypes = EVENT_TYPES,
+	newTitle,
 	liveGame = true,
 	setScores = false,
 	competitions = [],
@@ -238,7 +241,7 @@ export function EventDialog({
 		<Dialog
 			open
 			onClose={onClose}
-			title={event ? t("coach.calendar.eventEdit") : t("coach.calendar.eventNew")}
+			title={event ? t("coach.calendar.eventEdit") : (newTitle ?? t("coach.calendar.eventNew"))}
 			maxWidth="max-w-lg"
 		>
 			<form onSubmit={submit} className="space-y-3">
@@ -248,17 +251,20 @@ export function EventDialog({
 						{t("games.editedBy", { name: event.updatedByName })}
 					</p>
 				)}
-				<SelectField
-					label={t("coach.calendar.eventKind")}
-					value={type}
-					onChange={(v) => setType(v as TeamEventType)}
-					options={(eventTypes.includes(type) ? eventTypes : [type, ...eventTypes]).map(
-						(value) => ({
-							value,
-							label: eventTypeLabel(value),
-						}),
-					)}
-				/>
+				{/* One kind on offer needs no choice. */}
+				{(eventTypes.length > 1 || !eventTypes.includes(type)) && (
+					<SelectField
+						label={t("coach.calendar.eventKind")}
+						value={type}
+						onChange={(v) => setType(v as TeamEventType)}
+						options={(eventTypes.includes(type) ? eventTypes : [type, ...eventTypes]).map(
+							(value) => ({
+								value,
+								label: eventTypeLabel(value),
+							}),
+						)}
+					/>
+				)}
 				{isGame ? (
 					<GameFields
 						value={game}

@@ -4768,6 +4768,7 @@ export const pt = {
 				"O treino é apagado com o seu plano, as presenças e o esforço registados, e os treinos seguintes são renumerados. Isto não se pode desfazer.",
 			deleteConfirm: "Apagar treino",
 			selectMode: "Selecionar",
+			add: "Nova UT",
 			select: "Selecionar {{unit}}",
 			selectAll: "Selecionar todas",
 			selectNone: "Limpar",

@@ -1,9 +1,16 @@
 import { useState } from "react";
-import { deleteEvent, deleteEvents, type TeamEvent } from "@/api/coachCalendar";
+import {
+	createEvent,
+	deleteEvent,
+	deleteEvents,
+	type TeamEvent,
+	type TeamEventInput,
+} from "@/api/coachCalendar";
 import {
 	Alert,
 	Button,
 	ConfirmDialog,
+	CreateButton,
 	EmptyState,
 	LoadingState,
 	ShowMoreList,
@@ -12,6 +19,7 @@ import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
+import { EventDialog } from "../components/EventDialog";
 import { TrainingUnitCard } from "../components/TrainingUnitCard";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { weekNumber } from "../plan/seasonPlan";
@@ -38,6 +46,7 @@ export function TrainingUnitsPage() {
 	// Null outside the selection mode; the ids ticked inside it.
 	const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
 	const [confirmBulk, setConfirmBulk] = useState(false);
+	const [adding, setAdding] = useState(false);
 
 	if (loading) return <LoadingState />;
 	if (error || !calendar) return <Alert>{error ?? t("coach.calendar.errorLoad")}</Alert>;
@@ -94,6 +103,11 @@ export function TrainingUnitsPage() {
 	};
 	// A past training is deleted, with what was recorded for it; a coming one is only called off.
 	const past = cancelling != null && lisbonParts(cancelling.startsAt).date < todayIso();
+	const add = async (input: TeamEventInput) => {
+		await createEvent(teamId, input);
+		setAdding(false);
+		await reload();
+	};
 	const removeSelected = async () => {
 		if (!selected || selected.size === 0) return;
 		setBusy(true);
@@ -127,7 +141,7 @@ export function TrainingUnitsPage() {
 		<div className="space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<h2 className="text-lg font-semibold text-on-surface">{t("coach.units.title")}</h2>
-				{!readOnly && units.length > 0 && (
+				{!readOnly && (
 					<div className="flex items-center gap-2">
 						{selected && (
 							<Button
@@ -139,13 +153,18 @@ export function TrainingUnitsPage() {
 								{t("coach.units.deleteSelected", { count: String(selected.size) })}
 							</Button>
 						)}
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => setSelected(selected ? null : new Set())}
-						>
-							{selected ? t("common.cancel") : t("coach.units.selectMode")}
-						</Button>
+						{units.length > 0 && (
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => setSelected(selected ? null : new Set())}
+							>
+								{selected ? t("common.cancel") : t("coach.units.selectMode")}
+							</Button>
+						)}
+						{!selected && (
+							<CreateButton label={t("coach.units.add")} onClick={() => setAdding(true)} />
+						)}
 					</div>
 				)}
 			</div>
@@ -222,6 +241,22 @@ export function TrainingUnitsPage() {
 						</section>
 					))}
 				</div>
+			)}
+
+			{adding && (
+				<EventDialog
+					event={null}
+					defaults={{
+						date: today,
+						location: units.find((e) => e.location)?.location ?? null,
+						type: "TRAINING",
+						repeatUntil: calendar.settings.trainingEnd,
+					}}
+					eventTypes={["TRAINING"]}
+					newTitle={t("coach.units.add")}
+					onSave={add}
+					onClose={() => setAdding(false)}
+				/>
 			)}
 
 			<ConfirmDialog

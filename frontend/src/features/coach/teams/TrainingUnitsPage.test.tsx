@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
 	fetchCalendar: vi.fn(),
 	deleteEvent: vi.fn(),
 	deleteEvents: vi.fn(),
+	createEvent: vi.fn(),
 }));
 vi.mock("@/api/coachCalendar", () => api);
 
@@ -150,6 +151,20 @@ describe("TrainingUnitsPage", () => {
 		await userEvent.click(within(confirm).getByRole("button", { name: "Apagar (3)" }));
 		expect(api.deleteEvents).toHaveBeenCalledWith("t1", ["b", "a", "d"]);
 		expect(screen.queryByRole("checkbox")).toBeNull();
+	});
+
+	it("adds a new UT from the header, a training only", async () => {
+		api.createEvent.mockReset().mockResolvedValue(undefined);
+		api.fetchCalendar.mockResolvedValue(calendar([training("a", "2026-10-06", 11)]));
+		show();
+		await userEvent.click(await screen.findByRole("button", { name: /Nova UT/ }));
+		const dialog = await screen.findByRole("dialog", { name: "Nova UT" });
+		expect(within(dialog).queryByLabelText("Tipo de evento")).toBeNull();
+		await userEvent.click(within(dialog).getByRole("button", { name: "Guardar evento" }));
+		expect(api.createEvent).toHaveBeenCalledWith(
+			"t1",
+			expect.objectContaining({ type: "TRAINING" }),
+		);
 	});
 
 	it("leaves games and other events out", async () => {
