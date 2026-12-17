@@ -11,7 +11,10 @@ function show(initial: string) {
 		[
 			{ path: "/equipas/t1/planos", element: <p>Microciclo</p> },
 			{ path: "/equipas/t1/ut", element: <Link to="/equipas/t1/treinos/u1">UT 44</Link> },
-			{ path: "/equipas/t1/treinos/u1", element: <HistoryBackLink fallback="/equipas/t1/planos" /> },
+			{
+				path: "/equipas/t1/treinos/u1",
+				element: <HistoryBackLink fallback="/equipas/t1/planos" />,
+			},
 		],
 		{ initialEntries: [initial] },
 	);

@@ -136,6 +136,21 @@ describe("AttendanceRowCard", () => {
 		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ note: "x" }));
 	});
 
+	it("closes an empty note again", async () => {
+		const onChange = show();
+		await userEvent.click(screen.getByRole("button", { name: "Nota de Ana Reis" }));
+		await userEvent.click(screen.getByRole("button", { name: "Tirar a nota de Ana Reis" }));
+		expect(screen.queryByRole("textbox")).toBeNull();
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it("drops a written note when it is closed", async () => {
+		const onChange = show({ note: "Saiu mais cedo" });
+		await userEvent.click(screen.getByRole("button", { name: "Tirar a nota de Ana Reis" }));
+		expect(screen.queryByRole("textbox")).toBeNull();
+		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ note: null }));
+	});
+
 	it("shows a saved note straight away", () => {
 		show({ note: "Saiu mais cedo" });
 		expect(screen.getByRole("textbox", { name: /Nota/ })).toHaveValue("Saiu mais cedo");

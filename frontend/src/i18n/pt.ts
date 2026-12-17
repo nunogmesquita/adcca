@@ -5244,6 +5244,7 @@ export const pt = {
 				INJURED: "1 lesionado",
 			},
 			addNote: "Nota de {{name}}",
+			removeNote: "Tirar a nota de {{name}}",
 			guest: "Convidado",
 			trial: "Em experiência",
 			injured: "Lesão em aberto",

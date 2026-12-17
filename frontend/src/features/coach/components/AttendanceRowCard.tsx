@@ -99,7 +99,21 @@ export function AttendanceRowCard({
 						value={row.status}
 						onChange={(status) => onChange(withStatus(row, status, minutes))}
 					/>
-					{!noteOpen && (
+					{noteOpen ? (
+						// Nothing to say after all: the note closes, and whatever was typed goes with it.
+						<button
+							type="button"
+							onClick={() => {
+								setNoteOpen(false);
+								if (row.note) onChange({ ...row, note: null });
+							}}
+							aria-label={t("coach.attendance.removeNote", { name: row.name })}
+							title={t("coach.attendance.removeNote", { name: row.name })}
+							className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-on-surface"
+						>
+							<Icon name="playlist_remove" />
+						</button>
+					) : (
 						<button
 							type="button"
 							onClick={() => setNoteOpen(true)}
