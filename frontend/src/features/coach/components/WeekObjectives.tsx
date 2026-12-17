@@ -3,7 +3,6 @@ import { Link } from "react-router";
 import type { TeamEvent } from "@/api/coachCalendar";
 import type { WeekPlan, WeekPlanInput } from "@/api/coachPlan";
 import { TextAreaField } from "@/components/form/TextAreaField";
-import { EmptyState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
@@ -28,7 +27,22 @@ interface WeekObjectivesProps {
 	readonly onSave: (week: WeekPlanInput) => Promise<void>;
 }
 
-/** The week's objectives, picked from its block, and the notes on the last game and the next opponent. */
+/** Ticked from the block: the objectives the block offers; anything else is the coach's own text. */
+function splitObjectives(objectives: readonly string[], offered: readonly string[]) {
+	return {
+		picked: objectives.filter((o) => offered.includes(o)),
+		text: objectives.filter((o) => !offered.includes(o)).join("\n"),
+	};
+}
+
+/** One box of the three: its title, what it tells, then its text box, each on the same row as the others'. */
+const BOX =
+	"grid grid-rows-[auto_auto_1fr] gap-2 border border-border bg-surface p-3.5 md:row-span-3 md:grid-rows-subgrid";
+
+/**
+ * The week's objectives (ticked from its block or written), and the notes on the last game and the
+ * next opponent.
+ */
 export function WeekObjectives({
 	week,
 	offered,
@@ -38,27 +52,37 @@ export function WeekObjectives({
 	readOnly,
 	onSave,
 }: WeekObjectivesProps) {
-	const [objectives, setObjectives] = useState(week.objectives);
+	const [picked, setPicked] = useState(() => splitObjectives(week.objectives, offered).picked);
+	const [objectivesText, setObjectivesText] = useState(
+		() => splitObjectives(week.objectives, offered).text,
+	);
 	const [lastGameNotes, setLastGameNotes] = useState(week.lastGameNotes ?? "");
 	const [opponentNotes, setOpponentNotes] = useState(week.opponentNotes ?? "");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
+	// The block's objectives, as a value: the list itself is a new one on every render.
+	const offeredKey = offered.join("\n");
+	// biome-ignore lint/correctness/useExhaustiveDependencies: offeredKey stands for offered
 	useEffect(() => {
-		setObjectives(week.objectives);
+		const split = splitObjectives(week.objectives, offered);
+		setPicked(split.picked);
+		setObjectivesText(split.text);
 		setLastGameNotes(week.lastGameNotes ?? "");
 		setOpponentNotes(week.opponentNotes ?? "");
-	}, [week]);
+	}, [week, offeredKey]);
 
 	const [saved, setSaved] = useState(false);
 
 	/** Saves as the coach goes: a pick at once, a note when its box is left. */
 	const save = async (next: {
-		objectives?: string[];
+		picked?: string[];
 		lastGameNotes?: string;
 		opponentNotes?: string;
 	}) => {
-		const input = { objectives, lastGameNotes, opponentNotes, ...next };
+		const { picked: nextPicked, ...notes } = next;
+		const objectives = [...(nextPicked ?? picked), objectivesText.trim()].filter(Boolean);
+		const input = { objectives, lastGameNotes, opponentNotes, ...notes };
 		const unchanged =
 			input.objectives.join("\n") === week.objectives.join("\n") &&
 			input.lastGameNotes === (week.lastGameNotes ?? "") &&
@@ -77,40 +101,48 @@ export function WeekObjectives({
 		}
 	};
 
-	const options = [...new Set([...offered, ...objectives])];
-
 	return (
 		<div className="space-y-3">
 			{error && <Alert>{error}</Alert>}
 			<div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-				<section className="space-y-2 border border-border bg-surface p-3.5">
+				<section className={BOX}>
 					<h2 className="text-base font-semibold text-on-surface">
 						{t("coach.yearPlan.weekObjectives")}
 					</h2>
-					{options.length === 0 ? (
-						<EmptyState variant="section" message={t("coach.yearPlan.noObjectives")} />
-					) : (
-						<MultiSelectChips
-							options={options}
-							selected={objectives}
-							onChange={(next) => {
-								const picked = next.slice(-MAX_OBJECTIVES);
-								setObjectives(picked);
-								void save({ objectives: picked });
-							}}
-							disabled={readOnly}
-						/>
-					)}
+					<div>
+						{offered.length > 0 && (
+							<MultiSelectChips
+								options={[...offered]}
+								selected={picked}
+								onChange={(next) => {
+									const chosen = next.slice(-MAX_OBJECTIVES);
+									setPicked(chosen);
+									void save({ picked: chosen });
+								}}
+								disabled={readOnly}
+							/>
+						)}
+					</div>
+					<TextAreaField
+						label={t("coach.yearPlan.objectivesText")}
+						value={objectivesText}
+						onChange={setObjectivesText}
+						onBlur={() => void save({})}
+						maxLength={2000}
+						disabled={readOnly}
+					/>
 				</section>
-				<section className="space-y-2 border border-border bg-surface p-3.5">
+				<section className={BOX}>
 					<h2 className="text-base font-semibold text-on-surface">
 						{t("coach.yearPlan.lastGame")}
 					</h2>
-					{lastGame && (
-						<p className="text-sm font-semibold text-on-surface">
-							<GameResultText event={lastGame} />
-						</p>
-					)}
+					<div>
+						{lastGame && (
+							<p className="text-sm font-semibold text-on-surface">
+								<GameResultText event={lastGame} />
+							</p>
+						)}
+					</div>
 					<TextAreaField
 						label={t("coach.yearPlan.lastGameNotes")}
 						value={lastGameNotes}
@@ -120,38 +152,40 @@ export function WeekObjectives({
 						disabled={readOnly}
 					/>
 				</section>
-				<section className="space-y-2 border border-border bg-surface p-3.5">
+				<section className={BOX}>
 					<h2 className="text-base font-semibold text-on-surface">
 						{t("coach.yearPlan.opponent")}
 					</h2>
-					{games.map((event) => {
-						const game = event.game;
-						if (!game) return null;
-						const { date, time } = lisbonParts(event.startsAt);
-						const title = gameTitle(game);
-						return (
-							<div key={event.id} className="space-y-0.5 text-sm text-on-surface">
-								{teamId ? (
-									<Link
-										to={eventHref(teamId, event)}
-										className="font-semibold text-primary hover:underline"
-									>
-										{title}
-									</Link>
-								) : (
-									<p className="font-semibold">{title}</p>
-								)}
-								<p className="first-letter:uppercase">
-									{dayTitle(date)},{" "}
-									{event.timeTbd ? t("coach.yearPlan.hint.timeTbd") : time.replace(":", "h")}
-								</p>
-								{gameDetails(game).length > 0 && <p>{gameDetails(game).join(" · ")}</p>}
-								{(game.venue ?? event.location) && (
-									<p className="text-text-light">{game.venue ?? event.location}</p>
-								)}
-							</div>
-						);
-					})}
+					<div className="space-y-2">
+						{games.map((event) => {
+							const game = event.game;
+							if (!game) return null;
+							const { date, time } = lisbonParts(event.startsAt);
+							const title = gameTitle(game);
+							return (
+								<div key={event.id} className="space-y-0.5 text-sm text-on-surface">
+									{teamId ? (
+										<Link
+											to={eventHref(teamId, event)}
+											className="font-semibold text-primary hover:underline"
+										>
+											{title}
+										</Link>
+									) : (
+										<p className="font-semibold">{title}</p>
+									)}
+									<p className="first-letter:uppercase">
+										{dayTitle(date)},{" "}
+										{event.timeTbd ? t("coach.yearPlan.hint.timeTbd") : time.replace(":", "h")}
+									</p>
+									{gameDetails(game).length > 0 && <p>{gameDetails(game).join(" · ")}</p>}
+									{(game.venue ?? event.location) && (
+										<p className="text-text-light">{game.venue ?? event.location}</p>
+									)}
+								</div>
+							);
+						})}
+					</div>
 					<TextAreaField
 						label={t("coach.yearPlan.opponentNotes")}
 						value={opponentNotes}
