@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ZoomableImage } from "@/components/ui/ZoomableImage";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { minutesText } from "@/utils/duration";
 import { playersText } from "../library/exerciseForm";
 import type { DraftExercise, VolumeRow } from "../plan/utPlan";
 
@@ -60,8 +61,8 @@ export function PlanExerciseCard({
 					{name}
 				</button>
 				<p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-light">
-					<span>{t("coach.plan.exerciseVolume", { minutes: String(volume.minutes) })}</span>
-					<span>{t("coach.plan.cumulative", { minutes: String(volume.cumulative) })}</span>
+					<span>{t("coach.plan.exerciseVolume", { minutes: minutesText(volume.minutes) })}</span>
+					<span>{t("coach.plan.cumulative", { minutes: minutesText(volume.cumulative) })}</span>
 					{ableText && <span>{ableText}</span>}
 					{content.players != null && (
 						<span>

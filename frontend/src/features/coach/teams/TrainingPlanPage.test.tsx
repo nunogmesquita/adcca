@@ -66,7 +66,7 @@ const content = (over: Partial<ExerciseContent> = {}): ExerciseContent => ({
 	constraints: null,
 	objectives: null,
 	description: "Como se joga",
-	durationMinutes: 10,
+	durationSeconds: 600,
 	repetitions: 2,
 	restSeconds: null,
 	diagramDocumentId: null,
@@ -255,7 +255,7 @@ describe("TrainingPlanPage", () => {
 				name: "Jogo 5x5",
 				part: "MAIN",
 				players: 10,
-				durationMinutes: 15,
+				durationSeconds: 900,
 				objectives: null,
 				diagramUrl: null,
 				authorName: "Rui",
@@ -264,7 +264,7 @@ describe("TrainingPlanPage", () => {
 			},
 		]);
 		library.fetchExercise.mockResolvedValue({
-			...content({ name: "Jogo 5x5", part: "MAIN", durationMinutes: 15, repetitions: 3 }),
+			...content({ name: "Jogo 5x5", part: "MAIN", durationSeconds: 900, repetitions: 3 }),
 			id: "e9",
 			currentVersion: 4,
 		});

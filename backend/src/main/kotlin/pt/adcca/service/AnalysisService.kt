@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.model.roundedMinutes
 import pt.adcca.controller.dto.HalfRatingRequest
 import pt.adcca.controller.dto.HalfRatingResponse
 import pt.adcca.controller.dto.PlayerRatingRequest
@@ -62,12 +63,12 @@ class AnalysisService(
     }
 
     private fun tally(exercises: List<UtPlanExercise>, tags: (UtPlanExercise) -> List<String>): Map<String, Int> {
-        val minutes = mutableMapOf<String, Int>()
+        val seconds = mutableMapOf<String, Int>()
         for (exercise in exercises) {
-            val volume = (exercise.content.durationMinutes ?: 0) * (exercise.content.repetitions ?: 1)
-            for (tag in tags(exercise)) minutes.merge(tag, volume, Int::plus)
+            val volume = exercise.content.volumeSeconds()
+            for (tag in tags(exercise)) seconds.merge(tag, volume, Int::plus)
         }
-        return minutes
+        return seconds.mapValues { (_, s) -> roundedMinutes(s) }
     }
 
     @Transactional(readOnly = true)

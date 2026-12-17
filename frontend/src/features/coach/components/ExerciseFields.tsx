@@ -2,7 +2,9 @@ import type { UploadedDiagram } from "@/api/coachLibrary";
 import { Field } from "@/components/form/Field";
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { t } from "@/i18n";
+import { minutesText } from "@/utils/duration";
 import {
+	durationProblem,
 	type ExerciseForm,
 	exerciseVolume,
 	numberProblem,
@@ -42,9 +44,9 @@ export function ExerciseFields({
 		onChange({ ...form, [key]: value });
 	const input = toExerciseInput(form);
 	const volume = exerciseVolume(input);
-	const ratio = workRest(input.durationMinutes, input.restSeconds);
+	const ratio = workRest(input.durationSeconds, input.restSeconds);
 	const numeric = (
-		key: "players" | "playersMax" | "durationMinutes" | "repetitions" | "restSeconds",
+		key: "players" | "playersMax" | "repetitions" | "restSeconds",
 		label: string,
 	) => (
 		<Field
@@ -77,12 +79,20 @@ export function ExerciseFields({
 			/>
 			{inTraining && (
 				<>
-					{numeric("durationMinutes", t("coach.library.fields.durationMinutes"))}
+					<Field
+						label={t("coach.library.fields.duration")}
+						placeholder={t("coach.library.placeholder.duration")}
+						value={form.duration}
+						maxLength={6}
+						onChange={(v) => set("duration", v)}
+						validate={() => !durationProblem(form.duration)}
+						errorMessage={t("coach.library.problem.duration")}
+					/>
 					{numeric("repetitions", t("coach.library.fields.repetitions"))}
 					{numeric("restSeconds", t("coach.library.fields.restSeconds"))}
 					<p className="col-span-full text-sm text-text-light" aria-live="polite">
 						{[
-							volume > 0 && t("coach.library.volume", { minutes: String(volume) }),
+							volume > 0 && t("coach.library.volume", { minutes: minutesText(volume) }),
 							ratio != null && t("coach.library.workRest", { ratio }),
 						]
 							.filter(Boolean)

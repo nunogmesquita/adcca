@@ -68,7 +68,7 @@ class UtPlanSupport(
         objectives = content.objectives,
         description = content.description,
         feedback = content.feedback,
-        durationMinutes = content.durationMinutes,
+        durationSeconds = content.durationSeconds,
         repetitions = content.repetitions,
         restSeconds = content.restSeconds,
         diagramDocumentId = content.diagramDocumentId,

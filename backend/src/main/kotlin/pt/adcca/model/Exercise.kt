@@ -44,6 +44,11 @@ data class ExerciseDetails(
     val goalkeeper: Boolean = false,
 )
 
+/** Seconds as whole minutes, to the nearest: totals are shown in minutes. */
+fun roundedMinutes(seconds: Int): Int = (seconds + SECONDS_PER_MINUTE / 2) / SECONDS_PER_MINUTE
+
+private const val SECONDS_PER_MINUTE = 60
+
 /** What describes an exercise. It is a library exercise's current content, a saved version, and a plan's copy. */
 data class ExerciseContent(
     val name: String = "",
@@ -54,7 +59,7 @@ data class ExerciseContent(
     val constraints: String? = null,
     val objectives: String? = null,
     val description: String? = null,
-    val durationMinutes: Int? = null,
+    val durationSeconds: Int? = null,
     val repetitions: Int? = null,
     val restSeconds: Int? = null,
     val diagramDocumentId: UUID? = null,
@@ -65,7 +70,10 @@ data class ExerciseContent(
     val feedback: String? = null,
     /** What it needs, one entry per item. */
     val materials: List<ExerciseMaterial> = emptyList(),
-)
+) {
+    /** Seconds the exercise takes: one go times the number of goes. */
+    fun volumeSeconds(): Int = (durationSeconds ?: 0) * (repetitions ?: 1)
+}
 
 @Entity
 @Table(name = "exercises")
@@ -95,8 +103,8 @@ class Exercise(
     @Column(columnDefinition = "text")
     var description: String? = null,
 
-    @Column(name = "duration_minutes")
-    var durationMinutes: Int? = null,
+    @Column(name = "duration_seconds")
+    var durationSeconds: Int? = null,
 
     var repetitions: Int? = null,
 
@@ -138,7 +146,7 @@ class Exercise(
 
     fun content() = ExerciseContent(
         name, part, form, space, players, constraints, objectives, description,
-        durationMinutes, repetitions, restSeconds, diagramDocumentId, details, playersMax, feedback, materials,
+        durationSeconds, repetitions, restSeconds, diagramDocumentId, details, playersMax, feedback, materials,
     )
 
     fun apply(content: ExerciseContent) {
@@ -153,7 +161,7 @@ class Exercise(
         constraints = content.constraints
         objectives = content.objectives
         description = content.description
-        durationMinutes = content.durationMinutes
+        durationSeconds = content.durationSeconds
         repetitions = content.repetitions
         restSeconds = content.restSeconds
         diagramDocumentId = content.diagramDocumentId

@@ -17,7 +17,7 @@ const rondo: ExerciseSummary = {
 	name: "Rondo 4x2",
 	part: "INITIAL",
 	players: 6,
-	durationMinutes: 10,
+	durationSeconds: 600,
 	objectives: null,
 	diagramUrl: null,
 	authorName: "Rita",

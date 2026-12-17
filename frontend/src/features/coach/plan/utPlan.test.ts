@@ -32,7 +32,7 @@ const content = (over: Partial<ExerciseContent> = {}): ExerciseContent => ({
 	constraints: null,
 	objectives: null,
 	description: null,
-	durationMinutes: 10,
+	durationSeconds: 600,
 	repetitions: 2,
 	restSeconds: null,
 	diagramDocumentId: null,
@@ -70,9 +70,9 @@ describe("training plan draft", () => {
 
 	it("adds up what each exercise takes, running through the plan", () => {
 		const draft = draftOf(
-			ex("a", { part: "INITIAL", durationMinutes: 5, repetitions: 2 }),
-			ex("b", { durationMinutes: 15, repetitions: 3 }),
-			ex("c", { part: "FINAL", durationMinutes: 4, repetitions: null }),
+			ex("a", { part: "INITIAL", durationSeconds: 300, repetitions: 2 }),
+			ex("b", { durationSeconds: 900, repetitions: 3 }),
+			ex("c", { part: "FINAL", durationSeconds: 240, repetitions: null }),
 		);
 		expect(volumes(draft)).toEqual([
 			{ key: "a", minutes: 10, cumulative: 10 },
@@ -84,7 +84,7 @@ describe("training plan draft", () => {
 	});
 
 	it("compares the plan with the length of the training", () => {
-		const draft = draftOf(ex("a", { durationMinutes: 20, repetitions: 3 }));
+		const draft = draftOf(ex("a", { durationSeconds: 1200, repetitions: 3 }));
 		expect(fitAgainst(draft, 90)).toEqual({ planned: 60, session: 90, remaining: 30, over: false });
 		expect(fitAgainst(draft, 45)).toMatchObject({ remaining: -15, over: true });
 	});

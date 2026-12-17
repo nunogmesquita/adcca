@@ -283,7 +283,7 @@ function toContent(source: ExerciseContent): ExerciseContent {
 		objectives: source.objectives,
 		description: source.description,
 		feedback: source.feedback,
-		durationMinutes: source.durationMinutes,
+		durationSeconds: source.durationSeconds,
 		repetitions: source.repetitions,
 		restSeconds: source.restSeconds,
 		diagramDocumentId: source.diagramDocumentId,

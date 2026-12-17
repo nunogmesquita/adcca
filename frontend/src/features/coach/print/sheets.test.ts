@@ -73,7 +73,7 @@ const exercise = (key: string, over: Partial<ExerciseContent> = {}) => ({
 		objectives: null,
 		description: null,
 		feedback: "Orientar o corpo",
-		durationMinutes: 4,
+		durationSeconds: 240,
 		repetitions: 3,
 		restSeconds: 90,
 		diagramDocumentId: null,

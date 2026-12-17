@@ -23,7 +23,7 @@ const content: ExerciseContent = {
 	objectives: "Circulação",
 	description: null,
 	feedback: null,
-	durationMinutes: 10,
+	durationSeconds: 600,
 	repetitions: 3,
 	restSeconds: 60,
 	diagramDocumentId: "d1",
@@ -44,7 +44,7 @@ describe("exercise form", () => {
 			objectives: "Circulação",
 			description: null,
 			feedback: null,
-			durationMinutes: 10,
+			durationSeconds: 600,
 			repetitions: 3,
 			restSeconds: 60,
 			diagramDocumentId: "d1",
@@ -77,7 +77,7 @@ describe("exercise form", () => {
 			part: "FINAL",
 			form: null,
 			players: null,
-			durationMinutes: null,
+			durationSeconds: null,
 		});
 	});
 
@@ -86,7 +86,9 @@ describe("exercise form", () => {
 		expect(exerciseProblem(ok)).toBeNull();
 		expect(exerciseProblem(emptyExerciseForm())).toBe("name");
 		expect(exerciseProblem({ ...ok, description: "  " })).toBe("description");
-		expect(exerciseProblem({ ...ok, durationMinutes: "301" })).toBe("durationMinutes");
+		expect(exerciseProblem({ ...ok, duration: "301" })).toBe("duration");
+		expect(exerciseProblem({ ...ok, duration: "0:75" })).toBe("duration");
+		expect(exerciseProblem({ ...ok, duration: "0:30" })).toBeNull();
 		expect(exerciseProblem({ ...ok, repetitions: "0" })).toBe("repetitions");
 		expect(exerciseProblem({ ...ok, players: "2.5" })).toBe("players");
 		expect(exerciseProblem({ ...ok, restSeconds: "-1" })).toBe("restSeconds");
@@ -118,8 +120,9 @@ describe("exercise form", () => {
 	});
 
 	it("an exercise takes the time of one go times the number of goes", () => {
-		expect(exerciseVolume({ durationMinutes: 10, repetitions: 3 })).toBe(30);
-		expect(exerciseVolume({ durationMinutes: 10, repetitions: null })).toBe(10);
-		expect(exerciseVolume({ durationMinutes: null, repetitions: 3 })).toBe(0);
+		expect(exerciseVolume({ durationSeconds: 600, repetitions: 3 })).toBe(30);
+		expect(exerciseVolume({ durationSeconds: 600, repetitions: null })).toBe(10);
+		expect(exerciseVolume({ durationSeconds: null, repetitions: 3 })).toBe(0);
+		expect(exerciseVolume({ durationSeconds: 30, repetitions: 3 })).toBe(1.5);
 	});
 });

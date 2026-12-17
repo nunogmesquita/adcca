@@ -6,6 +6,7 @@ import {
 	NO_DETAILS,
 	type UtPart,
 } from "@/api/coachLibrary";
+import { durationText, parseDuration } from "@/utils/duration";
 
 /**
  * An exercise as typed into the form: numbers stay text until they are sent. What no field edits any
@@ -22,7 +23,8 @@ export interface ExerciseForm {
 	objectives: string;
 	description: string;
 	feedback: string;
-	durationMinutes: string;
+	/** Minutes ("4") or minutes and seconds ("0:30"). */
+	duration: string;
 	repetitions: string;
 	restSeconds: string;
 	diagramDocumentId: string | null;
@@ -44,7 +46,7 @@ export function emptyExerciseForm(part: UtPart = "MAIN"): ExerciseForm {
 		objectives: "",
 		description: "",
 		feedback: "",
-		durationMinutes: "",
+		duration: "",
 		repetitions: "",
 		restSeconds: "",
 		diagramDocumentId: null,
@@ -70,7 +72,7 @@ export function toExerciseForm(content: ExerciseContent): ExerciseForm {
 		objectives: text(content.objectives),
 		description: text(content.description),
 		feedback: text(content.feedback),
-		durationMinutes: num(content.durationMinutes),
+		duration: durationText(content.durationSeconds),
 		repetitions: num(content.repetitions),
 		restSeconds: num(content.restSeconds),
 		diagramDocumentId: content.diagramDocumentId,
@@ -98,7 +100,7 @@ export function toExerciseInput(form: ExerciseForm): ExerciseInput {
 		objectives: orNull(form.objectives),
 		description: orNull(form.description),
 		feedback: orNull(form.feedback),
-		durationMinutes: intOrNull(form.durationMinutes),
+		durationSeconds: parseDuration(form.duration),
 		repetitions: intOrNull(form.repetitions),
 		restSeconds: intOrNull(form.restSeconds),
 		diagramDocumentId: form.diagramDocumentId,
@@ -109,7 +111,7 @@ export function toExerciseInput(form: ExerciseForm): ExerciseInput {
 
 /** The exercise as the library keeps it: the part of the training and the load belong to a training. */
 export function toTemplate(input: ExerciseInput): ExerciseInput {
-	return { ...input, part: "MAIN", durationMinutes: null, repetitions: null, restSeconds: null };
+	return { ...input, part: "MAIN", durationSeconds: null, repetitions: null, restSeconds: null };
 }
 
 /** The same exercise content once trimmed and typed, so a change is a real one. */
@@ -120,7 +122,6 @@ export function sameExercise(a: ExerciseInput, b: ExerciseInput): boolean {
 const LIMITS = {
 	players: [0, 40],
 	playersMax: [0, 40],
-	durationMinutes: [0, 300],
 	repetitions: [1, 99],
 	restSeconds: [0, 3600],
 } as const;
@@ -133,6 +134,15 @@ export function numberProblem(field: NumericField, value: string): boolean {
 	const n = Number(value);
 	const [min, max] = LIMITS[field];
 	return !Number.isInteger(n) || n < min || n > max;
+}
+
+/** The longest an exercise can last, as the server accepts it: 300 minutes. */
+const MAX_DURATION_SECONDS = 300 * 60;
+
+/** Minutes or minutes and seconds, up to 300 minutes, or empty. */
+export function durationProblem(value: string): boolean {
+	const seconds = parseDuration(value);
+	return seconds != null && (Number.isNaN(seconds) || seconds > MAX_DURATION_SECONDS);
 }
 
 /** Every item listed needs how many, from 1 to 99. */
@@ -158,8 +168,9 @@ export function playersText(players: number | null, playersMax?: number | null):
 /** The first thing wrong with the form, as the field's name, or null when it can be saved. */
 export function exerciseProblem(
 	form: ExerciseForm,
-): "name" | "description" | "materials" | NumericField | null {
+): "name" | "description" | "materials" | "duration" | NumericField | null {
 	if (form.name.trim() === "") return "name";
+	if (durationProblem(form.duration)) return "duration";
 	for (const field of Object.keys(LIMITS) as NumericField[]) {
 		if (numberProblem(field, form[field])) return field;
 	}
@@ -169,9 +180,9 @@ export function exerciseProblem(
 	return null;
 }
 
-/** Minutes an exercise takes: how long one go lasts times how many goes. */
+/** Minutes an exercise takes, a part of a minute included: how long one go lasts times how many goes. */
 export function exerciseVolume(
-	content: Pick<ExerciseInput, "durationMinutes" | "repetitions">,
+	content: Pick<ExerciseInput, "durationSeconds" | "repetitions">,
 ): number {
-	return (content.durationMinutes ?? 0) * (content.repetitions ?? 1);
+	return ((content.durationSeconds ?? 0) * (content.repetitions ?? 1)) / 60;
 }

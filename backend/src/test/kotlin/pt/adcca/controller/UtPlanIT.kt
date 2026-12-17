@@ -86,7 +86,7 @@ class UtPlanIT : IntegrationTestBase() {
         }
 
     private fun exercise(name: String, part: String, minutes: Int = 10, reps: Int = 2) =
-        """{"content":{"name":"$name","part":"$part","durationMinutes":$minutes,"repetitions":$reps}}"""
+        """{"content":{"name":"$name","part":"$part","durationSeconds":${minutes * 60},"repetitions":$reps}}"""
 
     private val twoExercises = """
         {"objectives":"Pressão pós-perda","material":"12 cones","observations":"Bom ritmo",
@@ -109,7 +109,7 @@ class UtPlanIT : IntegrationTestBase() {
             jsonPath("$.exists") { value(true) }
             jsonPath("$.version") { value(0) }
             jsonPath("$.exercises[0].content.name") { value("Rondo") }
-            jsonPath("$.exercises[1].content.durationMinutes") { value(15) }
+            jsonPath("$.exercises[1].content.durationSeconds") { value(900) }
         }
         mvc.get(planUrl(training)) { with(coachJwt) }.andExpect {
             jsonPath("$.objectives") { value("Pressão pós-perda") }

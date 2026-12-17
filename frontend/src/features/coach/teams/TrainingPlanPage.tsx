@@ -24,6 +24,7 @@ import { TextAreaField } from "@/components/form/TextAreaField";
 import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { minutesText } from "@/utils/duration";
 import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "../components/CalendarAgenda";
@@ -359,7 +360,7 @@ export function TrainingPlanPage() {
 							<h3 className="text-base font-semibold text-on-surface">
 								{t(`coach.library.part.${part}`)}
 								<span className="ml-2 text-sm font-normal text-text-light">
-									{t("coach.plan.partTotal", { minutes: String(partMinutes(draft, part)) })}
+									{t("coach.plan.partTotal", { minutes: minutesText(partMinutes(draft, part)) })}
 								</span>
 							</h3>
 							{!readOnly && (

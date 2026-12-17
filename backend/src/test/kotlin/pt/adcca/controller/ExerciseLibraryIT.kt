@@ -93,7 +93,7 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     fun `an exercise is created with its first version and read back`() {
         val id = createdId(
             """{"name":"Rondo 4x2","part":"INITIAL","form":"Jogo reduzido","space":"20x20","players":6,
-                "objectives":"Circulação de bola","durationMinutes":10,"repetitions":3,"restSeconds":60}""",
+                "objectives":"Circulação de bola","durationSeconds":600,"repetitions":3,"restSeconds":60}""",
         )
         mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }.andExpect {
             status { isOk() }
@@ -279,11 +279,19 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a duration can be under a minute`() {
+        create("""{"name":"Sprint","part":"MAIN","durationSeconds":30,"repetitions":4}""").andExpect {
+            status { isCreated() }
+            jsonPath("$.durationSeconds") { value(30) }
+        }
+    }
+
+    @Test
     fun `invalid exercises are refused`() {
         create("""{"part":"MAIN"}""").andExpect { status { isBadRequest() } }
         create("""{"name":"x","part":"MAIN","description":"  "}""").andExpect { status { isBadRequest() } }
         create("""{"name":"x","part":"WARMUP"}""").andExpect { status { isBadRequest() } }
-        create("""{"name":"x","part":"MAIN","durationMinutes":1000}""").andExpect { status { isBadRequest() } }
+        create("""{"name":"x","part":"MAIN","durationSeconds":20000}""").andExpect { status { isBadRequest() } }
         create("""{"name":"x","part":"MAIN","repetitions":0}""").andExpect { status { isBadRequest() } }
         create("""{"name":"x","part":"MAIN","diagramDocumentId":"${UUID.randomUUID()}"}""")
             .andExpect { status { isBadRequest() } }

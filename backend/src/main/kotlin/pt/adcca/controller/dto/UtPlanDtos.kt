@@ -48,7 +48,7 @@ data class ExerciseContentResponse(
     val objectives: String?,
     val description: String?,
     val feedback: String?,
-    val durationMinutes: Int?,
+    val durationSeconds: Int?,
     val repetitions: Int?,
     val restSeconds: Int?,
     val diagramDocumentId: UUID?,

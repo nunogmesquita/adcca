@@ -19,7 +19,7 @@ const exercise: DraftExercise = {
 		constraints: null,
 		objectives: "Circulação",
 		description: null,
-		durationMinutes: 10,
+		durationSeconds: 600,
 		repetitions: 2,
 		restSeconds: null,
 		diagramDocumentId: null,

@@ -27,7 +27,7 @@ const fromLibrary: DraftExercise = {
 		constraints: null,
 		objectives: null,
 		description: "Como se joga",
-		durationMinutes: 10,
+		durationSeconds: 600,
 		repetitions: 2,
 		restSeconds: null,
 		diagramDocumentId: null,
@@ -112,15 +112,15 @@ describe("PlanExerciseDialog", () => {
 
 	it("keeps a change of load in this training, without asking about the library", async () => {
 		const h = show(fromLibrary);
-		await userEvent.clear(screen.getByLabelText("Duração (min)"));
-		await userEvent.type(screen.getByLabelText("Duração (min)"), "12");
+		await userEvent.clear(screen.getByLabelText("Duração (min ou m:ss)"));
+		await userEvent.type(screen.getByLabelText("Duração (min ou m:ss)"), "12");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 		expect(h.updateInLibrary).not.toHaveBeenCalled();
 		expect(h.createInLibrary).not.toHaveBeenCalled();
 		expect(h.onSave.mock.calls[0]?.[0]).toMatchObject({
 			sourceExerciseId: "e1",
 			sourceVersion: 2,
-			content: { durationMinutes: 12 },
+			content: { durationSeconds: 720 },
 		});
 	});
 

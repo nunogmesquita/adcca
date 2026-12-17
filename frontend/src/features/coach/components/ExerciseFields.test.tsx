@@ -42,9 +42,9 @@ describe("ExerciseFields", () => {
 		render(<Harness initial={emptyExerciseForm("INITIAL")} spy={spy} />);
 		expect(screen.queryByRole("combobox", { name: /^Parte do treino/ })).toBeNull();
 		await userEvent.type(screen.getByLabelText(/Nome/), "Rondo");
-		await userEvent.type(screen.getByLabelText("Duração (min)"), "10");
+		await userEvent.type(screen.getByLabelText("Duração (min ou m:ss)"), "10");
 		expect(spy).toHaveBeenLastCalledWith(
-			expect.objectContaining({ part: "INITIAL", durationMinutes: "10" }),
+			expect.objectContaining({ part: "INITIAL", duration: "10" }),
 		);
 		expect(spy.mock.calls.some(([f]) => f.name === "Rondo")).toBe(true);
 	});
@@ -59,22 +59,34 @@ describe("ExerciseFields", () => {
 	it("adds up the volume of one go times the number of goes", () => {
 		render(
 			<Harness
-				initial={{ ...emptyExerciseForm(), durationMinutes: "10", repetitions: "3" }}
+				initial={{ ...emptyExerciseForm(), duration: "10", repetitions: "3" }}
 				spy={vi.fn()}
 			/>,
 		);
 		expect(screen.getByText("Volume: 30 min")).toBeInTheDocument();
 	});
 
+	it("takes seconds as m:ss, and shows the volume the same way", () => {
+		render(
+			<Harness
+				initial={{ ...emptyExerciseForm(), duration: "0:30", repetitions: "3" }}
+				spy={vi.fn()}
+			/>,
+		);
+		expect(screen.getByText("Volume: 1:30 min")).toBeInTheDocument();
+	});
+
 	it("warns when a number is out of range", () => {
-		render(<Harness initial={{ ...emptyExerciseForm(), durationMinutes: "500" }} spy={vi.fn()} />);
-		expect(screen.getByText("A duração vai de 0 a 300 minutos.")).toBeInTheDocument();
+		render(<Harness initial={{ ...emptyExerciseForm(), duration: "500" }} spy={vi.fn()} />);
+		expect(
+			screen.getByText("Escreva os minutos (4) ou minutos e segundos (0:30), até 300 minutos."),
+		).toBeInTheDocument();
 	});
 
 	it("leaves the part and the load out of a library exercise", () => {
 		render(<Harness initial={emptyExerciseForm()} spy={vi.fn()} inTraining={false} />);
 		expect(screen.queryByRole("combobox", { name: /^Parte do treino/ })).toBeNull();
-		for (const label of ["Duração (min)", "Frequência (séries)", "Pausa (s)"]) {
+		for (const label of ["Duração (min ou m:ss)", "Frequência (séries)", "Pausa (s)"]) {
 			expect(screen.queryByLabelText(label)).toBeNull();
 		}
 	});

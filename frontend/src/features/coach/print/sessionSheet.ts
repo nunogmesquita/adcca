@@ -1,6 +1,7 @@
 import type { TeamEvent } from "@/api/coachCalendar";
 import type { ExerciseContent } from "@/api/coachLibrary";
 import { t } from "@/i18n";
+import { durationText, minutesText } from "@/utils/duration";
 import { lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "../components/CalendarAgenda";
 import { exerciseVolume, playersText } from "../library/exerciseForm";
@@ -144,12 +145,12 @@ export function sessionSheet(sheet: A4Sheet, data: SessionSheetData, options: Sh
 		);
 		const volume = rows.get(exercise.key);
 		const parts = [
-			content.durationMinutes != null &&
-				`${t("coach.print.duration")}: ${content.durationMinutes} min`,
+			content.durationSeconds != null &&
+				`${t("coach.print.duration")}: ${durationText(content.durationSeconds)} min`,
 			content.repetitions != null && `${t("coach.print.frequency")}: ${content.repetitions}`,
 			content.restSeconds != null && `${t("coach.print.rest")}: ${content.restSeconds} s`,
-			`${t("coach.print.volume")}: ${exerciseVolume(content)} min`,
-			volume && `${t("coach.print.cumulative")}: ${volume.cumulative} min`,
+			`${t("coach.print.volume")}: ${minutesText(exerciseVolume(content))} min`,
+			volume && `${t("coach.print.cumulative")}: ${minutesText(volume.cumulative)} min`,
 		].filter(Boolean) as string[];
 		const height = Math.max(
 			MIN_ROW,
