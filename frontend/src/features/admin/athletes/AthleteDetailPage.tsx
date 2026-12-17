@@ -537,6 +537,16 @@ export function AthleteDetailPage() {
 			deleteIcon={leaveSeason ? "event_busy" : "archive"}
 			error={error}
 			extraActions={extraActions}
+			readOnlyActions={
+				isErased ? undefined : (
+					<Button
+						variant="outline"
+						onClick={() => navigate(`${panelBase}/atletas/${athleteId}/fisico`)}
+					>
+						{t("admin.athletes.physicalReport")}
+					</Button>
+				)
+			}
 			menuActions={menuActions}
 		>
 			{isErased && (
