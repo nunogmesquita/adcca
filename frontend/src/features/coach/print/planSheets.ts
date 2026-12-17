@@ -15,7 +15,6 @@ import {
 	addDays,
 	lisbonParts,
 	monthKey,
-	monthStart,
 	monthsBetween,
 	startOfWeek,
 } from "../calendar/calendarDates";
@@ -38,7 +37,6 @@ interface PlanSheetsInput {
 	readonly calendar: TeamCalendar;
 	/** The week and month in view. */
 	readonly focus: string;
-	readonly today: string;
 	/** The UEFA C emphasis on the week. */
 	readonly suggest: boolean;
 }
@@ -70,18 +68,6 @@ function lastResult(events: TeamCalendar["events"], monday: string): string | nu
 	return last ? gameResultLine(last) : null;
 }
 
-/** The month's sheet names its next game: from today on, or the month's first if it is ahead. */
-function monthGame(events: TeamCalendar["events"], month: string, today: string) {
-	const first = monthStart(month);
-	const from = first > today ? first : today;
-	return (
-		events.find((e) => {
-			const { date } = lisbonParts(e.startsAt);
-			return e.type === "GAME" && date >= from && monthKey(date) === month;
-		}) ?? null
-	);
-}
-
 /** Every Monday of the season, from the week of its first training to the week of its last. */
 export function seasonMondays(start: string, end: string): string[] {
 	const mondays: string[] = [];
@@ -96,8 +82,7 @@ export function seasonMondays(start: string, end: string): string[] {
  * first), the year, and the warm-up.
  */
 export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
-	const { teamId, team, sport, season, competitions, plan, calendar, focus, today, suggest } =
-		input;
+	const { teamId, team, sport, season, competitions, plan, calendar, focus, suggest } = input;
 	const { settings, events, blackouts } = calendar;
 	const week = (monday: string) => weekNumber(settings.trainingStart, monday);
 	const weekLabel = (monday: string) =>
@@ -165,7 +150,6 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 					events,
 					blackouts,
 					blocks: plan.blocks,
-					game: monthGame(events, month, today),
 				});
 			},
 		},

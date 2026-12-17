@@ -257,7 +257,6 @@ export function PlansLayout() {
 						plan,
 						calendar,
 						focus,
-						today,
 						suggest: features.planning === "REQUIRED",
 					})}
 				/>

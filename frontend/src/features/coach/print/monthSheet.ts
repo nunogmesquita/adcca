@@ -6,25 +6,12 @@ import { lisbonParts, monthGrid } from "../calendar/calendarDates";
 import { eventLabel, eventTypeLabel, gameTitle } from "../calendar/eventStyle";
 import { matchDayLabel } from "../plan/matchDay";
 import { blackoutOn, blockOn, eventsByDay, weekNumber } from "../plan/seasonPlan";
-import {
-	type A4Sheet,
-	DARK_RED,
-	lineHeight,
-	NAVY,
-	PALE,
-	paragraph,
-	RED,
-	SOFT,
-	TINT,
-	WHITE,
-} from "./a4Sheet";
+import { type A4Sheet, DARK_RED, NAVY, PALE, paragraph, SOFT, TINT, WHITE } from "./a4Sheet";
 import { colorKey, HOLIDAY_COLOR, KIND_COLORS, PAUSE_COLOR } from "./dayColors";
 
-const ASIDE = 52;
 const WEEK_LABEL = 24;
 const HEADER = 7;
 const GAP = 0.5;
-const ASIDE_GAP = 3;
 const KEY = 7;
 const FOOTER = 10;
 const NUMBER = 4;
@@ -39,17 +26,15 @@ export interface MonthSheetData {
 	readonly events: readonly TeamEvent[];
 	readonly blackouts: readonly Blackout[];
 	readonly blocks: readonly TrainingBlock[];
-	/** The month's next game, for "Quando jogamos". */
-	readonly game: TeamEvent | null;
 }
 
-/** A month on a landscape sheet: the weeks, then when we play. */
+/** A month on a landscape sheet: its weeks across the whole width. */
 export function monthSheet(sheet: A4Sheet, data: MonthSheetData) {
-	const { team, season, month, seasonStart, events, blackouts, blocks, game } = data;
+	const { team, season, month, seasonStart, events, blackouts, blocks } = data;
 	const left = sheet.margin;
 	const name = formatMonth(month, "long");
 	const top = sheet.band(team, t("coach.yearPlan.monthTitle"), name);
-	const gridWidth = sheet.width - 2 * left - ASIDE - ASIDE_GAP;
+	const gridWidth = sheet.width - 2 * left;
 	const cell = (gridWidth - WEEK_LABEL) / 7;
 	const weeks = monthGrid(month);
 	const bottom = sheet.height - FOOTER - KEY;
@@ -174,54 +159,5 @@ export function monthSheet(sheet: A4Sheet, data: MonthSheetData) {
 		left,
 		bottom + 1,
 	);
-	aside(sheet, left + gridWidth + ASIDE_GAP, top, game);
 	sheet.finish(`ADCCA, ${team}, época ${season}`);
-}
-
-function aside(sheet: A4Sheet, x: number, top: number, game: TeamEvent | null) {
-	sheet.box(x, top, ASIDE, 14, RED);
-	sheet.text(t("coach.yearPlan.whenWePlay").toUpperCase(), x + 2.5, top + 4.5, {
-		font: "display",
-		size: 15,
-		color: WHITE,
-	});
-	let y = top + 14.5;
-	if (game?.game) {
-		const { date, time } = lisbonParts(game.startsAt);
-		const rows: [string, string, string][] = [
-			[
-				NAVY,
-				t("coach.yearPlan.day"),
-				new Date(`${date}T00:00:00Z`).toLocaleDateString("pt-PT", {
-					weekday: "long",
-					day: "numeric",
-					month: "long",
-					timeZone: "UTC",
-				}),
-			],
-			["#2d3548", t("coach.yearPlan.time"), when(time)],
-			[
-				"#4a5268",
-				t("coach.yearPlan.place"),
-				game.game.venue ?? game.location ?? gameTitle(game.game),
-			],
-		];
-		for (const [fill, label, value] of rows) {
-			const lines = sheet.lines(value, ASIDE - 5, { font: "bold", size: 10 }, 2);
-			const height = 6.5 + lines.length * lineHeight(10);
-			sheet.box(x, y, ASIDE, height, fill);
-			sheet.text(label, x + 2.5, y + 1.2, { size: 8.5, color: WHITE });
-			lines.forEach((line, index) => {
-				sheet.text(line, x + 2.5, y + 5 + index * lineHeight(10), {
-					font: "bold",
-					size: 10,
-					color: WHITE,
-				});
-			});
-			y += height + 0.5;
-		}
-	} else {
-		sheet.text(t("coach.yearPlan.noGame"), x, y + 2, { size: 9.5, color: SOFT });
-		y += 8;
-	}
 }

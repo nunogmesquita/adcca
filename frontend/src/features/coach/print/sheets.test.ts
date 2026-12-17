@@ -135,7 +135,7 @@ describe("A4 sheets", () => {
 		expect(sheet.pages).toBe(2);
 	});
 
-	it("shows when we play on the month, with no handwriting lines", () => {
+	it("shows the month's games in their days, with no Quando jogamos and no handwriting lines", () => {
 		const data = {
 			...common,
 			month: "2026-11",
@@ -143,11 +143,11 @@ describe("A4 sheets", () => {
 			events,
 			blackouts: [],
 			blocks: plan.blocks,
-			game,
 		};
 		const sheet = testSheet(true);
 		monthSheet(sheet, data);
 		expect(sheet.written).toContain("GD Vilar x ADCCA");
+		expect(sheet.written).not.toContain("QUANDO JOGAMOS");
 		expect(sheet.written.some((line) => /Viagem|Logística/.test(line))).toBe(false);
 		expect(sheet.written).not.toContain("Notas à mão");
 	});
