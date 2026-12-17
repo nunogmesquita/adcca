@@ -46,7 +46,7 @@ export function CalendarWeekView() {
 				nextLabel={t("coach.calendar.next")}
 				onPrevious={() => setFocus(addDays(focus, -7))}
 				onNext={() => setFocus(addDays(focus, 7))}
-				onToday={() => setFocus(today)}
+				onToday={weekKey(focus) === weekKey(today) ? undefined : () => setFocus(today)}
 			/>
 			{!lean && (
 				<WeekNoteField
@@ -83,7 +83,7 @@ export function CalendarMonthView() {
 				nextLabel={t("coach.calendar.next")}
 				onPrevious={() => setFocus(monthStart(addMonths(month, -1)))}
 				onNext={() => setFocus(monthStart(addMonths(month, 1)))}
-				onToday={() => setFocus(today)}
+				onToday={month === monthKey(today) ? undefined : () => setFocus(today)}
 			/>
 			{!lean && (
 				<PeriodNoteField

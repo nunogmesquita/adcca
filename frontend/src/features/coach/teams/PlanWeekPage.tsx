@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { fetchWeekPlan, saveWeekPlan, type WeekPlan } from "@/api/coachPlan";
-import { Alert, Icon } from "@/components/ui";
-import { Button } from "@/components/ui/Button";
+import { Alert } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
+import { PeriodArrows } from "../components/PeriodArrows";
 import { PeriodEvents } from "../components/PeriodEvents";
 import { PlanBand } from "../components/PlanBand";
 import { WeekGrid } from "../components/WeekGrid";
@@ -17,7 +17,7 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 export function PlanWeekPage() {
 	const { teamId, teamName, sport } = useTeamContext();
 	const features = useTeamFeatures();
-	const { plan, calendar, focus, setFocus, editEvent } = usePlanOutlet();
+	const { plan, calendar, today, focus, setFocus, editEvent } = usePlanOutlet();
 	const readOnly = useReadOnly();
 	const monday = startOfWeek(focus);
 	const [week, setWeek] = useState<WeekPlan | null>(null);
@@ -56,22 +56,13 @@ export function PlanWeekPage() {
 
 	return (
 		<div className="space-y-3">
-			<div className="flex justify-end gap-2">
-				<Button
-					variant="outline"
-					aria-label={t("coach.yearPlan.previousWeek")}
-					onClick={() => setFocus(addDays(monday, -7))}
-				>
-					<Icon name="chevron_left" size={24} />
-				</Button>
-				<Button
-					variant="outline"
-					aria-label={t("coach.yearPlan.nextWeek")}
-					onClick={() => setFocus(addDays(monday, 7))}
-				>
-					<Icon name="chevron_right" size={24} />
-				</Button>
-			</div>
+			<PeriodArrows
+				previousLabel={t("coach.yearPlan.previousWeek")}
+				nextLabel={t("coach.yearPlan.nextWeek")}
+				onPrevious={() => setFocus(addDays(monday, -7))}
+				onNext={() => setFocus(addDays(monday, 7))}
+				onToday={monday === startOfWeek(today) ? undefined : () => setFocus(today)}
+			/>
 			{error && <Alert>{error}</Alert>}
 			<section
 				className="border border-border bg-surface"

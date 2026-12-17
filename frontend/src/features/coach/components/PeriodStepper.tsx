@@ -8,7 +8,8 @@ interface PeriodStepperProps {
 	readonly nextLabel: string;
 	readonly onPrevious: () => void;
 	readonly onNext: () => void;
-	readonly onToday: () => void;
+	/** Back to the period of today; left out while today's period is the one shown. */
+	readonly onToday?: () => void;
 }
 
 function Step({
@@ -45,9 +46,11 @@ export function PeriodStepper({
 			<h2 className="min-w-0 flex-1 text-base font-semibold leading-tight text-on-surface first-letter:uppercase">
 				{title}
 			</h2>
-			<Button variant="outline" onClick={onToday}>
-				{t("coach.calendar.today")}
-			</Button>
+			{onToday && (
+				<Button variant="outline" onClick={onToday}>
+					{t("coach.calendar.today")}
+				</Button>
+			)}
 		</div>
 	);
 }
