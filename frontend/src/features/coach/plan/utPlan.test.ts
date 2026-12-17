@@ -7,6 +7,8 @@ import {
 	type DraftExercise,
 	draftFromPlan,
 	draftFromTemplate,
+	dropInPart,
+	dropOnExercise,
 	emptyDraft,
 	fitAgainst,
 	fromLibrary,
@@ -117,6 +119,24 @@ describe("training plan draft", () => {
 		expect(canMove(draft, "i1", -1)).toBe(false);
 		expect(canMove(draft, "m3", 1)).toBe(true);
 		expect(moveExercise(draft, "missing", 1)).toBe(draft);
+	});
+
+	it("drops an exercise onto another, or at the end of a part", () => {
+		const draft = draftOf(ex("i1", { part: "INITIAL" }), ex("m1"), ex("m2"), ex("m3"));
+		const keys = (d: typeof draft) => inOrder(d.exercises).map((e) => e.key);
+		expect(keys(dropOnExercise(draft, "m1", "m3"))).toEqual(["i1", "m2", "m3", "m1"]);
+		expect(keys(dropOnExercise(draft, "m3", "m1"))).toEqual(["i1", "m3", "m1", "m2"]);
+		const up = dropOnExercise(draft, "m2", "i1");
+		expect(keys(up)).toEqual(["m2", "i1", "m1", "m3"]);
+		expect(up.exercises.find((e) => e.key === "m2")?.content.part).toBe("INITIAL");
+		const toFinal = dropInPart(draft, "i1", "FINAL");
+		expect(inOrder(toFinal.exercises).map((e) => `${e.key}:${e.content.part}`)).toEqual([
+			"m1:MAIN",
+			"m2:MAIN",
+			"m3:MAIN",
+			"i1:FINAL",
+		]);
+		expect(dropOnExercise(draft, "m1", "m1")).toBe(draft);
 	});
 
 	it("places an exercise at a spot in any part", () => {

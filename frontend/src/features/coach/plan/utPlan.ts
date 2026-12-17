@@ -233,6 +233,29 @@ export function moveExercise(draft: PlanDraft, key: string, direction: -1 | 1): 
 	return placeExercise(draft, key, next, direction < 0 ? nextCount : 0);
 }
 
+/**
+ * Drops an exercise onto another: it takes that one's place, landing after it when it came from
+ * further up the training and before it when it came from further down.
+ */
+export function dropOnExercise(draft: PlanDraft, key: string, targetKey: string): PlanDraft {
+	if (key === targetKey) return draft;
+	const order = inOrder(draft.exercises);
+	const from = order.findIndex((e) => e.key === key);
+	const target = order[order.findIndex((e) => e.key === targetKey)];
+	if (from < 0 || !target) return draft;
+	const { part } = target.content;
+	const peers = order.filter((e) => e.content.part === part && e.key !== key);
+	const at = peers.findIndex((e) => e.key === targetKey);
+	const after = from < order.indexOf(target);
+	return placeExercise(draft, key, part, after ? at + 1 : at);
+}
+
+/** Drops an exercise into a part, at its end. */
+export function dropInPart(draft: PlanDraft, key: string, part: UtPart): PlanDraft {
+	const count = draft.exercises.filter((e) => e.content.part === part && e.key !== key).length;
+	return placeExercise(draft, key, part, count);
+}
+
 /** Whether an exercise can move one place earlier (-1) or later (1): only the very first and last cannot. */
 export function canMove(draft: PlanDraft, key: string, direction: -1 | 1): boolean {
 	return moveExercise(draft, key, direction) !== draft;

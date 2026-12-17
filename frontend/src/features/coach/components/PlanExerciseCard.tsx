@@ -1,5 +1,6 @@
+import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { useState } from "react";
-import { ConfirmDialog, Icon } from "@/components/ui";
+import { ConfirmDialog, ICONS, Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { ZoomableImage } from "@/components/ui/ZoomableImage";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
@@ -42,8 +43,34 @@ export function PlanExerciseCard({
 	const name = content.name;
 	const readOnly = useReadOnly();
 	const [confirming, setConfirming] = useState(false);
+	const drag = useDraggable({ id: exercise.key, disabled: readOnly });
+	const drop = useDroppable({ id: `exercise:${exercise.key}`, disabled: readOnly });
+	const style = drag.transform
+		? { transform: `translate(${drag.transform.x}px, ${drag.transform.y}px)` }
+		: undefined;
 	return (
-		<li className="flex gap-3 rounded-xl border border-border bg-surface p-3">
+		<li
+			ref={(node) => {
+				drag.setNodeRef(node);
+				drop.setNodeRef(node);
+			}}
+			style={style}
+			className={`flex gap-3 rounded-xl border bg-surface p-3 ${
+				drag.isDragging ? "relative z-10 opacity-80 shadow-lg ring-2 ring-primary/30" : ""
+			} ${drop.isOver && !drag.isDragging ? "border-primary" : "border-border"}`}
+		>
+			{!readOnly && (
+				<button
+					type="button"
+					{...drag.listeners}
+					{...drag.attributes}
+					aria-label={`${t("coach.plan.drag")}: ${name}`}
+					title={t("coach.plan.drag")}
+					className="-ml-1 flex shrink-0 cursor-grab touch-none items-center self-stretch text-text-light hover:text-on-surface active:cursor-grabbing"
+				>
+					<Icon name={ICONS.drag} size={22} />
+				</button>
+			)}
 			{content.diagramUrl && (
 				<ZoomableImage
 					src={content.diagramUrl}

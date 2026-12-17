@@ -6023,6 +6023,7 @@ export const pt = {
 			moveUp: "Subir",
 			moveDown: "Descer",
 			remove: "Remover",
+			drag: "Arrastar para outro lugar",
 			removeTitle: "Remover o exercício do plano?",
 			removeMessage: "“{{name}}” sai deste plano. A biblioteca não muda.",
 			removeConfirm: "Remover",

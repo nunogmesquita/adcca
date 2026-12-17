@@ -1,3 +1,11 @@
+import {
+	DndContext,
+	type DragEndEvent,
+	PointerSensor,
+	TouchSensor,
+	useSensor,
+	useSensors,
+} from "@dnd-kit/core";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { deleteEvent, updateEvent } from "@/api/coachCalendar";
@@ -6,6 +14,7 @@ import {
 	fetchExercise,
 	fetchExercises,
 	UT_PARTS,
+	type UtPart,
 	updateExercise,
 	uploadDiagram,
 } from "@/api/coachLibrary";
@@ -34,6 +43,7 @@ import { LibraryPicker } from "../components/LibraryPicker";
 import { PlanExerciseCard } from "../components/PlanExerciseCard";
 import { PlanExerciseDialog } from "../components/PlanExerciseDialog";
 import { PlanMaterials } from "../components/PlanMaterials";
+import { PlanPartDropZone } from "../components/PlanPartDropZone";
 import { PlanVolumeSummary } from "../components/PlanVolumeSummary";
 import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
 import { TemplatePicker } from "../components/TemplatePicker";
@@ -51,6 +61,8 @@ import {
 	type DraftExercise,
 	draftFromPlan,
 	draftFromTemplate,
+	dropInPart,
+	dropOnExercise,
 	emptyDraft,
 	fitAgainst,
 	fromLibrary,
@@ -172,6 +184,22 @@ export function TrainingPlanPage() {
 	const change = (next: PlanDraft) => {
 		setDraft(next);
 		setJustSaved(false);
+	};
+
+	// A small move first, so a tap on the handle or a scroll on a tablet is not a drag.
+	const dragSensors = useSensors(
+		useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+		useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+	);
+	const onDragEnd = ({ active, over }: DragEndEvent) => {
+		if (!over) return;
+		const key = String(active.id);
+		const [kind, target] = String(over.id).split(":") as [string, string];
+		const next =
+			kind === "part"
+				? dropInPart(draft, key, target as UtPart)
+				: dropOnExercise(draft, key, target);
+		if (next !== draft) change(next);
 	};
 
 	// The team's own sport's library and templates only.
@@ -353,64 +381,70 @@ export function TrainingPlanPage() {
 				<PlanMaterials materials={planMaterials(draft)} legacy={draft.material} />
 			</fieldset>
 
-			{UT_PARTS.map((part) => {
-				const exercises = draft.exercises.filter((e) => e.content.part === part);
-				return (
-					<section key={part} aria-label={t(`coach.library.part.${part}`)} className="space-y-3">
-						<div className="flex flex-wrap items-center justify-between gap-2">
-							<h3 className="text-base font-semibold text-on-surface">
-								{t(`coach.library.part.${part}`)}
-								<span className="ml-2 text-sm font-normal text-text-light">
-									{t("coach.plan.partTotal", { minutes: minutesText(partMinutes(draft, part)) })}
-								</span>
-							</h3>
-							{!readOnly && (
-								<div className="flex flex-wrap gap-2">
-									<Button
-										size="sm"
-										variant="outline"
-										onClick={() => setDialog({ kind: "library", part })}
-									>
-										{t("coach.plan.addFromLibrary")}
-									</Button>
-									<Button
-										size="sm"
-										variant="outline"
-										onClick={() => setDialog({ kind: "exercise", exercise: null, part })}
-									>
-										{t("coach.plan.addNew")}
-									</Button>
+			<DndContext sensors={dragSensors} onDragEnd={onDragEnd}>
+				{UT_PARTS.map((part) => {
+					const exercises = draft.exercises.filter((e) => e.content.part === part);
+					return (
+						<PlanPartDropZone key={part} part={part}>
+							<section aria-label={t(`coach.library.part.${part}`)} className="space-y-3">
+								<div className="flex flex-wrap items-center justify-between gap-2">
+									<h3 className="text-base font-semibold text-on-surface">
+										{t(`coach.library.part.${part}`)}
+										<span className="ml-2 text-sm font-normal text-text-light">
+											{t("coach.plan.partTotal", {
+												minutes: minutesText(partMinutes(draft, part)),
+											})}
+										</span>
+									</h3>
+									{!readOnly && (
+										<div className="flex flex-wrap gap-2">
+											<Button
+												size="sm"
+												variant="outline"
+												onClick={() => setDialog({ kind: "library", part })}
+											>
+												{t("coach.plan.addFromLibrary")}
+											</Button>
+											<Button
+												size="sm"
+												variant="outline"
+												onClick={() => setDialog({ kind: "exercise", exercise: null, part })}
+											>
+												{t("coach.plan.addNew")}
+											</Button>
+										</div>
+									)}
 								</div>
-							)}
-						</div>
-						{exercises.length === 0 && (
-							<p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-text-light">
-								{t("coach.plan.emptyPart")}
-							</p>
-						)}
-						<ul className="space-y-2">
-							{exercises.map((exercise) => (
-								<PlanExerciseCard
-									key={exercise.key}
-									exercise={exercise}
-									volume={
-										rows.get(exercise.key) ?? { key: exercise.key, minutes: 0, cumulative: 0 }
-									}
-									canMoveUp={canMove(draft, exercise.key, -1)}
-									canMoveDown={canMove(draft, exercise.key, 1)}
-									onEdit={() => setDialog({ kind: "exercise", exercise, part })}
-									onMove={(direction) => change(moveExercise(draft, exercise.key, direction))}
-									onRemove={() => change(removeExercise(draft, exercise.key))}
-									ableText={ableText(exercise.content.details?.controlChaos)}
-									onToggleNotDone={
-										tagged ? () => change(toggleNotDone(draft, exercise.key)) : undefined
-									}
-								/>
-							))}
-						</ul>
-					</section>
-				);
-			})}
+								{exercises.length === 0 && (
+									<p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-text-light">
+										{t("coach.plan.emptyPart")}
+									</p>
+								)}
+								<ul className="space-y-2">
+									{exercises.map((exercise) => (
+										<PlanExerciseCard
+											key={exercise.key}
+											exercise={exercise}
+											volume={
+												rows.get(exercise.key) ?? { key: exercise.key, minutes: 0, cumulative: 0 }
+											}
+											canMoveUp={canMove(draft, exercise.key, -1)}
+											canMoveDown={canMove(draft, exercise.key, 1)}
+											onEdit={() => setDialog({ kind: "exercise", exercise, part })}
+											onMove={(direction) => change(moveExercise(draft, exercise.key, direction))}
+											onRemove={() => change(removeExercise(draft, exercise.key))}
+											ableText={ableText(exercise.content.details?.controlChaos)}
+											onToggleNotDone={
+												tagged ? () => change(toggleNotDone(draft, exercise.key)) : undefined
+											}
+										/>
+									))}
+								</ul>
+							</section>
+						</PlanPartDropZone>
+					);
+				})}
+			</DndContext>
 
 			{tagged && (
 				<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

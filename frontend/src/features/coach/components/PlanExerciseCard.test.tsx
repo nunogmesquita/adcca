@@ -100,6 +100,13 @@ describe("PlanExerciseCard", () => {
 		expect(onMove).toHaveBeenNthCalledWith(2, 1);
 	});
 
+	it("has a handle to drag it elsewhere", () => {
+		show();
+		expect(
+			screen.getByRole("button", { name: "Arrastar para outro lugar: Rondo 4x2" }),
+		).toBeInTheDocument();
+	});
+
 	it("asks before removing, and keeps it on cancel", async () => {
 		const { onRemove } = show();
 		await userEvent.click(screen.getByRole("button", { name: "Remover: Rondo 4x2" }));
