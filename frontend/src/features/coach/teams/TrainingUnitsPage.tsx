@@ -35,7 +35,7 @@ const PAGE = 8;
  * today's and the next ones on the right; on a phone the next ones come first. Each column shows a
  * few at a time. Above them, this week's units (the current microciclo) sit side by side. A unit
  * still to come can be cancelled from its card, and one already done deleted, with its attendance.
- * "Selecionar" ticks several, or a whole column, to delete them at once.
+ * Each card has a checkbox: tick several, or a whole column, to delete them at once.
  */
 export function TrainingUnitsPage() {
 	const { teamId } = useTeamContext();
@@ -48,8 +48,8 @@ export function TrainingUnitsPage() {
 	const [cancelling, setCancelling] = useState<TeamEvent | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [cancelError, setCancelError] = useState<string | null>(null);
-	// Null outside the selection mode; the ids ticked inside it.
-	const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
+	// The units ticked to delete at once.
+	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [confirmBulk, setConfirmBulk] = useState(false);
 	const [adding, setAdding] = useState(false);
 
@@ -71,8 +71,9 @@ export function TrainingUnitsPage() {
 			to={`${base}/equipas/${teamId}/treinos/${event.id}`}
 			today={today}
 			selection={
-				selected
-					? {
+				readOnly
+					? undefined
+					: {
 							selected: selected.has(event.id),
 							onToggle: () => {
 								const next = new Set(selected);
@@ -80,7 +81,6 @@ export function TrainingUnitsPage() {
 								setSelected(next);
 							},
 						}
-					: undefined
 			}
 			onCancel={
 				readOnly
@@ -114,11 +114,11 @@ export function TrainingUnitsPage() {
 		await reload();
 	};
 	const removeSelected = async () => {
-		if (!selected || selected.size === 0) return;
+		if (selected.size === 0) return;
 		setBusy(true);
 		try {
 			await deleteEvents(teamId, [...selected]);
-			setSelected(null);
+			setSelected(new Set());
 			setConfirmBulk(false);
 			await reload();
 		} catch (err) {
@@ -148,26 +148,16 @@ export function TrainingUnitsPage() {
 				<h2 className="text-lg font-semibold text-on-surface">{t("coach.units.title")}</h2>
 				{!readOnly && (
 					<div className="flex items-center gap-2">
-						{selected && (
-							<Button
-								variant="destructive"
-								size="sm"
-								disabled={selected.size === 0}
-								onClick={() => setConfirmBulk(true)}
-							>
-								{t("coach.units.deleteSelected", { count: String(selected.size) })}
-							</Button>
-						)}
-						{units.length > 0 && (
-							<Button
-								variant="outline"
-								size="sm"
-								onClick={() => setSelected(selected ? null : new Set())}
-							>
-								{selected ? t("common.cancel") : t("coach.units.selectMode")}
-							</Button>
-						)}
-						{!selected && (
+						{selected.size > 0 ? (
+							<>
+								<Button variant="outline" onClick={() => setSelected(new Set())}>
+									{t("common.cancel")}
+								</Button>
+								<Button variant="destructive" onClick={() => setConfirmBulk(true)}>
+									{t("coach.units.deleteSelected", { count: String(selected.size) })}
+								</Button>
+							</>
+						) : (
 							<CreateButton label={t("coach.units.add")} onClick={() => setAdding(true)} />
 						)}
 					</div>
@@ -236,7 +226,7 @@ export function TrainingUnitsPage() {
 								<h3 className="text-sm font-semibold text-text-light">
 									{group.title} <span className="font-normal">({group.list.length})</span>
 								</h3>
-								{selected && group.list.length > 0 && (
+								{!readOnly && group.list.length > 0 && (
 									<Button variant="link" size="sm" onClick={() => selectAll(group.list)}>
 										{group.list.every((e) => selected.has(e.id))
 											? t("coach.units.selectNone")
@@ -277,9 +267,9 @@ export function TrainingUnitsPage() {
 
 			<ConfirmDialog
 				open={confirmBulk}
-				title={t("coach.units.deleteSelectedTitle", { count: String(selected?.size ?? 0) })}
+				title={t("coach.units.deleteSelectedTitle", { count: String(selected.size) })}
 				message={t("coach.units.deleteSelectedMessage")}
-				confirmLabel={t("coach.units.deleteSelected", { count: String(selected?.size ?? 0) })}
+				confirmLabel={t("coach.units.deleteSelected", { count: String(selected.size) })}
 				cancelLabel={t("coach.calendar.eventKeep")}
 				loading={busy}
 				loadingText={t("common.saving")}

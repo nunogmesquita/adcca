@@ -141,8 +141,7 @@ describe("TrainingUnitsPage", () => {
 			]),
 		);
 		show();
-		await userEvent.click(await screen.findByRole("button", { name: "Selecionar" }));
-		const done = screen.getByRole("region", { name: "Realizadas" });
+		const done = await screen.findByRole("region", { name: "Realizadas" });
 		await userEvent.click(within(done).getByRole("button", { name: "Selecionar todas" }));
 		const upcoming = screen.getByRole("region", { name: "Próximas" });
 		await userEvent.click(within(upcoming).getByRole("checkbox", { name: "Selecionar UT 12" }));
@@ -150,7 +149,7 @@ describe("TrainingUnitsPage", () => {
 		const confirm = await screen.findByRole("dialog", { name: "Apagar 3 treino(s)?" });
 		await userEvent.click(within(confirm).getByRole("button", { name: "Apagar (3)" }));
 		expect(api.deleteEvents).toHaveBeenCalledWith("t1", ["b", "a", "d"]);
-		expect(screen.queryByRole("checkbox")).toBeNull();
+		expect(screen.getAllByRole<HTMLInputElement>("checkbox").some((c) => c.checked)).toBe(false);
 	});
 
 	it("adds a new UT from the header, a training only", async () => {
