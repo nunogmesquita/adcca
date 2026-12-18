@@ -9,16 +9,17 @@ test("a coach reads another coach's team of their sport, but cannot change it", 
 	seedCoachTeam("Iniciados", 1);
 	const theirs = seedCoachTeam("Juvenis", 2);
 	sql(`DELETE FROM team_coaches WHERE team_id = '${theirs.teamId}'`);
-	const player = shortName(theirs.athletes[0]?.name ?? "");
+	// Both players share a short name: the row's button carries the full one.
+	const player = page.getByRole("button", { name: `${theirs.athletes[0]?.name}: Ver` });
 
 	await signInAsCoach(page);
 	await page.goto(`${theirs.teamUrl}/plantel`);
 
-	await expect(page.getByText(player)).toBeVisible();
+	await expect(player).toBeVisible();
 	await expect(page.getByText(/Só consulta/)).toBeVisible();
 
 	// The player's dialog only shows the record: no Guardar.
-	await page.getByText(player).click();
+	await player.click();
 	await expect(page.getByRole("dialog")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Guardar" })).toHaveCount(0);
 });
