@@ -8,7 +8,7 @@ import {
 	updateEvent,
 } from "@/api/coachCalendar";
 import type { TeamFeatures } from "@/api/teams";
-import { Alert, Badge, Button, Icon, LoadingState, NavTabs } from "@/components/ui";
+import { Alert, Badge, Button, ButtonLink, Icon, LoadingState, NavTabs } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
@@ -184,6 +184,12 @@ export function GameLayout() {
 						canSave={!problem}
 						error={saveError}
 					/>
+					{features.liveGame && game.status !== "CANCELLED" && (
+						<ButtonLink to="ao-vivo" size="sm">
+							<Icon name="play_circle" size={18} />
+							{t("coach.games.openLive")}
+						</ButtonLink>
+					)}
 					{!offline && !readOnly && (
 						<Button size="sm" variant="outline" onClick={() => setEditingGame(true)}>
 							<Icon name="edit" size={18} />

@@ -59,6 +59,8 @@ interface EventDialogProps {
 	readonly attendanceHref?: string;
 	/** Where to plan this training; shown next to the attendance link. */
 	readonly planHref?: string;
+	/** Where to record this game live; shown for games that already exist. */
+	readonly liveHref?: string;
 	/** The kinds of event to offer; all of them when left out. An existing event keeps its own kind. */
 	readonly eventTypes?: readonly TeamEventType[];
 	/** The title of a new event, e.g. "Nova UT" when only trainings are offered. */
@@ -82,6 +84,7 @@ export function EventDialog({
 	onClose,
 	attendanceHref,
 	planHref,
+	liveHref,
 	eventTypes = EVENT_TYPES,
 	newTitle,
 	liveGame = true,
@@ -323,6 +326,16 @@ export function EventDialog({
 							</Link>
 						)}
 					</div>
+				)}
+				{event && event.type === "GAME" && liveHref && (
+					<Link
+						to={liveHref}
+						onClick={onClose}
+						className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
+					>
+						<Icon name="play_circle" size={18} />
+						{t("coach.games.openLive")}
+					</Link>
 				)}
 				<DialogFooter>
 					{event && onDelete && (

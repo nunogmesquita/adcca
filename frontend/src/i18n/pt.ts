@@ -4789,6 +4789,7 @@ export const pt = {
 			noResult: "Sem resultado",
 			back: "Voltar aos jogos",
 			editGame: "Editar jogo",
+			openLive: "Abrir jogo ao vivo",
 			details: "Dados do jogo",
 			opponent: "Adversário",
 			homeAway: "Local",
