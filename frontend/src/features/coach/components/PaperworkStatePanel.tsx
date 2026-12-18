@@ -85,7 +85,7 @@ export function PaperworkStatePanel<S extends string>({
 			</div>
 			{error && <Alert>{error}</Alert>}
 			{canEdit && (
-				<div className="flex flex-wrap items-end gap-3">
+				<div className="flex flex-wrap items-center gap-3">
 					<ChipGroup<S>
 						legend={title}
 						hideLegend
