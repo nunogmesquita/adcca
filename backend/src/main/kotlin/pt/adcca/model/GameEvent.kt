@@ -18,6 +18,8 @@ data class GameEventDetails(
     val goalkeeper: Boolean? = null,
     val assistId: UUID? = null,
     val tactic: String? = null,
+    /** On a LAYOUT: the players on court in the order of their places, the goalkeeper's included. */
+    val layout: List<UUID>? = null,
     /** On a goal against: the princípio that failed. */
     val principle: String? = null,
     /** On a set piece: whether it ended in a shot or goal. */

@@ -263,6 +263,12 @@ class LiveGameService(
 
     private fun checkDetails(type: GameEventType, details: GameEventDetails, ctx: ValidationContext) {
         if (details.assistId != null && details.assistId !in ctx.calledUp) invalid("assistência")
+        if (type == GameEventType.LAYOUT) {
+            val layout = details.layout
+            if (!ctx.recordPlayers || layout.isNullOrEmpty() || layout.any { it !in ctx.calledUp }) invalid("lugares")
+        } else if (details.layout != null) {
+            invalid("lugares")
+        }
         if (type == GameEventType.TACTIC && details.tactic !in ctx.tactics) invalid("tática")
         val principle = details.principle
         if (principle != null && referencialService.referencial().principles.none { it.code == principle }) {

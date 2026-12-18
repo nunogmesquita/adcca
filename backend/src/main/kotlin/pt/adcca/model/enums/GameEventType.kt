@@ -14,6 +14,9 @@ enum class GameEventType {
 
     // The tactic on court, with the clock
     TACTIC,
+
+    // Where the coach put the players on court: the order of [GameEventDetails.layout]
+    LAYOUT,
     ;
 
     /** The outcomes an event of this type may carry (empty: none). */

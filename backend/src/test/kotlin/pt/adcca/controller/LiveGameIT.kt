@@ -198,14 +198,22 @@ class LiveGameIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `the tactic comes from the team's list`() {
+    fun `the tactic comes from the team's list, places name called-up players, and old Observador lines are refused`() {
         lock(deviceA)
+        mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${game.id}/call-up") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"players":[{"athleteId":"${ana.id}"},{"athleteId":"${rui.id}"}]}"""
+        }.andExpect { status { isOk() } }
         val base = """"half":1,"second":10,"seq":1,"recordedAt":"2026-10-17T09:10:00Z""""
         val good = listOf(
             """{"id":"${UUID.randomUUID()}",$base,"type":"TACTIC","details":{"tactic":"GR+4x0"}}""",
+            """{"id":"${UUID.randomUUID()}",$base,"type":"LAYOUT","details":{"layout":["${rui.id}","${ana.id}"]}}""",
         )
         val bad = listOf(
             """{"id":"${UUID.randomUUID()}",$base,"type":"TACTIC","details":{"tactic":"1-2-1"}}""",
+            """{"id":"${UUID.randomUUID()}",$base,"type":"LAYOUT","details":{"layout":["${UUID.randomUUID()}"]}}""",
+            """{"id":"${UUID.randomUUID()}",$base,"type":"LAYOUT"}""",
             """{"id":"${UUID.randomUUID()}",$base,"team":"US","type":"RECOVERY"}""",
             """{"id":"${UUID.randomUUID()}",$base,"team":"THEM","type":"GOAL","details":{"principle":"NOPE"}}""",
         )
