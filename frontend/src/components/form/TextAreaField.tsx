@@ -13,6 +13,8 @@ interface TextAreaFieldProps {
 	readonly disabled?: boolean;
 	/** Spans both columns of a two-column form grid. */
 	readonly wide?: boolean;
+	/** Fills the height left in a flex column, e.g. to end level with a card's neighbours. */
+	readonly grow?: boolean;
 }
 
 /** A labelled multi-line text box, styled like the other admin form fields. */
@@ -27,10 +29,11 @@ export function TextAreaField({
 	required,
 	disabled,
 	wide,
+	grow,
 }: TextAreaFieldProps) {
 	return (
-		<div className={wide ? "sm:col-span-2" : ""}>
-			<label className="block">
+		<div className={`${wide ? "sm:col-span-2" : ""} ${grow ? "flex flex-1 flex-col" : ""}`}>
+			<label className={grow ? "flex flex-1 flex-col" : "block"}>
 				<span
 					className={`text-label mb-1 block text-on-surface-variant ${required ? REQUIRED_MARK : ""}`}
 				>
@@ -45,7 +48,7 @@ export function TextAreaField({
 					disabled={disabled}
 					onChange={(e) => onChange(e.target.value)}
 					onBlur={onBlur}
-					className="form-input resize-y"
+					className={`form-input resize-y ${grow ? "flex-1" : ""}`}
 				/>
 			</label>
 		</div>

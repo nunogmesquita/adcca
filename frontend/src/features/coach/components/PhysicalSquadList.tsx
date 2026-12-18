@@ -7,6 +7,7 @@ import { formatDate } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
 import { shortName } from "@/utils/shortName";
 import { formatChange, formatLoad } from "../physical/physical";
+import { stageName } from "../physical/rtp";
 
 interface PhysicalSquadListProps {
 	readonly athletes: readonly PhysicalAthlete[];
@@ -19,7 +20,7 @@ function injuryLine(injury: NonNullable<PhysicalAthlete["injury"]>): string {
 	const date = formatDate(injury.startedOn);
 	return injury.stage === null
 		? t("coach.physical.squad.unavailableSince", { date })
-		: t("coach.physical.squad.stageSince", { stage: String(injury.stage), date });
+		: t("coach.physical.squad.stageSince", { stage: stageName(injury.stage), date });
 }
 
 /** The squad with what matters for monitoring: who may be monitored, who is injured, whose load is off. */

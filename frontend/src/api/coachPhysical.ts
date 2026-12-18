@@ -123,12 +123,6 @@ export interface InjuryInput {
 	minuteCap?: number | null;
 }
 
-export interface GateTestInput {
-	test: GateTestKind;
-	injuredSide: number;
-	healthySide: number;
-}
-
 export interface ClearanceInput {
 	name: string;
 	role: ClearanceRole;
@@ -170,18 +164,6 @@ export async function moveInjuryStage(
 	const response = await authFetch(
 		`${COACH}/athletes/${athleteId}/injuries/${injuryId}/stage`,
 		json("POST", { stage }),
-	);
-	return response.json();
-}
-
-export async function addGateTest(
-	athleteId: string,
-	injuryId: string,
-	input: GateTestInput,
-): Promise<Injury> {
-	const response = await authFetch(
-		`${COACH}/athletes/${athleteId}/injuries/${injuryId}/gate-tests`,
-		json("POST", input),
 	);
 	return response.json();
 }

@@ -45,7 +45,10 @@ function description(content: ExerciseContent): string[] {
 		.map(([label, value]) => (label ? `${label}: ${value}` : String(value)));
 }
 
-/** The session on the UEFA C form, one page or more when it runs long. */
+/**
+ * The session on the UEFA C form: the field players' exercises, then, when there are any, the
+ * goalkeepers' on a page of their own. Each runs onto more pages when it is long.
+ */
 export function sessionSheet(sheet: A4Sheet, data: SessionSheetData, options: SheetOptions) {
 	const { team, season, event, draft, matchDay, sessionMinutes, principleName, diagrams } = data;
 	const left = sheet.margin;
@@ -133,12 +136,26 @@ export function sessionSheet(sheet: A4Sheet, data: SessionSheetData, options: Sh
 		return y + 5;
 	};
 
-	const startPage = () => columns(sheet.band(team, t("coach.plan.title"), ut));
-
-	let y = columns(objectivesBox(head(sheet.band(team, t("coach.plan.title"), ut))));
+	const goalkeepersDetail = [ut, t("coach.print.goalkeepers")].filter(Boolean).join(" · ");
 	const rows = new Map(volumes(draft).map((row) => [row.key, row]));
+	const ordered = inOrder(draft.exercises);
+	const field = ordered.filter((e) => laneOf(e) === "field");
+	const goalkeepers = ordered.filter((e) => laneOf(e) === "goalkeeper");
 
-	for (const exercise of inOrder(draft.exercises)) {
+	let detail = ut;
+	const startPage = () => columns(sheet.band(team, t("coach.plan.title"), detail));
+	let y = columns(objectivesBox(head(sheet.band(team, t("coach.plan.title"), ut))));
+	for (const exercise of field) y = exerciseRow(exercise, y);
+	if (goalkeepers.length > 0) {
+		sheet.addPage();
+		detail = goalkeepersDetail;
+		y = columns(head(sheet.band(team, t("coach.plan.title"), detail)));
+		for (const exercise of goalkeepers) y = exerciseRow(exercise, y);
+	}
+	sheet.finish(`ADCCA, ${team}, época ${season}`);
+
+	function exerciseRow(exercise: (typeof ordered)[number], top: number): number {
+		let y = top;
 		const { content } = exercise;
 		const lines = description(content).flatMap((row) =>
 			sheet.lines(row, textWidth - 3, { size: 8.5 }),
@@ -162,13 +179,7 @@ export function sessionSheet(sheet: A4Sheet, data: SessionSheetData, options: Sh
 			y = startPage();
 		}
 		sheet.box(left, y, PART, height, TINT, RULE);
-		const partName = t(`coach.library.part.${content.part}`);
-		// The goalkeepers' exercises follow their part's field ones, marked as theirs.
-		const partLabel =
-			laneOf(exercise) === "goalkeeper"
-				? t("coach.print.goalkeeperPart", { part: partName })
-				: partName;
-		sheet.text(partLabel, left + PART / 2, y + height / 2, {
+		sheet.text(t(`coach.library.part.${content.part}`), left + PART / 2, y + height / 2, {
 			font: "bold",
 			size: 8,
 			angle: 90,
@@ -210,8 +221,6 @@ export function sessionSheet(sheet: A4Sheet, data: SessionSheetData, options: Sh
 				align: "right",
 			});
 		}
-		y += height;
+		return y + height;
 	}
-
-	sheet.finish(`ADCCA, ${team}, época ${season}`);
 }

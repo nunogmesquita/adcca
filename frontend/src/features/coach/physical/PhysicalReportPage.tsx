@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import {
-	addGateTest,
 	deleteInjury,
 	fetchInjuries,
 	fetchPhysicalReport,
@@ -17,10 +16,8 @@ import { Alert, BackLink, Button, EmptyState, LoadingState, PageHeader } from "@
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
-import { EmdPanel } from "../components/EmdPanel";
 import { GrowthPanel } from "../components/GrowthPanel";
 import { InjuryLog } from "../components/InjuryLog";
-import { Modelo2Panel } from "../components/Modelo2Panel";
 import { PhysicalReportSheet } from "../components/PhysicalReportSheet";
 import { ReportCharts } from "../components/ReportCharts";
 import { ReportIndicators } from "../components/ReportIndicators";
@@ -81,9 +78,6 @@ export function PhysicalReportPage() {
 				}
 			/>
 
-			{report.allSeasons && <EmdPanel athleteId={id} canEdit={canEdit || base === "/admin"} />}
-			{report.allSeasons && <Modelo2Panel athleteId={id} canEdit={canEdit || base === "/admin"} />}
-
 			{!report.allSeasons && (
 				<p className="text-sm text-text-light">{t("coach.physical.report.partial")}</p>
 			)}
@@ -114,10 +108,6 @@ export function PhysicalReportPage() {
 					}}
 					onMoveStage={async (injuryId, stage) => {
 						await moveInjuryStage(id, injuryId, stage);
-						await load();
-					}}
-					onGateTest={async (injuryId, input) => {
-						await addGateTest(id, injuryId, input);
 						await load();
 					}}
 					onClearance={async (injuryId, { file, ...clearance }) => {

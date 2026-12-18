@@ -68,7 +68,7 @@ describe("InjuryDialog", () => {
 	it("records the structured detail, with the minute only for a game", async () => {
 		const onSave = vi.fn().mockResolvedValue(undefined);
 		render(<InjuryDialog injury={null} onSave={onSave} onClose={vi.fn()} />);
-		const [kind, part] = screen.getAllByRole("combobox");
+		const [part, kind] = screen.getAllByRole("combobox");
 		await userEvent.selectOptions(kind as HTMLElement, "CONCUSSAO");
 		await userEvent.selectOptions(part as HTMLElement, "CABECA");
 		expect(screen.queryByLabelText("Minuto do jogo")).not.toBeInTheDocument();
@@ -106,8 +106,27 @@ describe("InjuryDialog", () => {
 				onClose={vi.fn()}
 			/>,
 		);
-		expect(screen.getAllByRole("combobox")[0]).toBeDisabled();
+		expect(screen.getAllByRole("combobox")[1]).toBeDisabled();
 		expect(screen.getByText(/só muda de tipo depois da alta/)).toBeInTheDocument();
+	});
+
+	it("asks first for what, where and when, the rest folded under Mais detalhes", () => {
+		const { container, unmount } = render(
+			<InjuryDialog injury={null} onSave={vi.fn()} onClose={vi.fn()} />,
+		);
+		const details = container.ownerDocument.querySelector("details");
+		expect(details?.open).toBe(false);
+		expect(details?.textContent).toContain("Mecanismo");
+		expect(details?.textContent).not.toContain("Zona do corpo");
+		unmount();
+		render(
+			<InjuryDialog
+				injury={{ ...injury, mechanism: "CONTACT" }}
+				onSave={vi.fn()}
+				onClose={vi.fn()}
+			/>,
+		);
+		expect(document.querySelector("details")?.open).toBe(true);
 	});
 
 	it("offers a volleyball player volleyball's terms and no futsal ones", () => {

@@ -133,7 +133,7 @@ describe("InjuryLog", () => {
 		show([
 			{ ...open, stage: 2, modifications: [], gateTests: [], history: [] } as unknown as Injury,
 		]);
-		expect(screen.getByText("Etapa atual: Muito controlado")).toBeInTheDocument();
+		expect(screen.getByText("Etapa atual: Em recuperação")).toBeInTheDocument();
 	});
 
 	it("still takes a clearance when consent is gone and a concussion is owed one", () => {

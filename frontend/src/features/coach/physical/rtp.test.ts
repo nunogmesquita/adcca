@@ -7,9 +7,10 @@ import {
 	injuryInput,
 	injuryTerms,
 	keyed,
-	latestSymmetry,
+	simpleStage,
 	stageMeaning,
 	stageName,
+	storedStage,
 } from "./rtp";
 
 const injury = (over: Partial<Injury> = {}): Injury =>
@@ -57,26 +58,6 @@ describe("injuryInput", () => {
 	});
 });
 
-describe("latestSymmetry", () => {
-	it("reads the last hop test, not the others", () => {
-		const gate = (test: "SINGLE_HOP" | "CALF_RAISES", symmetryPercent: number) => ({
-			test,
-			testedOn: "2026-10-01",
-			injuredSide: 1,
-			healthySide: 1,
-			symmetryPercent,
-		});
-		expect(
-			latestSymmetry(
-				injury({
-					gateTests: [gate("SINGLE_HOP", 80), gate("SINGLE_HOP", 88), gate("CALF_RAISES", 99)],
-				}),
-			),
-		).toBe(88);
-		expect(latestSymmetry(injury())).toBeNull();
-	});
-});
-
 describe("daysOnStage", () => {
 	it("counts from the last change", () => {
 		const history = [
@@ -89,10 +70,19 @@ describe("daysOnStage", () => {
 });
 
 describe("stage names", () => {
-	it("names the ends of the scale and says what each allows", () => {
+	it("reads the stored stages as three steps", () => {
 		expect(stageName(0)).toBe("Parado");
-		expect(stageName(7)).toBe("Disponível para jogo");
+		expect(stageName(1)).toBe("Em recuperação");
+		expect(stageName(6)).toBe("Em recuperação");
+		expect(stageName(7)).toBe("Pronto para jogo");
 		expect(stageMeaning(4)).toContain("sem contacto");
+	});
+
+	it("stores recovery as training with limits, short of contact for an uncleared concussion", () => {
+		expect(storedStage(1, false)).toBe(5);
+		expect(storedStage(1, true)).toBe(3);
+		expect(storedStage(2, false)).toBe(7);
+		expect(simpleStage(storedStage(1, true))).toBe(1);
 	});
 });
 
