@@ -330,6 +330,16 @@ class LiveGameIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the recording device can start the log again from nothing`() {
+        lock(deviceA)
+        send(deviceA, listOf(goal(UUID.randomUUID()), goal(UUID.randomUUID())))
+
+        mvc.delete("${live()}/events?deviceId=$deviceB") { with(coachJwt) }.andExpect { status { isConflict() } }
+        mvc.delete("${live()}/events?deviceId=$deviceA") { with(coachJwt) }.andExpect { status { isNoContent() } }
+        mvc.get("${live()}?deviceId=$deviceA") { with(coachJwt) }.andExpect { jsonPath("$.events.length()") { value(0) } }
+    }
+
+    @Test
     fun `after the lock is released anyone can correct`() {
         lock(deviceA)
         val id = UUID.randomUUID()

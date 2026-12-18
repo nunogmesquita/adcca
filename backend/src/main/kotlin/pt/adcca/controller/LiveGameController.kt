@@ -86,6 +86,15 @@ class LiveGameController(
         @RequestBody line: GameEventDto,
     ) = service.correct(teamId, eventId, me(jwt), deviceId, lineId, line)
 
+    @DeleteMapping("/events")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun reset(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @PathVariable eventId: UUID,
+        @RequestParam deviceId: String?,
+    ) = service.reset(teamId, eventId, me(jwt), deviceId)
+
     @DeleteMapping("/events/{lineId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun remove(

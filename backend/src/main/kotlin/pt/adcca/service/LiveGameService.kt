@@ -176,6 +176,15 @@ class LiveGameService(
         gameEventRepository.delete(line)
     }
 
+    /** Starts the game's log again from nothing: the clock, the five and every event. Only the recording device. */
+    @Transactional
+    fun reset(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?) {
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
+        val event = gameOf(teamId, eventId)
+        requireHolderOrFree(event.id!!, requireDevice(deviceId))
+        gameEventRepository.deleteAll(gameEventRepository.findByEventIdOrderByHalfAscSecondAscSeqAsc(event.id!!))
+    }
+
     /** What a line may refer to: whether players are recorded, and who is called up. */
     private data class ValidationContext(
         val recordPlayers: Boolean,
