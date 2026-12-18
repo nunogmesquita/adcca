@@ -86,7 +86,6 @@ export function LiveGamePage() {
 	const [comingOn, setComingOn] = useState<string[]>([]);
 	const [goingOff, setGoingOff] = useState<string[]>([]);
 	const [askKeeper, setAskKeeper] = useState<Change[] | null>(null);
-	const [showMore, setShowMore] = useState(false);
 	const [completing, setCompleting] = useState<LiveEvent | null>(null);
 	const [showStats, setShowStats] = useState(false);
 	const [showPlan, setShowPlan] = useState(false);
@@ -270,10 +269,7 @@ export function LiveGamePage() {
 			timeoutUsed={(team) => timeoutUsed(events, clock.half, team)}
 			gkAdvancedActive={(team) => gkAdvancedActive(events, team)}
 			enabled={canRecord}
-			onRecord={(lines) => {
-				void live.record(lines);
-				setShowMore(false);
-			}}
+			onRecord={(lines) => void live.record(lines)}
 		/>
 	);
 
@@ -467,7 +463,7 @@ export function LiveGamePage() {
 				{!needsLineup && showBanco && (
 					<div className="space-y-3">
 						<div className="grid grid-cols-1 gap-3 md:grid-cols-[170px_minmax(0,1fr)] xl:grid-cols-[170px_minmax(0,1fr)_230px]">
-							<div className="order-2 md:order-1">
+							<div className="order-3 md:order-1">
 								<BenchRail
 									bench={benchPlayers}
 									played={played}
@@ -538,29 +534,35 @@ export function LiveGamePage() {
 									/>
 								)}
 							</div>
-							<div className="order-3 space-y-3 md:col-span-2 xl:col-span-1">
+							{/* On a phone: the court, the buttons, the bench, then the log. */}
+							<div className="contents md:col-span-2 md:block md:space-y-3 xl:col-span-1 md:order-3">
 								{!minutesOnly && (
-									<BancoBar
+									<div className="order-2">
+										<BancoBar
+											teamName={CLUB_NAME}
+											opponent={game.opponent}
+											onCourt={onCourtPlayers}
+											enabled={canRecord}
+											onRecord={(lines) => {
+												void live.record(lines);
+												if (lines[0]?.type === "GOAL") say(t("coach.live.goalSaved"));
+											}}
+											timeoutUsed={(team) => timeoutUsed(events, clock.half, team)}
+											gkAdvancedActive={(team) => gkAdvancedActive(events, team)}
+										/>
+									</div>
+								)}
+								<div className="order-4">
+									<RecentEvents
+										events={events}
+										players={players}
 										teamName={CLUB_NAME}
 										opponent={game.opponent}
-										onCourt={onCourtPlayers}
-										enabled={canRecord}
-										onRecord={(lines) => {
-											void live.record(lines);
-											if (lines[0]?.type === "GOAL") say(t("coach.live.goalSaved"));
-										}}
-										onMore={() => setShowMore(true)}
+										enabled={holding}
+										limit={4}
+										onUndo={undo}
 									/>
-								)}
-								<RecentEvents
-									events={events}
-									players={players}
-									teamName={CLUB_NAME}
-									opponent={game.opponent}
-									enabled={holding}
-									limit={4}
-									onUndo={undo}
-								/>
+								</div>
 							</div>
 						</div>
 					</div>
@@ -578,22 +580,6 @@ export function LiveGamePage() {
 							onUndo={undo}
 						/>
 					</div>
-				)}
-
-				{showMore && (
-					<Dialog
-						open
-						onClose={() => setShowMore(false)}
-						title={t("coach.live.more")}
-						maxWidth="max-w-lg"
-					>
-						{eventPad}
-						<DialogFooter>
-							<Button variant="outline" onClick={() => setShowMore(false)}>
-								{t("coach.live.statsClose")}
-							</Button>
-						</DialogFooter>
-					</Dialog>
 				)}
 
 				{completing && (

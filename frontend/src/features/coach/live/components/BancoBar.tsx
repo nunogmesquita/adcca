@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Icon } from "@/components/ui";
 import { t } from "@/i18n";
-import { CORNER_SIDES, outcomesFor, SET_PIECES, type Team } from "../liveGame";
+import { CORNER_SIDES, outcomesFor, SET_PIECES, type Team, TRANSITIONS } from "../liveGame";
 import type { LivePlayer } from "../livePlayers";
 import type { NewLine } from "../useLiveGame";
 import { OutcomeSheet, PlayerPickerSheet } from "./PickerSheets";
 
 type Flow =
+	| { step: "goal-scorer" }
 	| { step: "shot-team" }
 	| { step: "shot-outcome"; team: Team }
 	| { step: "shot-player"; outcome: string }
@@ -17,7 +18,12 @@ type Flow =
 	| { step: "foul-player" }
 	| { step: "card-team" }
 	| { step: "card-colour"; team: Team }
-	| { step: "card-player"; colour: "YELLOW" | "RED" };
+	| { step: "card-player"; colour: "YELLOW" | "RED" }
+	| { step: "throw-team" }
+	| { step: "timeout-team" }
+	| { step: "transition-team" }
+	| { step: "transition-kind"; team: Team }
+	| { step: "five-team" };
 
 interface BancoBarProps {
 	readonly teamName: string;
@@ -25,26 +31,34 @@ interface BancoBarProps {
 	readonly onCourt: readonly LivePlayer[];
 	readonly enabled: boolean;
 	readonly onRecord: (lines: NewLine[]) => void;
-	/** Timeouts, the 5x4 and the rest, kept one tap further. */
-	readonly onMore: () => void;
+	/** One timeout per team and half. */
+	readonly timeoutUsed: (team: Team) => boolean;
+	/** Whether a team is playing 5x4 with its keeper up, so the button ends it. */
+	readonly gkAdvancedActive: (team: Team) => boolean;
 }
 
 const BUTTON =
 	"flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface px-2 text-sm font-semibold text-on-surface active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 
-/** The bar beside the court. A goal is one tap, and its detail can wait; the rest asks only what it needs. */
+/**
+ * Every event, beside the court. Our goal asks who scored (or an own goal), theirs is one tap; the
+ * origin can wait. The rest asks only what it needs.
+ */
 export function BancoBar({
 	teamName,
 	opponent,
 	onCourt,
 	enabled,
 	onRecord,
-	onMore,
+	timeoutUsed,
+	gkAdvancedActive,
 }: BancoBarProps) {
 	const [flow, setFlow] = useState<Flow | null>(null);
+	const [notice, setNotice] = useState<string | null>(null);
 	const close = () => setFlow(null);
 	const record = (line: NewLine) => {
 		onRecord([line]);
+		setNotice(null);
 		close();
 	};
 
@@ -73,7 +87,11 @@ export function BancoBar({
 			aria-label={t("coach.live.register")}
 			className="grid grid-cols-3 gap-2 md:grid-cols-2"
 		>
-			{button("sports_soccer", t("coach.live.goalUs"), () => record({ type: "GOAL", team: "US" }))}
+			{button("sports_soccer", t("coach.live.goalUs"), () =>
+				onCourt.length > 0
+					? setFlow({ step: "goal-scorer" })
+					: record({ type: "GOAL", team: "US" }),
+			)}
 			{button("sports_score", t("coach.live.goalThem"), () =>
 				record({ type: "GOAL", team: "THEM" }),
 			)}
@@ -81,14 +99,64 @@ export function BancoBar({
 			{button("flag", t("coach.live.setPiece"), () => setFlow({ step: "piece-team" }))}
 			{button("front_hand", t("coach.live.event.FOUL"), () => setFlow({ step: "foul-team" }))}
 			{button("style", t("coach.live.card"), () => setFlow({ step: "card-team" }))}
-			<button
-				type="button"
-				disabled={!enabled}
-				onClick={onMore}
-				className={`${BUTTON} col-span-3 min-h-11 md:col-span-2`}
-			>
-				{t("coach.live.more")}
-			</button>
+			{button("timer", t("coach.live.event.TIMEOUT"), () => setFlow({ step: "timeout-team" }))}
+			{button("bolt", t("coach.live.event.TRANSITION"), () => setFlow({ step: "transition-team" }))}
+			{button("sports_handball", t("coach.live.event.GK_THROW"), () =>
+				setFlow({ step: "throw-team" }),
+			)}
+			{button("person_add", t("coach.live.fiveFour"), () => setFlow({ step: "five-team" }))}
+			{notice && (
+				<p role="status" className="col-span-3 text-sm text-status-danger-text md:col-span-2">
+					{notice}
+				</p>
+			)}
+
+			{flow?.step === "goal-scorer" && (
+				<PlayerPickerSheet
+					title={t("coach.live.whoScored")}
+					players={onCourt}
+					onPick={(athleteId) => record({ type: "GOAL", team: "US", athleteId })}
+					extras={[
+						{
+							label: t("coach.live.outcome.AUTOGOLO"),
+							onPick: () => record({ type: "GOAL", team: "US", outcome: "AUTOGOLO" }),
+						},
+					]}
+					skipLabel={t("coach.live.noScorer")}
+					onSkip={() => record({ type: "GOAL", team: "US" })}
+					onCancel={close}
+				/>
+			)}
+			{flow?.step === "timeout-team" &&
+				teamSheet(t("coach.live.event.TIMEOUT"), (team) => {
+					if (timeoutUsed(team)) {
+						close();
+						setNotice(
+							t("coach.live.timeoutBlocked", { team: team === "US" ? teamName : opponent }),
+						);
+					} else record({ type: "TIMEOUT", team });
+				})}
+			{flow?.step === "throw-team" &&
+				teamSheet(t("coach.live.event.GK_THROW"), (team) => record({ type: "GK_THROW", team }))}
+			{flow?.step === "transition-team" &&
+				teamSheet(t("coach.live.event.TRANSITION"), (team) =>
+					setFlow({ step: "transition-kind", team }),
+				)}
+			{flow?.step === "transition-kind" && (
+				<OutcomeSheet
+					title={t("coach.live.event.TRANSITION")}
+					options={TRANSITIONS.map((value) => ({
+						value,
+						label: t(`coach.live.outcome.${value}`),
+					}))}
+					onPick={(outcome) => record({ type: "TRANSITION", team: flow.team, outcome })}
+					onCancel={close}
+				/>
+			)}
+			{flow?.step === "five-team" &&
+				teamSheet(t("coach.live.fiveFour"), (team) =>
+					record({ type: gkAdvancedActive(team) ? "GK_ADVANCED_END" : "GK_ADVANCED_START", team }),
+				)}
 
 			{flow?.step === "shot-team" &&
 				teamSheet(t("coach.live.event.SHOT"), (team) => setFlow({ step: "shot-outcome", team }))}

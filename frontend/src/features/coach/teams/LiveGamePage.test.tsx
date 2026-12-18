@@ -220,14 +220,15 @@ describe("LiveGamePage", () => {
 		expect(screen.getByRole("button", { name: "Pausa" })).toBeInTheDocument();
 	});
 
-	it("records a goal in one tap, and the rest can wait for half-time", async () => {
+	it("records our goal with its scorer, and the origin can wait for half-time", async () => {
 		await startGame();
 		await userEvent.click(screen.getByRole("button", { name: "Golo nosso" }));
+		await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "2 · Rui" }));
 		await waitFor(() => expect(server.some((e) => e.type === "GOAL")).toBe(true));
 		expect(server.find((e) => e.type === "GOAL")).toMatchObject({
 			team: "US",
 			outcome: null,
-			athleteId: null,
+			athleteId: "p2",
 			half: 1,
 		});
 		expect(screen.getByRole("img", { name: "1 - 0" })).toBeInTheDocument();
@@ -293,10 +294,10 @@ describe("LiveGamePage", () => {
 	it("blocks a second timeout for a team in the same half", async () => {
 		await startGame();
 		for (let i = 0; i < 2; i++) {
-			await userEvent.click(screen.getByRole("button", { name: "Mais registos" }));
-			const sheet = screen.getByRole("dialog");
-			await userEvent.click(within(sheet).getByRole("button", { name: "ADCCA" }));
-			await userEvent.click(within(sheet).getByRole("button", { name: "Timeout" }));
+			await userEvent.click(screen.getByRole("button", { name: "Timeout" }));
+			await userEvent.click(
+				within(screen.getByRole("dialog")).getByRole("button", { name: "ADCCA" }),
+			);
 		}
 		expect(screen.getByText("ADCCA já pediu o timeout desta parte.")).toBeInTheDocument();
 		expect(server.filter((e) => e.type === "TIMEOUT")).toHaveLength(1);
