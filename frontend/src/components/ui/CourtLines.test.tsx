@@ -15,4 +15,12 @@ describe("CourtLines", () => {
 		expect(svg).toHaveAttribute("focusable", "false");
 		expect(svg).toHaveClass("text-white/20");
 	});
+
+	it("draws the goals and the spots, upright, filling its box, when asked", () => {
+		const { container } = render(<CourtLines vertical marks stretch />);
+		const svg = container.querySelector("svg");
+		expect(svg).toHaveAttribute("preserveAspectRatio", "none");
+		expect(svg?.getAttribute("viewBox")).toBe("-8 -8 216 416");
+		expect(container.querySelectorAll("circle")).toHaveLength(6);
+	});
 });

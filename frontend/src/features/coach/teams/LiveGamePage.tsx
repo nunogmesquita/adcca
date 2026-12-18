@@ -20,6 +20,7 @@ import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
 import { BancoBar } from "../live/components/BancoBar";
 import { BenchRail } from "../live/components/BenchRail";
+import { ChangesBar } from "../live/components/ChangesBar";
 import { CourtBoard } from "../live/components/CourtBoard";
 import { GameStatsView } from "../live/components/GameStatsView";
 import { GoalDetailSheet } from "../live/components/GoalDetailSheet";
@@ -35,6 +36,7 @@ import {
 	SendProgress,
 } from "../live/components/LiveSync";
 import { PlayerPickerSheet } from "../live/components/PickerSheets";
+import { arrangeByPosition, shapeOf, swapPlaces } from "../live/courtSlots";
 import { exportArchive } from "../live/liveExport";
 import {
 	activePenalties,
@@ -55,6 +57,14 @@ import {
 import { type LivePlayer, playersById, toLivePlayers } from "../live/livePlayers";
 import { liveStore } from "../live/liveQueue";
 import { playersOf } from "../live/liveStats";
+import {
+	type Change,
+	keeperAfter,
+	pairUp,
+	startersAfter,
+	substitutionLines,
+} from "../live/substitutions";
+import { type DragSpot, useCourtDrag } from "../live/useCourtDrag";
 import { useLiveGame } from "../live/useLiveGame";
 import { PlaybookDrawer } from "../playbook/components/PlaybookDrawer";
 import { useGame } from "./GameContext";
@@ -72,7 +82,10 @@ export function LiveGamePage() {
 	const { record } = live;
 	const [players, setPlayers] = useState<LivePlayer[]>([]);
 	const [callUpError, setCallUpError] = useState<string | null>(null);
-	const [pickedBench, setPickedBench] = useState<string | null>(null);
+	// Who is picked to come on and to go off, in the order tapped; several make several changes.
+	const [comingOn, setComingOn] = useState<string[]>([]);
+	const [goingOff, setGoingOff] = useState<string[]>([]);
+	const [askKeeper, setAskKeeper] = useState<Change[] | null>(null);
 	const [showMore, setShowMore] = useState(false);
 	const [completing, setCompleting] = useState<LiveEvent | null>(null);
 	const [showStats, setShowStats] = useState(false);
@@ -81,6 +94,12 @@ export function LiveGamePage() {
 	const [toast, setToast] = useState<string | null>(null);
 	const [lockError, setLockError] = useState<string | null>(null);
 	const autoPaused = useRef<number | null>(null);
+	// Hooks come before the early returns; what a drop does is set further down, each render.
+	const dropRef = useRef<(from: DragSpot, to: DragSpot) => void>(() => undefined);
+	const { drag, handle } = useCourtDrag(
+		(from, to) => dropRef.current(from, to),
+		live.holding && live.clock.phase !== "finished",
+	);
 	// Read-only: the game is followed as another device records it; this one never takes the recorder.
 	const readOnly = useReadOnly();
 
@@ -183,18 +202,59 @@ export function LiveGamePage() {
 	});
 	const played = Object.fromEntries(playerLines.map((l) => [l.athleteId, l.secondsTotal]));
 
-	const substitute = (outId: string) => {
-		if (!pickedBench) return;
-		void live.record([
-			{
-				type: "SUBSTITUTION",
-				athleteId: outId,
-				athleteInId: pickedBench,
-				details: outId === goalkeeper ? { goalkeeper: true } : null,
-			},
-		]);
-		setPickedBench(null);
+	const clearPicks = () => {
+		setComingOn([]);
+		setGoingOff([]);
 	};
+	// Before kickoff a change rewrites the five; after it, it is a substitution with its minute.
+	const commitChanges = (changes: readonly Change[], keeper: string | null) => {
+		clearPicks();
+		setAskKeeper(null);
+		if (clock.phase === "not_started") {
+			for (const line of startersAfter(events, changes, keeper)) void live.editLine(line);
+		} else void live.record(substitutionLines(changes, keeper));
+	};
+	const makeChanges = (changes: readonly Change[]) => {
+		if (changes.length === 0) return;
+		const keeper = keeperAfter(changes, goalkeeper);
+		if (keeper === null && goalkeeper !== null) setAskKeeper([...changes]);
+		else commitChanges(changes, keeper);
+	};
+	// One on, one off is a change at once; several wait for the confirm button.
+	const pick = (nextOn: string[], nextOff: string[]) => {
+		if (nextOn.length === 1 && nextOff.length === 1) makeChanges(pairUp(nextOff, nextOn));
+		else {
+			setComingOn(nextOn);
+			setGoingOff(nextOff);
+		}
+	};
+	const toggle = (list: string[], id: string) =>
+		list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+	const returnTo = (athleteId: string) => {
+		void live.record([{ type: "RETURN", athleteId }]);
+		clearPicks();
+	};
+	const arranged = (ids: readonly string[], keeperId: string | null, tacticName: string | null) => {
+		const outfield = playersById(players, ids).filter((p) => p.id !== keeperId);
+		return [
+			...(keeperId ? [keeperId] : []),
+			...arrangeByPosition(outfield, shapeOf(tacticName)).map((p) => p.id),
+		];
+	};
+	const onDrop = (from: DragSpot, to: DragSpot) => {
+		if (from.kind === "bench" && to.kind === "court") makeChanges([[to.id, from.id]]);
+		else if (from.kind === "court" && to.kind === "bench") makeChanges([[from.id, to.id]]);
+		else if (from.kind === "bench" && to.kind === "empty") returnTo(from.id);
+		else if (from.kind === "court" && to.kind === "court") {
+			// Two outfield players swap places; the keeper stays in goal.
+			if (from.id === goalkeeper || to.id === goalkeeper) return;
+			void live.record([
+				{ type: "LAYOUT", details: { layout: swapPlaces(court.onCourt, from.id, to.id) } },
+			]);
+		}
+	};
+	const canChange = holding && clock.phase !== "finished";
+	dropRef.current = onDrop;
 
 	const undo = () =>
 		void live
@@ -368,7 +428,7 @@ export function LiveGamePage() {
 									}
 								}
 								void live.record(
-									ids.map((athleteId, index) => ({
+									arranged(ids, ids[0] ?? null, tactic).map((athleteId, index) => ({
 										type: "STARTER" as const,
 										half: 1 as const,
 										second: 0,
@@ -410,9 +470,10 @@ export function LiveGamePage() {
 								<BenchRail
 									bench={benchPlayers}
 									played={played}
-									picked={pickedBench}
-									enabled={holding && clock.phase !== "finished"}
-									onPick={(id) => setPickedBench(pickedBench === id ? null : id)}
+									picked={comingOn}
+									enabled={canChange}
+									onPick={(id) => pick(toggle(comingOn, id), goingOff)}
+									dragHandle={handle}
 								/>
 							</div>
 							<div className="order-1 min-w-0 space-y-2 md:order-2">
@@ -425,9 +486,16 @@ export function LiveGamePage() {
 												key={name}
 												type="button"
 												aria-pressed={tactic === name}
-												disabled={!canRecord}
+												disabled={!canChange}
 												onClick={() =>
-													void live.record([{ type: "TACTIC", details: { tactic: name } }])
+													// A new shape puts each player where their position fits it.
+													void live.record([
+														{ type: "TACTIC", details: { tactic: name } },
+														{
+															type: "LAYOUT",
+															details: { layout: arranged(court.onCourt, goalkeeper, name) },
+														},
+													])
 												}
 												className={`min-h-11 cursor-pointer rounded border px-3 text-sm font-semibold ${
 													tactic === name
@@ -440,13 +508,6 @@ export function LiveGamePage() {
 										))}
 									</fieldset>
 								)}
-								{pickedBench && (
-									<p role="status" className="bg-navy-panel px-3 py-2 text-sm text-white">
-										{t("coach.live.tapWhoLeaves", {
-											name: players.find((p) => p.id === pickedBench)?.name ?? "",
-										})}
-									</p>
-								)}
 								<CourtBoard
 									onCourt={onCourtPlayers}
 									goalkeeperId={goalkeeper}
@@ -455,15 +516,26 @@ export function LiveGamePage() {
 									sanctions={activePenalties(court, now)
 										.filter((p) => p.team === "US")
 										.map((p) => p.secondsLeft)}
-									picking={pickedBench !== null}
-									enabled={holding && clock.phase !== "finished"}
-									onTapPlayer={substitute}
+									picking={comingOn.length > 0}
+									leaving={goingOff}
+									enabled={canChange}
+									onTapPlayer={(id) => pick(comingOn, toggle(goingOff, id))}
 									onTapEmpty={() => {
-										if (!pickedBench) return;
-										void live.record([{ type: "RETURN", athleteId: pickedBench }]);
-										setPickedBench(null);
+										const [first] = comingOn;
+										if (first && comingOn.length === 1) returnTo(first);
 									}}
+									dragHandle={handle}
 								/>
+								{/* Below the court, so the players don't move under the finger after the first tap. */}
+								{(comingOn.length > 0 || goingOff.length > 0) && (
+									<ChangesBar
+										players={players}
+										comingOn={comingOn}
+										goingOff={goingOff}
+										onConfirm={() => makeChanges(pairUp(goingOff, comingOn))}
+										onCancel={clearPicks}
+									/>
+								)}
 							</div>
 							<div className="order-3 space-y-3 md:col-span-2 xl:col-span-1">
 								{!minutesOnly && (
@@ -544,6 +616,28 @@ export function LiveGamePage() {
 						onCancel={() => setDismissedReturns(court.pendingReturns)}
 						onPick={(athleteId) => void live.record([{ type: "RETURN", athleteId }])}
 					/>
+				)}
+
+				{askKeeper && (
+					<PlayerPickerSheet
+						title={t("coach.live.whoIsKeeper")}
+						players={playersById(
+							players,
+							askKeeper.map(([, enters]) => enters),
+						)}
+						onPick={(id) => commitChanges(askKeeper, id)}
+						onCancel={() => setAskKeeper(null)}
+					/>
+				)}
+
+				{drag && (
+					<div
+						aria-hidden="true"
+						style={{ left: drag.x, top: drag.y }}
+						className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 border-secondary bg-surface px-3 py-2 text-sm font-semibold text-on-surface shadow-lg"
+					>
+						{drag.label}
+					</div>
 				)}
 
 				{showStats && (

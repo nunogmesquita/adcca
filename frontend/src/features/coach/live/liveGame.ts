@@ -28,7 +28,8 @@ export type LiveEventType =
 	| "GK_ADVANCED_START"
 	| "GK_ADVANCED_END"
 	| "SET_PIECE"
-	| "TACTIC";
+	| "TACTIC"
+	| "LAYOUT";
 
 /** The detail of a line, whatever its type needs. */
 export interface LiveDetails {
@@ -36,6 +37,8 @@ export interface LiveDetails {
 	goalkeeper?: boolean;
 	assistId?: string | null;
 	tactic?: string;
+	/** On a LAYOUT: who is on court, in the order of their places. */
+	layout?: string[];
 	/** On a goal against: the princípio that failed. */
 	principle?: string | null;
 	/** On a set piece: whether it ended in a shot or goal. */
@@ -279,6 +282,11 @@ export function courtOf(
 			// The one coming on takes the same place, so a slot on the court keeps its position.
 			if (i >= 0) onCourt[i] = e.athleteInId;
 			else if (!onCourt.includes(e.athleteInId)) onCourt.push(e.athleteInId);
+		} else if (e.type === "LAYOUT" && e.details?.layout) {
+			// The coach moved players to other places: those named take the places in that order.
+			const placed = e.details.layout.filter((id) => onCourt.includes(id));
+			const rest = onCourt.filter((id) => !placed.includes(id));
+			onCourt.splice(0, onCourt.length, ...placed, ...rest);
 		} else if (e.type === "RETURN" && e.athleteId && !onCourt.includes(e.athleteId)) {
 			onCourt.push(e.athleteId);
 			returns++;

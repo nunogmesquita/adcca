@@ -13,7 +13,7 @@ const bench = [
 describe("BenchRail", () => {
 	it("shows total time, or that a player hasn't been on", async () => {
 		const onPick = vi.fn();
-		render(<BenchRail bench={bench} played={{ b: 260 }} picked={null} enabled onPick={onPick} />);
+		render(<BenchRail bench={bench} played={{ b: 260 }} picked={[]} enabled onPick={onPick} />);
 		expect(screen.getByRole("button", { name: /Pedro/ }).textContent).toContain("Por entrar");
 		expect(screen.getByRole("button", { name: /Bruno/ }).textContent).toContain("04:20");
 		await userEvent.click(screen.getByRole("button", { name: /Bruno/ }));

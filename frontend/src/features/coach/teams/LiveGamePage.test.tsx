@@ -139,6 +139,10 @@ beforeEach(() => {
 		server = [...server, ...lines];
 		return Promise.resolve([]);
 	});
+	live.correctEvent.mockImplementation((_t: string, _g: string, _d: string, line: LiveEvent) => {
+		server = server.map((e) => (e.id === line.id ? line : e));
+		return Promise.resolve(undefined);
+	});
 });
 afterEach(cleanup);
 
@@ -237,13 +241,53 @@ describe("LiveGamePage", () => {
 	it("substitutes by tapping the bench, then who goes off", async () => {
 		await startGame();
 		await userEvent.click(screen.getByRole("button", { name: /Pedro/ }));
-		expect(screen.getByText("Entra Pedro. Toque em quem sai.")).toBeInTheDocument();
+		expect(screen.getByText("Entram: 6 Pedro")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: /Rui/ }));
 		await waitFor(() => expect(server.some((e) => e.type === "SUBSTITUTION")).toBe(true));
 		expect(server.find((e) => e.type === "SUBSTITUTION")).toMatchObject({
 			athleteId: "p2",
 			athleteInId: "p6",
 		});
+	});
+
+	it("makes several substitutions at once, and asks who goes in goal when the keeper leaves", async () => {
+		await startGame();
+		const bench = screen.getByRole("region", { name: "Banco" });
+		const court = screen.getByRole("region", { name: "Em campo" });
+		await userEvent.click(within(bench).getAllByRole("button")[0] as HTMLElement);
+		await userEvent.click(within(bench).getAllByRole("button")[1] as HTMLElement);
+		await userEvent.click(within(court).getByRole("button", { name: /Ana/ }));
+		const confirm = screen.getByRole("button", { name: "Confirmar substituições" });
+		expect(confirm).toBeDisabled();
+		await userEvent.click(within(court).getByRole("button", { name: /Rui/ }));
+		await userEvent.click(confirm);
+		const sheet = await screen.findByRole("dialog");
+		expect(sheet).toHaveTextContent("Quem joga à baliza neste jogo?");
+		await userEvent.click(within(sheet).getAllByRole("button")[1] as HTMLElement);
+		await waitFor(() => expect(server.filter((e) => e.type === "SUBSTITUTION")).toHaveLength(2));
+		const subs = server.filter((e) => e.type === "SUBSTITUTION");
+		expect(subs.map((e) => e.athleteId)).toEqual(["p1", "p2"]);
+		expect(subs[1]?.details).toEqual({ goalkeeper: true });
+	});
+
+	it("changes the five before kickoff without logging a substitution", async () => {
+		show();
+		await take();
+		for (const label of ["1 · Ana", "2 · Rui", "3 · Marta", "4 · João", "5 · Inês"]) {
+			await userEvent.click(await screen.findByRole("button", { name: label }));
+		}
+		await userEvent.click(screen.getByRole("button", { name: "Confirmar titulares" }));
+		await keeperIs("1 · Ana");
+		const bench = await screen.findByRole("region", { name: "Banco" });
+		await userEvent.click(within(bench).getByRole("button", { name: /Pedro/ }));
+		await userEvent.click(
+			within(screen.getByRole("region", { name: "Em campo" })).getByRole("button", { name: /Rui/ }),
+		);
+		await waitFor(() =>
+			expect(server.filter((e) => e.type === "STARTER").map((e) => e.athleteId)).toContain("p6"),
+		);
+		expect(server.some((e) => e.type === "SUBSTITUTION")).toBe(false);
+		expect(server.filter((e) => e.type === "STARTER").map((e) => e.athleteId)).not.toContain("p2");
 	});
 
 	it("blocks a second timeout for a team in the same half", async () => {
