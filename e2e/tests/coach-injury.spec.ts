@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { seedCoachTeam, seedGame, signInAsCoach } from "../fixtures/coach";
 
-test("a concussion keeps a player out until a clearance allows it", async ({
-	page,
-}) => {
+test("a concussion keeps a player out until a clearance allows it", async ({ page }) => {
 	const team = seedCoachTeam("Iniciados", 2);
 	const [player] = team.athletes as [(typeof team.athletes)[0]];
 	const game = await seedGame(team, 3, []);
