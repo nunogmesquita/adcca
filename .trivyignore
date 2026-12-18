@@ -6,3 +6,8 @@
 # as soon as it ships. busybox stays because the HEALTHCHECK uses its sh and wget, and the app never
 # hands outside input to a shell.
 CVE-2026-38754 exp:2027-01-17
+
+# busybox: heap overflow in wget's FTP resume. Fixed in 1.37.0-r35, which Alpine 3.24 had not
+# published by 2026-12-18 (only r32); `apk upgrade` takes it once it ships. The HEALTHCHECK's wget
+# only fetches the app's own HTTP endpoint, never FTP.
+CVE-2026-124747 exp:2027-01-18
