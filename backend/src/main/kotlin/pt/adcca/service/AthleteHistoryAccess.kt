@@ -16,8 +16,11 @@ data class HistoryScope(val allSeasons: Boolean, val seasons: Set<String>, val m
     fun allows(season: String) = allSeasons || season in seasons
 
     companion object {
-        /** The admin reads everything. */
-        val ALL = HistoryScope(true, emptySet())
+        /**
+         * The admin sees everything and may write to it. The admin panel still shows the record
+         * read-only; this keeps the coach panel open to an admin who also coaches.
+         */
+        val ALL = HistoryScope(true, emptySet(), mayWrite = true)
     }
 }
 
