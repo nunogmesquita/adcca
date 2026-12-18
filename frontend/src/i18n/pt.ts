@@ -4469,7 +4469,7 @@ export const pt = {
 			rest: "Tempo de pausa",
 			volume: "Volume do exercício",
 			cumulative: "Volume acumulado",
-			goalkeeperPart: "GR · {{part}}",
+			goalkeepers: "Guarda-redes",
 			sheetSession: "Unidade de treino",
 			sheetWeek: "Microciclo",
 			sheetMonth: "Mesociclo",

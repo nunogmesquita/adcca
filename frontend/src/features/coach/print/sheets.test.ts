@@ -253,6 +253,29 @@ describe("A4 sheets", () => {
 		expect(sheet.pages).toBeGreaterThan(1);
 	});
 
+	it("puts the goalkeepers' exercises on a page of their own", () => {
+		const draft = {
+			...emptyDraft(),
+			exercises: [
+				exercise("f", { name: "Rondo de campo" }),
+				exercise("g", { name: "Saídas aos cruzamentos", details: { goalkeeper: true } }),
+			],
+		};
+		const sheet = testSheet();
+		sessionSheet(sheet, session({ draft }), nothing);
+		expect(sheet.pages).toBe(2);
+		const at = (value: string) => sheet.written.indexOf(value);
+		expect(at("Rondo de campo")).toBeLessThan(at("Saídas aos cruzamentos"));
+		expect(sheet.written.some((w) => w.includes("Guarda-redes"))).toBe(true);
+		const fieldOnly = testSheet();
+		sessionSheet(
+			fieldOnly,
+			session({ draft: { ...draft, exercises: [draft.exercises[0]!] } }),
+			nothing,
+		);
+		expect(fieldOnly.pages).toBe(1);
+	});
+
 	it("draws a diagram only when asked and only if it could be read", () => {
 		const diagrams = new Map([["d1", { data: "png", ratio: 2 }]]);
 		const draft = {
