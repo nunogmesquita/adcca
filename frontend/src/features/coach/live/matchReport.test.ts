@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LiveEvent, LiveEventType } from "./liveGame";
-import { efficacy, failedPrinciples, goalsByOrigin, matchSplits, zoneCounts } from "./matchReport";
+import { efficacy, failedPrinciples, goalsByOrigin, matchSplits } from "./matchReport";
 
 let n = 0;
 const line = (type: LiveEventType, second: number, over: Partial<LiveEvent> = {}): LiveEvent => ({
@@ -51,21 +51,6 @@ describe("matchReport", () => {
 			["SHOTS", 1, 2, 50],
 			["SET_PIECES", 1, 2, 50],
 		]);
-	});
-
-	it("counts saves against goals conceded", () => {
-		const rows = efficacy([
-			line("GK_ACTION", 1, { ...us, outcome: "DEFESA" }),
-			line("GK_ACTION", 2, { ...us, outcome: "REPOSICAO_PE" }),
-			line("GOAL", 3, them),
-		]);
-		expect(rows.find((r) => r.key === "SAVES")).toMatchObject({ done: 1, of: 2 });
-	});
-
-	it("maps recoveries by zone, and stays away when there are none", () => {
-		expect(zoneCounts([], "RECOVERY")).toBeNull();
-		const counts = zoneCounts([line("RECOVERY", 1, { ...us, details: { zone: 3 } })], "RECOVERY");
-		expect(counts?.[2]).toBe(1);
 	});
 
 	it("follows each player's stints across a substitution", () => {

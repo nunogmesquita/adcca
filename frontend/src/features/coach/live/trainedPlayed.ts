@@ -60,10 +60,3 @@ export function concededTrend(logs: readonly SeasonGameLog[]): TrendPoint[] {
 		};
 	});
 }
-
-const OBSERVER_TYPES = new Set(["POSSESSION", "RECOVERY", "LOSS", "DUEL", "GK_ACTION"]);
-
-/** How many games have Observador lines, so a report can say what it rests on. */
-export function observerGames(logs: readonly SeasonGameLog[]): number {
-	return logs.filter((log) => log.events.some((e) => OBSERVER_TYPES.has(e.type))).length;
-}

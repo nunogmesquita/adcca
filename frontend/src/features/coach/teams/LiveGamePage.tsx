@@ -34,7 +34,6 @@ import {
 	RefusedLines,
 	SendProgress,
 } from "../live/components/LiveSync";
-import { ObserverPanel } from "../live/components/ObserverPanel";
 import { PlayerPickerSheet } from "../live/components/PickerSheets";
 import { exportArchive } from "../live/liveExport";
 import {
@@ -76,7 +75,6 @@ export function LiveGamePage() {
 	const [pickedBench, setPickedBench] = useState<string | null>(null);
 	const [showMore, setShowMore] = useState(false);
 	const [completing, setCompleting] = useState<LiveEvent | null>(null);
-	const [screen, setScreen] = useState<"banco" | "observador">("banco");
 	const [showStats, setShowStats] = useState(false);
 	const [showPlan, setShowPlan] = useState(false);
 	const [dismissedReturns, setDismissedReturns] = useState(0);
@@ -407,118 +405,91 @@ export function LiveGamePage() {
 
 				{!needsLineup && showBanco && (
 					<div className="space-y-3">
-						{
-							<nav aria-label={t("coach.live.mode")} className="inline-flex border border-border">
-								{(["banco", "observador"] as const).map((name) => (
-									<button
-										key={name}
-										type="button"
-										aria-pressed={screen === name}
-										onClick={() => setScreen(name)}
-										className={`min-h-11 cursor-pointer px-4 text-sm font-semibold ${
-											screen === name
-												? "bg-navy-fill text-on-navy-fill"
-												: "bg-surface text-on-surface"
-										}`}
-									>
-										{t(`coach.live.screen.${name}`)}
-									</button>
-								))}
-							</nav>
-						}
-						{screen === "observador" ? (
-							<ObserverPanel
-								onCourt={onCourtPlayers}
-								enabled={canRecord}
-								onRecord={(lines) => void live.record(lines)}
-							/>
-						) : (
-							<div className="grid grid-cols-1 gap-3 md:grid-cols-[170px_minmax(0,1fr)] xl:grid-cols-[170px_minmax(0,1fr)_230px]">
-								<div className="order-2 md:order-1">
-									<BenchRail
-										bench={benchPlayers}
-										played={played}
-										picked={pickedBench}
-										enabled={holding && clock.phase !== "finished"}
-										onPick={(id) => setPickedBench(pickedBench === id ? null : id)}
-									/>
-								</div>
-								<div className="order-1 min-w-0 space-y-2 md:order-2">
-									{features.tactics && tactics.length > 1 && (
-										<fieldset className="flex flex-wrap items-center gap-1 border-0 p-0">
-											<legend className="sr-only">{t("coach.live.tactic")}</legend>
-											<span className="text-sm text-text-light">{t("coach.live.tactic")}</span>
-											{tactics.map((name) => (
-												<button
-													key={name}
-													type="button"
-													aria-pressed={tactic === name}
-													disabled={!canRecord}
-													onClick={() =>
-														void live.record([{ type: "TACTIC", details: { tactic: name } }])
-													}
-													className={`min-h-11 cursor-pointer rounded border px-3 text-sm font-semibold ${
-														tactic === name
-															? "border-navy-fill bg-navy-fill text-on-navy-fill"
-															: "border-border bg-surface text-on-surface"
-													}`}
-												>
-													{name}
-												</button>
-											))}
-										</fieldset>
-									)}
-									{pickedBench && (
-										<p role="status" className="bg-navy-panel px-3 py-2 text-sm text-white">
-											{t("coach.live.tapWhoLeaves", {
-												name: players.find((p) => p.id === pickedBench)?.name ?? "",
-											})}
-										</p>
-									)}
-									<CourtBoard
-										onCourt={onCourtPlayers}
-										goalkeeperId={goalkeeper}
-										stints={stints}
-										tactic={tactic}
-										sanctions={activePenalties(court, now)
-											.filter((p) => p.team === "US")
-											.map((p) => p.secondsLeft)}
-										picking={pickedBench !== null}
-										enabled={holding && clock.phase !== "finished"}
-										onTapPlayer={substitute}
-										onTapEmpty={() => {
-											if (!pickedBench) return;
-											void live.record([{ type: "RETURN", athleteId: pickedBench }]);
-											setPickedBench(null);
-										}}
-									/>
-								</div>
-								<div className="order-3 space-y-3 md:col-span-2 xl:col-span-1">
-									{!minutesOnly && (
-										<BancoBar
-											teamName={CLUB_NAME}
-											opponent={game.opponent}
-											onCourt={onCourtPlayers}
-											enabled={canRecord}
-											onRecord={(lines) => {
-												void live.record(lines);
-												if (lines[0]?.type === "GOAL") say(t("coach.live.goalSaved"));
-											}}
-											onMore={() => setShowMore(true)}
-										/>
-									)}
-									<RecentEvents
-										events={events}
-										players={players}
+						<div className="grid grid-cols-1 gap-3 md:grid-cols-[170px_minmax(0,1fr)] xl:grid-cols-[170px_minmax(0,1fr)_230px]">
+							<div className="order-2 md:order-1">
+								<BenchRail
+									bench={benchPlayers}
+									played={played}
+									picked={pickedBench}
+									enabled={holding && clock.phase !== "finished"}
+									onPick={(id) => setPickedBench(pickedBench === id ? null : id)}
+								/>
+							</div>
+							<div className="order-1 min-w-0 space-y-2 md:order-2">
+								{features.tactics && tactics.length > 1 && (
+									<fieldset className="flex flex-wrap items-center gap-1 border-0 p-0">
+										<legend className="sr-only">{t("coach.live.tactic")}</legend>
+										<span className="text-sm text-text-light">{t("coach.live.tactic")}</span>
+										{tactics.map((name) => (
+											<button
+												key={name}
+												type="button"
+												aria-pressed={tactic === name}
+												disabled={!canRecord}
+												onClick={() =>
+													void live.record([{ type: "TACTIC", details: { tactic: name } }])
+												}
+												className={`min-h-11 cursor-pointer rounded border px-3 text-sm font-semibold ${
+													tactic === name
+														? "border-navy-fill bg-navy-fill text-on-navy-fill"
+														: "border-border bg-surface text-on-surface"
+												}`}
+											>
+												{name}
+											</button>
+										))}
+									</fieldset>
+								)}
+								{pickedBench && (
+									<p role="status" className="bg-navy-panel px-3 py-2 text-sm text-white">
+										{t("coach.live.tapWhoLeaves", {
+											name: players.find((p) => p.id === pickedBench)?.name ?? "",
+										})}
+									</p>
+								)}
+								<CourtBoard
+									onCourt={onCourtPlayers}
+									goalkeeperId={goalkeeper}
+									stints={stints}
+									tactic={tactic}
+									sanctions={activePenalties(court, now)
+										.filter((p) => p.team === "US")
+										.map((p) => p.secondsLeft)}
+									picking={pickedBench !== null}
+									enabled={holding && clock.phase !== "finished"}
+									onTapPlayer={substitute}
+									onTapEmpty={() => {
+										if (!pickedBench) return;
+										void live.record([{ type: "RETURN", athleteId: pickedBench }]);
+										setPickedBench(null);
+									}}
+								/>
+							</div>
+							<div className="order-3 space-y-3 md:col-span-2 xl:col-span-1">
+								{!minutesOnly && (
+									<BancoBar
 										teamName={CLUB_NAME}
 										opponent={game.opponent}
-										enabled={holding}
-										limit={4}
-										onUndo={undo}
+										onCourt={onCourtPlayers}
+										enabled={canRecord}
+										onRecord={(lines) => {
+											void live.record(lines);
+											if (lines[0]?.type === "GOAL") say(t("coach.live.goalSaved"));
+										}}
+										onMore={() => setShowMore(true)}
 									/>
-								</div>
+								)}
+								<RecentEvents
+									events={events}
+									players={players}
+									teamName={CLUB_NAME}
+									opponent={game.opponent}
+									enabled={holding}
+									limit={4}
+									onUndo={undo}
+								/>
 							</div>
-						)}
+						</div>
 					</div>
 				)}
 

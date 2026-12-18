@@ -7,7 +7,7 @@ import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
 import { usePlan } from "../../plan/usePlan";
 import { percent } from "../seasonStats";
-import { concededByMoment, concededTrend, observerGames } from "../trainedPlayed";
+import { concededByMoment, concededTrend } from "../trainedPlayed";
 import { GoalsTrend } from "./GoalsTrend";
 
 const ROUNDS = 3;
@@ -126,15 +126,6 @@ export function TrainedPlayedView({ teamId, logs, rates }: TrainedPlayedViewProp
 				<section className="space-y-2 border border-border bg-surface p-3.5">
 					<h3 className="text-base font-semibold text-on-surface">{t("coach.analysis.data")}</h3>
 					<ul className="divide-y divide-border text-sm">
-						<li className="flex justify-between gap-3 py-1.5">
-							<span>{t("coach.analysis.observerGames")}</span>
-							<strong className="tabular-nums">
-								{t("coach.report.outOf", {
-									done: String(observerGames(logs)),
-									of: String(logs.length),
-								})}
-							</strong>
-						</li>
 						<li className="flex justify-between gap-3 py-1.5">
 							<span>{t("coach.analysis.classified")}</span>
 							<strong className="tabular-nums">

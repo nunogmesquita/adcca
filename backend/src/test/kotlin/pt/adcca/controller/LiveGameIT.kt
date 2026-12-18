@@ -198,17 +198,15 @@ class LiveGameIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `the tactic comes from the team's list and zones from the court`() {
+    fun `the tactic comes from the team's list`() {
         lock(deviceA)
         val base = """"half":1,"second":10,"seq":1,"recordedAt":"2026-10-17T09:10:00Z""""
         val good = listOf(
             """{"id":"${UUID.randomUUID()}",$base,"type":"TACTIC","details":{"tactic":"GR+4x0"}}""",
-            """{"id":"${UUID.randomUUID()}",$base,"team":"US","type":"RECOVERY","details":{"zone":7}}""",
         )
         val bad = listOf(
             """{"id":"${UUID.randomUUID()}",$base,"type":"TACTIC","details":{"tactic":"1-2-1"}}""",
             """{"id":"${UUID.randomUUID()}",$base,"team":"US","type":"RECOVERY"}""",
-            """{"id":"${UUID.randomUUID()}",$base,"team":"US","type":"LOSS","details":{"zone":13}}""",
             """{"id":"${UUID.randomUUID()}",$base,"team":"THEM","type":"GOAL","details":{"principle":"NOPE"}}""",
         )
         mvc.post("${live()}/events") {
