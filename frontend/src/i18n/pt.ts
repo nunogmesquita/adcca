@@ -4917,6 +4917,13 @@ export const pt = {
 			notOnYet: "Por entrar",
 			sanctionSlot: "Em sanção",
 			tactic: "Tática",
+			restart: "Reiniciar jogo",
+			restartTitle: "Reiniciar o jogo?",
+			restartBody:
+				"Apaga o relógio, os titulares e todos os eventos deste jogo, neste e nos outros aparelhos. Não dá para desfazer. Fica uma cópia em Registos arquivados, só neste aparelho.",
+			restarted: "Jogo reiniciado.",
+			restartOffline: "Precisa de rede para reiniciar o jogo.",
+			restartError: "Não foi possível reiniciar o jogo.",
 			changesOn: "Entram: {{names}}",
 			changesOff: "Saem: {{names}}",
 			changesTapOff: "Toque em quem sai, no campo.",

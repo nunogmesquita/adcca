@@ -7,6 +7,7 @@ import {
 	type LiveGame,
 	type RecordingLock,
 	releaseLock,
+	resetLog,
 	sendEvents,
 	takeLock,
 } from "@/api/coachLive";
@@ -576,6 +577,41 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		[store, gameId, flush],
 	);
 
+	/**
+	 * Starts the game again from nothing: the log so far is kept on this device as an archive, the
+	 * server's log is wiped, and nothing waits to be sent. Needs the connection. Returns why it could
+	 * not, or null.
+	 */
+	const restart = useCallback(async (): Promise<string | null> => {
+		const lines = [...events];
+		try {
+			await withinConnectionTime(resetLog(teamId, gameId, deviceKey));
+		} catch (err) {
+			if (isConnectionFailure(err)) return t("coach.live.restartOffline");
+			return err instanceof ApiError ? err.message : t("coach.live.restartError");
+		}
+		if (lines.length > 0) {
+			await store.addArchive(gameId, {
+				id: crypto.randomUUID(),
+				archivedAt: new Date().toISOString(),
+				source: "this",
+				holderName: null,
+				lines,
+			});
+		}
+		await store.remove(
+			gameId,
+			(await store.load(gameId)).map((e) => e.id),
+		);
+		await store.removeChanges(gameId, (await store.loadChanges(gameId)).map(changedLineId));
+		await editKnown(store, gameId, () => []);
+		setPending([]);
+		setChanges([]);
+		setArchives(await store.loadArchives(gameId));
+		await load();
+		return null;
+	}, [events, teamId, gameId, deviceKey, store, load]);
+
 	/** Clears a line the server refused off the list. */
 	const dismissRefused = useCallback(
 		async (lineId: string) => {
@@ -620,5 +656,6 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		syncNow: flush,
 		undoLast,
 		editLine,
+		restart,
 	};
 }

@@ -7,6 +7,7 @@ import {
 	Alert,
 	Button,
 	ButtonLink,
+	ConfirmDialog,
 	Dialog,
 	DialogFooter,
 	Icon,
@@ -88,6 +89,8 @@ export function LiveGamePage() {
 	const [askKeeper, setAskKeeper] = useState<Change[] | null>(null);
 	const [completing, setCompleting] = useState<LiveEvent | null>(null);
 	const [showStats, setShowStats] = useState(false);
+	const [confirmRestart, setConfirmRestart] = useState(false);
+	const [restarting, setRestarting] = useState(false);
 	const [showPlan, setShowPlan] = useState(false);
 	const [dismissedReturns, setDismissedReturns] = useState(0);
 	const [toast, setToast] = useState<string | null>(null);
@@ -287,7 +290,7 @@ export function LiveGamePage() {
 				<p className="hidden min-w-0 truncate text-sm font-semibold text-on-surface sm:block">
 					{gameMatchup(CLUB_NAME, game)}
 				</p>
-				<div className="flex items-center gap-2">
+				<div className="flex flex-wrap items-center justify-end gap-2">
 					<SyncBadge state={live.sync} pending={live.pendingCount} />
 					{features.playbook ? (
 						<Button variant="outline" onClick={() => setShowPlan(true)}>
@@ -297,6 +300,16 @@ export function LiveGamePage() {
 					<Button variant="outline" onClick={() => setShowStats(true)}>
 						{t("coach.live.stats")}
 					</Button>
+					{holding && events.length > 0 && (
+						<Button
+							variant="outline"
+							aria-label={t("coach.live.restart")}
+							onClick={() => setConfirmRestart(true)}
+						>
+							<Icon name="restart_alt" size={18} />
+							<span className="hidden sm:inline">{t("coach.live.restart")}</span>
+						</Button>
+					)}
 				</div>
 			</header>
 			{showPlan ? (
@@ -626,6 +639,25 @@ export function LiveGamePage() {
 						{drag.label}
 					</div>
 				)}
+
+				<ConfirmDialog
+					open={confirmRestart}
+					variant="danger"
+					title={t("coach.live.restartTitle")}
+					message={t("coach.live.restartBody")}
+					confirmLabel={t("coach.live.restart")}
+					loading={restarting}
+					onCancel={() => setConfirmRestart(false)}
+					onConfirm={async () => {
+						setRestarting(true);
+						const problem = await live.restart();
+						setRestarting(false);
+						setConfirmRestart(false);
+						clearPicks();
+						autoPaused.current = null;
+						say(problem ?? t("coach.live.restarted"));
+					}}
+				/>
 
 				{showStats && (
 					<Dialog

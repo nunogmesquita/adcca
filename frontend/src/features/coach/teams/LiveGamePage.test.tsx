@@ -19,6 +19,7 @@ const live = vi.hoisted(() => ({
 	sendEvents: vi.fn(),
 	correctEvent: vi.fn(),
 	deleteEvent: vi.fn(),
+	resetLog: vi.fn(),
 }));
 const games = vi.hoisted(() => ({ fetchCallUp: vi.fn() }));
 vi.mock("@/api/coachLive", () => live);
@@ -143,6 +144,10 @@ beforeEach(() => {
 		server = server.map((e) => (e.id === line.id ? line : e));
 		return Promise.resolve(undefined);
 	});
+	live.resetLog.mockImplementation(() => {
+		server = [];
+		return Promise.resolve(undefined);
+	});
 });
 afterEach(cleanup);
 
@@ -223,7 +228,9 @@ describe("LiveGamePage", () => {
 	it("records our goal with its scorer, and the origin can wait for half-time", async () => {
 		await startGame();
 		await userEvent.click(screen.getByRole("button", { name: "Golo nosso" }));
-		await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "2 · Rui" }));
+		await userEvent.click(
+			within(screen.getByRole("dialog")).getByRole("button", { name: "2 · Rui" }),
+		);
 		await waitFor(() => expect(server.some((e) => e.type === "GOAL")).toBe(true));
 		expect(server.find((e) => e.type === "GOAL")).toMatchObject({
 			team: "US",
@@ -289,6 +296,18 @@ describe("LiveGamePage", () => {
 		);
 		expect(server.some((e) => e.type === "SUBSTITUTION")).toBe(false);
 		expect(server.filter((e) => e.type === "STARTER").map((e) => e.athleteId)).not.toContain("p2");
+	});
+
+	it("starts the game again after a confirmation, keeping a copy on this device", async () => {
+		await startGame();
+		await waitFor(() => expect(server.some((e) => e.type === "KICKOFF")).toBe(true));
+		await userEvent.click(screen.getByRole("button", { name: "Reiniciar jogo" }));
+		const dialog = await screen.findByRole("dialog");
+		expect(dialog).toHaveTextContent("Não dá para desfazer");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Reiniciar jogo" }));
+		expect(live.resetLog).toHaveBeenCalledWith("t1", "g1", expect.any(String));
+		expect(await screen.findByText("Quem começa?")).toBeInTheDocument();
+		expect(await queue.store?.loadArchives("g1")).toHaveLength(1);
 	});
 
 	it("blocks a second timeout for a team in the same half", async () => {
