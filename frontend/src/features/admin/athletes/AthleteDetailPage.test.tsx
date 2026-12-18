@@ -34,11 +34,12 @@ vi.mock("@/api/equipment", async (original) => ({
 
 const mockNavigate = vi.fn();
 
-const route = vi.hoisted(() => ({ search: new URLSearchParams() }));
+const route = vi.hoisted(() => ({ search: new URLSearchParams(), key: "default" }));
 vi.mock("react-router", () => ({
 	Link: ({ children }: { children: unknown }) => children,
 	useParams: () => ({ id: "ath-1" }),
 	useNavigate: () => mockNavigate,
+	useLocation: () => ({ key: route.key }),
 	useSearchParams: () => [route.search, vi.fn()],
 }));
 
@@ -329,18 +330,29 @@ describe("AthleteDetailPage", () => {
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 	});
 
-	it("should navigate back when clicking back link", async () => {
+	it("goes back to the athletes list when the page was opened directly", async () => {
 		const user = userEvent.setup();
 		render(<AthleteDetailPage />);
 
 		await waitFor(() => {
-			expect(
-				screen.getAllByRole("button", { name: "Voltar aos atletas" }).length,
-			).toBeGreaterThanOrEqual(1);
+			expect(screen.getAllByRole("button", { name: "Voltar" }).length).toBeGreaterThanOrEqual(1);
 		});
 
-		await user.click(screen.getByRole("button", { name: "Voltar aos atletas" }));
+		await user.click(screen.getAllByRole("button", { name: "Voltar" })[0] as HTMLElement);
 		expect(mockNavigate).toHaveBeenCalledWith("/admin/atletas");
+	});
+
+	it("goes back to the page it was opened from, such as the coach's Plantel", async () => {
+		route.key = "from-plantel";
+		const user = userEvent.setup();
+		render(<AthleteDetailPage />);
+
+		await waitFor(() => {
+			expect(screen.getAllByRole("button", { name: "Voltar" }).length).toBeGreaterThanOrEqual(1);
+		});
+		await user.click(screen.getAllByRole("button", { name: "Voltar" })[0] as HTMLElement);
+		expect(mockNavigate).toHaveBeenCalledWith(-1);
+		route.key = "default";
 	});
 
 	it("asks the parent for a new CC after the same confirmation as the bell", async () => {
