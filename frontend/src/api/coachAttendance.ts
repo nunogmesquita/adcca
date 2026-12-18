@@ -36,6 +36,8 @@ export interface AttendanceRow {
 	/** Effort x minutes. */
 	loadAu: number | null;
 	wellness: Wellness | null;
+	/** The athlete's photo; none for a trial child. */
+	photoUrl?: string | null;
 }
 
 export interface AttendanceSheet {

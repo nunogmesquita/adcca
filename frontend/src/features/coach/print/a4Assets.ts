@@ -28,7 +28,9 @@ async function base64(url: string): Promise<string> {
 /** Any image the browser can read, as a PNG data URL jsPDF can embed. */
 export async function imageAsPng(url: string): Promise<{ data: string; ratio: number } | null> {
 	try {
-		const response = await fetch(url);
+		// Never from the browser's cache: an image the page already showed in an <img> is cached
+		// without the cross-origin headers, and reading that copy here fails, leaving it out of the PDF.
+		const response = await fetch(url, { cache: "no-store" });
 		if (!response.ok) return null;
 		const bitmap = await createImageBitmap(await response.blob());
 		const canvas = document.createElement("canvas");

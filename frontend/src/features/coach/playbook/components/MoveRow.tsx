@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { MoveSummary } from "@/api/coachMoves";
 import { ICONS, Icon } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { MoveThumb } from "./MoveThumb";
 
@@ -30,6 +31,7 @@ export function MoveRow({
 	disabled,
 }: MoveRowProps) {
 	const steps = move.frames.length;
+	const readOnly = useReadOnly();
 	return (
 		<li className="flex flex-wrap items-start gap-5 border-b border-outline-variant py-5">
 			<div className="w-full sm:w-56">
@@ -67,29 +69,31 @@ export function MoveRow({
 					) : null}
 				</div>
 			</div>
-			<div className="flex gap-1">
-				<RowButton
-					label={t("coach.playbook.moveUp", { name: move.title })}
-					disabled={disabled || first}
-					onClick={onUp}
-				>
-					<Icon name={ICONS.moveUp} />
-				</RowButton>
-				<RowButton
-					label={t("coach.playbook.moveDown", { name: move.title })}
-					disabled={disabled || last}
-					onClick={onDown}
-				>
-					<Icon name={ICONS.moveDown} />
-				</RowButton>
-				<RowButton
-					label={t("coach.playbook.removeMove", { name: move.title })}
-					disabled={disabled}
-					onClick={onRemove}
-				>
-					<Icon name={ICONS.remove} />
-				</RowButton>
-			</div>
+			{!readOnly && (
+				<div className="flex gap-1">
+					<RowButton
+						label={t("coach.playbook.moveUp", { name: move.title })}
+						disabled={disabled || first}
+						onClick={onUp}
+					>
+						<Icon name={ICONS.moveUp} />
+					</RowButton>
+					<RowButton
+						label={t("coach.playbook.moveDown", { name: move.title })}
+						disabled={disabled || last}
+						onClick={onDown}
+					>
+						<Icon name={ICONS.moveDown} />
+					</RowButton>
+					<RowButton
+						label={t("coach.playbook.removeMove", { name: move.title })}
+						disabled={disabled}
+						onClick={onRemove}
+					>
+						<Icon name={ICONS.remove} />
+					</RowButton>
+				</div>
+			)}
 		</li>
 	);
 }

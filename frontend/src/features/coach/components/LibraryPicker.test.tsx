@@ -17,7 +17,7 @@ const rondo: ExerciseSummary = {
 	name: "Rondo 4x2",
 	part: "INITIAL",
 	players: 6,
-	durationMinutes: 10,
+	durationSeconds: 600,
 	objectives: null,
 	diagramUrl: null,
 	authorName: "Rita",
@@ -34,6 +34,19 @@ describe("LibraryPicker", () => {
 			await screen.findByRole("button", { name: "Adicionar ao plano: Rondo 4x2" }),
 		);
 		expect(onPick).toHaveBeenCalledWith(rondo);
+	});
+
+	it("starts from the filters it is given, such as goalkeepers' exercises only", async () => {
+		const search = vi.fn().mockResolvedValue([rondo]);
+		render(
+			<LibraryPicker
+				search={search}
+				onPick={vi.fn()}
+				onClose={vi.fn()}
+				initialFilters={{ goalkeeper: true }}
+			/>,
+		);
+		await waitFor(() => expect(search).toHaveBeenCalledWith({ goalkeeper: true }));
 	});
 
 	it("searches as the coach types", async () => {

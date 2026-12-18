@@ -58,6 +58,7 @@ class PhysicalReportService(
             athleteId = athleteId,
             name = athlete.name,
             allSeasons = scope.allSeasons,
+            canEdit = scope.mayWrite,
             attendance = attendance(athleteId, scope, seasonOf),
             load = LoadStatsResponse(
                 weekLoad = PhysicalLoad.weekLoad(daily, today),

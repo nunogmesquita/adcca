@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { Link } from "react-router";
 import {
 	ATTENDANCE_STATUSES,
 	type AttendanceRow,
@@ -7,10 +8,12 @@ import {
 } from "@/api/coachAttendance";
 import { NumberInput } from "@/components/form/NumberInput";
 import { SelectField } from "@/components/form/SelectField";
-import { Icon } from "@/components/ui";
+import { Avatar, Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { ChipGroup } from "@/components/ui/ChipGroup";
+import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { initials } from "@/utils/initials";
 import { shortName } from "@/utils/shortName";
 import { withEffort, withMinutes, withStatus } from "../attendance/attendanceSheet";
 import { AttendanceStatusPicker } from "./AttendanceStatusPicker";
@@ -57,6 +60,7 @@ export function AttendanceRowCard({
 	index,
 }: AttendanceRowCardProps) {
 	const minutesId = useId();
+	const base = usePanelBase();
 	// The note stays out of the way until the coach asks for it, or there already is one.
 	const [noteOpen, setNoteOpen] = useState(Boolean(row.note));
 	const didTrain = trained(row.status);
@@ -80,10 +84,26 @@ export function AttendanceRowCard({
 						{row.jerseyNumber ?? "–"}
 					</span>
 				)}
+				{!row.trial && (
+					<Avatar initial={initials(row.name)} photoUrl={row.photoUrl} alt="" size="xs" />
+				)}
 				<p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-					<span className="truncate text-sm font-semibold text-on-surface">
-						{shortName(row.name)}
-					</span>
+					{row.athleteId ? (
+						<Link
+							to={
+								row.guest
+									? `${base}/atletas/${row.athleteId}`
+									: `../plantel?atleta=${row.athleteId}`
+							}
+							className="truncate text-sm font-semibold text-on-surface hover:text-primary hover:underline"
+						>
+							{shortName(row.name)}
+						</Link>
+					) : (
+						<span className="truncate text-sm font-semibold text-on-surface">
+							{shortName(row.name)}
+						</span>
+					)}
 					{row.guest && <Badge variant="blue">{t("coach.attendance.guest")}</Badge>}
 					{row.trial && <Badge variant="navy">{t("coach.attendance.trial")}</Badge>}
 					{row.injured && !lean && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
@@ -99,7 +119,21 @@ export function AttendanceRowCard({
 						value={row.status}
 						onChange={(status) => onChange(withStatus(row, status, minutes))}
 					/>
-					{!noteOpen && (
+					{noteOpen ? (
+						// Nothing to say after all: the note closes, and whatever was typed goes with it.
+						<button
+							type="button"
+							onClick={() => {
+								setNoteOpen(false);
+								if (row.note) onChange({ ...row, note: null });
+							}}
+							aria-label={t("coach.attendance.removeNote", { name: row.name })}
+							title={t("coach.attendance.removeNote", { name: row.name })}
+							className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-on-surface"
+						>
+							<Icon name="playlist_remove" />
+						</button>
+					) : (
 						<button
 							type="button"
 							onClick={() => setNoteOpen(true)}

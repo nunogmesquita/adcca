@@ -3,6 +3,7 @@ import type { AssessmentSummary } from "@/api/coachPhysical";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { windowLabel } from "../physical/fitness";
@@ -15,15 +16,18 @@ interface AssessmentListProps {
 
 /** The team's testing sessions, newest first, with a way to start another. */
 export function AssessmentList({ assessments, newHref, hrefFor }: AssessmentListProps) {
+	const readOnly = useReadOnly();
 	return (
 		<section aria-label={t("coach.physical.assessments.title")} className="space-y-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h3 className="text-base font-semibold text-on-surface">
 					{t("coach.physical.assessments.title")}
 				</h3>
-				<ButtonLink to={newHref} variant="outline" size="sm">
-					{t("coach.physical.assessments.add")}
-				</ButtonLink>
+				{!readOnly && (
+					<ButtonLink to={newHref} variant="outline" size="sm">
+						{t("coach.physical.assessments.add")}
+					</ButtonLink>
+				)}
 			</div>
 			{assessments.length === 0 ? (
 				<EmptyState message={t("coach.physical.assessments.empty")} />

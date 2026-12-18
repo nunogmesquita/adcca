@@ -27,8 +27,8 @@ class AthleteEmdController(
 
     @GetMapping
     fun get(@AuthenticationPrincipal jwt: Jwt?, @PathVariable athleteId: UUID): EmdResponse {
-        // Health data, like injuries: the current squad's coaches and the admin, not past seasons'.
-        access.forPaperwork(jwt, athleteId)
+        // Health data, like injuries: whoever reads the current squad's team and the admin, not past seasons'.
+        access.forReadingPaperwork(jwt, athleteId)
         return emd.get(athleteId)
     }
 

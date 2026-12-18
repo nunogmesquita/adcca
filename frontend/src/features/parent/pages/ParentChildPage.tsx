@@ -31,7 +31,6 @@ import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { emdStatusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { idDocumentLabel } from "@/utils/idDocuments";
@@ -376,7 +375,6 @@ function DocumentsSection({
 				}
 			: null;
 	};
-	const emdDate = formatDate(child.emd.expiresOn);
 	return (
 		<DetailSection title={t("parent.child.documents")}>
 			<DocumentList>
@@ -416,13 +414,7 @@ function DocumentsSection({
 						icon={ICONS.medicalExam}
 						title={t("parent.child.emd")}
 						detail={t("parent.child.emdBy")}
-						badge={
-							<StatusBadge
-								kind="emd"
-								status={child.emd.status}
-								label={emdStatusLabel(child.emd.status, child.emd.expiresOn ? emdDate : null)}
-							/>
-						}
+						badge={<StatusBadge kind="emd" status={child.emd.status} />}
 					/>
 				)}
 				<ConsentRow

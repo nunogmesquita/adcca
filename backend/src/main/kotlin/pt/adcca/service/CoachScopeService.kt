@@ -17,9 +17,9 @@ import pt.adcca.repository.TeamRepository
 
 /**
  * What a coach may see through the read-only admin routes the coach panel uses: the teams they may
- * open (see [CoachTeamAccess]), the activities those teams belong to or that they head, the athletes
- * rostered on those teams (all enrolled athletes of an activity they head), and those athletes'
- * parents. A coach on one team of an activity does not see its sibling teams or their athletes.
+ * read (see [CoachTeamAccess]: every team of the sports they have ever had a team of), the activities
+ * those teams belong to or that they head, the athletes rostered on those teams (all enrolled athletes
+ * of an activity they head), and those athletes' parents.
  */
 data class CoachScope(
     val activityIds: Set<UUID>,
@@ -88,11 +88,14 @@ class CoachScopeService(
 
     private fun scopeOf(coachId: UUID): CoachScope {
         val headedActivities = activityRepository.findIdsByCoachId(coachId).toSet()
-        val teamActivities = teamRepository.findActivityIdsByCoachId(coachId)
+        val teamIds = teamRepository.findReadableIdsByCoachId(coachId).toSet()
+        val teamActivities = when {
+            teamIds.isEmpty() -> emptySet()
+            else -> teamRepository.findActivityIdsByIdIn(teamIds).toSet()
+        }
         val activityIds = headedActivities + teamActivities
         if (activityIds.isEmpty()) return CoachScope.EMPTY
 
-        val teamIds = teamRepository.findAccessibleIdsByCoachId(coachId).toSet()
         val athleteIds = buildSet {
             if (headedActivities.isNotEmpty()) {
                 addAll(enrollmentRepository.findAthleteIdsByActivityIdInAndStatusIn(headedActivities, VISIBLE_STATUSES))

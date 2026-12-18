@@ -3,6 +3,7 @@ import { fetchGamePlan, type GamePlan, type GamePlanMove, saveGamePlan } from "@
 import { fetchPlaybook, type Playbook } from "@/api/coachPlaybook";
 import { ApiError } from "@/api/http";
 import { Alert, Button, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { A4ExportDialog } from "../components/A4ExportDialog";
@@ -34,6 +35,7 @@ export function GamePlanPage() {
 	const [notice, setNotice] = useState<string | null>(null);
 	const [picking, setPicking] = useState(false);
 	const [printing, setPrinting] = useState(false);
+	const readOnly = useReadOnly();
 
 	useEffect(() => {
 		let cancelled = false;
@@ -98,6 +100,7 @@ export function GamePlanPage() {
 				<textarea
 					className="min-h-24 rounded-lg border border-outline bg-surface px-3 py-2 text-base font-normal text-on-surface"
 					maxLength={1000}
+					disabled={readOnly}
 					value={opponentNote}
 					onChange={(e) => setOpponentNote(e.target.value)}
 				/>
@@ -108,9 +111,11 @@ export function GamePlanPage() {
 					<h2 id="game-plan-moves" className="text-base font-semibold text-navy-ink">
 						{t("coach.gamePlan.moves")}
 					</h2>
-					<Button size="sm" variant="outline" onClick={() => setPicking(true)} disabled={busy}>
-						{t("coach.gamePlan.add")}
-					</Button>
+					{!readOnly && (
+						<Button size="sm" variant="outline" onClick={() => setPicking(true)} disabled={busy}>
+							{t("coach.gamePlan.add")}
+						</Button>
+					)}
 				</div>
 				{moves.length === 0 ? (
 					<EmptyState variant="section" message={t("coach.gamePlan.empty")} />
@@ -131,20 +136,23 @@ export function GamePlanPage() {
 										) : null}
 										<span className="block text-base font-bold">{entry.move.title}</span>
 									</span>
-									<button
-										type="button"
-										aria-label={t("coach.gamePlan.remove", { name: entry.move.title })}
-										onClick={() => setMoves(moves.filter((_, i) => i !== index))}
-										className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container"
-									>
-										<Icon name={ICONS.close} size={18} />
-									</button>
+									{!readOnly && (
+										<button
+											type="button"
+											aria-label={t("coach.gamePlan.remove", { name: entry.move.title })}
+											onClick={() => setMoves(moves.filter((_, i) => i !== index))}
+											className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container"
+										>
+											<Icon name={ICONS.close} size={18} />
+										</button>
+									)}
 								</div>
 								<label className="mt-2 flex flex-col gap-1 text-sm text-on-surface-variant">
 									{t("coach.gamePlan.note")}
 									<input
 										className="min-h-11 rounded-lg border border-outline bg-surface px-3 text-base text-on-surface"
 										maxLength={160}
+										disabled={readOnly}
 										value={entry.note ?? ""}
 										onChange={(e) =>
 											setMoves(
@@ -165,9 +173,11 @@ export function GamePlanPage() {
 				{plan?.kickedOff ? t("coach.gamePlan.frozen") : t("coach.gamePlan.kept")}
 			</p>
 			<div className="flex flex-wrap gap-2">
-				<Button onClick={() => void save()} disabled={busy}>
-					{t("coach.gamePlan.save")}
-				</Button>
+				{!readOnly && (
+					<Button onClick={() => void save()} disabled={busy}>
+						{t("coach.gamePlan.save")}
+					</Button>
+				)}
 				<Button variant="outline" onClick={() => setPrinting(true)} disabled={moves.length === 0}>
 					{t("coach.gamePlan.print")}
 				</Button>

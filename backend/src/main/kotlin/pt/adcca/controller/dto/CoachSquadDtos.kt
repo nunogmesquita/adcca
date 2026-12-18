@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Min
 import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.model.enums.EmdStatus
+import pt.adcca.model.enums.Modelo2Status
 import pt.adcca.model.enums.PlayerPosition
 
 // --- Responses ---
@@ -23,6 +24,8 @@ data class SquadAthleteResponse(
     val injury: SquadInjuryResponse?,
     /** Null for sports without age rules. */
     val emd: EmdStatus?,
+    /** Null for sports without a Modelo 2 (all but Futsal). */
+    val modelo2: Modelo2Status? = null,
 )
 
 data class SquadInjuryResponse(

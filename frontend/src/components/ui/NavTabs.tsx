@@ -19,6 +19,8 @@ interface NavTabsProps {
 	 */
 	readonly variant?: "underline" | "segmented";
 	readonly className?: string;
+	/** Switching sections replaces the page in the history, so Voltar skips them. */
+	readonly replace?: boolean;
 }
 
 const UNDERLINE =
@@ -30,7 +32,13 @@ const SEGMENT =
  * Sections of a page as links, the same in every portal. On a phone the underline row scrolls
  * sideways: the open section is brought into view, and a fade on the right says more sit there.
  */
-export function NavTabs({ label, tabs, variant = "underline", className = "" }: NavTabsProps) {
+export function NavTabs({
+	label,
+	tabs,
+	variant = "underline",
+	className = "",
+	replace,
+}: NavTabsProps) {
 	const ref = useRef<HTMLElement>(null);
 	const { pathname } = useLocation();
 	const [moreRight, setMoreRight] = useState(false);
@@ -56,6 +64,7 @@ export function NavTabs({ label, tabs, variant = "underline", className = "" }: 
 						key={tab.to}
 						to={tab.to}
 						end={tab.end}
+						replace={replace}
 						className={({ isActive }) =>
 							`${SEGMENT} ${isActive ? "bg-navy-fill text-on-navy-fill" : "bg-surface text-on-surface hover:bg-surface-dim"}`
 						}
@@ -80,6 +89,7 @@ export function NavTabs({ label, tabs, variant = "underline", className = "" }: 
 						key={tab.to}
 						to={tab.to}
 						end={tab.end}
+						replace={replace}
 						className={({ isActive }) =>
 							`${UNDERLINE} ${isActive ? "border-primary text-primary" : "border-transparent text-text-light hover:text-on-surface"}`
 						}

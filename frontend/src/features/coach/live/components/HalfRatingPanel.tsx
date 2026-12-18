@@ -9,6 +9,7 @@ import {
 import { fetchSeasonPlan, type TrainingBlock } from "@/api/coachPlan";
 import { Alert } from "@/components/ui/Alert";
 import { RatingChoice } from "@/components/ui/RatingChoice";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { blockOn } from "../../plan/seasonPlan";
 import { useReferencial } from "../../referencial/useReferencial";
@@ -23,6 +24,7 @@ interface HalfRatingPanelProps {
 
 /** A short rating of the team at the end of a half. With no connection it simply isn't offered. */
 export function HalfRatingPanel({ teamId, eventId, day, half }: HalfRatingPanelProps) {
+	const readOnly = useReadOnly();
 	const referencial = useReferencial();
 	const [ratings, setRatings] = useState<Record<string, Rating> | null>(null);
 	const [block, setBlock] = useState<TrainingBlock | null>(null);
@@ -71,22 +73,24 @@ export function HalfRatingPanel({ teamId, eventId, day, half }: HalfRatingPanelP
 				{t("coach.analysis.halfRating", { half: String(half) })}
 			</h3>
 			{error && <Alert>{error}</Alert>}
-			<ul className="divide-y divide-border">
-				{items.map(({ key, label }) => (
-					<li
-						key={key}
-						className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm"
-					>
-						<span className="min-w-0 text-on-surface">{label}</span>
-						<RatingChoice
-							label={label}
-							options={options}
-							value={ratings[key] ?? null}
-							onChange={(value) => void change(key, value)}
-						/>
-					</li>
-				))}
-			</ul>
+			<fieldset disabled={readOnly} className="min-w-0">
+				<ul className="divide-y divide-border">
+					{items.map(({ key, label }) => (
+						<li
+							key={key}
+							className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm"
+						>
+							<span className="min-w-0 text-on-surface">{label}</span>
+							<RatingChoice
+								label={label}
+								options={options}
+								value={ratings[key] ?? null}
+								onChange={(value) => void change(key, value)}
+							/>
+						</li>
+					))}
+				</ul>
+			</fieldset>
 		</section>
 	);
 }

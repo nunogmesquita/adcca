@@ -133,8 +133,8 @@ class FunctionDocIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `another team's documents are refused`() {
-        mvc.get(path(foreign, "game")) { with(coachJwt) }.andExpect { status { isForbidden() } }
+    fun `another coach's team of the same sport is read, never changed`() {
+        mvc.get(path(foreign, "game")) { with(coachJwt) }.andExpect { status { isOk() } }
         save(foreign, "game", null, tasks = listOf("x")).andExpect { status { isForbidden() } }
     }
 
@@ -146,17 +146,26 @@ class FunctionDocIT : IntegrationTestBase() {
     @Test
     fun `copying from a team of another season keeps present people and vacates the others`() {
         // Last season's document: my column, and the physio's, who is not on this year's team.
-        val past = mapOf("m1" to mapOf(
-            me.id.toString() to listOf("Dirigir"),
-            this.past.id.toString() to listOf("Tratar lesões"),
-        ))
-        put(
-            lastYear, "game",
-            """{"moments":[{"id":"m1","name":"Pré-jogo"}],
-               "columns":[{"coachId":"${me.id}"},{"coachId":"${this.past.id}"}],
-               "cells":${com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(past)},
-               "notes":"Do ano passado"}""",
-        ).andExpect { status { isOk() } }
+        functionDocRepository.saveAndFlush(
+            pt.adcca.model.FunctionDoc(
+                teamId = lastYear.id!!,
+                kind = pt.adcca.model.enums.FunctionDocKind.GAME,
+                content = pt.adcca.model.FunctionDocContent(
+                    moments = listOf(pt.adcca.model.FunctionMoment("m1", "Pré-jogo")),
+                    columns = listOf(
+                        pt.adcca.model.FunctionColumn(me.id.toString(), me.id),
+                        pt.adcca.model.FunctionColumn(this.past.id.toString(), this.past.id),
+                    ),
+                    cells = mapOf("m1" to mapOf(
+                        me.id.toString() to listOf("Dirigir"),
+                        this.past.id.toString() to listOf("Tratar lesões"),
+                    )),
+                    notes = "Do ano passado",
+                ),
+            ),
+        )
+        // A past season stays as it was left, even for its own coach.
+        save(lastYear, "game", null, tasks = listOf("x")).andExpect { status { isForbidden() } }
 
         mvc.get("${path(team, "game")}/sources") { with(coachJwt) }.andExpect {
             status { isOk() }

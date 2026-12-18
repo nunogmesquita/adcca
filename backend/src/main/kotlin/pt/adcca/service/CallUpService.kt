@@ -26,6 +26,7 @@ import pt.adcca.repository.TeamRepository
 /** Who is called up for a game, and where and when they meet. */
 @Service
 class CallUpService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val callUpRepository: CallUpRepository,
@@ -34,19 +35,20 @@ class CallUpService(
     private val coachRepository: CoachRepository,
     private val squadService: CoachSquadService,
     private val emdService: EmdService,
+    private val modelo2Service: Modelo2Service,
     private val documentService: DocumentService,
 ) {
 
     @Transactional(readOnly = true)
     fun get(teamId: UUID, eventId: UUID, coachId: UUID): CallUpResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.READ)
         val event = gameOf(teamId, eventId)
         return toResponse(team, event, callUpRepository.findByEventId(event.id!!))
     }
 
     @Transactional
     fun save(teamId: UUID, eventId: UUID, coachId: UUID, request: SaveCallUpRequest): CallUpResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = gameOf(teamId, eventId)
         val max = request.maxPlayers ?: CallUp.DEFAULT_MAX_PLAYERS
         if (max !in 1..MAX_ALLOWED) throw BadRequestException(Messages.CALL_UP_MAX)
@@ -106,6 +108,11 @@ class CallUpService(
         val injured = injuredIds(team)
         val everyone = squadService.activeSquad(team).map { it.athlete.id!! } + called.keys
         val emd = if (TeamFeatures.of(team).emd) emdService.statuses(everyone.toSet()) else emptyMap()
+        val modelo2 = if (SportRules.needsModelo2(team.activity.sport)) {
+            modelo2Service.statuses(everyone.toSet())
+        } else {
+            emptyMap()
+        }
         val photos = documentService.getPhotoUrls(EntityType.ATHLETE, everyone.toSet())
         val squad = squadService.activeSquad(team).sortedWith(compareBy(nullsLast()) { it.jerseyNumber }).map {
             CallUpPlayerResponse(
@@ -119,6 +126,7 @@ class CallUpService(
                 called = it.athlete.id in called,
                 injured = it.athlete.id in injured,
                 emd = emd[it.athlete.id],
+                modelo2 = modelo2[it.athlete.id],
                 photoUrl = photos[it.athlete.id],
             )
         }
@@ -136,6 +144,7 @@ class CallUpService(
                 called = true,
                 injured = it.id in injured,
                 emd = emd[it.id],
+                modelo2 = modelo2[it.id],
                 photoUrl = photos[it.id],
             )
         }
@@ -163,10 +172,10 @@ class CallUpService(
         return event
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFeature(team, coachId, Feature.GAMES)
+        coachTeamAccess.requireFeature(team, coachId, Feature.GAMES, access)
         return team
     }
 

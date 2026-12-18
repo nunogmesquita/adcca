@@ -21,6 +21,7 @@ import pt.adcca.controller.dto.UpdateRosterEntryRequest
 import pt.adcca.controller.dto.CoachTeamResponse
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.MyTeamResponse
+import pt.adcca.controller.dto.MyTeamAccessResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
 import pt.adcca.controller.dto.CompetitionRequest
 import pt.adcca.controller.dto.TeamCompetitionResponse
@@ -29,9 +30,14 @@ import pt.adcca.service.CoachAccountService
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.CoachCompetitionService
 import pt.adcca.service.CoachService
+import pt.adcca.service.CoachTeamAccess
 import pt.adcca.service.CoachTeamsService
+import pt.adcca.service.TeamAccess
 import pt.adcca.service.CoachSquadService
 import pt.adcca.service.TeamService
+import pt.adcca.error.Messages
+import pt.adcca.error.NotFoundException
+import pt.adcca.repository.TeamRepository
 
 @RestController
 @RequestMapping("/api/v1/admin/coaches")
@@ -43,6 +49,8 @@ class CoachController(
     private val coachSquadService: CoachSquadService,
     private val coachCompetitionService: CoachCompetitionService,
     private val coachTeamsService: CoachTeamsService,
+    private val coachTeamAccess: CoachTeamAccess,
+    private val teamRepository: TeamRepository,
 ) {
 
     @GetMapping
@@ -68,6 +76,29 @@ class CoachController(
     ): List<MyTeamResponse> {
         val coach = coachAuthService.resolveCoach(jwt)
         return teamService.getTeamsByCoach(coach.id!!, season)
+    }
+
+    /** The season's teams of the coach's sports run by other coaches, which the coach reads only. */
+    @GetMapping("/my-teams/others")
+    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
+    fun getOtherTeams(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @RequestParam(required = false) season: String?,
+    ): List<MyTeamResponse> = teamService.getTeamsByCoach(
+        coachAuthService.resolveCoach(jwt).id!!,
+        season,
+        others = true,
+    )
+
+    /** Whether the coach may change the team, or only read it (another coach's team, or a past season). */
+    @GetMapping("/my-teams/{teamId}/access")
+    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
+    fun getAccess(@AuthenticationPrincipal jwt: Jwt?, @PathVariable teamId: UUID): MyTeamAccessResponse {
+        val coachId = coachAuthService.resolveCoach(jwt).id!!
+        val team = teamRepository.findByIdWithDetails(teamId)
+            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        coachTeamAccess.require(team, coachId, TeamAccess.READ)
+        return MyTeamAccessResponse(editable = coachTeamAccess.canWrite(team, coachId))
     }
 
     @GetMapping("/my-teams/{teamId}/squad")

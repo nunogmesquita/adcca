@@ -64,6 +64,13 @@ describe("YearGrid", () => {
 		).toHaveTextContent("Feriado");
 	});
 
+	it("shows a training kept on a holiday, with the holiday still named", () => {
+		show([training("t", "2026-10-05", 9)]);
+		const day = screen.getByRole("button", { name: /^2026-10-05: Implantação da República/ });
+		expect(day).toHaveTextContent("UT 9");
+		expect(day).toHaveTextContent("Feriado");
+	});
+
 	it("numbers the weeks from the season start", () => {
 		show();
 		expect(screen.getAllByText("Semana 1").length).toBeGreaterThan(0);

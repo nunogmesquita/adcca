@@ -27,7 +27,7 @@ class ExerciseContentValidator(
         val part = part(request.part.orEmpty())
         within(request.players, 0..MAX_PLAYERS, "nº de jogadores")
         playersRange(request.players, request.playersMax)
-        within(request.durationMinutes, 0..MAX_MINUTES, "duração")
+        within(request.durationSeconds, 0..MAX_DURATION_SECONDS, "duração")
         within(request.repetitions, 1..MAX_REPETITIONS, "frequência")
         within(request.restSeconds, 0..MAX_REST, "pausa")
         request.diagramDocumentId?.let { documentService.validateExerciseDiagram(it) }
@@ -42,7 +42,7 @@ class ExerciseContentValidator(
             objectives = long(request.objectives, "comportamentos desejados"),
             description = long(request.description, "descrição"),
             feedback = long(request.feedback, "aspetos a realçar"),
-            durationMinutes = request.durationMinutes,
+            durationSeconds = request.durationSeconds,
             repetitions = request.repetitions,
             restSeconds = request.restSeconds,
             diagramDocumentId = request.diagramDocumentId,
@@ -140,7 +140,7 @@ class ExerciseContentValidator(
         const val MAX_SHORT = 160
         const val MAX_LONG = 4000
         const val MAX_PLAYERS = 40
-        const val MAX_MINUTES = 300
+        const val MAX_DURATION_SECONDS = 18_000
         const val MAX_REPETITIONS = 99
         const val MAX_REST = 3600
         const val MAX_METERS = 60

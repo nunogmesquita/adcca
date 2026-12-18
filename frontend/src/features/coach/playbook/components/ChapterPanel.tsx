@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { PlaybookChapter } from "@/api/coachPlaybook";
 import { BulletListField } from "@/components/form/BulletListField";
 import { Button, EmptyState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 
 interface ChapterPanelProps {
@@ -15,6 +16,7 @@ const input = "min-h-11 w-full rounded-lg border border-outline bg-surface px-3 
 
 /** A chapter's heading, princípios and text, read as it prints, with an inline form to change them. */
 export function ChapterPanel({ chapter, number, onSave, disabled }: ChapterPanelProps) {
+	const readOnly = useReadOnly();
 	const [draft, setDraft] = useState<PlaybookChapter | null>(null);
 
 	if (draft) {
@@ -87,9 +89,11 @@ export function ChapterPanel({ chapter, number, onSave, disabled }: ChapterPanel
 						<p className="mt-2 text-base text-on-surface-variant">{chapter.subtitle}</p>
 					) : null}
 				</div>
-				<Button variant="outline" size="sm" onClick={() => setDraft(chapter)} disabled={disabled}>
-					{t("coach.playbook.editChapter")}
-				</Button>
+				{!readOnly && (
+					<Button variant="outline" size="sm" onClick={() => setDraft(chapter)} disabled={disabled}>
+						{t("coach.playbook.editChapter")}
+					</Button>
+				)}
 			</div>
 			<h3 className="mt-5 text-base font-semibold text-navy-ink">
 				{t("coach.playbook.principles")}

@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.model.roundedMinutes
 import pt.adcca.controller.dto.HalfRatingRequest
 import pt.adcca.controller.dto.HalfRatingResponse
 import pt.adcca.controller.dto.PlayerRatingRequest
@@ -29,6 +30,7 @@ import pt.adcca.repository.UtPlanRepository
 /** What was trained, from the plans of sessions already held, and the staff's ratings. */
 @Service
 class AnalysisService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val planRepository: UtPlanRepository,
@@ -41,7 +43,7 @@ class AnalysisService(
 
     @Transactional(readOnly = true)
     fun trained(teamId: UUID, coachId: UUID, from: LocalDate?, to: LocalDate?): TrainedMinutesResponse {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.READ)
         val now = Instant.now()
         val sessions = eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.TRAINING)
             .filter { it.endsAt < now }
@@ -61,17 +63,17 @@ class AnalysisService(
     }
 
     private fun tally(exercises: List<UtPlanExercise>, tags: (UtPlanExercise) -> List<String>): Map<String, Int> {
-        val minutes = mutableMapOf<String, Int>()
+        val seconds = mutableMapOf<String, Int>()
         for (exercise in exercises) {
-            val volume = (exercise.content.durationMinutes ?: 0) * (exercise.content.repetitions ?: 1)
-            for (tag in tags(exercise)) minutes.merge(tag, volume, Int::plus)
+            val volume = exercise.content.volumeSeconds()
+            for (tag in tags(exercise)) seconds.merge(tag, volume, Int::plus)
         }
-        return minutes
+        return seconds.mapValues { (_, s) -> roundedMinutes(s) }
     }
 
     @Transactional(readOnly = true)
     fun playerRatings(teamId: UUID, coachId: UUID): List<PlayerRatingResponse> {
-        ratingTeam(teamId, coachId)
+        ratingTeam(teamId, coachId, TeamAccess.READ)
         return playerRatingRepository.findByTeamId(teamId)
             .map { PlayerRatingResponse(it.athleteId, it.round, it.principleCode, it.rating) }
     }
@@ -79,7 +81,7 @@ class AnalysisService(
     /** Sets one player's rating on one princípio; no rating clears it. */
     @Transactional
     fun savePlayerRating(teamId: UUID, coachId: UUID, request: PlayerRatingRequest) {
-        val team = ratingTeam(teamId, coachId)
+        val team = ratingTeam(teamId, coachId, TeamAccess.WRITE)
         val athleteId = request.athleteId ?: throw BadRequestException(Messages.RATING_INVALID)
         val round = request.round?.takeIf { it in 1..ROUNDS } ?: throw BadRequestException(Messages.RATING_INVALID)
         val principle = request.principle.orEmpty()
@@ -104,7 +106,7 @@ class AnalysisService(
 
     @Transactional(readOnly = true)
     fun halfRatings(teamId: UUID, coachId: UUID): List<HalfRatingResponse> {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.READ)
         val games = eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.GAME)
         return halfRatingRepository.findByEventIdIn(games.map { it.id!! })
             .map { HalfRatingResponse(it.eventId, it.half, it.ratings) }
@@ -118,7 +120,7 @@ class AnalysisService(
         half: Int,
         request: HalfRatingRequest,
     ): HalfRatingResponse {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = eventRepository.findById(eventId).filter { it.teamId == teamId && it.type == TeamEventType.GAME }
             .orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }
         val ratings = request.ratings.orEmpty()
@@ -132,16 +134,16 @@ class AnalysisService(
         return HalfRatingResponse(event.id!!, half, ratings)
     }
 
-    private fun ratingTeam(teamId: UUID, coachId: UUID): Team {
-        val team = accessibleTeam(teamId, coachId)
+    private fun ratingTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
+        val team = accessibleTeam(teamId, coachId, access)
         if (!TeamFeatures.of(team).playerRatings) throw BadRequestException(Messages.RATING_NOT_USED)
         return team
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFeature(team, coachId, Feature.LIVE_GAME)
+        coachTeamAccess.requireFeature(team, coachId, Feature.LIVE_GAME, access)
         return team
     }
 

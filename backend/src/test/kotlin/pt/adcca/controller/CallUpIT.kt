@@ -157,8 +157,17 @@ class CallUpIT : IntegrationTestBase() {
     @Test
     fun `only games have a call-up, and only for the team's own events`() {
         mvc.get(url(training)) { with(coachJwt) }.andExpect { status { isBadRequest() } }
+        // Another coach's team is read, but this game is not one of its games.
         mvc.get("/api/v1/admin/coaches/my-teams/${foreign.id}/calendar/events/${game.id}/call-up") { with(coachJwt) }
-            .andExpect { status { isForbidden() } }
+            .andExpect { status { isNotFound() } }
+        val theirs = event(foreign, TeamEventType.GAME, "2026-10-21T09:00:00Z", "2026-10-21T10:30:00Z")
+        val theirUrl = "/api/v1/admin/coaches/my-teams/${foreign.id}/calendar/events/${theirs.id}/call-up"
+        mvc.get(theirUrl) { with(coachJwt) }.andExpect { status { isOk() } }
+        mvc.put(theirUrl) {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"players":[]}"""
+        }.andExpect { status { isForbidden() } }
     }
 
     private fun url(of: TeamEvent) = "/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${of.id}/call-up"

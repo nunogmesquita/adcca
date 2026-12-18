@@ -1,11 +1,20 @@
+import {
+	DndContext,
+	type DragEndEvent,
+	PointerSensor,
+	TouchSensor,
+	useSensor,
+	useSensors,
+} from "@dnd-kit/core";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { deleteEvent, updateEvent } from "@/api/coachCalendar";
 import {
 	createExercise,
 	fetchExercise,
 	fetchExercises,
 	UT_PARTS,
+	type UtPart,
 	updateExercise,
 	uploadDiagram,
 } from "@/api/coachLibrary";
@@ -22,14 +31,18 @@ import {
 } from "@/api/coachPlans";
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { minutesText } from "@/utils/duration";
 import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "../components/CalendarAgenda";
 import { EventDialog } from "../components/EventDialog";
+import { HistoryBackLink } from "../components/HistoryBackLink";
 import { LibraryPicker } from "../components/LibraryPicker";
 import { PlanExerciseCard } from "../components/PlanExerciseCard";
 import { PlanExerciseDialog } from "../components/PlanExerciseDialog";
+import { PlanLane } from "../components/PlanLane";
 import { PlanMaterials } from "../components/PlanMaterials";
 import { PlanVolumeSummary } from "../components/PlanVolumeSummary";
 import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
@@ -44,13 +57,20 @@ import { matchDayLabel } from "../plan/matchDay";
 import { seasonLabel } from "../plan/seasonPlan";
 import {
 	addExercise,
+	canMove,
 	type DraftExercise,
 	draftFromPlan,
 	draftFromTemplate,
+	dropInPart,
+	dropOnExercise,
 	emptyDraft,
 	fitAgainst,
 	fromLibrary,
 	isDirty,
+	LANES,
+	type Lane,
+	laneExercises,
+	laneMinutes,
 	moveExercise,
 	type PlanDraft,
 	partMinutes,
@@ -77,10 +97,11 @@ type Dialog =
 			kind: "exercise";
 			exercise: DraftExercise | null;
 			part: (typeof UT_PARTS)[number];
+			lane: Lane;
 			/** A library exercise not yet in the plan. */
 			adding?: boolean;
 	  }
-	| { kind: "library"; part: (typeof UT_PARTS)[number] }
+	| { kind: "library"; part: (typeof UT_PARTS)[number]; lane: Lane }
 	| { kind: "templates" }
 	| { kind: "saveTemplate" }
 	| { kind: "delete" }
@@ -121,6 +142,7 @@ export function TrainingPlanPage() {
 	const [downloading, setDownloading] = useState(false);
 	const [justSaved, setJustSaved] = useState(false);
 	const [dialog, setDialog] = useState<Dialog | null>(null);
+	const readOnly = useReadOnly();
 	const [squad, setSquad] = useState<PhysicalAthlete[]>([]);
 
 	useEffect(() => {
@@ -167,6 +189,25 @@ export function TrainingPlanPage() {
 	const change = (next: PlanDraft) => {
 		setDraft(next);
 		setJustSaved(false);
+	};
+
+	// Futsal trains the goalkeepers apart, at the same time; other sports have one lane.
+	const lanes: readonly Lane[] = sport === FUTSAL ? LANES : ["field"];
+
+	// A small move first, so a tap on the handle or a scroll on a tablet is not a drag.
+	const dragSensors = useSensors(
+		useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+		useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+	);
+	const onDragEnd = ({ active, over }: DragEndEvent) => {
+		if (!over) return;
+		const key = String(active.id);
+		const [kind, target, lane] = String(over.id).split(":") as [string, string, Lane];
+		const next =
+			kind === "part"
+				? dropInPart(draft, key, target as UtPart, lane)
+				: dropOnExercise(draft, key, target);
+		if (next !== draft) change(next);
 	};
 
 	// The team's own sport's library and templates only.
@@ -232,12 +273,12 @@ export function TrainingPlanPage() {
 	};
 
 	/** Opens the picked exercise so its part and load in this training can be said. */
-	const pickFromLibrary = async (id: string, part: (typeof UT_PARTS)[number]) => {
+	const pickFromLibrary = async (id: string, part: (typeof UT_PARTS)[number], lane: Lane) => {
 		setDialog(null);
 		try {
 			const copy = fromLibrary(await fetchExercise(id));
 			const exercise = { ...copy, content: { ...copy.content, part } };
-			setDialog({ kind: "exercise", exercise, part, adding: true });
+			setDialog({ kind: "exercise", exercise, part, lane, adding: true });
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.plan.picker.errorLoad"));
 		}
@@ -295,13 +336,7 @@ export function TrainingPlanPage() {
 
 	return (
 		<div className="space-y-5">
-			<Link
-				to="../planos"
-				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
-			>
-				<Icon name="arrow_back" size={18} />
-				{t("coach.plan.back")}
-			</Link>
+			<HistoryBackLink fallback="../planos" />
 
 			<header>
 				<h2 className="text-lg font-semibold text-on-surface">
@@ -311,6 +346,7 @@ export function TrainingPlanPage() {
 				</h2>
 				<button
 					type="button"
+					disabled={readOnly}
 					onClick={() => setDialog({ kind: "when" })}
 					title={t("coach.plan.changeWhen")}
 					className="group mt-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-left text-sm text-text-light transition hover:text-primary"
@@ -323,7 +359,7 @@ export function TrainingPlanPage() {
 							minutes: String(sessionMinutes),
 						})}
 					</span>
-					<Icon name="edit" size={16} />
+					{!readOnly && <Icon name="edit" size={16} />}
 					<span className="sr-only">{t("coach.plan.changeWhen")}</span>
 				</button>
 			</header>
@@ -334,7 +370,7 @@ export function TrainingPlanPage() {
 
 			<PlanVolumeSummary fit={fitAgainst(draft, sessionMinutes)} />
 
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			<fieldset disabled={readOnly} className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
 				{tagged ? (
 					<UtGoalsField
 						goals={draft.goals}
@@ -351,64 +387,56 @@ export function TrainingPlanPage() {
 					/>
 				)}
 				<PlanMaterials materials={planMaterials(draft)} legacy={draft.material} />
-			</div>
+			</fieldset>
 
-			{UT_PARTS.map((part) => {
-				const exercises = draft.exercises.filter((e) => e.content.part === part);
-				return (
+			<DndContext sensors={dragSensors} onDragEnd={onDragEnd}>
+				{UT_PARTS.map((part) => (
 					<section key={part} aria-label={t(`coach.library.part.${part}`)} className="space-y-3">
-						<div className="flex flex-wrap items-center justify-between gap-2">
-							<h3 className="text-base font-semibold text-on-surface">
-								{t(`coach.library.part.${part}`)}
-								<span className="ml-2 text-sm font-normal text-text-light">
-									{t("coach.plan.partTotal", { minutes: String(partMinutes(draft, part)) })}
-								</span>
-							</h3>
-							<div className="flex flex-wrap gap-2">
-								<Button
-									size="sm"
-									variant="outline"
-									onClick={() => setDialog({ kind: "library", part })}
-								>
-									{t("coach.plan.addFromLibrary")}
-								</Button>
-								<Button
-									size="sm"
-									variant="outline"
-									onClick={() => setDialog({ kind: "exercise", exercise: null, part })}
-								>
-									{t("coach.plan.addNew")}
-								</Button>
-							</div>
+						<h3 className="text-base font-semibold text-on-surface">
+							{t(`coach.library.part.${part}`)}
+							<span className="ml-2 text-sm font-normal text-text-light">
+								{t("coach.plan.partTotal", { minutes: minutesText(partMinutes(draft, part)) })}
+							</span>
+						</h3>
+						<div className={lanes.length > 1 ? "grid grid-cols-1 gap-4 lg:grid-cols-2" : ""}>
+							{lanes.map((lane) => {
+								const exercises = laneExercises(draft.exercises, part, lane);
+								return (
+									<PlanLane
+										key={lane}
+										part={part}
+										lane={lane}
+										title={lanes.length > 1 ? t(`coach.plan.lanes.${lane}`) : undefined}
+										minutes={laneMinutes(draft, part, lane)}
+										empty={exercises.length === 0}
+										onAddFromLibrary={() => setDialog({ kind: "library", part, lane })}
+										onAddNew={() => setDialog({ kind: "exercise", exercise: null, part, lane })}
+									>
+										{exercises.map((exercise) => (
+											<PlanExerciseCard
+												key={exercise.key}
+												exercise={exercise}
+												volume={
+													rows.get(exercise.key) ?? { key: exercise.key, minutes: 0, cumulative: 0 }
+												}
+												canMoveUp={canMove(draft, exercise.key, -1)}
+												canMoveDown={canMove(draft, exercise.key, 1)}
+												onEdit={() => setDialog({ kind: "exercise", exercise, part, lane })}
+												onMove={(direction) => change(moveExercise(draft, exercise.key, direction))}
+												onRemove={() => change(removeExercise(draft, exercise.key))}
+												ableText={ableText(exercise.content.details?.controlChaos)}
+												onToggleNotDone={
+													tagged ? () => change(toggleNotDone(draft, exercise.key)) : undefined
+												}
+											/>
+										))}
+									</PlanLane>
+								);
+							})}
 						</div>
-						{exercises.length === 0 && (
-							<p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-text-light">
-								{t("coach.plan.emptyPart")}
-							</p>
-						)}
-						<ul className="space-y-2">
-							{exercises.map((exercise, index) => (
-								<PlanExerciseCard
-									key={exercise.key}
-									exercise={exercise}
-									volume={
-										rows.get(exercise.key) ?? { key: exercise.key, minutes: 0, cumulative: 0 }
-									}
-									canMoveUp={index > 0}
-									canMoveDown={index < exercises.length - 1}
-									onEdit={() => setDialog({ kind: "exercise", exercise, part })}
-									onMove={(direction) => change(moveExercise(draft, exercise.key, direction))}
-									onRemove={() => change(removeExercise(draft, exercise.key))}
-									ableText={ableText(exercise.content.details?.controlChaos)}
-									onToggleNotDone={
-										tagged ? () => change(toggleNotDone(draft, exercise.key)) : undefined
-									}
-								/>
-							))}
-						</ul>
 					</section>
-				);
-			})}
+				))}
+			</DndContext>
 
 			{tagged && (
 				<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -422,6 +450,7 @@ export function TrainingPlanPage() {
 			)}
 
 			<TextAreaField
+				disabled={readOnly}
 				label={t("coach.plan.observations")}
 				value={draft.observations}
 				rows={4}
@@ -431,16 +460,20 @@ export function TrainingPlanPage() {
 			/>
 
 			<div className="flex flex-wrap gap-2">
-				<Button variant="outline" onClick={() => setDialog({ kind: "templates" })}>
-					{t("coach.plan.useTemplate")}
-				</Button>
-				<Button
-					variant="outline"
-					disabled={draft.exercises.length === 0}
-					onClick={() => setDialog({ kind: "saveTemplate" })}
-				>
-					{t("coach.plan.saveTemplate")}
-				</Button>
+				{!readOnly && (
+					<>
+						<Button variant="outline" onClick={() => setDialog({ kind: "templates" })}>
+							{t("coach.plan.useTemplate")}
+						</Button>
+						<Button
+							variant="outline"
+							disabled={draft.exercises.length === 0}
+							onClick={() => setDialog({ kind: "saveTemplate" })}
+						>
+							{t("coach.plan.saveTemplate")}
+						</Button>
+					</>
+				)}
 				<Button
 					variant="outline"
 					onClick={() => void download()}
@@ -450,26 +483,28 @@ export function TrainingPlanPage() {
 				>
 					{t("common.download")}
 				</Button>
-				{exists && (
+				{exists && !readOnly && (
 					<Button variant="danger" onClick={() => setDialog({ kind: "delete" })}>
 						{t("coach.plan.delete")}
 					</Button>
 				)}
 			</div>
 
-			<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
-				<p role="status" className="text-sm text-text-light">
-					{status}
-				</p>
-				<Button
-					onClick={save}
-					loading={saving}
-					loadingText={t("common.saving")}
-					disabled={saving || !dirty}
-				>
-					{t("coach.plan.save")}
-				</Button>
-			</div>
+			{!readOnly && (
+				<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
+					<p role="status" className="text-sm text-text-light">
+						{status}
+					</p>
+					<Button
+						onClick={save}
+						loading={saving}
+						loadingText={t("common.saving")}
+						disabled={saving || !dirty}
+					>
+						{t("coach.plan.save")}
+					</Button>
+				</div>
+			)}
 
 			{dialog?.kind === "exercise" && (
 				<PlanExerciseDialog
@@ -477,6 +512,7 @@ export function TrainingPlanPage() {
 					exercise={dialog.exercise}
 					adding={dialog.adding}
 					defaultPart={dialog.part}
+					defaultGoalkeeper={dialog.lane === "goalkeeper"}
 					sport={sport}
 					upload={uploadDiagram}
 					createInLibrary={createInLibrary}
@@ -496,7 +532,8 @@ export function TrainingPlanPage() {
 				<LibraryPicker
 					search={searchLibrary}
 					futsal={sport === FUTSAL}
-					onPick={(exercise) => void pickFromLibrary(exercise.id, dialog.part)}
+					initialFilters={sport === FUTSAL ? { goalkeeper: dialog.lane === "goalkeeper" } : {}}
+					onPick={(exercise) => void pickFromLibrary(exercise.id, dialog.part, dialog.lane)}
 					onClose={closeDialog}
 				/>
 			)}

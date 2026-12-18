@@ -33,6 +33,7 @@ import pt.adcca.repository.TeamRepository
 @Service
 @Suppress("TooManyFunctions")
 class LiveGameService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val gameDetailsRepository: GameDetailsRepository,
@@ -45,7 +46,7 @@ class LiveGameService(
 
     @Transactional(readOnly = true)
     fun live(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?): LiveGameResponse {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.READ)
         val event = gameOf(teamId, eventId)
         return LiveGameResponse(
             events = gameEventRepository.findByEventIdOrderByHalfAscSecondAscSeqAsc(event.id!!).map { it.toDto() },
@@ -62,7 +63,7 @@ class LiveGameService(
         deviceId: String?,
         takeOver: Boolean,
     ): RecordingLockResponse {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = gameOf(teamId, eventId)
         val device = requireDevice(deviceId)
         val now = Instant.now()
@@ -87,7 +88,7 @@ class LiveGameService(
 
     @Transactional
     fun heartbeat(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?): RecordingLockResponse {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = gameOf(teamId, eventId)
         val device = requireDevice(deviceId)
         lockRepository.findByEventId(event.id!!)?.takeIf { it.deviceId == device }?.let {
@@ -99,7 +100,7 @@ class LiveGameService(
 
     @Transactional
     fun releaseLock(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?) {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = gameOf(teamId, eventId)
         val device = requireDevice(deviceId)
         lockRepository.findByEventId(event.id!!)?.takeIf { it.deviceId == device }?.let { lockRepository.delete(it) }
@@ -117,7 +118,7 @@ class LiveGameService(
         deviceId: String?,
         events: List<GameEventDto>,
     ): SendGameEventsResponse {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = gameOf(teamId, eventId)
         val device = requireDevice(deviceId)
         requireHolder(event.id!!, device)
@@ -147,7 +148,7 @@ class LiveGameService(
     /** Corrects one line (after the game, or during it from the recording device). */
     @Transactional
     fun correct(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?, lineId: UUID, dto: GameEventDto) {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = gameOf(teamId, eventId)
         val device = requireDevice(deviceId)
         requireHolderOrFree(event.id!!, device)
@@ -167,7 +168,7 @@ class LiveGameService(
 
     @Transactional
     fun remove(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?, lineId: UUID) {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = gameOf(teamId, eventId)
         requireHolderOrFree(event.id!!, requireDevice(deviceId))
         val line = gameEventRepository.findByIdAndEventId(lineId, event.id!!)
@@ -317,10 +318,10 @@ class LiveGameService(
         return event
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID) {
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess) {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFeature(team, coachId, Feature.LIVE_GAME)
+        coachTeamAccess.requireFeature(team, coachId, Feature.LIVE_GAME, access)
     }
 
     private fun GameEvent.toDto() = GameEventDto(

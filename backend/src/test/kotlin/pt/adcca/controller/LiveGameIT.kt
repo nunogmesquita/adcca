@@ -336,8 +336,14 @@ class LiveGameIT : IntegrationTestBase() {
     fun `only games, and only the team's own, have a live log`() {
         mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${training.id}/live") { with(coachJwt) }
             .andExpect { status { isBadRequest() } }
+        // Another coach's team is read, but this game is not one of its games.
         mvc.get("/api/v1/admin/coaches/my-teams/${foreign.id}/calendar/events/${game.id}/live") { with(coachJwt) }
-            .andExpect { status { isForbidden() } }
+            .andExpect { status { isNotFound() } }
+        val theirs = event(foreign, TeamEventType.GAME, "2026-10-21T09:00:00Z", "2026-10-21T10:30:00Z")
+        post(
+            "/api/v1/admin/coaches/my-teams/${foreign.id}/calendar/events/${theirs.id}/live/lock",
+            """{"deviceId":"d1"}""",
+        ).andExpect { status { isForbidden() } }
         lockWithoutDevice().andExpect { status { isBadRequest() } }
     }
 

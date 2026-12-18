@@ -5,8 +5,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
-import { birthQuarterLabel } from "@/utils/birthQuarter";
 import { positionLabel } from "@/utils/playerPosition";
 import { shortName } from "@/utils/shortName";
 import {
@@ -17,13 +17,12 @@ import {
 	overMax,
 	toggle,
 } from "../attendance/callUpDraft";
-import { EmdBadge } from "./EmdBadge";
 import { GuestDialog } from "./GuestDialog";
+import { PaperworkBadges } from "./PaperworkBadges";
 
 interface CallUpEditorProps {
 	/** False below the age where positions matter. */
 	readonly showPositions?: boolean;
-	readonly showBirthQuarter?: boolean;
 	readonly draft: CallUpDraft;
 	readonly onChange: (draft: CallUpDraft) => void;
 	/** Club athletes who could join this game as guests, matching the typed name. */
@@ -37,7 +36,6 @@ interface CallUpEditorProps {
 /** Two lists, called up and available: tap an athlete to move them. A tab per list on a phone. */
 export function CallUpEditor({
 	showPositions = true,
-	showBirthQuarter = false,
 	draft,
 	onChange,
 	searchGuests,
@@ -45,6 +43,8 @@ export function CallUpEditor({
 }: CallUpEditorProps) {
 	const [tab, setTab] = useState<"called" | "available">("called");
 	const [adding, setAdding] = useState(false);
+	// Another coach's team or a past season: the lists show, nothing moves.
+	const readOnly = useReadOnly();
 	const called = draft.players.filter((p) => p.called);
 	const available = draft.players.filter((p) => !p.called);
 	const count = calledCount(draft);
@@ -75,25 +75,27 @@ export function CallUpEditor({
 			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 				<PlayerList
 					showPositions={showPositions}
-					showBirthQuarter={showBirthQuarter}
 					title={t("coach.callUp.called")}
 					players={called}
 					emptyText={t("coach.callUp.noPlayers")}
 					visible={tab === "called"}
+					readOnly={readOnly}
 					onToggle={(id) => onChange(toggle(draft, id))}
 				/>
 				<PlayerList
 					showPositions={showPositions}
-					showBirthQuarter={showBirthQuarter}
 					title={t("coach.callUp.available")}
 					players={available}
 					visible={tab === "available"}
+					readOnly={readOnly}
 					onToggle={(id) => onChange(toggle(draft, id))}
 					footer={
-						<Button onClick={() => setAdding(true)} variant="outline" className="mt-2">
-							<Icon name="person_add" size={18} />
-							{t("coach.callUp.addGuest")}
-						</Button>
+						!readOnly && (
+							<Button onClick={() => setAdding(true)} variant="outline" className="mt-2">
+								<Icon name="person_add" size={18} />
+								{t("coach.callUp.addGuest")}
+							</Button>
+						)
 					}
 				/>
 			</div>
@@ -113,19 +115,19 @@ export function CallUpEditor({
 
 function PlayerList({
 	showPositions,
-	showBirthQuarter,
 	title,
 	players,
 	visible,
+	readOnly = false,
 	onToggle,
 	emptyText,
 	footer,
 }: Readonly<{
 	showPositions: boolean;
-	showBirthQuarter: boolean;
 	title: string;
 	players: CallUpPlayer[];
 	visible: boolean;
+	readOnly?: boolean;
 	onToggle: (athleteId: string) => void;
 	emptyText?: string;
 	footer?: React.ReactNode;
@@ -142,14 +144,18 @@ function PlayerList({
 						<button
 							type="button"
 							onClick={() => onToggle(player.athleteId)}
-							disabled={player.injured}
+							disabled={player.injured || readOnly}
 							aria-label={
 								player.called
 									? t("coach.callUp.remove", { name: player.name })
 									: t("coach.callUp.add", { name: player.name })
 							}
 							title={player.injured ? t("coach.callUp.injuredBlocked") : undefined}
-							className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface px-3 text-start transition hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-60"
+							className={`flex min-h-12 w-full items-center gap-3 rounded-lg border border-border bg-surface px-3 text-start transition ${
+								readOnly
+									? "cursor-default"
+									: "cursor-pointer hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-60"
+							}`}
 						>
 							<span className="w-8 shrink-0 text-center font-display text-xl text-primary">
 								{player.jerseyNumber ?? "–"}
@@ -164,12 +170,7 @@ function PlayerList({
 									</span>
 								)}
 							</span>
-							{showBirthQuarter && player.birthDate && (
-								<span className="text-xs text-text-light">
-									{birthQuarterLabel(player.birthDate)}
-								</span>
-							)}
-							<EmdBadge status={player.emd} />
+							<PaperworkBadges emd={player.emd} modelo2={player.modelo2} />
 							{player.guest && <Badge variant="blue">{t("coach.callUp.guest")}</Badge>}
 							{player.injured && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
 						</button>

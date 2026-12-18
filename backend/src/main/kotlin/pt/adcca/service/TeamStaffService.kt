@@ -29,6 +29,7 @@ import pt.adcca.repository.TeamStaffFunctionRepository
 /** A team's technical staff, managed by any coach on the team (or its activity's head coach). */
 @Service
 class TeamStaffService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val coachRepository: CoachRepository,
     private val functionRepository: TeamStaffFunctionRepository,
@@ -38,7 +39,7 @@ class TeamStaffService(
 
     @Transactional(readOnly = true)
     fun list(teamId: UUID, coachId: UUID): List<TeamStaffMemberResponse> =
-        toResponses(accessibleTeam(teamId, coachId))
+        toResponses(accessibleTeam(teamId, coachId, TeamAccess.READ))
 
     @Transactional(readOnly = true)
     fun candidates(
@@ -47,7 +48,7 @@ class TeamStaffService(
         query: String?,
         isAdmin: Boolean = false,
     ): List<StaffCandidateResponse> {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val onTeam = team.coaches.mapNotNull { it.id }.toSet()
         val q = query?.trim().orEmpty().lowercase()
         val matches = coachRepository.findAll(PageRequest.of(0, MAX_CANDIDATES_SCAN)).content
@@ -66,7 +67,7 @@ class TeamStaffService(
         request: AddStaffMemberRequest,
         isAdmin: Boolean = false,
     ): List<TeamStaffMemberResponse> {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val personId = request.coachId ?: throw BadRequestException(Messages.COACH_NOT_FOUND.format("null"))
         val person = coachRepository.findById(personId)
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(personId)) }
@@ -79,7 +80,7 @@ class TeamStaffService(
 
     @Transactional
     fun createPerson(teamId: UUID, coachId: UUID, request: CreateStaffPersonRequest): List<TeamStaffMemberResponse> {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         // What the new person is asked to do here is also what they are: their roles.
         val functions = staffRoleService.validated(request.functions)
         val person = coachRepository.save(
@@ -101,7 +102,7 @@ class TeamStaffService(
         personId: UUID,
         requested: List<StaffFunctionRequest>?,
     ): List<TeamStaffMemberResponse> {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         if (team.coaches.none { it.id == personId }) throw NotFoundException(Messages.STAFF_MEMBER_NOT_ON_TEAM)
         val functions = validated(requested)
         val person = team.coaches.first { it.id == personId }
@@ -112,7 +113,7 @@ class TeamStaffService(
 
     @Transactional
     fun remove(teamId: UUID, coachId: UUID, personId: UUID, isAdmin: Boolean = false): List<TeamStaffMemberResponse> {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         if (personId == coachId) throw BadRequestException(Messages.STAFF_CANNOT_REMOVE_SELF)
         team.coaches.firstOrNull { it.id == personId }?.let { requireMayManage(it, isAdmin) }
         if (!team.coaches.removeIf { it.id == personId }) {
@@ -130,10 +131,10 @@ class TeamStaffService(
         if (!isAdmin && person.kind == CoachKind.COACH) throw ForbiddenException(Messages.STAFF_COACHES_ADMIN_ONLY)
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.require(team, coachId)
+        coachTeamAccess.require(team, coachId, access)
         return team
     }
 

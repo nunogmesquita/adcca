@@ -3,13 +3,12 @@ import type { SquadAthlete } from "@/api/coachTeams";
 import { Icon } from "@/components/ui";
 import { Avatar } from "@/components/ui/Avatar";
 import { t } from "@/i18n";
-import { birthQuarter, birthQuarterLabel } from "@/utils/birthQuarter";
 import { formatDate } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
 import { positionLabel } from "@/utils/playerPosition";
 import { shortName } from "@/utils/shortName";
 import { AvailabilityBadge } from "./AvailabilityBadge";
-import { EmdBadge } from "./EmdBadge";
+import { PaperworkBadges } from "./PaperworkBadges";
 
 interface SquadListProps {
 	athletes: SquadAthlete[];
@@ -20,7 +19,6 @@ interface SquadListProps {
 	showPositions?: boolean;
 	/** False for sports without numbered shirts. */
 	showJersey?: boolean;
-	showBirthQuarter?: boolean;
 }
 
 /**
@@ -33,7 +31,6 @@ export function SquadList({
 	attendance,
 	showPositions = true,
 	showJersey = true,
-	showBirthQuarter = false,
 }: Readonly<SquadListProps>) {
 	return (
 		<ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
@@ -45,7 +42,6 @@ export function SquadList({
 						summary={attendance?.get(athlete.athleteId)}
 						showPositions={showPositions}
 						showJersey={showJersey}
-						showBirthQuarter={showBirthQuarter}
 					/>
 				</li>
 			))}
@@ -59,14 +55,12 @@ function SquadRow({
 	summary,
 	showPositions,
 	showJersey,
-	showBirthQuarter,
 }: Readonly<{
 	athlete: SquadAthlete;
 	onSelect: () => void;
 	summary?: AttendanceSummary;
 	showPositions: boolean;
 	showJersey: boolean;
-	showBirthQuarter: boolean;
 }>) {
 	const note = returnNote(athlete.injury?.description, athlete.injury?.expectedReturn);
 
@@ -94,17 +88,7 @@ function SquadRow({
 				)}
 				<span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
 					<AvailabilityBadge injury={athlete.injury} />
-					<EmdBadge status={athlete.emd} />
-					{showBirthQuarter && (
-						<span
-							className="text-[11px] text-text-light"
-							title={t("coach.physical.birthQuarter", {
-								quarter: String(birthQuarter(athlete.birthDate)),
-							})}
-						>
-							{birthQuarterLabel(athlete.birthDate)}
-						</span>
-					)}
+					<PaperworkBadges emd={athlete.emd} modelo2={athlete.modelo2} />
 					{note && <span className="text-[11px] text-text-light">{note}</span>}
 					{summary?.percent != null && (
 						<span

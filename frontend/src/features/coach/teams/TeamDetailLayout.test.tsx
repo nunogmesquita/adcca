@@ -12,6 +12,7 @@ vi.mock("@/api/teams", () => api);
 const staffApi = vi.hoisted(() => ({
 	fetchStaff: vi.fn(),
 	fetchCompetitions: vi.fn().mockResolvedValue([]),
+	fetchTeamAccess: vi.fn(),
 }));
 vi.mock("@/api/coachTeams", () => staffApi);
 
@@ -45,6 +46,7 @@ beforeEach(() => {
 	staffApi.fetchCompetitions.mockReset();
 	staffApi.fetchCompetitions.mockResolvedValue([]);
 	staffApi.fetchStaff.mockResolvedValue([]);
+	staffApi.fetchTeamAccess.mockReset().mockResolvedValue({ editable: true });
 });
 afterEach(cleanup);
 
@@ -176,6 +178,21 @@ describe("TeamDetailLayout", () => {
 		api.fetchTeamById.mockResolvedValue(team);
 		show("/treinador/equipas/t1/equipa-tecnica");
 		expect(await screen.findByText("Conteúdo da equipa técnica")).toBeInTheDocument();
+	});
+
+	it("opens another coach's team read-only, and says so", async () => {
+		api.fetchTeamById.mockResolvedValue(team);
+		staffApi.fetchTeamAccess.mockResolvedValue({ editable: false });
+		show();
+		expect(await screen.findByText("Conteúdo do plantel")).toBeInTheDocument();
+		expect(screen.getByText(/Só consulta/)).toBeInTheDocument();
+	});
+
+	it("shows no read-only note on the coach's own team", async () => {
+		api.fetchTeamById.mockResolvedValue(team);
+		show();
+		expect(await screen.findByText("Conteúdo do plantel")).toBeInTheDocument();
+		expect(screen.queryByText(/Só consulta/)).not.toBeInTheDocument();
 	});
 
 	it("says so when the team can't be loaded", async () => {

@@ -101,10 +101,55 @@ class CoachMyTeamsIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `another coach's team is refused`() {
+    fun `another coach's team of the same sport is read, never changed`() {
         mvc.get("/api/v1/admin/coaches/my-teams/${otherCoachTeam.id}/squad") { with(coachJwt) }
-            .andExpect { status { isForbidden() } }
+            .andExpect { status { isOk() } }
+        mvc.get("/api/v1/admin/coaches/my-teams/${otherCoachTeam.id}/access") { with(coachJwt) }
+            .andExpect { jsonPath("$.editable") { value(false) } }
         mvc.post("/api/v1/admin/coaches/my-teams/${otherCoachTeam.id}/competitions") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Liga"}"""
+        }.andExpect {
+            status { isForbidden() }
+            jsonPath("$.detail") { value(pt.adcca.service.CoachTeamAccess.READ_ONLY) }
+        }
+    }
+
+    @Test
+    fun `a team of a sport the coach never had stays closed`() {
+        val other = coachRepository.save(Coach(name = "Chess Coach"))
+        val chess = teamOf("Xadrez", activityRepository.save(activity("XADREZ", sport = "Xadrez")), other)
+        mvc.get("/api/v1/admin/coaches/my-teams/${chess.id}/squad") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
+        mvc.get("/api/v1/admin/coaches/my-teams/${chess.id}/access") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
+        mvc.get("/api/v1/admin/coaches/my-teams/others") { with(coachJwt) }.andExpect {
+            jsonPath("$[*].name") { value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("Xadrez"))) }
+        }
+    }
+
+    @Test
+    fun `the other teams of the coach's sports are listed apart, by season`() {
+        mvc.get("/api/v1/admin/coaches/my-teams/others") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].name") { value("Iniciados B") }
+        }
+        mvc.get("/api/v1/admin/coaches/my-teams/others?season=2025/2026") { with(coachJwt) }.andExpect {
+            jsonPath("$.length()") { value(0) }
+        }
+    }
+
+    @Test
+    fun `the coach's own team is editable this season and read-only in a past one`() {
+        val coach = coachRepository.findAll().first { it.cognitoSub == "my-teams-coach-sub" }
+        val past = teamOf("Iniciados A", activityRepository.save(activity("INICIADOS", season = "2025/2026")), coach)
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/access") { with(coachJwt) }
+            .andExpect { jsonPath("$.editable") { value(true) } }
+        mvc.get("/api/v1/admin/coaches/my-teams/${past.id}/access") { with(coachJwt) }
+            .andExpect { jsonPath("$.editable") { value(false) } }
+        mvc.post("/api/v1/admin/coaches/my-teams/${past.id}/competitions") {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
             content = """{"name":"Liga"}"""
@@ -163,10 +208,10 @@ class CoachMyTeamsIT : IntegrationTestBase() {
         }
     }
 
-    private fun activity(level: String) = Activity(
-        sport = "Futsal",
+    private fun activity(level: String, sport: String = "Futsal", season: String = SEASON) = Activity(
+        sport = sport,
         level = level,
-        season = SEASON,
+        season = season,
         price = BigDecimal("30.00"),
         location = "Pavilhão",
         program = "Regular",

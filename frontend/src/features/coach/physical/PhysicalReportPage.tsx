@@ -20,6 +20,7 @@ import { todayIso } from "@/utils/dateUtils";
 import { EmdPanel } from "../components/EmdPanel";
 import { GrowthPanel } from "../components/GrowthPanel";
 import { InjuryLog } from "../components/InjuryLog";
+import { Modelo2Panel } from "../components/Modelo2Panel";
 import { PhysicalReportSheet } from "../components/PhysicalReportSheet";
 import { ReportCharts } from "../components/ReportCharts";
 import { ReportIndicators } from "../components/ReportIndicators";
@@ -55,8 +56,8 @@ export function PhysicalReportPage() {
 		return <LoadingState />;
 	}
 
-	// Only the coaches of the athlete's current squad write; the admin only reads.
-	const canEdit = base === "/treinador" && report.allSeasons;
+	// Only the coaches of the athlete's current squad, on their own team, write; the admin only reads.
+	const canEdit = base === "/treinador" && report.canEdit;
 
 	return (
 		<div className="space-y-6">
@@ -81,6 +82,7 @@ export function PhysicalReportPage() {
 			/>
 
 			{report.allSeasons && <EmdPanel athleteId={id} canEdit={canEdit || base === "/admin"} />}
+			{report.allSeasons && <Modelo2Panel athleteId={id} canEdit={canEdit || base === "/admin"} />}
 
 			{!report.allSeasons && (
 				<p className="text-sm text-text-light">{t("coach.physical.report.partial")}</p>

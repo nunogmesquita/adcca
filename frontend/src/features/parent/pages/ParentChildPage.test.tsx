@@ -37,7 +37,7 @@ const child = {
 	archived: false,
 	enrollments: [],
 	teams: [],
-	emd: { status: "MISSING", expiresOn: null, applies: false },
+	emd: { status: "TODO", applies: false },
 	consents: { image: false, givenAt: null },
 	measurements: { height: null, weight: null },
 	documents: [

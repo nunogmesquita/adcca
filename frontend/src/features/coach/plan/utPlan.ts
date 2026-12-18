@@ -104,9 +104,32 @@ export function toInput(content: ExerciseContent): ExerciseInput {
 	return input;
 }
 
-/** The exercises in training order: all of the first part, then the second, then the last. */
+/**
+ * The two groups a futsal training runs side by side: the field players and the goalkeepers. An
+ * exercise's lane is whether it is a goalkeeper's exercise; other sports only have the field one.
+ */
+export const LANES = ["field", "goalkeeper"] as const;
+export type Lane = (typeof LANES)[number];
+
+export function laneOf(exercise: Pick<DraftExercise, "content">): Lane {
+	return exercise.content.details?.goalkeeper ? "goalkeeper" : "field";
+}
+
+/** The exercises of one part and lane, in their order. */
+export function laneExercises(
+	exercises: readonly DraftExercise[],
+	part: UtPart,
+	lane: Lane,
+): DraftExercise[] {
+	return exercises.filter((e) => e.content.part === part && laneOf(e) === lane);
+}
+
+/**
+ * The exercises in training order: part by part, and in each part the field players' exercises and
+ * then the goalkeepers'.
+ */
 export function inOrder(exercises: readonly DraftExercise[]): DraftExercise[] {
-	return UT_PARTS.flatMap((part) => exercises.filter((e) => e.content.part === part));
+	return UT_PARTS.flatMap((part) => LANES.flatMap((lane) => laneExercises(exercises, part, lane)));
 }
 
 function exerciseInputs(draft: PlanDraft): PlanExerciseInput[] {
@@ -192,66 +215,152 @@ export function removeExercise(draft: PlanDraft, key: string): PlanDraft {
 	return { ...draft, exercises: draft.exercises.filter((e) => e.key !== key) };
 }
 
-/** Moves an exercise one place earlier or later among the exercises of its own part. */
+/**
+ * Puts an exercise in a part of the training at a place among that part's exercises of its own lane
+ * (0 is first), taking it out of where it was. The exercises come back in training order.
+ */
+export function placeExercise(
+	draft: PlanDraft,
+	key: string,
+	part: UtPart,
+	index: number,
+): PlanDraft {
+	const moved = draft.exercises.find((e) => e.key === key);
+	if (!moved) return draft;
+	const lane = laneOf(moved);
+	const rest = inOrder(draft.exercises).filter((e) => e.key !== key);
+	const peers = laneExercises(rest, part, lane);
+	const at = Math.max(0, Math.min(index, peers.length));
+	peers.splice(at, 0, { ...moved, content: { ...moved.content, part } });
+	return {
+		...draft,
+		exercises: UT_PARTS.flatMap((p) =>
+			LANES.flatMap((l) => (p === part && l === lane ? peers : laneExercises(rest, p, l))),
+		),
+	};
+}
+
+/**
+ * Moves an exercise one place earlier or later in its lane. Past the first or the last of its part
+ * it goes on to the end of the part before or the start of the part after, in the same lane.
+ */
 export function moveExercise(draft: PlanDraft, key: string, direction: -1 | 1): PlanDraft {
 	const moved = draft.exercises.find((e) => e.key === key);
 	if (!moved) return draft;
-	const peers = draft.exercises.filter((e) => e.content.part === moved.content.part);
-	const from = peers.findIndex((e) => e.key === key);
-	const to = from + direction;
-	if (to < 0 || to >= peers.length) return draft;
-	const reordered = [...peers];
-	reordered.splice(from, 1);
-	reordered.splice(to, 0, moved);
-	let next = 0;
-	return {
-		...draft,
-		exercises: draft.exercises.map((e) =>
-			e.content.part === moved.content.part ? (reordered[next++] as DraftExercise) : e,
-		),
-	};
+	const { part } = moved.content;
+	const lane = laneOf(moved);
+	const peers = laneExercises(draft.exercises, part, lane);
+	const to = peers.findIndex((e) => e.key === key) + direction;
+	if (to >= 0 && to < peers.length) return placeExercise(draft, key, part, to);
+	const next = UT_PARTS[UT_PARTS.indexOf(part) + direction];
+	if (!next) return draft;
+	const nextCount = laneExercises(draft.exercises, next, lane).length;
+	return placeExercise(draft, key, next, direction < 0 ? nextCount : 0);
+}
+
+/**
+ * Drops an exercise onto another of the same lane: it takes that one's place, landing after it when
+ * it came from further up and before it when it came from further down. Never into the other lane.
+ */
+export function dropOnExercise(draft: PlanDraft, key: string, targetKey: string): PlanDraft {
+	if (key === targetKey) return draft;
+	const order = inOrder(draft.exercises);
+	const moved = order.find((e) => e.key === key);
+	const target = order.find((e) => e.key === targetKey);
+	if (!moved || !target || laneOf(moved) !== laneOf(target)) return draft;
+	const { part } = target.content;
+	const peers = laneExercises(order, part, laneOf(target)).filter((e) => e.key !== key);
+	const at = peers.findIndex((e) => e.key === targetKey);
+	const after = order.indexOf(moved) < order.indexOf(target);
+	return placeExercise(draft, key, part, after ? at + 1 : at);
+}
+
+/** Drops an exercise at the end of a part's lane; never into the other lane. */
+export function dropInPart(draft: PlanDraft, key: string, part: UtPart, lane: Lane): PlanDraft {
+	const moved = draft.exercises.find((e) => e.key === key);
+	if (!moved || laneOf(moved) !== lane) return draft;
+	const count = laneExercises(draft.exercises, part, lane).filter((e) => e.key !== key).length;
+	return placeExercise(draft, key, part, count);
+}
+
+/** Whether an exercise can move one place earlier (-1) or later (1) in its lane. */
+export function canMove(draft: PlanDraft, key: string, direction: -1 | 1): boolean {
+	return moveExercise(draft, key, direction) !== draft;
 }
 
 export interface VolumeRow {
 	key: string;
 	/** Minutes this exercise takes: one go times the number of goes. */
 	minutes: number;
-	/** Minutes of the plan up to and including this exercise. */
+	/** Minutes of the training when this exercise ends: the parts before it, then its lane. */
 	cumulative: number;
 }
 
-/** Minutes per exercise, running through the plan in training order. */
+const sumVolume = (exercises: readonly DraftExercise[]) =>
+	exercises.reduce((sum, e) => sum + exerciseVolume(e.content), 0);
+
+/** Minutes of one lane of one part. */
+export function laneMinutes(draft: PlanDraft, part: UtPart, lane: Lane): number {
+	return sumVolume(laneExercises(draft.exercises, part, lane));
+}
+
+/** Minutes of a part: its two lanes run at the same time, so the longer one. */
+export function partMinutes(draft: PlanDraft, part: UtPart): number {
+	return Math.max(...LANES.map((lane) => laneMinutes(draft, part, lane)));
+}
+
+/** Minutes per exercise, and when it ends: each lane runs from the start of its part. */
 export function volumes(draft: PlanDraft): VolumeRow[] {
-	let running = 0;
-	return inOrder(draft.exercises).map((e) => {
-		const minutes = exerciseVolume(e.content);
-		running += minutes;
-		return { key: e.key, minutes, cumulative: running };
+	let partStart = 0;
+	return UT_PARTS.flatMap((part) => {
+		const rows = LANES.flatMap((lane) => {
+			let running = partStart;
+			return laneExercises(draft.exercises, part, lane).map((e) => {
+				const minutes = exerciseVolume(e.content);
+				running += minutes;
+				return { key: e.key, minutes, cumulative: running };
+			});
+		});
+		partStart += partMinutes(draft, part);
+		return rows;
 	});
 }
 
-export function partMinutes(draft: PlanDraft, part: UtPart): number {
-	return draft.exercises
-		.filter((e) => e.content.part === part)
-		.reduce((sum, e) => sum + exerciseVolume(e.content), 0);
-}
-
+/** The exercises' time, each part as long as its longer lane. */
 export function totalMinutes(draft: PlanDraft): number {
-	return draft.exercises.reduce((sum, e) => sum + exerciseVolume(e.content), 0);
+	return UT_PARTS.reduce((sum, part) => sum + partMinutes(draft, part), 0);
 }
 
 export interface FitAgainstSession {
+	/** The exercises plus the minutes between them. */
 	planned: number;
+	/** Of the planned minutes, those between exercises. */
+	transitions: number;
 	session: number;
 	/** Positive when the plan is shorter than the training, negative when it runs over. */
 	remaining: number;
 	over: boolean;
 }
 
+/** Between two exercises: 1 min to explain the next one and 1 min for water. */
+export const TRANSITION_MINUTES = 2;
+
+/**
+ * The minutes spent between exercises, counted along the field players' lane (the goalkeepers' when
+ * there are only goalkeepers' exercises): one transition fewer than there are exercises.
+ */
+export function transitionMinutes(draft: PlanDraft): number {
+	const field = draft.exercises.filter((e) => laneOf(e) === "field").length;
+	const count = field > 0 ? field : draft.exercises.length;
+	return Math.max(0, count - 1) * TRANSITION_MINUTES;
+}
+
 export function fitAgainst(draft: PlanDraft, sessionMinutes: number): FitAgainstSession {
-	const planned = totalMinutes(draft);
+	const transitions = transitionMinutes(draft);
+	const planned = totalMinutes(draft) + transitions;
 	return {
 		planned,
+		transitions,
 		session: sessionMinutes,
 		remaining: sessionMinutes - planned,
 		over: planned > sessionMinutes,
@@ -283,7 +392,7 @@ function toContent(source: ExerciseContent): ExerciseContent {
 		objectives: source.objectives,
 		description: source.description,
 		feedback: source.feedback,
-		durationMinutes: source.durationMinutes,
+		durationSeconds: source.durationSeconds,
 		repetitions: source.repetitions,
 		restSeconds: source.restSeconds,
 		diagramDocumentId: source.diagramDocumentId,

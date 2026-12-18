@@ -4,6 +4,7 @@ import { Field } from "@/components/form/Field";
 import { EmptyState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatVideoTime } from "../live/seasonStats";
 
@@ -18,6 +19,7 @@ export function MediaLinksPanel({ links, onAdd, onRemove }: MediaLinksPanelProps
 	const [url, setUrl] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const readOnly = useReadOnly();
 	const invalid = !/^https:\/\/\S+$/.test(url.trim());
 
 	const run = async (action: () => Promise<void>) => {
@@ -55,42 +57,46 @@ export function MediaLinksPanel({ links, onAdd, onRemove }: MediaLinksPanelProps
 								</span>
 							)}
 						</span>
-						<button
-							type="button"
-							disabled={busy}
-							onClick={() => run(() => onRemove(link.id))}
-							aria-label={t("coach.media.remove", { name: link.label || link.url })}
-							className="min-h-11 shrink-0 cursor-pointer px-2 text-sm font-medium text-primary hover:underline disabled:opacity-50"
-						>
-							{t("coach.media.removeShort")}
-						</button>
+						{!readOnly && (
+							<button
+								type="button"
+								disabled={busy}
+								onClick={() => run(() => onRemove(link.id))}
+								aria-label={t("coach.media.remove", { name: link.label || link.url })}
+								className="min-h-11 shrink-0 cursor-pointer px-2 text-sm font-medium text-primary hover:underline disabled:opacity-50"
+							>
+								{t("coach.media.removeShort")}
+							</button>
+						)}
 					</li>
 				))}
 			</ul>
-			<form
-				onSubmit={(e) => {
-					e.preventDefault();
-					if (invalid) return;
-					void run(async () => {
-						await onAdd({ url: url.trim(), label: null, kickoffOffsetSeconds: null });
-						setUrl("");
-					});
-				}}
-				className="flex flex-wrap items-end gap-3"
-			>
-				<div className="min-w-0 flex-1 basis-72">
-					<Field
-						label={t("coach.media.url")}
-						value={url}
-						onChange={setUrl}
-						placeholder="https://drive.google.com/..."
-						maxLength={500}
-					/>
-				</div>
-				<Button type="submit" variant="outline" disabled={busy || invalid}>
-					{t("coach.media.add")}
-				</Button>
-			</form>
+			{!readOnly && (
+				<form
+					onSubmit={(e) => {
+						e.preventDefault();
+						if (invalid) return;
+						void run(async () => {
+							await onAdd({ url: url.trim(), label: null, kickoffOffsetSeconds: null });
+							setUrl("");
+						});
+					}}
+					className="flex flex-wrap items-end gap-3"
+				>
+					<div className="min-w-0 flex-1 basis-72">
+						<Field
+							label={t("coach.media.url")}
+							value={url}
+							onChange={setUrl}
+							placeholder="https://drive.google.com/..."
+							maxLength={500}
+						/>
+					</div>
+					<Button type="submit" variant="outline" disabled={busy || invalid}>
+						{t("coach.media.add")}
+					</Button>
+				</form>
+			)}
 		</section>
 	);
 }

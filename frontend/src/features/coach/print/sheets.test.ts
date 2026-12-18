@@ -73,7 +73,7 @@ const exercise = (key: string, over: Partial<ExerciseContent> = {}) => ({
 		objectives: null,
 		description: null,
 		feedback: "Orientar o corpo",
-		durationMinutes: 4,
+		durationSeconds: 240,
 		repetitions: 3,
 		restSeconds: 90,
 		diagramDocumentId: null,
@@ -135,7 +135,7 @@ describe("A4 sheets", () => {
 		expect(sheet.pages).toBe(2);
 	});
 
-	it("shows when we play on the month, with no handwriting lines", () => {
+	it("shows the month's games in their days, with no Quando jogamos and no handwriting lines", () => {
 		const data = {
 			...common,
 			month: "2026-11",
@@ -143,11 +143,11 @@ describe("A4 sheets", () => {
 			events,
 			blackouts: [],
 			blocks: plan.blocks,
-			game,
 		};
 		const sheet = testSheet(true);
 		monthSheet(sheet, data);
 		expect(sheet.written).toContain("GD Vilar x ADCCA");
+		expect(sheet.written).not.toContain("QUANDO JOGAMOS");
 		expect(sheet.written.some((line) => /Viagem|Logística/.test(line))).toBe(false);
 		expect(sheet.written).not.toContain("Notas à mão");
 	});
@@ -168,6 +168,32 @@ describe("A4 sheets", () => {
 		expect(sheet.written).toEqual(expect.arrayContaining(["J-4", "UT 17", "Rondo"]));
 		expect(sheet.written.join(" ")).not.toContain("540 UA");
 		expect(sheet.written.join(" ")).not.toContain("Falhas de cobertura");
+	});
+
+	it("keeps a training on a holiday in the week, with Feriado over it", () => {
+		const sheet = testSheet(true);
+		weekSheet(sheet, {
+			...common,
+			sport: "Futsal",
+			number: 9,
+			monday: "2026-11-02",
+			events: [training],
+			blackouts: [
+				{
+					id: "h",
+					season: "2026/2027",
+					kind: "HOLIDAY",
+					name: "Feriado",
+					startDate: "2026-11-03",
+					endDate: "2026-11-03",
+					teamId: null,
+				},
+			],
+			week,
+			suggest: false,
+			lastGame: null,
+		});
+		expect(sheet.written).toEqual(expect.arrayContaining(["Feriado", "UT 17"]));
 	});
 
 	it("prints the week's other events around the session, in time order", () => {

@@ -81,10 +81,6 @@ interface TeamRepository : JpaRepository<Team, UUID> {
     )
     fun findByAthleteId(athleteId: UUID): List<Team>
 
-    /** Activities of the teams [coachId] is assigned to (used to scope the coach panel). */
-    @Query("SELECT DISTINCT t.activity.id FROM Team t JOIN t.coaches c WHERE c.id = :coachId")
-    fun findActivityIdsByCoachId(coachId: UUID): List<UUID>
-
     @Query("SELECT t.id FROM Team t WHERE t.activity.id IN :activityIds")
     fun findIdsByActivityIdIn(activityIds: Collection<UUID>): List<UUID>
 
@@ -92,7 +88,11 @@ interface TeamRepository : JpaRepository<Team, UUID> {
     @Query("SELECT t.id FROM Team t WHERE t.activity.sport = :sport")
     fun findIdsBySport(sport: String): List<UUID>
 
-    /** Teams [coachId] may open: staff on them, or head coach of their activity (see CoachTeamAccess). */
+    /** The activities of the teams [ids]. */
+    @Query("SELECT DISTINCT t.activity.id FROM Team t WHERE t.id IN :ids")
+    fun findActivityIdsByIdIn(ids: Collection<UUID>): List<UUID>
+
+    /** A coach's own teams: staff on them, or head coach of their activity (see CoachTeamAccess). */
     @Query(
         """
         SELECT t.id FROM Team t
@@ -101,6 +101,43 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         """,
     )
     fun findAccessibleIdsByCoachId(coachId: UUID): List<UUID>
+
+    /** The sports of every team [coachId] has had, in any season: they read every team of these sports. */
+    @Query(
+        """
+        SELECT DISTINCT t.activity.sport FROM Team t
+        WHERE t.activity.coach.id = :coachId
+           OR EXISTS (SELECT 1 FROM t.coaches c WHERE c.id = :coachId)
+        """,
+    )
+    fun findSportsEverCoachedBy(coachId: UUID): List<String>
+
+    /** Every team [coachId] may read: those of the sports they have ever had a team of (see CoachTeamAccess). */
+    @Query(
+        """
+        SELECT t.id FROM Team t
+        WHERE t.activity.sport IN (
+            SELECT t2.activity.sport FROM Team t2
+            WHERE t2.activity.coach.id = :coachId
+               OR EXISTS (SELECT 1 FROM t2.coaches c WHERE c.id = :coachId)
+        )
+        """,
+    )
+    fun findReadableIdsByCoachId(coachId: UUID): List<UUID>
+
+    /** Teams of [season] in [sports] that [coachId] is not on: the other teams the coach reads. */
+    @Query(
+        """
+        SELECT DISTINCT t FROM Team t
+        JOIN FETCH t.activity a
+        LEFT JOIN FETCH t.teamAthletes ta
+        LEFT JOIN FETCH ta.athlete
+        WHERE a.season = :season AND a.sport IN :sports
+          AND (a.coach IS NULL OR a.coach.id <> :coachId)
+          AND NOT EXISTS (SELECT 1 FROM t.coaches c WHERE c.id = :coachId)
+        """,
+    )
+    fun findOthersBySeasonAndSportIn(coachId: UUID, season: String, sports: Collection<String>): List<Team>
 
     /** The sports of the teams [coachId] may open in [season], by the same rule as [findAccessibleIdsByCoachId]. */
     @Query(

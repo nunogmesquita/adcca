@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchGuestCandidates } from "@/api/coachAttendance";
 import { type CallUp, fetchCallUp, saveCallUp } from "@/api/coachGames";
 import { Alert, Button, LoadingState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { type CallUpDraft, copyFrom, isDirty, toDraft, toInput } from "../attendance/callUpDraft";
@@ -18,6 +19,7 @@ export function GameCallUpPage() {
 	const { teamId } = useTeamContext();
 	const features = useTeamFeatures();
 	const { event, sameDayGames = [] } = useGame();
+	const readOnly = useReadOnly();
 	const [copying, setCopying] = useState(false);
 	const [callUp, setCallUp] = useState<CallUp | null>(null);
 	const [saved, setSaved] = useState<CallUpDraft | null>(null);
@@ -89,7 +91,7 @@ export function GameCallUpPage() {
 	return (
 		<div className="space-y-5">
 			{error && <Alert>{error}</Alert>}
-			{sameDayGames.length > 0 && (
+			{sameDayGames.length > 0 && !readOnly && (
 				<div className="flex flex-wrap items-center gap-2 text-sm">
 					<span className="text-text-light">{t("coach.callUp.copyFrom")}</span>
 					{sameDayGames.map((other) => (
@@ -121,7 +123,6 @@ export function GameCallUpPage() {
 			)}
 			<CallUpEditor
 				showPositions={features.showPositions}
-				showBirthQuarter={features.growth}
 				draft={draft}
 				recordPlayers={event.game?.recordPlayers ?? true}
 				searchGuests={searchGuests}
@@ -139,14 +140,16 @@ export function GameCallUpPage() {
 					<Button variant="outline" onClick={() => window.print()} disabled={dirty}>
 						{t("coach.callUp.print")}
 					</Button>
-					<Button
-						onClick={save}
-						loading={saving}
-						loadingText={t("common.saving")}
-						disabled={saving || !dirty}
-					>
-						{t("coach.callUp.save")}
-					</Button>
+					{!readOnly && (
+						<Button
+							onClick={save}
+							loading={saving}
+							loadingText={t("common.saving")}
+							disabled={saving || !dirty}
+						>
+							{t("coach.callUp.save")}
+						</Button>
+					)}
 				</div>
 			</div>
 

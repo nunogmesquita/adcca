@@ -2,23 +2,26 @@ package pt.adcca.model
 
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
-import java.time.LocalDate
 import java.util.UUID
+import pt.adcca.model.enums.EmdStatus
 
-/** The exame médico-desportivo: its expiry and the verdict, and nothing else. */
+/** The season's exame médico-desportivo: only whether it is done and signed. */
 @Entity
 @Table(name = "athlete_emd")
 class AthleteEmd(
 
-    @Column(name = "athlete_id", nullable = false, unique = true)
+    @Column(name = "athlete_id", nullable = false)
     var athleteId: UUID,
 
-    @Column(name = "expires_on", nullable = false)
-    var expiresOn: LocalDate,
+    @Column(nullable = false, length = 20)
+    var season: String,
 
-    @Column(nullable = false)
-    var fit: Boolean,
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    var status: EmdStatus,
 
     @Column(name = "updated_by")
     var updatedBy: UUID? = null,

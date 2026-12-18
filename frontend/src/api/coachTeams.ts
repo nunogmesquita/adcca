@@ -1,6 +1,6 @@
 import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
-import type { EmdStatus } from "./coachPhysical";
+import type { EmdStatus, Modelo2Status } from "./coachPhysical";
 import { API_BASE_URL } from "./http";
 
 // --- Types ---
@@ -48,6 +48,8 @@ export interface SquadAthlete {
 	} | null;
 	/** Null for sports without age rules. */
 	emd: EmdStatus | null;
+	/** Null for sports without a Modelo 2 (all but Futsal). */
+	modelo2?: Modelo2Status | null;
 }
 
 /** A league ("Campeonato"), which has a table, or a cup or tournament ("Taça / Torneio"). */
@@ -97,6 +99,21 @@ export async function fetchMyTeams(season?: string): Promise<MyTeam[]> {
 	const qs = query ? `?${query}` : "";
 	const url = `${API_BASE_URL}/api/v1/admin/coaches/my-teams${qs}`;
 	const response = await authFetch(url);
+	return response.json();
+}
+
+/** The season's teams of the coach's sports run by other coaches, which the coach reads only. */
+export async function fetchOtherTeams(season?: string): Promise<MyTeam[]> {
+	const qs = season ? `?${new URLSearchParams({ season })}` : "";
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/my-teams/others${qs}`);
+	return response.json();
+}
+
+/** Whether the coach may change the team, or only read it (another coach's team, or a past season). */
+export async function fetchTeamAccess(teamId: string): Promise<{ editable: boolean }> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/access`,
+	);
 	return response.json();
 }
 

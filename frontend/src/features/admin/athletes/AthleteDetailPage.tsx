@@ -33,6 +33,8 @@ import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
+import { EmdPanel } from "@/features/coach/components/EmdPanel";
+import { Modelo2Panel } from "@/features/coach/components/Modelo2Panel";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -510,7 +512,12 @@ export function AthleteDetailPage() {
 			avatarInitial={initials(athlete.name)}
 			avatarContent={
 				readOnly ? (
-					<Avatar initial={initials(athlete.name)} photoUrl={athlete.photoUrl} alt={athlete.name} />
+					<Avatar
+						initial={initials(athlete.name)}
+						photoUrl={athlete.photoUrl}
+						alt={athlete.name}
+						expandable
+					/>
 				) : (
 					<PhotoAvatar
 						photoUrl={athlete.photoUrl}
@@ -532,6 +539,16 @@ export function AthleteDetailPage() {
 			deleteIcon={leaveSeason ? "event_busy" : "archive"}
 			error={error}
 			extraActions={extraActions}
+			readOnlyActions={
+				isErased ? undefined : (
+					<Button
+						variant="outline"
+						onClick={() => navigate(`${panelBase}/atletas/${athleteId}/fisico`)}
+					>
+						{t("admin.athletes.physicalReport")}
+					</Button>
+				)
+			}
 			menuActions={menuActions}
 		>
 			{isErased && (
@@ -691,6 +708,10 @@ export function AthleteDetailPage() {
 							setError={setError}
 						/>
 					</DetailSection>
+
+					{/* This season's paperwork, for athletes on teams that ask for it. */}
+					<EmdPanel athleteId={athleteId} canEdit={!readOnly} card />
+					<Modelo2Panel athleteId={athleteId} canEdit={!readOnly} card />
 				</>
 			)}
 

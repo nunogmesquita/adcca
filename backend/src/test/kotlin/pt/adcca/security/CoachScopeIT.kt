@@ -156,13 +156,16 @@ class CoachScopeIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a coach on one team does not reach the sibling team of the same activity`() {
+    fun `a coach reads every team of their sport, and none of another sport`() {
         val staffCoach = coachRepository.save(Coach(name = "Staff Coach").apply { cognitoSub = "staff-coach-sub" })
         val shared = activityRepository.save(activity("Futsal", null).apply { level = "INICIADOS" })
         val sibling = enrol("Sibling Athlete", shared)
         val mine = enrol("Teammate", shared)
         val teamA = teamOf("Iniciados A", shared, staffCoach, mine)
         val teamB = teamOf("Iniciados B", shared, null, sibling)
+        val volley = activityRepository.save(activity("Voleibol", null).apply { level = "SUB14" })
+        val volleyAthlete = enrol("Volley Athlete", volley)
+        val volleyTeam = teamOf("Sub-14", volley, null, volleyAthlete)
 
         // Only coaches with a cognito sub resolve; make the staff coach the first one.
         coachRepository.findAll().filter { it.id != staffCoach.id }.forEach {
@@ -171,13 +174,14 @@ class CoachScopeIT : IntegrationTestBase() {
         }
 
         mvc.get("/api/v1/admin/teams/${teamA.id}") { with(coachJwt) }.andExpect { status { isOk() } }
-        mvc.get("/api/v1/admin/teams/${teamB.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
-        mvc.get("/api/v1/admin/athletes/${sibling.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
+        mvc.get("/api/v1/admin/teams/${teamB.id}") { with(coachJwt) }.andExpect { status { isOk() } }
+        mvc.get("/api/v1/admin/athletes/${sibling.id}") { with(coachJwt) }.andExpect { status { isOk() } }
         mvc.get("/api/v1/admin/activities/${shared.id}/athletes") { with(coachJwt) }.andExpect {
             status { isOk() }
-            jsonPath("$.length()") { value(1) }
-            jsonPath("$[0].athleteName") { value("Teammate") }
+            jsonPath("$.length()") { value(2) }
         }
+        mvc.get("/api/v1/admin/teams/${volleyTeam.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
+        mvc.get("/api/v1/admin/athletes/${volleyAthlete.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
     }
 
     @Test

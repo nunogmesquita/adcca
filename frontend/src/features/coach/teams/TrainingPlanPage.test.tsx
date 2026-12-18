@@ -66,7 +66,7 @@ const content = (over: Partial<ExerciseContent> = {}): ExerciseContent => ({
 	constraints: null,
 	objectives: null,
 	description: "Como se joga",
-	durationMinutes: 10,
+	durationSeconds: 600,
 	repetitions: 2,
 	restSeconds: null,
 	diagramDocumentId: null,
@@ -150,11 +150,8 @@ describe("TrainingPlanPage", () => {
 		show();
 		await userEvent.click(await screen.findByRole("button", { name: /Alterar dia e hora/ }));
 		const dialog = await screen.findByRole("dialog");
-		expect(
-			within(within(dialog).getByLabelText(/Tipo/))
-				.getAllByRole("option")
-				.map((o) => o.textContent),
-		).toEqual(["Treino"]);
+		// Only trainings are on offer, so there is no kind to choose.
+		expect(within(dialog).queryByLabelText(/Tipo/)).toBeNull();
 		const startField = within(dialog).getByLabelText(/^Início/);
 		await userEvent.clear(startField);
 		await userEvent.type(startField, "19:00");
@@ -218,10 +215,12 @@ describe("TrainingPlanPage", () => {
 		expect(await within(dialog).findByText(/Já há um treino a essa hora/)).toBeInTheDocument();
 	});
 
-	it("says what to do in a part without exercises", async () => {
+	it("says what to do in a part without exercises, in each lane", async () => {
 		show();
 		await screen.findByRole("heading", { level: 2, name: /Plano de treino/ });
-		expect(screen.getAllByText("Sem exercícios nesta parte.")).toHaveLength(2);
+		// Three parts, each with the field players' and the goalkeepers' lane; one has the rondo.
+		expect(screen.getAllByText("Sem exercícios nesta parte.")).toHaveLength(5);
+		expect(screen.getAllByRole("region", { name: "Guarda-redes" })).toHaveLength(3);
 	});
 
 	it("saves the edited plan with the version it loaded", async () => {
@@ -258,7 +257,7 @@ describe("TrainingPlanPage", () => {
 				name: "Jogo 5x5",
 				part: "MAIN",
 				players: 10,
-				durationMinutes: 15,
+				durationSeconds: 900,
 				objectives: null,
 				diagramUrl: null,
 				authorName: "Rui",
@@ -267,7 +266,7 @@ describe("TrainingPlanPage", () => {
 			},
 		]);
 		library.fetchExercise.mockResolvedValue({
-			...content({ name: "Jogo 5x5", part: "MAIN", durationMinutes: 15, repetitions: 3 }),
+			...content({ name: "Jogo 5x5", part: "MAIN", durationSeconds: 900, repetitions: 3 }),
 			id: "e9",
 			currentVersion: 4,
 		});

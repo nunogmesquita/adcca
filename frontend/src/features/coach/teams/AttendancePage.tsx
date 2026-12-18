@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import {
 	ATTENDANCE_STATUSES,
 	type AttendanceRow,
@@ -10,7 +10,7 @@ import {
 	setAttendanceWellness,
 } from "@/api/coachAttendance";
 import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGameExtras";
-import { Alert, Button, Icon, LoadingState, ToggleSwitch } from "@/components/ui";
+import { Alert, Button, LoadingState, ToggleSwitch } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import {
@@ -27,6 +27,7 @@ import { lisbonParts } from "../calendar/calendarDates";
 import { AttendanceRowCard } from "../components/AttendanceRowCard";
 import { dayTitle } from "../components/CalendarAgenda";
 import { GuestDialog } from "../components/GuestDialog";
+import { HistoryBackLink } from "../components/HistoryBackLink";
 import { MediaLinksPanel } from "../components/MediaLinksPanel";
 import { TrainingTabs } from "../components/TrainingTabs";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -158,13 +159,7 @@ export function AttendancePage() {
 
 	return (
 		<div className="space-y-5">
-			<Link
-				to="../planos"
-				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
-			>
-				<Icon name="arrow_back" size={18} />
-				{t("coach.attendance.back")}
-			</Link>
+			<HistoryBackLink fallback="../planos" />
 
 			<header>
 				<h2 className="text-lg font-semibold text-on-surface">
@@ -217,36 +212,47 @@ export function AttendancePage() {
 
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="text-sm text-text-light">{countsLine(rows)}</p>
-				<Button
-					variant="outline"
-					onClick={() => change(markAllPresent(rows, sheet.durationMinutes))}
-					disabled={rows.every((r) => r.status === "PRESENT")}
-				>
-					{t("coach.attendance.markAllPresent")}
-				</Button>
+				{!readOnly && (
+					<Button
+						variant="outline"
+						onClick={() => change(markAllPresent(rows, sheet.durationMinutes))}
+						disabled={rows.every((r) => r.status === "PRESENT")}
+					>
+						{t("coach.attendance.markAllPresent")}
+					</Button>
+				)}
 			</div>
 
-			<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
-				{rows.map((row, index) => (
-					<AttendanceRowCard
-						key={row.athleteId ?? `trial-${row.name}-${index}`}
-						row={row}
-						index={index}
-						minutes={sheet.durationMinutes}
-						effortEnabled={sheet.wellnessEnabled}
-						wellnessEnabled={sheet.wellnessEnabled && features.wellness}
-						lean={lean}
-						onChange={(next) => change(rows.map((r, i) => (i === index ? next : r)))}
-						onRemove={row.guest || row.trial ? () => change(removeVisitor(rows, index)) : undefined}
-					/>
-				))}
-			</ul>
+			{/* Read-only: the sheet shows as it was taken, every control off. */}
+			<fieldset disabled={readOnly} className="min-w-0">
+				<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+					{rows.map((row, index) => (
+						<AttendanceRowCard
+							key={row.athleteId ?? `trial-${row.name}-${index}`}
+							row={row}
+							index={index}
+							minutes={sheet.durationMinutes}
+							effortEnabled={sheet.wellnessEnabled}
+							wellnessEnabled={sheet.wellnessEnabled && features.wellness}
+							lean={lean}
+							onChange={(next) => change(rows.map((r, i) => (i === index ? next : r)))}
+							onRemove={
+								!readOnly && (row.guest || row.trial)
+									? () => change(removeVisitor(rows, index))
+									: undefined
+							}
+						/>
+					))}
+				</ul>
+			</fieldset>
 
-			<div className="flex flex-wrap gap-2">
-				<Button variant="outline" onClick={() => setAdding(true)}>
-					{t("coach.attendance.addGuest")}
-				</Button>
-			</div>
+			{!readOnly && (
+				<div className="flex flex-wrap gap-2">
+					<Button variant="outline" onClick={() => setAdding(true)}>
+						{t("coach.attendance.addGuest")}
+					</Button>
+				</div>
+			)}
 
 			{!lean && (
 				<MediaLinksPanel
@@ -262,20 +268,22 @@ export function AttendancePage() {
 				/>
 			)}
 
-			<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
-				<p role="status" className="text-sm text-text-light">
-					{status}
-				</p>
-				<Button
-					onClick={save}
-					loading={saving}
-					loadingText={t("common.saving")}
-					// An unrecorded sheet saves as suggested: most days everyone came and nothing needs changing.
-					disabled={saving || (!dirty && sheet.recorded)}
-				>
-					{t("coach.attendance.save")}
-				</Button>
-			</div>
+			{!readOnly && (
+				<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
+					<p role="status" className="text-sm text-text-light">
+						{status}
+					</p>
+					<Button
+						onClick={save}
+						loading={saving}
+						loadingText={t("common.saving")}
+						// An unrecorded sheet saves as suggested: most days everyone came and nothing needs changing.
+						disabled={saving || (!dirty && sheet.recorded)}
+					>
+						{t("coach.attendance.save")}
+					</Button>
+				</div>
+			)}
 
 			{adding && (
 				<GuestDialog

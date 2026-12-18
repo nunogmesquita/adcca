@@ -23,6 +23,7 @@ import pt.adcca.repository.UtPlanRepository
 /** A team's week: the objectives picked from the block, and each training summarised from its plan. */
 @Service
 class WeekPlanService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val weekRepository: TeamWeekPlanRepository,
     private val eventRepository: TeamEventRepository,
@@ -32,13 +33,13 @@ class WeekPlanService(
 
     @Transactional(readOnly = true)
     fun week(teamId: UUID, coachId: UUID, day: LocalDate): WeekPlanResponse {
-        requireAccess(teamId, coachId)
+        requireAccess(teamId, coachId, TeamAccess.READ)
         return response(teamId, mondayOf(day))
     }
 
     @Transactional
     fun save(teamId: UUID, coachId: UUID, day: LocalDate, request: SaveWeekPlanRequest): WeekPlanResponse {
-        requireAccess(teamId, coachId)
+        requireAccess(teamId, coachId, TeamAccess.WRITE)
         val monday = mondayOf(day)
         val objectives = request.objectives.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }
         if (objectives.any { it.length > MAX_OBJECTIVE_LENGTH }) {
@@ -86,10 +87,10 @@ class WeekPlanService(
 
     private fun mondayOf(day: LocalDate) = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
-    private fun requireAccess(teamId: UUID, coachId: UUID) {
+    private fun requireAccess(teamId: UUID, coachId: UUID, access: TeamAccess) {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFeature(team, coachId, Feature.PLANNING)
+        coachTeamAccess.requireFeature(team, coachId, Feature.PLANNING, access)
     }
 
     private companion object {

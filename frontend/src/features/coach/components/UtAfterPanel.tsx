@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { Field } from "@/components/form/Field";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 
 interface UtAfterPanelProps {
@@ -10,6 +11,7 @@ interface UtAfterPanelProps {
 
 /** After the session: the attendance and how long it really was. */
 export function UtAfterPanel({ eventId, actualMinutes, onChange }: UtAfterPanelProps) {
+	const readOnly = useReadOnly();
 	return (
 		<section className="space-y-3 border border-border bg-surface p-3.5">
 			<h2 className="text-base font-semibold text-on-surface">{t("coach.plan.after")}</h2>
@@ -25,6 +27,7 @@ export function UtAfterPanel({ eventId, actualMinutes, onChange }: UtAfterPanelP
 				min="1"
 				max="300"
 				value={actualMinutes}
+				editing={!readOnly}
 				onChange={onChange}
 			/>
 		</section>

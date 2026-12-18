@@ -1,5 +1,6 @@
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import { Icon } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { lisbonParts, weekDays } from "../calendar/calendarDates";
 import { blackoutsOn } from "./CalendarAgenda";
@@ -26,6 +27,7 @@ export function CalendarWeek({
 	onSelectEvent,
 	onAddEvent,
 }: CalendarWeekProps) {
+	const readOnly = useReadOnly();
 	return (
 		<ol className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-7">
 			{weekDays(date).map((day, index) => {
@@ -46,14 +48,16 @@ export function CalendarWeek({
 									{Number(day.slice(8))}
 								</span>
 							</h3>
-							<button
-								type="button"
-								onClick={() => onAddEvent(day)}
-								aria-label={`${t("coach.calendar.addEvent")}: ${day}`}
-								className="flex h-9 w-9 shrink-0 cursor-pointer pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded text-text-muted transition hover:text-primary"
-							>
-								<Icon name="add" />
-							</button>
+							{!readOnly && (
+								<button
+									type="button"
+									onClick={() => onAddEvent(day)}
+									aria-label={`${t("coach.calendar.addEvent")}: ${day}`}
+									className="flex h-9 w-9 shrink-0 cursor-pointer pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded text-text-muted transition hover:text-primary"
+								>
+									<Icon name="add" />
+								</button>
+							)}
 						</header>
 						{off.map((b) => (
 							<p

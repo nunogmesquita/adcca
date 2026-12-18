@@ -23,6 +23,7 @@ import pt.adcca.repository.TeamWarmupRepository
 /** A team's warm-up: one for the team, and optionally one game's own version. */
 @Service
 class WarmupService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val repository: TeamWarmupRepository,
     private val eventRepository: TeamEventRepository,
@@ -31,7 +32,7 @@ class WarmupService(
 
     @Transactional(readOnly = true)
     fun get(teamId: UUID, coachId: UUID, eventId: UUID? = null): WarmupResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.READ)
         eventId?.let { checkGame(teamId, it) }
         val own = eventId?.let { repository.findByEventId(it) }
         val warmup = own ?: repository.findByTeamIdAndEventIdIsNull(teamId)
@@ -45,7 +46,7 @@ class WarmupService(
 
     @Transactional
     fun save(teamId: UUID, coachId: UUID, request: SaveWarmupRequest, eventId: UUID? = null): WarmupResponse {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         eventId?.let { checkGame(teamId, it) }
         val content = WarmupContent(checked(request.field), checked(request.goalkeeper))
         val existing = if (eventId == null) {
@@ -70,7 +71,7 @@ class WarmupService(
     /** Teams of this sport, any season and any coach, with a warm-up of their own to import. */
     @Transactional(readOnly = true)
     fun sources(teamId: UUID, coachId: UUID): List<ImportSourceResponse> {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         return importSources.list(
             repository.findByTeamIdInAndEventIdIsNull(importSources.candidateIds(team)).map { it.teamId },
         )
@@ -79,7 +80,7 @@ class WarmupService(
     /** Replaces this team's warm-up with a copy of another team's; the games' own versions stay. */
     @Transactional
     fun copy(teamId: UUID, coachId: UUID, sourceTeamId: UUID): WarmupResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val source = importSources.source(team, sourceTeamId)
         val content = repository.findByTeamIdAndEventIdIsNull(source.id!!)?.content
             ?: throw NotFoundException(Messages.WARMUP_NOT_FOUND)
@@ -93,7 +94,7 @@ class WarmupService(
     /** Drops one game's own version, so the game follows the team's warm-up again. */
     @Transactional
     fun deleteOverride(teamId: UUID, coachId: UUID, eventId: UUID) {
-        accessibleTeam(teamId, coachId)
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         checkGame(teamId, eventId)
         repository.findByEventId(eventId)?.let { repository.delete(it) }
     }
@@ -115,10 +116,10 @@ class WarmupService(
         }
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFeature(team, coachId, Feature.WARMUP)
+        coachTeamAccess.requireFeature(team, coachId, Feature.WARMUP, access)
         return team
     }
 

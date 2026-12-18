@@ -119,7 +119,6 @@ export function PlantelPage() {
 					attendance={attendance}
 					showPositions={showPositions}
 					showJersey={showJersey}
-					showBirthQuarter={features.growth}
 				/>
 			)}
 

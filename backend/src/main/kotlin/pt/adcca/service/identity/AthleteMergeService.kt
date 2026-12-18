@@ -125,15 +125,6 @@ class AthleteMergeService(
     }
 
     private fun repoint(keepId: UUID, otherId: UUID) {
-        // One row per athlete: the kept athlete's stays on a clash.
-        ONE_ROW_TABLES.forEach { table ->
-            jdbc.update(
-                "DELETE FROM $table WHERE athlete_id = ? " +
-                    "AND EXISTS (SELECT 1 FROM $table x WHERE x.athlete_id = ?)",
-                otherId,
-                keepId,
-            )
-        }
         PLAIN_TABLES.forEach { move("UPDATE $it SET athlete_id = ? WHERE athlete_id = ?", keepId, otherId) }
         move("UPDATE game_events SET athlete_id = ? WHERE athlete_id = ?", keepId, otherId)
         move("UPDATE game_events SET athlete_in_id = ? WHERE athlete_in_id = ?", keepId, otherId)
@@ -282,17 +273,16 @@ class AthleteMergeService(
             "equipment_orders",
             "athlete_measurements",
             "athlete_injuries",
-            "athlete_emd",
             "parent_change_log",
             // Season charges (insurance, enrolment fee) stay counted for the kept athlete.
             "invoice_line_items",
         )
 
-        private val ONE_ROW_TABLES = listOf("athlete_emd")
-
         /** Tables with one row per athlete and slot: the kept athlete's row stays on a clash. */
         private val SLOT_TABLES = mapOf(
             "team_athletes" to listOf("team_id"),
+            "athlete_emd" to listOf("season"),
+            "athlete_modelo2" to listOf("season"),
             "coach_children" to listOf("coach_id"),
             "athlete_co_guardians" to listOf("parent_id"),
             "session_attendance" to listOf("event_id"),

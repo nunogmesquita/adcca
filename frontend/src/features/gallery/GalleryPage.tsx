@@ -8,6 +8,7 @@ import {
 	uploadGalleryItem,
 } from "@/api/gallery";
 import { CreateButton, EmptyState, Panel } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { AlbumCard } from "./components/AlbumCard";
@@ -31,6 +32,7 @@ export function GalleryPage({ teamId, titled = true }: GalleryPageProps) {
 	const teams = useAsync(() => fetchGalleryTeams(teamId), [teamId]);
 	const noImageConsent = useAsync(() => fetchNoImageConsent(teamId), [teamId]);
 	const [creating, setCreating] = useState(false);
+	const readOnly = useReadOnly();
 
 	return (
 		<section className="space-y-4">
@@ -40,10 +42,12 @@ export function GalleryPage({ teamId, titled = true }: GalleryPageProps) {
 						<h2 className="text-xl font-bold text-on-surface">{t("gallery.title")}</h2>
 						<p className="text-sm text-on-surface-variant">{t("gallery.subtitle")}</p>
 					</div>
-					<CreateButton label={t("gallery.newAlbum")} onClick={() => setCreating(true)} />
+					{!readOnly && (
+						<CreateButton label={t("gallery.newAlbum")} onClick={() => setCreating(true)} />
+					)}
 				</div>
 			)}
-			{!titled && (
+			{!titled && !readOnly && (
 				<div className="flex justify-end">
 					<CreateButton label={t("gallery.newAlbum")} onClick={() => setCreating(true)} />
 				</div>

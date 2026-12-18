@@ -33,6 +33,7 @@ import pt.adcca.repository.TeamRepository
 @Service
 @Suppress("TooManyFunctions")
 class GameExtrasService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val gameDetailsRepository: GameDetailsRepository,
@@ -44,7 +45,7 @@ class GameExtrasService(
 
     @Transactional(readOnly = true)
     fun efforts(teamId: UUID, eventId: UUID, coachId: UUID): GameEffortsResponse {
-        accessibleTeam(teamId, coachId, Feature.GAMES)
+        accessibleTeam(teamId, coachId, Feature.GAMES, TeamAccess.READ)
         val event = gameOf(teamId, eventId)
         val efforts = effortRepository.findByIdEventId(event.id!!)
             .map { GameEffortDto(it.id.athleteId, it.rpe, it.minutes) }
@@ -54,7 +55,7 @@ class GameExtrasService(
     /** Replaces the game's efforts with those sent; only called-up players, 0-10. */
     @Transactional
     fun saveEfforts(teamId: UUID, eventId: UUID, coachId: UUID, efforts: List<GameEffortDto>): GameEffortsResponse {
-        accessibleTeam(teamId, coachId, Feature.GAMES)
+        accessibleTeam(teamId, coachId, Feature.GAMES, TeamAccess.WRITE)
         val event = gameOf(teamId, eventId)
         val called = calledUp(event)
         val valid = efforts.map { validEffort(it, called) }.associateBy { it.athleteId }.values
@@ -89,14 +90,14 @@ class GameExtrasService(
 
     @Transactional(readOnly = true)
     fun media(teamId: UUID, eventId: UUID, coachId: UUID): List<MediaLinkResponse> {
-        accessibleTeam(teamId, coachId, Feature.LIVE_GAME)
+        accessibleTeam(teamId, coachId, Feature.LIVE_GAME, TeamAccess.READ)
         val event = ownEvent(teamId, eventId)
         return mediaRepository.findByEventIdOrderByCreatedAt(event.id!!).map { it.toResponse() }
     }
 
     @Transactional
     fun addMedia(teamId: UUID, eventId: UUID, coachId: UUID, request: MediaLinkRequest): MediaLinkResponse {
-        accessibleTeam(teamId, coachId, Feature.LIVE_GAME)
+        accessibleTeam(teamId, coachId, Feature.LIVE_GAME, TeamAccess.WRITE)
         val event = ownEvent(teamId, eventId)
         val link = MediaLink(event.id!!, HttpsLinks.required(request.url), createdBy = coachId)
         return mediaRepository.save(apply(link, request, event)).toResponse()
@@ -110,7 +111,7 @@ class GameExtrasService(
         coachId: UUID,
         request: MediaLinkRequest,
     ): MediaLinkResponse {
-        accessibleTeam(teamId, coachId, Feature.LIVE_GAME)
+        accessibleTeam(teamId, coachId, Feature.LIVE_GAME, TeamAccess.WRITE)
         val event = ownEvent(teamId, eventId)
         val link = ownLink(event.id!!, linkId)
         link.url = HttpsLinks.required(request.url)
@@ -119,7 +120,7 @@ class GameExtrasService(
 
     @Transactional
     fun removeMedia(teamId: UUID, eventId: UUID, linkId: UUID, coachId: UUID) {
-        accessibleTeam(teamId, coachId, Feature.LIVE_GAME)
+        accessibleTeam(teamId, coachId, Feature.LIVE_GAME, TeamAccess.WRITE)
         val event = ownEvent(teamId, eventId)
         mediaRepository.delete(ownLink(event.id!!, linkId))
     }
@@ -127,7 +128,7 @@ class GameExtrasService(
     /** The log of every game of the team that has one, oldest first, to add up a season. */
     @Transactional(readOnly = true)
     fun seasonLogs(teamId: UUID, coachId: UUID): List<SeasonGameLogResponse> {
-        accessibleTeam(teamId, coachId, Feature.LIVE_GAME)
+        accessibleTeam(teamId, coachId, Feature.LIVE_GAME, TeamAccess.READ)
         val games = eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.GAME)
         val details = gameDetailsRepository.findByEventIdIn(games.mapNotNull { it.id }).associateBy { it.eventId }
         return games.mapNotNull { game ->
@@ -144,7 +145,7 @@ class GameExtrasService(
     /** Every game of the team with its typed result and who took part, oldest first. */
     @Transactional(readOnly = true)
     fun seasonResults(teamId: UUID, coachId: UUID): List<SeasonGameResultResponse> {
-        accessibleTeam(teamId, coachId, Feature.GAMES)
+        accessibleTeam(teamId, coachId, Feature.GAMES, TeamAccess.READ)
         val games = eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.GAME)
         val ids = games.mapNotNull { it.id }
         val details = gameDetailsRepository.findByEventIdIn(ids).associateBy { it.eventId }
@@ -209,10 +210,10 @@ class GameExtrasService(
         return event
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID, feature: Feature): Team {
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, feature: Feature, access: TeamAccess): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFeature(team, coachId, feature)
+        coachTeamAccess.requireFeature(team, coachId, feature, access)
         return team
     }
 

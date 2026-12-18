@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode, useState } from "react";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { Alert } from "./Alert";
 import { Button } from "./Button";
@@ -33,6 +34,7 @@ interface EditDialogProps {
 /**
  * Edits one section of a record, the same in every portal: a bottom sheet on phones, a dialog from
  * sm, Cancelar then Guardar. Closing with unsaved changes (Cancelar, Esc, a tap outside) asks first.
+ * On a read-only page it only shows the record: its fields are disabled and Fechar replaces both buttons.
  */
 export function EditDialog({
 	open,
@@ -48,17 +50,19 @@ export function EditDialog({
 	footerStart,
 	children,
 }: Readonly<EditDialogProps>) {
+	const readOnly = useReadOnly();
 	const [saving, setSaving] = useState(false);
 	const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 
 	const requestClose = () => {
 		if (saving) return;
-		if (dirty) setConfirmingDiscard(true);
+		if (dirty && !readOnly) setConfirmingDiscard(true);
 		else onClose();
 	};
 
 	const submit = async (event: FormEvent) => {
 		event.preventDefault();
+		if (readOnly) return;
 		setSaving(true);
 		try {
 			if (await onSave()) {
@@ -80,7 +84,9 @@ export function EditDialog({
 				maxWidth={maxWidth}
 			>
 				<form onSubmit={submit} noValidate>
-					{children}
+					<fieldset disabled={readOnly} className="min-w-0">
+						{children}
+					</fieldset>
 					{error && (
 						<Alert tone="danger" className="mt-4">
 							{error}
@@ -89,16 +95,18 @@ export function EditDialog({
 					<DialogFooter>
 						{footerStart && <div className="sm:mr-auto *:w-full sm:*:w-auto">{footerStart}</div>}
 						<Button variant="outline" onClick={requestClose} disabled={saving}>
-							{t("common.cancel")}
+							{readOnly ? t("common.close") : t("common.cancel")}
 						</Button>
-						<Button
-							type="submit"
-							loading={saving}
-							loadingText={t("common.saving")}
-							disabled={saveDisabled}
-						>
-							{saveLabel ?? t("common.save")}
-						</Button>
+						{!readOnly && (
+							<Button
+								type="submit"
+								loading={saving}
+								loadingText={t("common.saving")}
+								disabled={saveDisabled}
+							>
+								{saveLabel ?? t("common.save")}
+							</Button>
+						)}
 					</DialogFooter>
 				</form>
 			</Dialog>

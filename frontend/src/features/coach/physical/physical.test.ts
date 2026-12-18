@@ -99,27 +99,15 @@ describe("physical helpers", () => {
 			"Falta registar as presenças do treino de 13/10/2026 (Iniciados A)",
 		);
 		expect(todoHref(todo({}))).toBe("/treinador/equipas/t1/presencas/e1");
-		expect(todoText(todo({ type: "GROWTH_DUE", detail: "3" }))).toContain("de 3 atletas");
-		expect(todoHref(todo({ type: "GROWTH_DUE" }))).toBe(
-			"/treinador/equipas/t1/fisico/avaliacoes/nova",
-		);
-		expect(todoText(todo({ type: "CALL_UP_MISSING" }))).toContain("ainda não tem convocatória");
-		expect(todoHref(todo({ type: "CALL_UP_MISSING" }))).toBe(
-			"/treinador/equipas/t1/jogos/e1/convocatoria",
-		);
-		expect(todoHref(todo({ type: "RESULT_MISSING" }))).toBe("/treinador/equipas/t1/jogos/e1");
 		const injured = todo({ type: "INJURY_OPEN", athleteId: "a1", athleteName: "Ana" });
 		expect(todoText(injured)).toBe("Ana (Iniciados A) está lesionado desde 13/10/2026");
 		expect(todoHref(injured)).toBe("/treinador/atletas/a1/fisico");
 		expect(todoHref(todo({ type: "PROFILE_INCOMPLETE" }))).toBeNull();
-		expect(todoText(todo({ type: "EFFORT_MISSING" }))).toBe(
-			"Falta o esforço do jogo de 13/10/2026 (Iniciados A)",
-		);
-		expect(todoHref(todo({ type: "EFFORT_MISSING" }))).toBe(
-			"/treinador/equipas/t1/jogos/e1/esforco",
-		);
 		expect(todoText(todo({ type: "EMD_DUE", detail: "2" }))).toBe(
-			"Iniciados A: 2 atletas sem exame médico desportivo válido",
+			"Iniciados A: 2 atletas sem o exame médico-desportivo feito",
+		);
+		expect(todoText(todo({ type: "MODELO2_DUE", detail: "3" }))).toBe(
+			"Iniciados A: 3 atletas sem o Modelo 2 entregue",
 		);
 		expect(todoHref(todo({ type: "EMD_DUE" }))).toBe("/treinador/equipas/t1/plantel");
 	});

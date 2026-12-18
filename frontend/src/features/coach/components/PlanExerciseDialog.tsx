@@ -3,6 +3,7 @@ import type { ExerciseInput, UploadedDiagram } from "@/api/coachLibrary";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
 import {
@@ -37,8 +38,16 @@ interface PlanExerciseDialogProps {
 	readonly onClose: () => void;
 	/** Which part a new exercise starts in. */
 	readonly defaultPart?: ExerciseForm["part"];
+	/** A new exercise starts as a goalkeepers' one (added from the goalkeepers' lane). */
+	readonly defaultGoalkeeper?: boolean;
 	/** The team's sport: only futsal's exercises carry the referencial. */
 	readonly sport?: string;
+}
+
+/** A blank exercise for a part, already a goalkeepers' one when added from their lane. */
+function newForm(part: ExerciseForm["part"], goalkeeper: boolean): ExerciseForm {
+	const form = emptyExerciseForm(part);
+	return goalkeeper ? { ...form, details: { ...form.details, goalkeeper: true } } : form;
 }
 
 /**
@@ -55,10 +64,13 @@ export function PlanExerciseDialog({
 	onSave,
 	onClose,
 	defaultPart = "MAIN",
+	defaultGoalkeeper = false,
 	sport,
 }: PlanExerciseDialogProps) {
+	// Read-only: the exercise is shown, nothing in it changes.
+	const readOnly = useReadOnly();
 	const [form, setForm] = useState<ExerciseForm>(
-		exercise ? toExerciseForm(exercise.content) : emptyExerciseForm(defaultPart),
+		exercise ? toExerciseForm(exercise.content) : newForm(defaultPart, defaultGoalkeeper),
 	);
 	const [choosing, setChoosing] = useState(false);
 	const [busy, setBusy] = useState(false);
@@ -147,7 +159,7 @@ export function PlanExerciseDialog({
 					form={form}
 					onChange={setForm}
 					upload={upload}
-					disabled={busy}
+					disabled={busy || readOnly}
 					futsal={(sport ?? FUTSAL) === FUTSAL}
 					inTraining
 				/>
@@ -157,16 +169,18 @@ export function PlanExerciseDialog({
 			)}
 			<DialogFooter>
 				<Button variant="outline" onClick={onClose} disabled={busy}>
-					{t("confirmDialog.cancel")}
+					{readOnly ? t("common.close") : t("confirmDialog.cancel")}
 				</Button>
-				<Button
-					loading={busy}
-					loadingText={t("coach.library.saving")}
-					disabled={busy || problem !== null}
-					onClick={submit}
-				>
-					{t("coach.plan.exerciseDialog.save")}
-				</Button>
+				{!readOnly && (
+					<Button
+						loading={busy}
+						loadingText={t("coach.library.saving")}
+						disabled={busy || problem !== null}
+						onClick={submit}
+					>
+						{t("coach.plan.exerciseDialog.save")}
+					</Button>
+				)}
 			</DialogFooter>
 		</Dialog>
 	);

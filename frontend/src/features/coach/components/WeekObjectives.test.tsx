@@ -17,7 +17,7 @@ const week = {
 };
 
 describe("WeekObjectives", () => {
-	it("saves a pick from the block at once, keeping what the week already had", async () => {
+	it("saves a tick from the block at once, keeping what the coach wrote", async () => {
 		const onSave = vi.fn().mockResolvedValue(undefined);
 		render(
 			<WeekObjectives
@@ -30,19 +30,30 @@ describe("WeekObjectives", () => {
 		expect(screen.getByText("V 4-2")).toBeTruthy();
 		await userEvent.click(screen.getByRole("button", { name: "Cobertura em cada 1x1" }));
 		await waitFor(() => expect(onSave).toHaveBeenCalled());
-		expect(onSave.mock.calls[0]?.[0].objectives).toEqual(["Nota antiga", "Cobertura em cada 1x1"]);
+		expect(screen.getByRole("textbox", { name: "O que trabalhar" })).toHaveValue("Nota antiga");
+		expect(onSave.mock.calls[0]?.[0].objectives).toEqual(["Cobertura em cada 1x1", "Nota antiga"]);
 	});
 
-	it("points to the block when there is nothing to pick", () => {
+	it("lets the coach write the week's objectives when the block offers none", async () => {
+		const onSave = vi.fn().mockResolvedValue(undefined);
 		render(
 			<WeekObjectives
 				week={{ ...week, objectives: [] }}
 				offered={[]}
 				lastGame={null}
-				onSave={vi.fn()}
+				onSave={onSave}
 			/>,
 		);
-		expect(screen.getByText(/Acrescente objetivos ao bloco/)).toBeTruthy();
+		await userEvent.type(
+			screen.getByRole("textbox", { name: "O que trabalhar" }),
+			"Pressão após perda",
+		);
+		await userEvent.tab();
+		await waitFor(() =>
+			expect(onSave).toHaveBeenCalledWith(
+				expect.objectContaining({ objectives: ["Pressão após perda"] }),
+			),
+		);
 	});
 
 	it("tells the week's game under Adversário", () => {

@@ -17,6 +17,9 @@ object SportRules {
     /** The exame médico-desportivo is asked of futsal and volleyball players only. */
     fun needsEmd(sport: String): Boolean = sport == FUTSAL || sport == VOLEIBOL
 
+    /** The Futsal federation's registration form, handed in every season. */
+    fun needsModelo2(sport: String): Boolean = sport == FUTSAL
+
     /** Volleyball's youngest, the Minis (A and B), play two to four a side without fixed positions. */
     fun isMinis(level: String): Boolean = level.trim().startsWith("Minis", ignoreCase = true)
 

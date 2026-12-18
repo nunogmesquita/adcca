@@ -214,14 +214,44 @@ export async function saveClearance(
 
 // --- The EMD ---
 
-export type EmdStatus = "VALID" | "EXPIRING" | "EXPIRED" | "NOT_FIT" | "MISSING";
+/** This season's EMD: to do, done but not yet signed, done. */
+export type EmdStatus = "TODO" | "UNSIGNED" | "DONE";
+
+export const EMD_STATUSES: readonly EmdStatus[] = ["TODO", "UNSIGNED", "DONE"];
 
 export interface Emd {
 	/** Only athletes of a team with age rules are asked for one. */
 	applies: boolean;
-	expiresOn: string | null;
-	fit: boolean | null;
 	status: EmdStatus;
+	/** The season the state is for; null without an active season. */
+	season: string | null;
+}
+
+// --- The Modelo 2 (Futsal) ---
+
+/** This season's Modelo 2, the Futsal federation's form: still to hand in, or handed in. */
+export type Modelo2Status = "PENDING" | "DELIVERED";
+
+export const MODELO2_STATUSES: readonly Modelo2Status[] = ["PENDING", "DELIVERED"];
+
+export interface Modelo2 {
+	/** Only Futsal players hand one in. */
+	applies: boolean;
+	status: Modelo2Status;
+	season: string | null;
+}
+
+export async function fetchModelo2(athleteId: string): Promise<Modelo2> {
+	const response = await authFetch(`${COACH}/athletes/${athleteId}/modelo2`);
+	return response.json();
+}
+
+export async function saveModelo2(
+	athleteId: string,
+	input: { status: Modelo2Status },
+): Promise<Modelo2> {
+	const response = await authFetch(`${COACH}/athletes/${athleteId}/modelo2`, json("PUT", input));
+	return response.json();
 }
 
 export async function fetchEmd(athleteId: string): Promise<Emd> {
@@ -229,10 +259,7 @@ export async function fetchEmd(athleteId: string): Promise<Emd> {
 	return response.json();
 }
 
-export async function saveEmd(
-	athleteId: string,
-	input: { expiresOn: string; fit: boolean },
-): Promise<Emd> {
+export async function saveEmd(athleteId: string, input: { status: EmdStatus }): Promise<Emd> {
 	const response = await authFetch(`${COACH}/athletes/${athleteId}/emd`, json("PUT", input));
 	return response.json();
 }
@@ -254,6 +281,8 @@ export interface PhysicalAthlete {
 	/** Null below the age these numbers are shown. */
 	weekLoad: number | null;
 	weekChangePercent: number | null;
+	/** The athlete's photo; null without one. */
+	photoUrl?: string | null;
 }
 
 export async function fetchPhysicalOverview(teamId: string): Promise<PhysicalAthlete[]> {
@@ -462,6 +491,8 @@ export interface PhysicalReport {
 	athleteId: string;
 	name: string;
 	allSeasons: boolean;
+	/** Whether the coach may add to the athlete's health record; false for other coaches' teams. */
+	canEdit: boolean;
 	attendance: { sessions: number; attended: number; percent: number | null } | null;
 	load: {
 		weekLoad: number;
@@ -485,13 +516,10 @@ export async function fetchPhysicalReport(athleteId: string): Promise<PhysicalRe
 
 export type TodoType =
 	| "ATTENDANCE_MISSING"
-	| "CALL_UP_MISSING"
-	| "RESULT_MISSING"
-	| "EFFORT_MISSING"
 	| "INJURY_OPEN"
 	| "PLAN_MISSING"
-	| "GROWTH_DUE"
 	| "EMD_DUE"
+	| "MODELO2_DUE"
 	| "PROFILE_INCOMPLETE";
 
 export interface CoachTodo {

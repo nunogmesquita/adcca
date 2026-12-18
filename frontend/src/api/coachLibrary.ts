@@ -89,7 +89,7 @@ export interface ExerciseInput {
 	feedback: string | null;
 	/** What it needs, one entry per item; missing in plans saved before it existed. */
 	materials?: ExerciseMaterial[];
-	durationMinutes: number | null;
+	durationSeconds: number | null;
 	repetitions: number | null;
 	restSeconds: number | null;
 	diagramDocumentId: string | null;
@@ -108,7 +108,7 @@ export interface ExerciseSummary {
 	part: UtPart;
 	players: number | null;
 	playersMax: number | null;
-	durationMinutes: number | null;
+	durationSeconds: number | null;
 	objectives: string | null;
 	diagramUrl: string | null;
 	authorName: string | null;

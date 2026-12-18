@@ -8,9 +8,8 @@ import { childPath } from "../portalLinks";
 const ICON: Record<PortalAlert["kind"], string> = {
 	CC_EXPIRING: "badge",
 	CC_EXPIRED: "badge",
-	EMD_EXPIRING: "stethoscope",
-	EMD_EXPIRED: "stethoscope",
 	EMD_MISSING: "stethoscope",
+	EMD_UNSIGNED: "stethoscope",
 };
 
 /** What the family should deal with: identity cards and medical exams expiring or missing. */

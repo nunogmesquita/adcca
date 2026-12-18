@@ -62,7 +62,9 @@ export function CalendarAgenda({
 					</h3>
 					{blackoutsOn(blackouts, day).map((b) => (
 						<p key={b.id} className="mt-1 text-xs text-status-warning-text">
-							{t("coach.calendar.blackout")}: {b.name}
+							{/* A holiday may still have its training: it is named, not "Sem treino". */}
+							{t(b.kind === "HOLIDAY" ? "coach.yearPlan.holiday" : "coach.calendar.blackout")}:{" "}
+							{b.name}
 						</p>
 					))}
 					<ul className="mt-2 space-y-1.5">

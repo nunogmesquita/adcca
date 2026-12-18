@@ -19,6 +19,7 @@ import {
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
 import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
 import { AssessmentGrid } from "../components/AssessmentGrid";
@@ -55,6 +56,8 @@ export function AssessmentPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [addingMetric, setAddingMetric] = useState(false);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
+	// Read-only: the session shows as it was recorded, every control off.
+	const readOnly = useReadOnly();
 
 	const apply = useCallback((assessment: Assessment) => {
 		setSaved(assessment);
@@ -171,117 +174,123 @@ export function AssessmentPage() {
 
 			{error && <Alert>{error}</Alert>}
 
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<Field
-					label={t("coach.physical.assessment.date")}
-					type="date"
-					value={date}
-					required
-					onChange={(v) => {
-						setDate(v);
-						touch();
-					}}
-				/>
-				<Field
-					label={t("coach.physical.assessment.titleField")}
-					value={title}
-					maxLength={120}
-					placeholder={t("coach.physical.assessment.titlePlaceholder")}
-					onChange={(v) => {
-						setTitle(v);
-						touch();
-					}}
-				/>
-			</div>
-
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<SelectField
-					label={t("coach.physical.window.label")}
-					value={window ?? ""}
-					nullable
-					nullLabel={t("coach.physical.window.none")}
-					options={TEST_WINDOWS.map((w) => ({ value: w, label: windowLabel(w) }))}
-					onChange={(value) => {
-						setWindow(value ? (value as TestWindow) : null);
-						touch();
-					}}
-				/>
-				<SelectField
-					label={t("coach.physical.assessment.retestOf")}
-					value={retestOf ?? ""}
-					nullable
-					nullLabel={t("coach.physical.assessment.notRetest")}
-					options={earlier.map((s) => ({
-						value: s.id,
-						label: s.title ?? formatDate(s.assessedOn),
-					}))}
-					onChange={(value) => {
-						setRetestOf(value || null);
-						touch();
-					}}
-				/>
-			</div>
-			<p className="text-xs text-text-light">
-				{t("coach.physical.assessment.timing")} {t("coach.physical.assessment.retestHint")}
-			</p>
-
-			<ProtocolFields
-				value={protocol}
-				onChange={(next) => {
-					setProtocol(next);
-					touch();
-				}}
-			/>
-
-			<MetricChooser
-				metrics={offeredMetrics(metrics, features.goalkeeper, selected)}
-				battery={features.fitnessTests.length > 0 ? features.fitnessTests : undefined}
-				selectedIds={selected}
-				onToggle={(id) => {
-					setSelected((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
-					touch();
-				}}
-				onAdd={() => setAddingMetric(true)}
-			/>
-
-			{shown.length === 0 ? (
-				<p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-sm text-text-light">
-					{t("coach.physical.assessment.noMetrics")}
-				</p>
-			) : (
-				<>
-					<AssessmentGrid
-						athletes={athletes}
-						metrics={shown}
-						grid={grid}
-						onChange={(key, text) => {
-							setGrid((g) => ({ ...g, [key]: text }));
+			<fieldset disabled={readOnly} className="min-w-0 space-y-5">
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field
+						label={t("coach.physical.assessment.date")}
+						type="date"
+						value={date}
+						required
+						onChange={(v) => {
+							setDate(v);
 							touch();
 						}}
 					/>
-					<p className="text-xs text-text-light">{t("coach.physical.assessment.decimals")}</p>
-				</>
-			)}
+					<Field
+						label={t("coach.physical.assessment.titleField")}
+						value={title}
+						maxLength={120}
+						placeholder={t("coach.physical.assessment.titlePlaceholder")}
+						onChange={(v) => {
+							setTitle(v);
+							touch();
+						}}
+					/>
+				</div>
 
-			{!isNew && (
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<SelectField
+						label={t("coach.physical.window.label")}
+						value={window ?? ""}
+						nullable
+						nullLabel={t("coach.physical.window.none")}
+						options={TEST_WINDOWS.map((w) => ({ value: w, label: windowLabel(w) }))}
+						onChange={(value) => {
+							setWindow(value ? (value as TestWindow) : null);
+							touch();
+						}}
+					/>
+					<SelectField
+						label={t("coach.physical.assessment.retestOf")}
+						value={retestOf ?? ""}
+						nullable
+						nullLabel={t("coach.physical.assessment.notRetest")}
+						options={earlier.map((s) => ({
+							value: s.id,
+							label: s.title ?? formatDate(s.assessedOn),
+						}))}
+						onChange={(value) => {
+							setRetestOf(value || null);
+							touch();
+						}}
+					/>
+				</div>
+				<p className="text-xs text-text-light">
+					{t("coach.physical.assessment.timing")} {t("coach.physical.assessment.retestHint")}
+				</p>
+
+				<ProtocolFields
+					value={protocol}
+					onChange={(next) => {
+						setProtocol(next);
+						touch();
+					}}
+				/>
+
+				<MetricChooser
+					metrics={offeredMetrics(metrics, features.goalkeeper, selected)}
+					battery={features.fitnessTests.length > 0 ? features.fitnessTests : undefined}
+					selectedIds={selected}
+					onToggle={(id) => {
+						setSelected((list) =>
+							list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
+						);
+						touch();
+					}}
+					onAdd={() => setAddingMetric(true)}
+				/>
+
+				{shown.length === 0 ? (
+					<p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-sm text-text-light">
+						{t("coach.physical.assessment.noMetrics")}
+					</p>
+				) : (
+					<>
+						<AssessmentGrid
+							athletes={athletes}
+							metrics={shown}
+							grid={grid}
+							onChange={(key, text) => {
+								setGrid((g) => ({ ...g, [key]: text }));
+								touch();
+							}}
+						/>
+						<p className="text-xs text-text-light">{t("coach.physical.assessment.decimals")}</p>
+					</>
+				)}
+			</fieldset>
+
+			{!isNew && !readOnly && (
 				<Button variant="danger" onClick={() => setConfirmingDelete(true)}>
 					{t("coach.physical.assessment.delete")}
 				</Button>
 			)}
 
-			<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
-				<p role="status" className="text-sm text-text-light">
-					{status}
-				</p>
-				<Button
-					onClick={save}
-					loading={saving}
-					loadingText={t("common.saving")}
-					disabled={saving || !date || (!dirty && !isNew)}
-				>
-					{t("coach.physical.assessment.save")}
-				</Button>
-			</div>
+			{!readOnly && (
+				<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
+					<p role="status" className="text-sm text-text-light">
+						{status}
+					</p>
+					<Button
+						onClick={save}
+						loading={saving}
+						loadingText={t("common.saving")}
+						disabled={saving || !date || (!dirty && !isNew)}
+					>
+						{t("coach.physical.assessment.save")}
+					</Button>
+				</div>
+			)}
 
 			{addingMetric && (
 				<MetricDialog

@@ -19,6 +19,7 @@ import pt.adcca.model.SessionAttendance
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.AttendanceStatus
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
@@ -30,6 +31,7 @@ import pt.adcca.repository.TeamRepository
 @Service
 @Suppress("TooManyFunctions")
 class AttendanceService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val attendanceRepository: SessionAttendanceRepository,
@@ -37,18 +39,19 @@ class AttendanceService(
     private val injuryService: InjuryService,
     private val enrollmentRepository: EnrollmentRepository,
     private val squadService: CoachSquadService,
+    private val documentService: DocumentService,
 ) {
 
     @Transactional(readOnly = true)
     fun sheet(teamId: UUID, eventId: UUID, coachId: UUID): AttendanceSheetResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.READ)
         return toSheet(team, trainingOf(teamId, eventId))
     }
 
     /** Asks this training's players the wellness questions, or stops asking. */
     @Transactional
     fun setWellness(teamId: UUID, eventId: UUID, coachId: UUID, enabled: Boolean): AttendanceSheetResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = trainingOf(teamId, eventId)
         event.wellness = enabled
         eventRepository.save(event)
@@ -58,7 +61,7 @@ class AttendanceService(
     /** Replaces the sheet with the rows sent. */
     @Transactional
     fun save(teamId: UUID, eventId: UUID, coachId: UUID, request: SaveAttendanceRequest): AttendanceSheetResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = trainingOf(teamId, eventId)
         val rows = request.rows.orEmpty()
         if (rows.size > MAX_ROWS) throw BadRequestException(Messages.ATTENDANCE_TOO_MANY)
@@ -87,7 +90,7 @@ class AttendanceService(
     /** Club athletes of the team's sport who could join this training as guests. */
     @Transactional(readOnly = true)
     fun guestCandidates(teamId: UUID, coachId: UUID, query: String?): List<GuestCandidateResponse> {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val squadIds = squadService.activeSquad(team).map { it.athlete.id!! }.toSet()
         val q = query?.trim().orEmpty().lowercase()
         return enrollmentRepository.findActiveBySeasonAndSport(team.activity.season, team.activity.sport)
@@ -102,7 +105,7 @@ class AttendanceService(
     /** Attendance per squad athlete over the sessions with attendance recorded. */
     @Transactional(readOnly = true)
     fun summary(teamId: UUID, coachId: UUID): List<AttendanceSummaryResponse> {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.READ)
         val squadIds = squadService.activeSquad(team).map { it.athlete.id!! }
         val trainings = eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.TRAINING)
         val rows = attendanceRepository.findByEventIdIn(trainings.mapNotNull { it.id }).groupBy { it.eventId }
@@ -177,6 +180,7 @@ class AttendanceService(
         val squad = squadService.activeSquad(team)
         val athleteIds = squad.map { it.athlete.id!! } + saved.filter { it.guest }.mapNotNull { it.athleteId }
         val injured = injuryService.outOfTraining(athleteIds)
+        val photos = documentService.getPhotoUrls(EntityType.ATHLETE, athleteIds)
         val savedByAthlete = saved.filter { it.athleteId != null }.associateBy { it.athleteId!! }
         val guestAthletes = athleteRepository.findAllById(saved.filter { it.guest }.mapNotNull { it.athleteId })
             .associateBy { it.id!! }
@@ -184,10 +188,11 @@ class AttendanceService(
         val squadRows = squad.sortedWith(compareBy(nullsLast()) { it.jerseyNumber }).map { member ->
             val entry = savedByAthlete[member.athlete.id]
             row(member.athlete, member.jerseyNumber, entry, false, injured, minutes)
+                .copy(photoUrl = photos[member.athlete.id])
         }
         val guestRows = saved.filter { it.guest }.mapNotNull { entry ->
             guestAthletes[entry.athleteId]?.let {
-                row(it, null, entry, true, injured, minutes)
+                row(it, null, entry, true, injured, minutes).copy(photoUrl = photos[it.id])
             }
         }
         val trialRows = saved.filter { it.athleteId == null }.map { entry ->
@@ -262,10 +267,10 @@ class AttendanceService(
         return event
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.require(team, coachId)
+        coachTeamAccess.require(team, coachId, access)
         return team
     }
 

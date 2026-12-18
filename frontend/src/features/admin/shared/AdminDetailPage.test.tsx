@@ -19,6 +19,7 @@ function renderPage(readOnly: boolean) {
 				title="Athlete"
 				onDelete={vi.fn()}
 				extraActions={<button type="button">Extra</button>}
+				readOnlyActions={<button type="button">Look</button>}
 			>
 				<p>body</p>
 			</AdminDetailPage>
@@ -29,17 +30,19 @@ function renderPage(readOnly: boolean) {
 describe("AdminDetailPage", () => {
 	it("offers delete and extra actions to admins, and no page-wide edit", () => {
 		renderPage(false);
+		expect(screen.queryByRole("button", { name: "Look" })).toBeNull();
 
 		expect(screen.queryByText(t("common.edit"))).toBeNull();
 		expect(screen.getByText(t("common.delete"))).toBeTruthy();
 		expect(screen.getByText("Extra")).toBeTruthy();
 	});
 
-	it("hides every action in the read-only coach panel", () => {
+	it("hides every action in the read-only coach panel but the ones made for it", () => {
 		renderPage(true);
 
 		expect(screen.queryByText(t("common.delete"))).toBeNull();
 		expect(screen.queryByText("Extra")).toBeNull();
+		expect(screen.getByRole("button", { name: "Look" })).toBeTruthy();
 		expect(screen.getByText("body")).toBeTruthy();
 	});
 

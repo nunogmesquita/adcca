@@ -4,6 +4,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { initials } from "@/utils/initials";
 import { staffFunctionLabel } from "../functions/staffFunctionLabel";
@@ -23,6 +24,7 @@ export function StaffMemberCard({
 	onEditFunctions,
 	onRemove,
 }: StaffMemberCardProps) {
+	const readOnly = useReadOnly();
 	return (
 		<li className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-center">
 			<div className="flex min-w-0 flex-1 items-center gap-3">
@@ -52,23 +54,25 @@ export function StaffMemberCard({
 					{member.phone && <p className="mt-1.5 text-xs text-text-light">{member.phone}</p>}
 				</div>
 			</div>
-			<div className="flex gap-2 sm:shrink-0">
-				<Button variant="outline" onClick={onEditFunctions} className="flex-1 sm:flex-none">
-					<Icon name="edit" size={18} />
-					{t("coach.staff.editFunctions")}
-				</Button>
-				{!isSelf && (
-					<IconButton
-						icon="person_remove"
-						label={`${t("coach.staff.remove")}: ${member.name}`}
-						tone="danger"
-						size="md"
-						bordered
-						className="rounded-lg"
-						onClick={onRemove}
-					/>
-				)}
-			</div>
+			{!readOnly && (
+				<div className="flex gap-2 sm:shrink-0">
+					<Button variant="outline" onClick={onEditFunctions} className="flex-1 sm:flex-none">
+						<Icon name="edit" size={18} />
+						{t("coach.staff.editFunctions")}
+					</Button>
+					{!isSelf && (
+						<IconButton
+							icon="person_remove"
+							label={`${t("coach.staff.remove")}: ${member.name}`}
+							tone="danger"
+							size="md"
+							bordered
+							className="rounded-lg"
+							onClick={onRemove}
+						/>
+					)}
+				</div>
+			)}
 		</li>
 	);
 }

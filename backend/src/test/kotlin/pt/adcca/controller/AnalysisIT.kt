@@ -88,11 +88,11 @@ class AnalysisIT : IntegrationTestBase() {
         plan(
             past,
             """{"exercises":[
-                {"content":{"name":"A","part":"MAIN","durationMinutes":10,"repetitions":3,$tagged}},
-                {"notDone":true,"content":{"name":"B","part":"MAIN","durationMinutes":50,$tagged}},
-                {"content":{"name":"C","part":"FINAL","durationMinutes":5}}]}""",
+                {"content":{"name":"A","part":"MAIN","durationSeconds":600,"repetitions":3,$tagged}},
+                {"notDone":true,"content":{"name":"B","part":"MAIN","durationSeconds":3000,$tagged}},
+                {"content":{"name":"C","part":"FINAL","durationSeconds":300}}]}""",
         )
-        plan(future, """{"exercises":[{"content":{"name":"D","part":"MAIN","durationMinutes":40,$tagged}}]}""")
+        plan(future, """{"exercises":[{"content":{"name":"D","part":"MAIN","durationSeconds":2400,$tagged}}]}""")
         mvc.get("${base()}/trained") { with(coachJwt) }.andExpect {
             status { isOk() }
             jsonPath("$.sessions") { value(1) }

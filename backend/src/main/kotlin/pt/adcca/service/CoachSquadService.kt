@@ -17,30 +17,33 @@ import pt.adcca.repository.TeamRepository
 
 @Service
 class CoachSquadService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val injuryService: InjuryService,
     private val enrollmentRepository: EnrollmentRepository,
     private val documentService: DocumentService,
     private val teamService: TeamService,
     private val emdService: EmdService,
+    private val modelo2Service: Modelo2Service,
 ) {
 
     fun getSquad(teamId: UUID, coachId: UUID): List<SquadAthleteResponse> {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException("Equipa não encontrada")
 
-        CoachTeamAccess.require(team, coachId)
+        coachTeamAccess.require(team, coachId, TeamAccess.READ)
 
         val squad = activeSquad(team)
         val ids = squad.map { it.athlete.id!! }
         val injuries = injuryService.open(ids)
         val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, ids)
         val emd = emdOf(team, ids)
+        val modelo2 = if (SportRules.needsModelo2(team.activity.sport)) modelo2Service.statuses(ids) else emptyMap()
 
         return squad
             .map { ta ->
                 val id = ta.athlete.id
-                ta.toSquadResponse(injuries[id], photoUrls[id], emd[id])
+                ta.toSquadResponse(injuries[id], photoUrls[id], emd[id]).copy(modelo2 = modelo2[id])
             }
             .sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
     }
@@ -54,7 +57,7 @@ class CoachSquadService(
     ): SquadAthleteResponse {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException("Equipa não encontrada")
-        CoachTeamAccess.require(team, coachId)
+        coachTeamAccess.require(team, coachId, TeamAccess.WRITE)
         if (activeSquad(team).none { it.athlete.id == athleteId }) {
             throw NotFoundException("Atleta não encontrado nesta equipa")
         }

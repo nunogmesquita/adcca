@@ -17,6 +17,16 @@ vi.mock("@/api/coachFamily", async (original) => ({
 	...(await original<typeof import("@/api/coachFamily")>()),
 	fetchAthleteCoachFamily: vi.fn().mockRejectedValue(new Error("not under test")),
 }));
+const emdApi = vi.hoisted(() => ({
+	fetchEmd: vi.fn(),
+	saveEmd: vi.fn(),
+	fetchModelo2: vi.fn(),
+	saveModelo2: vi.fn(),
+}));
+vi.mock("@/api/coachPhysical", async (original) => ({
+	...(await original<typeof import("@/api/coachPhysical")>()),
+	...emdApi,
+}));
 vi.mock("@/api/equipment", async (original) => ({
 	...(await original<typeof import("@/api/equipment")>()),
 	fetchAllEquipmentOrders: vi.fn().mockRejectedValue(new Error("not under test")),
@@ -165,6 +175,14 @@ describe("AthleteDetailPage", () => {
 	afterEach(() => cleanup());
 
 	beforeEach(() => {
+		emdApi.fetchEmd
+			.mockReset()
+			.mockResolvedValue({ applies: true, status: "TODO", season: "2026/2027" });
+		emdApi.saveEmd.mockReset();
+		emdApi.fetchModelo2
+			.mockReset()
+			.mockResolvedValue({ applies: true, status: "PENDING", season: "2026/2027" });
+		emdApi.saveModelo2.mockReset();
 		mockNavigate.mockClear();
 		mockUpdateAthlete.mockClear();
 		mockFetchAthleteById.mockClear();
@@ -190,6 +208,29 @@ describe("AthleteDetailPage", () => {
 			enrollmentHistory: [],
 			siblings: [],
 		});
+	});
+
+	it("lets the admin set this season's EMD", async () => {
+		emdApi.saveEmd.mockResolvedValue({ applies: true, status: "DONE", season: "2026/2027" });
+		render(<AthleteDetailPage />);
+		const panel = await screen.findByRole("region", { name: "Exame médico-desportivo" });
+		expect(within(panel).getByText("EMD em falta")).toBeInTheDocument();
+		await userEvent.click(within(panel).getByRole("radio", { name: "Feito" }));
+		expect(emdApi.saveEmd).toHaveBeenCalledWith("ath-1", { status: "DONE" });
+	});
+
+	it("lets the admin mark this season's Modelo 2 handed in", async () => {
+		emdApi.saveModelo2.mockResolvedValue({
+			applies: true,
+			status: "DELIVERED",
+			season: "2026/2027",
+		});
+		render(<AthleteDetailPage />);
+		const panel = await screen.findByRole("region", { name: "Modelo 2" });
+		expect(within(panel).getByText("Modelo 2 em falta")).toBeInTheDocument();
+		await userEvent.click(within(panel).getByRole("radio", { name: "Entregue" }));
+		expect(emdApi.saveModelo2).toHaveBeenCalledWith("ath-1", { status: "DELIVERED" });
+		expect(await within(panel).findByText("Modelo 2 entregue")).toBeInTheDocument();
 	});
 
 	it("should render athlete personal details", async () => {

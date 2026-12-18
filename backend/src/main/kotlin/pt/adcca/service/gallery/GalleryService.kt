@@ -27,13 +27,12 @@ import pt.adcca.repository.GalleryAlbumRepository
 import pt.adcca.repository.GalleryItemRepository
 import pt.adcca.repository.TeamRepository
 import pt.adcca.service.CoachTeamAccess
+import pt.adcca.service.TeamAccess
 import pt.adcca.service.NoImageConsentAthlete
 import pt.adcca.service.DocumentService
 
 /** Who works on a gallery: a coach (by the team access rule) or an admin, who may have no coach record. */
-data class GalleryViewer(val coachId: UUID?, val name: String?, val isAdmin: Boolean) {
-    fun canAccess(team: Team): Boolean = isAdmin || (coachId != null && CoachTeamAccess.canAccess(team, coachId))
-}
+data class GalleryViewer(val coachId: UUID?, val name: String?, val isAdmin: Boolean)
 
 /**
  * The team gallery as its staff see it. Any coach who may open the team, or an admin, creates,
@@ -43,6 +42,7 @@ data class GalleryViewer(val coachId: UUID?, val name: String?, val isAdmin: Boo
 @Service
 @Suppress("TooManyFunctions")
 class GalleryService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val albumRepository: GalleryAlbumRepository,
     private val itemRepository: GalleryItemRepository,
@@ -54,30 +54,30 @@ class GalleryService(
 
     @Transactional(readOnly = true)
     fun teamOptions(teamId: UUID, viewer: GalleryViewer): List<GalleryTeamRef> =
-        reachableSiblings(requireTeam(teamId, viewer), viewer).map { GalleryTeamRef(it.id!!, it.name) }
+        reachableSiblings(requireTeam(teamId, viewer, TeamAccess.READ), viewer).map { GalleryTeamRef(it.id!!, it.name) }
 
     /** The team's players whose images may not be shown, to warn whoever uploads photos. */
     @Transactional(readOnly = true)
     fun withoutImageConsent(teamId: UUID, viewer: GalleryViewer): List<NoImageConsentAthlete> {
-        requireTeam(teamId, viewer)
+        requireTeam(teamId, viewer, TeamAccess.READ)
         return imageConsentService.without(teamAthleteRepository.findActiveAthleteIdsByTeamIdIn(listOf(teamId)))
     }
 
     @Transactional(readOnly = true)
     fun albums(teamId: UUID, viewer: GalleryViewer): List<GalleryAlbumResponse> {
-        requireTeam(teamId, viewer)
-        return cards(albumRepository.findByTeamId(teamId), canManage = true)
+        val team = requireTeam(teamId, viewer, TeamAccess.READ)
+        return cards(albumRepository.findByTeamId(teamId), canManage = reaches(team, viewer, TeamAccess.WRITE))
     }
 
     @Transactional(readOnly = true)
     fun album(teamId: UUID, albumId: UUID, viewer: GalleryViewer): GalleryAlbumDetail {
-        requireTeam(teamId, viewer)
-        return detail(albumOf(teamId, albumId), canManage = true)
+        val team = requireTeam(teamId, viewer, TeamAccess.READ)
+        return detail(albumOf(teamId, albumId), canManage = reaches(team, viewer, TeamAccess.WRITE))
     }
 
     @Transactional
     fun createAlbum(teamId: UUID, viewer: GalleryViewer, request: GalleryAlbumRequest): GalleryAlbumResponse {
-        val team = requireTeam(teamId, viewer)
+        val team = requireTeam(teamId, viewer, TeamAccess.WRITE)
         val album = albumRepository.save(
             GalleryAlbum(
                 title = request.title.trim(),
@@ -97,9 +97,9 @@ class GalleryService(
         viewer: GalleryViewer,
         request: GalleryAlbumRequest,
     ): GalleryAlbumResponse {
-        val team = requireTeam(teamId, viewer)
+        val team = requireTeam(teamId, viewer, TeamAccess.WRITE)
         val album = albumOf(teamId, albumId)
-        val kept = album.teams.filterNot(viewer::canAccess)
+        val kept = album.teams.filterNot { reaches(it, viewer, TeamAccess.WRITE) }
         album.title = request.title.trim()
         album.takenOn = request.takenOn
         album.teams = chosenTeams(team, viewer, request.teamIds, kept.toSet()).toMutableSet()
@@ -108,7 +108,7 @@ class GalleryService(
 
     @Transactional
     fun deleteAlbum(teamId: UUID, albumId: UUID, viewer: GalleryViewer) {
-        requireTeam(teamId, viewer)
+        requireTeam(teamId, viewer, TeamAccess.WRITE)
         val album = albumOf(teamId, albumId)
         deleteWithFiles(album)
     }
@@ -132,7 +132,7 @@ class GalleryService(
         viewer: GalleryViewer,
         request: GalleryItemUploadRequest,
     ): GalleryItemUploadResponse {
-        requireTeam(teamId, viewer)
+        requireTeam(teamId, viewer, TeamAccess.WRITE)
         val album = albumOf(teamId, albumId)
         validate(request)
         dropAbandonedUploads(album.id!!)
@@ -171,7 +171,7 @@ class GalleryService(
     /** Both files reached storage: the item shows in the album. Confirming twice is harmless. */
     @Transactional
     fun confirmItem(teamId: UUID, albumId: UUID, itemId: UUID, viewer: GalleryViewer): GalleryItemResponse {
-        requireTeam(teamId, viewer)
+        requireTeam(teamId, viewer, TeamAccess.WRITE)
         val album = albumOf(teamId, albumId)
         val item = itemOf(album, itemId)
         documentService.confirmUpload(item.mediaDocumentId)
@@ -183,7 +183,7 @@ class GalleryService(
 
     @Transactional
     fun deleteItem(teamId: UUID, albumId: UUID, itemId: UUID, viewer: GalleryViewer) {
-        requireTeam(teamId, viewer)
+        requireTeam(teamId, viewer, TeamAccess.WRITE)
         val album = albumOf(teamId, albumId)
         val item = itemOf(album, itemId)
         if (album.coverItemId == item.id) {
@@ -197,7 +197,7 @@ class GalleryService(
 
     @Transactional
     fun setCover(teamId: UUID, albumId: UUID, itemId: UUID, viewer: GalleryViewer): GalleryAlbumResponse {
-        requireTeam(teamId, viewer)
+        requireTeam(teamId, viewer, TeamAccess.WRITE)
         val album = albumOf(teamId, albumId)
         val item = itemOf(album, itemId)
         if (item.kind != GalleryItemKind.PHOTO || item.status != GalleryItemStatus.ACTIVE) {
@@ -275,16 +275,27 @@ class GalleryService(
         }
     }
 
-    private fun requireTeam(teamId: UUID, viewer: GalleryViewer): Team {
+    private fun requireTeam(teamId: UUID, viewer: GalleryViewer, access: TeamAccess): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        if (!viewer.canAccess(team)) throw ForbiddenException(CoachTeamAccess.FORBIDDEN)
+        if (viewer.isAdmin) return team
+        coachTeamAccess.require(team, viewer.coachId ?: throw ForbiddenException(CoachTeamAccess.FORBIDDEN), access)
         return team
     }
 
+    /** An admin reaches every team; a coach by the team access rule. */
+    private fun reaches(team: Team, viewer: GalleryViewer, access: TeamAccess): Boolean {
+        val coachId = viewer.coachId
+        return viewer.isAdmin || coachId != null && when (access) {
+            TeamAccess.READ -> coachTeamAccess.canRead(team, coachId)
+            TeamAccess.WRITE -> coachTeamAccess.canWrite(team, coachId)
+        }
+    }
+
+    /** The teams of the activity an album may be shared with: those the viewer may change. */
     private fun reachableSiblings(team: Team, viewer: GalleryViewer): List<Team> =
         teamRepository.findByActivityIdWithDetails(team.activity.id!!)
-            .filter(viewer::canAccess)
+            .filter { reaches(it, viewer, TeamAccess.WRITE) }
             .sortedBy { it.name }
 
     private fun chosenTeams(team: Team, viewer: GalleryViewer, teamIds: Set<UUID>, kept: Set<Team>): Set<Team> {

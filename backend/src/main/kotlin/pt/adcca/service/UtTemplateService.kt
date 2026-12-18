@@ -3,6 +3,7 @@ package pt.adcca.service
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.model.roundedMinutes
 import pt.adcca.controller.dto.SaveTemplateRequest
 import pt.adcca.controller.dto.TemplateResponse
 import pt.adcca.controller.dto.TemplateSummaryResponse
@@ -35,7 +36,9 @@ class UtTemplateService(
                 id = t.id!!,
                 name = t.templateName!!,
                 exerciseCount = own.size,
-                totalMinutes = own.sumOf { (it.content.durationMinutes ?: 0) * (it.content.repetitions ?: 1) },
+                totalMinutes = roundedMinutes(
+                    own.sumOf { (it.content.durationSeconds ?: 0) * (it.content.repetitions ?: 1) },
+                ),
                 authorName = t.createdBy?.let { names[it] },
                 authorId = t.createdBy,
                 sport = t.templateSport ?: SportRules.FUTSAL,

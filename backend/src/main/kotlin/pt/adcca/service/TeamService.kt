@@ -369,9 +369,19 @@ class TeamService(
         return true
     }
 
-    fun getTeamsByCoach(coachId: UUID, season: String?): List<MyTeamResponse> {
+    /**
+     * The coach's own teams of the season, or with [others] the season's teams of the coach's sports run
+     * by other coaches, which the coach reads only.
+     */
+    fun getTeamsByCoach(coachId: UUID, season: String?, others: Boolean = false): List<MyTeamResponse> {
         val resolvedSeason = season ?: getActiveSeasonName()
-        val teams = teamRepository.findByCoachIdAndSeason(coachId, resolvedSeason)
+        val teams = when {
+            !others -> teamRepository.findByCoachIdAndSeason(coachId, resolvedSeason)
+            else -> teamRepository.findSportsEverCoachedBy(coachId).takeIf { it.isNotEmpty() }
+                ?.let { teamRepository.findOthersBySeasonAndSportIn(coachId, resolvedSeason, it) }
+                ?.sortedWith(compareBy({ it.activity.sport }, { it.name }))
+                .orEmpty()
+        }
 
         // The card shows the league's latest phase; cups are left out.
         val competitions = teamCompetitionRepository

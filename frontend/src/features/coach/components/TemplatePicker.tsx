@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { TemplateSummary } from "@/api/coachPlans";
-import { LoadingState } from "@/components/ui";
+import { ConfirmDialog, LoadingState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -21,6 +21,7 @@ export function TemplatePicker({ load, canDelete, onUse, onDelete, onClose }: Te
 	const [templates, setTemplates] = useState<TemplateSummary[] | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [deleting, setDeleting] = useState<TemplateSummary | null>(null);
 
 	useEffect(() => {
 		let current = true;
@@ -75,13 +76,7 @@ export function TemplatePicker({ load, canDelete, onUse, onDelete, onClose }: Te
 									variant="danger"
 									disabled={busy}
 									aria-label={`${t("coach.plan.templates.delete")}: ${template.name}`}
-									onClick={() =>
-										run(async () => {
-											await onDelete(template);
-											setTemplates((list) => list?.filter((l) => l.id !== template.id) ?? list);
-											setBusy(false);
-										}, t("coach.plan.templates.error"))
-									}
+									onClick={() => setDeleting(template)}
 								>
 									{t("coach.plan.templates.delete")}
 								</Button>
@@ -98,6 +93,23 @@ export function TemplatePicker({ load, canDelete, onUse, onDelete, onClose }: Te
 					</li>
 				))}
 			</ul>
+			<ConfirmDialog
+				open={deleting !== null}
+				title={t("coach.plan.templates.deleteTitle")}
+				message={t("coach.plan.templates.deleteMessage", { name: deleting?.name ?? "" })}
+				confirmLabel={t("coach.plan.templates.delete")}
+				onCancel={() => setDeleting(null)}
+				onConfirm={() => {
+					const template = deleting;
+					setDeleting(null);
+					if (!template) return;
+					run(async () => {
+						await onDelete(template);
+						setTemplates((list) => list?.filter((l) => l.id !== template.id) ?? list);
+						setBusy(false);
+					}, t("coach.plan.templates.error"));
+				}}
+			/>
 		</Dialog>
 	);
 }

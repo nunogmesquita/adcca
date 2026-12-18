@@ -14,6 +14,7 @@ import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
 import pt.adcca.error.ForbiddenException
@@ -48,6 +49,9 @@ class CoachSquadServiceTest {
     private lateinit var emdService: EmdService
 
     @Mock
+    private lateinit var modelo2Service: Modelo2Service
+
+    @Mock
     private lateinit var documentService: DocumentService
 
     @Mock
@@ -55,6 +59,9 @@ class CoachSquadServiceTest {
 
     @Mock
     private lateinit var teamService: TeamService
+
+    @Mock
+    private lateinit var coachTeamAccess: CoachTeamAccess
 
     // --- getSquad ---
 
@@ -143,7 +150,8 @@ class CoachSquadServiceTest {
         val team = createTeamWithAthlete(teamId, otherCoachId, UUID.randomUUID())
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
-        stubActiveEnrollments(team)
+        doThrow(ForbiddenException(CoachTeamAccess.FORBIDDEN))
+            .whenever(coachTeamAccess).require(team, coachId, TeamAccess.READ)
 
         assertThrows(ForbiddenException::class.java) {
             service.getSquad(teamId, coachId)

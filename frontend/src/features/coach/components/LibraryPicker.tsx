@@ -16,11 +16,19 @@ interface LibraryPickerProps {
 	readonly onClose: () => void;
 	/** Only the futsal library has princípios and goalkeepers' exercises. */
 	readonly futsal?: boolean;
+	/** Where the search starts, e.g. only goalkeepers' exercises for the goalkeepers' lane. */
+	readonly initialFilters?: Filters;
 }
 
 /** Finds an exercise in the club library to copy into a training plan. */
-export function LibraryPicker({ search, onPick, onClose, futsal = true }: LibraryPickerProps) {
-	const [filters, setFilters] = useState<Filters>({});
+export function LibraryPicker({
+	search,
+	onPick,
+	onClose,
+	futsal = true,
+	initialFilters = {},
+}: LibraryPickerProps) {
+	const [filters, setFilters] = useState<Filters>(initialFilters);
 	const [items, setItems] = useState<ExerciseSummary[]>([]);
 	const [authors, setAuthors] = useState<Map<string, string>>(new Map());
 	const [loading, setLoading] = useState(true);

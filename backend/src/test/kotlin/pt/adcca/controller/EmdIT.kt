@@ -13,6 +13,7 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.request.RequestPostProcessor
 import org.springframework.test.web.servlet.put
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
@@ -84,36 +85,50 @@ class EmdIT : IntegrationTestBase() {
 
     private fun url(athlete: Athlete = ana) = "/api/v1/coach/athletes/${athlete.id}/emd"
 
-    private fun save(expires: LocalDate, fit: Boolean = true) = mvc.put(url()) {
-        with(coachJwt)
-        contentType = MediaType.APPLICATION_JSON
-        content = """{"expiresOn":"$expires","fit":$fit}"""
-    }
+    private fun save(status: String, jwt: RequestPostProcessor = coachJwt) =
+        mvc.put(url()) {
+            with(jwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"status":"$status"}"""
+        }
 
     private fun squad() = mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/squad") { with(coachJwt) }
 
     @Test
-    fun `an athlete with none shows as missing`() {
-        squad().andExpect { jsonPath("$[0].emd") { value("MISSING") } }
+    fun `an athlete with none is still to do this season`() {
+        squad().andExpect { jsonPath("$[0].emd") { value("TODO") } }
         mvc.get(url()) { with(coachJwt) }.andExpect {
             jsonPath("$.applies") { value(true) }
-            jsonPath("$.status") { value("MISSING") }
+            jsonPath("$.status") { value("TODO") }
+            jsonPath("$.season") { value(SEASON) }
         }
     }
 
     @Test
-    fun `the status follows the date and the verdict`() {
-        val today = LocalDate.now()
-        save(today.plusDays(90)).andExpect { jsonPath("$.status") { value("VALID") } }
-        save(today.plusDays(10)).andExpect { jsonPath("$.status") { value("EXPIRING") } }
-        save(today.minusDays(1)).andExpect { jsonPath("$.status") { value("EXPIRED") } }
-        save(today.plusDays(90), fit = false).andExpect { jsonPath("$.status") { value("NOT_FIT") } }
-        squad().andExpect { jsonPath("$[0].emd") { value("NOT_FIT") } }
+    fun `the state is what was last saved`() {
+        save("UNSIGNED").andExpect { jsonPath("$.status") { value("UNSIGNED") } }
+        squad().andExpect { jsonPath("$[0].emd") { value("UNSIGNED") } }
+        save("DONE").andExpect { jsonPath("$.status") { value("DONE") } }
+        squad().andExpect { jsonPath("$[0].emd") { value("DONE") } }
     }
 
     @Test
-    fun `an expired one warns on the call-up and does not block it`() {
-        save(LocalDate.now().minusDays(1))
+    fun `a new season starts again as to do`() {
+        save("DONE")
+        seasonRepository.findAll().forEach {
+            it.isActive = false
+            seasonRepository.save(it)
+        }
+        seasonRepository.saveAndFlush(Season(name = "2027/2028").apply { isActive = true })
+        // Last season's squad is no longer the coach's to read: the admin checks.
+        mvc.get(url()) { with(adminJwt) }.andExpect {
+            jsonPath("$.status") { value("TODO") }
+            jsonPath("$.season") { value("2027/2028") }
+        }
+    }
+
+    @Test
+    fun `a missing one warns on the call-up and does not block it`() {
         val game = eventRepository.save(
             TeamEvent(
                 team.id!!,
@@ -123,7 +138,7 @@ class EmdIT : IntegrationTestBase() {
             ),
         )
         val path = "/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${game.id}/call-up"
-        mvc.get(path) { with(coachJwt) }.andExpect { jsonPath("$.players[0].emd") { value("EXPIRED") } }
+        mvc.get(path) { with(coachJwt) }.andExpect { jsonPath("$.players[0].emd") { value("TODO") } }
         mvc.put(path) {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
@@ -132,16 +147,12 @@ class EmdIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `the admin records it too, and it needs both fields`() {
-        mvc.put(url()) {
-            with(adminJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"expiresOn":"${LocalDate.now().plusDays(90)}","fit":true}"""
-        }.andExpect { jsonPath("$.status") { value("VALID") } }
+    fun `the admin records it too, and it needs a state`() {
+        save("DONE", adminJwt).andExpect { jsonPath("$.status") { value("DONE") } }
         mvc.put(url()) {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"fit":true}"""
+            content = "{}"
         }.andExpect { status { isBadRequest() } }
     }
 
@@ -151,7 +162,7 @@ class EmdIT : IntegrationTestBase() {
         mvc.put(url(other)) {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"expiresOn":"${LocalDate.now()}","fit":true}"""
+            content = """{"status":"DONE"}"""
         }.andExpect { status { isForbidden() } }
     }
 
@@ -161,7 +172,7 @@ class EmdIT : IntegrationTestBase() {
         val rita = enrol("Rita", volei)
         val own = teamOf("Voleibol", volei, team.coaches.first(), rita)
         mvc.get("/api/v1/admin/coaches/my-teams/${own.id}/squad") { with(coachJwt) }.andExpect {
-            jsonPath("$[0].emd") { value("MISSING") }
+            jsonPath("$[0].emd") { value("TODO") }
         }
         mvc.get(url(rita)) { with(coachJwt) }.andExpect { jsonPath("$.applies") { value(true) } }
     }

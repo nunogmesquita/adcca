@@ -24,6 +24,7 @@ import pt.adcca.repository.TeamRepository
  */
 @Service
 class CoachCompetitionService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val repository: TeamCompetitionRepository,
     private val gameRepository: GameDetailsRepository,
@@ -31,7 +32,7 @@ class CoachCompetitionService(
 
     @Transactional(readOnly = true)
     fun list(teamId: UUID, coachId: UUID): List<TeamCompetitionResponse> {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.READ)
         return responses(repository.findByTeamIdAndSeasonOrderByCreatedAtAsc(teamId, team.activity.season))
     }
 
@@ -45,7 +46,7 @@ class CoachCompetitionService(
 
     @Transactional
     fun create(teamId: UUID, coachId: UUID, request: CompetitionRequest): TeamCompetitionResponse {
-        val team = accessibleTeam(teamId, coachId)
+        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val entry = TeamCompetition(team = team, season = team.activity.season, competitionName = "")
         entry.apply(request)
         return responses(listOf(repository.save(entry))).single()
@@ -54,7 +55,7 @@ class CoachCompetitionService(
     /** Changes an entry; a new name or phase reaches the games that belong to it. */
     @Transactional
     fun update(teamId: UUID, coachId: UUID, id: UUID, request: CompetitionRequest): TeamCompetitionResponse {
-        val entry = entryOf(teamId, coachId, id)
+        val entry = entryOf(teamId, coachId, id, TeamAccess.WRITE)
         entry.apply(request)
         gameRepository.findByCompetitionIdIn(listOf(id)).forEach {
             it.competition = entry.competitionName
@@ -66,7 +67,7 @@ class CoachCompetitionService(
     /** Removes an entry; its games keep the competition's name but no longer count in a table. */
     @Transactional
     fun delete(teamId: UUID, coachId: UUID, id: UUID) {
-        val entry = entryOf(teamId, coachId, id)
+        val entry = entryOf(teamId, coachId, id, TeamAccess.WRITE)
         gameRepository.findByCompetitionIdIn(listOf(id)).forEach { it.competitionId = null }
         repository.delete(entry)
     }
@@ -101,15 +102,15 @@ class CoachCompetitionService(
         position = request.position.takeIf { kind == CompetitionKind.LEAGUE }
     }
 
-    private fun entryOf(teamId: UUID, coachId: UUID, id: UUID): TeamCompetition {
-        accessibleTeam(teamId, coachId)
+    private fun entryOf(teamId: UUID, coachId: UUID, id: UUID, access: TeamAccess): TeamCompetition {
+        accessibleTeam(teamId, coachId, access)
         return entryOfTeam(teamId, id)
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.require(team, coachId)
+        coachTeamAccess.require(team, coachId, access)
         return team
     }
 

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AssessmentSummary, FitnessComparison, PhysicalAthlete } from "@/api/coachPhysical";
+import type { AssessmentSummary, FitnessComparison } from "@/api/coachPhysical";
 import { FitnessComparisonPanel } from "./FitnessComparisonPanel";
 
 const api = vi.hoisted(() => ({ fetchFitnessComparison: vi.fn() }));
@@ -15,16 +15,6 @@ const session = (id: string, assessedOn: string): AssessmentSummary => ({
 	athletes: 2,
 	values: 2,
 });
-
-const athlete: PhysicalAthlete = {
-	athleteId: "a1",
-	name: "Rui",
-	jerseyNumber: 7,
-	birthDate: "2013-02-10",
-	injury: null,
-	weekLoad: null,
-	weekChangePercent: null,
-};
 
 const comparison: FitnessComparison = {
 	fromDate: "2026-09-01",
@@ -74,15 +64,8 @@ const comparison: FitnessComparison = {
 
 const sessions = [session("t1", "2026-09-01"), session("t2", "2026-12-01")];
 
-function show(assessments = sessions, showGrowth = true) {
-	render(
-		<FitnessComparisonPanel
-			teamId="t"
-			assessments={assessments}
-			athletes={[athlete]}
-			showGrowth={showGrowth}
-		/>,
-	);
+function show(assessments = sessions) {
+	render(<FitnessComparisonPanel teamId="t" assessments={assessments} />);
 }
 
 beforeEach(() => {
@@ -103,7 +86,6 @@ describe("FitnessComparisonPanel", () => {
 		const row = (await screen.findByRole("rowheader", { name: "Rui" })).closest("tr");
 		expect(api.fetchFitnessComparison).toHaveBeenCalledWith("t", "t1", "t2");
 		const cells = within(row as HTMLElement);
-		expect(cells.getByText("T1")).toBeInTheDocument();
 		expect(cells.queryByText("90% da altura final")).toBeNull();
 		expect(cells.getByText("Melhoria real")).toBeInTheDocument();
 		expect(cells.getByText("+2")).toBeInTheDocument();
@@ -124,8 +106,8 @@ describe("FitnessComparisonPanel", () => {
 		expect(await screen.findByText(/protocolos diferentes/)).toBeInTheDocument();
 	});
 
-	it("leaves growth out for other sports", async () => {
-		show(sessions, false);
+	it("has no birth column", async () => {
+		show();
 		await screen.findByRole("rowheader", { name: "Rui" });
 		expect(screen.queryByText("Nascimento")).not.toBeInTheDocument();
 	});

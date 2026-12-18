@@ -28,6 +28,7 @@ import pt.adcca.repository.TeamRepository
  */
 @Service
 class GamePlanService(
+    private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val repository: GamePlanRepository,
@@ -38,14 +39,14 @@ class GamePlanService(
 
     @Transactional
     fun get(teamId: UUID, eventId: UUID, coachId: UUID): GamePlanResponse {
-        val event = futsalGame(teamId, eventId, coachId)
+        val event = futsalGame(teamId, eventId, coachId, TeamAccess.READ)
         val plan = repository.findByEventId(eventId)?.also { freezeIfStarted(it, event) }
         return response(teamId, plan)
     }
 
     @Transactional
     fun save(teamId: UUID, eventId: UUID, coachId: UUID, request: SaveGamePlanRequest): GamePlanResponse {
-        val event = futsalGame(teamId, eventId, coachId)
+        val event = futsalGame(teamId, eventId, coachId, TeamAccess.WRITE)
         val existing = repository.findByEventId(eventId)
         if (existing != null && existing.version != request.version) throw ConflictException(Messages.GAME_PLAN_STALE)
         val plan = existing ?: GamePlan(eventId)
@@ -103,10 +104,10 @@ class GamePlanService(
         )
     }
 
-    private fun futsalGame(teamId: UUID, eventId: UUID, coachId: UUID): TeamEvent {
+    private fun futsalGame(teamId: UUID, eventId: UUID, coachId: UUID, access: TeamAccess): TeamEvent {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFeature(team, coachId, Feature.PLAYBOOK)
+        coachTeamAccess.requireFeature(team, coachId, Feature.PLAYBOOK, access)
         val event = eventRepository.findById(eventId).orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }
         if (event.teamId != teamId || event.type != TeamEventType.GAME) {
             throw NotFoundException(Messages.EVENT_NOT_FOUND)

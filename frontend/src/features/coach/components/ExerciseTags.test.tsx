@@ -25,6 +25,7 @@ vi.mock("../referencial/useReferencial", () => ({
 			{ code: "A1", name: "Passe", grouping: "INDIVIDUAL_OFFENSIVE" },
 			{ code: "A2", name: "Desarme", grouping: "INDIVIDUAL_DEFENSIVE" },
 			{ code: "A3", name: "Tabela", grouping: "COLLECTIVE_OFFENSIVE" },
+			{ code: "C1", name: "Sistemas de jogo", grouping: "COLLECTIVE_COMPLEX" },
 			{ code: "G1", name: "Defesas", grouping: "GOALKEEPER" },
 		],
 	}),
@@ -72,6 +73,12 @@ describe("ExerciseTags", () => {
 
 		await userEvent.click(within(individual).getByRole("button", { name: "Passe" }));
 		expect(onChange.mock.calls[0]?.[0]).toMatchObject({ actions: ["A2", "A1"] });
+	});
+
+	it("offers no complex collective ações", () => {
+		show();
+		expect(screen.queryByRole("button", { name: "Sistemas de jogo" })).toBeNull();
+		expect(screen.queryByRole("group", { name: "Coletivas complexas" })).toBeNull();
 	});
 
 	it("offers a field players' exercise no goalkeeper ações", () => {

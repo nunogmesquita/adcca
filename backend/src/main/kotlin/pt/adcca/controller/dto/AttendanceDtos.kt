@@ -28,6 +28,8 @@ data class AttendanceRowResponse(
     /** Session load: effort x minutes; null without an effort score. */
     val loadAu: Int?,
     val wellness: WellnessDto?,
+    /** The athlete's photo, a signed link; none for a trial child. */
+    val photoUrl: String? = null,
 )
 
 data class AttendanceSheetResponse(

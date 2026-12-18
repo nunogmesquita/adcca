@@ -8,6 +8,8 @@ import { blackoutOn, eventsAround, eventsByDay, sessionEvent } from "../plan/sea
 import { type A4Sheet, DARK_RED, NAVY, PALE, paragraph, RED, SOFT, TINT, WHITE } from "./a4Sheet";
 import { EMPTY_COLOR, HOLIDAY_COLOR, KIND_COLORS, PAUSE_COLOR } from "./dayColors";
 
+/** The height of a holiday's band over a training still on it. */
+const HOLIDAY_BAND = 4.5;
 const LABEL = 27;
 const GAP = 0.5;
 const HEAD = 15;
@@ -127,12 +129,15 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 			const session = week.sessions.find((s) => s.eventId === training.id);
 			const color = KIND_COLORS.TRAINING;
 			sheet.box(x, sessionRow, width, SESSION, color.fill);
-			sheet.text(eventLabel(training), x + 1.5, sessionRow + 1.2, {
+			// On a holiday the training keeps the holiday's name over it.
+			const top = blackoutOn(blackouts, day)?.kind === "HOLIDAY" ? HOLIDAY_BAND : 0;
+			if (top > 0) holidayBand(sheet, x, sessionRow, width);
+			sheet.text(eventLabel(training), x + 1.5, sessionRow + top + 1.2, {
 				font: "bold",
 				size: 11,
 				color: color.text,
 			});
-			sheet.text(when(lisbonParts(training.startsAt).time), x + 1.5, sessionRow + 6, {
+			sheet.text(when(lisbonParts(training.startsAt).time), x + 1.5, sessionRow + top + 6, {
 				size: 9,
 				color: color.text,
 			});
@@ -144,10 +149,10 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 					sheet,
 					t("coach.yearPlan.suggested", { emphasis: t(`coach.yearPlan.emphasis.${emphasis}`) }),
 					x + 1.5,
-					sessionRow + 10,
+					sessionRow + top + 10,
 					width - 3,
 					{ size: 8, color: color.text },
-					3,
+					top > 0 ? 2 : 3,
 				);
 			}
 			PARTS.forEach((part, partIndex) => {
@@ -163,6 +168,8 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 		const color = event && kind ? KIND_COLORS[kind] : offColor;
 		sheet.box(x, sessionRow, width, sessionsHeight, color.fill);
 		const center2 = sessionRow + sessionsHeight / 2;
+		// The holiday keeps its name, in a band over what still happens on it.
+		if (event && kind && off?.kind === "HOLIDAY") holidayBand(sheet, x, sessionRow, width);
 		if (event && kind) {
 			sheet.text(t(`coach.calendar.type.${kind}`).toUpperCase(), center, center2 - 9, {
 				font: "display",
@@ -231,4 +238,14 @@ function notes(sheet: A4Sheet, y: number, week: WeekPlan, lastGame: string | nul
 	sheet.text(t("coach.yearPlan.lastGame"), second, y, { font: "bold", size: 10 });
 	let middle = y + 5;
 	if (lastGame) middle = paragraph(sheet, lastGame, second, middle, third, { size: 9.5 }, 1);
+}
+
+/** "Feriado" in a dark band across the top of a day that still has something on. */
+function holidayBand(sheet: A4Sheet, x: number, y: number, width: number) {
+	sheet.box(x, y, width, HOLIDAY_BAND, HOLIDAY_COLOR.fill);
+	sheet.text(t("coach.yearPlan.holiday"), x + width / 2, y + 0.8, {
+		size: 8,
+		color: HOLIDAY_COLOR.text,
+		align: "center",
+	});
 }

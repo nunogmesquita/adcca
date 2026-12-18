@@ -1,4 +1,6 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { t } from "@/i18n";
+import { minutesText } from "@/utils/duration";
 import type { FitAgainstSession } from "../plan/utPlan";
 
 interface PlanVolumeSummaryProps {
@@ -11,20 +13,23 @@ export function PlanVolumeSummary({ fit }: PlanVolumeSummaryProps) {
 		fit.session > 0 ? Math.min(100, Math.round((fit.planned / fit.session) * 100)) : 0;
 	let verdict = t("coach.plan.volume.exact");
 	if (fit.remaining > 0) {
-		verdict = t("coach.plan.volume.remaining", { minutes: String(fit.remaining) });
+		verdict = t("coach.plan.volume.remaining", { minutes: minutesText(fit.remaining) });
 	} else if (fit.over) {
-		verdict = t("coach.plan.volume.over", { minutes: String(-fit.remaining) });
+		verdict = t("coach.plan.volume.over", { minutes: minutesText(-fit.remaining) });
 	}
 	return (
 		<section
 			aria-label={t("coach.plan.volume.title")}
 			className="space-y-2 rounded-xl border border-border bg-surface p-4"
 		>
-			<p className="text-sm font-medium text-on-surface">
+			<p className="flex items-center gap-1 text-sm font-medium text-on-surface">
 				{t("coach.plan.volume.line", {
-					planned: String(fit.planned),
+					planned: minutesText(fit.planned),
 					session: String(fit.session),
 				})}
+				<InfoTip title={t("coach.plan.volume.transitionsTitle")}>
+					{t("coach.plan.volume.transitionsInfo", { minutes: String(fit.transitions) })}
+				</InfoTip>
 			</p>
 			<div
 				role="progressbar"

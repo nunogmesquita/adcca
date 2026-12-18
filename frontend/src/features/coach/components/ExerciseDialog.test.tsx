@@ -22,7 +22,7 @@ const exercise: Exercise = {
 	constraints: null,
 	objectives: null,
 	description: "Como se joga",
-	durationMinutes: 10,
+	durationSeconds: 600,
 	repetitions: 2,
 	restSeconds: null,
 	diagramDocumentId: null,

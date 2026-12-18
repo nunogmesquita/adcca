@@ -165,6 +165,8 @@ data class PhysicalReportResponse(
     val name: String,
     /** Whether every season is shown, or only those of the coach's own teams. */
     val allSeasons: Boolean,
+    /** Whether the coach may add to the athlete's health record (injuries, EMD, measures). */
+    val canEdit: Boolean = false,
     val attendance: AttendanceStatsResponse?,
     val load: LoadStatsResponse?,
     val sessions: List<SessionPointResponse>,
@@ -268,12 +270,14 @@ data class PhysicalAthleteResponse(
     /** Null below the age these numbers are shown. */
     val weekLoad: Int?,
     val weekChangePercent: Int?,
+    /** The athlete's photo, a signed link; null without one. */
+    val photoUrl: String? = null,
 )
 
 /** One thing the coach should look at, with where to go to do it. */
 data class CoachTodoResponse(
     /**
-     * ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN, GROWTH_DUE or PROFILE_INCOMPLETE.
+     * ATTENDANCE_MISSING, INJURY_OPEN, PLAN_MISSING, EMD_DUE, MODELO2_DUE or PROFILE_INCOMPLETE.
      */
     val type: String,
     val teamId: UUID? = null,

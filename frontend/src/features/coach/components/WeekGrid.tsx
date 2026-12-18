@@ -15,6 +15,7 @@ import {
 } from "../calendar/eventStyle";
 import { daysToGame, matchDayLabel, suggestedEmphasis } from "../plan/matchDay";
 import { blackoutOn, eventHref, eventsAround, eventsByDay, sessionEvent } from "../plan/seasonPlan";
+import { HolidayStrip } from "./HolidayStrip";
 
 const PARTS = ["INITIAL", "MAIN", "FINAL"] as const;
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -66,6 +67,8 @@ export function WeekGrid({
 		if (off) return { label: t("coach.yearPlan.pause"), classes: PAUSE_CLASSES };
 		return { label: t("coach.yearPlan.rest"), classes: "bg-surface-container text-text-light" };
 	};
+	/** A holiday that still has something on keeps its name, in a small band over it. */
+	const holidayOn = (day: string) => blackoutOn(blackouts, day)?.kind === "HOLIDAY";
 	/** The rest of a day's events, which the main block leaves out, before and after it by time. */
 	const aroundOf = (day: string) => eventsAround(byDay.get(day) ?? [], mainEventOf(day));
 	const hasBefore = days.some((day) => aroundOf(day).before.length > 0);
@@ -86,6 +89,11 @@ export function WeekGrid({
 				style={{ gridColumn: column, gridRow: FIRST_ROW }}
 				className={`p-2 text-[13px] leading-tight ${EVENT_CLASSES.TRAINING}`}
 			>
+				{holidayOn(day) && (
+					<span className="-mx-2 -mt-2 mb-1.5 block">
+						<HolidayStrip />
+					</span>
+				)}
 				<b className="block text-[17px] font-extrabold tabular-nums">{eventLabel(event)}</b>
 				{lisbonParts(event.startsAt).time.replace(":", "h")}
 				{emphasis && (
@@ -130,8 +138,13 @@ export function WeekGrid({
 				key={day}
 				to={eventHref(teamId, event)}
 				style={style}
-				className={`flex flex-col items-center justify-center gap-1.5 p-3 text-center text-sm leading-tight ${EVENT_CLASSES[kind]}`}
+				className={`relative flex flex-col items-center justify-center gap-1.5 p-3 text-center text-sm leading-tight ${EVENT_CLASSES[kind]}`}
 			>
+				{holidayOn(day) && (
+					<span className="absolute inset-x-0 top-0">
+						<HolidayStrip />
+					</span>
+				)}
 				<b className="font-display text-3xl font-extrabold uppercase leading-none">
 					{t(`coach.calendar.type.${kind}`)}
 				</b>
@@ -241,6 +254,7 @@ export function WeekGrid({
 						{weekdayName(index)}, {Number(shownDay.slice(8))}{" "}
 						{monthFormat.format(new Date(`${shownDay}T00:00:00Z`)).replace(".", "")}
 					</h3>
+					{main && holidayOn(shownDay) && <HolidayStrip />}
 					{phoneList(aroundOf(shownDay).before)}
 					{main ? (
 						<Link

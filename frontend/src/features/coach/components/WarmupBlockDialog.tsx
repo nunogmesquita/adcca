@@ -54,7 +54,7 @@ export function WarmupBlockDialog({
 			setTitle(exercise.name);
 			setText(exercise.description ?? exercise.form ?? "");
 			const volume = exerciseVolume(exercise);
-			if (volume > 0) setMinutes(String(Math.min(volume, 30)));
+			if (volume > 0) setMinutes(String(Math.min(Math.max(1, Math.round(volume)), 30)));
 			setSource(id);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.warmup.errorSave"));

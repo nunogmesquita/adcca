@@ -224,6 +224,14 @@ export async function deleteEvent(
 	await authFetch(`${base(teamId)}/events/${eventId}${query}`, { method: "DELETE" });
 }
 
+/** Deletes several events at once: all of them, or none when one is refused. */
+export async function deleteEvents(teamId: string, ids: string[]): Promise<void> {
+	await authFetch(`${base(teamId)}/events/delete`, {
+		method: "POST",
+		body: JSON.stringify({ ids }),
+	});
+}
+
 /** Saves the objectives of a month or week; an empty note removes it. */
 export async function savePeriodNote(teamId: string, note: PeriodNote): Promise<void> {
 	await authFetch(`${base(teamId)}/notes`, json("PUT", note));

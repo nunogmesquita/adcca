@@ -74,7 +74,7 @@ describe("CalendarAgenda", () => {
 				onSelectEvent={vi.fn()}
 			/>,
 		);
-		expect(screen.getByText("Sem treino: Implantação da República")).toBeInTheDocument();
+		expect(screen.getByText("Feriado: Implantação da República")).toBeInTheDocument();
 		expect(screen.getByText("Sem eventos.")).toBeInTheDocument();
 	});
 

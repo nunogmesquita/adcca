@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { StatusBadge } from "./StatusBadge";
 import {
 	campStatus,
-	emdStatusLabel,
 	isUnpaidInvoice,
 	STATUS_TONES,
 	type StatusKind,
@@ -30,7 +29,7 @@ describe("status map", () => {
 		expect(statusTone("enrollment", "CANCELLED")).toBe("neutral");
 		expect(statusTone("equipmentOrder", "CANCELLED")).toBe("neutral");
 		expect(statusTone("camp", "CANCELLED")).toBe("neutral");
-		expect(statusTone("emd", "MISSING")).toBe("danger");
+		expect(statusTone("emd", "TODO")).toBe("danger");
 		expect(statusTone("invoice", "OVERDUE")).toBe("danger");
 	});
 
@@ -39,11 +38,10 @@ describe("status map", () => {
 		expect(statusLabel("invoice", "REFUNDED")).toBe("REFUNDED");
 	});
 
-	it("adds the date to the EMD label when there is one", () => {
-		expect(emdStatusLabel("VALID", "12/03/2029")).toBe("Válido até 12/03/2029");
-		expect(emdStatusLabel("EXPIRED", "01/09/2026")).toBe("Caducou a 01/09/2026");
-		expect(emdStatusLabel("MISSING", null)).toBe("EMD em falta");
-		expect(emdStatusLabel("VALID", null)).toBe("EMD válido");
+	it("names the EMD's three states", () => {
+		expect(statusLabel("emd", "TODO")).toBe("EMD em falta");
+		expect(statusLabel("emd", "UNSIGNED")).toBe("EMD sem assinatura");
+		expect(statusLabel("emd", "DONE")).toBe("EMD feito");
 	});
 });
 
@@ -83,7 +81,7 @@ describe("StatusBadge", () => {
 	});
 
 	it("keeps the status colour under a custom label", () => {
-		render(<StatusBadge kind="emd" status="EXPIRING" label="Caduca a 30/11/2026" />);
+		render(<StatusBadge kind="emd" status="UNSIGNED" label="Caduca a 30/11/2026" />);
 
 		expect(screen.getByText("Caduca a 30/11/2026")).toHaveClass("bg-status-warning-bg");
 	});

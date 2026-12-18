@@ -126,8 +126,10 @@ export function PlansLayout() {
 		return (
 			<section className="max-w-xl space-y-4 rounded-xl border border-border bg-surface p-5">
 				<h2 className="text-lg font-semibold text-on-surface">{t("coach.calendar.setupTitle")}</h2>
-				<p className="text-sm text-text-light">{t("coach.calendar.setupBody")}</p>
-				{schedule && schedule.length === 0 ? (
+				{!readOnly && <p className="text-sm text-text-light">{t("coach.calendar.setupBody")}</p>}
+				{readOnly ? (
+					<Alert tone="info">{t("coach.calendar.notSetUp")}</Alert>
+				) : schedule && schedule.length === 0 ? (
 					<Alert tone="warning">{t("coach.calendar.setupNoSchedule")}</Alert>
 				) : (
 					<TrainingSetup
@@ -162,8 +164,13 @@ export function PlansLayout() {
 		focus,
 		setFocus,
 		reload,
-		editEvent: (event) => setEditing({ event, date: lisbonParts(event.startsAt).date }),
-		addEvent: (date) => setEditing({ event: null, date }),
+		// Read-only: the events show, but none opens to be changed and none is added.
+		editEvent: (event) => {
+			if (!readOnly) setEditing({ event, date: lisbonParts(event.startsAt).date });
+		},
+		addEvent: (date) => {
+			if (!readOnly) setEditing({ event: null, date });
+		},
 	};
 
 	return (
@@ -185,10 +192,12 @@ export function PlansLayout() {
 							{t("coach.print.open")}
 						</Button>
 					)}
-					<CreateButton
-						label={t("coach.calendar.addEvent")}
-						onClick={() => outlet.addEvent(focus)}
-					/>
+					{!readOnly && (
+						<CreateButton
+							label={t("coach.calendar.addEvent")}
+							onClick={() => outlet.addEvent(focus)}
+						/>
+					)}
 				</div>
 			</div>
 
@@ -248,7 +257,6 @@ export function PlansLayout() {
 						plan,
 						calendar,
 						focus,
-						today,
 						suggest: features.planning === "REQUIRED",
 					})}
 				/>

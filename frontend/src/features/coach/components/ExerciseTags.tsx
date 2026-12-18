@@ -47,8 +47,10 @@ export function ExerciseTags({
 		});
 	};
 
+	// The complex collective actions (systems, set plays...) are not something an exercise is tagged with.
 	const groupings = ACTION_GROUPINGS.filter(
-		(grouping) => (grouping === "GOALKEEPER") === details.goalkeeper,
+		(grouping) =>
+			grouping !== "COLLECTIVE_COMPLEX" && (grouping === "GOALKEEPER") === details.goalkeeper,
 	);
 
 	return (
