@@ -5194,6 +5194,7 @@ export const pt = {
 			injuredBlocked: "Indisponível: não pode ser convocado",
 			guest: "Convidado",
 			addGuest: "Adicionar convidado",
+			selectAll: "Selecionar todos",
 			remove: "Tirar {{name}} da convocatória",
 			add: "Convocar {{name}}",
 			meeting: "Encontro",

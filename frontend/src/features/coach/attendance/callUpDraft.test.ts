@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CallUp, CallUpPlayer } from "@/api/coachGames";
 import {
 	addGuest,
+	callAll,
 	calledCount,
 	copyFrom,
 	isDirty,
@@ -61,6 +62,15 @@ describe("callUpDraft", () => {
 	it("never calls up an injured athlete", () => {
 		const draft = toDraft(callUp([player("a", { injured: true })]), clock);
 		expect(calledCount(toggle(draft, "a"))).toBe(0);
+	});
+
+	it("calls up the whole squad at once, leaving the injured off", () => {
+		const draft = toDraft(
+			callUp([player("a"), player("b", { called: true }), player("c", { injured: true })]),
+			clock,
+		);
+		const all = callAll(draft);
+		expect(all.players.filter((p) => p.called).map((p) => p.athleteId)).toEqual(["a", "b"]);
 	});
 
 	it("takes a guest off the list altogether when they are removed", () => {

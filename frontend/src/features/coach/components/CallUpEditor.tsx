@@ -12,6 +12,7 @@ import { shortName } from "@/utils/shortName";
 import {
 	addGuest,
 	type CallUpDraft,
+	callAll,
 	calledCount,
 	MIN_FOR_LIVE_GAME,
 	overMax,
@@ -91,10 +92,18 @@ export function CallUpEditor({
 					onToggle={(id) => onChange(toggle(draft, id))}
 					footer={
 						!readOnly && (
-							<Button onClick={() => setAdding(true)} variant="outline" className="mt-2">
-								<Icon name="person_add" size={18} />
-								{t("coach.callUp.addGuest")}
-							</Button>
+							<div className="mt-2 flex flex-wrap gap-2">
+								{available.some((p) => !p.injured) && (
+									<Button onClick={() => onChange(callAll(draft))} variant="outline">
+										<Icon name="done_all" size={18} />
+										{t("coach.callUp.selectAll")}
+									</Button>
+								)}
+								<Button onClick={() => setAdding(true)} variant="outline">
+									<Icon name="person_add" size={18} />
+									{t("coach.callUp.addGuest")}
+								</Button>
+							</div>
 						)
 					}
 				/>
