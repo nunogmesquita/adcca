@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ev } from "../liveFixtures";
@@ -9,6 +9,9 @@ afterEach(cleanup);
 
 const p = (id: string, n: number): LivePlayer => ({ id, name: `Jogador ${id}`, jerseyNumber: n });
 const squad = ["a", "b", "c", "d", "e", "f", "g"].map((id, i) => p(id, i + 1));
+const pick = async (...names: string[]) => {
+	for (const name of names) await userEvent.click(screen.getByRole("button", { name }));
+};
 
 describe("LineupSetup", () => {
 	it("needs exactly five starters", async () => {
@@ -23,7 +26,46 @@ describe("LineupSetup", () => {
 		await userEvent.click(screen.getByRole("button", { name: "5 · Jogador e" }));
 		expect(confirm).toBeEnabled();
 		await userEvent.click(confirm);
-		expect(onConfirm).toHaveBeenCalledWith(["a", "b", "c", "d", "e"]);
+		// None of them plays in goal on their record: the coach says who does.
+		expect(await screen.findByRole("dialog")).toHaveTextContent("Quem joga à baliza neste jogo?");
+		await userEvent.click(screen.getByRole("button", { name: "3 · Jogador c" }));
+		expect(onConfirm).toHaveBeenCalledWith(["c", "a", "b", "d", "e"]);
+	});
+
+	it("puts the one goalkeeper of the five in goal without asking", async () => {
+		const onConfirm = vi.fn();
+		const withKeeper = squad.map((x) => (x.id === "d" ? { ...x, position: "GR" as const } : x));
+		render(<LineupSetup players={withKeeper} onConfirm={onConfirm} />);
+		await pick("1 · Jogador a", "2 · Jogador b", "3 · Jogador c", "4 · Jogador d", "5 · Jogador e");
+		await userEvent.click(screen.getByRole("button", { name: "Confirmar titulares" }));
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+		expect(onConfirm).toHaveBeenCalledWith(["d", "a", "b", "c", "e"]);
+	});
+
+	it("asks which goalkeeper plays when two are among the five", async () => {
+		const onConfirm = vi.fn();
+		const twoKeepers = squad.map((x) =>
+			x.id === "a" || x.id === "e" ? { ...x, position: "GR" as const } : x,
+		);
+		render(<LineupSetup players={twoKeepers} onConfirm={onConfirm} />);
+		await pick("1 · Jogador a", "2 · Jogador b", "3 · Jogador c", "4 · Jogador d", "5 · Jogador e");
+		await userEvent.click(screen.getByRole("button", { name: "Confirmar titulares" }));
+		await userEvent.click(
+			within(await screen.findByRole("dialog")).getByRole("button", { name: "5 · Jogador e" }),
+		);
+		expect(onConfirm).toHaveBeenCalledWith(["e", "a", "b", "c", "d"]);
+	});
+
+	it("says who is recording elsewhere instead of the count", () => {
+		render(
+			<LineupSetup
+				players={squad}
+				onConfirm={vi.fn()}
+				disabled
+				blockedReason="Rui está a registar"
+			/>,
+		);
+		expect(screen.getByRole("status")).toHaveTextContent("Rui está a registar");
 	});
 
 	it("does not take a sixth starter", async () => {

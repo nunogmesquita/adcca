@@ -167,6 +167,7 @@ export function LiveGamePage() {
 	const benchPlayers = playersById(players, court.bench);
 	const returnsToChoose = recordPlayers && holding ? court.pendingReturns - dismissedReturns : 0;
 	const needsLineup = recordPlayers && !hasLineup && clock.phase === "not_started";
+	const takenElsewhere = !holding && Boolean(live.lock?.holderName && !live.lock.available);
 	const tooFew = recordPlayers && players.length < 5;
 
 	const control = (line: Parameters<typeof live.record>[0][number]) => void live.record([line]);
@@ -352,8 +353,22 @@ export function LiveGamePage() {
 					) : (
 						<LineupSetup
 							players={players}
-							disabled={!holding}
-							onConfirm={(ids) =>
+							disabled={readOnly || takenElsewhere}
+							blockedReason={
+								takenElsewhere && live.lock?.holderName
+									? t("coach.live.lineupTaken", { name: live.lock.holderName })
+									: null
+							}
+							onConfirm={async (ids) => {
+								// Choosing the five is where recording starts: this device takes the game.
+								if (!holding) {
+									setLockError(null);
+									const problem = await live.acquire(false);
+									if (problem) {
+										setLockError(problem);
+										return;
+									}
+								}
 								void live.record(
 									ids.map((athleteId, index) => ({
 										type: "STARTER" as const,
@@ -362,8 +377,8 @@ export function LiveGamePage() {
 										athleteId,
 										details: index === 0 ? { goalkeeper: true } : null,
 									})),
-								)
-							}
+								);
+							}}
 						/>
 					))}
 

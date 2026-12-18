@@ -71,7 +71,8 @@ export async function prepareGame(
 		level: team.level,
 		gameId: event.id,
 		event: { ...event, notes: null },
-		players: toLivePlayers(callUp.players),
+		// Names, numbers and positions only: the photos stay on the server.
+		players: toLivePlayers(callUp.players).map(({ photoUrl: _photo, ...player }) => player),
 		plan: plan?.exists ? plan : null,
 		savedAt: new Date().toISOString(),
 	};

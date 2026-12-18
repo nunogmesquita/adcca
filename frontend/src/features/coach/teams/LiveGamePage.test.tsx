@@ -152,7 +152,14 @@ async function startGame() {
 		await userEvent.click(await screen.findByRole("button", { name: label }));
 	}
 	await userEvent.click(screen.getByRole("button", { name: "Confirmar titulares" }));
+	await keeperIs("1 · Ana");
 	await userEvent.click(await screen.findByRole("button", { name: "Iniciar jogo" }));
+}
+
+/** None of the squad plays in goal on their record, so the five ask who does. */
+async function keeperIs(label: string) {
+	const dialog = await screen.findByRole("dialog");
+	await userEvent.click(within(dialog).getByRole("button", { name: label }));
 }
 
 describe("LiveGamePage", () => {
@@ -175,6 +182,19 @@ describe("LiveGamePage", () => {
 		expect(await screen.findByText("Rita Costa está a registar este jogo.")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Assumir registo" }));
 		expect(live.takeLock).toHaveBeenCalledWith("t1", "g1", expect.any(String), true);
+	});
+
+	it("takes the recorder when the five are confirmed on a device that was only viewing", async () => {
+		show();
+		for (const label of ["1 · Ana", "2 · Rui", "3 · Marta", "4 · João", "5 · Inês"]) {
+			await userEvent.click(await screen.findByRole("button", { name: label }));
+		}
+		await userEvent.click(screen.getByRole("button", { name: "Confirmar titulares" }));
+		await keeperIs("2 · Rui");
+		expect(live.takeLock).toHaveBeenCalledWith("t1", "g1", expect.any(String), false);
+		await waitFor(() =>
+			expect(server.filter((e) => e.type === "STARTER")[0]?.athleteId).toBe("p2"),
+		);
 	});
 
 	it("asks for five starters first, then starts the game", async () => {
