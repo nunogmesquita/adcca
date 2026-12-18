@@ -36,9 +36,8 @@ export function splitObjectives(objectives: readonly string[], offered: readonly
 	};
 }
 
-/** One box of the three: its title, what it tells, then its text box, each on the same row as the others'. */
-const BOX =
-	"grid grid-rows-[auto_auto_1fr] gap-2 border border-border bg-surface p-3.5 md:row-span-3 md:grid-rows-subgrid";
+/** One box of the three: its title, what it tells, then its text box, which grows to end level with the others'. */
+const BOX = "flex flex-col gap-2 border border-border bg-surface p-3.5";
 
 /**
  * The week's objectives (ticked from its block or written), and the notes on the last game and the
@@ -110,8 +109,8 @@ export function WeekObjectives({
 					<h2 className="text-base font-semibold text-on-surface">
 						{t("coach.yearPlan.weekObjectives")}
 					</h2>
-					<div>
-						{offered.length > 0 && (
+					{offered.length > 0 && (
+						<div>
 							<MultiSelectChips
 								options={[...offered]}
 								selected={picked}
@@ -122,8 +121,8 @@ export function WeekObjectives({
 								}}
 								disabled={readOnly}
 							/>
-						)}
-					</div>
+						</div>
+					)}
 					<TextAreaField
 						label={t("coach.yearPlan.objectivesText")}
 						value={objectivesText}
@@ -131,19 +130,18 @@ export function WeekObjectives({
 						onBlur={() => void save({})}
 						maxLength={2000}
 						disabled={readOnly}
+						grow
 					/>
 				</section>
 				<section className={BOX}>
 					<h2 className="text-base font-semibold text-on-surface">
 						{t("coach.yearPlan.lastGame")}
 					</h2>
-					<div>
-						{lastGame && (
-							<p className="text-sm font-semibold text-on-surface">
-								<GameResultText event={lastGame} />
-							</p>
-						)}
-					</div>
+					{lastGame && (
+						<p className="text-sm font-semibold text-on-surface">
+							<GameResultText event={lastGame} />
+						</p>
+					)}
 					<TextAreaField
 						label={t("coach.yearPlan.lastGameNotes")}
 						value={lastGameNotes}
@@ -151,13 +149,14 @@ export function WeekObjectives({
 						onBlur={() => void save({})}
 						maxLength={2000}
 						disabled={readOnly}
+						grow
 					/>
 				</section>
 				<section className={BOX}>
 					<h2 className="text-base font-semibold text-on-surface">
 						{t("coach.yearPlan.opponent")}
 					</h2>
-					<div className="space-y-2">
+					<div className="space-y-2 empty:hidden">
 						{games.map((event) => {
 							const game = event.game;
 							if (!game) return null;
@@ -194,6 +193,7 @@ export function WeekObjectives({
 						onBlur={() => void save({})}
 						maxLength={2000}
 						disabled={readOnly}
+						grow
 					/>
 				</section>
 			</div>
