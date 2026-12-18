@@ -53,6 +53,14 @@ export function toggle(draft: CallUpDraft, athleteId: string): CallUpDraft {
 	};
 }
 
+/** Calls up the whole squad at once; injured athletes stay off. Guests are already called. */
+export function callAll(draft: CallUpDraft): CallUpDraft {
+	return {
+		...draft,
+		players: draft.players.map((p) => (p.injured || p.called ? p : { ...p, called: true })),
+	};
+}
+
 export function addGuest(
 	draft: CallUpDraft,
 	guest: { athleteId: string; name: string; birthYear: number },

@@ -231,6 +231,14 @@ describe("GameLayout", () => {
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	});
 
+	it("opens the live game straight from the game's page", async () => {
+		show("/jogos/g1/convocatoria", ["GR+3x1"]);
+		expect(await screen.findByRole("link", { name: /Abrir jogo ao vivo/ })).toHaveAttribute(
+			"href",
+			"/jogos/g1/ao-vivo",
+		);
+	});
+
 	it("says so when the game is not on the team's calendar", async () => {
 		show("/jogos/nope/convocatoria");
 		expect(await screen.findByText("Equipa não encontrada")).toBeInTheDocument();

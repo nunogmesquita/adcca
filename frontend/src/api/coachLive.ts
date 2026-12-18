@@ -121,3 +121,10 @@ export async function deleteEvent(
 		},
 	);
 }
+
+/** Wipes the game's whole log on the server, to start again. Only the recording device may. */
+export async function resetLog(teamId: string, eventId: string, deviceId: string): Promise<void> {
+	await authFetch(`${base(teamId, eventId)}/events?deviceId=${encodeURIComponent(deviceId)}`, {
+		method: "DELETE",
+	});
+}

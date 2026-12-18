@@ -19,6 +19,7 @@ const live = vi.hoisted(() => ({
 	sendEvents: vi.fn(),
 	correctEvent: vi.fn(),
 	deleteEvent: vi.fn(),
+	resetLog: vi.fn(),
 }));
 const games = vi.hoisted(() => ({ fetchCallUp: vi.fn() }));
 vi.mock("@/api/coachLive", () => live);
@@ -139,6 +140,14 @@ beforeEach(() => {
 		server = [...server, ...lines];
 		return Promise.resolve([]);
 	});
+	live.correctEvent.mockImplementation((_t: string, _g: string, _d: string, line: LiveEvent) => {
+		server = server.map((e) => (e.id === line.id ? line : e));
+		return Promise.resolve(undefined);
+	});
+	live.resetLog.mockImplementation(() => {
+		server = [];
+		return Promise.resolve(undefined);
+	});
 });
 afterEach(cleanup);
 
@@ -152,7 +161,14 @@ async function startGame() {
 		await userEvent.click(await screen.findByRole("button", { name: label }));
 	}
 	await userEvent.click(screen.getByRole("button", { name: "Confirmar titulares" }));
+	await keeperIs("1 · Ana");
 	await userEvent.click(await screen.findByRole("button", { name: "Iniciar jogo" }));
+}
+
+/** None of the squad plays in goal on their record, so the five ask who does. */
+async function keeperIs(label: string) {
+	const dialog = await screen.findByRole("dialog");
+	await userEvent.click(within(dialog).getByRole("button", { name: label }));
 }
 
 describe("LiveGamePage", () => {
@@ -177,6 +193,19 @@ describe("LiveGamePage", () => {
 		expect(live.takeLock).toHaveBeenCalledWith("t1", "g1", expect.any(String), true);
 	});
 
+	it("takes the recorder when the five are confirmed on a device that was only viewing", async () => {
+		show();
+		for (const label of ["1 · Ana", "2 · Rui", "3 · Marta", "4 · João", "5 · Inês"]) {
+			await userEvent.click(await screen.findByRole("button", { name: label }));
+		}
+		await userEvent.click(screen.getByRole("button", { name: "Confirmar titulares" }));
+		await keeperIs("2 · Rui");
+		expect(live.takeLock).toHaveBeenCalledWith("t1", "g1", expect.any(String), false);
+		await waitFor(() =>
+			expect(server.filter((e) => e.type === "STARTER")[0]?.athleteId).toBe("p2"),
+		);
+	});
+
 	it("asks for five starters first, then starts the game", async () => {
 		show();
 		await take();
@@ -196,14 +225,17 @@ describe("LiveGamePage", () => {
 		expect(screen.getByRole("button", { name: "Pausa" })).toBeInTheDocument();
 	});
 
-	it("records a goal in one tap, and the rest can wait for half-time", async () => {
+	it("records our goal with its scorer, and the origin can wait for half-time", async () => {
 		await startGame();
 		await userEvent.click(screen.getByRole("button", { name: "Golo nosso" }));
+		await userEvent.click(
+			within(screen.getByRole("dialog")).getByRole("button", { name: "2 · Rui" }),
+		);
 		await waitFor(() => expect(server.some((e) => e.type === "GOAL")).toBe(true));
 		expect(server.find((e) => e.type === "GOAL")).toMatchObject({
 			team: "US",
 			outcome: null,
-			athleteId: null,
+			athleteId: "p2",
 			half: 1,
 		});
 		expect(screen.getByRole("img", { name: "1 - 0" })).toBeInTheDocument();
@@ -217,7 +249,7 @@ describe("LiveGamePage", () => {
 	it("substitutes by tapping the bench, then who goes off", async () => {
 		await startGame();
 		await userEvent.click(screen.getByRole("button", { name: /Pedro/ }));
-		expect(screen.getByText("Entra Pedro. Toque em quem sai.")).toBeInTheDocument();
+		expect(screen.getByText("Entram: 6 Pedro")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: /Rui/ }));
 		await waitFor(() => expect(server.some((e) => e.type === "SUBSTITUTION")).toBe(true));
 		expect(server.find((e) => e.type === "SUBSTITUTION")).toMatchObject({
@@ -226,13 +258,65 @@ describe("LiveGamePage", () => {
 		});
 	});
 
+	it("makes several substitutions at once, and asks who goes in goal when the keeper leaves", async () => {
+		await startGame();
+		const bench = screen.getByRole("region", { name: "Banco" });
+		const court = screen.getByRole("region", { name: "Em campo" });
+		await userEvent.click(within(bench).getAllByRole("button")[0] as HTMLElement);
+		await userEvent.click(within(bench).getAllByRole("button")[1] as HTMLElement);
+		await userEvent.click(within(court).getByRole("button", { name: /Ana/ }));
+		const confirm = screen.getByRole("button", { name: "Confirmar substituições" });
+		expect(confirm).toBeDisabled();
+		await userEvent.click(within(court).getByRole("button", { name: /Rui/ }));
+		await userEvent.click(confirm);
+		const sheet = await screen.findByRole("dialog");
+		expect(sheet).toHaveTextContent("Quem joga à baliza neste jogo?");
+		await userEvent.click(within(sheet).getAllByRole("button")[1] as HTMLElement);
+		await waitFor(() => expect(server.filter((e) => e.type === "SUBSTITUTION")).toHaveLength(2));
+		const subs = server.filter((e) => e.type === "SUBSTITUTION");
+		expect(subs.map((e) => e.athleteId)).toEqual(["p1", "p2"]);
+		expect(subs[1]?.details).toEqual({ goalkeeper: true });
+	});
+
+	it("changes the five before kickoff without logging a substitution", async () => {
+		show();
+		await take();
+		for (const label of ["1 · Ana", "2 · Rui", "3 · Marta", "4 · João", "5 · Inês"]) {
+			await userEvent.click(await screen.findByRole("button", { name: label }));
+		}
+		await userEvent.click(screen.getByRole("button", { name: "Confirmar titulares" }));
+		await keeperIs("1 · Ana");
+		const bench = await screen.findByRole("region", { name: "Banco" });
+		await userEvent.click(within(bench).getByRole("button", { name: /Pedro/ }));
+		await userEvent.click(
+			within(screen.getByRole("region", { name: "Em campo" })).getByRole("button", { name: /Rui/ }),
+		);
+		await waitFor(() =>
+			expect(server.filter((e) => e.type === "STARTER").map((e) => e.athleteId)).toContain("p6"),
+		);
+		expect(server.some((e) => e.type === "SUBSTITUTION")).toBe(false);
+		expect(server.filter((e) => e.type === "STARTER").map((e) => e.athleteId)).not.toContain("p2");
+	});
+
+	it("starts the game again after a confirmation, keeping a copy on this device", async () => {
+		await startGame();
+		await waitFor(() => expect(server.some((e) => e.type === "KICKOFF")).toBe(true));
+		await userEvent.click(screen.getByRole("button", { name: "Reiniciar jogo" }));
+		const dialog = await screen.findByRole("dialog");
+		expect(dialog).toHaveTextContent("Não dá para desfazer");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Reiniciar jogo" }));
+		expect(live.resetLog).toHaveBeenCalledWith("t1", "g1", expect.any(String));
+		expect(await screen.findByText("Quem começa?")).toBeInTheDocument();
+		expect(await queue.store?.loadArchives("g1")).toHaveLength(1);
+	});
+
 	it("blocks a second timeout for a team in the same half", async () => {
 		await startGame();
 		for (let i = 0; i < 2; i++) {
-			await userEvent.click(screen.getByRole("button", { name: "Mais registos" }));
-			const sheet = screen.getByRole("dialog");
-			await userEvent.click(within(sheet).getByRole("button", { name: "ADCCA" }));
-			await userEvent.click(within(sheet).getByRole("button", { name: "Timeout" }));
+			await userEvent.click(screen.getByRole("button", { name: "Timeout" }));
+			await userEvent.click(
+				within(screen.getByRole("dialog")).getByRole("button", { name: "ADCCA" }),
+			);
 		}
 		expect(screen.getByText("ADCCA já pediu o timeout desta parte.")).toBeInTheDocument();
 		expect(server.filter((e) => e.type === "TIMEOUT")).toHaveLength(1);

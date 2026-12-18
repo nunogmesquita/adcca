@@ -18,14 +18,8 @@ data class GameEventDetails(
     val goalkeeper: Boolean? = null,
     val assistId: UUID? = null,
     val tactic: String? = null,
-    val zone: Int? = null,
-    val endZone: Int? = null,
-    /** How a possession began, such as INTERCECAO. */
-    val origin: String? = null,
-    /** The moment a possession or set piece was in. */
-    val moment: String? = null,
-    /** Band of passes in a possession: 0, 1-2, 3-5 or 6+. */
-    val passes: String? = null,
+    /** On a LAYOUT: the players on court in the order of their places, the goalkeeper's included. */
+    val layout: List<UUID>? = null,
     /** On a goal against: the princípio that failed. */
     val principle: String? = null,
     /** On a set piece: whether it ended in a shot or goal. */

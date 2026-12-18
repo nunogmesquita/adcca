@@ -14,7 +14,8 @@ function show() {
 			onCourt={[{ id: "a", name: "Rui", jerseyNumber: 4 }]}
 			enabled
 			onRecord={onRecord}
-			onMore={vi.fn()}
+			timeoutUsed={(team) => team === "THEM"}
+			gkAdvancedActive={() => false}
 		/>,
 	);
 	return onRecord;
@@ -23,6 +24,39 @@ function show() {
 const tap = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 
 describe("BancoBar", () => {
+	it("asks who scored our goal, an own goal, or no one", async () => {
+		const onRecord = show();
+		await tap("Golo nosso");
+		await tap("4 · Rui");
+		expect(onRecord).toHaveBeenLastCalledWith([{ type: "GOAL", team: "US", athleteId: "a" }]);
+		await tap("Golo nosso");
+		await tap("Autogolo");
+		expect(onRecord).toHaveBeenLastCalledWith([{ type: "GOAL", team: "US", outcome: "AUTOGOLO" }]);
+		await tap("Golo nosso");
+		await tap("Sem marcador");
+		expect(onRecord).toHaveBeenLastCalledWith([{ type: "GOAL", team: "US" }]);
+	});
+
+	it("keeps timeouts, transitions, keeper throws and the 5x4 on the bar", async () => {
+		const onRecord = show();
+		await tap("Timeout");
+		await tap("GD Vilar");
+		expect(onRecord).not.toHaveBeenCalled();
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"GD Vilar já pediu o timeout desta parte.",
+		);
+		await tap("Transição");
+		await tap("Iniciados A");
+		await tap("2x1 + GR");
+		expect(onRecord).toHaveBeenLastCalledWith([{ type: "TRANSITION", team: "US", outcome: "2X1" }]);
+		await tap("GR avançado (5x4)");
+		await tap("Iniciados A");
+		expect(onRecord).toHaveBeenLastCalledWith([{ type: "GK_ADVANCED_START", team: "US" }]);
+		await tap("Reposição GR");
+		await tap("GD Vilar");
+		expect(onRecord).toHaveBeenLastCalledWith([{ type: "GK_THROW", team: "THEM" }]);
+	});
+
 	it("records a goal in one tap", async () => {
 		const onRecord = show();
 		await tap("Golo deles");

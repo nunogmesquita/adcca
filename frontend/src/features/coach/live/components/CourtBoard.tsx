@@ -1,42 +1,31 @@
+import { CourtLines } from "@/components/ui/CourtLines";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
+import { GOALKEEPER_SPOT, SHAPES, shapeOf } from "../courtSlots";
 import { formatClock } from "../liveGame";
 import type { LivePlayer } from "../livePlayers";
+import type { DragSpot } from "../useCourtDrag";
 
-/** Where the four outfield players stand, by the tactic's shape; the keeper is always at the back. */
-const SHAPES: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
-	"3x1": [
-		[34, 50],
-		[50, 18],
-		[50, 82],
-		[74, 50],
-	],
-	"4x0": [
-		[42, 20],
-		[42, 80],
-		[62, 36],
-		[62, 64],
-	],
-};
-const GOALKEEPER_SPOT = [11, 50] as const;
-
-const shapeOf = (tactic: string | null) =>
-	SHAPES[tactic?.endsWith("4x0") ? "4x0" : "3x1"] as (typeof SHAPES)[string];
+type DragHandle = (spot: DragSpot, label: string) => Record<string, unknown>;
 
 interface CourtBoardProps {
-	/** In their places: a substitute takes the place of who came off. */
+	/** In the order of their places: a substitute takes the place of who came off. */
 	readonly onCourt: readonly LivePlayer[];
 	readonly goalkeeperId: string | null;
 	readonly stints: Readonly<Record<string, number>>;
 	readonly tactic: string | null;
 	/** Seconds left of each sanction this team is serving: an empty place per sanction. */
 	readonly sanctions: readonly number[];
-	/** Waiting for the player who goes off: every player can be tapped. */
+	/** Someone on the bench is picked to come on: every player can be tapped. */
 	readonly picking: boolean;
+	/** Players picked to come off, marked until the change is made. */
+	readonly leaving?: readonly string[];
 	readonly enabled: boolean;
 	readonly onTapPlayer: (playerId: string) => void;
 	/** The place left by a sanction that has ended can be filled. */
 	readonly onTapEmpty: () => void;
+	/** Makes a player draggable and a drop target, from [useCourtDrag]. */
+	readonly dragHandle?: DragHandle;
 }
 
 /** The five on court, each with their time on, and an empty place for a sanction. */
@@ -47,44 +36,63 @@ export function CourtBoard({
 	tactic,
 	sanctions,
 	picking,
+	leaving = [],
 	enabled,
 	onTapPlayer,
 	onTapEmpty,
+	dragHandle,
 }: CourtBoardProps) {
 	const outfield = onCourt.filter((p) => p.id !== goalkeeperId);
 	const keeper = onCourt.find((p) => p.id === goalkeeperId);
-	const shape = shapeOf(tactic);
+	const shape = SHAPES[shapeOf(tactic)];
 
+	// On a phone the court stands upright, our goal at the bottom. A card is kept whole inside the
+	// court: its centre stays half a card (19% wide here, 30% on a phone) from either side line.
+	const within = (value: number, half: number) => Math.min(100 - half, Math.max(half, value));
 	const place = (x: number, y: number) => ({
-		"--x": `${x}%`,
+		"--x": `${within(x, 10)}%`,
 		"--y": `${y}%`,
-		"--px": `${y}%`,
+		"--px": `${within(y, 15.5)}%`,
 		"--py": `${100 - x}%`,
 	});
 	const positioned =
 		"absolute left-[var(--px)] top-[var(--py)] w-[30%] -translate-x-1/2 -translate-y-1/2 md:left-[var(--x)] md:top-[var(--y)] md:w-[19%]";
 
-	const player = (p: LivePlayer, x: number, y: number) => (
-		<button
-			key={p.id}
-			type="button"
-			disabled={!enabled}
-			onClick={() => onTapPlayer(p.id)}
-			style={place(x, y) as React.CSSProperties}
-			className={`${positioned} flex min-h-20 cursor-pointer flex-col items-center justify-center rounded-lg border-2 bg-surface px-1 py-1.5 text-center text-on-surface disabled:cursor-default ${
-				picking ? "border-secondary" : "border-transparent"
-			}`}
-		>
-			<b className="text-xl font-extrabold leading-none tabular-nums">{p.jerseyNumber ?? ""}</b>
-			<span className="max-w-full truncate text-sm font-semibold">
-				{shortName(p.name)}
-				{p.id === goalkeeperId ? `, ${t("coach.live.gk")}` : ""}
-			</span>
-			<small className="text-xs tabular-nums text-text-light">
-				{t("coach.live.onCourtFor", { time: formatClock(stints[p.id] ?? 0) })}
-			</small>
-		</button>
-	);
+	const player = (p: LivePlayer, x: number, y: number) => {
+		const off = leaving.includes(p.id);
+		return (
+			<button
+				key={p.id}
+				type="button"
+				disabled={!enabled}
+				aria-pressed={off}
+				onClick={() => onTapPlayer(p.id)}
+				style={place(x, y) as React.CSSProperties}
+				{...dragHandle?.(
+					{ kind: "court", id: p.id },
+					p.jerseyNumber == null ? shortName(p.name) : `${p.jerseyNumber} · ${shortName(p.name)}`,
+				)}
+				className={`${positioned} flex min-h-20 cursor-pointer touch-manipulation select-none flex-col items-center justify-center rounded-lg border-2 bg-surface px-1 py-1.5 text-center text-on-surface [-webkit-touch-callout:none] disabled:cursor-default ${
+					off
+						? "border-primary ring-2 ring-primary"
+						: picking
+							? "border-secondary"
+							: "border-transparent"
+				}`}
+			>
+				<b className="text-xl font-extrabold leading-none tabular-nums">{p.jerseyNumber ?? ""}</b>
+				<span className="max-w-full truncate text-sm font-semibold">
+					{shortName(p.name)}
+					{p.id === goalkeeperId ? `, ${t("coach.live.gk")}` : ""}
+				</span>
+				<small className="text-xs tabular-nums text-text-light">
+					{off
+						? t("coach.live.leaving")
+						: t("coach.live.onCourtFor", { time: formatClock(stints[p.id] ?? 0) })}
+				</small>
+			</button>
+		);
+	};
 
 	const empties = sanctions.map((secondsLeft, index) => {
 		const slot = outfield.length + index;
@@ -98,6 +106,7 @@ export function CourtBoard({
 				disabled={!enabled || !picking || secondsLeft > 0}
 				onClick={onTapEmpty}
 				style={place(x, y) as React.CSSProperties}
+				{...(secondsLeft > 0 ? {} : dragHandle?.({ kind: "empty", id: String(index) }, ""))}
 				className={`${positioned} flex min-h-20 flex-col items-center justify-center rounded-lg border-2 border-dashed border-white/70 px-1 text-center text-sm font-semibold text-white`}
 			>
 				{t("coach.live.sanctionSlot")}
@@ -111,13 +120,16 @@ export function CourtBoard({
 			aria-label={t("coach.live.onCourt")}
 			className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-navy md:aspect-[2/1]"
 		>
-			<span
-				aria-hidden="true"
-				className="absolute left-0 top-1/2 h-px w-full bg-white/40 md:left-1/2 md:top-0 md:h-full md:w-px"
+			<CourtLines
+				vertical
+				marks
+				stretch
+				className="absolute inset-0 h-full w-full text-white/40 md:hidden"
 			/>
-			<span
-				aria-hidden="true"
-				className="absolute left-1/2 top-1/2 size-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/40"
+			<CourtLines
+				marks
+				stretch
+				className="absolute inset-0 hidden h-full w-full text-white/40 md:block"
 			/>
 			{keeper && player(keeper, GOALKEEPER_SPOT[0], GOALKEEPER_SPOT[1])}
 			{outfield.map((p, index) => {

@@ -2,7 +2,6 @@ import {
 	firstHalfSeconds,
 	gameTime,
 	type LiveEvent,
-	type Outcome,
 	PLAYERS_ON_COURT,
 	sortEvents,
 	type Team,
@@ -70,14 +69,11 @@ export function failedPrinciples(events: readonly LiveEvent[]): { code: string; 
 }
 
 export interface EfficacyRow {
-	key: "SHOTS" | "SET_PIECES" | "COUNTERS" | "SAVES";
+	key: "SHOTS" | "SET_PIECES";
 	done: number;
 	of: number;
 	percent: number | null;
 }
-
-const ENDED_IN_SHOT: readonly (Outcome | null)[] = ["GOLO", "REMATE_ENQUADRADO", "REMATE_FORA"];
-const SAVES: readonly (string | null)[] = ["DEFESA", "DEFESA_1X1"];
 
 export function efficacy(events: readonly LiveEvent[]): EfficacyRow[] {
 	const ours = events.filter((e) => e.team === "US");
@@ -85,45 +81,16 @@ export function efficacy(events: readonly LiveEvent[]): EfficacyRow[] {
 	const shots = ours.filter((e) => e.type === "SHOT");
 	const onTarget = goals + shots.filter((e) => e.outcome === "ENQUADRADO").length;
 	const pieces = ours.filter((e) => e.details?.success != null);
-	const counters = ours.filter(
-		(e) => e.type === "POSSESSION" && e.details?.moment === "CONTRA_ATAQUE",
-	);
-	const saves = ours.filter((e) => e.type === "GK_ACTION" && SAVES.includes(e.outcome)).length;
-	const conceded = events.filter((e) => e.type === "GOAL" && e.team === "THEM").length;
 	const row = (key: EfficacyRow["key"], done: number, of: number): EfficacyRow => ({
 		key,
 		done,
 		of,
 		percent: percent(done, of),
 	});
-	const rows = [
+	return [
 		row("SHOTS", onTarget, goals + shots.length),
 		row("SET_PIECES", pieces.filter((e) => e.details?.success).length, pieces.length),
-		row(
-			"COUNTERS",
-			counters.filter((e) => ENDED_IN_SHOT.includes(e.outcome as Outcome)).length,
-			counters.length,
-		),
-	];
-	if (saves > 0) rows.push(row("SAVES", saves, saves + conceded));
-	return rows.filter((r) => r.of > 0);
-}
-
-/** How many recoveries or losses in each of the 12 zones; null when none were recorded. */
-export function zoneCounts(
-	events: readonly LiveEvent[],
-	type: "RECOVERY" | "LOSS",
-): number[] | null {
-	const counts = Array.from({ length: 12 }, () => 0);
-	let any = false;
-	for (const e of events) {
-		const zone = e.details?.zone;
-		if (e.type === type && e.team === "US" && zone) {
-			counts[zone - 1] = (counts[zone - 1] ?? 0) + 1;
-			any = true;
-		}
-	}
-	return any ? counts : null;
+	].filter((r) => r.of > 0);
 }
 
 // --- Over time -------------------------------------------------------------------------------

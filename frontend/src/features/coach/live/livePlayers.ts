@@ -1,4 +1,5 @@
 import type { CallUpPlayer } from "@/api/coachGames";
+import type { PlayerPosition } from "@/utils/playerPosition";
 import { shortName } from "@/utils/shortName";
 
 /** A player as the live screens show them. */
@@ -6,12 +7,21 @@ export interface LivePlayer {
 	id: string;
 	name: string;
 	jerseyNumber: number | null;
+	/** From the athlete's record; places them on the court. Missing on snapshots saved before. */
+	position?: PlayerPosition | null;
+	photoUrl?: string | null;
 }
 
 export const toLivePlayers = (called: readonly CallUpPlayer[]): LivePlayer[] =>
 	called
 		.filter((p) => p.called)
-		.map((p) => ({ id: p.athleteId, name: p.name, jerseyNumber: p.jerseyNumber }))
+		.map((p) => ({
+			id: p.athleteId,
+			name: p.name,
+			jerseyNumber: p.jerseyNumber,
+			position: p.position,
+			photoUrl: p.photoUrl ?? null,
+		}))
 		.sort(
 			(a, b) =>
 				(a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999) || a.name.localeCompare(b.name, "pt"),
@@ -28,3 +38,6 @@ export function playersById(all: readonly LivePlayer[], ids: readonly string[]):
 		return p ? [p] : [];
 	});
 }
+
+/** Whether the athlete's record has them in goal. */
+export const isKeeper = (p: LivePlayer) => p.position === "GR";

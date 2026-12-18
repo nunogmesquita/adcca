@@ -1,6 +1,4 @@
-import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
-import { ZoneGrid } from "@/components/ui/ZoneGrid";
 import { t } from "@/i18n";
 import { useReferencial } from "../../referencial/useReferencial";
 import { firstHalfSeconds, formatClock, type LiveEvent, sortEvents } from "../liveGame";
@@ -11,7 +9,6 @@ import {
 	goalsByOrigin,
 	matchSplits,
 	type SplitRow,
-	zoneCounts,
 } from "../matchReport";
 import { RotationMap } from "./RotationMap";
 
@@ -86,7 +83,6 @@ export function GameReport({
 	competitive,
 }: GameReportProps) {
 	const referencial = useReferencial();
-	const [map, setMap] = useState<"RECOVERY" | "LOSS">("RECOVERY");
 	const splits = matchSplits(events, halfMinutes, startingTactic);
 	const halfTime = firstHalfSeconds(sortEvents(events), halfMinutes);
 	const hasRotation = Object.keys(splits.rotation.stints).length > 0;
@@ -101,8 +97,6 @@ export function GameReport({
 	const origins = goalsByOrigin(events);
 	const failed = failedPrinciples(events);
 	const rates = efficacy(events);
-	const counts = zoneCounts(events, map);
-	const anyMap = zoneCounts(events, "RECOVERY") ?? zoneCounts(events, "LOSS");
 	const names = new Map(players.map((p) => [p.id, playerLabel(p)]));
 	const principle = (code: string) =>
 		referencial?.principles.find((p) => p.code === code)?.name ?? code;
@@ -205,31 +199,6 @@ export function GameReport({
 						].filter((row) => row.seconds > 0)}
 						label={t("coach.report.who")}
 						name={(key) => t(`coach.report.side.${key as "US"}`)}
-					/>
-				</Panel>
-			)}
-			{anyMap && (
-				<Panel title={t("coach.report.map")}>
-					<div className="flex gap-1">
-						{(["RECOVERY", "LOSS"] as const).map((kind) => (
-							<button
-								key={kind}
-								type="button"
-								aria-pressed={map === kind}
-								onClick={() => setMap(kind)}
-								className={`min-h-11 cursor-pointer rounded border px-3 text-sm font-semibold ${
-									map === kind
-										? "border-navy-fill bg-navy-fill text-on-navy-fill"
-										: "border-border bg-surface text-on-surface"
-								}`}
-							>
-								{t(`coach.live.event.${kind}`)}
-							</button>
-						))}
-					</div>
-					<ZoneGrid
-						label={t("coach.report.map")}
-						counts={counts ?? Array.from({ length: 12 }, () => 0)}
 					/>
 				</Panel>
 			)}

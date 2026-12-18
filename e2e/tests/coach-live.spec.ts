@@ -14,6 +14,11 @@ test("a coach runs a game from the starters to the report, and the log survives 
 		await page.getByRole("button", { name: new RegExp(`^${shirt} · Jogador`) }).click();
 	}
 	await page.getByRole("button", { name: "Confirmar titulares" }).click();
+	// None of the five plays in goal on their record: the coach says who does, for this game.
+	await page
+		.getByRole("dialog", { name: "Quem joga à baliza neste jogo?" })
+		.getByRole("button", { name: /^1 · Jogador/ })
+		.click();
 	await page.getByRole("button", { name: "Iniciar jogo" }).click();
 
 	const board = page.getByRole("region", { name: "Jogo ao vivo" });
@@ -22,8 +27,12 @@ test("a coach runs a game from the starters to the report, and the log survives 
 		page.getByRole("region", { name: "Em campo" }).getByRole("button", { name: /, GR/ }),
 	).toContainText(shortName((team.athletes[0] as (typeof team.athletes)[0]).name));
 
-	// A goal is one tap; who scored can wait.
+	// Our goal asks who scored; it can wait for half-time.
 	await page.getByRole("button", { name: "Golo nosso" }).click();
+	await page
+		.getByRole("dialog", { name: "Quem marcou?" })
+		.getByRole("button", { name: "Sem marcador" })
+		.click();
 	await expect(board.getByRole("img", { name: "1 - 0" })).toBeVisible();
 
 	// Tap the bench, then the player coming off.

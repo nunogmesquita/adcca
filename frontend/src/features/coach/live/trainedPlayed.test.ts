@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SeasonGameLog } from "@/api/coachGameExtras";
 import { ev } from "./liveFixtures";
-import { concededByMoment, concededTrend, observerGames } from "./trainedPlayed";
+import { concededByMoment, concededTrend } from "./trainedPlayed";
 
 const log = (eventId: string, conceded: (string | null)[], extra: SeasonGameLog["events"] = []) =>
 	({
@@ -27,9 +27,5 @@ describe("trainedPlayed", () => {
 		expect(trend[0]).toBe(4);
 		expect(trend[3]).toBe(1);
 		expect(trend[4]).toBe(0);
-	});
-
-	it("counts the games with Observador lines", () => {
-		expect(observerGames([log("a", []), log("b", [], [ev({ type: "RECOVERY" })])])).toBe(1);
 	});
 });

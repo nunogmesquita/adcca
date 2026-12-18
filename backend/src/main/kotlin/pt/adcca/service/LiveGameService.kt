@@ -176,6 +176,15 @@ class LiveGameService(
         gameEventRepository.delete(line)
     }
 
+    /** Starts the game's log again from nothing: the clock, the five and every event. Only the recording device. */
+    @Transactional
+    fun reset(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?) {
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
+        val event = gameOf(teamId, eventId)
+        requireHolderOrFree(event.id!!, requireDevice(deviceId))
+        gameEventRepository.deleteAll(gameEventRepository.findByEventIdOrderByHalfAscSecondAscSeqAsc(event.id!!))
+    }
+
     /** What a line may refer to: whether players are recorded, and who is called up. */
     private data class ValidationContext(
         val recordPlayers: Boolean,
@@ -262,10 +271,14 @@ class LiveGameService(
     }
 
     private fun checkDetails(type: GameEventType, details: GameEventDetails, ctx: ValidationContext) {
-        if (listOfNotNull(details.zone, details.endZone).any { it !in 1..ZONES }) invalid("zona")
         if (details.assistId != null && details.assistId !in ctx.calledUp) invalid("assistência")
+        if (type == GameEventType.LAYOUT) {
+            val layout = details.layout
+            if (!ctx.recordPlayers || layout.isNullOrEmpty() || layout.any { it !in ctx.calledUp }) invalid("lugares")
+        } else if (details.layout != null) {
+            invalid("lugares")
+        }
         if (type == GameEventType.TACTIC && details.tactic !in ctx.tactics) invalid("tática")
-        if (type in ZONED_TYPES && details.zone == null) invalid("zona")
         val principle = details.principle
         if (principle != null && referencialService.referencial().principles.none { it.code == principle }) {
             invalid("princípio")
@@ -343,8 +356,6 @@ class LiveGameService(
         const val MAX_SECOND = 3600
         const val MAX_DEVICE = 60
         val STALE_AFTER: Duration = Duration.ofSeconds(45)
-        const val ZONES = 12
-        val ZONED_TYPES = setOf(GameEventType.RECOVERY, GameEventType.LOSS)
         val PLAYER_LINEUP_TYPES = setOf(GameEventType.STARTER, GameEventType.SUBSTITUTION, GameEventType.RETURN)
     }
 }

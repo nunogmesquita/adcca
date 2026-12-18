@@ -15,8 +15,8 @@ enum class GameEventType {
     // The tactic on court, with the clock
     TACTIC,
 
-    // What the Observador records
-    POSSESSION, RECOVERY, LOSS, DUEL, GK_ACTION,
+    // Where the coach put the players on court: the order of [GameEventDetails.layout]
+    LAYOUT,
     ;
 
     /** The outcomes an event of this type may carry (empty: none). */
@@ -26,16 +26,6 @@ enum class GameEventType {
         CORNER -> setOf("DIREITO", "ESQUERDO")
         TRANSITION -> setOf("1X0", "2X0", "3X0", "2X1", "3X1", "3X2")
         SET_PIECE -> setOf("LIVRE", "LIVRE_10M", "PENALTI", "LINHA")
-        POSSESSION -> setOf(
-            "GOLO",
-            "REMATE_ENQUADRADO",
-            "REMATE_FORA",
-            "BLOQUEADO",
-            "BOLA_PARADA_GANHA",
-            "PERDA",
-        )
-        DUEL -> setOf("GANHO", "PERDIDO")
-        GK_ACTION -> setOf("DEFESA", "DEFESA_1X1", "SAIDA", "REPOSICAO_MAO", "REPOSICAO_PE")
         else -> emptySet()
     }
 
@@ -47,7 +37,7 @@ enum class GameEventType {
     val hasTeam: Boolean
         get() = when (this) {
             GOAL, SHOT, CORNER, FOUL, YELLOW, RED, GK_THROW, TIMEOUT, TRANSITION,
-            GK_ADVANCED_START, GK_ADVANCED_END, SET_PIECE, POSSESSION, RECOVERY, LOSS, DUEL, GK_ACTION,
+            GK_ADVANCED_START, GK_ADVANCED_END, SET_PIECE,
             -> true
             else -> false
         }

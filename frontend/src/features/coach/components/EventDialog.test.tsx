@@ -51,14 +51,16 @@ function show(props: Partial<React.ComponentProps<typeof EventDialog>> = {}) {
 	const onSave = vi.fn().mockResolvedValue(undefined);
 	const onDelete = vi.fn().mockResolvedValue(undefined);
 	render(
-		<EventDialog
-			event={null}
-			defaults={defaults}
-			onSave={onSave}
-			onDelete={onDelete}
-			onClose={vi.fn()}
-			{...props}
-		/>,
+		<MemoryRouter>
+			<EventDialog
+				event={null}
+				defaults={defaults}
+				onSave={onSave}
+				onDelete={onDelete}
+				onClose={vi.fn()}
+				{...props}
+			/>
+		</MemoryRouter>,
 	);
 	return { onSave, onDelete };
 }
@@ -349,7 +351,11 @@ describe("EventDialog", () => {
 				externalId: null,
 			},
 		});
-		show({ event });
+		show({ event, liveHref: "/treinador/equipas/t1/jogos/g/ao-vivo" });
+		expect(screen.getByRole("link", { name: /Abrir jogo ao vivo/ })).toHaveAttribute(
+			"href",
+			"/treinador/equipas/t1/jogos/g/ao-vivo",
+		);
 		expect(screen.getByText("Académico")).toBeInTheDocument();
 		expect(screen.getByRole("textbox", { name: /Pavilhão/ })).toHaveValue("Pavilhão de Braga");
 		expect(screen.getByLabelText(/Tipo de jogo/)).toHaveValue("friendly");

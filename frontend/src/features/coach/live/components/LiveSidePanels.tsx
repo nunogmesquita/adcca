@@ -1,56 +1,95 @@
 import { useState } from "react";
+import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
+import { positionLabel } from "@/utils/playerPosition";
 import { isClockEvent, type LiveEvent } from "../liveGame";
-import { type LivePlayer, playerLabel } from "../livePlayers";
+import { isKeeper, type LivePlayer, playerLabel } from "../livePlayers";
 import type { SyncState } from "../useLiveGame";
+import { PlayerPickerSheet } from "./PickerSheets";
 
 const TILE =
-	"flex min-h-14 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface px-3 text-base font-medium text-on-surface transition hover:bg-surface-dim active:scale-[0.98]";
+	"flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-start text-base font-medium text-on-surface transition hover:bg-surface-dim active:scale-[0.98]";
 
 interface LineupSetupProps {
 	readonly players: readonly LivePlayer[];
+	/** The five, the goalkeeper first. */
 	readonly onConfirm: (starterIds: string[]) => void;
 	readonly disabled?: boolean;
+	/** Why the five cannot be confirmed here, e.g. another device is recording. */
+	readonly blockedReason?: string | null;
 }
 
-/** Before kickoff: tap exactly five starters from the call-up. */
-export function LineupSetup({ players, onConfirm, disabled = false }: LineupSetupProps) {
+/**
+ * Before kickoff: tap exactly five starters from the call-up. The goalkeeper is whoever plays in
+ * goal on their record; when the five hold none or several, the coach says who, for this game only.
+ */
+export function LineupSetup({
+	players,
+	onConfirm,
+	disabled = false,
+	blockedReason = null,
+}: LineupSetupProps) {
 	const [chosen, setChosen] = useState<string[]>([]);
+	const [askKeeper, setAskKeeper] = useState(false);
 	const toggle = (id: string) =>
 		setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length < 5 ? [...c, id] : c));
+	const five = chosen.flatMap((id) => players.filter((p) => p.id === id));
+	const withKeeper = (keeperId: string) => [keeperId, ...chosen.filter((id) => id !== keeperId)];
+	const confirm = () => {
+		const keepers = five.filter(isKeeper);
+		if (keepers.length === 1 && keepers[0]) onConfirm(withKeeper(keepers[0].id));
+		else setAskKeeper(true);
+	};
 
 	return (
 		<section
 			aria-label={t("coach.live.lineupTitle")}
 			className="space-y-3 rounded-xl border border-border bg-surface p-4"
 		>
-			<div>
-				<h3 className="text-base font-semibold text-on-surface">{t("coach.live.lineupTitle")}</h3>
-				<p className="text-xs text-text-light">{t("coach.live.lineupHint")}</p>
-			</div>
-			<div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+			<h3 className="text-base font-semibold text-on-surface">{t("coach.live.lineupTitle")}</h3>
+			<div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
 				{players.map((p) => (
 					<button
 						key={p.id}
 						type="button"
 						aria-pressed={chosen.includes(p.id)}
+						aria-label={playerLabel(p)}
 						onClick={() => toggle(p.id)}
 						className={`${TILE} ${chosen.includes(p.id) ? "border-primary bg-primary/10 text-primary" : ""}`}
 					>
-						{playerLabel(p)}
+						<Avatar initial={p.name.charAt(0)} photoUrl={p.photoUrl} alt="" size="xs" />
+						<span className="min-w-0 flex-1">
+							<span className="block truncate">{playerLabel(p)}</span>
+							{p.position && (
+								<span className="block text-xs font-normal text-text-light">
+									{positionLabel(p.position)}
+								</span>
+							)}
+						</span>
 					</button>
 				))}
 			</div>
-			<div className="flex items-center justify-between gap-3">
+			<div className="flex flex-wrap items-center justify-between gap-3">
 				<p role="status" className="text-sm text-text-light">
-					{t("coach.live.lineupCount", { count: String(chosen.length) })}
+					{blockedReason ?? t("coach.live.lineupCount", { count: String(chosen.length) })}
 				</p>
-				<Button disabled={disabled || chosen.length !== 5} onClick={() => onConfirm(chosen)}>
+				<Button disabled={disabled || chosen.length !== 5} onClick={confirm}>
 					{t("coach.live.lineupConfirm")}
 				</Button>
 			</div>
+			{askKeeper && (
+				<PlayerPickerSheet
+					title={t("coach.live.whoIsKeeper")}
+					players={five}
+					onPick={(id) => {
+						setAskKeeper(false);
+						onConfirm(withKeeper(id));
+					}}
+					onCancel={() => setAskKeeper(false)}
+				/>
+			)}
 		</section>
 	);
 }

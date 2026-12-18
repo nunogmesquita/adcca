@@ -43,6 +43,8 @@ interface PlayerPickerProps {
 	/** Lets the coach carry on without naming anyone, with this label. */
 	readonly skipLabel?: string;
 	readonly onSkip?: () => void;
+	/** Answers that are not a player, as tiles after them, e.g. an own goal. */
+	readonly extras?: readonly { label: string; onPick: () => void }[];
 }
 
 /** One tap to name the player an event is about, or who comes back on. */
@@ -53,6 +55,7 @@ export function PlayerPickerSheet({
 	onCancel,
 	skipLabel,
 	onSkip,
+	extras = [],
 }: PlayerPickerProps) {
 	return (
 		<Dialog open onClose={onCancel} title={title} maxWidth="max-w-md">
@@ -60,6 +63,16 @@ export function PlayerPickerSheet({
 				{players.map((p) => (
 					<button key={p.id} type="button" onClick={() => onPick(p.id)} className={TILE}>
 						{playerLabel(p)}
+					</button>
+				))}
+				{extras.map((extra) => (
+					<button
+						key={extra.label}
+						type="button"
+						onClick={extra.onPick}
+						className={`${TILE} border-dashed`}
+					>
+						{extra.label}
 					</button>
 				))}
 			</div>

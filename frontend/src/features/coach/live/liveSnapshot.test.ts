@@ -71,11 +71,11 @@ describe("prepareGame", () => {
 		expect((await store.loadSnapshot("g1"))?.plan).toBeNull();
 	});
 
-	it("keeps names and shirt numbers of who is called up, and nothing else about them", async () => {
+	it("keeps names, shirt numbers and positions of who is called up, and nothing else about them", async () => {
 		await prepareGame(store, team, event, "d");
 		const saved = await store.loadSnapshot("g1");
-		expect(saved?.players).toEqual([{ id: "a1", name: "Ana", jerseyNumber: 7 }]);
-		expect(JSON.stringify(saved)).not.toMatch(/injured|birthYear|position|joelho/);
+		expect(saved?.players).toEqual([{ id: "a1", name: "Ana", jerseyNumber: 7, position: "FIXO" }]);
+		expect(JSON.stringify(saved)).not.toMatch(/injured|birthYear|photo|joelho/);
 	});
 
 	it("records what the server had, as the log to compare with later", async () => {

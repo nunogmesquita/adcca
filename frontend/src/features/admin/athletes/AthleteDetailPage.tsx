@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { deleteAthletePermanently, restoreAthlete } from "@/api/athleteLifecycle";
 import {
 	type AthleteDetail,
@@ -137,7 +137,11 @@ function cleanFormForSubmission(form: UpdateAthleteRequest): UpdateAthleteReques
 export function AthleteDetailPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const location = useLocation();
 	const panelBase = usePanelBase();
+	// Back to wherever the athlete was opened from (Plantel, a list, a search); the list when opened cold.
+	const goBack = () =>
+		location.key === "default" ? navigate(`${panelBase}/atletas`) : navigate(-1);
 	const readOnly = useReadOnly();
 	const { status: seasonStatus, activeSeason } = useActiveSeasonStatus();
 	// Opened from Atletas on a season other than the active one (?epoca=): "Arquivar" leaves only
@@ -372,8 +376,8 @@ export function AthleteDetailPage() {
 	if (error && !athlete) {
 		return (
 			<div>
-				<BackLink onClick={() => navigate(`${panelBase}/atletas`)} className="mb-4">
-					{t("admin.athletes.backToList")}
+				<BackLink onClick={goBack} className="mb-4">
+					{t("common.back")}
 				</BackLink>
 				<Alert>{error}</Alert>
 			</div>
@@ -504,8 +508,8 @@ export function AthleteDetailPage() {
 
 	return (
 		<AdminDetailPage
-			backLabel={t("admin.athletes.backToList")}
-			onBack={() => navigate(`${panelBase}/atletas`)}
+			backLabel={t("common.back")}
+			onBack={goBack}
 			title={shortName(athlete.name)}
 			subtitle={`${athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} · ${formatDate(athlete.birthDate)} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
 			avatarInitial={initials(athlete.name)}

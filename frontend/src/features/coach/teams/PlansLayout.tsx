@@ -232,6 +232,11 @@ export function PlansLayout() {
 					onClose={() => setEditing(null)}
 					attendanceHref={editing.event ? `../presencas/${editing.event.id}` : undefined}
 					planHref={editing.event && !lean ? `../treinos/${editing.event.id}` : undefined}
+					liveHref={
+						editing.event && features.liveGame && features.games
+							? `/treinador/equipas/${teamId}/jogos/${editing.event.id}/ao-vivo`
+							: undefined
+					}
 					eventTypes={lean ? LEAN_EVENT_TYPES : undefined}
 				/>
 			)}

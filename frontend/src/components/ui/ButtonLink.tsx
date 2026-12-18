@@ -7,6 +7,8 @@ interface ButtonLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 
 	readonly to: string;
 	readonly variant?: ButtonVariant;
 	readonly size?: ButtonSize;
+	/** For an app route: "path" resolves "../x" against the URL, as the router's Link does. */
+	readonly relative?: "path" | "route";
 	readonly children: ReactNode;
 }
 
@@ -22,6 +24,7 @@ export function ButtonLink({
 	variant = "primary",
 	size = "md",
 	className = "",
+	relative,
 	children,
 	...rest
 }: ButtonLinkProps) {
@@ -42,7 +45,7 @@ export function ButtonLink({
 	}
 
 	return (
-		<Link to={to} className={classes} {...rest}>
+		<Link to={to} relative={relative} className={classes} {...rest}>
 			{children}
 		</Link>
 	);

@@ -1,5 +1,6 @@
 package pt.adcca.controller.dto
 
+import com.fasterxml.jackson.annotation.JsonFormat
 import java.time.Instant
 import java.util.UUID
 import pt.adcca.model.GameEventDetails
@@ -14,6 +15,11 @@ data class GameEventDto(
     val seq: Long? = null,
     /** US or THEM. */
     val team: String? = null,
+    /**
+     * A type the server no longer knows (an Observador line from an old device) reads as none,
+     * and that line alone is refused.
+     */
+    @field:JsonFormat(with = [JsonFormat.Feature.READ_UNKNOWN_ENUM_VALUES_AS_NULL])
     val type: GameEventType? = null,
     val outcome: String? = null,
     val athleteId: UUID? = null,

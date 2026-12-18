@@ -599,9 +599,11 @@ layer(base);
 }
 
 @media print {
+	/* No page margin: that is where the browser puts its date, title, link and page number. The
+	   sheet keeps its 10 mm inside instead, repeated on each page it runs to. */
 	@page {
 		size: A4 landscape;
-		margin: 10mm;
+		margin: 0;
 	}
 
 	html,
@@ -615,6 +617,9 @@ layer(base);
 
 	.print-root {
 		display: block;
+		padding: 10mm;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
 		background: #fff;
 		color: #111;
 		-webkit-print-color-adjust: exact;

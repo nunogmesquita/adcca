@@ -29,25 +29,16 @@ export type LiveEventType =
 	| "GK_ADVANCED_END"
 	| "SET_PIECE"
 	| "TACTIC"
-	| "POSSESSION"
-	| "RECOVERY"
-	| "LOSS"
-	| "DUEL"
-	| "GK_ACTION";
+	| "LAYOUT";
 
-/** The detail of a line, whatever its type needs. Zones are the 12 of the court. */
+/** The detail of a line, whatever its type needs. */
 export interface LiveDetails {
 	/** On a STARTER or SUBSTITUTION: this player is in goal. */
 	goalkeeper?: boolean;
 	assistId?: string | null;
 	tactic?: string;
-	zone?: number;
-	endZone?: number;
-	/** How a possession began. */
-	origin?: string;
-	moment?: string;
-	/** Band of passes in a possession. */
-	passes?: string;
+	/** On a LAYOUT: who is on court, in the order of their places. */
+	layout?: string[];
 	/** On a goal against: the princípio that failed. */
 	principle?: string | null;
 	/** On a set piece: whether it ended in a shot or goal. */
@@ -88,22 +79,6 @@ export const SHOT_OUTCOMES = ["ENQUADRADO", "FORA", "POSTE", "DEFESA_GR", "BLOQU
 export const CORNER_SIDES = ["DIREITO", "ESQUERDO"] as const;
 export const TRANSITIONS = ["1X0", "2X0", "3X0", "2X1", "3X1", "3X2"] as const;
 export const SET_PIECES = ["LIVRE", "LIVRE_10M", "PENALTI", "LINHA"] as const;
-export const POSSESSION_ENDS = [
-	"GOLO",
-	"REMATE_ENQUADRADO",
-	"REMATE_FORA",
-	"BLOQUEADO",
-	"BOLA_PARADA_GANHA",
-	"PERDA",
-] as const;
-export const DUEL_RESULTS = ["GANHO", "PERDIDO"] as const;
-export const GK_ACTIONS = [
-	"DEFESA",
-	"DEFESA_1X1",
-	"SAIDA",
-	"REPOSICAO_MAO",
-	"REPOSICAO_PE",
-] as const;
 
 /** Any outcome a live event can carry. */
 export type Outcome =
@@ -111,10 +86,7 @@ export type Outcome =
 	| (typeof SHOT_OUTCOMES)[number]
 	| (typeof CORNER_SIDES)[number]
 	| (typeof TRANSITIONS)[number]
-	| (typeof SET_PIECES)[number]
-	| (typeof POSSESSION_ENDS)[number]
-	| (typeof DUEL_RESULTS)[number]
-	| (typeof GK_ACTIONS)[number];
+	| (typeof SET_PIECES)[number];
 
 /** A team plays short for two minutes after a red card, or until the other team scores. */
 export const PENALTY_SECONDS = 120;
@@ -143,12 +115,6 @@ export function outcomesFor(type: LiveEventType): readonly Outcome[] {
 			return TRANSITIONS;
 		case "SET_PIECE":
 			return SET_PIECES;
-		case "POSSESSION":
-			return POSSESSION_ENDS;
-		case "DUEL":
-			return DUEL_RESULTS;
-		case "GK_ACTION":
-			return GK_ACTIONS;
 		default:
 			return [];
 	}
@@ -316,6 +282,11 @@ export function courtOf(
 			// The one coming on takes the same place, so a slot on the court keeps its position.
 			if (i >= 0) onCourt[i] = e.athleteInId;
 			else if (!onCourt.includes(e.athleteInId)) onCourt.push(e.athleteInId);
+		} else if (e.type === "LAYOUT" && e.details?.layout) {
+			// The coach moved players to other places: those named take the places in that order.
+			const placed = e.details.layout.filter((id) => onCourt.includes(id));
+			const rest = onCourt.filter((id) => !placed.includes(id));
+			onCourt.splice(0, onCourt.length, ...placed, ...rest);
 		} else if (e.type === "RETURN" && e.athleteId && !onCourt.includes(e.athleteId)) {
 			onCourt.push(e.athleteId);
 			returns++;
