@@ -2,7 +2,6 @@ import type {
 	BodyPart,
 	ClearanceRole,
 	DiagnosedBy,
-	GateTestKind,
 	Injury,
 	InjuryAction,
 	InjuryContext,
@@ -18,7 +17,8 @@ import { VOLEIBOL } from "@/utils/sportRules";
 export const LAST_STAGE = 7;
 /** From here a concussion needs the doctor. */
 export const CONTACT_STAGE = 4;
-export const GATE_SYMMETRY = 90;
+/** Where "Em recuperação" is stored: training with the group, capped. */
+export const RECOVERY_STAGE = 5;
 
 export const BODY_PARTS: readonly BodyPart[] = [
 	"TORNOZELO",
@@ -101,12 +101,6 @@ export function injuryTerms(
 	return { actions, modifications, sets: volleyball, minutes: futsal };
 }
 export const CLEARANCE_ROLES: readonly ClearanceRole[] = ["DOCTOR", "PHYSIO", "OTHER"];
-export const GATE_TESTS: readonly GateTestKind[] = [
-	"SINGLE_HOP",
-	"TRIPLE_HOP",
-	"CALF_RAISES",
-	"SINGLE_LEG_SQUAT",
-];
 
 const LABELS = {
 	bodyPart: {
@@ -174,12 +168,6 @@ const LABELS = {
 		PHYSIO: () => t("coach.physical.rtp.role.PHYSIO"),
 		OTHER: () => t("coach.physical.rtp.role.OTHER"),
 	},
-	gate: {
-		SINGLE_HOP: () => t("coach.physical.rtp.gate.SINGLE_HOP"),
-		TRIPLE_HOP: () => t("coach.physical.rtp.gate.TRIPLE_HOP"),
-		CALF_RAISES: () => t("coach.physical.rtp.gate.CALF_RAISES"),
-		SINGLE_LEG_SQUAT: () => t("coach.physical.rtp.gate.SINGLE_LEG_SQUAT"),
-	},
 	severity: {
 		MINIMAL: () => t("coach.physical.rtp.severity.MINIMAL"),
 		MILD: () => t("coach.physical.rtp.severity.MILD"),
@@ -196,33 +184,44 @@ export const contextLabel = (v: InjuryContext) => LABELS.context[v]();
 export const diagnosedByLabel = (v: DiagnosedBy) => LABELS.diagnosedBy[v]();
 export const modificationLabel = (v: InjuryModification) => LABELS.modification[v]();
 export const roleLabel = (v: ClearanceRole) => LABELS.role[v]();
-export const gateLabel = (v: GateTestKind) => LABELS.gate[v]();
 export const severityLabel = (v: InjurySeverity) => LABELS.severity[v]();
 
-const STAGE_NAMES = [
-	() => t("coach.physical.rtp.stage0"),
-	() => t("coach.physical.rtp.stage1"),
-	() => t("coach.physical.rtp.stage2"),
-	() => t("coach.physical.rtp.stage3"),
-	() => t("coach.physical.rtp.stage4"),
-	() => t("coach.physical.rtp.stage5"),
-	() => t("coach.physical.rtp.stage6"),
-	() => t("coach.physical.rtp.stage7"),
+/**
+ * The way back in three steps, over the stored stages 0 to 7: stopped (0), recovering, training
+ * with limits (1 to 6), and ready for games (7).
+ */
+export type SimpleStage = 0 | 1 | 2;
+
+export function simpleStage(stage: number): SimpleStage {
+	if (stage >= LAST_STAGE) return 2;
+	return stage > 0 ? 1 : 0;
+}
+
+/**
+ * The stored stage a step moves to. Recovering is training with the group, capped; a concussion
+ * still waiting for the doctor recovers short of contact.
+ */
+export function storedStage(step: SimpleStage, needsClearance: boolean): number {
+	if (step === 2) return LAST_STAGE;
+	if (step === 1) return needsClearance ? CONTACT_STAGE - 1 : RECOVERY_STAGE;
+	return 0;
+}
+
+const STAGE_NAMES: readonly [() => string, () => string, () => string] = [
+	() => t("coach.physical.rtp.stageStopped"),
+	() => t("coach.physical.rtp.stageRecovering"),
+	() => t("coach.physical.rtp.stageReady"),
 ];
 
-const STAGE_MEANINGS = [
-	() => t("coach.physical.rtp.can0"),
-	() => t("coach.physical.rtp.can1"),
-	() => t("coach.physical.rtp.can2"),
-	() => t("coach.physical.rtp.can3"),
-	() => t("coach.physical.rtp.can4"),
-	() => t("coach.physical.rtp.can5"),
-	() => t("coach.physical.rtp.can6"),
-	() => t("coach.physical.rtp.can7"),
+const STAGE_MEANINGS: readonly [() => string, () => string, () => string] = [
+	() => t("coach.physical.rtp.canStopped"),
+	() => t("coach.physical.rtp.canRecovering"),
+	() => t("coach.physical.rtp.canReady"),
 ];
 
-export const stageName = (stage: number) => STAGE_NAMES[stage]?.() ?? "";
-export const stageMeaning = (stage: number) => STAGE_MEANINGS[stage]?.() ?? "";
+/** A stored stage's name, as one of the three steps. */
+export const stageName = (stage: number) => STAGE_NAMES[simpleStage(stage)]();
+export const stageMeaning = (stage: number) => STAGE_MEANINGS[simpleStage(stage)]();
 export const stageLabels = () => STAGE_NAMES.map((name) => name());
 
 /** The highest control-chaos level each stage can take, from the spec's scale. */
@@ -261,12 +260,6 @@ export function injuryInput(injury: Injury): InjuryInput {
 		modifications: injury.modifications,
 		minuteCap: injury.minuteCap,
 	};
-}
-
-/** The latest symmetry of the hop tests, the check the spec's gate reads. */
-export function latestSymmetry(injury: Injury): number | null {
-	const hops = injury.gateTests.filter((g) => g.test === "SINGLE_HOP" || g.test === "TRIPLE_HOP");
-	return hops.at(-1)?.symmetryPercent ?? null;
 }
 
 /** Days since the player reached the stage they are on. */

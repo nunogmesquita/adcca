@@ -1,33 +1,27 @@
-import { type FormEvent, useState } from "react";
-import type { ClearanceRole, GateTestInput, GateTestKind, Injury } from "@/api/coachPhysical";
-import { Field } from "@/components/form/Field";
-import { SelectField } from "@/components/form/SelectField";
+import { useState } from "react";
+import type { ClearanceRole, Injury } from "@/api/coachPhysical";
 import { Alert, Button } from "@/components/ui";
 import { StageTrack } from "@/components/ui/StageTrack";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
-import { formatNumber, parseResult } from "../physical/physical";
 import {
 	actionLabel,
 	bodyPartLabel,
-	CONTACT_STAGE,
 	contextLabel,
 	daysOnStage,
 	diagnosedByLabel,
-	GATE_SYMMETRY,
-	GATE_TESTS,
-	gateLabel,
 	keyed,
 	kindLabel,
-	LAST_STAGE,
-	latestSymmetry,
 	mechanismLabel,
 	modificationLabel,
 	roleLabel,
+	type SimpleStage,
 	severityLabel,
+	simpleStage,
 	stageLabels,
 	stageMeaning,
 	stageName,
+	storedStage,
 } from "../physical/rtp";
 import { ClearanceForm } from "./ClearanceForm";
 
@@ -36,7 +30,6 @@ interface ReturnToPlayPanelProps {
 	/** Only the coaches of the athlete's current squad write; everyone else reads. */
 	readonly canEdit: boolean;
 	readonly onMove: (stage: number) => Promise<void>;
-	readonly onGateTest: (input: GateTestInput) => Promise<void>;
 	readonly onClearance: (input: {
 		name: string;
 		role: ClearanceRole;
@@ -45,24 +38,28 @@ interface ReturnToPlayPanelProps {
 	}) => Promise<void>;
 }
 
-/** Where a player is on the way back: the stage, what it allows, its checks and its record. */
+/**
+ * Where a player is on the way back, in three steps (stopped, recovering, ready for games): what the
+ * step allows, a button to move on or back, and the injury's record.
+ */
 export function ReturnToPlayPanel({
 	injury,
 	canEdit,
 	onMove,
-	onGateTest,
 	onClearance,
 }: ReturnToPlayPanelProps) {
 	const [error, setError] = useState<string | null>(null);
 	const stage = injury.stage ?? 0;
-	const next = stage + 1;
-	const nextLocked = injury.needsClearance && next >= CONTACT_STAGE;
+	const step = simpleStage(stage);
+	const last: SimpleStage = 2;
+	// A concussion still waiting for the doctor can't be ready for games.
+	const nextLocked = injury.needsClearance && step + 1 === last;
 	const onStage = daysOnStage(injury, todayIso());
 
-	const move = async (target: number) => {
+	const move = async (target: SimpleStage) => {
 		setError(null);
 		try {
-			await onMove(target);
+			await onMove(storedStage(target, injury.needsClearance));
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.physical.rtp.errorSave"));
 		}
@@ -87,13 +84,13 @@ export function ReturnToPlayPanel({
 			</div>
 			<StageTrack
 				stages={stageLabels()}
-				current={stage}
-				lockedFrom={injury.needsClearance ? CONTACT_STAGE : undefined}
+				current={step}
+				lockedFrom={injury.needsClearance ? last : undefined}
 				label={t("coach.physical.rtp.title")}
 			/>
 			<div className="max-w-2xl space-y-1 text-sm">
 				<p className="font-medium text-on-surface">
-					{stage === LAST_STAGE && !injury.needsClearance
+					{step === last && !injury.needsClearance
 						? t("coach.physical.rtp.available")
 						: t("coach.physical.rtp.blocked")}
 				</p>
@@ -114,22 +111,26 @@ export function ReturnToPlayPanel({
 
 			{canEdit && (
 				<div className="flex flex-wrap gap-2">
-					{stage < LAST_STAGE && (
-						<Button size="sm" disabled={nextLocked} onClick={() => void move(next)}>
-							{t("coach.physical.rtp.advance", { stage: String(next) })}
+					{step < last && (
+						<Button
+							size="sm"
+							disabled={nextLocked}
+							onClick={() => void move((step + 1) as SimpleStage)}
+						>
+							{t("coach.physical.rtp.advance", { stage: stageLabels()[step + 1] ?? "" })}
 						</Button>
 					)}
-					{stage > 0 && (
-						<Button size="sm" variant="outline" onClick={() => void move(stage - 1)}>
-							{t("coach.physical.rtp.back", { stage: String(stage - 1) })}
+					{step > 0 && (
+						<Button
+							size="sm"
+							variant="outline"
+							onClick={() => void move((step - 1) as SimpleStage)}
+						>
+							{t("coach.physical.rtp.back", { stage: stageLabels()[step - 1] ?? "" })}
 						</Button>
 					)}
 				</div>
 			)}
-
-			{stage < LAST_STAGE && <GateChecks injury={injury} />}
-
-			<GateTests injury={injury} canEdit={canEdit} onGateTest={onGateTest} />
 
 			<Clearance injury={injury} canEdit={canEdit} onClearance={onClearance} />
 
@@ -145,10 +146,10 @@ export function ReturnToPlayPanel({
 									{formatDate(change.changedOn)}:{" "}
 									{change.changedBy
 										? t("coach.physical.rtp.historyBy", {
-												stage: String(change.stage),
+												stage: stageName(change.stage),
 												name: change.changedBy,
 											})
-										: t("coach.physical.rtp.historyRow", { stage: String(change.stage) })}
+										: stageName(change.stage)}
 								</li>
 							),
 						)}
@@ -156,118 +157,6 @@ export function ReturnToPlayPanel({
 				</div>
 			)}
 		</section>
-	);
-}
-
-function GateChecks({ injury }: Readonly<{ injury: Injury }>) {
-	const symmetry = latestSymmetry(injury);
-	return (
-		<div className="text-sm">
-			<h5 className="font-semibold text-on-surface">{t("coach.physical.rtp.checksTitle")}</h5>
-			<ul className="mt-1 list-inside list-disc space-y-0.5 text-text-light">
-				<li>{t("coach.physical.rtp.checkPain")}</li>
-				<li>{t("coach.physical.rtp.checkSwelling")}</li>
-				<li>
-					{symmetry === null
-						? t("coach.physical.rtp.checkSymmetryEmpty", { goal: String(GATE_SYMMETRY) })
-						: t("coach.physical.rtp.checkSymmetry", {
-								value: String(symmetry),
-								goal: String(GATE_SYMMETRY),
-							})}
-				</li>
-			</ul>
-		</div>
-	);
-}
-
-function GateTests({
-	injury,
-	canEdit,
-	onGateTest,
-}: Readonly<{
-	injury: Injury;
-	canEdit: boolean;
-	onGateTest: (input: GateTestInput) => Promise<void>;
-}>) {
-	const [test, setTest] = useState<GateTestKind>("SINGLE_HOP");
-	const [injured, setInjured] = useState("");
-	const [healthy, setHealthy] = useState("");
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
-	const submit = async (event: FormEvent) => {
-		event.preventDefault();
-		const injuredSide = parseResult(injured);
-		const healthySide = parseResult(healthy);
-		if (typeof injuredSide !== "number" || typeof healthySide !== "number") {
-			setError(t("coach.physical.rtp.gateInvalid"));
-			return;
-		}
-		setBusy(true);
-		setError(null);
-		try {
-			await onGateTest({ test, injuredSide, healthySide });
-			setInjured("");
-			setHealthy("");
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.physical.rtp.errorSave"));
-		} finally {
-			setBusy(false);
-		}
-	};
-
-	if (!canEdit && injury.gateTests.length === 0) return null;
-	return (
-		<div className="space-y-2 text-sm">
-			<h5 className="font-semibold text-on-surface">{t("coach.physical.rtp.gateTitle")}</h5>
-			{injury.gateTests.length > 0 && (
-				<ul className="space-y-0.5 text-text-light">
-					{keyed(injury.gateTests, (g) => `${g.test}-${g.testedOn}`).map(({ key, row: result }) => (
-						<li key={key}>
-							{formatDate(result.testedOn)}: {gateLabel(result.test)},{" "}
-							{t("coach.physical.rtp.gateRow", {
-								injured: formatNumber(result.injuredSide),
-								healthy: formatNumber(result.healthySide),
-							})}
-							{result.symmetryPercent !== null &&
-								` (${t("coach.physical.rtp.gateSymmetry", { value: String(result.symmetryPercent) })})`}
-						</li>
-					))}
-				</ul>
-			)}
-			{canEdit && (
-				<form onSubmit={submit} className="space-y-2">
-					{error && <Alert>{error}</Alert>}
-					<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-						<SelectField
-							label={t("coach.physical.rtp.gateTest")}
-							value={test}
-							options={GATE_TESTS.map((g) => ({ value: g, label: gateLabel(g) }))}
-							onChange={(next) => setTest(next as GateTestKind)}
-						/>
-						<Field
-							label={t("coach.physical.rtp.gateInjured")}
-							value={injured}
-							onChange={setInjured}
-						/>
-						<Field
-							label={t("coach.physical.rtp.gateHealthy")}
-							value={healthy}
-							onChange={setHealthy}
-						/>
-					</div>
-					<Button
-						type="submit"
-						size="sm"
-						variant="outline"
-						loading={busy}
-						loadingText={t("common.saving")}
-					>
-						{t("coach.physical.rtp.gateAdd")}
-					</Button>
-				</form>
-			)}
-		</div>
 	);
 }
 

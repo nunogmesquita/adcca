@@ -71,7 +71,7 @@ describe("SquadList", () => {
 			/>,
 		);
 
-		expect(screen.getByText("Etapa 3")).toBeInTheDocument();
+		expect(screen.getByText("Em recuperação")).toBeInTheDocument();
 		expect(screen.getByText(/Entorse · .*02\/11\/2026/)).toBeInTheDocument();
 	});
 

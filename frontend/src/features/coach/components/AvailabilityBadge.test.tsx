@@ -12,7 +12,7 @@ describe("AvailabilityBadge", () => {
 
 	it("shows the stage of the way back", () => {
 		render(<AvailabilityBadge injury={{ stage: 4 }} />);
-		expect(screen.getByText("Etapa 4")).toBeInTheDocument();
+		expect(screen.getByText("Em recuperação")).toBeInTheDocument();
 	});
 
 	it("says only unavailable without consent", () => {

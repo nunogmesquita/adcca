@@ -39,7 +39,6 @@ const injury = (over: Partial<Injury> = {}): Injury => ({
 function show(over: Partial<Injury> = {}, canEdit = true) {
 	const props = {
 		onMove: vi.fn().mockResolvedValue(undefined),
-		onGateTest: vi.fn().mockResolvedValue(undefined),
 		onClearance: vi.fn().mockResolvedValue(undefined),
 	};
 	render(<ReturnToPlayPanel injury={injury(over)} canEdit={canEdit} {...props} />);
@@ -47,82 +46,60 @@ function show(over: Partial<Injury> = {}, canEdit = true) {
 }
 
 describe("ReturnToPlayPanel", () => {
-	it("shows the stage, what it allows and that the player is out of call-ups", () => {
+	it("shows the step, what it allows and that the player is out of call-ups", () => {
 		show();
-		expect(screen.getByText("Etapa atual: Controlo moderado")).toBeInTheDocument();
-		expect(screen.getByText("Fora das convocatórias até à etapa 7.")).toBeInTheDocument();
-		expect(screen.getByText(/Trabalho com bola/)).toBeInTheDocument();
+		expect(screen.getByText("Etapa atual: Em recuperação")).toBeInTheDocument();
+		expect(
+			screen.getByText("Fora das convocatórias até estar pronto para jogo."),
+		).toBeInTheDocument();
+		expect(screen.getByText(/Treina com limites/)).toBeInTheDocument();
+		expect(screen.queryByText("Para passar de etapa")).not.toBeInTheDocument();
+		expect(screen.queryByText("Testes de regresso")).not.toBeInTheDocument();
 	});
 
-	it("moves a stage on or back", async () => {
+	it("moves on to ready or back to stopped", async () => {
 		const { onMove } = show();
-		fireEvent.click(screen.getByRole("button", { name: "Passar à etapa 4" }));
-		await waitFor(() => expect(onMove).toHaveBeenCalledWith(4));
-		fireEvent.click(screen.getByRole("button", { name: "Recuar à etapa 2" }));
-		await waitFor(() => expect(onMove).toHaveBeenCalledWith(2));
+		fireEvent.click(screen.getByRole("button", { name: "Passar a Pronto para jogo" }));
+		await waitFor(() => expect(onMove).toHaveBeenCalledWith(7));
+		fireEvent.click(screen.getByRole("button", { name: "Voltar a Parado" }));
+		await waitFor(() => expect(onMove).toHaveBeenCalledWith(0));
 	});
 
-	it("says the player can be called up at stage 7", () => {
+	it("starts recovery as training with limits", async () => {
+		const { onMove } = show({ stage: 0 });
+		fireEvent.click(screen.getByRole("button", { name: "Passar a Em recuperação" }));
+		await waitFor(() => expect(onMove).toHaveBeenCalledWith(5));
+	});
+
+	it("says the player can be called up once ready", () => {
 		show({ stage: 7, minuteCap: 20 });
 		expect(screen.getByText("Já pode ser convocado.")).toBeInTheDocument();
 		expect(screen.getByText(/Limite de 20 minutos/)).toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: /Passar à etapa/ })).not.toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /Passar a/ })).not.toBeInTheDocument();
 	});
 
-	it("shuts the gate on an uncleared concussion, with a way to clear it", () => {
-		show({ kind: "CONCUSSAO", needsClearance: true });
+	it("keeps an uncleared concussion short of contact and of games, with a way to clear it", async () => {
+		const { onMove } = show({ kind: "CONCUSSAO", needsClearance: true, stage: 0 });
 		expect(screen.getByText("Concussão: falta a alta médica")).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Passar à etapa 4" })).toBeDisabled();
+		fireEvent.click(screen.getByRole("button", { name: "Passar a Em recuperação" }));
+		await waitFor(() => expect(onMove).toHaveBeenCalledWith(3));
 		expect(screen.getByRole("button", { name: "Guardar alta" })).toBeInTheDocument();
-		expect(screen.getAllByText("lock")).toHaveLength(4);
+		expect(screen.getAllByText("lock")).toHaveLength(1);
+	});
+
+	it("won't let an uncleared concussion be ready for games", () => {
+		show({ kind: "CONCUSSAO", needsClearance: true, stage: 3 });
+		expect(screen.getByRole("button", { name: "Passar a Pronto para jogo" })).toBeDisabled();
 	});
 
 	it("shows why a move was refused", async () => {
 		const props = {
 			onMove: vi.fn().mockRejectedValue(new Error("Falta a alta médica")),
-			onGateTest: vi.fn(),
 			onClearance: vi.fn(),
 		};
 		render(<ReturnToPlayPanel injury={injury()} canEdit {...props} />);
-		fireEvent.click(screen.getByRole("button", { name: "Passar à etapa 4" }));
+		fireEvent.click(screen.getByRole("button", { name: "Passar a Pronto para jogo" }));
 		expect(await screen.findByText("Falta a alta médica")).toBeInTheDocument();
-	});
-
-	it("records a gate test with both sides", async () => {
-		const { onGateTest } = show();
-		fireEvent.change(screen.getByLabelText("Lado lesionado"), { target: { value: "118" } });
-		fireEvent.change(screen.getByLabelText("Lado saudável"), { target: { value: "142,5" } });
-		fireEvent.click(screen.getByRole("button", { name: "Registar teste" }));
-		await waitFor(() =>
-			expect(onGateTest).toHaveBeenCalledWith({
-				test: "SINGLE_HOP",
-				injuredSide: 118,
-				healthySide: 142.5,
-			}),
-		);
-	});
-
-	it("refuses a gate test with a side missing", async () => {
-		const { onGateTest } = show();
-		fireEvent.change(screen.getByLabelText("Lado lesionado"), { target: { value: "118" } });
-		fireEvent.click(screen.getByRole("button", { name: "Registar teste" }));
-		expect(await screen.findByText("Indique os dois lados.")).toBeInTheDocument();
-		expect(onGateTest).not.toHaveBeenCalled();
-	});
-
-	it("shows the symmetry against the goal", () => {
-		show({
-			gateTests: [
-				{
-					test: "SINGLE_HOP",
-					testedOn: "2026-10-30",
-					injuredSide: 118,
-					healthySide: 142,
-					symmetryPercent: 83,
-				},
-			],
-		});
-		expect(screen.getByText("Salto a um pé: 83%, meta 90%")).toBeInTheDocument();
 	});
 
 	it("reads the record and the history", () => {
@@ -132,7 +109,7 @@ describe("ReturnToPlayPanel", () => {
 		expect(screen.getByText("Sem contacto, Receção de salto")).toBeInTheDocument();
 		expect(screen.getByText("Sem contacto, Sem saltos")).toBeInTheDocument();
 		expect(screen.getByText("7 (ligeira)")).toBeInTheDocument();
-		expect(screen.getByText(/Etapa 3, por Rui S\./)).toBeInTheDocument();
+		expect(screen.getByText(/Em recuperação, por Rui S\./)).toBeInTheDocument();
 	});
 
 	it("shows a clearance with its file", () => {

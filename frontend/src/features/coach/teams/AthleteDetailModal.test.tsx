@@ -86,7 +86,7 @@ describe("AthleteDetailModal", () => {
 
 	it("shows availability and leads to where injuries are managed", () => {
 		show({ injury: { description: "Entorse", expectedReturn: null, stage: 4 }, emd: "TODO" });
-		expect(screen.getByText("Etapa 4")).toBeInTheDocument();
+		expect(screen.getByText("Em recuperação")).toBeInTheDocument();
 		expect(screen.getByText("Entorse")).toBeInTheDocument();
 		expect(screen.getByText("EMD em falta")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Lesões e regresso" })).toHaveAttribute(

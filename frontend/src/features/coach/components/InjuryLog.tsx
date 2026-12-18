@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ClearanceRole, GateTestInput, Injury, InjuryInput } from "@/api/coachPhysical";
+import type { ClearanceRole, Injury, InjuryInput } from "@/api/coachPhysical";
 import { EmptyState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
@@ -21,7 +21,6 @@ interface InjuryLogProps {
 	readonly onUpdate: (id: string, input: InjuryInput) => Promise<void>;
 	readonly onDelete: (id: string) => Promise<void>;
 	readonly onMoveStage: (id: string, stage: number) => Promise<void>;
-	readonly onGateTest: (id: string, input: GateTestInput) => Promise<void>;
 	readonly onClearance: (
 		id: string,
 		input: { name: string; role: ClearanceRole; date: string; file: File },
@@ -38,7 +37,6 @@ export function InjuryLog({
 	onUpdate,
 	onDelete,
 	onMoveStage,
-	onGateTest,
 	onClearance,
 	sports,
 }: InjuryLogProps) {
@@ -146,7 +144,6 @@ export function InjuryLog({
 					injury={open}
 					canEdit={canEdit}
 					onMove={(stage) => onMoveStage(open.id, stage)}
-					onGateTest={(input) => onGateTest(open.id, input)}
 					onClearance={(input) => onClearance(open.id, input)}
 				/>
 			)}

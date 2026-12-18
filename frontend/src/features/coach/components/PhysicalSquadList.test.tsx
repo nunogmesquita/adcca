@@ -78,7 +78,7 @@ describe("PhysicalSquadList", () => {
 				},
 			},
 		]);
-		expect(screen.getByText("Etapa 3, desde 10/10/2026")).toBeInTheDocument();
+		expect(screen.getByText("Em recuperação, desde 10/10/2026")).toBeInTheDocument();
 		expect(screen.getByText(/Entorse · Regresso previsto: 01\/11\/2026/)).toBeInTheDocument();
 	});
 });

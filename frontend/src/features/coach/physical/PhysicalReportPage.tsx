@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import {
-	addGateTest,
 	deleteInjury,
 	fetchInjuries,
 	fetchPhysicalReport,
@@ -109,10 +108,6 @@ export function PhysicalReportPage() {
 					}}
 					onMoveStage={async (injuryId, stage) => {
 						await moveInjuryStage(id, injuryId, stage);
-						await load();
-					}}
-					onGateTest={async (injuryId, input) => {
-						await addGateTest(id, injuryId, input);
 						await load();
 					}}
 					onClearance={async (injuryId, { file, ...clearance }) => {
