@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 import { sql } from "../fixtures/backend";
 import { seedCoachTeam, shortName, signInAsCoach } from "../fixtures/coach";
 
-test("a coach reads another coach's team of their sport, but cannot change it", async ({ page }) => {
+test("a coach reads another coach's team of their sport, but cannot change it", async ({
+	page,
+}) => {
 	// The coach's own futsal team, and a colleague's: the signed-in coach is taken off the second.
 	seedCoachTeam("Iniciados", 1);
 	const theirs = seedCoachTeam("Juvenis", 2);
