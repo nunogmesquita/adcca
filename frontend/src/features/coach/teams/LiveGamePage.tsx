@@ -379,6 +379,7 @@ export function LiveGamePage() {
 				<LiveScoreboard
 					teamName={CLUB_NAME}
 					opponent={game.opponent}
+					opponentCrest={{ initials: game.opponentInitials, crestUrl: game.opponentCrestUrl }}
 					score={score}
 					half={clock.half}
 					phase={clock.phase}

@@ -1,11 +1,14 @@
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { ClubCrest } from "@/features/games/components/ClubCrest";
 import { t } from "@/i18n";
 import { formatClock, type Phase, type Team } from "../liveGame";
 
 interface LiveScoreboardProps {
 	readonly teamName: string;
 	readonly opponent: string;
+	/** The opponent's crest, or its initials when the club has none. */
+	readonly opponentCrest?: { initials: string; crestUrl: string | null };
 	readonly score: { us: number; them: number };
 	readonly half: 1 | 2;
 	readonly phase: Phase;
@@ -43,9 +46,12 @@ export function LiveScoreboard(props: LiveScoreboardProps) {
 	return (
 		<section aria-label={t("coach.live.title")} className="rounded-xl bg-navy-panel p-4 text-white">
 			<div className="flex items-center justify-between gap-3">
-				<p className="min-w-0 flex-1 truncate text-sm font-semibold uppercase tracking-wide">
-					{props.teamName}
-				</p>
+				<div className="flex min-w-0 flex-1 items-center gap-2">
+					<ClubCrest ours name={props.teamName} initials="" size="lg" onDark />
+					<p className="min-w-0 truncate text-sm font-semibold uppercase tracking-wide">
+						{props.teamName}
+					</p>
+				</div>
 				<p
 					className="font-display text-5xl leading-none tabular-nums"
 					role="img"
@@ -53,9 +59,20 @@ export function LiveScoreboard(props: LiveScoreboardProps) {
 				>
 					{props.score.us} – {props.score.them}
 				</p>
-				<p className="min-w-0 flex-1 truncate text-right text-sm font-semibold uppercase tracking-wide">
-					{props.opponent}
-				</p>
+				<div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+					<p className="min-w-0 truncate text-right text-sm font-semibold uppercase tracking-wide">
+						{props.opponent}
+					</p>
+					{props.opponentCrest && (
+						<ClubCrest
+							name={props.opponent}
+							initials={props.opponentCrest.initials}
+							crestUrl={props.opponentCrest.crestUrl}
+							size="lg"
+							onDark
+						/>
+					)}
+				</div>
 			</div>
 
 			<div className="mt-3 text-center">
