@@ -3,7 +3,15 @@ import { Link } from "react-router";
 import { fetchCallUp } from "@/api/coachGames";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { useGameSessionHold } from "@/auth/useGameSessionHold";
-import { Alert, Button, Dialog, DialogFooter, Icon, LoadingState } from "@/components/ui";
+import {
+	Alert,
+	Button,
+	ButtonLink,
+	Dialog,
+	DialogFooter,
+	Icon,
+	LoadingState,
+} from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { useWakeLock } from "@/hooks/useWakeLock";
@@ -331,7 +339,14 @@ export function LiveGamePage() {
 
 				{needsLineup &&
 					(tooFew ? (
-						<Alert tone="warning">
+						<Alert
+							tone="warning"
+							action={
+								<ButtonLink to="../convocatoria" relative="path" variant="outline">
+									{t("coach.live.toCallUp")}
+								</ButtonLink>
+							}
+						>
 							{players.length > 0 ? t("coach.live.needFive") : t("coach.live.noCallUp")}
 						</Alert>
 					) : (
