@@ -35,7 +35,8 @@ test("the admin issues the month's missing invoices, from its payment day on", a
 		await expect(page.getByText(/Ainda não chegou o dia de pagamento/)).toBeVisible();
 		expect(invoicesOfFamily()).toBe("0");
 	} else {
-		await expect(page.getByText(/fatura\(s\) emitida\(s\)/)).toBeVisible();
+		// The run invoices every family in the database, which takes a while once other tests seeded theirs.
+		await expect(page.getByText(/fatura\(s\) emitida\(s\)/)).toBeVisible({ timeout: 30_000 });
 		expect(invoicesOfFamily()).toBe("1");
 	}
 });
