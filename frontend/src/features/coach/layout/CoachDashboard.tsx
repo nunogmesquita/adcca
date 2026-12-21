@@ -42,7 +42,8 @@ export function CoachDashboard() {
 				setTodoError(err instanceof Error ? err.message : t("coach.todos.errorLoad")),
 			);
 		fetchGamesOverview()
-			.then(setGames)
+			// A team with no game this season, played or coming, has nothing to show here.
+			.then((list) => setGames(list.filter((team) => team.last || team.next)))
 			.catch((err) =>
 				setGamesError(err instanceof Error ? err.message : t("coach.dashboard.gamesError")),
 			);

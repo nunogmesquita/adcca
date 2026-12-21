@@ -59,7 +59,9 @@ function LastGameCard({
 						{score ? (
 							<ScoreBadge score={score.line} result={score.result} />
 						) : (
-							<span className="text-sm text-text-light">{t("coach.games.noResult")}</span>
+							<span className="shrink-0 whitespace-nowrap text-sm text-text-light">
+								{t("coach.games.noResult")}
+							</span>
 						)}
 						<div className="min-w-0">
 							<p className="truncate text-base font-semibold text-on-surface">{fixture(game)}</p>
