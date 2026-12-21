@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/Button";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
+import { PlayerFace } from "../live/components/PlayerFace";
 import type { LivePlayer } from "../live/livePlayers";
+import { LoadInfoTip } from "./LoadInfoTip";
 
 const SCALE = Array.from({ length: 11 }, (_, i) => i);
 
@@ -85,7 +87,12 @@ export function GameEffortPanel({ players, efforts, onSave, typedMinutes }: Game
 							<th className="px-3 py-2 font-medium">{t("coach.stats.player")}</th>
 							<th className="px-2 py-2 text-center font-medium">{t("coach.effort.minutes")}</th>
 							<th className="px-2 py-2 font-medium">{t("coach.effort.effort")}</th>
-							<th className="px-2 py-2 text-center font-medium">{t("coach.effort.load")}</th>
+							<th className="px-2 py-2 text-center font-medium">
+								<span className="inline-flex items-center gap-1">
+									{t("coach.effort.load")}
+									<LoadInfoTip />
+								</span>
+							</th>
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-border">
@@ -95,8 +102,11 @@ export function GameEffortPanel({ players, efforts, onSave, typedMinutes }: Game
 							return (
 								<tr key={player.id}>
 									<th scope="row" className="px-3 py-2 font-medium text-on-surface">
-										{player.jerseyNumber != null ? `${player.jerseyNumber} ` : ""}
-										{shortName(player.name)}
+										<span className="flex items-center gap-2">
+											<PlayerFace player={player} size="xxs" />
+											{player.jerseyNumber != null ? `${player.jerseyNumber} ` : ""}
+											{shortName(player.name)}
+										</span>
 									</th>
 									<td className="px-2 py-2 text-center tabular-nums">
 										{typedMode ? (

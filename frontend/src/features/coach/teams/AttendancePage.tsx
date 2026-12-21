@@ -28,6 +28,7 @@ import { AttendanceRowCard } from "../components/AttendanceRowCard";
 import { dayTitle } from "../components/CalendarAgenda";
 import { GuestDialog } from "../components/GuestDialog";
 import { HistoryBackLink } from "../components/HistoryBackLink";
+import { LoadInfoTip } from "../components/LoadInfoTip";
 import { MediaLinksPanel } from "../components/MediaLinksPanel";
 import { TrainingTabs } from "../components/TrainingTabs";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -181,10 +182,12 @@ export function AttendancePage() {
 						present: String(presentCount(rows)),
 						total: String(rows.length),
 					})}
-					{!lean &&
-						sheet.wellnessEnabled &&
-						load > 0 &&
-						` · ${t("coach.attendance.totalLoad", { load: String(load) })}`}
+					{!lean && sheet.wellnessEnabled && load > 0 && (
+						<span className="inline-flex items-center gap-1">
+							{` · ${t("coach.attendance.totalLoad", { load: String(load) })}`}
+							<LoadInfoTip />
+						</span>
+					)}
 				</p>
 			</header>
 

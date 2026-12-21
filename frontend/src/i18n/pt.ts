@@ -4873,6 +4873,10 @@ export const pt = {
 			minutes: "Minutos",
 			effort: "Esforço",
 			load: "Carga",
+			loadTipTitle: "O que é a carga",
+			loadTip:
+				"Carga = esforço (0 a 10) × minutos jogados. Serve para comparar o desgaste entre jogos e treinos e ver semanas mais pesadas.",
+			loadTipExample: "Esforço 7 em 25 min = 175.",
 			empty: "Ainda não há convocados. O esforço pede-se a quem foi convocado.",
 			toCallUp: "Fazer a convocatória",
 			save: "Guardar esforço",
