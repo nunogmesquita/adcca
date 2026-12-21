@@ -4913,6 +4913,7 @@ export const pt = {
 		live: {
 			gk: "GR",
 			onCourtFor: "Em campo {{time}}",
+			totalFor: "Total {{time}}",
 			benchTime: "Banco, tempo total",
 			playedFor: "Jogou {{time}}",
 			notOnYet: "Por entrar",

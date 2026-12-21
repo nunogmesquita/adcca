@@ -18,6 +18,7 @@ function show(over = {}) {
 			onCourt={onCourt}
 			goalkeeperId="p0"
 			stints={{ p1: 62 }}
+			played={{ p1: 760 }}
 			tactic="GR+3x1"
 			sanctions={[]}
 			picking={false}
@@ -30,10 +31,13 @@ function show(over = {}) {
 }
 
 describe("CourtBoard", () => {
-	it("marks the goalkeeper and shows each stint", () => {
+	it("marks the goalkeeper and shows each player's total minutes, then the stint", () => {
 		show();
 		expect(screen.getByRole("button", { name: /Ana, GR/ })).toBeTruthy();
-		expect(screen.getByRole("button", { name: /Rui/ }).textContent).toContain("01:02");
+		const rui = screen.getByRole("button", { name: /Rui/ }).textContent ?? "";
+		expect(rui).toContain("Total 12:40");
+		expect(rui).toContain("Em campo 01:02");
+		expect(rui.indexOf("12:40")).toBeLessThan(rui.indexOf("01:02"));
 	});
 
 	it("says who was tapped", async () => {

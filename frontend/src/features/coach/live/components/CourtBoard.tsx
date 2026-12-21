@@ -13,6 +13,8 @@ interface CourtBoardProps {
 	readonly onCourt: readonly LivePlayer[];
 	readonly goalkeeperId: string | null;
 	readonly stints: Readonly<Record<string, number>>;
+	/** Each player's seconds in the game so far, both halves and the stint they are on. */
+	readonly played: Readonly<Record<string, number>>;
 	readonly tactic: string | null;
 	/** Seconds left of each sanction this team is serving: an empty place per sanction. */
 	readonly sanctions: readonly number[];
@@ -28,11 +30,12 @@ interface CourtBoardProps {
 	readonly dragHandle?: DragHandle;
 }
 
-/** The five on court, each with their time on, and an empty place for a sanction. */
+/** The five on court, each with their minutes in the game and their time on, and an empty place for a sanction. */
 export function CourtBoard({
 	onCourt,
 	goalkeeperId,
 	stints,
+	played,
 	tactic,
 	sanctions,
 	picking,
@@ -85,11 +88,18 @@ export function CourtBoard({
 					{shortName(p.name)}
 					{p.id === goalkeeperId ? `, ${t("coach.live.gk")}` : ""}
 				</span>
-				<small className="text-xs tabular-nums text-text-light">
-					{off
-						? t("coach.live.leaving")
-						: t("coach.live.onCourtFor", { time: formatClock(stints[p.id] ?? 0) })}
-				</small>
+				{off ? (
+					<small className="text-xs text-text-light">{t("coach.live.leaving")}</small>
+				) : (
+					<>
+						<small className="text-xs font-semibold tabular-nums">
+							{t("coach.live.totalFor", { time: formatClock(played[p.id] ?? 0) })}
+						</small>
+						<small className="text-[11px] leading-tight tabular-nums text-text-light">
+							{t("coach.live.onCourtFor", { time: formatClock(stints[p.id] ?? 0) })}
+						</small>
+					</>
+				)}
 			</button>
 		);
 	};

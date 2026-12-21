@@ -522,6 +522,7 @@ export function LiveGamePage() {
 									onCourt={onCourtPlayers}
 									goalkeeperId={goalkeeper}
 									stints={stints}
+									played={played}
 									tactic={tactic}
 									sanctions={activePenalties(court, now)
 										.filter((p) => p.team === "US")
