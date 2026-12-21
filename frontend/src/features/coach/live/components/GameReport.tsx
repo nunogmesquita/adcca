@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { useReferencial } from "../../referencial/useReferencial";
 import { firstHalfSeconds, formatClock, type LiveEvent, sortEvents } from "../liveGame";
-import { type LivePlayer, playerLabel } from "../livePlayers";
+import type { LivePlayer } from "../livePlayers";
 import {
 	efficacy,
 	failedPrinciples,
@@ -97,10 +97,8 @@ export function GameReport({
 	const origins = goalsByOrigin(events);
 	const failed = failedPrinciples(events);
 	const rates = efficacy(events);
-	const names = new Map(players.map((p) => [p.id, playerLabel(p)]));
 	const principle = (code: string) =>
 		referencial?.principles.find((p) => p.code === code)?.name ?? code;
-	const { US: fiveUs, THEM: fiveThem } = splits.fiveFour;
 
 	return (
 		<div className="space-y-4">
@@ -167,38 +165,12 @@ export function GameReport({
 					<SplitTable rows={splits.tactics} label={t("coach.live.tactic")} name={(key) => key} />
 				</Panel>
 			)}
-			{hasRotation && splits.lineups.length > 0 && (
-				<Panel title={t("coach.report.lineups")}>
-					<SplitTable
-						rows={splits.lineups}
-						label={t("coach.report.five")}
-						name={(key) =>
-							key
-								.split(",")
-								.map((id) => names.get(id)?.split(" · ")[0] ?? "?")
-								.join(" ")
-						}
-					/>
-				</Panel>
-			)}
 			{splits.scoreStates.length > 0 && (
 				<Panel title={t("coach.report.scoreStates")}>
 					<SplitTable
 						rows={splits.scoreStates}
 						label={t("coach.report.scoreState")}
 						name={(key) => t(`coach.report.state.${key as "AHEAD"}`)}
-					/>
-				</Panel>
-			)}
-			{(fiveUs.seconds > 0 || fiveThem.seconds > 0) && (
-				<Panel title={t("coach.report.fiveFour")}>
-					<SplitTable
-						rows={[
-							{ key: "US", ...fiveUs },
-							{ key: "THEM", ...fiveThem },
-						].filter((row) => row.seconds > 0)}
-						label={t("coach.report.who")}
-						name={(key) => t(`coach.report.side.${key as "US"}`)}
 					/>
 				</Panel>
 			)}

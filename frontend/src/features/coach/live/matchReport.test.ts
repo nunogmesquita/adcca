@@ -91,20 +91,4 @@ describe("matchReport", () => {
 			["BEHIND", 90],
 		]);
 	});
-
-	it("keeps the record of each five and of the 5x4", () => {
-		const splits = matchSplits(
-			[
-				...five,
-				line("GK_ADVANCED_START", 30, us),
-				line("GOAL", 40, us),
-				line("GK_ADVANCED_END", 50, us),
-				line("FINISH", 60),
-			],
-			25,
-			null,
-		);
-		expect(splits.lineups[0]).toMatchObject({ seconds: 60, goalsFor: 1 });
-		expect(splits.fiveFour.US).toEqual({ seconds: 20, goalsFor: 1, goalsAgainst: 0 });
-	});
 });
