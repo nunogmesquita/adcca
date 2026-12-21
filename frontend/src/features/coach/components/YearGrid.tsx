@@ -12,9 +12,12 @@ import {
 } from "../calendar/calendarDates";
 import {
 	EVENT_CLASSES,
+	eventClasses,
 	eventTypeLabel,
 	HOLIDAY_CLASSES,
 	PAUSE_CLASSES,
+	UT_DONE_CLASSES,
+	UT_DRAFT_CLASSES,
 } from "../calendar/eventStyle";
 import {
 	blackoutOn,
@@ -70,12 +73,17 @@ export function YearGrid({
 
 	const dayClass = (day: string) => {
 		const off = blackoutOn(blackouts, day);
-		const kind = mainKind(byDay.get(day) ?? []);
+		const onDay = byDay.get(day) ?? [];
+		const kind = mainKind(onDay);
+		// A training day is green once its unit is done and yellow while it is still a draft.
+		const tone =
+			kind === "TRAINING"
+				? eventClasses(onDay.find((e) => e.type === "TRAINING") ?? { type: "TRAINING" })
+				: kind && EVENT_CLASSES[kind];
 		// A holiday that still has something on shows it, with a dark band on top for the holiday.
-		if (off?.kind === "HOLIDAY" && kind)
-			return `${EVENT_CLASSES[kind]} border-t-4 border-plan-holiday-bg`;
+		if (off?.kind === "HOLIDAY" && tone) return `${tone} border-t-4 border-plan-holiday-bg`;
 		if (off) return off.kind === "HOLIDAY" ? HOLIDAY_CLASSES : PAUSE_CLASSES;
-		if (kind) return EVENT_CLASSES[kind];
+		if (tone) return tone;
 		return isWeekend(day)
 			? "bg-surface-dim text-text-light"
 			: "bg-surface-container text-text-light";
@@ -320,12 +328,25 @@ function Legend({
 			aria-label={t("coach.yearPlan.legend")}
 			className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm text-on-surface"
 		>
-			{EVENT_TYPES.map((kind) => (
-				<li key={kind} className="flex items-center gap-1.5">
-					<span className={`${swatch} ${EVENT_CLASSES[kind]}`} aria-hidden="true" />
-					{eventTypeLabel(kind)}
-				</li>
-			))}
+			{EVENT_TYPES.flatMap((kind) =>
+				kind === "TRAINING"
+					? [
+							<li key="ut-done" className="flex items-center gap-1.5">
+								<span className={`${swatch} ${UT_DONE_CLASSES}`} aria-hidden="true" />
+								{t("coach.yearPlan.utDone")}
+							</li>,
+							<li key="ut-draft" className="flex items-center gap-1.5">
+								<span className={`${swatch} ${UT_DRAFT_CLASSES}`} aria-hidden="true" />
+								{t("coach.yearPlan.utDraft")}
+							</li>,
+						]
+					: [
+							<li key={kind} className="flex items-center gap-1.5">
+								<span className={`${swatch} ${EVENT_CLASSES[kind]}`} aria-hidden="true" />
+								{eventTypeLabel(kind)}
+							</li>,
+						],
+			)}
 			<li className="flex items-center gap-1.5">
 				<span className={`${swatch} ${HOLIDAY_CLASSES}`} aria-hidden="true" />
 				{t("coach.yearPlan.holiday")}

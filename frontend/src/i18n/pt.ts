@@ -4588,6 +4588,8 @@ export const pt = {
 		},
 		yearPlan: {
 			addEventOn: "Novo evento em {{day}}",
+			utDone: "Treino realizado",
+			utDraft: "Treino por realizar",
 			yearTitle: "Macrociclo",
 			seasonTitle: "Objetivos e perguntas da época",
 			seasonButton: "Objetivos da época",

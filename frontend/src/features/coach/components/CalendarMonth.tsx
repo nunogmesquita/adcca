@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { lisbonParts, monthGrid } from "../calendar/calendarDates";
-import { EVENT_CLASSES, eventLabel } from "../calendar/eventStyle";
+import { eventClasses, eventLabel } from "../calendar/eventStyle";
 import { blackoutsOn, CalendarAgenda } from "./CalendarAgenda";
 
 const HEADERS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
@@ -77,7 +77,7 @@ export function CalendarMonth({
 									{dayEvents.slice(0, CHIPS_PER_CELL).map((e) => (
 										<span
 											key={e.id}
-											className={`truncate rounded px-1 py-0.5 text-[11px] ${EVENT_CLASSES[e.type]}`}
+											className={`truncate rounded px-1 py-0.5 text-[11px] ${eventClasses(e)}`}
 										>
 											{lisbonParts(e.startsAt).time} {eventLabel(e)}
 										</span>
@@ -90,10 +90,7 @@ export function CalendarMonth({
 								</span>
 								<span className="flex flex-wrap gap-0.5 md:hidden" aria-hidden="true">
 									{dayEvents.map((e) => (
-										<span
-											key={e.id}
-											className={`h-1.5 w-1.5 rounded-full ${EVENT_CLASSES[e.type]}`}
-										/>
+										<span key={e.id} className={`h-1.5 w-1.5 rounded-full ${eventClasses(e)}`} />
 									))}
 								</span>
 							</button>

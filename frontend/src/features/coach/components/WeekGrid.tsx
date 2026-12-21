@@ -8,6 +8,7 @@ import { todayIso } from "@/utils/dateUtils";
 import { addDays, lisbonParts } from "../calendar/calendarDates";
 import {
 	EVENT_CLASSES,
+	eventClasses,
 	eventLabel,
 	gameTitle,
 	HOLIDAY_CLASSES,
@@ -117,7 +118,7 @@ export function WeekGrid({
 				key={`${day}-session`}
 				to={eventHref(teamId, event)}
 				style={{ gridColumn: column, gridRow: FIRST_ROW }}
-				className={`p-2 text-[13px] leading-tight ${EVENT_CLASSES.TRAINING}`}
+				className={`p-2 text-[13px] leading-tight ${eventClasses(event)}`}
 			>
 				{holidayOn(day) && (
 					<span className="-mx-2 -mt-2 mb-1.5 block">
@@ -213,7 +214,7 @@ export function WeekGrid({
 					<li key={event.id}>
 						<Link
 							to={eventHref(teamId, event)}
-							className={`block p-2 text-center text-[13px] leading-tight ${EVENT_CLASSES[event.type]}`}
+							className={`block p-2 text-center text-[13px] leading-tight ${eventClasses(event)}`}
 						>
 							<b className="block font-semibold">
 								{event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event)}
@@ -232,7 +233,7 @@ export function WeekGrid({
 					<li key={event.id}>
 						<Link
 							to={eventHref(teamId, event)}
-							className={`flex min-h-11 items-center justify-between gap-2 rounded px-3 py-2 text-sm ${EVENT_CLASSES[event.type]}`}
+							className={`flex min-h-11 items-center justify-between gap-2 rounded px-3 py-2 text-sm ${eventClasses(event)}`}
 						>
 							<b className="font-semibold">
 								{event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event)}
@@ -298,7 +299,7 @@ export function WeekGrid({
 					{main ? (
 						<Link
 							to={eventHref(teamId, main)}
-							className={`block rounded-lg p-3 text-sm leading-tight ${EVENT_CLASSES[main.type]}`}
+							className={`block rounded-lg p-3 text-sm leading-tight ${eventClasses(main)}`}
 						>
 							<b className="block text-lg font-extrabold">
 								{main.type === "GAME" && main.game
