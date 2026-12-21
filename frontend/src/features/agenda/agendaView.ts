@@ -40,7 +40,7 @@ export function teamLabel(game: AgendaGame, withSport = true): string {
 
 export type Tone = "neutral" | "win" | "draw" | "loss" | "live" | "warning" | "muted";
 
-/** What the time column says: the time, "Ao vivo", "Final" with the outcome, or the game's status. */
+/** What the time column says: the time, "Em curso", "Final" with the outcome, or the game's status. */
 export function leftColumn(game: AgendaGame): {
 	main: string;
 	small?: string;

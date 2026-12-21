@@ -66,6 +66,10 @@ export interface GameDetails {
 	result: GameResult;
 	externalSource: string | null;
 	externalId: string | null;
+	/** Where the result came from; null while there is none. Older payloads may leave it out. */
+	resultSource?: "LIVE" | "TYPED" | null;
+	/** How far the live record has got. */
+	liveState?: "NONE" | "IN_PROGRESS" | "FINISHED";
 }
 
 export interface TeamEvent {

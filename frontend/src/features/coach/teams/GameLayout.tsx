@@ -30,6 +30,7 @@ import { GameScoreEditor } from "../components/GameScoreEditor";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { OfflineReadyPanel } from "../live/components/OfflineReadyPanel";
 import { liveStore } from "../live/liveQueue";
+import { sendWaitingResultChoices } from "../live/resultChoice";
 import { useGameSnapshot } from "../live/useGameSnapshot";
 import type { GameOutletContext } from "./GameContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -66,6 +67,11 @@ export function GameLayout() {
 	const [editingGame, setEditingGame] = useState(false);
 	const readOnly = useReadOnly();
 	const navigate = useNavigate();
+
+	// A choice of result made with no connection goes as soon as a game page opens with one.
+	useEffect(() => {
+		if (!offline) void sendWaitingResultChoices();
+	}, [offline]);
 
 	useEffect(() => {
 		if (!offline) return;

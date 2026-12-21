@@ -46,7 +46,7 @@ describe("agendaView", () => {
 		expect(
 			leftColumn(agendaGame({ state: "LIVE", live: { goalsFor: 0, goalsAgainst: 0, half: 2 } })),
 		).toMatchObject({
-			main: "Ao vivo",
+			main: "Em curso",
 			small: "2.ª parte",
 		});
 		expect(leftColumn(agendaGame({ state: "LIVE" })).main).toBe("A decorrer");

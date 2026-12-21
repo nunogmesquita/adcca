@@ -4879,6 +4879,19 @@ export const pt = {
 			saved: "Esforço guardado",
 			error: "Não foi possível guardar o esforço.",
 		},
+		result: {
+			choiceTitle: "Que resultado fica?",
+			choiceBody:
+				"O resultado escrito à mão ({{typed}}) é diferente do registo ao vivo ({{live}}). Escolha o que fica no jogo.",
+			useLive: "Usar o registo ({{score}})",
+			keepTyped: "Manter o escrito ({{score}})",
+			reopenTitle: "Este jogo já terminou",
+			reopenBody:
+				"Terminou {{score}}. Se continuar, o jogo volta a estar em curso e o resultado só fica final quando o terminar outra vez. Para corrigir números, use Estatísticas.",
+			reopen: "Continuar o jogo",
+			toStats: "Ver estatísticas",
+			inProgress: "Em curso",
+		},
 		stats: {
 			goalTypes: "Tipos de golo",
 			transitions: "Transições (detalhe)",
@@ -6630,7 +6643,7 @@ export const pt = {
 		weekOf: "Semana de {{from}} a {{to}}",
 		full: "Agenda completa",
 		featured: "Próximo jogo",
-		live: "Ao vivo",
+		live: "Em curso",
 		running: "A decorrer",
 		startedAt: "Hoje, começou às {{time}}",
 		upcoming: "Próximos",
