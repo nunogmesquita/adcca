@@ -27,6 +27,8 @@ const extras = vi.hoisted(() => ({
 	fetchMedia: vi.fn(),
 	addMedia: vi.fn(),
 	removeMedia: vi.fn(),
+	fetchStatOverrides: vi.fn().mockResolvedValue({}),
+	saveStatOverrides: vi.fn(),
 }));
 vi.mock("@/api/coachGameExtras", () => extras);
 vi.mock("@/api/coachLive", () => live);
@@ -124,6 +126,7 @@ beforeEach(() => {
 	for (const group of [live, games, extras]) for (const fn of Object.values(group)) fn.mockReset();
 	extras.fetchEfforts.mockResolvedValue({ efforts: [] });
 	extras.fetchMedia.mockResolvedValue([]);
+	extras.fetchStatOverrides.mockResolvedValue({});
 	games.fetchCallUp.mockResolvedValue(callUp);
 	live.fetchLive.mockResolvedValue({ events: [kickoff, goal, end1], lock });
 });
@@ -148,6 +151,7 @@ describe("GameStatsPage", () => {
 	it("saves a correction and reloads the game", async () => {
 		live.correctEvent.mockResolvedValue(undefined);
 		show();
+		await userEvent.click(await screen.findByText("Editar eventos um a um"));
 		await userEvent.click(await screen.findByRole("button", { name: /Editar: 1.ª 1'40/ }));
 		await userEvent.click(
 			within(screen.getByRole("dialog")).getByRole("button", { name: "Guardar evento" }),
@@ -169,6 +173,7 @@ describe("GameStatsPage", () => {
 			.mockResolvedValueOnce({ events: [kickoff, goal, end1], lock })
 			.mockResolvedValue({ events: [kickoff, end1], lock });
 		show();
+		await userEvent.click(await screen.findByText("Editar eventos um a um"));
 		await userEvent.click(await screen.findByRole("button", { name: /Eliminar: 1.ª 1'40/ }));
 		await userEvent.click(
 			screen.getAllByRole("button", { name: "Eliminar" }).at(-1) as HTMLElement,
@@ -182,6 +187,7 @@ describe("GameStatsPage", () => {
 	it("keeps a correction on this device when there is no connection", async () => {
 		live.deleteEvent.mockRejectedValue(new TypeError("Failed to fetch"));
 		show();
+		await userEvent.click(await screen.findByText("Editar eventos um a um"));
 		await userEvent.click(await screen.findByRole("button", { name: /Eliminar: 1.ª 1'40/ }));
 		live.fetchLive.mockRejectedValue(new TypeError("Failed to fetch"));
 		await userEvent.click(

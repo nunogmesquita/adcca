@@ -2,19 +2,24 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
 	fetchEfforts,
 	fetchMedia,
+	fetchStatOverrides,
 	type GameEffort,
 	type GameEfforts,
 	type MediaLink,
 	saveEfforts,
+	saveStatOverrides,
 } from "@/api/coachGameExtras";
 import { fetchCallUp } from "@/api/coachGames";
 import { fetchLive } from "@/api/coachLive";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { Alert, LoadingState } from "@/components/ui";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { GameEffortPanel } from "../components/GameEffortPanel";
+import { GoalsEditor } from "../components/GoalsEditor";
 import { ResultChoiceDialog, typedDiffers } from "../components/ResultChoiceDialog";
+import { StatTotalsEditor } from "../components/StatTotalsEditor";
 import { GameEventLog } from "../live/components/GameEventLog";
 import { GameReport } from "../live/components/GameReport";
 import { GameStatsView } from "../live/components/GameStatsView";
@@ -28,8 +33,9 @@ import {
 	mergeLog,
 	queueChange,
 } from "../live/liveQueue";
-import { playersOf } from "../live/liveStats";
+import { playersOf, statsOf } from "../live/liveStats";
 import { handResultToLive } from "../live/resultChoice";
+import type { StatOverrides } from "../live/statOverrides";
 import { deviceId, liveSender } from "../live/useLiveGame";
 import { useGame } from "./GameContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -50,6 +56,7 @@ export function GameStatsPage() {
 	const [players, setPlayers] = useState<LivePlayer[]>([]);
 	const [efforts, setEfforts] = useState<GameEffort[]>([]);
 	const [media, setMedia] = useState<MediaLink[]>([]);
+	const [overrides, setOverrides] = useState<StatOverrides>({});
 	const [error, setError] = useState<string | null>(null);
 	const [queuedNote, setQueuedNote] = useState(false);
 	const [askResult, setAskResult] = useState(false);
@@ -121,6 +128,7 @@ export function GameStatsPage() {
 				}),
 			fetchEfforts(teamId, event.id).then(showEfforts).catch(ignoreIfOffline),
 			fetchMedia(teamId, event.id).then(setMedia).catch(ignoreIfOffline),
+			fetchStatOverrides(teamId, event.id).then(setOverrides).catch(ignoreIfOffline),
 		]).catch((err) => setError(err instanceof Error ? err.message : t("coach.stats.errorLoad")));
 	}, [load, showEfforts, teamId, event.id]);
 
@@ -162,6 +170,7 @@ export function GameStatsPage() {
 						: undefined
 				}
 				playerNames={players}
+				overrides={overrides}
 			/>
 			<GameReport
 				events={events}
@@ -198,18 +207,38 @@ export function GameStatsPage() {
 					}
 				}}
 			/>
-			<GameEventLog
-				videoKickoff={
-					media.find((m) => m.kickoffOffsetSeconds != null)?.kickoffOffsetSeconds ?? null
-				}
-				halfMinutes={halfMinutes}
+			<StatTotalsEditor
+				key={JSON.stringify(overrides)}
+				recorded={statsOf(events)}
+				overrides={overrides}
+				teamName={CLUB_NAME}
+				opponent={game.opponent}
+				onSave={async (next) => setOverrides(await saveStatOverrides(teamId, event.id, next))}
+			/>
+			<GoalsEditor
 				events={events}
 				players={players}
 				teamName={CLUB_NAME}
 				opponent={game.opponent}
-				onSave={(line) => change({ kind: "correct", line })}
+				halfMinutes={halfMinutes}
+				recordPlayers={game.recordPlayers}
+				onAdd={(line) => change({ kind: "correct", line })}
 				onDelete={(id) => change({ kind: "delete", id })}
 			/>
+			<Disclosure summary={t("coach.stats.eventsOneByOne")}>
+				<GameEventLog
+					videoKickoff={
+						media.find((m) => m.kickoffOffsetSeconds != null)?.kickoffOffsetSeconds ?? null
+					}
+					halfMinutes={halfMinutes}
+					events={events}
+					players={players}
+					teamName={CLUB_NAME}
+					opponent={game.opponent}
+					onSave={(line) => change({ kind: "correct", line })}
+					onDelete={(id) => change({ kind: "delete", id })}
+				/>
+			</Disclosure>
 		</div>
 	);
 }
