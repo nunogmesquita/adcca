@@ -13,7 +13,7 @@ export function PlayerFace({
 }) {
 	// The name is always written next to it, so neither the photo nor the initial is read out.
 	return (
-		<span aria-hidden="true" className="contents">
+		<span aria-hidden="true" className="inline-flex shrink-0">
 			<Avatar
 				initial={player.name.charAt(0)}
 				photoUrl={player.photoUrl}
