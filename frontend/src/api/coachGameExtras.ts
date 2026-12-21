@@ -130,3 +130,30 @@ export async function saveStatOverrides(
 	});
 	return (await response.json()).overrides ?? {};
 }
+
+/** A player hurt in a live game with no injury record from that day, and not waived. */
+export interface InjuryToRecord {
+	eventId: string;
+	startsAt: string;
+	opponent: string;
+	athleteId: string;
+	athleteName: string;
+	half: 1 | 2;
+	second: number;
+}
+
+export async function fetchInjuriesToRecord(teamId: string): Promise<InjuryToRecord[]> {
+	const response = await authFetch(`${team(teamId)}/games/injuries-to-record`);
+	return response.json();
+}
+
+/** Not recording this player's injury from the game: the alert stops. */
+export async function waiveInjury(
+	teamId: string,
+	eventId: string,
+	athleteId: string,
+): Promise<void> {
+	await authFetch(`${team(teamId)}/calendar/events/${eventId}/injuries/${athleteId}/waive`, {
+		method: "POST",
+	});
+}

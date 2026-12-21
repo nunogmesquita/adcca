@@ -42,42 +42,47 @@ interface InjuryDialogProps {
 	readonly onClose: () => void;
 	/** The athlete's sports, for the terms offered; futsal's when none is known. */
 	readonly sports?: readonly string[];
+	/** For a new one: what is known already, such as the game and minute it happened in. */
+	readonly draft?: Partial<Pick<Injury, "startedOn" | "occurredIn" | "matchMinute">>;
 }
 
 /**
  * Registers or edits an injury: what it is, where, when it started and ended, and when they should be
  * back. Its kind, how and where it happened, and the rest sit under "Mais detalhes".
  */
-export function InjuryDialog({ injury, onSave, onClose, sports = [] }: InjuryDialogProps) {
+export function InjuryDialog({ injury, onSave, onClose, sports = [], draft }: InjuryDialogProps) {
 	const terms = injuryTerms(sports, injury);
 	const [bodyPart, setBodyPart] = useState(injury?.bodyPart ?? null);
 	const [kind, setKind] = useState(injury?.kind ?? null);
 	const [mechanism, setMechanism] = useState(injury?.mechanism ?? null);
 	const [action, setAction] = useState(injury?.action ?? null);
-	const [occurredIn, setOccurredIn] = useState(injury?.occurredIn ?? null);
-	const [matchMinute, setMatchMinute] = useState(injury?.matchMinute?.toString() ?? "");
+	const [occurredIn, setOccurredIn] = useState(injury?.occurredIn ?? draft?.occurredIn ?? null);
+	const [matchMinute, setMatchMinute] = useState(
+		(injury?.matchMinute ?? draft?.matchMinute)?.toString() ?? "",
+	);
 	const [matchSet, setMatchSet] = useState(injury?.matchSet?.toString() ?? "");
 	const [diagnosedBy, setDiagnosedBy] = useState(injury?.diagnosedBy ?? null);
 	const [parentNotified, setParentNotified] = useState(injury?.parentNotified ?? false);
 	const [modifications, setModifications] = useState(injury?.modifications ?? []);
 	const [minuteCap, setMinuteCap] = useState(injury?.minuteCap?.toString() ?? "");
 	const [description, setDescription] = useState(injury?.description ?? "");
-	const [started, setStarted] = useState(injury?.startedOn ?? "");
+	const [started, setStarted] = useState(injury?.startedOn ?? draft?.startedOn ?? "");
 	const [ended, setEnded] = useState(injury?.endedOn ?? "");
 	const [expected, setExpected] = useState(injury?.expectedReturn ?? "");
 	const [notes, setNotes] = useState(injury?.notes ?? "");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const hasDetails =
-		injury != null &&
-		(injury.kind != null ||
-			injury.mechanism != null ||
-			injury.action != null ||
-			injury.occurredIn != null ||
-			injury.diagnosedBy != null ||
-			injury.parentNotified ||
-			injury.modifications.length > 0 ||
-			!!injury.notes);
+		draft?.occurredIn != null ||
+		(injury != null &&
+			(injury.kind != null ||
+				injury.mechanism != null ||
+				injury.action != null ||
+				injury.occurredIn != null ||
+				injury.diagnosedBy != null ||
+				injury.parentNotified ||
+				injury.modifications.length > 0 ||
+				!!injury.notes));
 	const endsBeforeStart = ended !== "" && started !== "" && ended < started;
 
 	const submit = async () => {

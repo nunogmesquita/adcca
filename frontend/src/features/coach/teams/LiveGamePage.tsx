@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { fetchCallUp } from "@/api/coachGames";
+import { startInjury } from "@/api/coachPhysical";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { useGameSessionHold } from "@/auth/useGameSessionHold";
 import {
@@ -19,6 +20,7 @@ import { useWakeLock } from "@/hooks/useWakeLock";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
+import { GameInjuryOffer } from "../components/GameInjuryOffer";
 import { ResultChoiceDialog, typedDiffers } from "../components/ResultChoiceDialog";
 import { BancoBar } from "../live/components/BancoBar";
 import { BenchRail } from "../live/components/BenchRail";
@@ -41,6 +43,7 @@ import { MinutesList } from "../live/components/MinutesList";
 import { PlayerPickerSheet } from "../live/components/PickerSheets";
 import { TimeoutBanner } from "../live/components/TimeoutBanner";
 import { arrangeByPosition, shapeOf, swapPlaces } from "../live/courtSlots";
+import { hurtInGame } from "../live/hurtInGame";
 import { exportArchive } from "../live/liveExport";
 import {
 	activePenalties,
@@ -104,6 +107,7 @@ export function LiveGamePage() {
 	// A game already over when the page opens asks before it is played on; null: not known yet.
 	const [finishedOnEntry, setFinishedOnEntry] = useState<boolean | null>(null);
 	const [askResult, setAskResult] = useState(false);
+	const [offerInjuries, setOfferInjuries] = useState(false);
 	const [choosing, setChoosing] = useState(false);
 	const navigate = useNavigate();
 	const autoPaused = useRef<number | null>(null);
@@ -427,6 +431,7 @@ export function LiveGamePage() {
 					onFinish={() => {
 						control({ type: "FINISH" });
 						if (typedDiffers(game, score)) setAskResult(true);
+						setOfferInjuries(true);
 					}}
 				/>
 
@@ -738,6 +743,17 @@ export function LiveGamePage() {
 						}
 					}}
 				/>
+
+				{offerInjuries && !askResult && (
+					<GameInjuryOffer
+						hurt={hurtInGame(events, players, firstHalf)}
+						day={lisbonParts(event.startsAt).date}
+						onSave={async (athleteId, input) => {
+							await startInjury(athleteId, input);
+						}}
+						onDone={() => setOfferInjuries(false)}
+					/>
+				)}
 
 				<ConfirmDialog
 					open={confirmRestart}

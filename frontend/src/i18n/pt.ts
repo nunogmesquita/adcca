@@ -5034,6 +5034,11 @@ export const pt = {
 			penaltyEnded: "Inferioridade terminada",
 			chooseWhoReturns: "Quem volta ao campo?",
 			whoGotHurt: "Quem se lesionou?",
+			injuryOfferTitle: "Registar a lesão?",
+			injuryOfferBody:
+				"{{name}} lesionou-se aos {{minute}}'. Registe a lesão agora, com o jogo e o minuto já preenchidos, ou mais tarde a partir do Início.",
+			injuryRecordNow: "Registar lesão",
+			injuryLater: "Mais tarde",
 			injuredTag: "Lesão",
 			notNow: "Agora não",
 			event: {
