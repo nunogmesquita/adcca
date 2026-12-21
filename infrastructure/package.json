@@ -19,10 +19,10 @@
     "source-map-support": "0.5.21"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@types/node": "26.6.12",
-    "aws-cdk": "2.1149.0",
-    "tsx": "4.23.15",
-    "typescript": "7.0.2"
+    "aws-cdk": "2.1151.0",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
   }
 }
