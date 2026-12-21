@@ -78,6 +78,30 @@ describe("prepareGame", () => {
 		expect(JSON.stringify(saved)).not.toMatch(/injured|birthYear|photo|joelho/);
 	});
 
+	it("keeps a small copy of each photo, never the server's link, and reuses it next time", async () => {
+		games.fetchCallUp.mockResolvedValue({
+			players: [
+				player({ photoUrl: "https://bucket.s3/ana.jpg?sig=1" }),
+				player({ athleteId: "a3", name: "Bia", photoUrl: "https://bucket.s3/bia.jpg?sig=1" }),
+			],
+		});
+		const load = vi.fn(async (url: string) =>
+			url.includes("ana") ? "data:image/jpeg;base64,ANA" : null,
+		);
+		await prepareGame(store, team, event, "d", load);
+		const saved = await store.loadSnapshot("g1");
+		expect(saved?.players.map((p) => p.photoUrl)).toEqual([
+			"data:image/jpeg;base64,ANA",
+			undefined,
+		]);
+		expect(JSON.stringify(saved)).not.toMatch(/sig=/);
+
+		load.mockClear();
+		await prepareGame(store, team, event, "d", load);
+		expect(load).toHaveBeenCalledTimes(1);
+		expect(load).toHaveBeenCalledWith("https://bucket.s3/bia.jpg?sig=1");
+	});
+
 	it("records what the server had, as the log to compare with later", async () => {
 		const goal = ev({ type: "GOAL" });
 		live.fetchLive.mockResolvedValue({ events: [goal], lock: {} });
@@ -134,6 +158,22 @@ describe("pruneSnapshots", () => {
 		expect(await store.listSnapshots()).toHaveLength(1);
 		await pruneSnapshots(store, END, true);
 		expect(await store.listSnapshots()).toEqual([]);
+	});
+
+	it("deletes the photos of a game kept for its lines on sign-out", async () => {
+		const store = new MemoryPendingStore();
+		await store.saveSnapshot({
+			...team,
+			gameId: "g1",
+			event,
+			players: [{ id: "a1", name: "Ana", jerseyNumber: 7, photoUrl: "data:image/jpeg;base64,ANA" }],
+			savedAt: "",
+		});
+		await store.add("g1", ev({ type: "GOAL" }));
+		await pruneSnapshots(store, END, true);
+		expect((await store.loadSnapshot("g1"))?.players).toEqual([
+			{ id: "a1", name: "Ana", jerseyNumber: 7 },
+		]);
 	});
 
 	it("keeps a game with lines still to send, whatever else happens", async () => {

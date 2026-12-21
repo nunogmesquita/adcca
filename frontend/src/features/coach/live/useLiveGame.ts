@@ -38,6 +38,7 @@ import {
 	queueChange,
 	type RefusedLine,
 } from "./liveQueue";
+import { forgetPhotos } from "./liveSnapshot";
 
 const DEVICE_KEY = "adcca-device-id";
 const TICK_MS = 500;
@@ -608,6 +609,8 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		);
 		await store.removeChanges(gameId, (await store.loadChanges(gameId)).map(changedLineId));
 		await editKnown(store, gameId, () => []);
+		// Starting again deletes the photos kept for the game; they come back when it is saved again.
+		await forgetPhotos(store, gameId);
 		setPending([]);
 		setChanges([]);
 		setArchives(await store.loadArchives(gameId));
