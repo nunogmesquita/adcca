@@ -47,7 +47,6 @@ data class TeamFeatures(
     val positions: List<PlayerPosition>,
     /** Whether positions are shown on the roster and call-ups. */
     val showPositions: Boolean,
-    val playerRatings: Boolean,
     /** Leaderboards, top scorers and win percentage, hidden from the youngest. */
     val competitiveStats: Boolean,
 ) {
@@ -68,7 +67,7 @@ data class TeamFeatures(
             warmup = false, planning = PlanningNeed.NONE, tagging = false,
             tactics = false, physical = false, wellness = false, loadNumbers = false, growth = false,
             emd = false, fitnessTests = emptyList(), goalkeeper = false,
-            positions = emptyList(), showPositions = false, playerRatings = false, competitiveStats = false,
+            positions = emptyList(), showPositions = false, competitiveStats = false,
         )
 
         fun of(sport: String, level: String): TeamFeatures = when (sport) {
@@ -100,7 +99,6 @@ data class TeamFeatures(
             goalkeeper = true,
             positions = PlayerPosition.of(SportRules.FUTSAL),
             showPositions = rules?.positions ?: true,
-            playerRatings = rules?.playerRatings == true,
             competitiveStats = rules?.competitiveStats ?: true,
         )
 
@@ -127,7 +125,6 @@ data class TeamFeatures(
                 goalkeeper = false,
                 positions = positions,
                 showPositions = positions.isNotEmpty(),
-                playerRatings = false,
                 competitiveStats = true,
             )
         }
