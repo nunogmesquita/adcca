@@ -132,6 +132,11 @@ export async function resetLog(teamId: string, eventId: string, deviceId: string
 /** Where a game's result comes from: the live record, or typed by hand (never overwritten by it). */
 export type ResultSource = "LIVE" | "TYPED";
 
+/** Ends a game left running, from the coach's alerts: where its clock stopped, or at the end of its half. */
+export async function finishGame(teamId: string, eventId: string): Promise<void> {
+	await authFetch(`${base(teamId, eventId)}/finish`, { method: "POST" });
+}
+
 /** Hands the game's result to the live record (LIVE), or keeps the typed one (TYPED). */
 export async function chooseResult(
 	teamId: string,

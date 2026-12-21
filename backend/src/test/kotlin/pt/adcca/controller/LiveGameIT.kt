@@ -426,6 +426,32 @@ class LiveGameIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a game left running is ended from the alerts at the end of its half, never while another device records`() {
+        gameDetailsRepository.save(GameDetails(game.id!!, HomeAway.HOME, "Rivais"))
+        mvc.post("${live()}/finish") { with(coachJwt) }.andExpect { status { isBadRequest() } }
+        lock(deviceA)
+        send(
+            deviceA,
+            listOf(clock("KICKOFF", 0), goal(UUID.randomUUID()), clock("END_HALF", 1500), clock("KICKOFF", 0, half = 2)),
+        )
+        mvc.post("${live()}/finish") { with(coachJwt) }.andExpect { status { isConflict() } }
+
+        mvc.delete("${live()}/lock?deviceId=$deviceA") { with(coachJwt) }
+        mvc.post("${live()}/finish") { with(coachJwt) }.andExpect { status { isNoContent() } }
+        mvc.post("${live()}/finish") { with(coachJwt) }.andExpect { status { isNoContent() } }
+        gameDetailsRepository.findByEventId(game.id!!)!!.let {
+            assertEquals(LiveState.FINISHED, it.liveState)
+            assertEquals(1, it.goalsFor)
+        }
+        mvc.get("${live()}?deviceId=$deviceA") { with(coachJwt) }.andExpect {
+            jsonPath("$.events[?(@.type=='FINISH')]") { value(org.hamcrest.Matchers.hasSize<Any>(1)) }
+            jsonPath("$.events[-1:].type") { value(org.hamcrest.Matchers.contains("FINISH")) }
+            jsonPath("$.events[-1:].half") { value(org.hamcrest.Matchers.contains(2)) }
+            jsonPath("$.events[-1:].second") { value(org.hamcrest.Matchers.contains(1500)) }
+        }
+    }
+
+    @Test
     fun `after the lock is released anyone can correct`() {
         lock(deviceA)
         val id = UUID.randomUUID()

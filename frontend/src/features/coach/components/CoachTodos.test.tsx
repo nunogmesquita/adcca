@@ -96,4 +96,16 @@ describe("CoachTodos", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Não registar a lesão de Ana" }));
 		expect(onWaive).toHaveBeenCalledWith(hurt);
 	});
+
+	it("ends a game left running straight from its alert", async () => {
+		const onFinishGame = vi.fn();
+		const open = todo({ type: "GAME_STILL_LIVE", eventId: "g3", detail: "FC Marinhas" });
+		render(
+			<MemoryRouter>
+				<CoachTodos todos={[open]} error={null} onFinishGame={onFinishGame} />
+			</MemoryRouter>,
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Terminar o jogo vs FC Marinhas" }));
+		expect(onFinishGame).toHaveBeenCalledWith(open);
+	});
 });

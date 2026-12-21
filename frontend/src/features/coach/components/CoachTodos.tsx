@@ -10,6 +10,8 @@ interface CoachTodosProps {
 	readonly error: string | null;
 	/** Not recording an injury from a live game: the alert goes for good. */
 	readonly onWaive?: (todo: CoachTodo) => void;
+	/** Ends a game left running, straight from its alert. */
+	readonly onFinishGame?: (todo: CoachTodo) => void;
 }
 
 /** Most pressing first: a game left open, then injuries, then the rest as they came. */
@@ -30,7 +32,7 @@ const TONE: Partial<Record<CoachTodo["type"], string>> = {
 };
 
 /** What needs doing across the coach's teams, each item leading to where it is done. */
-export function CoachTodos({ todos, error, onWaive }: CoachTodosProps) {
+export function CoachTodos({ todos, error, onWaive, onFinishGame }: CoachTodosProps) {
 	if (error) return <Alert>{error}</Alert>;
 	if (todos === null) return null;
 	// The unfinished profile is shown above, in its own notice.
@@ -61,6 +63,16 @@ export function CoachTodos({ todos, error, onWaive }: CoachTodosProps) {
 								<span>{todoText(todo)}</span>
 								<Icon name="chevron_right" size={18} className="opacity-70" />
 							</Link>
+							{todo.type === "GAME_STILL_LIVE" && onFinishGame && (
+								<button
+									type="button"
+									onClick={() => onFinishGame(todo)}
+									aria-label={t("coach.todos.finishGameLabel", { opponent: todo.detail ?? "" })}
+									className="mr-2 min-h-11 shrink-0 rounded-lg border border-current px-3 text-xs font-semibold hover:bg-surface-dim/60"
+								>
+									{t("coach.todos.finishGame")}
+								</button>
+							)}
 							{todo.type === "INJURY_TO_RECORD" && onWaive && (
 								<button
 									type="button"

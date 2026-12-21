@@ -148,6 +148,44 @@ class LiveGameService(
         return SendGameEventsResponse(refused)
     }
 
+    /**
+     * Ends a game left running, from outside the live page: a FINISH line where the clock stopped, or
+     * at the end of the half when it was still running. Refused while another device is recording;
+     * a game already ended is left as it is.
+     */
+    @Transactional
+    fun finish(teamId: UUID, eventId: UUID, coachId: UUID) {
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
+        val event = gameOf(teamId, eventId)
+        val id = event.id!!
+        requireHolderOrFree(id, FINISH_DEVICE)
+        val log = gameEventRepository.findByEventIdOrderByHalfAscSecondAscSeqAsc(id)
+        if (log.none { it.type == GameEventType.KICKOFF }) throw BadRequestException(Messages.LIVE_NOT_STARTED)
+        if (log.any { it.type == GameEventType.FINISH }) return
+        val last = log.last()
+        val halfMinutes = gameDetailsRepository.findByEventId(id)?.halfMinutes ?: DEFAULT_HALF_MINUTES
+        val halfEnd = halfMinutes * SECONDS_PER_MINUTE
+        val running = last.type == GameEventType.KICKOFF || last.type == GameEventType.RESUME
+        val ran = Duration.between(last.recordedAt, Instant.now()).seconds.toInt().coerceAtLeast(0)
+        val second = if (running) minOf(last.second + ran, maxOf(halfEnd, last.second)) else last.second
+        gameEventRepository.save(
+            GameEvent(
+                id = UUID.randomUUID(),
+                eventId = id,
+                half = last.half,
+                second = second,
+                seq = last.seq + 1,
+                type = GameEventType.FINISH,
+                details = GameEventDetails(),
+                recordedAt = Instant.now(),
+                deviceId = FINISH_DEVICE,
+                createdBy = coachId,
+            ),
+        )
+        lockRepository.findByEventId(id)?.let { lockRepository.delete(it) }
+        syncResult(id)
+    }
+
     /** Corrects one line, or adds it (after the game, or during it from the recording device). */
     @Transactional
     fun correct(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?, lineId: UUID, dto: GameEventDto) {
@@ -412,6 +450,11 @@ class LiveGameService(
         const val MAX_SECOND = 3600
         const val MAX_DEVICE = 60
         val STALE_AFTER: Duration = Duration.ofSeconds(45)
+
+        /** The device a game ended from the coach's alerts is recorded from. */
+        const val FINISH_DEVICE = "alerta"
+        const val DEFAULT_HALF_MINUTES = 25
+        const val SECONDS_PER_MINUTE = 60
 
         /** Lines about who is on court, or what happened to one of our players: they need players recorded. */
         val PLAYER_LINEUP_TYPES =

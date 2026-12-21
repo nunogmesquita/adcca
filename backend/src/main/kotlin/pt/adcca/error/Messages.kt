@@ -191,6 +191,7 @@ object Messages {
     const val LIVE_LOCK_NOT_HELD = "Este dispositivo não está a registar o jogo. Assuma o registo primeiro."
     const val LIVE_EVENT_INVALID = "Evento inválido: %s."
     const val LIVE_EVENT_NOT_FOUND = "Evento do jogo não encontrado."
+    const val LIVE_NOT_STARTED = "O jogo ainda não começou."
     const val EFFORT_ONLY_GAME = "O esforço do jogo só se regista em jogos."
     const val EFFORT_INVALID = "O esforço vai de 0 a 10 e é de um atleta convocado."
     const val MEDIA_URL_INVALID = "Indique um link https válido."
