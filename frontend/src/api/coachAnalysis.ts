@@ -16,13 +16,6 @@ export interface TrainedMinutes {
 	fundamentos: Record<string, number>;
 }
 
-export interface PlayerRating {
-	athleteId: string;
-	round: number;
-	principle: string;
-	rating: Rating;
-}
-
 export interface HalfRating {
 	eventId: string;
 	half: number;
@@ -42,22 +35,6 @@ export async function fetchTrained(
 	const query = params.size > 0 ? `?${params}` : "";
 	const response = await authFetch(`${base(teamId)}/trained${query}`);
 	return response.json();
-}
-
-export async function fetchPlayerRatings(teamId: string): Promise<PlayerRating[]> {
-	const response = await authFetch(`${base(teamId)}/player-ratings`);
-	return response.json();
-}
-
-/** Sets one rating; null clears it. */
-export async function savePlayerRating(
-	teamId: string,
-	rating: Omit<PlayerRating, "rating"> & { rating: Rating | null },
-): Promise<void> {
-	await authFetch(`${base(teamId)}/player-ratings`, {
-		method: "PUT",
-		body: JSON.stringify(rating),
-	});
 }
 
 export async function fetchHalfRatings(teamId: string): Promise<HalfRating[]> {

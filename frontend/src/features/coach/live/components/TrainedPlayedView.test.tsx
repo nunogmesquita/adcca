@@ -5,7 +5,7 @@ import type { SeasonGameLog } from "@/api/coachGameExtras";
 import { ev } from "../liveFixtures";
 import { TrainedPlayedView } from "./TrainedPlayedView";
 
-const api = vi.hoisted(() => ({ fetchTrained: vi.fn(), fetchPlayerRatings: vi.fn() }));
+const api = vi.hoisted(() => ({ fetchTrained: vi.fn() }));
 vi.mock("@/api/coachAnalysis", () => api);
 vi.mock("../../plan/usePlan", () => ({
 	usePlan: () => ({
@@ -42,18 +42,16 @@ describe("TrainedPlayedView", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		api.fetchTrained.mockResolvedValue(trained);
-		api.fetchPlayerRatings.mockResolvedValue([{ round: 1 }]);
 	});
 
 	it("shows goals by moment and what the analysis rests on", async () => {
-		render(<TrainedPlayedView teamId="t" logs={logs} rates />);
+		render(<TrainedPlayedView teamId="t" logs={logs} />);
 		expect(await screen.findByText("Transição A-D")).toBeTruthy();
 		expect(screen.getByText("80%")).toBeTruthy();
-		await waitFor(() => expect(screen.getByText("1 de 3")).toBeTruthy());
 	});
 
 	it("asks for the block's dates when a block is chosen", async () => {
-		render(<TrainedPlayedView teamId="t" logs={logs} rates={false} />);
+		render(<TrainedPlayedView teamId="t" logs={logs} />);
 		await screen.findByText("Transição A-D");
 		await userEvent.selectOptions(screen.getByRole("combobox"), "b1");
 		await waitFor(() =>

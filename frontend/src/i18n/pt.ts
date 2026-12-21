@@ -4513,7 +4513,7 @@ export const pt = {
 		},
 		analysis: {
 			view: "Vista",
-			viewName: { season: "Época", trained: "Análise", ratings: "Avaliação" },
+			viewName: { season: "Época", trained: "Análise" },
 			title: "Onde sofremos golos?",
 			basis: "{{games}} jogos e {{sessions}} treinos",
 			period: "Período",
@@ -4532,11 +4532,6 @@ export const pt = {
 			gameShort: "J{{number}}",
 			data: "Dados disponíveis",
 			classified: "Exercícios com princípios",
-			rounds: "Avaliações de princípios por atleta",
-			ratings: "Avaliação de princípios por atleta",
-			ratingsHint: "Só a equipa técnica vê estas avaliações. As famílias nunca as veem.",
-			round: "Avaliação",
-			roundNumber: "{{number}}.ª avaliação",
 			rating: { SIM: "Sim", PARCIAL: "Parcial", NAO: "Não" },
 			halfRating: "Avaliação da equipa, {{half}}.ª parte",
 			indicator: {

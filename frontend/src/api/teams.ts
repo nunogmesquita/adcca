@@ -40,7 +40,6 @@ export interface AgeRules {
 	wellness: boolean;
 	positions: boolean;
 	tactics: boolean;
-	playerRatings: boolean;
 	goalkeeperEvents: boolean;
 	competitiveStats: boolean;
 	/** The test battery of the escalão, by metric code. */
@@ -68,7 +67,6 @@ export interface TeamFeatures {
 	goalkeeper: boolean;
 	positions: string[];
 	showPositions: boolean;
-	playerRatings: boolean;
 	competitiveStats: boolean;
 }
 
