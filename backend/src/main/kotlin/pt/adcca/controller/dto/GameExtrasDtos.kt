@@ -34,6 +34,7 @@ data class SeasonGameResultResponse(
     val opponent: String,
     val homeAway: HomeAway,
     val official: Boolean,
+    val competitionId: UUID?,
     val result: GameResultDto,
     /** The squad players called up (guests left out). */
     val calledUp: List<UUID>,

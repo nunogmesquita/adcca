@@ -249,6 +249,7 @@ class GameExtrasService(
                 opponent = d.opponent,
                 homeAway = d.homeAway,
                 official = d.official,
+                competitionId = d.competitionId,
                 result = with(GameDetailsService) { d.toResponse().result },
                 calledUp = called,
                 played = played[game.id].orEmpty().filter { it in called },
