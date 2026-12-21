@@ -317,8 +317,7 @@ class LiveGameService(
         val named = listOfNotNull(dto.athleteId, dto.athleteInId)
         if (!ctx.recordPlayers && named.isNotEmpty()) invalid("jogadores")
         if (named.any { it !in ctx.calledUp }) invalid("atleta fora da convocatória")
-        val needsOne = type == GameEventType.STARTER || type == GameEventType.RETURN
-        if ((needsOne || type == GameEventType.INJURY) && dto.athleteId == null) invalid("atleta")
+        if (type in NAMES_ONE && dto.athleteId == null) invalid("atleta")
         if (type == GameEventType.SUBSTITUTION && (dto.athleteId == null || dto.athleteInId == null)) {
             invalid(
                 "substituição",
@@ -413,9 +412,14 @@ class LiveGameService(
         const val MAX_SECOND = 3600
         const val MAX_DEVICE = 60
         val STALE_AFTER: Duration = Duration.ofSeconds(45)
+
         /** Lines about who is on court, or what happened to one of our players: they need players recorded. */
         val PLAYER_LINEUP_TYPES =
             setOf(GameEventType.STARTER, GameEventType.SUBSTITUTION, GameEventType.RETURN, GameEventType.INJURY)
+
+        /** Lines that name exactly one of our players. */
+        val NAMES_ONE = setOf(GameEventType.STARTER, GameEventType.RETURN, GameEventType.INJURY)
+
         const val US = "US"
         const val THEM = "THEM"
     }
