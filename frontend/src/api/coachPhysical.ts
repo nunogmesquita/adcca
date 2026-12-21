@@ -502,7 +502,11 @@ export type TodoType =
 	| "PLAN_MISSING"
 	| "EMD_DUE"
 	| "MODELO2_DUE"
-	| "PROFILE_INCOMPLETE";
+	| "PROFILE_INCOMPLETE"
+	| "CALLUP_MISSING"
+	| "EFFORT_MISSING"
+	| "GAME_STILL_LIVE"
+	| "INJURY_TO_RECORD";
 
 export interface CoachTodo {
 	type: TodoType;
@@ -512,7 +516,7 @@ export interface CoachTodo {
 	athleteId: string | null;
 	athleteName: string | null;
 	date: string | null;
-	/** Which licence, or HIGH or LOW for a load flag. */
+	/** How many, or the opponent for a game's alert. */
 	detail: string | null;
 }
 
