@@ -67,7 +67,7 @@ describe("matchReport", () => {
 		expect(rotation.length).toBe(120);
 		expect(rotation.stints.b).toEqual([{ from: 0, to: 60 }]);
 		expect(rotation.stints.f).toEqual([{ from: 60, to: 120 }]);
-		expect(rotation.goals).toEqual([{ at: 90, team: "US" }]);
+		expect(rotation.goals).toEqual([{ at: 90, team: "US", athleteId: null }]);
 	});
 
 	it("splits time and goals by tactic and by score", () => {
@@ -90,21 +90,5 @@ describe("matchReport", () => {
 			["LEVEL", 110],
 			["BEHIND", 90],
 		]);
-	});
-
-	it("keeps the record of each five and of the 5x4", () => {
-		const splits = matchSplits(
-			[
-				...five,
-				line("GK_ADVANCED_START", 30, us),
-				line("GOAL", 40, us),
-				line("GK_ADVANCED_END", 50, us),
-				line("FINISH", 60),
-			],
-			25,
-			null,
-		);
-		expect(splits.lineups[0]).toMatchObject({ seconds: 60, goalsFor: 1 });
-		expect(splits.fiveFour.US).toEqual({ seconds: 20, goalsFor: 1, goalsAgainst: 0 });
 	});
 });

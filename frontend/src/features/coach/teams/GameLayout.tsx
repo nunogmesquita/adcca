@@ -26,10 +26,12 @@ import {
 import { competitionLabel, resultsLinkFor } from "../competitions";
 import { dayTitle } from "../components/CalendarAgenda";
 import { EventDialog } from "../components/EventDialog";
+import { GameScoreboard } from "../components/GameScoreboard";
 import { GameScoreEditor } from "../components/GameScoreEditor";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { OfflineReadyPanel } from "../live/components/OfflineReadyPanel";
 import { liveStore } from "../live/liveQueue";
+import { sendWaitingResultChoices } from "../live/resultChoice";
 import { useGameSnapshot } from "../live/useGameSnapshot";
 import type { GameOutletContext } from "./GameContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -66,6 +68,11 @@ export function GameLayout() {
 	const [editingGame, setEditingGame] = useState(false);
 	const readOnly = useReadOnly();
 	const navigate = useNavigate();
+
+	// A choice of result made with no connection goes as soon as a game page opens with one.
+	useEffect(() => {
+		if (!offline) void sendWaitingResultChoices();
+	}, [offline]);
 
 	useEffect(() => {
 		if (!offline) return;
@@ -135,34 +142,46 @@ export function GameLayout() {
 				{t("coach.games.back")}
 			</Link>
 
-			<header className="flex flex-wrap items-start justify-between gap-3">
-				<div className="min-w-0">
-					<h2 className="text-xl font-semibold text-on-surface">{gameMatchup(CLUB_NAME, game)}</h2>
-					<p className="mt-1 text-sm text-text-light first-letter:uppercase">
-						{dayTitle(when.date)} · {when.time}
-						{game.venue && ` · ${game.venue}`}
-					</p>
-					<p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-light">
-						<Badge variant="gray">
-							{game.homeAway === "HOME" ? t("coach.games.home") : t("coach.games.away")}
-						</Badge>
-						{game.competition && (
-							<span>{competitionLabel({ name: game.competition, phase: game.serie })}</span>
-						)}
-						{game.official && resultsLink && (
-							<a
-								href={resultsLink}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="font-medium text-primary hover:underline"
-							>
-								{t("coach.competition.officialResults")}
-							</a>
-						)}
-						{!game.official && <Badge variant="navy">{t("coach.games.friendly")}</Badge>}
-					</p>
+			<header className="space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
+				<div className="flex flex-wrap items-center justify-between gap-4">
+					<div className="min-w-0">
+						<h2 className="text-xl font-semibold text-on-surface">
+							{gameMatchup(CLUB_NAME, game)}
+						</h2>
+						<p className="mt-1 text-sm text-text-light first-letter:uppercase">
+							{dayTitle(when.date)} · {when.time}
+							{game.venue && ` · ${game.venue}`}
+						</p>
+						<p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-light">
+							<Badge variant="gray">
+								{game.homeAway === "HOME" ? t("coach.games.home") : t("coach.games.away")}
+							</Badge>
+							{game.competition && (
+								<span>{competitionLabel({ name: game.competition, phase: game.serie })}</span>
+							)}
+							{game.official && resultsLink && (
+								<a
+									href={resultsLink}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="font-medium text-primary hover:underline"
+								>
+									{t("coach.competition.officialResults")}
+								</a>
+							)}
+							{!game.official && <Badge variant="navy">{t("coach.games.friendly")}</Badge>}
+						</p>
+					</div>
+					<GameScoreboard
+						score={score}
+						result={result}
+						setsLine={sets}
+						source={game.resultSource ?? null}
+						liveState={game.liveState ?? "NONE"}
+					/>
 				</div>
-				<div className="flex flex-col items-end gap-2">
+
+				{form && (
 					<GameScoreEditor
 						homeName={game.homeAway === "HOME" ? CLUB_NAME : game.opponent}
 						awayName={game.homeAway === "HOME" ? game.opponent : CLUB_NAME}
@@ -170,12 +189,8 @@ export function GameLayout() {
 						result={result}
 						setsLine={sets}
 						sets={features.setScores}
-						readOnly={offline || readOnly}
 						value={form}
-						onOpen={() => {
-							setSaveError(null);
-							setForm(toGameForm(game));
-						}}
+						onOpen={() => undefined}
 						onChange={setForm}
 						onCancel={() => setForm(null)}
 						onSave={() => void saveResult()}
@@ -184,14 +199,34 @@ export function GameLayout() {
 						canSave={!problem}
 						error={saveError}
 					/>
+				)}
+
+				<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
 					{features.liveGame && game.status !== "CANCELLED" && (
-						<ButtonLink to="ao-vivo" size="sm">
+						<ButtonLink to="ao-vivo" className="w-full justify-center">
 							<Icon name="play_circle" size={18} />
 							{t("coach.games.openLive")}
 						</ButtonLink>
 					)}
+					{!offline && !readOnly && !form && (
+						<Button
+							variant="outline"
+							className="w-full justify-center"
+							onClick={() => {
+								setSaveError(null);
+								setForm(toGameForm(game));
+							}}
+						>
+							<Icon name="scoreboard" size={18} />
+							{score ? t("coach.games.editResult") : t("coach.games.addResult")}
+						</Button>
+					)}
 					{!offline && !readOnly && (
-						<Button size="sm" variant="outline" onClick={() => setEditingGame(true)}>
+						<Button
+							variant="outline"
+							className="w-full justify-center"
+							onClick={() => setEditingGame(true)}
+						>
 							<Icon name="edit" size={18} />
 							{t("coach.games.editGame")}
 						</Button>

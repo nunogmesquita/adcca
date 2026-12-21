@@ -1,6 +1,7 @@
 import type { SeasonGameLog } from "@/api/coachGameExtras";
 import { scoreOf } from "./liveGame";
 import { playersOf, statsOf } from "./liveStats";
+import { withOverrides } from "./statOverrides";
 
 /** What the team did across its recorded games. */
 export interface SeasonTotals {
@@ -63,7 +64,7 @@ export function seasonOf(logs: readonly SeasonGameLog[]): {
 
 	for (const log of logs) {
 		const score = scoreOf(log.events);
-		const stats = statsOf(log.events);
+		const stats = withOverrides(statsOf(log.events), log.statOverrides);
 		totals.games++;
 		totals.goalsFor += score.us;
 		totals.goalsAgainst += score.them;

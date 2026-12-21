@@ -107,32 +107,6 @@ class AnalysisIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `keeps, changes and clears a player's rating`() {
-        val body = { value: String ->
-            """{"athleteId":"${ana.id}","round":1,"principle":"$principle","rating":$value}"""
-        }
-        send("${base()}/player-ratings", body("\"PARCIAL\"")).andExpect { status { isNoContent() } }
-        send("${base()}/player-ratings", body("\"SIM\"")).andExpect { status { isNoContent() } }
-        mvc.get("${base()}/player-ratings") { with(coachJwt) }.andExpect {
-            jsonPath("$.length()") { value(1) }
-            jsonPath("$[0].rating") { value("SIM") }
-        }
-        send("${base()}/player-ratings", body("null")).andExpect { status { isNoContent() } }
-        mvc.get("${base()}/player-ratings") { with(coachJwt) }.andExpect { jsonPath("$.length()") { value(0) } }
-    }
-
-    @Test
-    fun `refuses ratings for the wrong round, princípio or age`() {
-        val line = """"athleteId":"${ana.id}","rating":"SIM""""
-        send("${base()}/player-ratings", """{"round":4,"principle":"$principle",$line}""")
-            .andExpect { status { isBadRequest() } }
-        send("${base()}/player-ratings", """{"round":1,"principle":"NOPE",$line}""")
-            .andExpect { status { isBadRequest() } }
-        send("${base(young)}/player-ratings", """{"round":1,"principle":"$principle",$line}""")
-            .andExpect { status { isBadRequest() } }
-    }
-
-    @Test
     fun `rates the team at the end of a half`() {
         val game = eventRepository.saveAndFlush(
             TeamEvent(

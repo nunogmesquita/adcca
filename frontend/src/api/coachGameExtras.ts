@@ -32,6 +32,11 @@ export interface SeasonGameLog {
 	opponent: string;
 	halfMinutes: number;
 	events: LiveEvent[];
+	/** Older payloads may leave these out. */
+	official?: boolean;
+	competitionId?: string | null;
+	/** Team totals corrected after the game, keyed "US.SHOTS". */
+	statOverrides?: Record<string, number>;
 }
 
 const team = (teamId: string) => `${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}`;
@@ -87,6 +92,7 @@ export interface SeasonGameResult {
 	opponent: string;
 	homeAway: HomeAway;
 	official: boolean;
+	competitionId?: string | null;
 	result: GameResult;
 	/** Squad players called up; guests are left out. */
 	calledUp: string[];
@@ -102,4 +108,53 @@ export async function fetchSeasonResults(teamId: string): Promise<SeasonGameResu
 export async function fetchSeasonLogs(teamId: string): Promise<SeasonGameLog[]> {
 	const response = await authFetch(`${team(teamId)}/games/logs`);
 	return response.json();
+}
+
+/** Team totals corrected after the game, keyed "US.SHOTS", "THEM.FOULS"... */
+export async function fetchStatOverrides(
+	teamId: string,
+	eventId: string,
+): Promise<Record<string, number>> {
+	const response = await authFetch(`${team(teamId)}/calendar/events/${eventId}/stat-overrides`);
+	return (await response.json()).overrides ?? {};
+}
+
+/** Replaces the corrected totals; a total left out goes back to what was recorded. */
+export async function saveStatOverrides(
+	teamId: string,
+	eventId: string,
+	overrides: Record<string, number>,
+): Promise<Record<string, number>> {
+	const response = await authFetch(`${team(teamId)}/calendar/events/${eventId}/stat-overrides`, {
+		method: "PUT",
+		body: JSON.stringify({ overrides }),
+	});
+	return (await response.json()).overrides ?? {};
+}
+
+/** A player hurt in a live game with no injury record from that day, and not waived. */
+export interface InjuryToRecord {
+	eventId: string;
+	startsAt: string;
+	opponent: string;
+	athleteId: string;
+	athleteName: string;
+	half: 1 | 2;
+	second: number;
+}
+
+export async function fetchInjuriesToRecord(teamId: string): Promise<InjuryToRecord[]> {
+	const response = await authFetch(`${team(teamId)}/games/injuries-to-record`);
+	return response.json();
+}
+
+/** Not recording this player's injury from the game: the alert stops. */
+export async function waiveInjury(
+	teamId: string,
+	eventId: string,
+	athleteId: string,
+): Promise<void> {
+	await authFetch(`${team(teamId)}/calendar/events/${eventId}/injuries/${athleteId}/waive`, {
+		method: "POST",
+	});
 }

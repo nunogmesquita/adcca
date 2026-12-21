@@ -187,6 +187,24 @@ describe("who is on court", () => {
 		expect(court.bench.sort()).toEqual(["a", "b", "h"]);
 	});
 
+	it("tags a hurt player until a substitution brings them back on", () => {
+		const log = [
+			...starters("a", "b", "c", "d", "e"),
+			ev({ type: "INJURY", athleteId: "c", second: 100 }),
+			ev({ type: "SUBSTITUTION", athleteId: "c", athleteInId: "f", second: 110 }),
+		];
+		const hurt = courtOf(log, called, 25, 110);
+		expect(hurt.injured).toEqual(["c"]);
+		expect(hurt.bench).toContain("c");
+		const back = courtOf(
+			[...log, ev({ type: "SUBSTITUTION", athleteId: "f", athleteInId: "c", second: 400 })],
+			called,
+			25,
+			400,
+		);
+		expect(back.injured).toEqual([]);
+	});
+
 	it("takes a sent-off player of ours off court and never offers him again", () => {
 		const log = [
 			...starters("a", "b", "c", "d", "e"),

@@ -1,32 +1,38 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { fetchGamesOverview, type TeamGamesOverview } from "@/api/coachDashboard";
+import { waiveInjury } from "@/api/coachGameExtras";
 import { type CoachTodo, fetchCoachTodos } from "@/api/coachPhysical";
 import { useAuth } from "@/auth/AuthContext";
 import { FestiveGreeting } from "@/components/festive";
-import { Alert, EmptyState, LoadingState, PageHeader, StatCard } from "@/components/ui";
+import { Alert, EmptyState, LoadingState, PageHeader } from "@/components/ui";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
-import { coachIsSimple, coachSports, FUTSAL } from "@/utils/sportRules";
+import { coachSports, FUTSAL } from "@/utils/sportRules";
 import { CoachTodos } from "../components/CoachTodos";
 import { NotACoachNotice } from "../components/NotACoachNotice";
-import { TeamCard } from "../components/TeamCard";
+import { TeamGamesCards } from "../components/TeamGamesCards";
 import { TodaySessions } from "../components/TodaySessions";
 import { useActiveSeasonTeams } from "../hooks/useActiveSeasonTeams";
 import { useUpcomingSessions } from "../hooks/useUpcomingSessions";
 import { OfflineGames } from "../live/components/OfflineGames";
 import { useCoachProfile } from "../profile/CoachProfileContext";
 
+/**
+ * The coach's Início, most pressing first: each team's last and next game, the week's trainings,
+ * the alerts, and a link to each team. No counting cards.
+ */
 export function CoachDashboard() {
 	const { user } = useAuth();
 	const { teams, loading, error, notACoach } = useActiveSeasonTeams();
 	const { profile } = useCoachProfile();
 	const festivity = useFestivity();
-	// A coach of sports without games and physical data starts from today's trainings.
-	const simple = coachIsSimple(coachSports(profile));
-	const upcoming = useUpcomingSessions(simple && !notACoach);
-	const athletes = distinctAthletes(teams);
+	const upcoming = useUpcomingSessions(!notACoach);
 	const [todos, setTodos] = useState<CoachTodo[] | null>(null);
 	const [todoError, setTodoError] = useState<string | null>(null);
+	const [games, setGames] = useState<TeamGamesOverview[]>([]);
+	const [gamesError, setGamesError] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (notACoach) return;
@@ -35,7 +41,23 @@ export function CoachDashboard() {
 			.catch((err) =>
 				setTodoError(err instanceof Error ? err.message : t("coach.todos.errorLoad")),
 			);
+		fetchGamesOverview()
+			// A team with no game this season, played or coming, has nothing to show here.
+			.then((list) => setGames(list.filter((team) => team.last || team.next)))
+			.catch((err) =>
+				setGamesError(err instanceof Error ? err.message : t("coach.dashboard.gamesError")),
+			);
 	}, [notACoach]);
+
+	const waive = async (todo: CoachTodo) => {
+		if (!todo.teamId || !todo.eventId || !todo.athleteId) return;
+		try {
+			await waiveInjury(todo.teamId, todo.eventId, todo.athleteId);
+			setTodos((list) => list?.filter((item) => item !== todo) ?? null);
+		} catch (err) {
+			setTodoError(err instanceof Error ? err.message : t("coach.todos.errorLoad"));
+		}
+	};
 
 	return (
 		<div className="space-y-8">
@@ -53,13 +75,25 @@ export function CoachDashboard() {
 
 			{!loading && !error && !notACoach && (
 				<>
-					{simple && (
+					{gamesError && <Alert>{gamesError}</Alert>}
+					{games.length > 0 && (
+						<section aria-labelledby="coach-games-heading" className="space-y-3">
+							<h2 id="coach-games-heading" className="text-lg font-semibold text-on-surface">
+								{t("coach.dashboard.games")}
+							</h2>
+							{games.map((team) => (
+								<TeamGamesCards key={team.teamId} team={team} />
+							))}
+						</section>
+					)}
+
+					<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 						<section aria-labelledby="coach-sessions-heading">
 							<h2
 								id="coach-sessions-heading"
 								className="mb-3 text-lg font-semibold text-on-surface"
 							>
-								{t("coach.dashboard.sessionsTitle")}
+								{t("coach.dashboard.week")}
 							</h2>
 							<TodaySessions
 								sessions={upcoming.sessions}
@@ -67,23 +101,8 @@ export function CoachDashboard() {
 								today={upcoming.today}
 							/>
 						</section>
-					)}
-
-					<div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-						<StatCard
-							label={t("coach.dashboard.teamsStat")}
-							value={String(teams.length)}
-							to="/treinador/equipas"
-						/>
-						<StatCard
-							label={t("coach.dashboard.athletesStat")}
-							value={String(athletes)}
-							// The Atletas page lists everyone in the coach's activities; this counts each rostered athlete once.
-							to="/treinador/equipas"
-						/>
+						<CoachTodos todos={todos} error={todoError} onWaive={(todo) => void waive(todo)} />
 					</div>
-
-					<CoachTodos todos={todos} error={todoError} />
 
 					<section aria-labelledby="coach-teams-heading">
 						<div className="mb-3 flex items-center justify-between">
@@ -97,25 +116,30 @@ export function CoachDashboard() {
 						{teams.length === 0 ? (
 							<EmptyState variant="card" message={t("coach.myTeams.noTeams")} />
 						) : (
-							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+							<ul className="flex flex-wrap gap-3">
 								{teams.map((team) => (
-									<TeamCard key={team.id} team={team} />
+									<li key={team.id}>
+										<Link
+											to={`/treinador/equipas/${team.id}`}
+											className="flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm transition hover:border-primary"
+										>
+											<strong className="font-semibold text-on-surface">{team.name}</strong>
+											<span className="text-text-light">
+												{t(
+													team.athleteCount === 1
+														? "coach.myTeams.athleteCount"
+														: "coach.myTeams.athleteCountPlural",
+													{ count: String(team.athleteCount) },
+												)}
+											</span>
+										</Link>
+									</li>
 								))}
-							</div>
+							</ul>
 						)}
 					</section>
 				</>
 			)}
 		</div>
 	);
-}
-
-/** Athletes across the coach's teams, each counted once even when they play on two teams. */
-export function distinctAthletes(
-	teams: readonly { athleteCount: number; athleteIds?: readonly string[] }[],
-): number {
-	if (teams.some((team) => team.athleteIds === undefined)) {
-		return teams.reduce((total, team) => total + team.athleteCount, 0);
-	}
-	return new Set(teams.flatMap((team) => team.athleteIds ?? [])).size;
 }

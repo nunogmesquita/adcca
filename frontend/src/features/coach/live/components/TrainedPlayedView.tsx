@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchPlayerRatings, fetchTrained, type TrainedMinutes } from "@/api/coachAnalysis";
+import { fetchTrained, type TrainedMinutes } from "@/api/coachAnalysis";
 import type { SeasonGameLog } from "@/api/coachGameExtras";
 import { SelectField } from "@/components/form/SelectField";
 import { LoadingState } from "@/components/ui";
@@ -10,21 +10,16 @@ import { percent } from "../seasonStats";
 import { concededByMoment, concededTrend } from "../trainedPlayed";
 import { GoalsTrend } from "./GoalsTrend";
 
-const ROUNDS = 3;
-
 interface TrainedPlayedViewProps {
 	readonly teamId: string;
 	readonly logs: readonly SeasonGameLog[];
-	/** Whether the team rates players, for the data panel. */
-	readonly rates: boolean;
 }
 
 /** Where goals are conceded, and what the analysis rests on. It prompts questions, it proves nothing. */
-export function TrainedPlayedView({ teamId, logs, rates }: TrainedPlayedViewProps) {
+export function TrainedPlayedView({ teamId, logs }: TrainedPlayedViewProps) {
 	const { plan } = usePlan(teamId);
 	const [blockId, setBlockId] = useState("");
 	const [trained, setTrained] = useState<TrainedMinutes | null>(null);
-	const [rounds, setRounds] = useState(0);
 	const [error, setError] = useState<string | null>(null);
 	const block = plan?.blocks.find((b) => b.id === blockId) ?? null;
 
@@ -39,13 +34,6 @@ export function TrainedPlayedView({ teamId, logs, rates }: TrainedPlayedViewProp
 			cancelled = true;
 		};
 	}, [teamId, block?.startsOn, block?.endsOn]);
-
-	useEffect(() => {
-		if (!rates) return;
-		fetchPlayerRatings(teamId)
-			.then((ratings) => setRounds(new Set(ratings.map((r) => r.round)).size))
-			.catch(() => undefined);
-	}, [teamId, rates]);
 
 	const inPeriod = useMemo(
 		() =>
@@ -132,14 +120,6 @@ export function TrainedPlayedView({ teamId, logs, rates }: TrainedPlayedViewProp
 								{percent(trained.classified, trained.exercises) ?? "–"}%
 							</strong>
 						</li>
-						{rates && (
-							<li className="flex justify-between gap-3 py-1.5">
-								<span>{t("coach.analysis.rounds")}</span>
-								<strong className="tabular-nums">
-									{t("coach.report.outOf", { done: String(rounds), of: String(ROUNDS) })}
-								</strong>
-							</li>
-						)}
 					</ul>
 				</section>
 			</div>

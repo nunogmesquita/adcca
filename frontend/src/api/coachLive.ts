@@ -128,3 +128,18 @@ export async function resetLog(teamId: string, eventId: string, deviceId: string
 		method: "DELETE",
 	});
 }
+
+/** Where a game's result comes from: the live record, or typed by hand (never overwritten by it). */
+export type ResultSource = "LIVE" | "TYPED";
+
+/** Hands the game's result to the live record (LIVE), or keeps the typed one (TYPED). */
+export async function chooseResult(
+	teamId: string,
+	eventId: string,
+	source: ResultSource,
+): Promise<void> {
+	await authFetch(`${base(teamId, eventId)}/result-source`, {
+		method: "PUT",
+		body: JSON.stringify({ source }),
+	});
+}

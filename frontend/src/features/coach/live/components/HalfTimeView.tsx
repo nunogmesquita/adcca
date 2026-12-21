@@ -2,9 +2,8 @@ import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 import { formatClock, goalsToComplete, type LiveEvent, sortEvents } from "../liveGame";
 import { type LivePlayer, playerLabel } from "../livePlayers";
+import { MinutesList } from "./MinutesList";
 import { PlayerFace } from "./PlayerFace";
-
-const SHOWN = 5;
 
 interface HalfTimeViewProps {
 	readonly events: readonly LiveEvent[];
@@ -13,17 +12,21 @@ interface HalfTimeViewProps {
 	readonly players: readonly LivePlayer[];
 	/** Seconds on court in the half just played, per player. */
 	readonly played: Readonly<Record<string, number>>;
+	readonly sentOff?: readonly string[];
+	readonly injured?: readonly string[];
 	readonly enabled: boolean;
 	readonly onComplete: (goal: LiveEvent) => void;
 }
 
-/** The break: the goals still to complete, and who has played least. */
+/** The break: the goals still to complete, and every player's minutes, least played first. */
 export function HalfTimeView({
 	events,
 	teamName,
 	opponent,
 	players,
 	played,
+	sentOff = [],
+	injured = [],
 	enabled,
 	onComplete,
 }: HalfTimeViewProps) {
@@ -31,10 +34,6 @@ export function HalfTimeView({
 	const scorerOf = (goal: LiveEvent) => (goal.athleteId ? byId.get(goal.athleteId) : undefined);
 	const goals = sortEvents(events).filter((e) => e.type === "GOAL");
 	const toComplete = new Set(goalsToComplete(events).map((e) => e.id));
-	const least = [...players]
-		.sort((a, b) => (played[a.id] ?? 0) - (played[b.id] ?? 0))
-		.slice(0, SHOWN);
-	const most = Math.max(1, ...Object.values(played));
 
 	return (
 		<section aria-label={t("coach.live.halfTime")} className="space-y-3">
@@ -66,36 +65,15 @@ export function HalfTimeView({
 					</ul>
 				</section>
 			)}
-			<section className="rounded-lg border border-border bg-surface p-3.5">
-				<h3 className="mb-1 text-base font-semibold text-on-surface">
-					{t("coach.live.playedLeast")}
-				</h3>
-				<ul>
-					{least.map((player) => {
-						const seconds = played[player.id] ?? 0;
-						return (
-							<li
-								key={player.id}
-								className="grid grid-cols-[140px_minmax(0,1fr)_44px] items-center gap-2 py-1 text-sm"
-							>
-								<span className="flex min-w-0 items-center gap-1.5">
-									<PlayerFace player={player} size="xxs" />
-									<span className="truncate text-on-surface">{playerLabel(player)}</span>
-								</span>
-								<span className="h-2.5 bg-surface-container">
-									<i
-										className="block h-full bg-navy-fill"
-										style={{ width: `${(seconds / most) * 100}%` }}
-									/>
-								</span>
-								<span className="text-right tabular-nums text-text-light">
-									{formatClock(seconds)}
-								</span>
-							</li>
-						);
-					})}
-				</ul>
-			</section>
+			<MinutesList
+				title={t("coach.live.minutesFirstHalf")}
+				rows={players.map((player) => ({
+					player,
+					seconds: [played[player.id] ?? 0],
+					sentOff: sentOff.includes(player.id),
+					injured: injured.includes(player.id),
+				}))}
+			/>
 		</section>
 	);
 }

@@ -25,7 +25,6 @@ data class AgeRules(
     val wellness: Boolean,
     val positions: Boolean,
     val tactics: Boolean,
-    val playerRatings: Boolean,
     val goalkeeperEvents: Boolean,
     /** Leaderboards, top scorers and win percentage, hidden from the youngest. */
     val competitiveStats: Boolean,
@@ -50,7 +49,6 @@ data class AgeRules(
             wellness = band >= AgeBand.U15,
             positions = band >= AgeBand.U15,
             tactics = band >= AgeBand.U13,
-            playerRatings = band >= AgeBand.U13,
             goalkeeperEvents = band >= AgeBand.U13,
             competitiveStats = band >= AgeBand.U13,
             fitnessTests = FitnessBattery.of(band),

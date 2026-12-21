@@ -1,11 +1,4 @@
-import {
-	firstHalfSeconds,
-	gameTime,
-	type LiveEvent,
-	PLAYERS_ON_COURT,
-	sortEvents,
-	type Team,
-} from "./liveGame";
+import { firstHalfSeconds, gameTime, type LiveEvent, sortEvents, type Team } from "./liveGame";
 import { percent } from "./seasonStats";
 
 /** Every report here shows only what was collected: an empty result means the panel stays away. */
@@ -105,17 +98,14 @@ export interface Rotation {
 	length: number;
 	/** Each player's time on court, in order. */
 	stints: Record<string, Stint[]>;
-	goals: { at: number; team: Team }[];
+	/** Each goal at its game second, with who scored it when known. */
+	goals: { at: number; team: Team; athleteId: string | null }[];
+	/** When each of our players got hurt, at game seconds. */
+	injuries: { at: number; athleteId: string }[];
 }
 
 export interface SplitRow {
 	key: string;
-	seconds: number;
-	goalsFor: number;
-	goalsAgainst: number;
-}
-
-export interface FiveFour {
 	seconds: number;
 	goalsFor: number;
 	goalsAgainst: number;
@@ -126,13 +116,7 @@ export interface MatchSplits {
 	tactics: SplitRow[];
 	/** Lead, level, behind. */
 	scoreStates: SplitRow[];
-	/** The most used fives, longest first. */
-	lineups: SplitRow[];
-	/** Per team, while it played with an advanced goalkeeper. */
-	fiveFour: Record<Team, FiveFour>;
 }
-
-const MAX_LINEUPS = 5;
 
 class Ledger {
 	readonly rows = new Map<string, SplitRow>();
@@ -151,7 +135,7 @@ class Ledger {
 	}
 }
 
-/** One walk through the log, keeping who is on, the tactic, the score and any 5x4 as time passes. */
+/** One walk through the log, keeping who is on, the tactic and the score as time passes. */
 export function matchSplits(
 	events: readonly LiveEvent[],
 	halfMinutes: number,
@@ -162,31 +146,19 @@ export function matchSplits(
 	const stints: Record<string, Stint[]> = {};
 	const open = new Set<string>();
 	const goals: Rotation["goals"] = [];
+	const injuries: Rotation["injuries"] = [];
 	const tactics = new Ledger();
 	const scoreStates = new Ledger();
-	const lineups = new Ledger();
-	const fiveFour: Record<Team, FiveFour> = {
-		US: { seconds: 0, goalsFor: 0, goalsAgainst: 0 },
-		THEM: { seconds: 0, goalsFor: 0, goalsAgainst: 0 },
-	};
-	const advanced: Record<Team, boolean> = { US: false, THEM: false };
 	let tactic = startingTactic;
 	let us = 0;
 	let them = 0;
 	let last = 0;
 
 	const state = () => (us === them ? "LEVEL" : us > them ? "AHEAD" : "BEHIND");
-	const lineup = () =>
-		open.size === PLAYERS_ON_COURT ? [...open].sort((a, b) => a.localeCompare(b)).join(",") : null;
 	const advance = (to: number) => {
 		const seconds = Math.max(0, to - last);
 		if (tactic) tactics.row(tactic).seconds += seconds;
 		scoreStates.row(state()).seconds += seconds;
-		const five = lineup();
-		if (five) lineups.row(five).seconds += seconds;
-		for (const team of ["US", "THEM"] as const) {
-			if (advanced[team]) fiveFour[team].seconds += seconds;
-		}
 		last = Math.max(last, to);
 	};
 	const on = (id: string, t: number) => {
@@ -215,21 +187,11 @@ export function matchSplits(
 			if (seen === 2) off(e.athleteId, t);
 		}
 		if (e.type === "TACTIC" && e.details?.tactic) tactic = e.details.tactic;
-		if ((e.type === "GK_ADVANCED_START" || e.type === "GK_ADVANCED_END") && e.team) {
-			advanced[e.team] = e.type === "GK_ADVANCED_START";
-		}
+		if (e.type === "INJURY" && e.athleteId) injuries.push({ at: t, athleteId: e.athleteId });
 		if (e.type === "GOAL" && e.team) {
-			goals.push({ at: t, team: e.team });
+			goals.push({ at: t, team: e.team, athleteId: e.athleteId ?? null });
 			if (tactic) tactics.goal(tactic, e.team);
 			scoreStates.goal(state(), e.team);
-			const five = lineup();
-			if (five) lineups.goal(five, e.team);
-			for (const team of ["US", "THEM"] as const) {
-				if (advanced[team]) {
-					if (e.team === "US") fiveFour[team].goalsFor++;
-					else fiveFour[team].goalsAgainst++;
-				}
-			}
 			if (e.team === "US") us++;
 			else them++;
 		}
@@ -237,10 +199,8 @@ export function matchSplits(
 	for (const id of [...open]) off(id, last);
 
 	return {
-		rotation: { length: last, stints, goals },
+		rotation: { length: last, stints, goals, injuries },
 		tactics: [...tactics.rows.values()],
 		scoreStates: ["AHEAD", "LEVEL", "BEHIND"].flatMap((key) => scoreStates.rows.get(key) ?? []),
-		lineups: [...lineups.rows.values()].sort((a, b) => b.seconds - a.seconds).slice(0, MAX_LINEUPS),
-		fiveFour,
 	};
 }

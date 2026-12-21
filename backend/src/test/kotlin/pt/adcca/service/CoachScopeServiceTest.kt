@@ -11,9 +11,8 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
 import pt.adcca.error.ForbiddenException
-import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
 
@@ -22,11 +21,10 @@ class CoachScopeServiceTest {
     private val coachAuthService = mock<CoachAuthService>()
     private val service = CoachScopeService(
         coachAuthService,
-        mock<ActivityRepository>(),
         mock<TeamRepository>(),
-        mock<EnrollmentRepository>(),
         mock<TeamAthleteRepository>(),
         mock<AthleteRepository>(),
+        mock<SeasonRepository>(),
     )
 
     @AfterEach

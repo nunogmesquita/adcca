@@ -28,6 +28,7 @@ export type LiveEventType =
 	| "GK_ADVANCED_START"
 	| "GK_ADVANCED_END"
 	| "SET_PIECE"
+	| "INJURY"
 	| "TACTIC"
 	| "LAYOUT";
 
@@ -286,6 +287,8 @@ export interface CourtState {
 	/** Called up and not on court, not sent off. */
 	bench: string[];
 	sentOff: string[];
+	/** Our players hurt in the game and not back on since: the bench shows them greyed out. */
+	injured: string[];
 	penalties: Penalty[];
 	/** Of our penalties that have ended, how many players have not yet been put back on. */
 	pendingReturns: number;
@@ -303,6 +306,7 @@ export function courtOf(
 	const firstHalf = firstHalfSeconds(sorted, halfMinutes);
 	const onCourt: string[] = [];
 	const sentOff: string[] = [];
+	const injured = new Set<string>();
 	const penalties: Penalty[] = [];
 	const yellows: Record<string, number> = {};
 	let returns = 0;
@@ -326,7 +330,10 @@ export function courtOf(
 			// The one coming on takes the same place, so a slot on the court keeps its position.
 			if (i >= 0) onCourt[i] = e.athleteInId;
 			else if (!onCourt.includes(e.athleteInId)) onCourt.push(e.athleteInId);
-		} else if (e.type === "LAYOUT" && e.details?.layout) {
+			// Back on court: fit to play again.
+			injured.delete(e.athleteInId);
+		} else if (e.type === "INJURY" && e.athleteId) injured.add(e.athleteId);
+		else if (e.type === "LAYOUT" && e.details?.layout) {
 			// The coach moved players to other places: those named take the places in that order.
 			const placed = e.details.layout.filter((id) => onCourt.includes(id));
 			const rest = onCourt.filter((id) => !placed.includes(id));
@@ -347,6 +354,7 @@ export function courtOf(
 		onCourt,
 		bench: calledUp.filter((id) => !onCourt.includes(id) && !sentOff.includes(id)),
 		sentOff,
+		injured: [...injured],
 		penalties,
 		pendingReturns: Math.max(0, endedUs - returns),
 		yellowsByAthlete: yellows,

@@ -20,6 +20,7 @@ import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.GameEventType
 import pt.adcca.model.enums.GameStatus
+import pt.adcca.model.enums.LiveState
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.GameDetailsRepository
 import pt.adcca.repository.GameEventRepository
@@ -118,7 +119,7 @@ class AgendaService(
         return events.mapNotNull { event ->
             val d = details[event.id] ?: return@mapNotNull null
             val team = teams.getValue(event.teamId)
-            val live = logs[event.id]?.let(::liveOf)
+            val live = logs[event.id]?.let(::liveOf) ?: d.inProgressScore()
             Dated(
                 day = event.startsAt.atZone(CalendarRules.LISBON).toLocalDate(),
                 on = d.status == GameStatus.SCHEDULED,
@@ -179,13 +180,21 @@ class AgendaService(
         } else {
             event.endsAt
         }
+        // A game still being recorded live reads as under way, its score with it, for at most
+        // [LIVE_FOR] after kick-off: a coach who never ends it does not leave it running for good.
+        val recording = d.liveState == LiveState.IN_PROGRESS && now < event.startsAt.plus(LIVE_FOR)
         return when {
             d.status != GameStatus.SCHEDULED -> if (now >= end) GameState.FINISHED else GameState.UPCOMING
+            recording -> GameState.LIVE
             scored || now >= end -> GameState.FINISHED
             live != null || (!event.timeTbd && now >= event.startsAt) -> GameState.LIVE
             else -> GameState.UPCOMING
         }
     }
+
+    /** The score the live record has written so far, for a game still being recorded. */
+    private fun GameDetails.inProgressScore(): AgendaLive? =
+        if (liveState == LiveState.IN_PROGRESS) AgendaLive(goalsFor ?: 0, goalsAgainst ?: 0, null) else null
 
     /** Goals by side, and the half under way, folded from the live log. */
     private fun liveOf(log: List<GameEvent>): AgendaLive {
@@ -239,6 +248,9 @@ class AgendaService(
         const val LAST_DAY_OF_JULY = 31
         const val LOOK_AHEAD_DAYS = 90L
         val LIVE_FRESHNESS: Duration = Duration.ofMinutes(2)
+
+        /** How long after kick-off a game still being recorded live reads as under way. */
+        val LIVE_FOR: Duration = Duration.ofMinutes(150)
         const val US = "US"
         const val THEM = "THEM"
     }

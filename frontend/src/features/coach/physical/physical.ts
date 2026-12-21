@@ -93,6 +93,7 @@ export function todoText(todo: CoachTodo): string {
 		date: todo.date ? todo.date.split("-").reverse().join("/") : "",
 		team: todo.teamName ?? "",
 		athlete: todo.athleteName ?? "",
+		opponent: todo.detail ?? "",
 	};
 	switch (todo.type) {
 		case "ATTENDANCE_MISSING":
@@ -107,6 +108,11 @@ export function todoText(todo: CoachTodo): string {
 			return t("coach.todos.EMD_DUE", { ...params, count: todo.detail ?? "" });
 		case "MODELO2_DUE":
 			return t("coach.todos.MODELO2_DUE", { ...params, count: todo.detail ?? "" });
+		case "CALLUP_MISSING":
+		case "EFFORT_MISSING":
+		case "GAME_STILL_LIVE":
+		case "INJURY_TO_RECORD":
+			return t(`coach.todos.${todo.type}`, params);
 		default:
 			return "";
 	}
@@ -154,6 +160,14 @@ export function todoHref(todo: CoachTodo): string | null {
 		case "EMD_DUE":
 		case "MODELO2_DUE":
 			return `${team}/plantel`;
+		case "CALLUP_MISSING":
+			return `${team}/jogos/${todo.eventId}/convocatoria`;
+		case "EFFORT_MISSING":
+			return `${team}/jogos/${todo.eventId}/esforco`;
+		case "GAME_STILL_LIVE":
+			return `${team}/jogos/${todo.eventId}/ao-vivo`;
+		case "INJURY_TO_RECORD":
+			return `/treinador/atletas/${todo.athleteId}/fisico`;
 		default:
 			return null;
 	}

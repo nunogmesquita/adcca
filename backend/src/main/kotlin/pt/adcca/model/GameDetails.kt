@@ -10,6 +10,8 @@ import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 import pt.adcca.model.enums.GameStatus
 import pt.adcca.model.enums.HomeAway
+import pt.adcca.model.enums.LiveState
+import pt.adcca.model.enums.ResultSource
 
 /** The points of one set, ours first. */
 data class SetScore(val pointsFor: Int = 0, val pointsAgainst: Int = 0)
@@ -92,6 +94,25 @@ class GameDetails(
 
     @Column(name = "penalties_against")
     var penaltiesAgainst: Int? = null
+
+    /** Where [goalsFor] and [goalsAgainst] came from; null while there is no result. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "result_source", length = 10)
+    var resultSource: ResultSource? = null
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "live_state", nullable = false, length = 12)
+    var liveState: LiveState = LiveState.NONE
+
+    /** Team totals corrected after the game, keyed "US.SHOTS"; they replace what the live record counted. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "stat_overrides", columnDefinition = "jsonb", nullable = false)
+    var statOverrides: Map<String, Int> = emptyMap()
+
+    /** Players hurt in this game whose injury the coach chose not to record. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "injuries_waived", columnDefinition = "jsonb", nullable = false)
+    var injuriesWaived: List<UUID> = emptyList()
 
     /** A volleyball result, set by set; [goalsFor] and [goalsAgainst] then hold the sets won. */
     @JdbcTypeCode(SqlTypes.JSON)

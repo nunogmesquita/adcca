@@ -5,6 +5,7 @@ import { shortName } from "@/utils/shortName";
 import { GOAL_TYPES, type LiveEvent, type Team, TRANSITIONS } from "../liveGame";
 import type { LivePlayer } from "../livePlayers";
 import { INTERVAL_EVENTS, intervalCounts, type PlayerLine, statsOf } from "../liveStats";
+import { type StatOverrides, timeoutCount, withOverrides } from "../statOverrides";
 import { PlayerFace } from "./PlayerFace";
 
 type Scope = "game" | "h1" | "h2";
@@ -17,6 +18,8 @@ interface GameStatsViewProps {
 	/** Our players with what they did; left out when players were not recorded. */
 	readonly players?: readonly PlayerLine[];
 	readonly playerNames?: readonly LivePlayer[];
+	/** Team totals corrected after the game; they replace the counted ones in the totals. */
+	readonly overrides?: StatOverrides;
 }
 
 const pct = (v: number | null) => (v == null ? "–" : `${v}%`);
@@ -30,9 +33,10 @@ export function GameStatsView({
 	halfMinutes,
 	players,
 	playerNames = [],
+	overrides = {},
 }: GameStatsViewProps) {
 	const [scope, setScope] = useState<Scope>("game");
-	const stats = statsOf(events);
+	const stats = withOverrides(statsOf(events), overrides);
 	const anyInGoal = players?.some((line) => line.secondsInGoal > 0) ?? false;
 	const names = new Map(playerNames.map((p) => [p.id, p]));
 
@@ -49,8 +53,12 @@ export function GameStatsView({
 					[t("coach.live.statReds"), stats.us.reds, stats.them.reds],
 					[
 						t("coach.live.statTimeouts"),
-						stats.us.timeouts.map((x) => `P${x.half}: ${x.minute}'`).join(", ") || "—",
-						stats.them.timeouts.map((x) => `P${x.half}: ${x.minute}'`).join(", ") || "—",
+						overrides["US.TIMEOUTS"] != null
+							? timeoutCount(stats.us, "US", overrides)
+							: stats.us.timeouts.map((x) => `P${x.half}: ${x.minute}'`).join(", ") || "—",
+						overrides["THEM.TIMEOUTS"] != null
+							? timeoutCount(stats.them, "THEM", overrides)
+							: stats.them.timeouts.map((x) => `P${x.half}: ${x.minute}'`).join(", ") || "—",
 					],
 					[t("coach.live.statTransitions"), stats.us.transitions, stats.them.transitions],
 					[t("coach.live.statOnTargetPct"), pct(stats.us.onTargetPct), pct(stats.them.onTargetPct)],
@@ -110,6 +118,9 @@ export function GameStatsView({
 				onChange={setScope}
 			/>
 			<StatTable rows={rows} teamName={teamName} opponent={opponent} />
+			{scope === "game" && Object.keys(overrides).length > 0 && (
+				<p className="text-xs text-text-light">{t("coach.stats.someCorrected")}</p>
+			)}
 
 			{scope === "game" && (
 				<>

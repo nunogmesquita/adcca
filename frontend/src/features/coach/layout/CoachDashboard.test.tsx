@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MyTeam } from "@/api/coachTeams";
-import { CoachDashboard, distinctAthletes } from "./CoachDashboard";
+import { CoachDashboard } from "./CoachDashboard";
 
 const teams = vi.hoisted(() => ({
 	state: { teams: [], loading: false, error: null, notACoach: false } as {
@@ -16,6 +16,8 @@ const teams = vi.hoisted(() => ({
 const todoApi = vi.hoisted(() => ({ fetchCoachTodos: vi.fn() }));
 vi.mock("@/api/coachPhysical", () => todoApi);
 const sessionApi = vi.hoisted(() => ({ fetchMySessions: vi.fn() }));
+const gamesApi = vi.hoisted(() => ({ fetchGamesOverview: vi.fn() }));
+vi.mock("@/api/coachDashboard", () => gamesApi);
 vi.mock("@/api/coachSessions", () => sessionApi);
 const profileState = vi.hoisted(() => ({ sports: [] as string[] }));
 vi.mock("../profile/CoachProfileContext", () => ({
@@ -53,6 +55,8 @@ beforeEach(() => {
 	todoApi.fetchCoachTodos.mockResolvedValue([]);
 	sessionApi.fetchMySessions.mockReset();
 	sessionApi.fetchMySessions.mockResolvedValue([]);
+	gamesApi.fetchGamesOverview.mockReset();
+	gamesApi.fetchGamesOverview.mockResolvedValue([]);
 	profileState.sports = [];
 	teams.state = { teams: [], loading: false, error: null, notACoach: false };
 });
@@ -85,7 +89,7 @@ describe("CoachDashboard to-dos", () => {
 
 	it("says all is well when there is nothing to do", async () => {
 		show();
-		expect(await screen.findByText("Está tudo em dia.")).toBeInTheDocument();
+		expect(await screen.findByText("Tudo em dia.")).toBeInTheDocument();
 	});
 
 	it("shows why the list could not be loaded", async () => {
@@ -96,21 +100,34 @@ describe("CoachDashboard to-dos", () => {
 });
 
 describe("CoachDashboard", () => {
-	it("greets the coach and counts teams and athletes", () => {
+	it("greets the coach with each team's games, and no counting cards", async () => {
 		teams.state.teams = [team("a", "Iniciados A", 12), team("b", "Juvenis B", 9)];
+		gamesApi.fetchGamesOverview.mockResolvedValue([
+			{
+				teamId: "a",
+				teamName: "Iniciados A",
+				sport: "Futsal",
+				last: null,
+				next: {
+					eventId: "g2",
+					startsAt: "2026-12-27T17:00:00Z",
+					opponent: "CR Candoso",
+					homeAway: "AWAY",
+					competition: null,
+					round: null,
+					venue: null,
+					calledUp: 0,
+				},
+			},
+		]);
 
 		show();
 
 		expect(screen.getByRole("heading", { name: "Bem-vindo, Rui" })).toBeInTheDocument();
-		const stats = screen
-			.getAllByRole("link")
-			.filter(
-				(l) =>
-					l.getAttribute("href")?.endsWith("equipas") ||
-					l.getAttribute("href")?.endsWith("atletas"),
-			);
-		expect(stats.find((l) => l.textContent?.includes("Atletas"))).toHaveTextContent("21");
-		expect(stats.find((l) => l.textContent?.startsWith("Equipas"))).toHaveTextContent("2");
+		expect(await screen.findByText("CR Candoso vs ADCCA")).toBeInTheDocument();
+		expect(screen.queryByText("Atletas nas equipas")).toBeNull();
+		expect(screen.getByRole("heading", { name: "Esta semana" })).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "Alertas" })).toBeInTheDocument();
 	});
 
 	it("opens each team with a real link, not a page reload", () => {
@@ -136,7 +153,7 @@ describe("CoachDashboard", () => {
 		show();
 
 		expect(screen.getByRole("alert")).toHaveTextContent("Sem ligação");
-		expect(screen.queryByText("Atletas")).toBeNull();
+		expect(screen.queryByText("Esta semana")).toBeNull();
 	});
 
 	it("explains an account that is not linked to a coach", () => {
@@ -149,8 +166,8 @@ describe("CoachDashboard", () => {
 	});
 });
 
-describe("CoachDashboard for a simple sport", () => {
-	it("starts from the coming trainings, each leading to its attendance", async () => {
+describe("CoachDashboard's week", () => {
+	it("lists the coming trainings, each leading to its attendance", async () => {
 		profileState.sports = ["Xadrez"];
 		teams.state.teams = [team("a", "Xadrez A", 8)];
 		sessionApi.fetchMySessions.mockResolvedValue([
@@ -170,33 +187,9 @@ describe("CoachDashboard for a simple sport", () => {
 
 		show();
 
-		expect(await screen.findByRole("heading", { name: "Treinos" })).toBeInTheDocument();
 		expect(await screen.findByRole("link", { name: /Xadrez A.*Sala 2/ })).toHaveAttribute(
 			"href",
 			"/treinador/equipas/a/presencas/e9",
 		);
-	});
-
-	it("does not ask for the coming trainings of a futsal coach", () => {
-		profileState.sports = ["Futsal"];
-		show();
-
-		expect(sessionApi.fetchMySessions).not.toHaveBeenCalled();
-		expect(screen.queryByRole("heading", { name: "Treinos" })).toBeNull();
-	});
-});
-
-describe("distinctAthletes", () => {
-	it("counts an athlete on two teams once", () => {
-		expect(
-			distinctAthletes([
-				{ athleteCount: 2, athleteIds: ["a", "b"] },
-				{ athleteCount: 2, athleteIds: ["b", "c"] },
-			]),
-		).toBe(3);
-	});
-
-	it("falls back to adding the counts when the server sends no ids", () => {
-		expect(distinctAthletes([{ athleteCount: 2 }, { athleteCount: 3 }])).toBe(5);
 	});
 });

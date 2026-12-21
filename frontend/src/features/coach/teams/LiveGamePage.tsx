@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { fetchCallUp } from "@/api/coachGames";
+import { startInjury } from "@/api/coachPhysical";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { useGameSessionHold } from "@/auth/useGameSessionHold";
 import {
@@ -19,6 +20,8 @@ import { useWakeLock } from "@/hooks/useWakeLock";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
+import { GameInjuryOffer } from "../components/GameInjuryOffer";
+import { ResultChoiceDialog, typedDiffers } from "../components/ResultChoiceDialog";
 import { BancoBar } from "../live/components/BancoBar";
 import { BenchRail } from "../live/components/BenchRail";
 import { ChangesBar } from "../live/components/ChangesBar";
@@ -36,9 +39,11 @@ import {
 	RefusedLines,
 	SendProgress,
 } from "../live/components/LiveSync";
+import { MinutesList } from "../live/components/MinutesList";
 import { PlayerPickerSheet } from "../live/components/PickerSheets";
 import { TimeoutBanner } from "../live/components/TimeoutBanner";
 import { arrangeByPosition, shapeOf, swapPlaces } from "../live/courtSlots";
+import { hurtInGame } from "../live/hurtInGame";
 import { exportArchive } from "../live/liveExport";
 import {
 	activePenalties,
@@ -61,6 +66,7 @@ import {
 import { type LivePlayer, playersById, toLivePlayers } from "../live/livePlayers";
 import { liveStore } from "../live/liveQueue";
 import { playersOf } from "../live/liveStats";
+import { handResultToLive } from "../live/resultChoice";
 import {
 	type Change,
 	keeperAfter,
@@ -80,7 +86,7 @@ const TOAST_MS = 4000;
 export function LiveGamePage() {
 	const { teamId, tactics: teamTactics } = useTeamContext();
 	const features = useTeamFeatures();
-	const { event } = useGame();
+	const { event, reload } = useGame();
 	const game = event.game;
 	const live = useLiveGame({ teamId, gameId: event.id });
 	const { record } = live;
@@ -98,6 +104,12 @@ export function LiveGamePage() {
 	const [dismissedReturns, setDismissedReturns] = useState(0);
 	const [toast, setToast] = useState<string | null>(null);
 	const [lockError, setLockError] = useState<string | null>(null);
+	// A game already over when the page opens asks before it is played on; null: not known yet.
+	const [finishedOnEntry, setFinishedOnEntry] = useState<boolean | null>(null);
+	const [askResult, setAskResult] = useState(false);
+	const [offerInjuries, setOfferInjuries] = useState(false);
+	const [choosing, setChoosing] = useState(false);
+	const navigate = useNavigate();
 	const autoPaused = useRef<number | null>(null);
 	// Hooks come before the early returns; what a drop does is set further down, each render.
 	const dropRef = useRef<(from: DragSpot, to: DragSpot) => void>(() => undefined);
@@ -154,6 +166,11 @@ export function LiveGamePage() {
 		void record([{ type: "PAUSE", second: halfMinutes * 60 }]);
 		say(t("coach.live.halfEnded", { half: String(clock.half) }));
 	}, [holding, clock.phase, clock.half, seconds, halfMinutes, record, say]);
+
+	useEffect(() => {
+		if (live.loading || finishedOnEntry !== null) return;
+		setFinishedOnEntry(clock.phase === "finished");
+	}, [live.loading, finishedOnEntry, clock.phase]);
 
 	if (!game) return <Alert>{t("coach.team.notFound")}</Alert>;
 	if (live.loading) return <LoadingState />;
@@ -411,7 +428,11 @@ export function LiveGamePage() {
 					onResume={() => control({ type: "RESUME" })}
 					onEndHalf={() => control({ type: "END_HALF" })}
 					onSecondHalf={() => control({ type: "KICKOFF", half: 2, second: 0 })}
-					onFinish={() => control({ type: "FINISH" })}
+					onFinish={() => {
+						control({ type: "FINISH" });
+						if (typedDiffers(game, score)) setAskResult(true);
+						setOfferInjuries(true);
+					}}
 				/>
 
 				{timeout && (
@@ -474,8 +495,29 @@ export function LiveGamePage() {
 						opponent={game.opponent}
 						players={players}
 						played={Object.fromEntries(playerLines.map((l) => [l.athleteId, l.secondsH1]))}
+						sentOff={court.sentOff}
+						injured={court.injured}
 						enabled={holding}
 						onComplete={setCompleting}
+					/>
+				)}
+				{clock.phase === "finished" && game.recordPlayers && (
+					<MinutesList
+						title={t("coach.live.minutesGame")}
+						columns={[
+							t("coach.live.minutesH1"),
+							t("coach.live.minutesH2"),
+							t("coach.live.minutesTotal"),
+						]}
+						rows={players.map((player) => {
+							const line = playerLines.find((l) => l.athleteId === player.id);
+							return {
+								player,
+								seconds: [line?.secondsH1 ?? 0, line?.secondsH2 ?? 0, line?.secondsTotal ?? 0],
+								sentOff: court.sentOff.includes(player.id),
+								injured: court.injured.includes(player.id),
+							};
+						})}
 					/>
 				)}
 
@@ -496,6 +538,7 @@ export function LiveGamePage() {
 							<div className="order-3 md:order-1">
 								<BenchRail
 									bench={benchPlayers}
+									injured={court.injured}
 									played={played}
 									picked={comingOn}
 									enabled={canChange}
@@ -573,6 +616,8 @@ export function LiveGamePage() {
 											teamName={CLUB_NAME}
 											opponent={game.opponent}
 											onCourt={onCourtPlayers}
+											bench={benchPlayers}
+											injuries={game.recordPlayers}
 											enabled={canRecord}
 											onRecord={(lines) => {
 												void live.record(lines);
@@ -658,6 +703,56 @@ export function LiveGamePage() {
 					>
 						{drag.label}
 					</div>
+				)}
+
+				<ConfirmDialog
+					open={Boolean(finishedOnEntry) && !readOnly}
+					variant="primary"
+					title={t("coach.result.reopenTitle")}
+					message={t("coach.result.reopenBody", { score: `${score.us} – ${score.them}` })}
+					confirmLabel={t("coach.result.reopen")}
+					cancelLabel={t("coach.result.toStats")}
+					onCancel={() => navigate("../estatisticas", { relative: "path" })}
+					onConfirm={async () => {
+						setFinishedOnEntry(false);
+						if (!holding) {
+							const problem = await live.acquire(false);
+							if (problem) {
+								setLockError(problem);
+								return;
+							}
+						}
+						await live.reopen();
+					}}
+				/>
+
+				<ResultChoiceDialog
+					open={askResult}
+					typed={{ us: game.result.goalsFor ?? 0, them: game.result.goalsAgainst ?? 0 }}
+					live={score}
+					saving={choosing}
+					onKeepTyped={() => setAskResult(false)}
+					onUseLive={async () => {
+						setChoosing(true);
+						try {
+							await handResultToLive(teamId, event.id);
+							await reload();
+						} finally {
+							setChoosing(false);
+							setAskResult(false);
+						}
+					}}
+				/>
+
+				{offerInjuries && !askResult && (
+					<GameInjuryOffer
+						hurt={hurtInGame(events, players, firstHalf)}
+						day={lisbonParts(event.startsAt).date}
+						onSave={async (athleteId, input) => {
+							await startInjury(athleteId, input);
+						}}
+						onDone={() => setOfferInjuries(false)}
+					/>
 				)}
 
 				<ConfirmDialog

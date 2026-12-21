@@ -20,6 +20,8 @@ import pt.adcca.model.GameEventDetails
 import pt.adcca.model.GameRecordingLock
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.GameEventType
+import pt.adcca.model.enums.LiveState
+import pt.adcca.model.enums.ResultSource
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.CoachRepository
@@ -142,19 +144,26 @@ class LiveGameService(
             }
         }
         gameEventRepository.saveAll(fresh)
+        syncResult(event.id!!)
         return SendGameEventsResponse(refused)
     }
 
-    /** Corrects one line (after the game, or during it from the recording device). */
+    /** Corrects one line, or adds it (after the game, or during it from the recording device). */
     @Transactional
     fun correct(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?, lineId: UUID, dto: GameEventDto) {
         accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = gameOf(teamId, eventId)
         val device = requireDevice(deviceId)
         requireHolderOrFree(event.id!!, device)
-        val line = gameEventRepository.findByIdAndEventId(lineId, event.id!!)
-            ?: throw NotFoundException(Messages.LIVE_EVENT_NOT_FOUND)
         val rebuilt = build(dto.copy(id = lineId), event.id!!, device, coachId, ValidationContext.of(this, event.id!!))
+        // A line not there yet is added: after the game a goal can be put in without taking the recorder.
+        val line = gameEventRepository.findByIdAndEventId(lineId, event.id!!)
+        if (line == null) {
+            if (gameEventRepository.existsById(lineId)) throw NotFoundException(Messages.LIVE_EVENT_NOT_FOUND)
+            gameEventRepository.save(rebuilt)
+            syncResult(event.id!!)
+            return
+        }
         line.half = rebuilt.half
         line.second = rebuilt.second
         line.team = rebuilt.team
@@ -164,6 +173,7 @@ class LiveGameService(
         line.athleteInId = rebuilt.athleteInId
         line.details = rebuilt.details
         gameEventRepository.save(line)
+        syncResult(event.id!!)
     }
 
     @Transactional
@@ -174,6 +184,7 @@ class LiveGameService(
         val line = gameEventRepository.findByIdAndEventId(lineId, event.id!!)
             ?: throw NotFoundException(Messages.LIVE_EVENT_NOT_FOUND)
         gameEventRepository.delete(line)
+        syncResult(event.id!!)
     }
 
     /** Starts the game's log again from nothing: the clock, the five and every event. Only the recording device. */
@@ -183,6 +194,52 @@ class LiveGameService(
         val event = gameOf(teamId, eventId)
         requireHolderOrFree(event.id!!, requireDevice(deviceId))
         gameEventRepository.deleteAll(gameEventRepository.findByEventIdOrderByHalfAscSecondAscSeqAsc(event.id!!))
+        syncResult(event.id!!)
+    }
+
+    /**
+     * Settles which result the game keeps when the typed one and the live record differ: [ResultSource.LIVE]
+     * hands the result to the live record, [ResultSource.TYPED] keeps the typed one.
+     */
+    @Transactional
+    fun chooseResult(teamId: UUID, eventId: UUID, coachId: UUID, source: ResultSource) {
+        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
+        val event = gameOf(teamId, eventId)
+        val details = gameDetailsRepository.findByEventId(event.id!!)
+            ?: throw NotFoundException(Messages.EVENT_NOT_FOUND)
+        if (source == ResultSource.TYPED && details.goalsFor == null) return
+        details.resultSource = source
+        gameDetailsRepository.save(details)
+        syncResult(event.id!!)
+    }
+
+    /**
+     * Writes the live record into the game: how far it has got and, unless the result was typed by hand,
+     * the score, goal by goal. A record started again from nothing takes its score away.
+     */
+    private fun syncResult(eventId: UUID) {
+        val details = gameDetailsRepository.findByEventId(eventId) ?: return
+        val log = gameEventRepository.findByEventIdOrderByHalfAscSecondAscSeqAsc(eventId)
+        details.liveState = when {
+            log.any { it.type == GameEventType.FINISH } -> LiveState.FINISHED
+            log.any { it.type == GameEventType.KICKOFF } -> LiveState.IN_PROGRESS
+            else -> LiveState.NONE
+        }
+        if (details.resultSource != ResultSource.TYPED) {
+            if (details.liveState == LiveState.NONE) {
+                if (details.resultSource == ResultSource.LIVE) {
+                    details.goalsFor = null
+                    details.goalsAgainst = null
+                    details.resultSource = null
+                }
+            } else {
+                val goals = log.filter { it.type == GameEventType.GOAL }
+                details.goalsFor = goals.count { it.team == US }
+                details.goalsAgainst = goals.count { it.team == THEM }
+                details.resultSource = ResultSource.LIVE
+            }
+        }
+        gameDetailsRepository.save(details)
     }
 
     /** What a line may refer to: whether players are recorded, and who is called up. */
@@ -260,8 +317,7 @@ class LiveGameService(
         val named = listOfNotNull(dto.athleteId, dto.athleteInId)
         if (!ctx.recordPlayers && named.isNotEmpty()) invalid("jogadores")
         if (named.any { it !in ctx.calledUp }) invalid("atleta fora da convocatória")
-        val needsOne = type == GameEventType.STARTER || type == GameEventType.RETURN
-        if (needsOne && dto.athleteId == null) invalid("atleta")
+        if (type in NAMES_ONE && dto.athleteId == null) invalid("atleta")
         if (type == GameEventType.SUBSTITUTION && (dto.athleteId == null || dto.athleteInId == null)) {
             invalid(
                 "substituição",
@@ -356,6 +412,15 @@ class LiveGameService(
         const val MAX_SECOND = 3600
         const val MAX_DEVICE = 60
         val STALE_AFTER: Duration = Duration.ofSeconds(45)
-        val PLAYER_LINEUP_TYPES = setOf(GameEventType.STARTER, GameEventType.SUBSTITUTION, GameEventType.RETURN)
+
+        /** Lines about who is on court, or what happened to one of our players: they need players recorded. */
+        val PLAYER_LINEUP_TYPES =
+            setOf(GameEventType.STARTER, GameEventType.SUBSTITUTION, GameEventType.RETURN, GameEventType.INJURY)
+
+        /** Lines that name exactly one of our players. */
+        val NAMES_ONE = setOf(GameEventType.STARTER, GameEventType.RETURN, GameEventType.INJURY)
+
+        const val US = "US"
+        const val THEM = "THEM"
     }
 }

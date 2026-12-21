@@ -8,18 +8,16 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
 import pt.adcca.error.ForbiddenException
-import pt.adcca.model.EnrollmentStatus
-import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
 
 /**
- * What a coach may see through the read-only admin routes the coach panel uses: the teams they may
- * read (see [CoachTeamAccess]: every team of the sports they have ever had a team of), the activities
- * those teams belong to or that they head, the athletes rostered on those teams (all enrolled athletes
- * of an activity they head), and those athletes' parents.
+ * What a coach sees through the read-only admin routes the coach panel uses (Atletas, Encarregados,
+ * Horários, Atividades): the teams they are on the staff of this season (or, with none, in the latest
+ * season they had any), those teams' activities, the athletes rostered on them, and those athletes'
+ * parents. Team pages stay readable for every team of the sports they coach (see [CoachTeamAccess]).
  */
 data class CoachScope(
     val activityIds: Set<UUID>,
@@ -45,11 +43,10 @@ data class CoachScope(
 @Service
 class CoachScopeService(
     private val coachAuthService: CoachAuthService,
-    private val activityRepository: ActivityRepository,
     private val teamRepository: TeamRepository,
-    private val enrollmentRepository: EnrollmentRepository,
     private val teamAthleteRepository: TeamAthleteRepository,
     private val athleteRepository: AthleteRepository,
+    private val seasonRepository: SeasonRepository,
 ) {
 
     /**
@@ -87,26 +84,27 @@ class CoachScopeService(
     }
 
     private fun scopeOf(coachId: UUID): CoachScope {
-        val headedActivities = activityRepository.findIdsByCoachId(coachId).toSet()
+        // Team pages stay readable across the coach's sports; the lists hold only their own teams'.
         val teamIds = teamRepository.findReadableIdsByCoachId(coachId).toSet()
-        val teamActivities = when {
-            teamIds.isEmpty() -> emptySet()
-            else -> teamRepository.findActivityIdsByIdIn(teamIds).toSet()
-        }
-        val activityIds = headedActivities + teamActivities
-        if (activityIds.isEmpty()) return CoachScope.EMPTY
-
-        val athleteIds = buildSet {
-            if (headedActivities.isNotEmpty()) {
-                addAll(enrollmentRepository.findAthleteIdsByActivityIdInAndStatusIn(headedActivities, VISIBLE_STATUSES))
-            }
-            if (teamIds.isNotEmpty()) addAll(teamAthleteRepository.findActiveAthleteIdsByTeamIdIn(teamIds))
-        }
+        val own = ownTeams(coachId)
+        if (own.isEmpty()) return CoachScope(emptySet(), teamIds, emptySet(), emptySet())
+        val activityIds = teamRepository.findActivityIdsByIdIn(own).toSet()
+        val athleteIds = teamAthleteRepository.findActiveAthleteIdsByTeamIdIn(own).toSet()
         val parentIds = when {
             athleteIds.isEmpty() -> emptySet()
             else -> athleteRepository.findParentIdsByIdIn(athleteIds).toSet()
         }
         return CoachScope(activityIds, teamIds, athleteIds, parentIds)
+    }
+
+    /** The coach's teams of the active season; with none there, those of the latest season they had. */
+    private fun ownTeams(coachId: UUID): Set<UUID> {
+        val staffed = teamRepository.findStaffedByCoachId(coachId)
+        if (staffed.isEmpty()) return emptySet()
+        val active = seasonRepository.findByIsActiveTrue().orElse(null)?.name
+        val season = active?.takeIf { name -> staffed.any { it.activity.season == name } }
+            ?: staffed.maxOf { it.activity.season }
+        return staffed.filter { it.activity.season == season }.mapNotNull { it.id }.toSet()
     }
 
     companion object {
@@ -115,6 +113,5 @@ class CoachScopeService(
         const val COACH_PANEL = "coach"
         private const val ADMIN = "ROLE_ADMIN"
         private const val COACH = "ROLE_COACH"
-        private val VISIBLE_STATUSES = listOf(EnrollmentStatus.ACTIVE, EnrollmentStatus.WAITLISTED)
     }
 }

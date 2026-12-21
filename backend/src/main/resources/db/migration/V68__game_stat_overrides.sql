@@ -1,0 +1,3 @@
+-- Team totals a coach corrects after the game (shots, fouls...), keyed "US.SHOTS", "THEM.FOULS"...
+-- They replace what the live record counted; goals are never kept here.
+ALTER TABLE game_details ADD COLUMN stat_overrides jsonb NOT NULL DEFAULT '{}'::jsonb;

@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -10,9 +11,14 @@ import pt.adcca.controller.dto.CoachTodoResponse
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.EmdStatus
+import pt.adcca.model.enums.GameStatus
+import pt.adcca.model.enums.LiveState
 import pt.adcca.model.enums.Modelo2Status
 import pt.adcca.model.enums.TeamEventType
+import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.GameDetailsRepository
+import pt.adcca.repository.GameEffortRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
@@ -37,6 +43,10 @@ class CoachTodoService(
     private val teamSeasonRepository: TeamSeasonRepository,
     private val emdService: EmdService,
     private val modelo2Service: Modelo2Service,
+    private val gameDetailsRepository: GameDetailsRepository,
+    private val callUpRepository: CallUpRepository,
+    private val effortRepository: GameEffortRepository,
+    private val gameExtrasService: GameExtrasService,
 ) {
 
     @Transactional(readOnly = true)
@@ -50,9 +60,61 @@ class CoachTodoService(
 
     private fun teamTodos(team: Team, now: Instant): List<CoachTodoResponse> {
         val events = eventRepository.findByTeamIdOrderByStartsAt(team.id!!)
-        return attendanceTodos(team, events, now) + athleteTodos(team) + planTodos(team, now) +
-            emdTodos(team) + modelo2Todos(team)
+        return gameTodos(team, events, now) + attendanceTodos(team, events, now) + athleteTodos(team) +
+            planTodos(team, now) + emdTodos(team) + modelo2Todos(team)
     }
+
+    /**
+     * Games: a call-up still to make within a week, efforts to fill after a recent game, a live game
+     * left open long after kickoff, and players hurt in a live game whose injury is not recorded.
+     */
+    private fun gameTodos(team: Team, events: List<TeamEvent>, now: Instant): List<CoachTodoResponse> {
+        val features = TeamFeatures.of(team)
+        if (!features.games) return emptyList()
+        val games = events.filter { it.type == TeamEventType.GAME }
+        val details = gameDetailsRepository.findByEventIdIn(games.mapNotNull { it.id })
+            .filter { it.status == GameStatus.SCHEDULED }
+            .associateBy { it.eventId }
+        val scheduled = games.filter { it.id in details }
+        val callUps = callUpRepository.findByEventIdIn(scheduled.mapNotNull { it.id }).associateBy { it.eventId }
+
+        val soon = scheduled.filter { it.startsAt > now && it.startsAt < now.plus(CALL_UP_DAYS, ChronoUnit.DAYS) }
+            .filter { callUps[it.id]?.players.isNullOrEmpty() }
+            .map { gameTodo(TodoType.CALLUP_MISSING, team, it, details.getValue(it.id!!).opponent) }
+
+        val since = now.minus(EFFORT_DAYS, ChronoUnit.DAYS)
+        val recent = scheduled.filter {
+            it.endsAt < now && it.startsAt >= since && !callUps[it.id]?.players.isNullOrEmpty()
+        }
+        val rated = effortRepository.findByIdEventIdIn(recent.mapNotNull { it.id }).map { it.id.eventId }.toSet()
+        val efforts = recent.filter { it.id !in rated }
+            .map { gameTodo(TodoType.EFFORT_MISSING, team, it, details.getValue(it.id!!).opponent) }
+
+        val stillLive = scheduled.filter {
+            details.getValue(it.id!!).liveState == LiveState.IN_PROGRESS && it.startsAt.plus(LIVE_FOR) < now
+        }.map { gameTodo(TodoType.GAME_STILL_LIVE, team, it, details.getValue(it.id!!).opponent) }
+
+        val hurt = if (!features.liveGame) {
+            emptyList()
+        } else {
+            gameExtrasService.injuriesToRecordOf(team.id!!).map {
+                CoachTodoResponse(
+                    TodoType.INJURY_TO_RECORD.name,
+                    team.id,
+                    team.name,
+                    eventId = it.eventId,
+                    athleteId = it.athleteId,
+                    athleteName = it.athleteName,
+                    date = LocalDate.ofInstant(it.startsAt, CalendarRules.LISBON),
+                    detail = it.opponent,
+                )
+            }
+        }
+        return stillLive + hurt + soon + efforts
+    }
+
+    private fun gameTodo(type: TodoType, team: Team, game: TeamEvent, opponent: String) =
+        todo(type, team, game).copy(detail = opponent)
 
     /** Players who still need a valid exame médico desportivo, for the teams that ask for one. */
     private fun emdTodos(team: Team): List<CoachTodoResponse> {
@@ -133,9 +195,16 @@ class CoachTodoService(
         EMD_DUE,
         MODELO2_DUE,
         PROFILE_INCOMPLETE,
+        CALLUP_MISSING,
+        EFFORT_MISSING,
+        GAME_STILL_LIVE,
+        INJURY_TO_RECORD,
     }
 
     private companion object {
         const val RECENT_DAYS = 60L
+        const val CALL_UP_DAYS = 7L
+        const val EFFORT_DAYS = 14L
+        val LIVE_FOR: Duration = Duration.ofMinutes(150)
     }
 }

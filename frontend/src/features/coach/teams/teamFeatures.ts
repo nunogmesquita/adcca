@@ -21,7 +21,6 @@ const LEAN: TeamFeatures = {
 	goalkeeper: false,
 	positions: [],
 	showPositions: false,
-	playerRatings: false,
 	competitiveStats: false,
 };
 

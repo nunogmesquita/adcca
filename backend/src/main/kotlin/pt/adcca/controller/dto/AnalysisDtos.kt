@@ -13,21 +13,6 @@ data class TrainedMinutesResponse(
     val fundamentos: Map<String, Int>,
 )
 
-data class PlayerRatingResponse(
-    val athleteId: UUID,
-    val round: Int,
-    val principle: String,
-    val rating: RatingValue,
-)
-
-data class PlayerRatingRequest(
-    val athleteId: UUID? = null,
-    val round: Int? = null,
-    val principle: String? = null,
-    /** Empty clears the rating. */
-    val rating: RatingValue? = null,
-)
-
 data class HalfRatingResponse(val eventId: UUID, val half: Int, val ratings: Map<String, RatingValue>)
 
 data class HalfRatingRequest(val ratings: Map<String, RatingValue>? = null)

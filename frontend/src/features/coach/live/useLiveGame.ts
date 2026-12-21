@@ -570,6 +570,16 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		return true;
 	}, [events, store, gameId, flush]);
 
+	/** Takes the end of the game off the log, so it is in progress again. Works with no connection. */
+	const reopen = useCallback(async () => {
+		for (const line of events.filter((e) => e.type === "FINISH")) {
+			await queueChange(store, gameId, { kind: "delete", id: line.id });
+		}
+		setPending(await store.load(gameId));
+		setChanges(await store.loadChanges(gameId));
+		await flush();
+	}, [events, store, gameId, flush]);
+
 	/** Completes or corrects a line, on this device first and then on the server. */
 	const editLine = useCallback(
 		async (line: LiveEvent) => {
@@ -661,6 +671,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		/** Try to send what is queued now, instead of waiting for the next attempt. */
 		syncNow: flush,
 		undoLast,
+		reopen,
 		editLine,
 		restart,
 	};

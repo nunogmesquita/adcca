@@ -37,8 +37,9 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamRepository
 
 /**
- * The read routes the coach panel shares with admins return only the coach's own activities,
- * their athletes and those athletes' parents, without government ids or documents.
+ * The read routes the coach panel shares with admins return only the activities of the teams the
+ * coach is on the staff of this season, those teams' athletes and their parents, without government
+ * ids or documents.
  */
 class CoachScopeIT : IntegrationTestBase() {
 
@@ -65,6 +66,7 @@ class CoachScopeIT : IntegrationTestBase() {
     private lateinit var otherActivity: Activity
     private lateinit var ownAthlete: Athlete
     private lateinit var otherAthlete: Athlete
+    private lateinit var coach: Coach
 
     // With Cognito disabled in tests, the coach is resolved as the first coach with a cognito sub.
     private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
@@ -73,11 +75,12 @@ class CoachScopeIT : IntegrationTestBase() {
     fun seed() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
-        val coach = coachRepository.save(Coach(name = "Scoped Coach").apply { cognitoSub = "scoped-coach-sub" })
+        coach = coachRepository.save(Coach(name = "Scoped Coach").apply { cognitoSub = "scoped-coach-sub" })
         ownActivity = activityRepository.save(activity("Futsal", coach))
         otherActivity = activityRepository.save(activity("Xadrez", null))
         ownAthlete = enrol("Own Athlete", ownActivity)
         otherAthlete = enrol("Other Athlete", otherActivity)
+        teamOf("Own Team", ownActivity, coach, ownAthlete)
     }
 
     @Test
@@ -156,7 +159,7 @@ class CoachScopeIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a coach reads every team of their sport, and none of another sport`() {
+    fun `a coach reads every team of their sport, but lists only their own team's athletes`() {
         val staffCoach = coachRepository.save(Coach(name = "Staff Coach").apply { cognitoSub = "staff-coach-sub" })
         val shared = activityRepository.save(activity("Futsal", null).apply { level = "INICIADOS" })
         val sibling = enrol("Sibling Athlete", shared)
@@ -175,10 +178,12 @@ class CoachScopeIT : IntegrationTestBase() {
 
         mvc.get("/api/v1/admin/teams/${teamA.id}") { with(coachJwt) }.andExpect { status { isOk() } }
         mvc.get("/api/v1/admin/teams/${teamB.id}") { with(coachJwt) }.andExpect { status { isOk() } }
-        mvc.get("/api/v1/admin/athletes/${sibling.id}") { with(coachJwt) }.andExpect { status { isOk() } }
+        mvc.get("/api/v1/admin/athletes/${mine.id}") { with(coachJwt) }.andExpect { status { isOk() } }
+        mvc.get("/api/v1/admin/athletes/${sibling.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
         mvc.get("/api/v1/admin/activities/${shared.id}/athletes") { with(coachJwt) }.andExpect {
             status { isOk() }
-            jsonPath("$.length()") { value(2) }
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].athleteName") { value("Teammate") }
         }
         mvc.get("/api/v1/admin/teams/${volleyTeam.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
         mvc.get("/api/v1/admin/athletes/${volleyAthlete.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
@@ -214,6 +219,33 @@ class CoachScopeIT : IntegrationTestBase() {
 
         mvc.get("/api/v1/admin/teams/${teamA.id}") { with(coachJwt) }.andExpect { status { isOk() } }
         mvc.get("/api/v1/admin/teams/${teamB.id}") { with(coachJwt) }.andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `heading an activity no longer adds its athletes who are on no team of the coach`() {
+        val unrostered = enrol("Unrostered", ownActivity)
+        mvc.get("/api/v1/admin/athletes/${unrostered.id}") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
+        mvc.get("/api/v1/admin/activities/${ownActivity.id}/athletes") { with(coachJwt) }.andExpect {
+            jsonPath("$.length()") { value(1) }
+        }
+    }
+
+    @Test
+    fun `last season's team counts only when the coach has none this season`() {
+        val old = activityRepository.save(activity("Futsal", null).apply { season = "2025/2026" })
+        val former = enrol("Former Player", old)
+        val oldTeam = teamOf("Old Team", old, coach, former)
+        mvc.get("/api/v1/admin/athletes/${former.id}") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
+
+        teamRepository.findAll().filter { it.id != oldTeam.id }.forEach {
+            it.coaches.removeIf { c -> c.id == coach.id }
+            teamRepository.saveAndFlush(it)
+        }
+        mvc.get("/api/v1/admin/athletes/${former.id}") { with(coachJwt) }.andExpect { status { isOk() } }
+        mvc.get("/api/v1/admin/athletes/${ownAthlete.id}") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
     }
 
     @Test

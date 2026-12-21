@@ -112,6 +112,15 @@ interface TeamRepository : JpaRepository<Team, UUID> {
     )
     fun findSportsEverCoachedBy(coachId: UUID): List<String>
 
+    /** The teams [coachId] is on the staff of, in any season, with their activity. */
+    @Query(
+        """
+        SELECT t FROM Team t JOIN FETCH t.activity
+        WHERE EXISTS (SELECT 1 FROM t.coaches c WHERE c.id = :coachId)
+        """,
+    )
+    fun findStaffedByCoachId(coachId: UUID): List<Team>
+
     /** Every team [coachId] may read: those of the sports they have ever had a team of (see CoachTeamAccess). */
     @Query(
         """

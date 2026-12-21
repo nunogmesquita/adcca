@@ -60,6 +60,7 @@ class GameExtrasIT : IntegrationTestBase() {
     @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var teamSeasonRepository: TeamSeasonRepository
     @Autowired private lateinit var gameDetailsRepository: pt.adcca.repository.GameDetailsRepository
+    @Autowired private lateinit var injuryRepository: pt.adcca.repository.AthleteInjuryRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var team: Team
@@ -190,6 +191,61 @@ class GameExtrasIT : IntegrationTestBase() {
             jsonPath("$[0].events[0].type") { value("GOAL") }
             jsonPath("$[0].halfMinutes") { value(25) }
         }
+    }
+
+    @Test
+    fun `team totals corrected after the game are kept, travel with the season's logs and are checked`() {
+        gameDetailsRepository.saveAndFlush(
+            pt.adcca.model.GameDetails(game.id!!, pt.adcca.model.enums.HomeAway.HOME, "Rival"),
+        )
+        record(game)
+        mvc.put("${base(game)}/stat-overrides") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"overrides":{"US.SHOTS":14,"THEM.FOULS":3}}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.overrides['US.SHOTS']") { value(14) }
+        }
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/games/logs") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].statOverrides['THEM.FOULS']") { value(3) }
+            jsonPath("$[0].official") { value(true) }
+        }
+        listOf("""{"US.GOALS":2}""", """{"US.SHOTS":-1}""", """{"SHOTS":4}""").forEach { bad ->
+            mvc.put("${base(game)}/stat-overrides") {
+                with(coachJwt)
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"overrides":$bad}"""
+            }.andExpect { status { isBadRequest() } }
+        }
+    }
+
+    @Test
+    fun `a player hurt in a live game stays to record until an injury from that day, or a waiver`() {
+        gameDetailsRepository.saveAndFlush(
+            pt.adcca.model.GameDetails(game.id!!, pt.adcca.model.enums.HomeAway.HOME, "Rival"),
+        )
+        callUp(ana, rui)
+        record(game)
+        val hurt = { who: Athlete ->
+            """{"id":"${UUID.randomUUID()}","half":2,"second":300,"seq":5,"type":"INJURY","athleteId":"${who.id}","recordedAt":"2026-10-17T09:50:00Z"}"""
+        }
+        mvc.post("${base(game)}/live/events") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"deviceId":"d","events":[${hurt(ana)},${hurt(rui)}]}"""
+        }.andExpect { status { isOk() } }
+        val toRecord = "/api/v1/admin/coaches/my-teams/${team.id}/games/injuries-to-record"
+        mvc.get(toRecord) { with(coachJwt) }.andExpect {
+            jsonPath("$.length()") { value(2) }
+            jsonPath("$[0].opponent") { value("Rival") }
+            jsonPath("$[0].half") { value(2) }
+        }
+
+        injuryRepository.saveAndFlush(pt.adcca.model.AthleteInjury(ana.id!!, java.time.LocalDate.parse("2026-10-17")))
+        mvc.post("${base(game)}/injuries/${rui.id}/waive") { with(coachJwt) }
+            .andExpect { status { isNoContent() } }
+        mvc.get(toRecord) { with(coachJwt) }.andExpect { jsonPath("$.length()") { value(0) } }
     }
 
     private fun base(of: TeamEvent) = "/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${of.id}"

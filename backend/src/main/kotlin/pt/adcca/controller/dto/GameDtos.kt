@@ -5,6 +5,8 @@ import java.util.UUID
 import pt.adcca.model.SetScore
 import pt.adcca.model.enums.GameStatus
 import pt.adcca.model.enums.HomeAway
+import pt.adcca.model.enums.LiveState
+import pt.adcca.model.enums.ResultSource
 
 /** The result of a game, as far as it is known; extra time and penalties are entered after the game. */
 data class GameResultDto(
@@ -64,4 +66,8 @@ data class GameDetailsResponse(
     val result: GameResultDto,
     val externalSource: String?,
     val externalId: String?,
+    /** Where the result came from; null while there is none. */
+    val resultSource: ResultSource? = null,
+    /** How far the live record has got. */
+    val liveState: LiveState = LiveState.NONE,
 )

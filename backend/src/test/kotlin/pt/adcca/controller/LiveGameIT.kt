@@ -1,8 +1,11 @@
 package pt.adcca.controller
 
 import java.math.BigDecimal
-import java.util.UUID
+import java.time.Instant
 import java.time.LocalDate
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -27,6 +30,7 @@ import pt.adcca.model.Coach
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.GameDetails
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.Team
@@ -34,18 +38,21 @@ import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.HomeAway
+import pt.adcca.model.enums.LiveState
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.model.enums.ResultSource
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.GameDetailsRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamSeasonRepository
-import java.time.Instant
 
 /** The live game over HTTP: its log of events, and who is recording it. */
 class LiveGameIT : IntegrationTestBase() {
@@ -60,6 +67,7 @@ class LiveGameIT : IntegrationTestBase() {
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var teamSeasonRepository: TeamSeasonRepository
+    @Autowired private lateinit var gameDetailsRepository: GameDetailsRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var team: Team
@@ -294,6 +302,22 @@ class LiveGameIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an injury names one called-up player`() {
+        lock(deviceA)
+        mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${game.id}/call-up") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"players":[{"athleteId":"${ana.id}"}]}"""
+        }.andExpect { status { isOk() } }
+        val injury = { who: String ->
+            """{"id":"${UUID.randomUUID()}","half":1,"second":400,"seq":3,"type":"INJURY",$who"recordedAt":"2026-10-17T09:07:00Z"}"""
+        }
+        send(deviceA, listOf(injury(""""athleteId":"${ana.id}","""))).andExpect { status { isOk() } }
+        send(deviceA, listOf(injury(""))).andExpect(refusedOne)
+        send(deviceA, listOf(injury(""""athleteId":"${visitor.id}","""))).andExpect(refusedOne)
+    }
+
+    @Test
     fun `an own goal has no player`() {
         lock(deviceA)
         mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${game.id}/call-up") {
@@ -340,6 +364,68 @@ class LiveGameIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the live record writes the result goal by goal, and a reset takes it away`() {
+        gameDetailsRepository.save(GameDetails(game.id!!, HomeAway.HOME, "Rivais"))
+        lock(deviceA)
+        send(deviceA, listOf(clock("KICKOFF", 0), goal(UUID.randomUUID()), goal(UUID.randomUUID(), second = 700)))
+        gameDetailsRepository.findByEventId(game.id!!)!!.let {
+            assertEquals(2, it.goalsFor)
+            assertEquals(0, it.goalsAgainst)
+            assertEquals(ResultSource.LIVE, it.resultSource)
+            assertEquals(LiveState.IN_PROGRESS, it.liveState)
+        }
+        send(deviceA, listOf(clock("FINISH", 1500, half = 2)))
+        assertEquals(LiveState.FINISHED, gameDetailsRepository.findByEventId(game.id!!)!!.liveState)
+
+        mvc.delete("${live()}/events?deviceId=$deviceA") { with(coachJwt) }.andExpect { status { isNoContent() } }
+        gameDetailsRepository.findByEventId(game.id!!)!!.let {
+            assertNull(it.goalsFor)
+            assertNull(it.resultSource)
+            assertEquals(LiveState.NONE, it.liveState)
+        }
+    }
+
+    @Test
+    fun `a typed result is never overwritten until the coach hands it to the live record`() {
+        gameDetailsRepository.save(
+            GameDetails(game.id!!, HomeAway.HOME, "Rivais").apply {
+                goalsFor = 5
+                goalsAgainst = 1
+                resultSource = ResultSource.TYPED
+            },
+        )
+        lock(deviceA)
+        send(deviceA, listOf(clock("KICKOFF", 0), goal(UUID.randomUUID())))
+        assertEquals(5, gameDetailsRepository.findByEventId(game.id!!)!!.goalsFor)
+
+        mvc.put("${live()}/result-source") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"source":"LIVE"}"""
+        }.andExpect { status { isNoContent() } }
+        gameDetailsRepository.findByEventId(game.id!!)!!.let {
+            assertEquals(1, it.goalsFor)
+            assertEquals(0, it.goalsAgainst)
+            assertEquals(ResultSource.LIVE, it.resultSource)
+        }
+    }
+
+    @Test
+    fun `after the game a goal can be added as a correction, and the result follows`() {
+        gameDetailsRepository.save(GameDetails(game.id!!, HomeAway.HOME, "Rivais"))
+        lock(deviceA)
+        send(deviceA, listOf(clock("KICKOFF", 0), clock("FINISH", 1500, half = 2)))
+        mvc.delete("${live()}/lock?deviceId=$deviceA") { with(coachJwt) }
+        val id = UUID.randomUUID()
+        mvc.put("${live()}/events/$id?deviceId=$deviceB") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = goal(id)
+        }.andExpect { status { isNoContent() } }
+        assertEquals(1, gameDetailsRepository.findByEventId(game.id!!)!!.goalsFor)
+    }
+
+    @Test
     fun `after the lock is released anyone can correct`() {
         lock(deviceA)
         val id = UUID.randomUUID()
@@ -369,6 +455,9 @@ class LiveGameIT : IntegrationTestBase() {
         post("${live()}/lock", """{"deviceId":"$device","takeOver":$takeOver}""")
 
     private fun lockWithoutDevice(): ResultActionsDsl = post("${live()}/lock", """{}""")
+
+    private fun clock(type: String, second: Int, half: Int = 1) =
+        """{"id":"${UUID.randomUUID()}","half":$half,"second":$second,"seq":0,"type":"$type","recordedAt":"2026-10-17T09:00:00Z"}"""
 
     private fun goal(id: UUID, half: Int = 1, second: Int = 600, seq: Long = 1) =
         """{"id":"$id","half":$half,"second":$second,"seq":$seq,"team":"US","type":"GOAL","outcome":"JOGADA","recordedAt":"2026-10-17T09:10:00Z"}"""

@@ -364,7 +364,13 @@ export function mergeLog(
 		return change.kind === "delete" ? [] : [change.line];
 	});
 	const known = new Set(server.map((e) => e.id));
-	return [...kept, ...pending.filter((e) => !known.has(e.id))];
+	const waiting = pending.filter((e) => !known.has(e.id));
+	// A correction of a line nobody has yet adds it (a goal put in after the game).
+	const seen = new Set([...known, ...waiting.map((e) => e.id)]);
+	const added = changes.flatMap((c) =>
+		c.kind === "correct" && !seen.has(c.line.id) ? [c.line] : [],
+	);
+	return [...kept, ...waiting, ...added];
 }
 
 /**

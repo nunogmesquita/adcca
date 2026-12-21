@@ -2,18 +2,24 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
 	fetchEfforts,
 	fetchMedia,
+	fetchStatOverrides,
 	type GameEffort,
 	type GameEfforts,
 	type MediaLink,
 	saveEfforts,
+	saveStatOverrides,
 } from "@/api/coachGameExtras";
 import { fetchCallUp } from "@/api/coachGames";
 import { fetchLive } from "@/api/coachLive";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { Alert, LoadingState } from "@/components/ui";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { GameEffortPanel } from "../components/GameEffortPanel";
+import { GoalsEditor } from "../components/GoalsEditor";
+import { ResultChoiceDialog, typedDiffers } from "../components/ResultChoiceDialog";
+import { StatTotalsEditor } from "../components/StatTotalsEditor";
 import { GameEventLog } from "../live/components/GameEventLog";
 import { GameReport } from "../live/components/GameReport";
 import { GameStatsView } from "../live/components/GameStatsView";
@@ -27,7 +33,9 @@ import {
 	mergeLog,
 	queueChange,
 } from "../live/liveQueue";
-import { playersOf } from "../live/liveStats";
+import { playersOf, statsOf } from "../live/liveStats";
+import { handResultToLive } from "../live/resultChoice";
+import type { StatOverrides } from "../live/statOverrides";
 import { deviceId, liveSender } from "../live/useLiveGame";
 import { useGame } from "./GameContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -41,15 +49,18 @@ function ignoreIfOffline(err: unknown) {
 export function GameStatsPage() {
 	const { teamId, tactics } = useTeamContext();
 	const features = useTeamFeatures();
-	const { event } = useGame();
+	const { event, reload } = useGame();
 	const game = event.game;
 	const device = useMemo(deviceId, []);
 	const [events, setEvents] = useState<LiveEvent[] | null>(null);
 	const [players, setPlayers] = useState<LivePlayer[]>([]);
 	const [efforts, setEfforts] = useState<GameEffort[]>([]);
 	const [media, setMedia] = useState<MediaLink[]>([]);
+	const [overrides, setOverrides] = useState<StatOverrides>({});
 	const [error, setError] = useState<string | null>(null);
 	const [queuedNote, setQueuedNote] = useState(false);
+	const [askResult, setAskResult] = useState(false);
+	const [choosing, setChoosing] = useState(false);
 
 	const load = useCallback(async () => {
 		const store = liveStore();
@@ -66,12 +77,15 @@ export function GameStatsPage() {
 				return saved.known;
 			},
 		);
-		setEvents(mergeLog(log, queued, changes));
+		const merged = mergeLog(log, queued, changes);
+		setEvents(merged);
 		setQueuedNote(changes.length > 0);
+		return merged;
 	}, [teamId, event.id, device]);
 
 	/** Sends a correction now; with no connection it waits on this device, and the log shows it. */
 	const change = async (next: LineChange) => {
+		const before = scoreOf(events ?? []);
 		const store = liveStore();
 		await queueChange(store, event.id, next);
 		const result = await flushChanges(store, event.id, liveSender(teamId, event.id, device));
@@ -85,11 +99,17 @@ export function GameStatsPage() {
 			await store.removeRefused(event.id, [turnedDown.line.id]);
 			throw new Error(turnedDown.message);
 		}
-		await load().catch((err) => {
+		const after = await load().catch((err) => {
 			if (!isConnectionFailure(err)) throw err;
-			setEvents((list) => mergeLog(list ?? [], [], [next]));
+			const queuedLog = mergeLog(events ?? [], [], [next]);
+			setEvents(queuedLog);
 			setQueuedNote(true);
+			return queuedLog;
 		});
+		// A typed result is kept over the record; a correction that moves the score asks again.
+		const now = scoreOf(after);
+		const moved = now.us !== before.us || now.them !== before.them;
+		if (game && moved && typedDiffers(game, now)) setAskResult(true);
 	};
 
 	const showEfforts = useCallback((result: GameEfforts) => {
@@ -108,6 +128,7 @@ export function GameStatsPage() {
 				}),
 			fetchEfforts(teamId, event.id).then(showEfforts).catch(ignoreIfOffline),
 			fetchMedia(teamId, event.id).then(setMedia).catch(ignoreIfOffline),
+			fetchStatOverrides(teamId, event.id).then(setOverrides).catch(ignoreIfOffline),
 		]).catch((err) => setError(err instanceof Error ? err.message : t("coach.stats.errorLoad")));
 	}, [load, showEfforts, teamId, event.id]);
 
@@ -149,6 +170,7 @@ export function GameStatsPage() {
 						: undefined
 				}
 				playerNames={players}
+				overrides={overrides}
 			/>
 			<GameReport
 				events={events}
@@ -168,18 +190,54 @@ export function GameStatsPage() {
 					onSave={async (next) => showEfforts(await saveEfforts(teamId, event.id, next))}
 				/>
 			)}
-			<GameEventLog
-				videoKickoff={
-					media.find((m) => m.kickoffOffsetSeconds != null)?.kickoffOffsetSeconds ?? null
-				}
-				halfMinutes={halfMinutes}
+			<ResultChoiceDialog
+				open={askResult}
+				typed={{ us: game.result.goalsFor ?? 0, them: game.result.goalsAgainst ?? 0 }}
+				live={score}
+				saving={choosing}
+				onKeepTyped={() => setAskResult(false)}
+				onUseLive={async () => {
+					setChoosing(true);
+					try {
+						await handResultToLive(teamId, event.id);
+						await reload();
+					} finally {
+						setChoosing(false);
+						setAskResult(false);
+					}
+				}}
+			/>
+			<StatTotalsEditor
+				recorded={statsOf(events)}
+				overrides={overrides}
+				teamName={CLUB_NAME}
+				opponent={game.opponent}
+				onSave={async (next) => setOverrides(await saveStatOverrides(teamId, event.id, next))}
+			/>
+			<GoalsEditor
 				events={events}
 				players={players}
 				teamName={CLUB_NAME}
 				opponent={game.opponent}
-				onSave={(line) => change({ kind: "correct", line })}
+				halfMinutes={halfMinutes}
+				recordPlayers={game.recordPlayers}
+				onAdd={(line) => change({ kind: "correct", line })}
 				onDelete={(id) => change({ kind: "delete", id })}
 			/>
+			<Disclosure summary={t("coach.stats.eventsOneByOne")}>
+				<GameEventLog
+					videoKickoff={
+						media.find((m) => m.kickoffOffsetSeconds != null)?.kickoffOffsetSeconds ?? null
+					}
+					halfMinutes={halfMinutes}
+					events={events}
+					players={players}
+					teamName={CLUB_NAME}
+					opponent={game.opponent}
+					onSave={(line) => change({ kind: "correct", line })}
+					onDelete={(id) => change({ kind: "delete", id })}
+				/>
+			</Disclosure>
 		</div>
 	);
 }

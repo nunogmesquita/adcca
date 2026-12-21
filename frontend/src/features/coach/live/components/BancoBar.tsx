@@ -27,6 +27,7 @@ type Flow =
 	| { step: "card-team" }
 	| { step: "card-colour"; team: Team }
 	| { step: "card-player"; colour: "YELLOW" | "RED" }
+	| { step: "injury-player" }
 	| { step: "throw-team" }
 	| { step: "timeout-team" }
 	| { step: "transition-team" }
@@ -37,6 +38,10 @@ interface BancoBarProps {
 	readonly teamName: string;
 	readonly opponent: string;
 	readonly onCourt: readonly LivePlayer[];
+	/** Our bench, so a player hurt off court can be tagged too. Left out: only those on court. */
+	readonly bench?: readonly LivePlayer[];
+	/** Whether players are recorded: an injury names one, so it needs them. */
+	readonly injuries?: boolean;
 	readonly enabled: boolean;
 	readonly onRecord: (lines: NewLine[]) => void;
 	/** One timeout per team and half. */
@@ -67,6 +72,8 @@ export function BancoBar({
 	teamName,
 	opponent,
 	onCourt,
+	bench = [],
+	injuries = false,
 	enabled,
 	onRecord,
 	timeoutUsed,
@@ -286,12 +293,16 @@ export function BancoBar({
 					options={[
 						{ value: "YELLOW", label: t("coach.live.event.YELLOW") },
 						{ value: "RED", label: t("coach.live.event.RED") },
+						...(flow.team === "US" && injuries
+							? [{ value: "INJURY", label: t("coach.live.event.INJURY") }]
+							: []),
 					]}
-					onPick={(colour) =>
-						flow.team === "US" && onCourt.length > 0
-							? setFlow({ step: "card-player", colour: colour as "YELLOW" | "RED" })
-							: record({ type: colour as "YELLOW" | "RED", team: flow.team })
-					}
+					onPick={(colour) => {
+						if (colour === "INJURY") setFlow({ step: "injury-player" });
+						else if (flow.team === "US" && onCourt.length > 0)
+							setFlow({ step: "card-player", colour: colour as "YELLOW" | "RED" });
+						else record({ type: colour as "YELLOW" | "RED", team: flow.team });
+					}}
 					onCancel={close}
 				/>
 			)}
@@ -302,6 +313,14 @@ export function BancoBar({
 					onPick={(athleteId) => record({ type: flow.colour, team: "US", athleteId })}
 					skipLabel={t("coach.live.noPlayer")}
 					onSkip={() => record({ type: flow.colour, team: "US" })}
+					onCancel={close}
+				/>
+			)}
+			{flow?.step === "injury-player" && (
+				<PlayerPickerSheet
+					title={t("coach.live.whoGotHurt")}
+					players={[...onCourt, ...bench]}
+					onPick={(athleteId) => record({ type: "INJURY", athleteId })}
 					onCancel={close}
 				/>
 			)}

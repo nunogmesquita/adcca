@@ -2,11 +2,13 @@ import { useState } from "react";
 import type { CallUpPlayer } from "@/api/coachGames";
 import { Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
+import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { initials } from "@/utils/initials";
 import { positionLabel } from "@/utils/playerPosition";
 import { shortName } from "@/utils/shortName";
 import {
@@ -169,6 +171,7 @@ function PlayerList({
 							<span className="w-8 shrink-0 text-center font-display text-xl text-primary">
 								{player.jerseyNumber ?? "–"}
 							</span>
+							<Avatar initial={initials(player.name)} photoUrl={player.photoUrl} alt="" size="sm" />
 							<span className="min-w-0 flex-1">
 								<span className="block truncate text-sm font-medium text-on-surface">
 									{shortName(player.name)}

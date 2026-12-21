@@ -19,4 +19,15 @@ describe("BenchRail", () => {
 		await userEvent.click(screen.getByRole("button", { name: /Bruno/ }));
 		expect(onPick).toHaveBeenCalledWith("b");
 	});
+
+	it("greys a hurt player out with a tag, still able to come back on", async () => {
+		const onPick = vi.fn();
+		render(
+			<BenchRail bench={bench} played={{}} injured={["a"]} picked={[]} enabled onPick={onPick} />,
+		);
+		const pedro = screen.getByRole("button", { name: /Pedro/ });
+		expect(pedro.textContent).toContain("Lesão");
+		await userEvent.click(pedro);
+		expect(onPick).toHaveBeenCalledWith("a");
+	});
 });
