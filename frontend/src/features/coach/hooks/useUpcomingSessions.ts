@@ -6,7 +6,7 @@ import { addDays } from "../calendar/calendarDates";
 
 const DAYS_AHEAD = 7;
 
-/** The coach's trainings from today through the next week; null while loading or when [enabled] is off. */
+/** The coach's events from today through the next week; null while loading or when [enabled] is off. */
 export function useUpcomingSessions(enabled: boolean): {
 	sessions: CoachSession[] | null;
 	error: string | null;

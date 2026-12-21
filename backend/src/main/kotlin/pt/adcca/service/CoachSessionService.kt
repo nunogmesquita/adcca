@@ -5,25 +5,34 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.CoachSessionGame
 import pt.adcca.controller.dto.CoachSessionResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
+import pt.adcca.model.enums.GameStatus
 import pt.adcca.model.enums.TeamEventType
+import pt.adcca.repository.CallUpRepository
+import pt.adcca.repository.GameDetailsRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 
-/** The coach's training sessions across their teams of the active season, for the home screen. */
+/** The coach's events across their teams of the active season, for the home screen. */
 @Service
 class CoachSessionService(
     private val seasonRepository: SeasonRepository,
     private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val attendanceRepository: SessionAttendanceRepository,
+    private val gameDetailsRepository: GameDetailsRepository,
+    private val callUpRepository: CallUpRepository,
 ) {
 
-    /** Sessions starting on [from] through [to], both days in Lisbon time, earliest first. */
+    /**
+     * Events starting on [from] through [to], both days in Lisbon time, earliest first. A cancelled
+     * game is left out; a postponed one stays on its date until a new one is set.
+     */
     @Transactional(readOnly = true)
     fun sessions(coachId: UUID, from: LocalDate, to: LocalDate): List<CoachSessionResponse> {
         if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) >= MAX_DAYS) {
@@ -37,22 +46,32 @@ class CoachSessionService(
         val sessions = teams.distinctBy { it.id }.flatMap { team ->
             eventRepository
                 .findByTeamIdAndStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAt(team.id!!, start, end)
-                .filter { it.type == TeamEventType.TRAINING }
                 .map { team to it }
         }
-        val taken = attendanceRepository.findByEventIdIn(sessions.map { it.second.id!! }).map { it.eventId }.toSet()
-        return sessions.sortedBy { it.second.startsAt }.map { (team, event) ->
+        val ids = sessions.map { it.second.id!! }
+        val taken = attendanceRepository.findByEventIdIn(ids).map { it.eventId }.toSet()
+        val games = gameDetailsRepository.findByEventIdIn(ids).associateBy { it.eventId }
+        val calledUp = callUpRepository.findByEventIdIn(games.keys)
+            .filter { it.players.isNotEmpty() }
+            .map { it.eventId }
+            .toSet()
+        val shown = sessions
+            .filter { (_, event) -> games[event.id]?.status != GameStatus.CANCELLED }
+            .sortedBy { it.second.startsAt }
+        return shown.map { (team, event) ->
             CoachSessionResponse(
                 eventId = event.id!!,
                 teamId = team.id!!,
                 teamName = team.name,
                 sport = team.activity.sport,
                 level = team.activity.level,
+                type = event.type,
                 title = event.title,
                 startsAt = event.startsAt,
                 endsAt = event.endsAt,
                 location = event.location ?: team.activity.location,
-                attendanceTaken = event.id in taken,
+                attendanceTaken = event.type == TeamEventType.TRAINING && event.id in taken,
+                game = games[event.id]?.let { CoachSessionGame(it.opponent, it.homeAway, event.id in calledUp) },
             )
         }
     }

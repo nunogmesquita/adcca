@@ -12,11 +12,13 @@ const session = (overrides: Partial<CoachSession> = {}): CoachSession => ({
 	teamName: "Xadrez A",
 	sport: "Xadrez",
 	level: "Sub-10",
+	type: "TRAINING",
 	title: null,
 	startsAt: "2026-10-13T17:00:00Z",
 	endsAt: "2026-10-13T18:00:00Z",
 	location: "Sala 2",
 	attendanceTaken: false,
+	game: null,
 	...overrides,
 });
 
@@ -64,9 +66,9 @@ describe("TodaySessions", () => {
 		);
 	});
 
-	it("says so when there are no trainings", () => {
+	it("says so when there is nothing on", () => {
 		show({ sessions: [] });
-		expect(screen.getByText("Sem treinos nos próximos dias.")).toBeInTheDocument();
+		expect(screen.getByText("Sem eventos nos próximos dias.")).toBeInTheDocument();
 	});
 
 	it("shows the failure instead of the list", () => {
@@ -77,5 +79,35 @@ describe("TodaySessions", () => {
 	it("shows loading while they load", () => {
 		show({ sessions: null });
 		expect(screen.getByText("A carregar...")).toBeInTheDocument();
+	});
+
+	it("leads a game to its call-up while it has nobody in it, then to the game", () => {
+		const game = { opponent: "FC Marinhas", homeAway: "HOME" as const, callUpDone: false };
+		show({
+			sessions: [
+				session({ eventId: "g1", type: "GAME", game }),
+				session({
+					eventId: "g2",
+					type: "GAME",
+					game: { ...game, callUpDone: true, homeAway: "AWAY" },
+				}),
+			],
+		});
+		const [first, second] = screen.getAllByRole("link");
+		expect(first).toHaveAttribute("href", "/treinador/equipas/t1/jogos/g1/convocatoria");
+		expect(first).toHaveTextContent("vs FC Marinhas · Casa");
+		expect(first).toHaveTextContent("Convocatória");
+		expect(second).toHaveAttribute("href", "/treinador/equipas/t1/jogos/g2");
+		expect(second).toHaveTextContent("Fora");
+		expect(second).toHaveTextContent("Ver jogo");
+	});
+
+	it("shows any other event with its kind, leading to the week's plan", () => {
+		show({ sessions: [session({ type: "MEETING_PARENTS", title: "Início de época" })] });
+		const link = screen.getByRole("link", { name: /Xadrez A/ });
+		expect(link).toHaveAttribute("href", "/treinador/equipas/t1/planos/microciclo");
+		expect(link).toHaveTextContent("Início de época");
+		expect(link).toHaveTextContent("Reunião com pais");
+		expect(link).not.toHaveTextContent("Registar presenças");
 	});
 });

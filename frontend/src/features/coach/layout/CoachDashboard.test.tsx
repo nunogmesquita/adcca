@@ -177,11 +177,13 @@ describe("CoachDashboard's week", () => {
 				teamName: "Xadrez A",
 				sport: "Xadrez",
 				level: "Sub-10",
+				type: "TRAINING",
 				title: null,
 				startsAt: new Date().toISOString(),
 				endsAt: new Date(Date.now() + 3600_000).toISOString(),
 				location: "Sala 2",
 				attendanceTaken: false,
+				game: null,
 			},
 		]);
 

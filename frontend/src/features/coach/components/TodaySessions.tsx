@@ -14,8 +14,9 @@ interface TodaySessionsProps {
 }
 
 /**
- * The coach's next trainings across their teams, today first, each one tap from its attendance
- * sheet. A big row per training so it works with a thumb in a gym.
+ * Everything the coach has on across their teams, today first: each training one tap from its
+ * attendance sheet, each game from its page (or its call-up while it has none), and the rest from
+ * the week's plan. A big row per event so it works with a thumb in a gym.
  */
 export function TodaySessions({ sessions, error, today }: TodaySessionsProps) {
 	if (error) return <Alert>{error}</Alert>;
@@ -53,12 +54,51 @@ export function TodaySessions({ sessions, error, today }: TodaySessionsProps) {
 	);
 }
 
+/** Where a row goes, what its second line says, and the badge at its end. */
+function rowParts(session: CoachSession, past: boolean) {
+	const team = `/treinador/equipas/${session.teamId}`;
+	if (session.type === "TRAINING") {
+		return {
+			to: `${team}/presencas/${session.eventId}`,
+			detail: [session.title, session.location],
+			badge: session.attendanceTaken ? (
+				<Badge variant="green">{t("coach.dashboard.attendanceTaken")}</Badge>
+			) : (
+				<Badge variant={past ? "amber" : "gray"}>{t("coach.dashboard.attendanceOpen")}</Badge>
+			),
+		};
+	}
+	const game = session.game;
+	if (session.type === "GAME" && game) {
+		const page = `${team}/jogos/${session.eventId}`;
+		return {
+			to: game.callUpDone ? page : `${page}/convocatoria`,
+			detail: [
+				t("coach.games.vs", { opponent: game.opponent }),
+				t(game.homeAway === "HOME" ? "coach.games.home" : "coach.games.away"),
+				session.location,
+			],
+			badge: game.callUpDone ? (
+				<Badge variant="gray">{t("coach.dashboard.openGame")}</Badge>
+			) : (
+				<Badge variant="amber">{t("coach.dashboard.callUpToMake")}</Badge>
+			),
+		};
+	}
+	return {
+		to: `${team}/planos/microciclo`,
+		detail: [session.title, session.location],
+		badge: <Badge variant="gray">{t(`coach.calendar.type.${session.type}`)}</Badge>,
+	};
+}
+
 function SessionRow({ session, past }: Readonly<{ session: CoachSession; past: boolean }>) {
 	const start = lisbonParts(session.startsAt).time;
 	const end = lisbonParts(session.endsAt).time;
+	const { to, detail, badge } = rowParts(session, past);
 	return (
 		<Link
-			to={`/treinador/equipas/${session.teamId}/presencas/${session.eventId}`}
+			to={to}
 			className="flex min-h-16 items-center gap-3 rounded-xl border border-border bg-surface p-3 transition hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 		>
 			<span className="w-14 shrink-0 text-center font-display text-lg leading-tight text-primary">
@@ -70,14 +110,10 @@ function SessionRow({ session, past }: Readonly<{ session: CoachSession; past: b
 					{session.teamName}
 				</span>
 				<span className="block truncate text-xs text-text-light">
-					{[session.title, session.location].filter(Boolean).join(" · ")}
+					{detail.filter(Boolean).join(" · ")}
 				</span>
 			</span>
-			{session.attendanceTaken ? (
-				<Badge variant="green">{t("coach.dashboard.attendanceTaken")}</Badge>
-			) : (
-				<Badge variant={past ? "amber" : "gray"}>{t("coach.dashboard.attendanceOpen")}</Badge>
-			)}
+			{badge}
 			<Icon name="chevron_right" className="text-text-light" />
 		</Link>
 	);
