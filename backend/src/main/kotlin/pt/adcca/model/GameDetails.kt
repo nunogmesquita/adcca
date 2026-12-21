@@ -104,6 +104,11 @@ class GameDetails(
     @Column(name = "live_state", nullable = false, length = 12)
     var liveState: LiveState = LiveState.NONE
 
+    /** Team totals corrected after the game, keyed "US.SHOTS"; they replace what the live record counted. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "stat_overrides", columnDefinition = "jsonb", nullable = false)
+    var statOverrides: Map<String, Int> = emptyMap()
+
     /** A volleyball result, set by set; [goalsFor] and [goalsAgainst] then hold the sets won. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "set_scores", columnDefinition = "jsonb")

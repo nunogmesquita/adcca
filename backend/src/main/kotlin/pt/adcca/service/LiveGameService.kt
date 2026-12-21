@@ -148,16 +148,22 @@ class LiveGameService(
         return SendGameEventsResponse(refused)
     }
 
-    /** Corrects one line (after the game, or during it from the recording device). */
+    /** Corrects one line, or adds it (after the game, or during it from the recording device). */
     @Transactional
     fun correct(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?, lineId: UUID, dto: GameEventDto) {
         accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = gameOf(teamId, eventId)
         val device = requireDevice(deviceId)
         requireHolderOrFree(event.id!!, device)
-        val line = gameEventRepository.findByIdAndEventId(lineId, event.id!!)
-            ?: throw NotFoundException(Messages.LIVE_EVENT_NOT_FOUND)
         val rebuilt = build(dto.copy(id = lineId), event.id!!, device, coachId, ValidationContext.of(this, event.id!!))
+        // A line not there yet is added: after the game a goal can be put in without taking the recorder.
+        val line = gameEventRepository.findByIdAndEventId(lineId, event.id!!)
+        if (line == null) {
+            if (gameEventRepository.existsById(lineId)) throw NotFoundException(Messages.LIVE_EVENT_NOT_FOUND)
+            gameEventRepository.save(rebuilt)
+            syncResult(event.id!!)
+            return
+        }
         line.half = rebuilt.half
         line.second = rebuilt.second
         line.team = rebuilt.team

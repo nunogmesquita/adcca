@@ -395,6 +395,21 @@ class LiveGameIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `after the game a goal can be added as a correction, and the result follows`() {
+        gameDetailsRepository.save(GameDetails(game.id!!, HomeAway.HOME, "Rivais"))
+        lock(deviceA)
+        send(deviceA, listOf(clock("KICKOFF", 0), clock("FINISH", 1500, half = 2)))
+        mvc.delete("${live()}/lock?deviceId=$deviceA") { with(coachJwt) }
+        val id = UUID.randomUUID()
+        mvc.put("${live()}/events/$id?deviceId=$deviceB") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = goal(id)
+        }.andExpect { status { isNoContent() } }
+        assertEquals(1, gameDetailsRepository.findByEventId(game.id!!)!!.goalsFor)
+    }
+
+    @Test
     fun `after the lock is released anyone can correct`() {
         lock(deviceA)
         val id = UUID.randomUUID()

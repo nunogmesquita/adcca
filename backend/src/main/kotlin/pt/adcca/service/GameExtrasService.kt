@@ -11,6 +11,7 @@ import pt.adcca.controller.dto.MediaLinkRequest
 import pt.adcca.controller.dto.MediaLinkResponse
 import pt.adcca.controller.dto.SeasonGameLogResponse
 import pt.adcca.controller.dto.SeasonGameResultResponse
+import pt.adcca.controller.dto.StatOverridesDto
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -75,6 +76,32 @@ class GameExtrasService(
         return GameEffortsResponse(valid.toList())
     }
 
+    @Transactional(readOnly = true)
+    fun statOverrides(teamId: UUID, eventId: UUID, coachId: UUID): StatOverridesDto {
+        accessibleTeam(teamId, coachId, Feature.LIVE_GAME, TeamAccess.READ)
+        val event = gameOf(teamId, eventId)
+        return StatOverridesDto(gameDetailsRepository.findByEventId(event.id!!)?.statOverrides.orEmpty())
+    }
+
+    /** Replaces the game's corrected team totals; a total left out goes back to what was recorded. */
+    @Transactional
+    fun saveStatOverrides(teamId: UUID, eventId: UUID, coachId: UUID, dto: StatOverridesDto): StatOverridesDto {
+        accessibleTeam(teamId, coachId, Feature.LIVE_GAME, TeamAccess.WRITE)
+        val event = gameOf(teamId, eventId)
+        val details = gameDetailsRepository.findByEventId(event.id!!)
+            ?: throw NotFoundException(Messages.EVENT_NOT_FOUND)
+        dto.overrides.forEach { (key, value) ->
+            val (side, stat) = key.split(".").takeIf { it.size == 2 } ?: invalidOverride(key)
+            if (side !in SIDES || stat !in OVERRIDABLE || value !in 0..MAX_OVERRIDE) invalidOverride(key)
+        }
+        details.statOverrides = dto.overrides.toMap()
+        gameDetailsRepository.save(details)
+        return StatOverridesDto(details.statOverrides)
+    }
+
+    private fun invalidOverride(key: String): Nothing =
+        throw BadRequestException(Messages.LIVE_EVENT_INVALID.format(key))
+
     private fun calledUp(event: TeamEvent): Set<UUID> =
         callUpRepository.findByEventId(event.id!!)?.players.orEmpty().map { it.athleteId }.toSet()
 
@@ -137,7 +164,16 @@ class GameExtrasService(
             if (log.isEmpty() || d == null) {
                 null
             } else {
-                SeasonGameLogResponse(game.id!!, game.startsAt, d.opponent, d.halfMinutes, log.map { it.toDto() })
+                SeasonGameLogResponse(
+                    game.id!!,
+                    game.startsAt,
+                    d.opponent,
+                    d.halfMinutes,
+                    log.map { it.toDto() },
+                    d.official,
+                    d.competitionId,
+                    d.statOverrides,
+                )
             }
         }
     }
@@ -220,5 +256,10 @@ class GameExtrasService(
     private companion object {
         const val MAX_RPE = 10
         const val MAX_MINUTES = 120
+        const val MAX_OVERRIDE = 999
+        val SIDES = setOf("US", "THEM")
+
+        /** The team totals a coach may correct after the game; goals stay the live record's. */
+        val OVERRIDABLE = setOf("SHOTS", "ON_TARGET", "CORNERS", "FOULS", "YELLOWS", "REDS", "TIMEOUTS")
     }
 }

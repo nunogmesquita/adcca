@@ -47,4 +47,11 @@ data class SeasonGameLogResponse(
     val opponent: String,
     val halfMinutes: Int,
     val events: List<GameEventDto>,
+    val official: Boolean = true,
+    val competitionId: UUID? = null,
+    /** Team totals corrected after the game, keyed "US.SHOTS". */
+    val statOverrides: Map<String, Int> = emptyMap(),
 )
+
+/** Team totals corrected after the game, keyed "US.SHOTS", "THEM.FOULS"... */
+data class StatOverridesDto(val overrides: Map<String, Int> = emptyMap())

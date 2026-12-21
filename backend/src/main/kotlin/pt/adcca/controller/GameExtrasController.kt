@@ -21,6 +21,7 @@ import pt.adcca.controller.dto.MediaLinkResponse
 import pt.adcca.controller.dto.SaveGameEffortRequest
 import pt.adcca.controller.dto.SeasonGameLogResponse
 import pt.adcca.controller.dto.SeasonGameResultResponse
+import pt.adcca.controller.dto.StatOverridesDto
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.GameExtrasService
 
@@ -85,6 +86,21 @@ class GameExtrasController(
         @PathVariable eventId: UUID,
         @PathVariable linkId: UUID,
     ) = service.removeMedia(teamId, eventId, linkId, me(jwt))
+
+    @GetMapping("/calendar/events/{eventId}/stat-overrides")
+    fun statOverrides(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @PathVariable eventId: UUID,
+    ): StatOverridesDto = service.statOverrides(teamId, eventId, me(jwt))
+
+    @PutMapping("/calendar/events/{eventId}/stat-overrides")
+    fun saveStatOverrides(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @PathVariable eventId: UUID,
+        @RequestBody request: StatOverridesDto,
+    ): StatOverridesDto = service.saveStatOverrides(teamId, eventId, me(jwt), request)
 
     @GetMapping("/games/results")
     fun seasonResults(@AuthenticationPrincipal jwt: Jwt?, @PathVariable teamId: UUID): List<SeasonGameResultResponse> =

@@ -192,6 +192,33 @@ class GameExtrasIT : IntegrationTestBase() {
         }
     }
 
+    @Test
+    fun `team totals corrected after the game are kept, travel with the season's logs and are checked`() {
+        gameDetailsRepository.saveAndFlush(
+            pt.adcca.model.GameDetails(game.id!!, pt.adcca.model.enums.HomeAway.HOME, "Rival"),
+        )
+        record(game)
+        mvc.put("${base(game)}/stat-overrides") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"overrides":{"US.SHOTS":14,"THEM.FOULS":3}}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.overrides['US.SHOTS']") { value(14) }
+        }
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/games/logs") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].statOverrides['THEM.FOULS']") { value(3) }
+            jsonPath("$[0].official") { value(true) }
+        }
+        listOf("""{"US.GOALS":2}""", """{"US.SHOTS":-1}""", """{"SHOTS":4}""").forEach { bad ->
+            mvc.put("${base(game)}/stat-overrides") {
+                with(coachJwt)
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"overrides":$bad}"""
+            }.andExpect { status { isBadRequest() } }
+        }
+    }
+
     private fun base(of: TeamEvent) = "/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${of.id}"
 
     private fun callUp(vararg who: Athlete) {
