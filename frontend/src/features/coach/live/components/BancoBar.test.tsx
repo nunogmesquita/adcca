@@ -5,13 +5,15 @@ import { BancoBar } from "./BancoBar";
 
 afterEach(cleanup);
 
-function show(ourFouls = 0) {
+function show(ourFouls = 0, injuries = false) {
 	const onRecord = vi.fn();
 	render(
 		<BancoBar
 			teamName="Iniciados A"
 			opponent="GD Vilar"
 			onCourt={[{ id: "a", name: "Rui", jerseyNumber: 4 }]}
+			bench={[{ id: "b", name: "Tó", jerseyNumber: 9 }]}
+			injuries={injuries}
 			enabled
 			onRecord={onRecord}
 			timeoutUsed={(team) => team === "THEM"}
@@ -25,6 +27,15 @@ function show(ourFouls = 0) {
 const tap = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 
 describe("BancoBar", () => {
+	it("records who got hurt, on court or on the bench, beside the cards", async () => {
+		const onRecord = show(0, true);
+		await tap("Cartão");
+		await tap("Iniciados A");
+		await tap("Lesão");
+		await tap("9 · Tó");
+		expect(onRecord).toHaveBeenLastCalledWith([{ type: "INJURY", athleteId: "b" }]);
+	});
+
 	it("asks who scored our goal, an own goal, or no one", async () => {
 		const onRecord = show();
 		await tap("Golo nosso");

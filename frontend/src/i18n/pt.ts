@@ -5027,6 +5027,8 @@ export const pt = {
 			penaltyLeftGoal: "Termina com um golo do adversário",
 			penaltyEnded: "Inferioridade terminada",
 			chooseWhoReturns: "Quem volta ao campo?",
+			whoGotHurt: "Quem se lesionou?",
+			injuredTag: "Lesão",
 			notNow: "Agora não",
 			event: {
 				GOAL: "Golo",
@@ -5035,6 +5037,7 @@ export const pt = {
 				FOUL: "Falta",
 				YELLOW: "Cartão amarelo",
 				RED: "Cartão vermelho",
+				INJURY: "Lesão",
 				GK_THROW: "Reposição GR",
 				TIMEOUT: "Timeout",
 				TRANSITION: "Transição",

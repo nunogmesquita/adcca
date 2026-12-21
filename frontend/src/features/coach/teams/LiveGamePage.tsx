@@ -511,6 +511,7 @@ export function LiveGamePage() {
 							<div className="order-3 md:order-1">
 								<BenchRail
 									bench={benchPlayers}
+									injured={court.injured}
 									played={played}
 									picked={comingOn}
 									enabled={canChange}
@@ -588,6 +589,8 @@ export function LiveGamePage() {
 											teamName={CLUB_NAME}
 											opponent={game.opponent}
 											onCourt={onCourtPlayers}
+											bench={benchPlayers}
+											injuries={game.recordPlayers}
 											enabled={canRecord}
 											onRecord={(lines) => {
 												void live.record(lines);
