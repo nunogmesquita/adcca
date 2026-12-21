@@ -112,6 +112,12 @@ class GameExtrasService(
     @Transactional(readOnly = true)
     fun injuriesToRecord(teamId: UUID, coachId: UUID): List<InjuryToRecordResponse> {
         accessibleTeam(teamId, coachId, Feature.LIVE_GAME, TeamAccess.READ)
+        return injuriesToRecordOf(teamId)
+    }
+
+    /** [injuriesToRecord] without the access check, for the coach's own alerts. */
+    @Transactional(readOnly = true)
+    fun injuriesToRecordOf(teamId: UUID): List<InjuryToRecordResponse> {
         val games = eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.GAME)
             .associateBy { it.id!! }
         val hurt = gameEventRepository.findByEventIdIn(games.keys)

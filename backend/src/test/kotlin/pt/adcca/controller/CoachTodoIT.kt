@@ -70,6 +70,7 @@ class CoachTodoIT : IntegrationTestBase() {
     @Autowired private lateinit var gameRepository: GameDetailsRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
     @Autowired private lateinit var blockRepository: TrainingBlockRepository
+    @Autowired private lateinit var effortRepository: pt.adcca.repository.GameEffortRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var me: Coach
@@ -132,17 +133,55 @@ class CoachTodoIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `games, effort and height are not on the list`() {
+    fun `a game within a week without call-up, and a played one without effort, are alerts`() {
         val next = at(3, team, TeamEventType.GAME)
         gameRepository.saveAndFlush(GameDetails(next.id!!, HomeAway.HOME, "Rivais"))
+        val far = at(10, team, TeamEventType.GAME)
+        gameRepository.saveAndFlush(GameDetails(far.id!!, HomeAway.HOME, "Longe"))
         val played = at(-1, team, TeamEventType.GAME)
-        gameRepository.saveAndFlush(GameDetails(played.id!!, HomeAway.HOME, "Rivais"))
+        gameRepository.saveAndFlush(GameDetails(played.id!!, HomeAway.AWAY, "Vizinhos"))
         callUpRepository.saveAndFlush(CallUp(played.id!!).apply { players.add(CalledUpPlayer(ana.id!!)) })
         todos().andExpect {
-            jsonPath("$[?(@.type=='CALL_UP_MISSING')]") { isEmpty() }
-            jsonPath("$[?(@.type=='RESULT_MISSING')]") { isEmpty() }
-            jsonPath("$[?(@.type=='EFFORT_MISSING')]") { isEmpty() }
+            jsonPath("$[?(@.type=='CALLUP_MISSING')].eventId") { value(next.id.toString()) }
+            jsonPath("$[?(@.type=='CALLUP_MISSING')].detail") { value("Rivais") }
+            jsonPath("$[?(@.type=='EFFORT_MISSING')].eventId") { value(played.id.toString()) }
             jsonPath("$[?(@.type=='GROWTH_DUE')]") { isEmpty() }
+        }
+        effortRepository.saveAndFlush(pt.adcca.model.GameEffort(pt.adcca.model.GameEffortId(played.id!!, ana.id!!), 6))
+        todos().andExpect { jsonPath("$[?(@.type=='EFFORT_MISSING')]") { isEmpty() } }
+    }
+
+    @Test
+    fun `a live game still open 2h30 after kickoff is an alert`() {
+        val game = at(-1, team, TeamEventType.GAME)
+        gameRepository.saveAndFlush(
+            GameDetails(game.id!!, HomeAway.HOME, "Rivais").apply { liveState = pt.adcca.model.enums.LiveState.IN_PROGRESS },
+        )
+        todos().andExpect { jsonPath("$[?(@.type=='GAME_STILL_LIVE')].eventId") { value(game.id.toString()) } }
+    }
+
+    @Test
+    fun `the coach's next and last game per team are on Início`() {
+        val next = at(3, team, TeamEventType.GAME)
+        gameRepository.saveAndFlush(GameDetails(next.id!!, HomeAway.AWAY, "Rivais"))
+        val played = at(-2, team, TeamEventType.GAME)
+        gameRepository.saveAndFlush(
+            GameDetails(played.id!!, HomeAway.HOME, "Vizinhos").apply {
+                goalsFor = 3
+                goalsAgainst = 1
+            },
+        )
+        callUpRepository.saveAndFlush(CallUp(played.id!!).apply { players.add(CalledUpPlayer(ana.id!!)) })
+        mvc.get("/api/v1/coach/games-overview") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].teamName") { value("Iniciados A") }
+            jsonPath("$[0].last.opponent") { value("Vizinhos") }
+            jsonPath("$[0].last.goalsFor") { value(3) }
+            jsonPath("$[0].last.effortsToFill") { value(1) }
+            jsonPath("$[0].last.inProgress") { value(false) }
+            jsonPath("$[0].next.opponent") { value("Rivais") }
+            jsonPath("$[0].next.calledUp") { value(0) }
         }
     }
 
