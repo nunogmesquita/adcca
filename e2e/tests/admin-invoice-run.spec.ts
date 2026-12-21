@@ -5,6 +5,12 @@ import { seedCoachTeam, signInAsAdmin } from "../fixtures/coach";
 test("the admin issues the month's missing invoices, from its payment day on", async ({ page }) => {
 	const team = seedCoachTeam("Benjamins", 1);
 	const athleteId = team.athletes[0]?.id;
+	// Enrolled from the 1st: an enrolment starting late in the month is first billed the next one,
+	// so a start of today would leave nothing to issue after the 20th.
+	sql(`
+		UPDATE enrollments SET effective_start_date = date_trunc('month', CURRENT_DATE)::date
+		WHERE athlete_id = '${athleteId}'
+	`);
 	const lisbon = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon" }).format(new Date());
 	const [year, month, day] = lisbon.split("-").map(Number) as [number, number, number];
 	const referenceMonth = `${year}-${String(month).padStart(2, "0")}`;
