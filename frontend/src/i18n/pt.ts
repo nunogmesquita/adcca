@@ -4891,6 +4891,7 @@ export const pt = {
 			reopen: "Continuar o jogo",
 			toStats: "Ver estatísticas",
 			inProgress: "Em curso",
+			fromLive: "Do jogo ao vivo",
 		},
 		stats: {
 			goalTypes: "Tipos de golo",
