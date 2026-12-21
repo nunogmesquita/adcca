@@ -12,6 +12,9 @@ enum class GameEventType {
     GOAL, SHOT, CORNER, FOUL, YELLOW, RED, GK_THROW, TIMEOUT, TRANSITION, GK_ADVANCED_START, GK_ADVANCED_END,
     SET_PIECE,
 
+    // One of our players got hurt: tagged on the bench until a substitution brings them back on
+    INJURY,
+
     // The tactic on court, with the clock
     TACTIC,
 

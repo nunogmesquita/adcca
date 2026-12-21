@@ -302,6 +302,22 @@ class LiveGameIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an injury names one called-up player`() {
+        lock(deviceA)
+        mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${game.id}/call-up") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"players":[{"athleteId":"${ana.id}"}]}"""
+        }.andExpect { status { isOk() } }
+        val injury = { who: String ->
+            """{"id":"${UUID.randomUUID()}","half":1,"second":400,"seq":3,"type":"INJURY",$who"recordedAt":"2026-10-17T09:07:00Z"}"""
+        }
+        send(deviceA, listOf(injury(""""athleteId":"${ana.id}","""))).andExpect { status { isOk() } }
+        send(deviceA, listOf(injury(""))).andExpect(refusedOne)
+        send(deviceA, listOf(injury(""""athleteId":"${visitor.id}","""))).andExpect(refusedOne)
+    }
+
+    @Test
     fun `an own goal has no player`() {
         lock(deviceA)
         mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${game.id}/call-up") {
