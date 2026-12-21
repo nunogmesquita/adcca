@@ -5,7 +5,10 @@ import { SeasonStatsPage } from "./SeasonStatsPage";
 import { TeamProvider } from "./TeamContext";
 
 const extras = vi.hoisted(() => ({ fetchSeasonLogs: vi.fn(), fetchSeasonResults: vi.fn() }));
-const teams = vi.hoisted(() => ({ fetchSquad: vi.fn() }));
+const teams = vi.hoisted(() => ({
+	fetchSquad: vi.fn(),
+	fetchCompetitions: vi.fn().mockResolvedValue([]),
+}));
 vi.mock("@/api/coachGameExtras", () => extras);
 vi.mock("@/api/coachTeams", () => teams);
 

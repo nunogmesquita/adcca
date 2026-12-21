@@ -11,9 +11,11 @@ import { ChipGroup } from "@/components/ui/ChipGroup";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { ResultsSeasonView } from "../components/ResultsSeasonView";
+import { SeasonFilterSelect } from "../components/SeasonFilterSelect";
 import { SeasonStatsView } from "../components/SeasonStatsView";
 import { TrainedPlayedView } from "../live/components/TrainedPlayedView";
 import { resultsSeasonOf } from "../live/resultsSeason";
+import { filterGames, type SeasonFilter, storedFilter, storeFilter } from "../live/seasonFilter";
 import { seasonOf } from "../live/seasonStats";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
@@ -31,6 +33,7 @@ function ResultsSeasonStats() {
 	const [games, setGames] = useState<SeasonGameResult[] | null>(null);
 	const [squad, setSquad] = useState<SquadAthlete[]>([]);
 	const [error, setError] = useState<string | null>(null);
+	const [filter, setFilter] = useSeasonFilter(teamId);
 
 	useEffect(() => {
 		fetchSquad(teamId)
@@ -41,7 +44,10 @@ function ResultsSeasonStats() {
 			.catch((err) => setError(err instanceof Error ? err.message : t("coach.season.errorLoad")));
 	}, [teamId]);
 
-	const season = useMemo(() => (games ? resultsSeasonOf(games) : null), [games]);
+	const season = useMemo(
+		() => (games ? resultsSeasonOf(filterGames(games, filter)) : null),
+		[games, filter],
+	);
 	const names = useMemo(
 		() => new Map(squad.map((a) => [a.athleteId, { name: a.name, jerseyNumber: a.jerseyNumber }])),
 		[squad],
@@ -49,18 +55,28 @@ function ResultsSeasonStats() {
 
 	if (error) return <Alert>{error}</Alert>;
 	if (!season) return <LoadingState />;
-	if (season.totals.games === 0 && season.players.length === 0)
+	if (games?.length === 0)
 		return <EmptyState variant="card" message={t("coach.season.emptyResults")} />;
 
 	return (
 		<div className="space-y-4">
 			<h2 className="text-lg font-semibold text-on-surface">{t("coach.season.title")}</h2>
-			<ResultsSeasonView
-				totals={season.totals}
-				players={season.players}
-				names={names}
-				competitive={features.competitiveStats}
+			<SeasonFilterSelect
+				teamId={teamId}
+				value={filter}
+				used={competitionsOf(games ?? [])}
+				onChange={setFilter}
 			/>
+			{season.totals.games === 0 && season.players.length === 0 ? (
+				<EmptyState variant="card" message={t("coach.season.filterEmpty")} />
+			) : (
+				<ResultsSeasonView
+					totals={season.totals}
+					players={season.players}
+					names={names}
+					competitive={features.competitiveStats}
+				/>
+			)}
 		</div>
 	);
 }
@@ -70,7 +86,9 @@ function LiveSeasonStats() {
 	const { teamId } = useTeamContext();
 	const features = useTeamFeatures();
 	const [view, setView] = useState<View>("season");
-	const [logs, setLogs] = useState<SeasonGameLog[] | null>(null);
+	const [allLogs, setLogs] = useState<SeasonGameLog[] | null>(null);
+	const [filter, setFilter] = useSeasonFilter(teamId);
+	const logs = useMemo(() => (allLogs ? filterGames(allLogs, filter) : null), [allLogs, filter]);
 	const [squad, setSquad] = useState<SquadAthlete[]>([]);
 	const [error, setError] = useState<string | null>(null);
 
@@ -95,8 +113,7 @@ function LiveSeasonStats() {
 
 	if (error) return <Alert>{error}</Alert>;
 	if (!season) return <LoadingState />;
-	if (season.totals.games === 0)
-		return <EmptyState variant="card" message={t("coach.season.empty")} />;
+	if (allLogs?.length === 0) return <EmptyState variant="card" message={t("coach.season.empty")} />;
 
 	return (
 		<div className="space-y-4">
@@ -114,7 +131,16 @@ function LiveSeasonStats() {
 					onChange={setView}
 				/>
 			)}
-			{view === "season" && (
+			<SeasonFilterSelect
+				teamId={teamId}
+				value={filter}
+				used={competitionsOf(allLogs ?? [])}
+				onChange={setFilter}
+			/>
+			{season.totals.games === 0 && (
+				<EmptyState variant="card" message={t("coach.season.filterEmpty")} />
+			)}
+			{view === "season" && season.totals.games > 0 && (
 				<SeasonStatsView
 					totals={season.totals}
 					players={season.players}
@@ -123,7 +149,26 @@ function LiveSeasonStats() {
 					competitive={features.competitiveStats}
 				/>
 			)}
-			{view === "trained" && logs && <TrainedPlayedView teamId={teamId} logs={logs} />}
+			{view === "trained" && logs && season.totals.games > 0 && (
+				<TrainedPlayedView teamId={teamId} logs={logs} />
+			)}
 		</div>
 	);
+}
+
+/** The filter of the season's games, remembered per team on this device. */
+function useSeasonFilter(teamId: string): [SeasonFilter, (filter: SeasonFilter) => void] {
+	const [filter, setFilter] = useState<SeasonFilter>(() => storedFilter(teamId));
+	useEffect(() => setFilter(storedFilter(teamId)), [teamId]);
+	return [
+		filter,
+		(next) => {
+			storeFilter(teamId, next);
+			setFilter(next);
+		},
+	];
+}
+
+function competitionsOf(games: readonly { competitionId?: string | null }[]): Set<string> {
+	return new Set(games.flatMap((g) => (g.competitionId ? [g.competitionId] : [])));
 }

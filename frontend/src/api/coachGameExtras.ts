@@ -92,6 +92,7 @@ export interface SeasonGameResult {
 	opponent: string;
 	homeAway: HomeAway;
 	official: boolean;
+	competitionId?: string | null;
 	result: GameResult;
 	/** Squad players called up; guests are left out. */
 	calledUp: string[];

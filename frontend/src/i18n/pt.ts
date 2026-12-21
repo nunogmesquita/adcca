@@ -4825,6 +4825,11 @@ export const pt = {
 		season: {
 			tab: "Estatísticas",
 			title: "Estatísticas da época",
+			filter: "Jogos",
+			filterAll: "Todos os jogos",
+			filterOfficial: "Oficiais",
+			filterFriendly: "Amigáveis",
+			filterEmpty: "Não há jogos com este filtro.",
 			errorLoad: "Não foi possível carregar as estatísticas da época.",
 			empty: "Ainda não há jogos registados ao vivo. As estatísticas aparecem depois do primeiro.",
 			games: "Jogos",
