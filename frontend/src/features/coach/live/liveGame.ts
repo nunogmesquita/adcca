@@ -91,6 +91,8 @@ export type Outcome =
 /** A team plays short for two minutes after a red card, or until the other team scores. */
 export const PENALTY_SECONDS = 120;
 export const FOULS_BEFORE_NO_WALL = 5;
+/** One foul short of the limit: the team is warned before the next one costs a free kick without a wall. */
+export const FOULS_WARNING = FOULS_BEFORE_NO_WALL - 1;
 export const PLAYERS_ON_COURT = 5;
 
 const CLOCK_TYPES: readonly LiveEventType[] = ["KICKOFF", "PAUSE", "RESUME", "END_HALF", "FINISH"];
@@ -219,6 +221,12 @@ export function foulsIn(events: readonly LiveEvent[], half: 1 | 2, team: Team): 
 /** From the fifth foul of a half, the next one is a free kick with no wall. */
 export function noWallWarning(events: readonly LiveEvent[], half: 1 | 2, team: Team): boolean {
 	return foulsIn(events, half, team) >= FOULS_BEFORE_NO_WALL;
+}
+
+/** How close a team's fouls in a half are to the limit: fine, one short of it, or at it and beyond. */
+export function foulLevel(fouls: number): "ok" | "warning" | "limit" {
+	if (fouls >= FOULS_BEFORE_NO_WALL) return "limit";
+	return fouls >= FOULS_WARNING ? "warning" : "ok";
 }
 
 /** One timeout per team per half. */

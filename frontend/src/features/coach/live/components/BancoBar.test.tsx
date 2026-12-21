@@ -5,7 +5,7 @@ import { BancoBar } from "./BancoBar";
 
 afterEach(cleanup);
 
-function show() {
+function show(ourFouls = 0) {
 	const onRecord = vi.fn();
 	render(
 		<BancoBar
@@ -16,6 +16,7 @@ function show() {
 			onRecord={onRecord}
 			timeoutUsed={(team) => team === "THEM"}
 			gkAdvancedActive={() => false}
+			ourFouls={ourFouls}
 		/>,
 	);
 	return onRecord;
@@ -55,6 +56,21 @@ describe("BancoBar", () => {
 		await tap("Reposição GR");
 		await tap("GD Vilar");
 		expect(onRecord).toHaveBeenLastCalledWith([{ type: "GK_THROW", team: "THEM" }]);
+	});
+
+	it("counts our fouls of the half on the button: amber one short of five, red from five", () => {
+		show(3);
+		expect(screen.getByRole("button", { name: "Faltas 3/5" }).className).toContain("bg-surface");
+		cleanup();
+		show(4);
+		expect(screen.getByRole("button", { name: "Faltas 4/5" }).className).toContain(
+			"bg-status-warning-bg",
+		);
+		cleanup();
+		show(6);
+		expect(screen.getByRole("button", { name: "Faltas 6/5" }).className).toContain(
+			"bg-status-danger-bg",
+		);
 	});
 
 	it("records a goal in one tap", async () => {

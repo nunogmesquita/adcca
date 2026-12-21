@@ -4978,6 +4978,7 @@ export const pt = {
 			chooseTeam: "Escolha a equipa e depois o evento",
 			selectTeamFirst: "Escolha primeiro a equipa",
 			fouls: "Faltas {{team}}: {{count}}",
+			foulsButton: "Faltas {{count}}/{{limit}}",
 			noWall: "{{team}} chegou às 5 faltas: a próxima é livre direto, sem barreira.",
 			timeoutUsed: "Timeout já usado nesta parte",
 			timeoutBlocked: "{{team}} já pediu o timeout desta parte.",

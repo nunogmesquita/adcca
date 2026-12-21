@@ -562,6 +562,7 @@ export function LiveGamePage() {
 											}}
 											timeoutUsed={(team) => timeoutUsed(events, clock.half, team)}
 											gkAdvancedActive={(team) => gkAdvancedActive(events, team)}
+											ourFouls={fouls.us}
 										/>
 									</div>
 								)}

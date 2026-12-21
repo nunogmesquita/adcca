@@ -5,6 +5,7 @@ import {
 	clockOf,
 	courtOf,
 	formatClock,
+	foulLevel,
 	foulsIn,
 	gameTime,
 	gkAdvancedActive,
@@ -110,6 +111,10 @@ describe("score, fouls and timeouts", () => {
 		const fifth = [...log, foul("US", 1)];
 		expect(noWallWarning(fifth, 1, "US")).toBe(true);
 		expect(noWallWarning(fifth, 1, "THEM")).toBe(false);
+	});
+
+	it("rates the fouls of a half: fine to three, a warning at four, the limit from five", () => {
+		expect([0, 3, 4, 5, 7].map(foulLevel)).toEqual(["ok", "ok", "warning", "limit", "limit"]);
 	});
 
 	it("starts the foul count again in the second half", () => {
