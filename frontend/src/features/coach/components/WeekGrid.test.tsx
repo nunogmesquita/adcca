@@ -1,6 +1,6 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import { WeekGrid } from "./WeekGrid";
 
@@ -32,6 +32,7 @@ function show(
 	suggest = true,
 	shown: readonly TeamEvent[] = events,
 	blackouts: readonly Blackout[] = [],
+	onAddEvent?: (date: string) => void,
 ) {
 	render(
 		<MemoryRouter>
@@ -41,6 +42,7 @@ function show(
 				events={shown}
 				blackouts={blackouts}
 				suggest={suggest}
+				onAddEvent={onAddEvent}
 				sessions={[
 					{
 						eventId: "t1",
@@ -143,5 +145,22 @@ describe("WeekGrid", () => {
 	it("adds no extra row when each day has one event", () => {
 		show();
 		expect(screen.queryByText("Outros eventos")).toBeNull();
+	});
+
+	it("opens a new event on a day off or a training's part, never on an event", () => {
+		const add = vi.fn();
+		show(true, events, [], add);
+		fireEvent.click(screen.getByRole("button", { name: /Novo evento em 4.ª feira, 4 nov/ }));
+		expect(add).toHaveBeenCalledWith("2026-11-04");
+		fireEvent.click(screen.getAllByRole("button", { name: /Novo evento em 2.ª feira, 2/ })[0]);
+		expect(add).toHaveBeenCalledWith("2026-11-02");
+		fireEvent.click(screen.getAllByRole("button", { name: /Novo evento em 3.ª feira, 3/ })[0]);
+		expect(add).toHaveBeenCalledWith("2026-11-03");
+		expect(screen.queryAllByRole("button", { name: /Novo evento em Sábado/ })).toHaveLength(0);
+	});
+
+	it("opens nothing when read-only", () => {
+		show();
+		expect(screen.queryAllByRole("button", { name: /Novo evento/ })).toHaveLength(0);
 	});
 });

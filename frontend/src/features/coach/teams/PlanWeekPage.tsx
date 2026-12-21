@@ -17,7 +17,7 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 export function PlanWeekPage() {
 	const { teamId, teamName, sport } = useTeamContext();
 	const features = useTeamFeatures();
-	const { plan, calendar, today, focus, setFocus, editEvent } = usePlanOutlet();
+	const { plan, calendar, today, focus, setFocus, editEvent, addEvent } = usePlanOutlet();
 	const readOnly = useReadOnly();
 	const monday = startOfWeek(focus);
 	const [week, setWeek] = useState<WeekPlan | null>(null);
@@ -81,6 +81,7 @@ export function PlanWeekPage() {
 						blackouts={calendar.blackouts}
 						sessions={week?.sessions ?? []}
 						suggest={features.planning === "REQUIRED"}
+						onAddEvent={readOnly ? undefined : addEvent}
 					/>
 				</div>
 			</section>

@@ -4587,6 +4587,7 @@ export const pt = {
 			state: { AHEAD: "A ganhar", LEVEL: "Empatado", BEHIND: "A perder" },
 		},
 		yearPlan: {
+			addEventOn: "Novo evento em {{day}}",
 			yearTitle: "Macrociclo",
 			seasonTitle: "Objetivos e perguntas da época",
 			seasonButton: "Objetivos da época",
