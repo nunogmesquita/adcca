@@ -67,7 +67,7 @@ describe("matchReport", () => {
 		expect(rotation.length).toBe(120);
 		expect(rotation.stints.b).toEqual([{ from: 0, to: 60 }]);
 		expect(rotation.stints.f).toEqual([{ from: 60, to: 120 }]);
-		expect(rotation.goals).toEqual([{ at: 90, team: "US" }]);
+		expect(rotation.goals).toEqual([{ at: 90, team: "US", athleteId: null }]);
 	});
 
 	it("splits time and goals by tactic and by score", () => {

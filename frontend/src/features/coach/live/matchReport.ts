@@ -98,7 +98,8 @@ export interface Rotation {
 	length: number;
 	/** Each player's time on court, in order. */
 	stints: Record<string, Stint[]>;
-	goals: { at: number; team: Team }[];
+	/** Each goal at its game second, with who scored it when known. */
+	goals: { at: number; team: Team; athleteId: string | null }[];
 }
 
 export interface SplitRow {
@@ -184,7 +185,7 @@ export function matchSplits(
 		}
 		if (e.type === "TACTIC" && e.details?.tactic) tactic = e.details.tactic;
 		if (e.type === "GOAL" && e.team) {
-			goals.push({ at: t, team: e.team });
+			goals.push({ at: t, team: e.team, athleteId: e.athleteId ?? null });
 			if (tactic) tactics.goal(tactic, e.team);
 			scoreStates.goal(state(), e.team);
 			if (e.team === "US") us++;

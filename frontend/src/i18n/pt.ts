@@ -4548,6 +4548,9 @@ export const pt = {
 		},
 		report: {
 			rotation: "Rotações e golos",
+			atHalf: "{{half}}.ª {{time}}",
+			stint: "Entrou {{in}} · Saiu {{out}} · {{time}}",
+			playedTotal: "{{name}}: {{time}} em campo",
 			goalFor: "Marcados",
 			goalAgainst: "Sofridos",
 			time: "Tempo",
