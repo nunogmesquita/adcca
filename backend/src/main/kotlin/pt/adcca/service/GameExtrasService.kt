@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.GameEffortDto
 import pt.adcca.controller.dto.GameEffortsResponse
 import pt.adcca.controller.dto.GameEventDto
+import pt.adcca.controller.dto.InjuryToRecordResponse
 import pt.adcca.controller.dto.MediaLinkRequest
 import pt.adcca.controller.dto.MediaLinkResponse
 import pt.adcca.controller.dto.SeasonGameLogResponse
@@ -21,7 +22,10 @@ import pt.adcca.model.GameEvent
 import pt.adcca.model.MediaLink
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
+import pt.adcca.model.enums.GameEventType
 import pt.adcca.model.enums.TeamEventType
+import pt.adcca.repository.AthleteInjuryRepository
+import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.GameDetailsRepository
 import pt.adcca.repository.GameEffortRepository
@@ -42,6 +46,8 @@ class GameExtrasService(
     private val effortRepository: GameEffortRepository,
     private val mediaRepository: MediaLinkRepository,
     private val gameEventRepository: GameEventRepository,
+    private val injuryRepository: AthleteInjuryRepository,
+    private val athleteRepository: AthleteRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -97,6 +103,51 @@ class GameExtrasService(
         details.statOverrides = dto.overrides.toMap()
         gameDetailsRepository.save(details)
         return StatOverridesDto(details.statOverrides)
+    }
+
+    /**
+     * Players hurt in this team's live games who have no injury started that day, and whom the coach
+     * did not waive: each stays an alert until one or the other.
+     */
+    @Transactional(readOnly = true)
+    fun injuriesToRecord(teamId: UUID, coachId: UUID): List<InjuryToRecordResponse> {
+        accessibleTeam(teamId, coachId, Feature.LIVE_GAME, TeamAccess.READ)
+        val games = eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.GAME)
+            .associateBy { it.id!! }
+        val hurt = gameEventRepository.findByEventIdIn(games.keys)
+            .filter { it.type == GameEventType.INJURY && it.athleteId != null }
+        if (hurt.isEmpty()) return emptyList()
+        val details = gameDetailsRepository.findByEventIdIn(games.keys).associateBy { it.eventId }
+        val athleteIds = hurt.mapNotNull { it.athleteId }.toSet()
+        val startedOn = injuryRepository.findByAthleteIdIn(athleteIds).map { it.athleteId to it.startedOn }.toSet()
+        val names = athleteRepository.findAllById(athleteIds).associate { it.id!! to it.name }
+        return hurt.distinctBy { it.eventId to it.athleteId }.mapNotNull { line ->
+            val game = games.getValue(line.eventId)
+            val d = details[line.eventId] ?: return@mapNotNull null
+            val athleteId = line.athleteId!!
+            val day = game.startsAt.atZone(CalendarRules.LISBON).toLocalDate()
+            if (athleteId in d.injuriesWaived || (athleteId to day) in startedOn) return@mapNotNull null
+            InjuryToRecordResponse(
+                game.id!!,
+                game.startsAt,
+                d.opponent,
+                athleteId,
+                names[athleteId].orEmpty(),
+                line.half,
+                line.second,
+            )
+        }
+    }
+
+    /** The coach chose not to record this player's injury from the game: the alert stops. */
+    @Transactional
+    fun waiveInjury(teamId: UUID, eventId: UUID, athleteId: UUID, coachId: UUID) {
+        accessibleTeam(teamId, coachId, Feature.LIVE_GAME, TeamAccess.WRITE)
+        val event = gameOf(teamId, eventId)
+        val details = gameDetailsRepository.findByEventId(event.id!!)
+            ?: throw NotFoundException(Messages.EVENT_NOT_FOUND)
+        if (athleteId !in details.injuriesWaived) details.injuriesWaived = details.injuriesWaived + athleteId
+        gameDetailsRepository.save(details)
     }
 
     private fun invalidOverride(key: String): Nothing =

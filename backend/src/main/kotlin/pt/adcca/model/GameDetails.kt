@@ -109,6 +109,11 @@ class GameDetails(
     @Column(name = "stat_overrides", columnDefinition = "jsonb", nullable = false)
     var statOverrides: Map<String, Int> = emptyMap()
 
+    /** Players hurt in this game whose injury the coach chose not to record. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "injuries_waived", columnDefinition = "jsonb", nullable = false)
+    var injuriesWaived: List<UUID> = emptyList()
+
     /** A volleyball result, set by set; [goalsFor] and [goalsAgainst] then hold the sets won. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "set_scores", columnDefinition = "jsonb")

@@ -55,3 +55,14 @@ data class SeasonGameLogResponse(
 
 /** Team totals corrected after the game, keyed "US.SHOTS", "THEM.FOULS"... */
 data class StatOverridesDto(val overrides: Map<String, Int> = emptyMap())
+
+/** A player hurt in a live game with no injury record from that day, and not waived. */
+data class InjuryToRecordResponse(
+    val eventId: UUID,
+    val startsAt: Instant,
+    val opponent: String,
+    val athleteId: UUID,
+    val athleteName: String,
+    val half: Int,
+    val second: Int,
+)
