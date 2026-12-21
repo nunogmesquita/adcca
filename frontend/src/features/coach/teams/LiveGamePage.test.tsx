@@ -322,6 +322,12 @@ describe("LiveGamePage", () => {
 		expect(server.filter((e) => e.type === "TIMEOUT")).toHaveLength(1);
 	});
 
+	it("counts no second-half minutes while the first half is played", async () => {
+		await startGame();
+		const court = screen.getByRole("region", { name: "Em campo" });
+		expect(within(court).getByRole("button", { name: /Ana/ })).toHaveTextContent(/Total 00:0\d/);
+	});
+
 	it("asks who comes back once our penalty is over", async () => {
 		await startGame();
 		await userEvent.click(screen.getByRole("button", { name: "Cartão" }));

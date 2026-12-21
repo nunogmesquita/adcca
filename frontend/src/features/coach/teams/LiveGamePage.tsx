@@ -204,9 +204,10 @@ export function LiveGamePage() {
 	const tactic = tacticOf(events, tactics);
 	const goalkeeper = goalkeeperOf(events);
 	const stints = stintSeconds(events, halfMinutes, now);
+	// While the first half is played, the second has given nobody any minutes yet.
 	const playerLines = playersOf(events, halfMinutes, {
 		1: clock.half === 1 ? seconds : null,
-		2: clock.half === 2 ? seconds : null,
+		2: clock.half === 2 ? seconds : 0,
 	});
 	const played = Object.fromEntries(playerLines.map((l) => [l.athleteId, l.secondsTotal]));
 
@@ -690,14 +691,7 @@ export function LiveGamePage() {
 							teamName={CLUB_NAME}
 							opponent={game.opponent}
 							halfMinutes={halfMinutes}
-							players={
-								recordPlayers
-									? playersOf(events, halfMinutes, {
-											1: clock.half === 1 ? seconds : null,
-											2: clock.half === 2 ? seconds : null,
-										})
-									: undefined
-							}
+							players={recordPlayers ? playerLines : undefined}
 							playerNames={players}
 						/>
 						<DialogFooter>
