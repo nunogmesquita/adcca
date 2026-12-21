@@ -58,3 +58,6 @@ data class SendGameEventsRequest(
 data class RefusedLineDto(val id: UUID, val message: String)
 
 data class SendGameEventsResponse(val refused: List<RefusedLineDto>)
+
+/** The coach's answer when the typed result and the live record differ. */
+data class ChooseResultRequest(val source: pt.adcca.model.enums.ResultSource)

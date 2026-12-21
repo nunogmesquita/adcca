@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.ChooseResultRequest
 import pt.adcca.controller.dto.GameEventDto
 import pt.adcca.controller.dto.LiveGameResponse
 import pt.adcca.controller.dto.RecordingLockResponse
@@ -94,6 +95,16 @@ class LiveGameController(
         @PathVariable eventId: UUID,
         @RequestParam deviceId: String?,
     ) = service.reset(teamId, eventId, me(jwt), deviceId)
+
+    /** Which result the game keeps when the typed one and the live record differ. */
+    @PutMapping("/result-source")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun chooseResult(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @PathVariable eventId: UUID,
+        @RequestBody request: ChooseResultRequest,
+    ) = service.chooseResult(teamId, eventId, me(jwt), request.source)
 
     @DeleteMapping("/events/{lineId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

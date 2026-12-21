@@ -31,6 +31,8 @@ import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.GameEventType
 import pt.adcca.model.enums.GameStatus
 import pt.adcca.model.enums.HomeAway
+import pt.adcca.model.enums.LiveState
+import pt.adcca.model.enums.ResultSource
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
@@ -143,6 +145,25 @@ class AgendaIT : IntegrationTestBase() {
         assertEquals(2, featured.live!!.goalsFor)
         assertEquals(1, featured.live!!.goalsAgainst)
         assertTrue(result.anyLive)
+    }
+
+    @Test
+    fun `a game still recorded live reads as under way with its score for two and a half hours after kick-off`() {
+        val running = game(futsal, "2026-11-13T09:00:00Z", score = 3 to 2)
+        detailsRepository.findByEventId(running)!!.let {
+            it.liveState = LiveState.IN_PROGRESS
+            it.resultSource = ResultSource.LIVE
+            detailsRepository.save(it)
+        }
+
+        val during = agenda.agenda(null, null, Instant.parse("2026-11-13T11:00:00Z")).featured!!
+        assertEquals(GameState.LIVE, during.state)
+        assertEquals(3, during.live!!.goalsFor)
+
+        val after = agenda.agenda(null, null, Instant.parse("2026-11-13T11:31:00Z"))
+            .games.single { it.id == running }
+        assertEquals(GameState.FINISHED, after.state)
+        assertEquals(3, after.score!!.goalsFor)
     }
 
     @Test

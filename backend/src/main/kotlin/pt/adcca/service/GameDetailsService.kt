@@ -12,6 +12,7 @@ import pt.adcca.model.GameDetails
 import pt.adcca.model.OpponentClub
 import pt.adcca.model.SetScore
 import pt.adcca.model.enums.HomeAway
+import pt.adcca.model.enums.ResultSource
 import pt.adcca.repository.GameDetailsRepository
 import pt.adcca.repository.TeamCompetitionRepository
 
@@ -97,6 +98,7 @@ class GameDetailsService(
     }
 
     private fun GameDetails.applySets(sets: List<SetScore>?) {
+        resultSource = if (sets.isNullOrEmpty()) null else ResultSource.TYPED
         setScores = sets
         goalsFor = sets?.let { SetResult.won(it) }
         goalsAgainst = sets?.let { SetResult.lost(it) }
@@ -107,6 +109,11 @@ class GameDetailsService(
     }
 
     private fun GameDetails.applyGoals(result: GameResultDto?) {
+        // Saving the game with the score it already has (the live one, say) leaves its source alone;
+        // a score typed over it, or cleared, is the coach's.
+        if (result?.goalsFor != goalsFor || result?.goalsAgainst != goalsAgainst) {
+            resultSource = if (result?.goalsFor == null) null else ResultSource.TYPED
+        }
         goalsFor = result?.goalsFor
         goalsAgainst = result?.goalsAgainst
         extraTimeFor = result?.extraTimeFor
@@ -179,6 +186,8 @@ class GameDetailsService(
             ),
             externalSource = externalSource,
             externalId = externalId,
+            resultSource = resultSource,
+            liveState = liveState,
         )
     }
 }
