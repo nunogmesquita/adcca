@@ -43,6 +43,8 @@ interface BancoBarProps {
 	readonly timeoutUsed: (team: Team) => boolean;
 	/** Whether a team is playing 5x4 with its keeper up, so the button ends it. */
 	readonly gkAdvancedActive: (team: Team) => boolean;
+	/** Timeouts are only asked for while a half is being played. */
+	readonly timeoutOpen?: boolean;
 	/** Our fouls in this half: the button counts them up to the limit. */
 	readonly ourFouls: number;
 }
@@ -70,6 +72,7 @@ export function BancoBar({
 	timeoutUsed,
 	gkAdvancedActive,
 	ourFouls,
+	timeoutOpen = true,
 }: BancoBarProps) {
 	const [flow, setFlow] = useState<Flow | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
@@ -93,11 +96,17 @@ export function BancoBar({
 		/>
 	);
 
-	const button = (icon: string, label: string, onClick: () => void, colours: string = PLAIN) => (
+	const button = (
+		icon: string,
+		label: string,
+		onClick: () => void,
+		colours: string = PLAIN,
+		open = true,
+	) => (
 		<button
 			key={label}
 			type="button"
-			disabled={!enabled}
+			disabled={!enabled || !open}
 			onClick={onClick}
 			className={`${BUTTON} ${colours}`}
 		>
@@ -131,7 +140,13 @@ export function BancoBar({
 				FOUL_COLOURS[foulLevel(ourFouls)],
 			)}
 			{button("style", t("coach.live.card"), () => setFlow({ step: "card-team" }))}
-			{button("timer", t("coach.live.event.TIMEOUT"), () => setFlow({ step: "timeout-team" }))}
+			{button(
+				"timer",
+				t("coach.live.event.TIMEOUT"),
+				() => setFlow({ step: "timeout-team" }),
+				PLAIN,
+				timeoutOpen,
+			)}
 			{button("bolt", t("coach.live.event.TRANSITION"), () => setFlow({ step: "transition-team" }))}
 			{button("sports_handball", t("coach.live.event.GK_THROW"), () =>
 				setFlow({ step: "throw-team" }),

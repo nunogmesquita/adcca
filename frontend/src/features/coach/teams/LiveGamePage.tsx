@@ -37,11 +37,13 @@ import {
 	SendProgress,
 } from "../live/components/LiveSync";
 import { PlayerPickerSheet } from "../live/components/PickerSheets";
+import { TimeoutBanner } from "../live/components/TimeoutBanner";
 import { arrangeByPosition, shapeOf, swapPlaces } from "../live/courtSlots";
 import { exportArchive } from "../live/liveExport";
 import {
 	activePenalties,
 	courtOf,
+	currentTimeout,
 	firstHalfSeconds,
 	foulsIn,
 	gameTime,
@@ -53,6 +55,7 @@ import {
 	sortEvents,
 	stintSeconds,
 	tacticOf,
+	timeoutSecondsLeft,
 	timeoutUsed,
 } from "../live/liveGame";
 import { type LivePlayer, playersById, toLivePlayers } from "../live/livePlayers";
@@ -191,6 +194,9 @@ export function LiveGamePage() {
 
 	const control = (line: Parameters<typeof live.record>[0][number]) => void live.record([line]);
 	const canRecord = holding && clock.phase !== "finished" && clock.phase !== "not_started";
+	// A timeout is asked for while a half is played, and stops the clock until Retomar.
+	const timeoutOpen = clock.phase === "running" || clock.phase === "paused";
+	const timeout = currentTimeout(events, clock);
 	// The youngest escalões only keep minutes.
 	const minutesOnly = features.playbook && !features.tagging;
 	const showBanco = recordPlayers;
@@ -271,6 +277,7 @@ export function LiveGamePage() {
 			onCourt={onCourtPlayers}
 			timeoutUsed={(team) => timeoutUsed(events, clock.half, team)}
 			gkAdvancedActive={(team) => gkAdvancedActive(events, team)}
+			timeoutOpen={timeoutOpen}
 			enabled={canRecord}
 			onRecord={(lines) => void live.record(lines)}
 		/>
@@ -405,6 +412,15 @@ export function LiveGamePage() {
 					onSecondHalf={() => control({ type: "KICKOFF", half: 2, second: 0 })}
 					onFinish={() => control({ type: "FINISH" })}
 				/>
+
+				{timeout && (
+					<TimeoutBanner
+						teamName={timeout.team === "THEM" ? game.opponent : CLUB_NAME}
+						secondsLeft={timeoutSecondsLeft(timeout, live.nowMs)}
+						canResume={holding && !needsLineup}
+						onResume={() => control({ type: "RESUME" })}
+					/>
+				)}
 
 				{needsLineup &&
 					(tooFew ? (
@@ -564,6 +580,7 @@ export function LiveGamePage() {
 											timeoutUsed={(team) => timeoutUsed(events, clock.half, team)}
 											gkAdvancedActive={(team) => gkAdvancedActive(events, team)}
 											ourFouls={fouls.us}
+											timeoutOpen={timeoutOpen}
 										/>
 									</div>
 								)}

@@ -165,6 +165,20 @@ describe("useLiveGame", () => {
 		expect(seqs[1]).toBeGreaterThan(seqs[0] as number);
 	});
 
+	it("stops the clock when a timeout is recorded while it runs", async () => {
+		const { result } = setup();
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		api.sendEvents.mockRejectedValue(new TypeError("offline"));
+		await act(async () => {
+			await result.current.record([{ type: "KICKOFF", half: 1, second: 0 }]);
+		});
+		await act(async () => {
+			await result.current.record([{ type: "TIMEOUT", team: "THEM" }]);
+		});
+		expect(result.current.events.slice(-2).map((e) => e.type)).toEqual(["TIMEOUT", "PAUSE"]);
+		expect(result.current.clock.phase).toBe("paused");
+	});
+
 	it("says when another device has taken the recording over", async () => {
 		const { result } = setup();
 		await waitFor(() => expect(result.current.loading).toBe(false));

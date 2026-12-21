@@ -41,6 +41,8 @@ interface LiveEventPadProps {
 	readonly onCourt: readonly LivePlayer[];
 	readonly timeoutUsed: (team: Team) => boolean;
 	readonly gkAdvancedActive: (team: Team) => boolean;
+	/** Timeouts are only asked for while a half is being played. */
+	readonly timeoutOpen?: boolean;
 	/** False on a device that is only watching, or before the game starts. */
 	readonly enabled: boolean;
 	readonly onRecord: (lines: NewLine[]) => void;
@@ -56,6 +58,7 @@ export function LiveEventPad({
 	onCourt,
 	timeoutUsed,
 	gkAdvancedActive,
+	timeoutOpen = true,
 	enabled,
 	onRecord,
 }: LiveEventPadProps) {
@@ -139,7 +142,7 @@ export function LiveEventPad({
 						key={type}
 						type="button"
 						onClick={() => tap(type)}
-						disabled={!enabled}
+						disabled={!enabled || (type === "TIMEOUT" && !timeoutOpen)}
 						className="flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-border bg-surface px-2 text-sm font-medium text-on-surface transition hover:bg-surface-dim active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						{EVENT_ICONS[type] && (

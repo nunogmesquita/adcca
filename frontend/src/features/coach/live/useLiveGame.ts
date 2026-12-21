@@ -22,6 +22,7 @@ import {
 	secondsAt,
 	sortEvents,
 	type Team,
+	withTimeoutPause,
 } from "./liveGame";
 import {
 	type ArchivedLog,
@@ -531,19 +532,21 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 			const running = clockOf(mergeLog(server, await store.load(gameId), changes));
 			const current = secondsAt(running, now);
 			const half = running.half;
-			const made = lines.map<LiveEvent>((line) => ({
-				id: crypto.randomUUID(),
-				half: line.half ?? half,
-				second: line.second ?? current,
-				seq: seq.current++,
-				team: line.team ?? null,
-				type: line.type,
-				outcome: line.outcome ?? null,
-				athleteId: line.athleteId ?? null,
-				athleteInId: line.athleteInId ?? null,
-				details: line.details ?? null,
-				recordedAt: new Date(now).toISOString(),
-			}));
+			const made = withTimeoutPause(lines, running.phase, { type: "PAUSE" }).map<LiveEvent>(
+				(line) => ({
+					id: crypto.randomUUID(),
+					half: line.half ?? half,
+					second: line.second ?? current,
+					seq: seq.current++,
+					team: line.team ?? null,
+					type: line.type,
+					outcome: line.outcome ?? null,
+					athleteId: line.athleteId ?? null,
+					athleteInId: line.athleteInId ?? null,
+					details: line.details ?? null,
+					recordedAt: new Date(now).toISOString(),
+				}),
+			);
 			for (const line of made) await store.add(gameId, line);
 			setPending((p) => [...p, ...made]);
 			setSync((s) => (s === "synced" ? "pending" : s));

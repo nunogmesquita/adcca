@@ -229,6 +229,42 @@ export function foulLevel(fouls: number): "ok" | "warning" | "limit" {
 	return fouls >= FOULS_WARNING ? "warning" : "ok";
 }
 
+/** A timeout lasts a minute. */
+export const TIMEOUT_SECONDS = 60;
+
+/**
+ * A timeout stops the clock: a running clock gets a pause on the same second, straight after the
+ * timeout. A clock already stopped is left as it is.
+ */
+export function withTimeoutPause<L extends { type: LiveEventType }>(
+	lines: readonly L[],
+	phase: Phase,
+	pause: L,
+): L[] {
+	if (phase !== "running" || lines.some((l) => l.type === "PAUSE")) return [...lines];
+	const at = lines.findIndex((l) => l.type === "TIMEOUT");
+	if (at < 0) return [...lines];
+	return [...lines.slice(0, at + 1), pause, ...lines.slice(at + 1)];
+}
+
+/** The timeout the game is stopped for: the last one of the half while the clock is paused, until it resumes. */
+export function currentTimeout(events: readonly LiveEvent[], clock: Clock): LiveEvent | null {
+	if (clock.phase !== "paused") return null;
+	let last: LiveEvent | null = null;
+	for (const e of sortEvents(events)) {
+		if (e.half !== clock.half) continue;
+		if (e.type === "TIMEOUT") last = e;
+		else if (e.type === "RESUME" || e.type === "KICKOFF") last = null;
+	}
+	return last;
+}
+
+/** Seconds left of [timeout]'s minute at [nowMs], by the wall clock: the game clock is stopped. */
+export function timeoutSecondsLeft(timeout: LiveEvent, nowMs: number): number {
+	const gone = Math.floor((nowMs - Date.parse(timeout.recordedAt)) / 1000);
+	return Math.max(0, TIMEOUT_SECONDS - Math.max(0, gone));
+}
+
 /** One timeout per team per half. */
 export function timeoutUsed(events: readonly LiveEvent[], half: 1 | 2, team: Team): boolean {
 	return events.some((e) => e.type === "TIMEOUT" && e.half === half && e.team === team);

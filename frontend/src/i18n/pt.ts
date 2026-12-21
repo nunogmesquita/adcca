@@ -4983,6 +4983,7 @@ export const pt = {
 			noWall: "{{team}} chegou às 5 faltas: a próxima é livre direto, sem barreira.",
 			timeoutUsed: "Timeout já usado nesta parte",
 			timeoutBlocked: "{{team}} já pediu o timeout desta parte.",
+			timeoutBanner: "Desconto de tempo: {{team}}",
 			penaltyLeft: "{{team}} em inferioridade: {{time}}",
 			penaltyLeftGoal: "Termina com um golo do adversário",
 			penaltyEnded: "Inferioridade terminada",
