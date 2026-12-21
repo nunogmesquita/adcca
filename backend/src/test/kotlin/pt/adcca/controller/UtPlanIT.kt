@@ -103,6 +103,19 @@ class UtPlanIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the goalkeepers' own lane is on by default, kept per plan, and the next plan takes the last one`() {
+        mvc.get(planUrl(training)) { with(coachJwt) }.andExpect { jsonPath("$.splitGoalkeepers") { value(true) } }
+        savePlan("""{"exercises":[],"splitGoalkeepers":false}""").andExpect {
+            jsonPath("$.splitGoalkeepers") { value(false) }
+        }
+        // An older page that leaves it out changes nothing.
+        savePlan("""{"version":0,"exercises":[]}""").andExpect { jsonPath("$.splitGoalkeepers") { value(false) } }
+        val next = event(team, TeamEventType.TRAINING)
+        mvc.get(planUrl(next)) { with(coachJwt) }.andExpect { jsonPath("$.splitGoalkeepers") { value(false) } }
+        savePlan("""{"exercises":[]}""", of = next).andExpect { jsonPath("$.splitGoalkeepers") { value(false) } }
+    }
+
+    @Test
     fun `a plan is saved with its exercises in order and read back`() {
         savePlan(twoExercises).andExpect {
             status { isOk() }

@@ -1,11 +1,8 @@
 package pt.adcca.service
 
-import java.time.Instant
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.controller.dto.GameEffortDto
-import pt.adcca.controller.dto.GameEffortsResponse
 import pt.adcca.controller.dto.GameEventDto
 import pt.adcca.controller.dto.InjuryToRecordResponse
 import pt.adcca.controller.dto.MediaLinkRequest
@@ -16,8 +13,6 @@ import pt.adcca.controller.dto.StatOverridesDto
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.GameEffort
-import pt.adcca.model.GameEffortId
 import pt.adcca.model.GameEvent
 import pt.adcca.model.MediaLink
 import pt.adcca.model.Team
@@ -28,13 +23,12 @@ import pt.adcca.repository.AthleteInjuryRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.GameDetailsRepository
-import pt.adcca.repository.GameEffortRepository
 import pt.adcca.repository.GameEventRepository
 import pt.adcca.repository.MediaLinkRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 
-/** What a coach adds to a game after it: each player's effort, links to the video, and the season's logs. */
+/** What a coach adds to a game after it: links to the video, corrected totals, and the season's logs. */
 @Service
 @Suppress("TooManyFunctions")
 class GameExtrasService(
@@ -43,44 +37,11 @@ class GameExtrasService(
     private val eventRepository: TeamEventRepository,
     private val gameDetailsRepository: GameDetailsRepository,
     private val callUpRepository: CallUpRepository,
-    private val effortRepository: GameEffortRepository,
     private val mediaRepository: MediaLinkRepository,
     private val gameEventRepository: GameEventRepository,
     private val injuryRepository: AthleteInjuryRepository,
     private val athleteRepository: AthleteRepository,
 ) {
-
-    @Transactional(readOnly = true)
-    fun efforts(teamId: UUID, eventId: UUID, coachId: UUID): GameEffortsResponse {
-        accessibleTeam(teamId, coachId, Feature.GAMES, TeamAccess.READ)
-        val event = gameOf(teamId, eventId)
-        val efforts = effortRepository.findByIdEventId(event.id!!)
-            .map { GameEffortDto(it.id.athleteId, it.rpe, it.minutes) }
-        return GameEffortsResponse(efforts)
-    }
-
-    /** Replaces the game's efforts with those sent; only called-up players, 0-10. */
-    @Transactional
-    fun saveEfforts(teamId: UUID, eventId: UUID, coachId: UUID, efforts: List<GameEffortDto>): GameEffortsResponse {
-        accessibleTeam(teamId, coachId, Feature.GAMES, TeamAccess.WRITE)
-        val event = gameOf(teamId, eventId)
-        val called = calledUp(event)
-        val valid = efforts.map { validEffort(it, called) }.associateBy { it.athleteId }.values
-        effortRepository.deleteByIdEventId(event.id!!)
-        effortRepository.flush()
-        effortRepository.saveAll(
-            valid.map {
-                GameEffort(
-                    GameEffortId(event.id!!, it.athleteId!!),
-                    it.rpe!!,
-                    it.minutes,
-                    coachId,
-                    Instant.now(),
-                )
-            },
-        )
-        return GameEffortsResponse(valid.toList())
-    }
 
     @Transactional(readOnly = true)
     fun statOverrides(teamId: UUID, eventId: UUID, coachId: UUID): StatOverridesDto {
@@ -159,19 +120,6 @@ class GameExtrasService(
     private fun invalidOverride(key: String): Nothing =
         throw BadRequestException(Messages.LIVE_EVENT_INVALID.format(key))
 
-    private fun calledUp(event: TeamEvent): Set<UUID> =
-        callUpRepository.findByEventId(event.id!!)?.players.orEmpty().map { it.athleteId }.toSet()
-
-    /** A called-up player with an effort from 0 to 10 and, when known, the minutes played. */
-    private fun validEffort(dto: GameEffortDto, called: Set<UUID>): GameEffortDto {
-        val athlete = dto.athleteId
-        val rpe = dto.rpe
-        if (athlete == null || rpe == null) throw BadRequestException(Messages.EFFORT_INVALID)
-        if (rpe !in 0..MAX_RPE || athlete !in called) throw BadRequestException(Messages.EFFORT_INVALID)
-        if (dto.minutes != null && dto.minutes !in 0..MAX_MINUTES) throw BadRequestException(Messages.EFFORT_INVALID)
-        return dto
-    }
-
     @Transactional(readOnly = true)
     fun media(teamId: UUID, eventId: UUID, coachId: UUID): List<MediaLinkResponse> {
         accessibleTeam(teamId, coachId, Feature.LIVE_GAME, TeamAccess.READ)
@@ -243,9 +191,13 @@ class GameExtrasService(
         val ids = games.mapNotNull { it.id }
         val details = gameDetailsRepository.findByEventIdIn(ids).associateBy { it.eventId }
         val callUps = callUpRepository.findByEventIdIn(ids).associateBy { it.eventId }
-        val played = effortRepository.findByIdEventIdIn(ids)
-            .filter { (it.minutes ?: 0) > 0 }
-            .groupBy({ it.id.eventId }, { it.id.athleteId })
+        // Who played: whoever was on court in the live record.
+        val logs = gameEventRepository.findByEventIdIn(ids).groupBy { it.eventId }
+        val played = logs.mapValues { (id, log) ->
+            GameMinutes.secondsPerAthlete(log, details[id]?.halfMinutes ?: DEFAULT_HALF_MINUTES)
+                .filterValues { it > 0 }
+                .keys
+        }
         return games.mapNotNull { game ->
             val d = details[game.id] ?: return@mapNotNull null
             val called = callUps[game.id]?.players.orEmpty().filter { !it.guest }.map { it.athleteId }
@@ -300,7 +252,7 @@ class GameExtrasService(
 
     private fun gameOf(teamId: UUID, eventId: UUID): TeamEvent {
         val event = ownEvent(teamId, eventId)
-        if (event.type != TeamEventType.GAME) throw BadRequestException(Messages.EFFORT_ONLY_GAME)
+        if (event.type != TeamEventType.GAME) throw BadRequestException(Messages.GAME_ONLY)
         return event
     }
 
@@ -312,8 +264,7 @@ class GameExtrasService(
     }
 
     private companion object {
-        const val MAX_RPE = 10
-        const val MAX_MINUTES = 120
+        const val DEFAULT_HALF_MINUTES = 25
         const val MAX_OVERRIDE = 999
         val SIDES = setOf("US", "THEM")
 

@@ -16,7 +16,6 @@ import pt.adcca.model.enums.LiveState
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.GameDetailsRepository
-import pt.adcca.repository.GameEffortRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
@@ -32,7 +31,6 @@ class CoachGamesOverviewService(
     private val eventRepository: TeamEventRepository,
     private val gameDetailsRepository: GameDetailsRepository,
     private val callUpRepository: CallUpRepository,
-    private val effortRepository: GameEffortRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -61,8 +59,6 @@ class CoachGamesOverviewService(
     }
 
     private fun lastOf(game: TeamEvent, d: GameDetails, now: Instant): LastGameDto {
-        val called = callUpRepository.findByEventId(game.id!!)?.players.orEmpty().map { it.athleteId }.toSet()
-        val rated = effortRepository.findByIdEventId(game.id!!).map { it.id.athleteId }.toSet()
         val live = d.liveState == LiveState.IN_PROGRESS && Duration.between(game.startsAt, now) < LIVE_FOR
         return LastGameDto(
             eventId = game.id!!,
@@ -76,7 +72,6 @@ class CoachGamesOverviewService(
             setScores = d.setScores,
             resultSource = d.resultSource,
             inProgress = live,
-            effortsToFill = (called - rated).size,
         )
     }
 

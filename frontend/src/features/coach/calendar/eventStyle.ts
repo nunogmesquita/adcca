@@ -14,6 +14,18 @@ export const EVENT_CLASSES: Record<TeamEventType, string> = {
 	OTHER: "bg-plan-other-bg text-plan-other-text",
 };
 
+/** A training unit already done: its attendance is saved. */
+export const UT_DONE_CLASSES = "bg-status-success-bg text-status-success-text";
+
+/** A training unit still a draft: its attendance is not saved yet. */
+export const UT_DRAFT_CLASSES = "bg-status-warning-bg text-status-warning-text";
+
+/** An event's colours: a training is green once done and yellow while still a draft. */
+export function eventClasses(event: Pick<TeamEvent, "type" | "attendanceTaken">): string {
+	if (event.type !== "TRAINING") return EVENT_CLASSES[event.type];
+	return event.attendanceTaken ? UT_DONE_CLASSES : UT_DRAFT_CLASSES;
+}
+
 /** Days the team doesn't train, on every planning sheet. */
 export const PAUSE_CLASSES = "bg-status-neutral-bg text-status-neutral-text";
 

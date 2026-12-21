@@ -46,6 +46,8 @@ export interface UtPlan {
 	physicalEmphasis?: string | null;
 	actualMinutes?: number | null;
 	review?: UtReview;
+	/** Whether the goalkeepers get their own lane; a new plan takes the team's last one. */
+	splitGoalkeepers?: boolean;
 }
 
 export interface SavePlanInput {
@@ -59,6 +61,7 @@ export interface SavePlanInput {
 	physicalEmphasis: string | null;
 	actualMinutes: number | null;
 	review: UtReview;
+	splitGoalkeepers: boolean;
 }
 
 export interface TemplateSummary {

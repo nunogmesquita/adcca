@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamEvent } from "@/api/coachCalendar";
 import type { CallUp } from "@/api/coachGames";
 import { GAME_HOLD_KEY } from "@/auth/idleSession";
+import { ev, starters } from "../live/liveFixtures";
 import type { LiveEvent } from "../live/liveGame";
 import { MemoryPendingStore, type PendingStore } from "../live/liveQueue";
 import type { GameOutletContext } from "./GameContext";
@@ -443,5 +444,40 @@ describe("LiveGamePage", () => {
 		expect(
 			await screen.findByText("Ainda não há convocados. Faça a convocatória primeiro."),
 		).toBeInTheDocument();
+	});
+
+	it("stops the clock at full time and asks to end the game", async () => {
+		// The second half started long ago, so its clock is already past the end.
+		server = [
+			...starters("p1", "p2", "p3", "p4", "p5"),
+			ev({ type: "KICKOFF" }),
+			ev({ type: "END_HALF", second: 1500 }),
+			ev({ type: "KICKOFF", half: 2 }),
+		];
+		lock = mine;
+		show();
+		const dialog = await screen.findByRole("dialog", { name: "Terminar o jogo?" });
+		await waitFor(() =>
+			expect(server.at(-1)).toMatchObject({ type: "PAUSE", half: 2, second: 1500 }),
+		);
+		await userEvent.click(within(dialog).getByRole("button", { name: "Terminar jogo" }));
+		await waitFor(() => expect(server.at(-1)?.type).toBe("FINISH"));
+	});
+
+	it("leaves the game running when the coach is not ready to end it", async () => {
+		server = [
+			...starters("p1", "p2", "p3", "p4", "p5"),
+			ev({ type: "KICKOFF" }),
+			ev({ type: "END_HALF", second: 1500 }),
+			ev({ type: "KICKOFF", half: 2 }),
+		];
+		lock = mine;
+		show();
+		const dialog = await screen.findByRole("dialog", { name: "Terminar o jogo?" });
+		await userEvent.click(within(dialog).getByRole("button", { name: "Ainda não" }));
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog", { name: "Terminar o jogo?" })).toBeNull(),
+		);
+		expect(server.some((e) => e.type === "FINISH")).toBe(false);
 	});
 });

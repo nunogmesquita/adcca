@@ -70,7 +70,6 @@ class CoachTodoIT : IntegrationTestBase() {
     @Autowired private lateinit var gameRepository: GameDetailsRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
     @Autowired private lateinit var blockRepository: TrainingBlockRepository
-    @Autowired private lateinit var effortRepository: pt.adcca.repository.GameEffortRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var me: Coach
@@ -133,7 +132,7 @@ class CoachTodoIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a game within a week without call-up, and a played one without effort, are alerts`() {
+    fun `a game within a week without call-up is an alert, and a played one asks for nothing more`() {
         val next = at(3, team, TeamEventType.GAME)
         gameRepository.saveAndFlush(GameDetails(next.id!!, HomeAway.HOME, "Rivais"))
         val far = at(10, team, TeamEventType.GAME)
@@ -144,11 +143,9 @@ class CoachTodoIT : IntegrationTestBase() {
         todos().andExpect {
             jsonPath("$[?(@.type=='CALLUP_MISSING')].eventId") { value(next.id.toString()) }
             jsonPath("$[?(@.type=='CALLUP_MISSING')].detail") { value("Rivais") }
-            jsonPath("$[?(@.type=='EFFORT_MISSING')].eventId") { value(played.id.toString()) }
+            jsonPath("$[?(@.eventId=='${played.id}')]") { isEmpty() }
             jsonPath("$[?(@.type=='GROWTH_DUE')]") { isEmpty() }
         }
-        effortRepository.saveAndFlush(pt.adcca.model.GameEffort(pt.adcca.model.GameEffortId(played.id!!, ana.id!!), 6))
-        todos().andExpect { jsonPath("$[?(@.type=='EFFORT_MISSING')]") { isEmpty() } }
     }
 
     @Test
@@ -178,7 +175,6 @@ class CoachTodoIT : IntegrationTestBase() {
             jsonPath("$[0].teamName") { value("Iniciados A") }
             jsonPath("$[0].last.opponent") { value("Vizinhos") }
             jsonPath("$[0].last.goalsFor") { value(3) }
-            jsonPath("$[0].last.effortsToFill") { value(1) }
             jsonPath("$[0].last.inProgress") { value(false) }
             jsonPath("$[0].next.opponent") { value("Rivais") }
             jsonPath("$[0].next.calledUp") { value(0) }

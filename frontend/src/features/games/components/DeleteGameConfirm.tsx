@@ -17,7 +17,6 @@ export function atStakeItems(stake: AtStake): string[] {
 	return [
 		stake.calledUp > 0 ? t("games.atStake.calledUp", { count: stake.calledUp }) : null,
 		stake.liveEvents > 0 ? t("games.atStake.liveEvents", { count: stake.liveEvents }) : null,
-		stake.efforts > 0 ? t("games.atStake.efforts", { count: stake.efforts }) : null,
 		stake.media > 0 ? t("games.atStake.media", { count: stake.media }) : null,
 	].filter((item): item is string => item !== null);
 }

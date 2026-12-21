@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { fetchGamesOverview, type TeamGamesOverview } from "@/api/coachDashboard";
 import { waiveInjury } from "@/api/coachGameExtras";
+import { finishGame } from "@/api/coachLive";
 import { type CoachTodo, fetchCoachTodos } from "@/api/coachPhysical";
 import { useAuth } from "@/auth/AuthContext";
 import { FestiveGreeting } from "@/components/festive";
@@ -59,6 +60,16 @@ export function CoachDashboard() {
 		}
 	};
 
+	const finish = async (todo: CoachTodo) => {
+		if (!todo.teamId || !todo.eventId) return;
+		try {
+			await finishGame(todo.teamId, todo.eventId);
+			setTodos((list) => list?.filter((item) => item !== todo) ?? null);
+		} catch (err) {
+			setTodoError(err instanceof Error ? err.message : t("coach.todos.errorLoad"));
+		}
+	};
+
 	return (
 		<div className="space-y-8">
 			<PageHeader
@@ -101,7 +112,12 @@ export function CoachDashboard() {
 								today={upcoming.today}
 							/>
 						</section>
-						<CoachTodos todos={todos} error={todoError} onWaive={(todo) => void waive(todo)} />
+						<CoachTodos
+							todos={todos}
+							error={todoError}
+							onWaive={(todo) => void waive(todo)}
+							onFinishGame={(todo) => void finish(todo)}
+						/>
 					</div>
 
 					<section aria-labelledby="coach-teams-heading">

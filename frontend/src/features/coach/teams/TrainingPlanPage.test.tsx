@@ -223,6 +223,23 @@ describe("TrainingPlanPage", () => {
 		expect(screen.getAllByRole("region", { name: "Guarda-redes" })).toHaveLength(3);
 	});
 
+	it("puts the goalkeepers in with the field players when the switch is off, and saves it", async () => {
+		plans.savePlan.mockResolvedValue(plan({ version: 2, splitGoalkeepers: false }));
+		show();
+		const toggle = await screen.findByRole("switch", { name: "Separar guarda-redes" });
+		expect(toggle).toBeChecked();
+		await userEvent.click(toggle);
+		expect(screen.queryAllByRole("region", { name: "Guarda-redes" })).toHaveLength(0);
+		await userEvent.click(screen.getByRole("button", { name: "Guardar plano" }));
+		await waitFor(() =>
+			expect(plans.savePlan).toHaveBeenCalledWith(
+				"t1",
+				"ev1",
+				expect.objectContaining({ splitGoalkeepers: false }),
+			),
+		);
+	});
+
 	it("saves the edited plan with the version it loaded", async () => {
 		plans.savePlan.mockResolvedValue(plan({ version: 2, objectives: "Pressão alta" }));
 		show();

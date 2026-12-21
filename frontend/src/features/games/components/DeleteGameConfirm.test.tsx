@@ -5,7 +5,7 @@ import { atStakeItems, DeleteGameConfirm } from "./DeleteGameConfirm";
 
 afterEach(cleanup);
 
-const none = { calledUp: 0, liveEvents: 0, efforts: 0, media: 0, any: false };
+const none = { calledUp: 0, liveEvents: 0, media: 0, any: false };
 
 describe("DeleteGameConfirm", () => {
 	it("asks once for a game nobody has worked on", async () => {
@@ -34,9 +34,8 @@ describe("DeleteGameConfirm", () => {
 	});
 
 	it("names everything that would go", () => {
-		expect(atStakeItems({ calledUp: 12, liveEvents: 0, efforts: 3, media: 1, any: true })).toEqual([
+		expect(atStakeItems({ calledUp: 12, liveEvents: 0, media: 1, any: true })).toEqual([
 			"convocatória com 12 atletas",
-			"3 registos de esforço",
 			"1 vídeos ou ligações",
 		]);
 	});

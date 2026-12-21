@@ -106,6 +106,7 @@ export function LiveGamePage() {
 	const [lockError, setLockError] = useState<string | null>(null);
 	// A game already over when the page opens asks before it is played on; null: not known yet.
 	const [finishedOnEntry, setFinishedOnEntry] = useState<boolean | null>(null);
+	const [askFinish, setAskFinish] = useState(false);
 	const [askResult, setAskResult] = useState(false);
 	const [offerInjuries, setOfferInjuries] = useState(false);
 	const [choosing, setChoosing] = useState(false);
@@ -165,6 +166,8 @@ export function LiveGamePage() {
 		autoPaused.current = clock.half;
 		void record([{ type: "PAUSE", second: halfMinutes * 60 }]);
 		say(t("coach.live.halfEnded", { half: String(clock.half) }));
+		// At full time the coach is asked to end the game, so it is not left running by mistake.
+		if (clock.half === 2) setAskFinish(true);
 	}, [holding, clock.phase, clock.half, seconds, halfMinutes, record, say]);
 
 	useEffect(() => {
@@ -210,6 +213,12 @@ export function LiveGamePage() {
 	const tooFew = recordPlayers && players.length < 5;
 
 	const control = (line: Parameters<typeof live.record>[0][number]) => void live.record([line]);
+	/** Ends the game; a result typed by hand that differs is settled next, then any injuries. */
+	const endGame = () => {
+		control({ type: "FINISH" });
+		if (typedDiffers(game, score)) setAskResult(true);
+		setOfferInjuries(true);
+	};
 	const canRecord = holding && clock.phase !== "finished" && clock.phase !== "not_started";
 	// A timeout is asked for while a half is played, and stops the clock until Retomar.
 	const timeoutOpen = clock.phase === "running" || clock.phase === "paused";
@@ -428,11 +437,7 @@ export function LiveGamePage() {
 					onResume={() => control({ type: "RESUME" })}
 					onEndHalf={() => control({ type: "END_HALF" })}
 					onSecondHalf={() => control({ type: "KICKOFF", half: 2, second: 0 })}
-					onFinish={() => {
-						control({ type: "FINISH" });
-						if (typedDiffers(game, score)) setAskResult(true);
-						setOfferInjuries(true);
-					}}
+					onFinish={endGame}
 				/>
 
 				{timeout && (
@@ -704,6 +709,20 @@ export function LiveGamePage() {
 						{drag.label}
 					</div>
 				)}
+
+				<ConfirmDialog
+					open={askFinish && clock.phase === "paused" && holding}
+					variant="primary"
+					title={t("coach.live.fullTimeTitle")}
+					message={t("coach.live.fullTimeBody")}
+					confirmLabel={t("coach.live.finish")}
+					cancelLabel={t("coach.live.fullTimeLater")}
+					onCancel={() => setAskFinish(false)}
+					onConfirm={() => {
+						setAskFinish(false);
+						endGame();
+					}}
+				/>
 
 				<ConfirmDialog
 					open={Boolean(finishedOnEntry) && !readOnly}

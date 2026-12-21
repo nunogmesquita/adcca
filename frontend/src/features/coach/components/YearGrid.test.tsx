@@ -81,7 +81,8 @@ describe("YearGrid", () => {
 		show();
 		const legend = within(screen.getByRole("list", { name: "Legenda" }));
 		for (const label of [
-			"Treino",
+			"Treino realizado",
+			"Treino por realizar",
 			"Jogo",
 			"Análise de jogo",
 			"Reunião com atletas",

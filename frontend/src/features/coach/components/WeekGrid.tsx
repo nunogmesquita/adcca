@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import type { WeekSession } from "@/api/coachPlan";
@@ -8,6 +8,7 @@ import { todayIso } from "@/utils/dateUtils";
 import { addDays, lisbonParts } from "../calendar/calendarDates";
 import {
 	EVENT_CLASSES,
+	eventClasses,
 	eventLabel,
 	gameTitle,
 	HOLIDAY_CLASSES,
@@ -33,6 +34,8 @@ interface WeekGridProps {
 	readonly sessions: readonly WeekSession[];
 	/** The UEFA C emphasis per session, from U13. */
 	readonly suggest: boolean;
+	/** Opens a new event on a day: a click anywhere in the day that is not an event. Off when read-only. */
+	readonly onAddEvent?: (date: string) => void;
 }
 
 /** The week: J-n across the top, and what each session does part by part. */
@@ -43,6 +46,7 @@ export function WeekGrid({
 	blackouts = [],
 	sessions,
 	suggest,
+	onAddEvent,
 }: WeekGridProps) {
 	const isPhone = useIsPhone();
 	const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
@@ -77,6 +81,33 @@ export function WeekGrid({
 	const FIRST_ROW = hasBefore ? 3 : 2;
 	const AFTER_ROW = FIRST_ROW + SESSION_ROWS;
 
+	const dayName = (day: string) =>
+		`${t(`coach.yearPlan.weekday.${WEEKDAYS[days.indexOf(day)] as (typeof WEEKDAYS)[number]}`)}, ${Number(day.slice(8))} ${monthFormat.format(new Date(`${day}T00:00:00Z`)).replace(".", "")}`;
+	/** A part of a day with no event on it: it opens a new event on that day when one can be added. */
+	const dayCell = (
+		key: string,
+		day: string,
+		style: CSSProperties,
+		className: string,
+		children: ReactNode,
+	) =>
+		onAddEvent ? (
+			<button
+				key={key}
+				type="button"
+				style={style}
+				onClick={() => onAddEvent(day)}
+				aria-label={t("coach.yearPlan.addEventOn", { day: dayName(day) })}
+				className={`cursor-pointer text-left transition hover:brightness-95 ${className}`}
+			>
+				{children}
+			</button>
+		) : (
+			<div key={key} style={style} className={className}>
+				{children}
+			</div>
+		);
+
 	const session = (day: string, event: TeamEvent, column: number) => {
 		const plan = sessionOf(event.id);
 		const emphasis = suggest
@@ -87,7 +118,7 @@ export function WeekGrid({
 				key={`${day}-session`}
 				to={eventHref(teamId, event)}
 				style={{ gridColumn: column, gridRow: FIRST_ROW }}
-				className={`p-2 text-[13px] leading-tight ${EVENT_CLASSES.TRAINING}`}
+				className={`p-2 text-[13px] leading-tight ${eventClasses(event)}`}
 			>
 				{holidayOn(day) && (
 					<span className="-mx-2 -mt-2 mb-1.5 block">
@@ -104,15 +135,15 @@ export function WeekGrid({
 					</small>
 				)}
 			</Link>,
-			...PARTS.map((part, index) => (
-				<div
-					key={`${day}-${part}`}
-					style={{ gridColumn: column, gridRow: FIRST_ROW + 1 + index }}
-					className="bg-surface-dim p-2 text-[13px] leading-tight text-on-surface"
-				>
-					{plan?.parts[part]?.join(", ")}
-				</div>
-			)),
+			...PARTS.map((part, index) =>
+				dayCell(
+					`${day}-${part}`,
+					day,
+					{ gridColumn: column, gridRow: FIRST_ROW + 1 + index },
+					"bg-surface-dim p-2 text-[13px] leading-tight text-on-surface",
+					plan?.parts[part]?.join(", "),
+				),
+			),
 		];
 	};
 
@@ -123,13 +154,13 @@ export function WeekGrid({
 		if (!event || !kind) {
 			const { label, classes } = offDay(day);
 			return [
-				<div
-					key={day}
-					style={style}
-					className={`flex items-center justify-center text-sm font-semibold ${classes}`}
-				>
-					{label}
-				</div>,
+				dayCell(
+					day,
+					day,
+					style,
+					`flex items-center justify-center text-sm font-semibold ${classes}`,
+					label,
+				),
 			];
 		}
 		const game = event.type === "GAME" ? event.game : null;
@@ -164,27 +195,36 @@ export function WeekGrid({
 		</span>
 	);
 
-	const otherList = (key: string, list: readonly TeamEvent[], column: number, row: number) => (
-		<ul
-			key={key}
-			style={{ gridColumn: column, gridRow: row }}
-			className="flex flex-col gap-0.5 bg-surface-dim p-0.5"
-		>
-			{list.map((event) => (
-				<li key={event.id}>
-					<Link
-						to={eventHref(teamId, event)}
-						className={`block p-2 text-center text-[13px] leading-tight ${EVENT_CLASSES[event.type]}`}
-					>
-						<b className="block font-semibold">
-							{event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event)}
-						</b>
-						{lisbonParts(event.startsAt).time.replace(":", "h")}
-					</Link>
-				</li>
-			))}
-		</ul>
-	);
+	const otherList = (
+		key: string,
+		day: string,
+		list: readonly TeamEvent[],
+		column: number,
+		row: number,
+	) =>
+		list.length === 0 ? (
+			dayCell(key, day, { gridColumn: column, gridRow: row }, "bg-surface-dim p-0.5", null)
+		) : (
+			<ul
+				key={key}
+				style={{ gridColumn: column, gridRow: row }}
+				className="flex flex-col gap-0.5 bg-surface-dim p-0.5"
+			>
+				{list.map((event) => (
+					<li key={event.id}>
+						<Link
+							to={eventHref(teamId, event)}
+							className={`block p-2 text-center text-[13px] leading-tight ${eventClasses(event)}`}
+						>
+							<b className="block font-semibold">
+								{event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event)}
+							</b>
+							{lisbonParts(event.startsAt).time.replace(":", "h")}
+						</Link>
+					</li>
+				))}
+			</ul>
+		);
 
 	const phoneList = (list: readonly TeamEvent[]) =>
 		list.length > 0 && (
@@ -193,7 +233,7 @@ export function WeekGrid({
 					<li key={event.id}>
 						<Link
 							to={eventHref(teamId, event)}
-							className={`flex min-h-11 items-center justify-between gap-2 rounded px-3 py-2 text-sm ${EVENT_CLASSES[event.type]}`}
+							className={`flex min-h-11 items-center justify-between gap-2 rounded px-3 py-2 text-sm ${eventClasses(event)}`}
 						>
 							<b className="font-semibold">
 								{event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event)}
@@ -259,7 +299,7 @@ export function WeekGrid({
 					{main ? (
 						<Link
 							to={eventHref(teamId, main)}
-							className={`block rounded-lg p-3 text-sm leading-tight ${EVENT_CLASSES[main.type]}`}
+							className={`block rounded-lg p-3 text-sm leading-tight ${eventClasses(main)}`}
 						>
 							<b className="block text-lg font-extrabold">
 								{main.type === "GAME" && main.game
@@ -278,9 +318,13 @@ export function WeekGrid({
 							)}
 						</Link>
 					) : (
-						<p className={`rounded-lg p-3 text-sm font-semibold ${offDay(shownDay).classes}`}>
-							{offDay(shownDay).label}
-						</p>
+						dayCell(
+							"off",
+							shownDay,
+							{},
+							`block w-full rounded-lg p-3 text-sm font-semibold ${offDay(shownDay).classes}`,
+							offDay(shownDay).label,
+						)
 					)}
 					{main?.type === "TRAINING" && (
 						<dl className="divide-y divide-border rounded-lg bg-surface-dim text-sm">
@@ -334,9 +378,9 @@ export function WeekGrid({
 					const main = mainEventOf(day);
 					const { before, after } = aroundOf(day);
 					return [
-						...(hasBefore ? [otherList(`${day}-before`, before, column, BEFORE_ROW)] : []),
+						...(hasBefore ? [otherList(`${day}-before`, day, before, column, BEFORE_ROW)] : []),
 						...(main?.type === "TRAINING" ? session(day, main, column) : other(day, column)),
-						...(hasAfter ? [otherList(`${day}-after`, after, column, AFTER_ROW)] : []),
+						...(hasAfter ? [otherList(`${day}-after`, day, after, column, AFTER_ROW)] : []),
 					];
 				})}
 			</div>

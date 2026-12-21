@@ -21,7 +21,7 @@ test("a volleyball team has plans, games, stats and physical, but no live game o
 	await page.goto(`${team.teamUrl}/jogos/${game}/ao-vivo`);
 	await expect(page).toHaveURL(new RegExp(`/jogos/${game}/convocatoria$`));
 	await expect(tab(page, "Ao vivo")).toHaveCount(0);
-	await expect(tab(page, "Esforço")).toBeVisible();
+	await expect(tab(page, "Esforço")).toHaveCount(0);
 });
 
 test("a volleyball result is typed set by set, and the season adds it up", async ({ page }) => {
@@ -51,31 +51,6 @@ test("a volleyball result is typed set by set, and the season adds it up", async
 	await page.goto(`${team.teamUrl}/estatisticas`);
 	await expect(page.getByText("Sets ganhos e perdidos")).toBeVisible();
 	await expect(page.getByText("3-1", { exact: true })).toBeVisible();
-});
-
-test("a volleyball game's effort is typed with the minutes each player played", async ({
-	page,
-}) => {
-	const team = seedCoachTeam("Infantis", 2, "Voleibol");
-	const game = await seedGame(team, -1, team.athletes, "AJ Fânzeres");
-	const [first] = team.athletes as [(typeof team.athletes)[0]];
-	await signInAsCoach(page);
-	await page.goto(`${team.teamUrl}/jogos/${game}/esforco`);
-
-	await expect(page.getByRole("textbox", { name: `Minutos: ${first.name}` })).toHaveValue("120");
-	await page.getByRole("textbox", { name: `Minutos: ${first.name}` }).fill("45");
-	await page.getByRole("combobox", { name: `Esforço: ${first.name}` }).selectOption("6");
-	// The panel is re-rendered once the save lands, so the "saved" note can't be relied on; the
-	// reload below proves the values were kept.
-	const saved = page.waitForResponse(
-		(response) => response.url().endsWith("/effort") && response.request().method() === "PUT",
-	);
-	await page.getByRole("button", { name: "Guardar esforço" }).click();
-	expect((await saved).ok()).toBe(true);
-
-	await page.reload();
-	await expect(page.getByRole("textbox", { name: `Minutos: ${first.name}` })).toHaveValue("45");
-	await expect(page.getByText("270")).toBeVisible();
 });
 
 test("volleyball positions are offered from the Infantis, and not to the Minis", async ({

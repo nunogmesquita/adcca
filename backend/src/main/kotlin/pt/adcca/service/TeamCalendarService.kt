@@ -36,6 +36,7 @@ import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.PeriodNoteRepository
 import pt.adcca.repository.SeasonBlackoutRepository
+import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamSeasonRepository
@@ -52,6 +53,7 @@ class TeamCalendarService(
     private val noteRepository: PeriodNoteRepository,
     private val blackoutRepository: SeasonBlackoutRepository,
     private val gameDetailsService: GameDetailsService,
+    private val attendanceRepository: SessionAttendanceRepository,
 ) {
 
     @Transactional
@@ -70,7 +72,21 @@ class TeamCalendarService(
             .let { found ->
                 val games = gameDetailsService.responses(found.mapNotNull { it.id })
                 val editors = editorNames(found)
-                found.map { it.toResponse(numbers[it.id], games[it.id], editors) }
+                val trainings = found.filter { it.type == TeamEventType.TRAINING }.mapNotNull { it.id }
+                val taken = if (trainings.isEmpty()) {
+                    emptySet()
+                } else {
+                    attendanceRepository.findTakenEventIds(
+                        trainings,
+                    ).toSet()
+                }
+                found.map {
+                    it.toResponse(
+                        numbers[it.id],
+                        games[it.id],
+                        editors,
+                    ).copy(attendanceTaken = it.id in taken)
+                }
             }
         val blackouts = blackoutsOf(team).filter { !it.startDate.isAfter(to) && !it.endDate.isBefore(from) }
         return TeamCalendarResponse(

@@ -53,6 +53,10 @@ class UtPlan(
     @Column(name = "actual_minutes")
     var actualMinutes: Int? = null,
 
+    /** Futsal: the goalkeepers' exercises run in their own lane beside the field players'. */
+    @Column(name = "split_goalkeepers", nullable = false)
+    var splitGoalkeepers: Boolean = true,
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false, columnDefinition = "jsonb")
     var review: UtReview = UtReview(),

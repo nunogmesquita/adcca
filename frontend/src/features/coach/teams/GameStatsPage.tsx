@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-	fetchEfforts,
 	fetchMedia,
 	fetchStatOverrides,
-	type GameEffort,
-	type GameEfforts,
 	type MediaLink,
-	saveEfforts,
 	saveStatOverrides,
 } from "@/api/coachGameExtras";
 import { fetchCallUp } from "@/api/coachGames";
@@ -16,7 +12,6 @@ import { Alert, LoadingState } from "@/components/ui";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
-import { GameEffortPanel } from "../components/GameEffortPanel";
 import { GoalsEditor } from "../components/GoalsEditor";
 import { ResultChoiceDialog, typedDiffers } from "../components/ResultChoiceDialog";
 import { StatTotalsEditor } from "../components/StatTotalsEditor";
@@ -40,7 +35,7 @@ import { deviceId, liveSender } from "../live/useLiveGame";
 import { useGame } from "./GameContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
-/** The statistics still work with no connection: efforts and videos just stay empty. */
+/** The statistics still work with no connection: videos and corrected totals just stay empty. */
 function ignoreIfOffline(err: unknown) {
 	if (!isConnectionFailure(err)) throw err;
 }
@@ -54,7 +49,6 @@ export function GameStatsPage() {
 	const device = useMemo(deviceId, []);
 	const [events, setEvents] = useState<LiveEvent[] | null>(null);
 	const [players, setPlayers] = useState<LivePlayer[]>([]);
-	const [efforts, setEfforts] = useState<GameEffort[]>([]);
 	const [media, setMedia] = useState<MediaLink[]>([]);
 	const [overrides, setOverrides] = useState<StatOverrides>({});
 	const [error, setError] = useState<string | null>(null);
@@ -112,10 +106,6 @@ export function GameStatsPage() {
 		if (game && moved && typedDiffers(game, now)) setAskResult(true);
 	};
 
-	const showEfforts = useCallback((result: GameEfforts) => {
-		setEfforts(result.efforts);
-	}, []);
-
 	useEffect(() => {
 		Promise.all([
 			load(),
@@ -126,11 +116,10 @@ export function GameStatsPage() {
 					if (!saved) throw err;
 					setPlayers(saved.players);
 				}),
-			fetchEfforts(teamId, event.id).then(showEfforts).catch(ignoreIfOffline),
 			fetchMedia(teamId, event.id).then(setMedia).catch(ignoreIfOffline),
 			fetchStatOverrides(teamId, event.id).then(setOverrides).catch(ignoreIfOffline),
 		]).catch((err) => setError(err instanceof Error ? err.message : t("coach.stats.errorLoad")));
-	}, [load, showEfforts, teamId, event.id]);
+	}, [load, teamId, event.id]);
 
 	if (!game) return <Alert>{t("coach.team.notFound")}</Alert>;
 	if (error) return <Alert>{error}</Alert>;
@@ -145,10 +134,6 @@ export function GameStatsPage() {
 	const score = scoreOf(events);
 	const clock = clockOf(events);
 	const halfMinutes = game.halfMinutes;
-	const lines = playersOf(events, halfMinutes, {
-		1: clock.half === 1 ? clock.anchorSecond : null,
-		2: clock.half === 2 ? clock.anchorSecond : null,
-	});
 
 	return (
 		<div className="space-y-6">
@@ -179,17 +164,6 @@ export function GameStatsPage() {
 				startingTactic={tactics?.[0] ?? null}
 				competitive={features.competitiveStats}
 			/>
-			{game.recordPlayers && players.length > 0 && (
-				<GameEffortPanel
-					key={efforts.length}
-					players={players.map((player) => ({
-						player,
-						seconds: lines.find((l) => l.athleteId === player.id)?.secondsTotal ?? 0,
-					}))}
-					efforts={efforts}
-					onSave={async (next) => showEfforts(await saveEfforts(teamId, event.id, next))}
-				/>
-			)}
 			<ResultChoiceDialog
 				open={askResult}
 				typed={{ us: game.result.goalsFor ?? 0, them: game.result.goalsAgainst ?? 0 }}

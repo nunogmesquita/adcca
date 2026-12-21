@@ -109,7 +109,6 @@ export function todoText(todo: CoachTodo): string {
 		case "MODELO2_DUE":
 			return t("coach.todos.MODELO2_DUE", { ...params, count: todo.detail ?? "" });
 		case "CALLUP_MISSING":
-		case "EFFORT_MISSING":
 		case "GAME_STILL_LIVE":
 		case "INJURY_TO_RECORD":
 			return t(`coach.todos.${todo.type}`, params);
@@ -162,8 +161,6 @@ export function todoHref(todo: CoachTodo): string | null {
 			return `${team}/plantel`;
 		case "CALLUP_MISSING":
 			return `${team}/jogos/${todo.eventId}/convocatoria`;
-		case "EFFORT_MISSING":
-			return `${team}/jogos/${todo.eventId}/esforco`;
 		case "GAME_STILL_LIVE":
 			return `${team}/jogos/${todo.eventId}/ao-vivo`;
 		case "INJURY_TO_RECORD":

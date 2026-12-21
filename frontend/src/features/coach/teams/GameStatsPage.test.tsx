@@ -22,8 +22,6 @@ const live = vi.hoisted(() => ({
 }));
 const games = vi.hoisted(() => ({ fetchCallUp: vi.fn() }));
 const extras = vi.hoisted(() => ({
-	fetchEfforts: vi.fn(),
-	saveEfforts: vi.fn(),
 	fetchMedia: vi.fn(),
 	addMedia: vi.fn(),
 	removeMedia: vi.fn(),
@@ -124,7 +122,6 @@ function show() {
 
 beforeEach(() => {
 	for (const group of [live, games, extras]) for (const fn of Object.values(group)) fn.mockReset();
-	extras.fetchEfforts.mockResolvedValue({ efforts: [] });
 	extras.fetchMedia.mockResolvedValue([]);
 	extras.fetchStatOverrides.mockResolvedValue({});
 	games.fetchCallUp.mockResolvedValue(callUp);
@@ -203,23 +200,6 @@ describe("GameStatsPage", () => {
 		live.fetchLive.mockRejectedValue(new Error("Sem permissão"));
 		show();
 		expect(await screen.findByText("Sem permissão")).toBeInTheDocument();
-	});
-
-	it("saves each player's effort after the game", async () => {
-		extras.saveEfforts.mockResolvedValue({
-			efforts: [{ athleteId: "a", rpe: 8 }],
-		});
-		show();
-		await userEvent.selectOptions(
-			await screen.findByRole("combobox", { name: "Esforço: Ana" }),
-			"8",
-		);
-		await userEvent.click(screen.getByRole("button", { name: "Guardar esforço" }));
-		await waitFor(() =>
-			expect(extras.saveEfforts).toHaveBeenCalledWith("t1", "g1", [
-				expect.objectContaining({ athleteId: "a", rpe: 8 }),
-			]),
-		);
 	});
 
 	it("shows each event's time in the game's video, with no video form of its own", async () => {

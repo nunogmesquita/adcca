@@ -14,6 +14,7 @@ import {
 	fromLibrary,
 	inOrder,
 	isDirty,
+	laneExercises,
 	laneMinutes,
 	laneOf,
 	moveExercise,
@@ -195,6 +196,36 @@ describe("training plan draft", () => {
 				.part,
 		).toBe("FINAL");
 		expect(canMove(draft, "f1", -1)).toBe(true);
+	});
+
+	it("puts every exercise in one list per part when the goalkeepers are not split off", () => {
+		const gk = (key: string, over: Partial<ExerciseContent> = {}) =>
+			ex(key, { ...over, details: { ...NO_DETAILS, goalkeeper: true } });
+		const draft = {
+			...draftOf(
+				ex("f1", { durationSeconds: 600, repetitions: 1 }),
+				gk("g1", { durationSeconds: 900, repetitions: 1 }),
+				ex("f2", { durationSeconds: 600, repetitions: 1 }),
+			),
+			splitGoalkeepers: false,
+		};
+		// Nothing is lost: the goalkeeper's exercise sits among the others, in the order kept.
+		expect(laneExercises(draft.exercises, "MAIN", "field", false).map((e) => e.key)).toEqual([
+			"f1",
+			"g1",
+			"f2",
+		]);
+		expect(laneExercises(draft.exercises, "MAIN", "goalkeeper", false)).toEqual([]);
+		expect(partMinutes(draft, "MAIN")).toBe(35);
+		expect(transitionMinutes(draft)).toBe(4);
+		expect(dropOnExercise(draft, "g1", "f1").exercises.map((e) => e.key)).toEqual([
+			"g1",
+			"f1",
+			"f2",
+		]);
+		expect(toSaveInput(draft, null).splitGoalkeepers).toBe(false);
+		// Turned back on, the goalkeeper's exercise goes back to its lane.
+		expect(laneMinutes({ ...draft, splitGoalkeepers: true }, "MAIN", "goalkeeper")).toBe(15);
 	});
 
 	it("places an exercise at a spot in any part", () => {

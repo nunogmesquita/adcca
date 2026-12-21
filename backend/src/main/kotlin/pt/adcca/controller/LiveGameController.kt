@@ -106,6 +106,15 @@ class LiveGameController(
         @RequestBody request: ChooseResultRequest,
     ) = service.chooseResult(teamId, eventId, me(jwt), request.source)
 
+    /** Ends a game left running, from the coach's alerts rather than the live page. */
+    @PostMapping("/finish")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun finish(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @PathVariable eventId: UUID,
+    ) = service.finish(teamId, eventId, me(jwt))
+
     @DeleteMapping("/events/{lineId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun remove(

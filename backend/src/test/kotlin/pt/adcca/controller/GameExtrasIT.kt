@@ -89,34 +89,6 @@ class GameExtrasIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a game's effort is saved for called-up players and read back`() {
-        callUp(ana, rui)
-        putEffort("""{"efforts":[{"athleteId":"${ana.id}","rpe":7},{"athleteId":"${rui.id}","rpe":3}]}""").andExpect {
-            status { isOk() }
-            jsonPath("$.efforts.length()") { value(2) }
-        }
-        mvc.get("${base(game)}/effort") { with(coachJwt) }.andExpect {
-            jsonPath("$.efforts[?(@.athleteId=='${ana.id}')].rpe") { value(7) }
-        }
-        // Saving again replaces what was there.
-        putEffort("""{"efforts":[{"athleteId":"${ana.id}","rpe":9}]}""").andExpect { status { isOk() } }
-        mvc.get("${base(game)}/effort") { with(coachJwt) }.andExpect {
-            jsonPath("$.efforts.length()") { value(1) }
-            jsonPath("$.efforts[0].rpe") { value(9) }
-        }
-    }
-
-    @Test
-    fun `effort must be 0 to 10, from a called-up player, on a game`() {
-        callUp(ana)
-        putEffort("""{"efforts":[{"athleteId":"${ana.id}","rpe":11}]}""").andExpect { status { isBadRequest() } }
-        putEffort("""{"efforts":[{"athleteId":"${ana.id}","rpe":-1}]}""").andExpect { status { isBadRequest() } }
-        putEffort("""{"efforts":[{"athleteId":"${rui.id}","rpe":5}]}""").andExpect { status { isBadRequest() } }
-        putEffort("""{"efforts":[{"rpe":5}]}""").andExpect { status { isBadRequest() } }
-        mvc.get("${base(training)}/effort") { with(coachJwt) }.andExpect { status { isBadRequest() } }
-    }
-
-    @Test
     fun `a game takes video links with the second the match kicks off`() {
         val id = addMedia("""{"url":"https://drive.google.com/file/d/abc/view","label":"Jogo completo","kickoffOffsetSeconds":95}""")
             .andExpect {
@@ -248,6 +220,28 @@ class GameExtrasIT : IntegrationTestBase() {
         mvc.get(toRecord) { with(coachJwt) }.andExpect { jsonPath("$.length()") { value(0) } }
     }
 
+    @Test
+    fun `who played a game comes from the live record, the called-up players who were on court`() {
+        gameDetailsRepository.saveAndFlush(
+            pt.adcca.model.GameDetails(game.id!!, pt.adcca.model.enums.HomeAway.HOME, "Rival"),
+        )
+        callUp(ana, rui)
+        record(game)
+        val line = { type: String, who: Athlete, seq: Int ->
+            """{"id":"${UUID.randomUUID()}","half":1,"second":0,"seq":$seq,"type":"$type","athleteId":"${who.id}","recordedAt":"2026-10-17T09:00:00Z"}"""
+        }
+        mvc.post("${base(game)}/live/events") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"deviceId":"d","events":[${line("STARTER", ana, 0)}]}"""
+        }.andExpect { status { isOk() } }
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/games/results") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].calledUp.length()") { value(2) }
+            jsonPath("$[0].played.length()") { value(1) }
+            jsonPath("$[0].played[0]") { value(ana.id.toString()) }
+        }
+    }
+
     private fun base(of: TeamEvent) = "/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${of.id}"
 
     private fun callUp(vararg who: Athlete) {
@@ -256,12 +250,6 @@ class GameExtrasIT : IntegrationTestBase() {
             contentType = MediaType.APPLICATION_JSON
             content = """{"players":[${who.joinToString(",") { """{"athleteId":"${it.id}"}""" }}]}"""
         }.andExpect { status { isOk() } }
-    }
-
-    private fun putEffort(body: String): ResultActionsDsl = mvc.put("${base(game)}/effort") {
-        with(coachJwt)
-        contentType = MediaType.APPLICATION_JSON
-        content = body
     }
 
     private fun addMedia(body: String): ResultActionsDsl = mvc.post("${base(game)}/media") {

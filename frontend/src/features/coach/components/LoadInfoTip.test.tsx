@@ -8,7 +8,7 @@ describe("LoadInfoTip", () => {
 	it("explains the load and how it is worked out", () => {
 		render(<LoadInfoTip />);
 		fireEvent.click(screen.getByRole("button"));
-		expect(screen.getByText(/esforço \(0 a 10\) × minutos jogados/)).toBeTruthy();
-		expect(screen.getByText(/175/)).toBeTruthy();
+		expect(screen.getByText(/esforço \(0 a 10\) × minutos treinados/)).toBeTruthy();
+		expect(screen.getByText(/420/)).toBeTruthy();
 	});
 });

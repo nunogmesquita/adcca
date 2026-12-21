@@ -5,7 +5,7 @@ import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { lisbonParts, monthGrid, startOfWeek } from "../calendar/calendarDates";
 import {
-	EVENT_CLASSES,
+	eventClasses,
 	eventLabel,
 	gameTitle,
 	HOLIDAY_CLASSES,
@@ -63,7 +63,7 @@ export function MonthGrid({
 			<Link
 				key={event.id}
 				to={eventHref(teamId, event)}
-				className={`block flex-1 p-1.5 text-center text-[13px] font-semibold leading-tight ${EVENT_CLASSES[event.type]}`}
+				className={`block flex-1 p-1.5 text-center text-[13px] font-semibold leading-tight ${eventClasses(event)}`}
 			>
 				{game ? gameTitle(game) : t(`coach.calendar.type.${event.type}`)}
 				<small className="block text-xs font-medium">

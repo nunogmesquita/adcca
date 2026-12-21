@@ -396,7 +396,7 @@ describe("EventDialog", () => {
 		});
 		const loadAtStake = vi
 			.fn()
-			.mockResolvedValue({ calledUp: 12, liveEvents: 0, efforts: 0, media: 0, any: true });
+			.mockResolvedValue({ calledUp: 12, liveEvents: 0, media: 0, any: true });
 		const { onDelete } = show({ event, loadAtStake });
 		await userEvent.click(screen.getByRole("button", { name: "Desmarcar evento" }));
 		expect(await screen.findByText(/convocatória com 12 atletas/)).toBeInTheDocument();
