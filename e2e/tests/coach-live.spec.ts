@@ -19,7 +19,8 @@ test("a coach runs a game from the starters to the report, and the log survives 
 		.getByRole("dialog", { name: "Quem joga à baliza neste jogo?" })
 		.getByRole("button", { name: /^1 · Jogador/ })
 		.click();
-	await page.getByRole("button", { name: "Iniciar jogo" }).click();
+	// Exact: once the five are on, "Reiniciar jogo" also contains the words.
+	await page.getByRole("button", { name: "Iniciar jogo", exact: true }).click();
 
 	const board = page.getByRole("region", { name: "Jogo ao vivo" });
 	await expect(board.getByText("1.ª parte")).toBeVisible();
