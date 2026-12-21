@@ -138,9 +138,10 @@ export function sessionSheet(sheet: A4Sheet, data: SessionSheetData, options: Sh
 
 	const goalkeepersDetail = [ut, t("coach.print.goalkeepers")].filter(Boolean).join(" · ");
 	const rows = new Map(volumes(draft).map((row) => [row.key, row]));
-	const ordered = inOrder(draft.exercises);
-	const field = ordered.filter((e) => laneOf(e) === "field");
-	const goalkeepers = ordered.filter((e) => laneOf(e) === "goalkeeper");
+	const split = draft.splitGoalkeepers;
+	const ordered = inOrder(draft.exercises, split);
+	const field = ordered.filter((e) => laneOf(e, split) === "field");
+	const goalkeepers = ordered.filter((e) => laneOf(e, split) === "goalkeeper");
 
 	let detail = ut;
 	const startPage = () => columns(sheet.band(team, t("coach.plan.title"), detail));

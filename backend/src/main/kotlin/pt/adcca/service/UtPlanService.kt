@@ -36,7 +36,8 @@ class UtPlanService(
     fun get(teamId: UUID, eventId: UUID, coachId: UUID): PlanResponse {
         accessibleTeam(teamId, coachId, TeamAccess.READ)
         val event = training(teamId, eventId)
-        return planRepository.findByEventId(event.id!!)?.let { toResponse(it) } ?: EMPTY
+        return planRepository.findByEventId(event.id!!)?.let { toResponse(it) }
+            ?: EMPTY.copy(splitGoalkeepers = planRepository.lastSplitGoalkeepers(teamId) ?: true)
     }
 
     @Transactional
@@ -46,7 +47,11 @@ class UtPlanService(
         val exercises = support.validated(request.exercises)
         val existing = planRepository.findByEventId(event.id!!)
         if (existing != null && existing.version != request.version) throw ConflictException(Messages.PLAN_STALE)
-        val plan = existing ?: UtPlan(eventId = event.id, createdBy = coachId)
+        val plan = existing ?: UtPlan(
+            eventId = event.id,
+            createdBy = coachId,
+            splitGoalkeepers = planRepository.lastSplitGoalkeepers(teamId) ?: true,
+        )
         plan.objectives = support.text(request.objectives, "objetivos")
         plan.material = support.text(request.material, "material")
         plan.observations = support.text(request.observations, "observações")
@@ -65,6 +70,7 @@ class UtPlanService(
     /** An older page leaves these out: what it doesn't send stays as it was. */
     private fun applyForm(plan: UtPlan, request: SavePlanRequest) {
         request.goals?.let { plan.goals = checkedGoals(it) }
+        request.splitGoalkeepers?.let { plan.splitGoalkeepers = it }
         plan.actualMinutes = inRange(request.actualMinutes, 1..MAX_MINUTES) ?: plan.actualMinutes
         plan.physicalEmphasis = request.physicalEmphasis?.trim()?.take(MAX_EMPHASIS)?.ifEmpty { null }
             ?: plan.physicalEmphasis
@@ -112,6 +118,7 @@ class UtPlanService(
             physicalEmphasis = plan.physicalEmphasis,
             actualMinutes = plan.actualMinutes,
             review = plan.review,
+            splitGoalkeepers = plan.splitGoalkeepers,
         )
     }
 

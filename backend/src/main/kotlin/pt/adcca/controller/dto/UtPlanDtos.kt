@@ -26,6 +26,8 @@ data class SavePlanRequest(
     val physicalEmphasis: String? = null,
     val actualMinutes: Int? = null,
     val review: UtReview? = null,
+    /** Null from an older page: the plan keeps what it had. */
+    val splitGoalkeepers: Boolean? = null,
 )
 
 data class SaveTemplateRequest(
@@ -78,6 +80,8 @@ data class PlanResponse(
     val physicalEmphasis: String? = null,
     val actualMinutes: Int? = null,
     val review: UtReview = UtReview(),
+    /** Whether the goalkeepers get their own lane; a new plan takes the team's last one. */
+    val splitGoalkeepers: Boolean = true,
 )
 
 data class TemplateSummaryResponse(

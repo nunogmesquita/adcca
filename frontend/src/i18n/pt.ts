@@ -6054,6 +6054,7 @@ export const pt = {
 			observations: "Observações e avaliação",
 			observationsPlaceholder: "Como correu o treino e o que ajustar",
 			emptyPart: "Sem exercícios nesta parte.",
+			splitGoalkeepers: "Separar guarda-redes",
 			lanes: {
 				field: "Jogadores de campo",
 				goalkeeper: "Guarda-redes",

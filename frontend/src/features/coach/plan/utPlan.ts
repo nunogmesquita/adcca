@@ -35,6 +35,8 @@ export interface PlanDraft {
 	physicalEmphasis: string;
 	actualMinutes: string;
 	review: UtReview;
+	/** Futsal: the goalkeepers' exercises run in their own lane beside the field players'. */
+	splitGoalkeepers: boolean;
 }
 
 const NO_FORM = {
@@ -42,6 +44,7 @@ const NO_FORM = {
 	physicalEmphasis: "",
 	actualMinutes: "",
 	review: {},
+	splitGoalkeepers: true,
 } satisfies Partial<PlanDraft>;
 
 const number = (value: number | null | undefined) => value?.toString() ?? "";
@@ -77,6 +80,7 @@ export function draftFromPlan(plan: UtPlan): PlanDraft {
 		physicalEmphasis: plan.physicalEmphasis ?? "",
 		actualMinutes: number(plan.actualMinutes),
 		review: plan.review ?? {},
+		splitGoalkeepers: plan.splitGoalkeepers ?? true,
 	};
 }
 
@@ -106,13 +110,14 @@ export function toInput(content: ExerciseContent): ExerciseInput {
 
 /**
  * The two groups a futsal training runs side by side: the field players and the goalkeepers. An
- * exercise's lane is whether it is a goalkeeper's exercise; other sports only have the field one.
+ * exercise's lane is whether it is a goalkeeper's exercise; other sports only have the field one,
+ * and so does a plan that does not split the goalkeepers off ([split] off): one list per part.
  */
 export const LANES = ["field", "goalkeeper"] as const;
 export type Lane = (typeof LANES)[number];
 
-export function laneOf(exercise: Pick<DraftExercise, "content">): Lane {
-	return exercise.content.details?.goalkeeper ? "goalkeeper" : "field";
+export function laneOf(exercise: Pick<DraftExercise, "content">, split = true): Lane {
+	return split && exercise.content.details?.goalkeeper ? "goalkeeper" : "field";
 }
 
 /** The exercises of one part and lane, in their order. */
@@ -120,20 +125,23 @@ export function laneExercises(
 	exercises: readonly DraftExercise[],
 	part: UtPart,
 	lane: Lane,
+	split = true,
 ): DraftExercise[] {
-	return exercises.filter((e) => e.content.part === part && laneOf(e) === lane);
+	return exercises.filter((e) => e.content.part === part && laneOf(e, split) === lane);
 }
 
 /**
  * The exercises in training order: part by part, and in each part the field players' exercises and
  * then the goalkeepers'.
  */
-export function inOrder(exercises: readonly DraftExercise[]): DraftExercise[] {
-	return UT_PARTS.flatMap((part) => LANES.flatMap((lane) => laneExercises(exercises, part, lane)));
+export function inOrder(exercises: readonly DraftExercise[], split = true): DraftExercise[] {
+	return UT_PARTS.flatMap((part) =>
+		LANES.flatMap((lane) => laneExercises(exercises, part, lane, split)),
+	);
 }
 
 function exerciseInputs(draft: PlanDraft): PlanExerciseInput[] {
-	return inOrder(draft.exercises).map((e) => ({
+	return inOrder(draft.exercises, draft.splitGoalkeepers).map((e) => ({
 		sourceExerciseId: e.sourceExerciseId,
 		sourceVersion: e.sourceVersion,
 		content: toInput(e.content),
@@ -175,6 +183,7 @@ export function toSaveInput(draft: PlanDraft, version: number | null): SavePlanI
 		physicalEmphasis: orNull(draft.physicalEmphasis),
 		actualMinutes: numberOrNull(draft.actualMinutes),
 		review: draft.review,
+		splitGoalkeepers: draft.splitGoalkeepers,
 	};
 }
 
@@ -227,15 +236,16 @@ export function placeExercise(
 ): PlanDraft {
 	const moved = draft.exercises.find((e) => e.key === key);
 	if (!moved) return draft;
-	const lane = laneOf(moved);
-	const rest = inOrder(draft.exercises).filter((e) => e.key !== key);
-	const peers = laneExercises(rest, part, lane);
+	const split = draft.splitGoalkeepers;
+	const lane = laneOf(moved, split);
+	const rest = inOrder(draft.exercises, split).filter((e) => e.key !== key);
+	const peers = laneExercises(rest, part, lane, split);
 	const at = Math.max(0, Math.min(index, peers.length));
 	peers.splice(at, 0, { ...moved, content: { ...moved.content, part } });
 	return {
 		...draft,
 		exercises: UT_PARTS.flatMap((p) =>
-			LANES.flatMap((l) => (p === part && l === lane ? peers : laneExercises(rest, p, l))),
+			LANES.flatMap((l) => (p === part && l === lane ? peers : laneExercises(rest, p, l, split))),
 		),
 	};
 }
@@ -248,13 +258,14 @@ export function moveExercise(draft: PlanDraft, key: string, direction: -1 | 1): 
 	const moved = draft.exercises.find((e) => e.key === key);
 	if (!moved) return draft;
 	const { part } = moved.content;
-	const lane = laneOf(moved);
-	const peers = laneExercises(draft.exercises, part, lane);
+	const split = draft.splitGoalkeepers;
+	const lane = laneOf(moved, split);
+	const peers = laneExercises(draft.exercises, part, lane, split);
 	const to = peers.findIndex((e) => e.key === key) + direction;
 	if (to >= 0 && to < peers.length) return placeExercise(draft, key, part, to);
 	const next = UT_PARTS[UT_PARTS.indexOf(part) + direction];
 	if (!next) return draft;
-	const nextCount = laneExercises(draft.exercises, next, lane).length;
+	const nextCount = laneExercises(draft.exercises, next, lane, split).length;
 	return placeExercise(draft, key, next, direction < 0 ? nextCount : 0);
 }
 
@@ -264,12 +275,14 @@ export function moveExercise(draft: PlanDraft, key: string, direction: -1 | 1): 
  */
 export function dropOnExercise(draft: PlanDraft, key: string, targetKey: string): PlanDraft {
 	if (key === targetKey) return draft;
-	const order = inOrder(draft.exercises);
+	const split = draft.splitGoalkeepers;
+	const order = inOrder(draft.exercises, split);
 	const moved = order.find((e) => e.key === key);
 	const target = order.find((e) => e.key === targetKey);
-	if (!moved || !target || laneOf(moved) !== laneOf(target)) return draft;
+	if (!moved || !target || laneOf(moved, split) !== laneOf(target, split)) return draft;
 	const { part } = target.content;
-	const peers = laneExercises(order, part, laneOf(target)).filter((e) => e.key !== key);
+	const lane = laneOf(target, split);
+	const peers = laneExercises(order, part, lane, split).filter((e) => e.key !== key);
 	const at = peers.findIndex((e) => e.key === targetKey);
 	const after = order.indexOf(moved) < order.indexOf(target);
 	return placeExercise(draft, key, part, after ? at + 1 : at);
@@ -278,8 +291,11 @@ export function dropOnExercise(draft: PlanDraft, key: string, targetKey: string)
 /** Drops an exercise at the end of a part's lane; never into the other lane. */
 export function dropInPart(draft: PlanDraft, key: string, part: UtPart, lane: Lane): PlanDraft {
 	const moved = draft.exercises.find((e) => e.key === key);
-	if (!moved || laneOf(moved) !== lane) return draft;
-	const count = laneExercises(draft.exercises, part, lane).filter((e) => e.key !== key).length;
+	const split = draft.splitGoalkeepers;
+	if (!moved || laneOf(moved, split) !== lane) return draft;
+	const count = laneExercises(draft.exercises, part, lane, split).filter(
+		(e) => e.key !== key,
+	).length;
 	return placeExercise(draft, key, part, count);
 }
 
@@ -301,7 +317,7 @@ const sumVolume = (exercises: readonly DraftExercise[]) =>
 
 /** Minutes of one lane of one part. */
 export function laneMinutes(draft: PlanDraft, part: UtPart, lane: Lane): number {
-	return sumVolume(laneExercises(draft.exercises, part, lane));
+	return sumVolume(laneExercises(draft.exercises, part, lane, draft.splitGoalkeepers));
 }
 
 /** Minutes of a part: its two lanes run at the same time, so the longer one. */
@@ -315,7 +331,7 @@ export function volumes(draft: PlanDraft): VolumeRow[] {
 	return UT_PARTS.flatMap((part) => {
 		const rows = LANES.flatMap((lane) => {
 			let running = partStart;
-			return laneExercises(draft.exercises, part, lane).map((e) => {
+			return laneExercises(draft.exercises, part, lane, draft.splitGoalkeepers).map((e) => {
 				const minutes = exerciseVolume(e.content);
 				running += minutes;
 				return { key: e.key, minutes, cumulative: running };
@@ -350,7 +366,7 @@ export const TRANSITION_MINUTES = 2;
  * there are only goalkeepers' exercises): one transition fewer than there are exercises.
  */
 export function transitionMinutes(draft: PlanDraft): number {
-	const field = draft.exercises.filter((e) => laneOf(e) === "field").length;
+	const field = draft.exercises.filter((e) => laneOf(e, draft.splitGoalkeepers) === "field").length;
 	const count = field > 0 ? field : draft.exercises.length;
 	return Math.max(0, count - 1) * TRANSITION_MINUTES;
 }

@@ -30,7 +30,7 @@ import {
 	type TemplateSummary,
 } from "@/api/coachPlans";
 import { TextAreaField } from "@/components/form/TextAreaField";
-import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, Icon, LoadingState, ToggleSwitch } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { minutesText } from "@/utils/duration";
@@ -191,8 +191,10 @@ export function TrainingPlanPage() {
 		setJustSaved(false);
 	};
 
-	// Futsal trains the goalkeepers apart, at the same time; other sports have one lane.
-	const lanes: readonly Lane[] = sport === FUTSAL ? LANES : ["field"];
+	// Futsal trains the goalkeepers apart, at the same time, unless the coach turns that off;
+	// other sports have one lane.
+	const canSplit = sport === FUTSAL;
+	const lanes: readonly Lane[] = canSplit && draft.splitGoalkeepers ? LANES : ["field"];
 
 	// A small move first, so a tap on the handle or a scroll on a tablet is not a drag.
 	const dragSensors = useSensors(
@@ -285,7 +287,10 @@ export function TrainingPlanPage() {
 	};
 
 	const applyTemplate = async (template: TemplateSummary) => {
-		change(draftFromTemplate(await fetchTemplate(template.id)));
+		change({
+			...draftFromTemplate(await fetchTemplate(template.id)),
+			splitGoalkeepers: draft.splitGoalkeepers,
+		});
 		setDialog(null);
 	};
 
@@ -389,6 +394,18 @@ export function TrainingPlanPage() {
 				<PlanMaterials materials={planMaterials(draft)} legacy={draft.material} />
 			</fieldset>
 
+			{canSplit && (
+				<div className="flex w-fit items-center gap-3 text-sm font-medium text-on-surface">
+					<ToggleSwitch
+						checked={draft.splitGoalkeepers}
+						onChange={(splitGoalkeepers) => change({ ...draft, splitGoalkeepers })}
+						disabled={readOnly}
+						aria-label={t("coach.plan.splitGoalkeepers")}
+					/>
+					<span aria-hidden="true">{t("coach.plan.splitGoalkeepers")}</span>
+				</div>
+			)}
+
 			<DndContext sensors={dragSensors} onDragEnd={onDragEnd}>
 				{UT_PARTS.map((part) => (
 					<section key={part} aria-label={t(`coach.library.part.${part}`)} className="space-y-3">
@@ -400,7 +417,12 @@ export function TrainingPlanPage() {
 						</h3>
 						<div className={lanes.length > 1 ? "grid grid-cols-1 gap-4 lg:grid-cols-2" : ""}>
 							{lanes.map((lane) => {
-								const exercises = laneExercises(draft.exercises, part, lane);
+								const exercises = laneExercises(
+									draft.exercises,
+									part,
+									lane,
+									draft.splitGoalkeepers,
+								);
 								return (
 									<PlanLane
 										key={lane}
