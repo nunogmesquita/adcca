@@ -121,7 +121,6 @@ export interface GameDetailsInput {
 export interface AtStake {
 	calledUp: number;
 	liveEvents: number;
-	efforts: number;
 	media: number;
 	any: boolean;
 }

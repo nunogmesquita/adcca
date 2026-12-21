@@ -33,8 +33,6 @@ import pt.adcca.model.Coach
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.GameEffort
-import pt.adcca.model.GameEffortId
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.SessionAttendance
@@ -53,7 +51,6 @@ import pt.adcca.repository.AthleteInjuryRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.GameEffortRepository
 import pt.adcca.repository.MetricDefinitionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
@@ -74,7 +71,6 @@ class PhysicalReportIT : IntegrationTestBase() {
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
-    @Autowired private lateinit var effortRepository: GameEffortRepository
     @Autowired private lateinit var assessmentRepository: AssessmentRepository
     @Autowired private lateinit var valueRepository: AssessmentValueRepository
     @Autowired private lateinit var metricRepository: MetricDefinitionRepository
@@ -153,9 +149,6 @@ class PhysicalReportIT : IntegrationTestBase() {
         attended(at(1, current), AttendanceStatus.PRESENT, rpe = 5, wellness = 3)
         attended(at(8, current), AttendanceStatus.LATE, rpe = 7)
         attended(at(15, current), AttendanceStatus.ABSENT)
-        // A game two days ago: effort 8 over 30 minutes.
-        val game = at(2, current, TeamEventType.GAME)
-        effortRepository.saveAndFlush(GameEffort(GameEffortId(game.id!!, ana.id!!), 8, 30, null, Instant.now()))
 
         get(currentCoachJwt).andExpect {
             status { isOk() }
@@ -163,18 +156,16 @@ class PhysicalReportIT : IntegrationTestBase() {
             jsonPath("$.attendance.sessions") { value(3) }
             jsonPath("$.attendance.attended") { value(2) }
             jsonPath("$.attendance.percent") { value(67) }
-            // This week 5x90 + 8x30 = 690.
-            jsonPath("$.load.weekLoad") { value(690) }
+            // This week 5x90 = 450: games carry no effort.
+            jsonPath("$.load.weekLoad") { value(450) }
             jsonPath("$.load.weeks.length()") { value(8) }
-            jsonPath("$.sessions.length()") { value(3) }
+            jsonPath("$.sessions.length()") { value(2) }
             jsonPath("$.sessions[?(@.kind=='TRAINING' && @.hooper==12)].load") { value(450) }
         }
     }
 
     @Test
-    fun `a game without minutes counts for nothing yet, and a guest session counts for load but not attendance`() {
-        val game = at(1, current, TeamEventType.GAME)
-        effortRepository.saveAndFlush(GameEffort(GameEffortId(game.id!!, ana.id!!), 8, null, null, Instant.now()))
+    fun `a guest session counts for load but not attendance`() {
         attended(at(2, current), AttendanceStatus.PRESENT, rpe = 4, guest = true)
 
         get(currentCoachJwt).andExpect {

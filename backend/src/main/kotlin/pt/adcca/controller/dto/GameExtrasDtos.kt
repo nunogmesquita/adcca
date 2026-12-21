@@ -5,12 +5,6 @@ import java.time.Instant
 import java.util.UUID
 import pt.adcca.model.enums.HomeAway
 
-data class GameEffortDto(val athleteId: UUID? = null, val rpe: Int? = null, val minutes: Int? = null)
-
-data class GameEffortsResponse(val efforts: List<GameEffortDto>)
-
-data class SaveGameEffortRequest(val efforts: List<GameEffortDto>? = null)
-
 data class MediaLinkResponse(
     val id: UUID,
     val url: String,
@@ -90,8 +84,6 @@ data class LastGameDto(
     val resultSource: pt.adcca.model.enums.ResultSource?,
     /** Recorded live right now: kicked off under 2h30 ago and not finished. */
     val inProgress: Boolean,
-    /** Called-up players with no effort saved yet. */
-    val effortsToFill: Int,
 )
 
 data class NextGameDto(

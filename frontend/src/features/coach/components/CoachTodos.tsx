@@ -20,7 +20,6 @@ const URGENCY: Partial<Record<CoachTodo["type"], number>> = {
 	INJURY_TO_RECORD: 1,
 	INJURY_OPEN: 2,
 	CALLUP_MISSING: 3,
-	EFFORT_MISSING: 4,
 };
 
 const TONE: Partial<Record<CoachTodo["type"], string>> = {
@@ -28,7 +27,6 @@ const TONE: Partial<Record<CoachTodo["type"], string>> = {
 	INJURY_TO_RECORD: "bg-status-danger-bg text-status-danger-text",
 	INJURY_OPEN: "bg-status-danger-bg text-status-danger-text",
 	CALLUP_MISSING: "bg-status-warning-bg text-status-warning-text",
-	EFFORT_MISSING: "bg-status-warning-bg text-status-warning-text",
 };
 
 /** What needs doing across the coach's teams, each item leading to where it is done. */

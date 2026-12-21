@@ -14,8 +14,6 @@ export interface LastGame {
 	resultSource: "LIVE" | "TYPED" | null;
 	/** Recorded live right now: kicked off under 2h30 ago and not finished. */
 	inProgress: boolean;
-	/** Called-up players with no effort saved yet. */
-	effortsToFill: number;
 }
 
 export interface NextGame {

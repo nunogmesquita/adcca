@@ -18,7 +18,6 @@ import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.GameDetailsRepository
-import pt.adcca.repository.GameEffortRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
@@ -45,7 +44,6 @@ class CoachTodoService(
     private val modelo2Service: Modelo2Service,
     private val gameDetailsRepository: GameDetailsRepository,
     private val callUpRepository: CallUpRepository,
-    private val effortRepository: GameEffortRepository,
     private val gameExtrasService: GameExtrasService,
 ) {
 
@@ -65,8 +63,8 @@ class CoachTodoService(
     }
 
     /**
-     * Games: a call-up still to make within a week, efforts to fill after a recent game, a live game
-     * left open long after kickoff, and players hurt in a live game whose injury is not recorded.
+     * Games: a call-up still to make within a week, a live game left open long after kickoff, and
+     * players hurt in a live game whose injury is not recorded.
      */
     private fun gameTodos(team: Team, events: List<TeamEvent>, now: Instant): List<CoachTodoResponse> {
         val features = TeamFeatures.of(team)
@@ -81,14 +79,6 @@ class CoachTodoService(
         val soon = scheduled.filter { it.startsAt > now && it.startsAt < now.plus(CALL_UP_DAYS, ChronoUnit.DAYS) }
             .filter { callUps[it.id]?.players.isNullOrEmpty() }
             .map { gameTodo(TodoType.CALLUP_MISSING, team, it, details.getValue(it.id!!).opponent) }
-
-        val since = now.minus(EFFORT_DAYS, ChronoUnit.DAYS)
-        val recent = scheduled.filter {
-            it.endsAt < now && it.startsAt >= since && !callUps[it.id]?.players.isNullOrEmpty()
-        }
-        val rated = effortRepository.findByIdEventIdIn(recent.mapNotNull { it.id }).map { it.id.eventId }.toSet()
-        val efforts = recent.filter { it.id !in rated }
-            .map { gameTodo(TodoType.EFFORT_MISSING, team, it, details.getValue(it.id!!).opponent) }
 
         val stillLive = scheduled.filter {
             details.getValue(it.id!!).liveState == LiveState.IN_PROGRESS && it.startsAt.plus(LIVE_FOR) < now
@@ -110,7 +100,7 @@ class CoachTodoService(
                 )
             }
         }
-        return stillLive + hurt + soon + efforts
+        return stillLive + hurt + soon
     }
 
     private fun gameTodo(type: TodoType, team: Team, game: TeamEvent, opponent: String) =
@@ -196,7 +186,6 @@ class CoachTodoService(
         MODELO2_DUE,
         PROFILE_INCOMPLETE,
         CALLUP_MISSING,
-        EFFORT_MISSING,
         GAME_STILL_LIVE,
         INJURY_TO_RECORD,
     }
@@ -204,7 +193,6 @@ class CoachTodoService(
     private companion object {
         const val RECENT_DAYS = 60L
         const val CALL_UP_DAYS = 7L
-        const val EFFORT_DAYS = 14L
         val LIVE_FOR: Duration = Duration.ofMinutes(150)
     }
 }

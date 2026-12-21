@@ -287,7 +287,6 @@ class AthleteMergeService(
             "athlete_co_guardians" to listOf("parent_id"),
             "session_attendance" to listOf("event_id"),
             "call_up_players" to listOf("call_up_id"),
-            "game_efforts" to listOf("event_id"),
             "assessment_values" to listOf("assessment_id", "metric_id"),
         )
     }

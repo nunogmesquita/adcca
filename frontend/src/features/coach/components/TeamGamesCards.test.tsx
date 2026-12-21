@@ -20,7 +20,6 @@ const team = {
 		goalsAgainst: 1,
 		resultSource: "LIVE" as const,
 		inProgress: false,
-		effortsToFill: 12,
 	},
 	next: {
 		eventId: "g2",
@@ -35,7 +34,7 @@ const team = {
 };
 
 describe("TeamGamesCards", () => {
-	it("shows the last result from the home side, efforts to fill, and the next game's call-up to make", () => {
+	it("shows the last result from the home side and the next game's call-up to make", () => {
 		render(
 			<MemoryRouter>
 				<TeamGamesCards team={team} />
@@ -43,9 +42,7 @@ describe("TeamGamesCards", () => {
 		);
 		expect(screen.getByText("1 – 4")).toBeTruthy();
 		expect(screen.getByText("FC Marinhas vs ADCCA")).toBeTruthy();
-		expect(screen.getByRole("link", { name: /Preencher esforço \(12/ }).getAttribute("href")).toBe(
-			"/treinador/equipas/t/jogos/g1/esforco",
-		);
+		expect(screen.queryByRole("link", { name: /esforço/i })).toBeNull();
 		expect(screen.getByText("Por fazer")).toBeTruthy();
 		expect(screen.getByRole("link", { name: "Fazer convocatória" }).getAttribute("href")).toBe(
 			"/treinador/equipas/t/jogos/g2/convocatoria",

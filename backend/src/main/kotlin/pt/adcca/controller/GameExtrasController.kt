@@ -15,18 +15,16 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import pt.adcca.controller.dto.GameEffortsResponse
 import pt.adcca.controller.dto.InjuryToRecordResponse
 import pt.adcca.controller.dto.MediaLinkRequest
 import pt.adcca.controller.dto.MediaLinkResponse
-import pt.adcca.controller.dto.SaveGameEffortRequest
 import pt.adcca.controller.dto.SeasonGameLogResponse
 import pt.adcca.controller.dto.SeasonGameResultResponse
 import pt.adcca.controller.dto.StatOverridesDto
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.GameExtrasService
 
-/** Effort after a game, video links, and the logs of the season's games. */
+/** Video links, corrected totals, and the logs of the season's games. */
 @RestController
 @RequestMapping("/api/v1/admin/coaches/my-teams/{teamId}")
 @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
@@ -36,22 +34,6 @@ class GameExtrasController(
 ) {
 
     private fun me(jwt: Jwt?) = coachAuthService.resolveCoach(jwt).id!!
-
-    @GetMapping("/calendar/events/{eventId}/effort")
-    fun efforts(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable teamId: UUID,
-        @PathVariable eventId: UUID,
-    ): GameEffortsResponse =
-        service.efforts(teamId, eventId, me(jwt))
-
-    @PutMapping("/calendar/events/{eventId}/effort")
-    fun saveEfforts(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable teamId: UUID,
-        @PathVariable eventId: UUID,
-        @RequestBody request: SaveGameEffortRequest,
-    ): GameEffortsResponse = service.saveEfforts(teamId, eventId, me(jwt), request.efforts.orEmpty())
 
     @GetMapping("/calendar/events/{eventId}/media")
     fun media(

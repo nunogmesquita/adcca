@@ -82,11 +82,6 @@ function LastGameCard({
 						>
 							{game.inProgress ? t("coach.dashboard.followLive") : t("coach.dashboard.gameStats")}
 						</Link>
-						{game.effortsToFill > 0 && !game.inProgress && (
-							<Link className={ACTION} to={`${base}/${game.eventId}/esforco`}>
-								{t("coach.dashboard.fillEffort", { count: String(game.effortsToFill) })}
-							</Link>
-						)}
 					</div>
 				</>
 			)}

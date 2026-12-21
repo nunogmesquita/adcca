@@ -18,7 +18,6 @@ import pt.adcca.model.TeamEvent
 import pt.adcca.repository.AssessmentRepository
 import pt.adcca.repository.AssessmentValueRepository
 import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.GameEffortRepository
 import pt.adcca.repository.MetricDefinitionRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
@@ -33,7 +32,6 @@ import pt.adcca.repository.TeamRepository
 class PhysicalReportService(
     private val athleteRepository: AthleteRepository,
     private val attendanceRepository: SessionAttendanceRepository,
-    private val effortRepository: GameEffortRepository,
     private val eventRepository: TeamEventRepository,
     private val teamRepository: TeamRepository,
     private val assessmentRepository: AssessmentRepository,
@@ -86,8 +84,7 @@ class PhysicalReportService(
 
     /** The season of each team the athlete's sessions, games and tests belong to. */
     private fun seasonsOfTeams(athleteId: UUID): Map<UUID, String> {
-        val eventIds = attendanceRepository.findByAthleteId(athleteId).map { it.eventId } +
-            effortRepository.findByIdAthleteId(athleteId).map { it.id.eventId }
+        val eventIds = attendanceRepository.findByAthleteId(athleteId).map { it.eventId }
         val teamIds = eventRepository.findAllById(eventIds).map { it.teamId } +
             valueRepository.findByIdAthleteId(athleteId).map { it.id.assessmentId }.let { ids ->
                 assessmentRepository.findAllById(ids).map { it.teamId }
@@ -103,19 +100,17 @@ class PhysicalReportService(
         return AttendanceStatsResponse(mine.size, attended, AttendanceRules.percent(mine.size, attended))
     }
 
-    /** Every training with an effort score and every game with one, as a point of load. */
+    /** Every training the athlete took part in, as a point of load. */
     private fun sessionPoints(
         athleteId: UUID,
         scope: HistoryScope,
         seasonOf: Map<UUID, String>,
     ): List<SessionPointResponse> {
         val rows = attendanceRepository.findByAthleteId(athleteId).filter { it.status.trained }
-        val efforts = effortRepository.findByIdAthleteId(athleteId)
-        val events = eventRepository.findAllById(rows.map { it.eventId } + efforts.map { it.id.eventId })
+        val events = eventRepository.findAllById(rows.map { it.eventId })
             .associateBy { it.id }
             .filterValues { inScope(it, scope, seasonOf) }
-
-        val trainings = rows.mapNotNull { row ->
+        return rows.mapNotNull { row ->
             val event = events[row.eventId] ?: return@mapNotNull null
             val minutes = row.minutes ?: Duration.between(event.startsAt, event.endsAt).toMinutes().toInt()
             SessionPointResponse(
@@ -127,18 +122,6 @@ class PhysicalReportService(
                 hooper = hooper(row.sleep, row.fatigue, row.stress, row.soreness),
             )
         }
-        val games = efforts.mapNotNull { effort ->
-            val event = events[effort.id.eventId] ?: return@mapNotNull null
-            SessionPointResponse(
-                date = event.startsAt.atZone(CalendarRules.LISBON).toLocalDate(),
-                kind = GAME,
-                rpe = effort.rpe,
-                minutes = effort.minutes,
-                load = effort.minutes?.let { AttendanceRules.load(effort.rpe, it) },
-                hooper = null,
-            )
-        }
-        return trainings + games
     }
 
     private fun hooper(vararg parts: Int?): Int? = if (parts.any { it == null }) null else parts.sumOf { it!! }
@@ -176,6 +159,5 @@ class PhysicalReportService(
     private companion object {
         const val WEEKS_SHOWN = 8
         const val TRAINING = "TRAINING"
-        const val GAME = "GAME"
     }
 }

@@ -31,8 +31,7 @@ data class BulkGamesRequest(
 data class GameAtStakeResponse(
     val calledUp: Int,
     val liveEvents: Long,
-    val efforts: Long,
     val media: Long,
 ) {
-    val any: Boolean get() = calledUp > 0 || liveEvents > 0 || efforts > 0 || media > 0
+    val any: Boolean get() = calledUp > 0 || liveEvents > 0 || media > 0
 }

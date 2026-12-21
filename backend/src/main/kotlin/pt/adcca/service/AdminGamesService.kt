@@ -21,7 +21,6 @@ import pt.adcca.model.enums.GameStatus
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.GameDetailsRepository
-import pt.adcca.repository.GameEffortRepository
 import pt.adcca.repository.GameEventRepository
 import pt.adcca.repository.MediaLinkRepository
 import pt.adcca.repository.SeasonRepository
@@ -41,7 +40,6 @@ class AdminGamesService(
     private val gameDetailsService: GameDetailsService,
     private val callUpRepository: CallUpRepository,
     private val gameEventRepository: GameEventRepository,
-    private val effortRepository: GameEffortRepository,
     private val mediaRepository: MediaLinkRepository,
     private val seasonRepository: SeasonRepository,
     private val detailsRepository: GameDetailsRepository,
@@ -149,7 +147,6 @@ class AdminGamesService(
     fun atStake(eventId: UUID): GameAtStakeResponse = GameAtStakeResponse(
         calledUp = callUpRepository.findByEventId(eventId)?.players?.size ?: 0,
         liveEvents = gameEventRepository.countByEventId(eventId),
-        efforts = effortRepository.countByIdEventId(eventId),
         media = mediaRepository.countByEventId(eventId),
     )
 
