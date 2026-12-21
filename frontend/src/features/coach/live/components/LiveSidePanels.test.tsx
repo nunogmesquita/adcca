@@ -126,7 +126,8 @@ describe("RecentEvents", () => {
 				onUndo={vi.fn()}
 			/>,
 		);
-		const items = screen.getAllByRole("listitem").map((li) => li.textContent);
+		// The line's words, after the faces of the players it names.
+		const items = screen.getAllByRole("listitem").map((li) => li.lastElementChild?.textContent);
 		expect(items).toEqual([
 			"6' Substituição · Jogador a → Jogador f",
 			"5' Académico Falta",

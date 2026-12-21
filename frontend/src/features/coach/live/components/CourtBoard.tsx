@@ -5,6 +5,7 @@ import { GOALKEEPER_SPOT, SHAPES, shapeOf } from "../courtSlots";
 import { formatClock } from "../liveGame";
 import type { LivePlayer } from "../livePlayers";
 import type { DragSpot } from "../useCourtDrag";
+import { PlayerFace } from "./PlayerFace";
 
 type DragHandle = (spot: DragSpot, label: string) => Record<string, unknown>;
 
@@ -83,7 +84,10 @@ export function CourtBoard({
 							: "border-transparent"
 				}`}
 			>
-				<b className="text-xl font-extrabold leading-none tabular-nums">{p.jerseyNumber ?? ""}</b>
+				<span className="flex items-center gap-1.5">
+					<PlayerFace player={p} />
+					<b className="text-xl font-extrabold leading-none tabular-nums">{p.jerseyNumber ?? ""}</b>
+				</span>
 				<span className="max-w-full truncate text-sm font-semibold">
 					{shortName(p.name)}
 					{p.id === goalkeeperId ? `, ${t("coach.live.gk")}` : ""}

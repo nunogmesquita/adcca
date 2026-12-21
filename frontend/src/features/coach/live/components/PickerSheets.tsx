@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
 import { type LivePlayer, playerLabel } from "../livePlayers";
+import { PlayerFace } from "./PlayerFace";
 
 const TILE =
 	"flex min-h-14 w-full cursor-pointer items-center justify-center rounded-lg border border-border bg-surface px-3 text-base font-medium text-on-surface transition hover:bg-surface-dim active:scale-[0.98]";
@@ -61,8 +62,14 @@ export function PlayerPickerSheet({
 		<Dialog open onClose={onCancel} title={title} maxWidth="max-w-md">
 			<div className="grid grid-cols-2 gap-2">
 				{players.map((p) => (
-					<button key={p.id} type="button" onClick={() => onPick(p.id)} className={TILE}>
-						{playerLabel(p)}
+					<button
+						key={p.id}
+						type="button"
+						onClick={() => onPick(p.id)}
+						className={`${TILE} justify-start gap-2`}
+					>
+						<PlayerFace player={p} />
+						<span className="min-w-0 truncate">{playerLabel(p)}</span>
 					</button>
 				))}
 				{extras.map((extra) => (

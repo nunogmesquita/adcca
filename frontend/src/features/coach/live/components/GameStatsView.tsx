@@ -5,6 +5,7 @@ import { shortName } from "@/utils/shortName";
 import { GOAL_TYPES, type LiveEvent, type Team, TRANSITIONS } from "../liveGame";
 import type { LivePlayer } from "../livePlayers";
 import { INTERVAL_EVENTS, intervalCounts, type PlayerLine, statsOf } from "../liveStats";
+import { PlayerFace } from "./PlayerFace";
 
 type Scope = "game" | "h1" | "h2";
 
@@ -174,9 +175,14 @@ export function GameStatsView({
 											return (
 												<tr key={line.athleteId}>
 													<th scope="row" className="px-3 py-2 font-medium text-on-surface">
-														{player
-															? `${player.jerseyNumber ?? ""} ${shortName(player.name)}`.trim()
-															: line.athleteId}
+														{player ? (
+															<span className="flex items-center gap-2">
+																<PlayerFace player={player} size="xxs" />
+																{`${player.jerseyNumber ?? ""} ${shortName(player.name)}`.trim()}
+															</span>
+														) : (
+															line.athleteId
+														)}
 													</th>
 													<td className="px-2 py-2 text-center tabular-nums">
 														{minutes(line.secondsH1)}

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { t } from "@/i18n";
 import { ImageLightbox } from "./ImageLightbox";
 
-export type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl";
+export type AvatarSize = "xxs" | "xs" | "sm" | "md" | "lg" | "xl";
 
 interface AvatarProps {
 	initial: string;
@@ -19,6 +19,8 @@ interface AvatarProps {
 }
 
 const sizeClasses: Record<AvatarSize, string> = {
+	// Inside a line of text, such as a log entry.
+	xxs: "h-6 w-6 text-[10px]",
 	// Dense lists: a squad, a call-up, a row of staff.
 	xs: "h-9 w-9 text-xs",
 	sm: "h-10 w-10 text-sm",

@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 import { type LivePlayer, playersById } from "../livePlayers";
+import { PlayerFace } from "./PlayerFace";
 
 interface ChangesBarProps {
 	readonly players: readonly LivePlayer[];
@@ -19,6 +20,14 @@ const names = (players: readonly LivePlayer[], ids: readonly string[]) =>
 		})
 		.join(", ");
 
+const Faces = ({ players }: { readonly players: readonly LivePlayer[] }) => (
+	<span className="flex shrink-0 -space-x-1.5">
+		{players.map((p) => (
+			<PlayerFace key={p.id} player={p} size="xxs" className="ring-2 ring-navy-panel" />
+		))}
+	</span>
+);
+
 /** The changes being picked: who comes on, who goes off, and the button that makes them all at once. */
 export function ChangesBar({ players, comingOn, goingOff, onConfirm, onCancel }: ChangesBarProps) {
 	const ready = comingOn.length > 0 && comingOn.length === goingOff.length;
@@ -29,12 +38,14 @@ export function ChangesBar({ players, comingOn, goingOff, onConfirm, onCancel }:
 		>
 			<p className="min-w-0 flex-1">
 				{comingOn.length > 0 && (
-					<span className="block">
+					<span className="flex items-center gap-1.5">
+						<Faces players={playersById(players, comingOn)} />
 						{t("coach.live.changesOn", { names: names(players, comingOn) })}
 					</span>
 				)}
 				{goingOff.length > 0 && (
-					<span className="block">
+					<span className="flex items-center gap-1.5">
+						<Faces players={playersById(players, goingOff)} />
 						{t("coach.live.changesOff", { names: names(players, goingOff) })}
 					</span>
 				)}

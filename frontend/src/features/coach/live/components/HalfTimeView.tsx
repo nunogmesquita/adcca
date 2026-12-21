@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 import { formatClock, goalsToComplete, type LiveEvent, sortEvents } from "../liveGame";
 import { type LivePlayer, playerLabel } from "../livePlayers";
+import { PlayerFace } from "./PlayerFace";
 
 const SHOWN = 5;
 
@@ -26,7 +27,8 @@ export function HalfTimeView({
 	enabled,
 	onComplete,
 }: HalfTimeViewProps) {
-	const names = new Map(players.map((p) => [p.id, playerLabel(p)]));
+	const byId = new Map(players.map((p) => [p.id, p]));
+	const scorerOf = (goal: LiveEvent) => (goal.athleteId ? byId.get(goal.athleteId) : undefined);
 	const goals = sortEvents(events).filter((e) => e.type === "GOAL");
 	const toComplete = new Set(goalsToComplete(events).map((e) => e.id));
 	const least = [...players]
@@ -45,9 +47,14 @@ export function HalfTimeView({
 								<time className="w-12 tabular-nums text-text-light">
 									{formatClock(goal.second)}
 								</time>
-								<span className="min-w-0 flex-1 text-on-surface">
-									{goal.team === "US" ? teamName : opponent}
-									{goal.athleteId ? `, ${names.get(goal.athleteId) ?? ""}` : ""}
+								<span className="flex min-w-0 flex-1 items-center gap-2 text-on-surface">
+									{scorerOf(goal) && (
+										<PlayerFace player={scorerOf(goal) as LivePlayer} size="xxs" />
+									)}
+									<span className="min-w-0">
+										{goal.team === "US" ? teamName : opponent}
+										{scorerOf(goal) ? `, ${playerLabel(scorerOf(goal) as LivePlayer)}` : ""}
+									</span>
 								</span>
 								{toComplete.has(goal.id) && enabled && (
 									<Button size="sm" variant="outline" onClick={() => onComplete(goal)}>
@@ -69,9 +76,12 @@ export function HalfTimeView({
 						return (
 							<li
 								key={player.id}
-								className="grid grid-cols-[110px_minmax(0,1fr)_44px] items-center gap-2 py-1 text-sm"
+								className="grid grid-cols-[140px_minmax(0,1fr)_44px] items-center gap-2 py-1 text-sm"
 							>
-								<span className="truncate text-on-surface">{playerLabel(player)}</span>
+								<span className="flex min-w-0 items-center gap-1.5">
+									<PlayerFace player={player} size="xxs" />
+									<span className="truncate text-on-surface">{playerLabel(player)}</span>
+								</span>
 								<span className="h-2.5 bg-surface-container">
 									<i
 										className="block h-full bg-navy-fill"

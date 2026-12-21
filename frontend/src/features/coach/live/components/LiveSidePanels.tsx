@@ -8,6 +8,7 @@ import { isClockEvent, type LiveEvent } from "../liveGame";
 import { isKeeper, type LivePlayer, playerLabel } from "../livePlayers";
 import type { SyncState } from "../useLiveGame";
 import { PlayerPickerSheet } from "./PickerSheets";
+import { PlayerFace } from "./PlayerFace";
 
 const TILE =
 	"flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-start text-base font-medium text-on-surface transition hover:bg-surface-dim active:scale-[0.98]";
@@ -166,6 +167,7 @@ export function RecentEvents({
 		.filter((e) => !isClockEvent(e.type))
 		.sort((a, b) => b.half - a.half || b.second - a.second || b.seq - a.seq)
 		.slice(0, limit);
+	const byId = new Map(players.map((p) => [p.id, p]));
 
 	return (
 		<section aria-label={t("coach.live.events")} className="space-y-2">
@@ -180,11 +182,23 @@ export function RecentEvents({
 				</Button>
 			</div>
 			<ol className="space-y-1">
-				{lines.map((e) => (
-					<li key={e.id} className="rounded bg-surface-container px-2 py-1 text-xs text-on-surface">
-						{describeLine(e, players, teamName, opponent)}
-					</li>
-				))}
+				{lines.map((e) => {
+					const faces = [e.athleteId, e.athleteInId].flatMap((id) => {
+						const p = id ? byId.get(id) : undefined;
+						return p ? [p] : [];
+					});
+					return (
+						<li
+							key={e.id}
+							className="flex items-center gap-1.5 rounded bg-surface-container px-2 py-1 text-xs text-on-surface"
+						>
+							{faces.map((p) => (
+								<PlayerFace key={p.id} player={p} size="xxs" />
+							))}
+							<span className="min-w-0">{describeLine(e, players, teamName, opponent)}</span>
+						</li>
+					);
+				})}
 			</ol>
 		</section>
 	);
