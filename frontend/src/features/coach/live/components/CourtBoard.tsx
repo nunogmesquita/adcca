@@ -5,6 +5,7 @@ import { GOALKEEPER_SPOT, SHAPES, shapeOf } from "../courtSlots";
 import { formatClock } from "../liveGame";
 import type { LivePlayer } from "../livePlayers";
 import type { DragSpot } from "../useCourtDrag";
+import { PlayerFace } from "./PlayerFace";
 
 type DragHandle = (spot: DragSpot, label: string) => Record<string, unknown>;
 
@@ -13,6 +14,8 @@ interface CourtBoardProps {
 	readonly onCourt: readonly LivePlayer[];
 	readonly goalkeeperId: string | null;
 	readonly stints: Readonly<Record<string, number>>;
+	/** Each player's seconds in the game so far, both halves and the stint they are on. */
+	readonly played: Readonly<Record<string, number>>;
 	readonly tactic: string | null;
 	/** Seconds left of each sanction this team is serving: an empty place per sanction. */
 	readonly sanctions: readonly number[];
@@ -28,11 +31,12 @@ interface CourtBoardProps {
 	readonly dragHandle?: DragHandle;
 }
 
-/** The five on court, each with their time on, and an empty place for a sanction. */
+/** The five on court, each with their minutes in the game and their time on, and an empty place for a sanction. */
 export function CourtBoard({
 	onCourt,
 	goalkeeperId,
 	stints,
+	played,
 	tactic,
 	sanctions,
 	picking,
@@ -72,7 +76,7 @@ export function CourtBoard({
 					{ kind: "court", id: p.id },
 					p.jerseyNumber == null ? shortName(p.name) : `${p.jerseyNumber} · ${shortName(p.name)}`,
 				)}
-				className={`${positioned} flex min-h-20 cursor-pointer touch-manipulation select-none flex-col items-center justify-center rounded-lg border-2 bg-surface px-1 py-1.5 text-center text-on-surface [-webkit-touch-callout:none] disabled:cursor-default ${
+				className={`${positioned} flex min-h-16 cursor-pointer md:min-h-20 touch-manipulation select-none flex-col items-center justify-center rounded-lg border-2 bg-surface px-1 py-1 text-center text-on-surface md:py-1.5 [-webkit-touch-callout:none] disabled:cursor-default ${
 					off
 						? "border-primary ring-2 ring-primary"
 						: picking
@@ -80,16 +84,27 @@ export function CourtBoard({
 							: "border-transparent"
 				}`}
 			>
-				<b className="text-xl font-extrabold leading-none tabular-nums">{p.jerseyNumber ?? ""}</b>
-				<span className="max-w-full truncate text-sm font-semibold">
+				<span className="flex items-center gap-1 md:gap-1.5">
+					{/* Smaller on a phone, where the upright court leaves the cards less room. */}
+					<PlayerFace player={p} size="xxs" className="md:h-9 md:w-9 md:text-xs" />
+					<b className="text-xl font-extrabold leading-none tabular-nums">{p.jerseyNumber ?? ""}</b>
+				</span>
+				<span className="max-w-full truncate text-sm font-semibold leading-tight">
 					{shortName(p.name)}
 					{p.id === goalkeeperId ? `, ${t("coach.live.gk")}` : ""}
 				</span>
-				<small className="text-xs tabular-nums text-text-light">
-					{off
-						? t("coach.live.leaving")
-						: t("coach.live.onCourtFor", { time: formatClock(stints[p.id] ?? 0) })}
-				</small>
+				{off ? (
+					<small className="text-xs text-text-light">{t("coach.live.leaving")}</small>
+				) : (
+					<>
+						<small className="text-[11px] font-semibold leading-tight tabular-nums md:text-xs">
+							{t("coach.live.totalFor", { time: formatClock(played[p.id] ?? 0) })}
+						</small>
+						<small className="text-[11px] leading-tight tabular-nums text-text-light">
+							{t("coach.live.onCourtFor", { time: formatClock(stints[p.id] ?? 0) })}
+						</small>
+					</>
+				)}
 			</button>
 		);
 	};

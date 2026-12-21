@@ -4,7 +4,9 @@ import {
 	activePenalties,
 	clockOf,
 	courtOf,
+	currentTimeout,
 	formatClock,
+	foulLevel,
 	foulsIn,
 	gameTime,
 	gkAdvancedActive,
@@ -16,7 +18,9 @@ import {
 	sortEvents,
 	stintSeconds,
 	tacticOf,
+	timeoutSecondsLeft,
 	timeoutUsed,
+	withTimeoutPause,
 } from "./liveGame";
 
 describe("the clock", () => {
@@ -112,10 +116,47 @@ describe("score, fouls and timeouts", () => {
 		expect(noWallWarning(fifth, 1, "THEM")).toBe(false);
 	});
 
+	it("rates the fouls of a half: fine to three, a warning at four, the limit from five", () => {
+		expect([0, 3, 4, 5, 7].map(foulLevel)).toEqual(["ok", "ok", "warning", "limit", "limit"]);
+	});
+
 	it("starts the foul count again in the second half", () => {
 		const log = Array.from({ length: 5 }, () => ev({ type: "FOUL", team: "US", half: 1 }));
 		expect(noWallWarning(log, 2, "US")).toBe(false);
 		expect(foulsIn(log, 2, "US")).toBe(0);
+	});
+
+	it("stops a running clock for a timeout, on the same second, and leaves a stopped one alone", () => {
+		const pause = { type: "PAUSE" as const };
+		const timeout = { type: "TIMEOUT" as const, team: "THEM" as const };
+		expect(withTimeoutPause([timeout], "running", pause)).toEqual([timeout, pause]);
+		expect(withTimeoutPause([timeout], "paused", pause)).toEqual([timeout]);
+		expect(withTimeoutPause([{ type: "FOUL" as const }], "running", pause)).toEqual([
+			{ type: "FOUL" },
+		]);
+	});
+
+	it("keeps the timeout on screen while the clock is stopped for it, until play resumes", () => {
+		const kickoff = ev({ type: "KICKOFF", recordedAt: "2026-10-17T09:00:00Z" });
+		const timeout = ev({
+			type: "TIMEOUT",
+			team: "US",
+			second: 300,
+			recordedAt: "2026-10-17T09:05:00Z",
+		});
+		const pause = ev({ type: "PAUSE", second: 300, recordedAt: "2026-10-17T09:05:00Z" });
+		const paused = [kickoff, timeout, pause];
+		expect(currentTimeout(paused, clockOf(paused))?.id).toBe(timeout.id);
+		const resumed = [...paused, ev({ type: "RESUME", second: 300 })];
+		expect(currentTimeout(resumed, clockOf(resumed))).toBeNull();
+		const plainPause = [kickoff, ev({ type: "PAUSE", second: 100 })];
+		expect(currentTimeout(plainPause, clockOf(plainPause))).toBeNull();
+	});
+
+	it("counts the timeout's minute down by the wall clock, stopping at zero", () => {
+		const timeout = ev({ type: "TIMEOUT", team: "US", recordedAt: "2026-10-17T09:00:00Z" });
+		expect(timeoutSecondsLeft(timeout, T0 + 13_400)).toBe(47);
+		expect(timeoutSecondsLeft(timeout, T0 + 90_000)).toBe(0);
 	});
 
 	it("allows one timeout per team per half", () => {

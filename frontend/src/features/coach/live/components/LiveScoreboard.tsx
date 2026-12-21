@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ClubCrest } from "@/features/games/components/ClubCrest";
 import { t } from "@/i18n";
-import { formatClock, type Phase, type Team } from "../liveGame";
+import { formatClock, foulLevel, type Phase, type Team } from "../liveGame";
 
 interface LiveScoreboardProps {
 	readonly teamName: string;
@@ -36,6 +36,9 @@ const phaseLabel = (phase: Phase, half: 1 | 2) => {
 	if (phase === "finished") return t("coach.live.finished");
 	return half === 1 ? t("coach.live.half1") : t("coach.live.half2");
 };
+
+/** Fouls in the half: grey, amber one short of the limit, red at it. */
+const FOUL_BADGE = { ok: "gray", warning: "amber", limit: "red" } as const;
 
 /** The score, the clock and its controls, and what the referee's table would show: fouls and penalties. */
 export function LiveScoreboard(props: LiveScoreboardProps) {
@@ -140,10 +143,10 @@ export function LiveScoreboard(props: LiveScoreboardProps) {
 			</div>
 
 			<div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
-				<Badge variant={props.noWall.us ? "red" : "gray"}>
+				<Badge variant={FOUL_BADGE[foulLevel(props.fouls.us)]}>
 					{t("coach.live.fouls", { team: props.teamName, count: String(props.fouls.us) })}
 				</Badge>
-				<Badge variant={props.noWall.them ? "red" : "gray"}>
+				<Badge variant={FOUL_BADGE[foulLevel(props.fouls.them)]}>
 					{t("coach.live.fouls", { team: props.opponent, count: String(props.fouls.them) })}
 				</Badge>
 				{props.penalties.map((p, i) => (

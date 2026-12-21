@@ -37,11 +37,13 @@ import {
 	SendProgress,
 } from "../live/components/LiveSync";
 import { PlayerPickerSheet } from "../live/components/PickerSheets";
+import { TimeoutBanner } from "../live/components/TimeoutBanner";
 import { arrangeByPosition, shapeOf, swapPlaces } from "../live/courtSlots";
 import { exportArchive } from "../live/liveExport";
 import {
 	activePenalties,
 	courtOf,
+	currentTimeout,
 	firstHalfSeconds,
 	foulsIn,
 	gameTime,
@@ -53,6 +55,7 @@ import {
 	sortEvents,
 	stintSeconds,
 	tacticOf,
+	timeoutSecondsLeft,
 	timeoutUsed,
 } from "../live/liveGame";
 import { type LivePlayer, playersById, toLivePlayers } from "../live/livePlayers";
@@ -191,6 +194,9 @@ export function LiveGamePage() {
 
 	const control = (line: Parameters<typeof live.record>[0][number]) => void live.record([line]);
 	const canRecord = holding && clock.phase !== "finished" && clock.phase !== "not_started";
+	// A timeout is asked for while a half is played, and stops the clock until Retomar.
+	const timeoutOpen = clock.phase === "running" || clock.phase === "paused";
+	const timeout = currentTimeout(events, clock);
 	// The youngest escalões only keep minutes.
 	const minutesOnly = features.playbook && !features.tagging;
 	const showBanco = recordPlayers;
@@ -198,9 +204,10 @@ export function LiveGamePage() {
 	const tactic = tacticOf(events, tactics);
 	const goalkeeper = goalkeeperOf(events);
 	const stints = stintSeconds(events, halfMinutes, now);
+	// While the first half is played, the second has given nobody any minutes yet.
 	const playerLines = playersOf(events, halfMinutes, {
 		1: clock.half === 1 ? seconds : null,
-		2: clock.half === 2 ? seconds : null,
+		2: clock.half === 2 ? seconds : 0,
 	});
 	const played = Object.fromEntries(playerLines.map((l) => [l.athleteId, l.secondsTotal]));
 
@@ -271,6 +278,7 @@ export function LiveGamePage() {
 			onCourt={onCourtPlayers}
 			timeoutUsed={(team) => timeoutUsed(events, clock.half, team)}
 			gkAdvancedActive={(team) => gkAdvancedActive(events, team)}
+			timeoutOpen={timeoutOpen}
 			enabled={canRecord}
 			onRecord={(lines) => void live.record(lines)}
 		/>
@@ -406,6 +414,15 @@ export function LiveGamePage() {
 					onFinish={() => control({ type: "FINISH" })}
 				/>
 
+				{timeout && (
+					<TimeoutBanner
+						teamName={timeout.team === "THEM" ? game.opponent : CLUB_NAME}
+						secondsLeft={timeoutSecondsLeft(timeout, live.nowMs)}
+						canResume={holding && !needsLineup}
+						onResume={() => control({ type: "RESUME" })}
+					/>
+				)}
+
 				{needsLineup &&
 					(tooFew ? (
 						<Alert
@@ -522,6 +539,7 @@ export function LiveGamePage() {
 									onCourt={onCourtPlayers}
 									goalkeeperId={goalkeeper}
 									stints={stints}
+									played={played}
 									tactic={tactic}
 									sanctions={activePenalties(court, now)
 										.filter((p) => p.team === "US")
@@ -562,6 +580,8 @@ export function LiveGamePage() {
 											}}
 											timeoutUsed={(team) => timeoutUsed(events, clock.half, team)}
 											gkAdvancedActive={(team) => gkAdvancedActive(events, team)}
+											ourFouls={fouls.us}
+											timeoutOpen={timeoutOpen}
 										/>
 									</div>
 								)}
@@ -671,14 +691,7 @@ export function LiveGamePage() {
 							teamName={CLUB_NAME}
 							opponent={game.opponent}
 							halfMinutes={halfMinutes}
-							players={
-								recordPlayers
-									? playersOf(events, halfMinutes, {
-											1: clock.half === 1 ? seconds : null,
-											2: clock.half === 2 ? seconds : null,
-										})
-									: undefined
-							}
+							players={recordPlayers ? playerLines : undefined}
 							playerNames={players}
 						/>
 						<DialogFooter>

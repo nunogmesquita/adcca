@@ -8,10 +8,12 @@ import { featuresOfSport } from "../teams/teamFeatures";
 import { clockOf } from "./liveGame";
 import { type LivePlayer, toLivePlayers } from "./livePlayers";
 import type { PendingStore } from "./liveQueue";
+import { photoForOffline, withOfflinePhotos, withoutPhotos } from "./offlinePhotos";
 
 /**
- * What a game needs to open with no network. Names and shirt numbers only: no health data, no
- * birth years, no coach's notes. It is deleted once the game has synced.
+ * What a game needs to open with no network. Names, shirt numbers and a small copy of each photo:
+ * no health data, no birth years, no coach's notes. It is deleted once the game has synced, and
+ * its photos on sign-out and when the game is started again.
  */
 export interface GameSnapshot {
 	gameId: string;
@@ -53,6 +55,7 @@ export async function prepareGame(
 	team: SnapshotTeam,
 	event: TeamEvent,
 	device: string,
+	loadPhoto: (url: string) => Promise<string | null> = photoForOffline,
 ): Promise<GameSnapshot | null> {
 	const [callUp, live, plan] = await Promise.all([
 		withinConnectionTime(fetchCallUp(team.teamId, event.id)),
@@ -71,8 +74,12 @@ export async function prepareGame(
 		level: team.level,
 		gameId: event.id,
 		event: { ...event, notes: null },
-		// Names, numbers and positions only: the photos stay on the server.
-		players: toLivePlayers(callUp.players).map(({ photoUrl: _photo, ...player }) => player),
+		// Names, numbers, positions and small photos: the server's photo links expire in minutes.
+		players: await withOfflinePhotos(
+			toLivePlayers(callUp.players),
+			(await store.loadSnapshot(event.id))?.players ?? [],
+			loadPhoto,
+		),
 		plan: plan?.exists ? plan : null,
 		savedAt: new Date().toISOString(),
 	};
@@ -93,10 +100,20 @@ export async function hasLocalWork(store: PendingStore, gameId: string): Promise
 	return lines.length + changes.length + refused.length > 0;
 }
 
-/** Deletes the saved games that are over, or all of them on sign-out, unless lines still need them. */
+/**
+ * Deletes the saved games that are over, or all of them on sign-out, unless lines still need them.
+ * On sign-out a game kept for its lines loses its photos all the same.
+ */
 export async function pruneSnapshots(store: PendingStore, now: number, all = false) {
 	for (const snapshot of await store.listSnapshots()) {
 		if (!all && !isOver(snapshot.event, now)) continue;
 		if (!(await hasLocalWork(store, snapshot.gameId))) await store.forget(snapshot.gameId);
+		else if (all) await forgetPhotos(store, snapshot.gameId);
 	}
+}
+
+/** Deletes the photos kept with a game, and keeps the rest of it. */
+export async function forgetPhotos(store: PendingStore, gameId: string) {
+	const snapshot = await store.loadSnapshot(gameId);
+	if (snapshot) await store.saveSnapshot({ ...snapshot, players: withoutPhotos(snapshot.players) });
 }

@@ -2,6 +2,7 @@ import { t } from "@/i18n";
 import { formatClock } from "../liveGame";
 import { type LivePlayer, playerLabel } from "../livePlayers";
 import type { DragSpot } from "../useCourtDrag";
+import { PlayerFace } from "./PlayerFace";
 
 interface BenchRailProps {
 	readonly bench: readonly LivePlayer[];
@@ -38,12 +39,17 @@ export function BenchRail({ bench, played, picked, enabled, onPick, dragHandle }
 									: "border-border bg-surface text-on-surface"
 							}`}
 						>
-							<b className="block truncate font-semibold">{playerLabel(player)}</b>
-							<small className="text-xs tabular-nums">
-								{seconds > 0
-									? t("coach.live.playedFor", { time: formatClock(seconds) })
-									: t("coach.live.notOnYet")}
-							</small>
+							<span className="flex items-center gap-2">
+								<PlayerFace player={player} />
+								<span className="min-w-0">
+									<b className="block truncate font-semibold">{playerLabel(player)}</b>
+									<small className="text-xs tabular-nums">
+										{seconds > 0
+											? t("coach.live.playedFor", { time: formatClock(seconds) })
+											: t("coach.live.notOnYet")}
+									</small>
+								</span>
+							</span>
 						</button>
 					);
 				})}

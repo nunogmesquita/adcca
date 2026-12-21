@@ -39,6 +39,22 @@ describe("OutcomeSheet", () => {
 });
 
 describe("PlayerPickerSheet", () => {
+	it("shows each player's photo, or their initial when there is none, beside the name", () => {
+		render(
+			<PlayerPickerSheet
+				title="Qual jogador?"
+				players={[{ ...p("a", 7), photoUrl: "https://photos.test/a.jpg" }, p("b", null)]}
+				onPick={vi.fn()}
+				onCancel={vi.fn()}
+			/>,
+		);
+		const withPhoto = screen.getByRole("button", { name: "7 · Jogador a" });
+		expect(withPhoto.querySelector("img")?.getAttribute("src")).toBe("https://photos.test/a.jpg");
+		const without = screen.getByRole("button", { name: "Jogador b" });
+		expect(without.querySelector("img")).toBeNull();
+		expect(without.textContent).toContain("J");
+	});
+
 	it("lists players with their number and reports the one tapped", async () => {
 		const onPick = vi.fn();
 		render(

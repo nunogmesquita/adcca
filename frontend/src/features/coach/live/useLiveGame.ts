@@ -22,6 +22,7 @@ import {
 	secondsAt,
 	sortEvents,
 	type Team,
+	withTimeoutPause,
 } from "./liveGame";
 import {
 	type ArchivedLog,
@@ -37,6 +38,7 @@ import {
 	queueChange,
 	type RefusedLine,
 } from "./liveQueue";
+import { forgetPhotos } from "./liveSnapshot";
 
 const DEVICE_KEY = "adcca-device-id";
 const TICK_MS = 500;
@@ -531,19 +533,21 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 			const running = clockOf(mergeLog(server, await store.load(gameId), changes));
 			const current = secondsAt(running, now);
 			const half = running.half;
-			const made = lines.map<LiveEvent>((line) => ({
-				id: crypto.randomUUID(),
-				half: line.half ?? half,
-				second: line.second ?? current,
-				seq: seq.current++,
-				team: line.team ?? null,
-				type: line.type,
-				outcome: line.outcome ?? null,
-				athleteId: line.athleteId ?? null,
-				athleteInId: line.athleteInId ?? null,
-				details: line.details ?? null,
-				recordedAt: new Date(now).toISOString(),
-			}));
+			const made = withTimeoutPause(lines, running.phase, { type: "PAUSE" }).map<LiveEvent>(
+				(line) => ({
+					id: crypto.randomUUID(),
+					half: line.half ?? half,
+					second: line.second ?? current,
+					seq: seq.current++,
+					team: line.team ?? null,
+					type: line.type,
+					outcome: line.outcome ?? null,
+					athleteId: line.athleteId ?? null,
+					athleteInId: line.athleteInId ?? null,
+					details: line.details ?? null,
+					recordedAt: new Date(now).toISOString(),
+				}),
+			);
 			for (const line of made) await store.add(gameId, line);
 			setPending((p) => [...p, ...made]);
 			setSync((s) => (s === "synced" ? "pending" : s));
@@ -605,6 +609,8 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		);
 		await store.removeChanges(gameId, (await store.loadChanges(gameId)).map(changedLineId));
 		await editKnown(store, gameId, () => []);
+		// Starting again deletes the photos kept for the game; they come back when it is saved again.
+		await forgetPhotos(store, gameId);
 		setPending([]);
 		setChanges([]);
 		setArchives(await store.loadArchives(gameId));
