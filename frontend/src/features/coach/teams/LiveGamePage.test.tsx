@@ -322,6 +322,21 @@ describe("LiveGamePage", () => {
 		expect(server.filter((e) => e.type === "TIMEOUT")).toHaveLength(1);
 	});
 
+	it("stops the clock for a timeout, shows its minute, and plays on with Retomar", async () => {
+		await startGame();
+		await userEvent.click(screen.getByRole("button", { name: "Timeout" }));
+		await userEvent.click(
+			within(screen.getByRole("dialog")).getByRole("button", { name: "Académico" }),
+		);
+		await waitFor(() => expect(server.slice(-2).map((e) => e.type)).toEqual(["TIMEOUT", "PAUSE"]));
+		const banner = await screen.findByRole("region", { name: "Desconto de tempo: Académico" });
+		await userEvent.click(within(banner).getByRole("button", { name: "Retomar" }));
+		await waitFor(() => expect(server.at(-1)?.type).toBe("RESUME"));
+		await waitFor(() =>
+			expect(screen.queryByRole("region", { name: /Desconto de tempo/ })).toBeNull(),
+		);
+	});
+
 	it("counts no second-half minutes while the first half is played", async () => {
 		await startGame();
 		const court = screen.getByRole("region", { name: "Em campo" });
