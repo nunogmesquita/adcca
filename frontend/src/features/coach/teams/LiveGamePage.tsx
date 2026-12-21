@@ -37,6 +37,7 @@ import {
 	RefusedLines,
 	SendProgress,
 } from "../live/components/LiveSync";
+import { MinutesList } from "../live/components/MinutesList";
 import { PlayerPickerSheet } from "../live/components/PickerSheets";
 import { TimeoutBanner } from "../live/components/TimeoutBanner";
 import { arrangeByPosition, shapeOf, swapPlaces } from "../live/courtSlots";
@@ -489,8 +490,29 @@ export function LiveGamePage() {
 						opponent={game.opponent}
 						players={players}
 						played={Object.fromEntries(playerLines.map((l) => [l.athleteId, l.secondsH1]))}
+						sentOff={court.sentOff}
+						injured={court.injured}
 						enabled={holding}
 						onComplete={setCompleting}
+					/>
+				)}
+				{clock.phase === "finished" && game.recordPlayers && (
+					<MinutesList
+						title={t("coach.live.minutesGame")}
+						columns={[
+							t("coach.live.minutesH1"),
+							t("coach.live.minutesH2"),
+							t("coach.live.minutesTotal"),
+						]}
+						rows={players.map((player) => {
+							const line = playerLines.find((l) => l.athleteId === player.id);
+							return {
+								player,
+								seconds: [line?.secondsH1 ?? 0, line?.secondsH2 ?? 0, line?.secondsTotal ?? 0],
+								sentOff: court.sentOff.includes(player.id),
+								injured: court.injured.includes(player.id),
+							};
+						})}
 					/>
 				)}
 
