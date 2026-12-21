@@ -20,6 +20,7 @@ describe("RotationMap", () => {
 						],
 					},
 					goals: [{ at: 1700, team: "US", athleteId: "a" }],
+					injuries: [{ at: 1850, athleteId: "a" }],
 				}}
 				players={[ana]}
 				halfTime={1500}
@@ -32,6 +33,8 @@ describe("RotationMap", () => {
 		fireEvent.click(screen.getByRole("button", { name: /^Marcados/ }));
 		expect(screen.getByText(/Marcados · 2\.ª 03:20 · 7/)).toBeTruthy();
 		expect(screen.getByText("2.ª parte")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: /^Lesão aos/ }));
+		expect(screen.getByText("Lesão aos 2.ª 05:50")).toBeTruthy();
 	});
 });
 

@@ -4551,6 +4551,7 @@ export const pt = {
 			atHalf: "{{half}}.ª {{time}}",
 			stint: "Entrou {{in}} · Saiu {{out}} · {{time}}",
 			playedTotal: "{{name}}: {{time}} em campo",
+			injuredAt: "Lesão aos {{time}}",
 			goalFor: "Marcados",
 			goalAgainst: "Sofridos",
 			time: "Tempo",

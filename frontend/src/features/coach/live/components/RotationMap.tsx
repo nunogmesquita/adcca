@@ -113,6 +113,19 @@ export function RotationMap({ rotation, players, halfTime }: RotationMapProps) {
 						</button>
 						<div className="relative h-3.5 bg-surface-container">
 							{hasSecondHalf && <HalfTimeLine left={at(halfTime)} />}
+							{(rotation.injuries ?? [])
+								.filter((injury) => injury.athleteId === player.id)
+								.map((injury) => (
+									<button
+										type="button"
+										key={`injury-${injury.at}`}
+										{...say(t("coach.report.injuredAt", { time: halfClock(injury.at, halfTime) }))}
+										className="absolute -top-0.5 z-10 grid size-4.5 -translate-x-1/2 place-items-center rounded-full bg-status-danger-text text-[10px] font-bold text-white"
+										style={{ left: at(injury.at) }}
+									>
+										+
+									</button>
+								))}
 							{(rotation.stints[player.id] ?? []).map((stint) => (
 								<button
 									type="button"

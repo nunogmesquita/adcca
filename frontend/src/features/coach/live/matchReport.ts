@@ -100,6 +100,8 @@ export interface Rotation {
 	stints: Record<string, Stint[]>;
 	/** Each goal at its game second, with who scored it when known. */
 	goals: { at: number; team: Team; athleteId: string | null }[];
+	/** When each of our players got hurt, at game seconds. */
+	injuries: { at: number; athleteId: string }[];
 }
 
 export interface SplitRow {
@@ -144,6 +146,7 @@ export function matchSplits(
 	const stints: Record<string, Stint[]> = {};
 	const open = new Set<string>();
 	const goals: Rotation["goals"] = [];
+	const injuries: Rotation["injuries"] = [];
 	const tactics = new Ledger();
 	const scoreStates = new Ledger();
 	let tactic = startingTactic;
@@ -184,6 +187,7 @@ export function matchSplits(
 			if (seen === 2) off(e.athleteId, t);
 		}
 		if (e.type === "TACTIC" && e.details?.tactic) tactic = e.details.tactic;
+		if (e.type === "INJURY" && e.athleteId) injuries.push({ at: t, athleteId: e.athleteId });
 		if (e.type === "GOAL" && e.team) {
 			goals.push({ at: t, team: e.team, athleteId: e.athleteId ?? null });
 			if (tactic) tactics.goal(tactic, e.team);
@@ -195,7 +199,7 @@ export function matchSplits(
 	for (const id of [...open]) off(id, last);
 
 	return {
-		rotation: { length: last, stints, goals },
+		rotation: { length: last, stints, goals, injuries },
 		tactics: [...tactics.rows.values()],
 		scoreStates: ["AHEAD", "LEVEL", "BEHIND"].flatMap((key) => scoreStates.rows.get(key) ?? []),
 	};
