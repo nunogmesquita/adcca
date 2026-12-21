@@ -38,5 +38,6 @@ describe("StatTotalsEditor", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Repor o registado (0)" }));
 		fireEvent.click(screen.getByRole("button", { name: "Guardar totais" }));
 		await waitFor(() => expect(onSave).toHaveBeenCalledWith({ "US.SHOTS": 9 }));
+		expect(await screen.findByText("Totais guardados")).toBeTruthy();
 	});
 });

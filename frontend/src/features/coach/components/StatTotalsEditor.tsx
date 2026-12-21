@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NumberInput } from "@/components/form/NumberInput";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -46,6 +46,8 @@ export function StatTotalsEditor({
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [saved, setSaved] = useState(false);
+	// Saved or loaded from the server: start again from what it holds.
+	useEffect(() => setDraft(overrides), [overrides]);
 
 	const shownValue = (team: Team, side: "us" | "them", stat: OverridableStat) =>
 		draft[overrideKey(team, stat)] ?? recordedValue(recorded[side], stat);
@@ -141,7 +143,7 @@ export function StatTotalsEditor({
 			{error && <Alert>{error}</Alert>}
 			{!readOnly && (
 				<div className="flex items-center justify-end gap-3">
-					{saved && !changed && (
+					{saved && (
 						<span className="text-sm text-status-success-text">{t("coach.stats.totalsSaved")}</span>
 					)}
 					<Button

@@ -208,7 +208,6 @@ export function GameStatsPage() {
 				}}
 			/>
 			<StatTotalsEditor
-				key={JSON.stringify(overrides)}
 				recorded={statsOf(events)}
 				overrides={overrides}
 				teamName={CLUB_NAME}
