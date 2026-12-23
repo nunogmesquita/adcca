@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DiagramFrame, DiagramItem } from "@/api/coachMoves";
-import { animationLength, END_MS, HOLD_MS, MOVE_MS, momentAt, recording } from "./moveAnimation";
+import { animationLength, END_MS, HOLD_MS, MOVE_MS, momentAt } from "./moveAnimation";
 
 const player = (label: string, x: number, y: number): DiagramItem => ({
 	kind: "PLAYER",
@@ -50,13 +50,5 @@ describe("moveAnimation", () => {
 		expect(
 			momentAt(frames, animationLength(frames)).frame.items.some((i) => i.kind === "ARROW"),
 		).toBe(false);
-	});
-
-	it("records one picture for a pause and many while things move, adding up to the whole", () => {
-		const frames = [step(player("FX", 10, 10)), step(player("FX", 20, 14))];
-		const shots = recording(frames, 10);
-		expect(shots).toHaveLength(1 + 24 + 1);
-		expect(shots[0]?.ms).toBe(HOLD_MS);
-		expect(shots.at(-1)).toMatchObject({ frame: frames[1], ms: END_MS });
 	});
 });

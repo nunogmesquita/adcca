@@ -1,12 +1,7 @@
 import type { DiagramFrame } from "@/api/coachMoves";
 import { courtOps, type DrawOp, frameOps, PALETTES, type Point, viewBox } from "./diagramGeometry";
-import { GifWriter, paletteOf } from "./gif";
-import { recording } from "./moveAnimation";
 
 const PNG_WIDTH = 1600;
-const GIF_WIDTH = 720;
-/** GIF counts in hundredths of a second: 12.5 a second is exactly 8 of them each. */
-const GIF_PER_SECOND = 12.5;
 
 /** A step as a PNG, as it shows on screen. */
 export async function pictureOf(frame: DiagramFrame): Promise<Blob> {
@@ -17,32 +12,13 @@ export async function pictureOf(frame: DiagramFrame): Promise<Blob> {
 	);
 }
 
-/** The whole move as a GIF that plays for ever. */
-export async function animationOf(frames: readonly DiagramFrame[]): Promise<Blob> {
-	const shots = recording(frames, GIF_PER_SECOND);
-	const first = shots[0]?.frame;
-	if (!first) throw new Error("no steps");
-	const { canvas, context } = court(first, GIF_WIDTH);
-	const { width, height } = canvas;
-	const shoot = (frame: DiagramFrame) => {
-		paint(context, frame, GIF_WIDTH);
-		return context.getImageData(0, 0, width, height).data;
-	};
-	const gif = new GifWriter(width, height, paletteOf(frames.map(shoot)));
-	for (const [index, shot] of shots.entries()) {
-		gif.add(shoot(shot.frame), shot.ms);
-		// Let the page breathe: a long move takes a second or two.
-		if (index % 5 === 4) await new Promise((resolve) => setTimeout(resolve));
-	}
-	return new Blob([gif.finish()], { type: "image/gif" });
-}
-
-function court(frame: DiagramFrame, width: number) {
+/** A canvas the shape of the step's view, `width` pixels wide. */
+export function court(frame: DiagramFrame, width: number) {
 	const box = viewBox(frame.view);
 	const canvas = document.createElement("canvas");
 	canvas.width = width;
 	canvas.height = Math.round((width * box.h) / box.w);
-	const context = canvas.getContext("2d", { willReadFrequently: true });
+	const context = canvas.getContext("2d");
 	if (!context) throw new Error("no canvas");
 	return { canvas, context };
 }

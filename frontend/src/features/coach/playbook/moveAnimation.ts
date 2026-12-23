@@ -36,26 +36,6 @@ export function momentAt(frames: readonly DiagramFrame[], ms: number): Moment {
 	return { frame: between(from, to, ease(Math.min(1, moved))), step };
 }
 
-/** The moments a recording needs: one for each pause, and `perSecond` of them while things move. */
-export function recording(
-	frames: readonly DiagramFrame[],
-	perSecond: number,
-): { frame: DiagramFrame; ms: number }[] {
-	const legs = stops(frames).length - 1;
-	const count = Math.round((MOVE_MS / 1000) * perSecond);
-	const shots: { frame: DiagramFrame; ms: number }[] = [];
-	for (let leg = 0; leg < legs; leg++) {
-		const start = leg * (HOLD_MS + MOVE_MS);
-		shots.push({ frame: momentAt(frames, start).frame, ms: HOLD_MS });
-		for (let i = 1; i < count; i++) {
-			const at = start + HOLD_MS + (MOVE_MS * i) / count;
-			shots.push({ frame: momentAt(frames, at).frame, ms: MOVE_MS / count });
-		}
-	}
-	shots.push({ frame: momentAt(frames, animationLength(frames)).frame, ms: END_MS });
-	return shots;
-}
-
 /** Slow at both ends, like someone starting and stopping a run. */
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
 
