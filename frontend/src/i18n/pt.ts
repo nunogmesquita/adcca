@@ -6457,7 +6457,7 @@ export const pt = {
 			ATTENDANCE_MISSING_MANY:
 				"{{team}}: {{count}} treinos sem presenças registadas, o último a {{date}}",
 			INJURY_OPEN: "{{athlete}} ({{team}}) está lesionado desde {{date}}",
-			PLAN_MISSING: "Por completar: {{team}} não tem bloco para esta semana",
+			PLAN_MISSING: "Por completar: o microciclo desta semana não tem objetivos ({{team}})",
 			EMD_DUE: "{{team}}: {{count}} atletas sem o exame médico-desportivo feito",
 			MODELO2_DUE: "{{team}}: {{count}} atletas sem o Modelo 2 entregue",
 			CALLUP_MISSING: "Convocatória por fazer: {{date}} vs {{opponent}} ({{team}})",

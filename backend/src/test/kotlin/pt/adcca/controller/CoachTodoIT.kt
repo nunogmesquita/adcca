@@ -34,6 +34,7 @@ import pt.adcca.model.TrainingBlock
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.TeamEvent
+import pt.adcca.model.TeamWeekPlan
 import pt.adcca.model.enums.AttendanceStatus
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.HomeAway
@@ -51,6 +52,7 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.TeamWeekPlanRepository
 import pt.adcca.repository.TrainingBlockRepository
 
 /** The coach's dashboard to-dos, worked out live from what has and has not been done. */
@@ -70,6 +72,7 @@ class CoachTodoIT : IntegrationTestBase() {
     @Autowired private lateinit var gameRepository: GameDetailsRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
     @Autowired private lateinit var blockRepository: TrainingBlockRepository
+    @Autowired private lateinit var weekRepository: TeamWeekPlanRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var me: Coach
@@ -205,6 +208,15 @@ class CoachTodoIT : IntegrationTestBase() {
         todos().andExpect { jsonPath("$[?(@.type=='PLAN_MISSING')].teamId") { value(team.id.toString()) } }
         val today = java.time.LocalDate.now()
         blockRepository.saveAndFlush(TrainingBlock(team.id!!, "Contenção", today, today.plusDays(7)))
+        todos().andExpect { jsonPath("$[?(@.type=='PLAN_MISSING')]") { isEmpty() } }
+    }
+
+    @Test
+    fun `objectives written for this week are enough, without a block`() {
+        val monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+        val week = weekRepository.saveAndFlush(TeamWeekPlan(team.id!!, monday).apply { lastGameNotes = "Nota" })
+        todos().andExpect { jsonPath("$[?(@.type=='PLAN_MISSING')].teamId") { value(team.id.toString()) } }
+        weekRepository.saveAndFlush(week.apply { objectives = listOf("Transições 2x1") })
         todos().andExpect { jsonPath("$[?(@.type=='PLAN_MISSING')]") { isEmpty() } }
     }
 
