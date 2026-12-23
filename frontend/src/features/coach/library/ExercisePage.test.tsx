@@ -180,7 +180,7 @@ describe("ExercisePage", () => {
 	it("explains what is wrong, and shows why a save failed without leaving", async () => {
 		api.updateExercise.mockRejectedValue(new Error("Sem ligação"));
 		open("e1");
-		const players = await screen.findByLabelText("Jogadores (mín.)");
+		const players = await screen.findByLabelText("Jogadores mín.");
 		await userEvent.clear(players);
 		await userEvent.type(players, "99");
 		expect(screen.getAllByText("O nº de jogadores vai de 0 a 40.").length).toBeGreaterThan(0);
