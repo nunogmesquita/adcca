@@ -25,6 +25,7 @@ class TeamFeaturesTest {
             assertEquals(rules.positions, features.showPositions, band.level)
             assertEquals(rules.competitiveStats, features.competitiveStats, band.level)
             assertEquals(rules.fitnessTests, features.fitnessTests, band.level)
+            assertTrue(features.fitnessTests.none { it in features.retiredTests }, band.level)
             assertTrue(features.playbook && features.warmup && features.growth && features.emd, band.level)
         }
     }
@@ -48,7 +49,7 @@ class TeamFeaturesTest {
             assertEquals(PlanningNeed.OPTIONAL, features.planning, level)
             assertTrue(features.physical && features.wellness && features.loadNumbers, level)
             assertTrue(features.growth && features.emd, level)
-            assertTrue(features.fitnessTests.isEmpty(), level)
+            assertTrue(features.fitnessTests.isEmpty() && features.retiredTests.isEmpty(), level)
         }
     }
 

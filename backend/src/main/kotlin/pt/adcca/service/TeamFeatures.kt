@@ -41,6 +41,8 @@ data class TeamFeatures(
     val emd: Boolean,
     /** The test battery of the escalão, by metric code; empty when the coach chooses freely. */
     val fitnessTests: List<String>,
+    /** Tests no longer offered in new evaluations, by metric code; their old results still show. */
+    val retiredTests: List<String> = emptyList(),
     /** Goalkeepers: their tests, the GR staff function, the GR position. */
     val goalkeeper: Boolean,
     /** The positions a player of this team may have; empty when the sport records none. */
@@ -96,6 +98,7 @@ data class TeamFeatures(
             growth = rules != null,
             emd = rules != null,
             fitnessTests = rules?.fitnessTests.orEmpty(),
+            retiredTests = FitnessBattery.RETIRED,
             goalkeeper = true,
             positions = PlayerPosition.of(SportRules.FUTSAL),
             showPositions = rules?.positions ?: true,

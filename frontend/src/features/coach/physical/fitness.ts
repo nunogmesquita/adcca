@@ -5,6 +5,7 @@ import type {
 	Metric,
 	TestWindow,
 } from "@/api/coachPhysical";
+import type { TeamFeatures } from "@/api/teams";
 import { t } from "@/i18n";
 
 export const TEST_WINDOWS: readonly TestWindow[] = ["PRE_SEASON", "MID_SEASON", "END_SEASON"];
@@ -40,21 +41,23 @@ export function comparableSessions(assessments: readonly AssessmentSummary[]): A
 		.sort((a, b) => a.assessedOn.localeCompare(b.assessedOn));
 }
 
-/** The escalão's battery first; everything else, the coach's own tests too, stays one tap away. */
 /**
- * The tests a team is offered: a team without goalkeepers (volleyball) is not offered the
- * goalkeeper tests, unless one is already chosen.
+ * The tests a team is offered: without the ones its sport retired and, when it has no goalkeepers
+ * (volleyball), without theirs. One already chosen always shows.
  */
 export function offeredMetrics(
 	metrics: readonly Metric[],
-	goalkeeper: boolean,
+	{ goalkeeper, retiredTests = [] }: Pick<TeamFeatures, "goalkeeper" | "retiredTests">,
 	selectedIds: readonly string[] = [],
 ): Metric[] {
 	return metrics.filter(
-		(m) => goalkeeper || !m.code.startsWith("GR_") || selectedIds.includes(m.id),
+		(m) =>
+			selectedIds.includes(m.id) ||
+			((goalkeeper || !m.code.startsWith("GR_")) && !retiredTests.includes(m.code)),
 	);
 }
 
+/** The escalão's battery first; everything else, the coach's own tests too, stays one tap away. */
 export function splitBattery(
 	metrics: readonly Metric[],
 	battery: readonly string[] | undefined,

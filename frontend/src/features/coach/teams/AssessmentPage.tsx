@@ -238,7 +238,7 @@ export function AssessmentPage() {
 				/>
 
 				<MetricChooser
-					metrics={offeredMetrics(metrics, features.goalkeeper, selected)}
+					metrics={offeredMetrics(metrics, features, selected)}
 					battery={features.fitnessTests.length > 0 ? features.fitnessTests : undefined}
 					selectedIds={selected}
 					onToggle={(id) => {

@@ -84,8 +84,17 @@ describe("offeredMetrics", () => {
 	const all = [metric("1", "CMJ"), metric("2", "GR_ABERTURA"), metric("3", "SALTO_BLOCO")];
 
 	it("leaves out the goalkeeper tests for a team without goalkeepers, unless already chosen", () => {
-		expect(offeredMetrics(all, true)).toHaveLength(3);
-		expect(offeredMetrics(all, false).map((m) => m.code)).toEqual(["CMJ", "SALTO_BLOCO"]);
-		expect(offeredMetrics(all, false, ["2"])).toHaveLength(3);
+		expect(offeredMetrics(all, { goalkeeper: true })).toHaveLength(3);
+		expect(offeredMetrics(all, { goalkeeper: false }).map((m) => m.code)).toEqual([
+			"CMJ",
+			"SALTO_BLOCO",
+		]);
+		expect(offeredMetrics(all, { goalkeeper: false }, ["2"])).toHaveLength(3);
+	});
+
+	it("leaves out what the sport retired, unless the evaluation already has it", () => {
+		const futsal = { goalkeeper: true, retiredTests: ["CMJ"] };
+		expect(offeredMetrics(all, futsal).map((m) => m.id)).toEqual(["2", "3"]);
+		expect(offeredMetrics(all, futsal, ["1"])).toHaveLength(3);
 	});
 });
