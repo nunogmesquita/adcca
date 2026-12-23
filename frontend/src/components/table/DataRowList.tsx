@@ -133,7 +133,7 @@ export function DataRowList<K extends string, R extends { id: string }>({
 									checked={allSelected}
 									onChange={() => onSelectMany(ids, !allSelected)}
 									aria-label={t("table.selectGroup", { group: group.label })}
-									className="ml-4 h-5 w-5 shrink-0 cursor-pointer accent-primary"
+									className="checkbox-primary ml-4 shrink-0"
 								/>
 							)}
 							<button
@@ -229,7 +229,7 @@ function DataRow<K extends string, R extends { id: string }>({
 					onClick={(e) => e.stopPropagation()}
 					onKeyDown={(e) => e.stopPropagation()}
 					aria-label={t("table.selectRow")}
-					className="h-5 w-5 shrink-0 cursor-pointer accent-primary"
+					className="checkbox-primary shrink-0"
 				/>
 			)}
 			<div className="min-w-0 flex-1">

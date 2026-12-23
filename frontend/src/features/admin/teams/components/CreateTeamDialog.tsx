@@ -269,7 +269,7 @@ export function CreateTeamDialog({
 												type="checkbox"
 												checked={isSelected}
 												onChange={() => toggleSlot(slot)}
-												className="h-4 w-4 rounded border-outline text-primary checkbox-primary"
+												className="checkbox-primary"
 											/>
 											<span className="text-sm font-medium text-on-surface">
 												{WEEKDAY_LABELS[slot.weekday] ?? slot.weekday}

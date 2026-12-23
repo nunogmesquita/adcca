@@ -91,14 +91,14 @@ export function ImportFromTeamDialog({
 											.filter((s) => s.season === season)
 											.map((source) => (
 												<li key={source.teamId}>
-													<label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 transition hover:bg-surface-dim has-[:checked]:bg-primary/10">
+													<label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 transition hover:bg-surface-dim has-[:checked]:bg-surface-container">
 														<input
 															type="radio"
 															name="source"
 															value={source.teamId}
 															checked={picked === source.teamId}
 															onChange={() => setPicked(source.teamId)}
-															className="h-4 w-4 accent-primary"
+															className="h-4 w-4 accent-navy-fill"
 														/>
 														<span className="min-w-0">
 															<span className="block truncate text-sm font-medium text-on-surface">

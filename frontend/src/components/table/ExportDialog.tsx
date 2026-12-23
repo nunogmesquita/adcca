@@ -232,7 +232,7 @@ export function ExportDialog({
 											type="checkbox"
 											checked={picked.has(option.value)}
 											onChange={() => togglePicked(option.value)}
-											className="h-3.5 w-3.5 rounded border-border text-primary"
+											className="checkbox-primary"
 										/>
 										{option.label}
 									</label>
@@ -269,7 +269,7 @@ export function ExportDialog({
 									checked={selectedCols.has(col.key)}
 									onChange={() => toggleCol(col.key)}
 									disabled={isPinned}
-									className="h-3.5 w-3.5 rounded border-border text-primary"
+									className="checkbox-primary"
 								/>
 								{col.label}
 							</label>

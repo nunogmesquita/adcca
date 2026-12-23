@@ -91,7 +91,7 @@ export function SelectionBar({
 							type="checkbox"
 							checked={allSelected}
 							onChange={onToggleAll}
-							className="h-5 w-5 cursor-pointer accent-secondary"
+							className="checkbox-primary"
 						/>
 						{t("table.selectAll")}
 					</label>

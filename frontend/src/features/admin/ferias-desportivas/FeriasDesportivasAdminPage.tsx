@@ -256,7 +256,7 @@ export function FeriasDesportivasAdminPage() {
 							onClick={() => setActiveTab(type)}
 							aria-pressed={isActive}
 							className={`relative flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap px-3 text-sm font-medium transition sm:px-4 ${
-								isActive ? "text-primary" : "text-text-light hover:text-on-surface"
+								isActive ? "font-semibold text-navy-ink" : "text-text-muted hover:text-navy-ink"
 							}`}
 						>
 							{FERIAS_TYPE_LABELS[type]}
@@ -272,7 +272,7 @@ export function FeriasDesportivasAdminPage() {
 									}
 								/>
 							)}
-							{isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />}
+							{isActive && <span className="absolute bottom-0 left-0 right-0 h-[3px] bg-primary" />}
 						</button>
 					);
 				})}

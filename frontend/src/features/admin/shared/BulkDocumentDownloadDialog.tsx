@@ -120,7 +120,7 @@ export function BulkDocumentDownloadDialog({
 						type="checkbox"
 						checked={selected.size === entities.length}
 						onChange={() => toggleAll(entities.map((e) => e.id))}
-						className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+						className="checkbox-primary"
 					/>
 					{t("admin.shared.selectAll", { count: entities.length })}
 				</label>
@@ -149,7 +149,7 @@ export function BulkDocumentDownloadDialog({
 													if (el) el.indeterminate = someChecked && !allChecked;
 												}}
 												onChange={() => toggleGroup(group.athleteIds)}
-												className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+												className="checkbox-primary"
 											/>
 											{group.label}
 										</label>
@@ -220,12 +220,7 @@ function EntityRow({
 	if (!entity) return null;
 	return (
 		<label className="flex items-center gap-2 rounded px-2 py-1 text-sm text-on-surface hover:bg-bg-light cursor-pointer">
-			<input
-				type="checkbox"
-				checked={checked}
-				onChange={onToggle}
-				className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
-			/>
+			<input type="checkbox" checked={checked} onChange={onToggle} className="checkbox-primary" />
 			<span className="flex-1 truncate">{entity.name}</span>
 			{hasDocument === false && (
 				<span className="text-xs text-text-light">{t("admin.documentsDropdown.semDocumento")}</span>

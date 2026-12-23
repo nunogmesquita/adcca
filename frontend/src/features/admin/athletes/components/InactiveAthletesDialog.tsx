@@ -80,7 +80,7 @@ export function InactiveAthletesDialog({
 										type="checkbox"
 										checked={picked.has(a.id)}
 										onChange={() => toggle(a.id)}
-										className="mt-0.5"
+										className="checkbox-primary mt-0.5"
 									/>
 									<span>
 										<span className="font-medium text-on-surface">{a.name}</span>

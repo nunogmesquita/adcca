@@ -52,7 +52,7 @@ export function ToggleSwitch({
 			onClick={() => !disabled && onChange(!checked)}
 			onKeyDown={handleKeyDown}
 			className={`relative inline-flex shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${trackSize[size]} ${
-				checked ? "bg-primary" : "bg-surface-container-high"
+				checked ? "bg-navy-fill in-[.public-site]:bg-primary" : "bg-surface-container-high"
 			} ${disabled ? "opacity-50 cursor-not-allowed" : ""} ${className}`}
 		>
 			<span

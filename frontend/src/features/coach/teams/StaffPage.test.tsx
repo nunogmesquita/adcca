@@ -134,8 +134,8 @@ describe("StaffPage", () => {
 		const card = screen.getByText("Rita Gomes").closest("li") as HTMLElement;
 		await userEvent.click(within(card).getByRole("button", { name: "Alterar funções" }));
 		expect(screen.queryByLabelText("Analista")).toBeNull();
-		await userEvent.click(screen.getByLabelText("Fisioterapeuta"));
-		await userEvent.click(screen.getByLabelText("Delegado"));
+		await userEvent.click(screen.getByRole("checkbox", { name: "Fisioterapeuta" }));
+		await userEvent.click(screen.getByRole("checkbox", { name: "Delegado" }));
 		await userEvent.click(screen.getByRole("button", { name: "Guardar funções" }));
 
 		await waitFor(() =>

@@ -103,7 +103,7 @@ export function VisibilityToggle({
 				if (e.key === "Enter" || e.key === " ") e.stopPropagation();
 			}}
 			className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
-				visible ? "bg-primary" : "bg-surface-container-highest"
+				visible ? "bg-navy-fill" : "bg-surface-container-highest"
 			}`}
 		>
 			<span

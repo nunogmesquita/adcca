@@ -40,7 +40,7 @@ export function PendingConsentsCard({ child, onAnswered }: Readonly<PendingConse
 		<label className="flex items-start gap-2 text-sm text-on-surface">
 			<input
 				type="checkbox"
-				className="mt-1 h-4 w-4 shrink-0"
+				className="checkbox-primary mt-1 shrink-0"
 				checked={checked}
 				onChange={(e) => onChange(e.target.checked)}
 			/>

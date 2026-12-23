@@ -226,6 +226,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 								type="checkbox"
 								checked={form.isRecurring}
 								onChange={(e) => setForm({ ...form, isRecurring: e.target.checked })}
+								className="checkbox-primary"
 							/>
 							{t("admin.coaches.payments.recurringLabel")}
 						</label>

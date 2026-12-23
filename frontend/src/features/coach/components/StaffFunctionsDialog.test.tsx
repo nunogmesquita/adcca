@@ -21,7 +21,7 @@ describe("StaffFunctionsDialog", () => {
 	it("names the person and starts from their current functions", () => {
 		show();
 		expect(screen.getByText("Funções de Rui Costa")).toBeInTheDocument();
-		expect(screen.getByLabelText("Delegado")).toBeChecked();
+		expect(screen.getByRole("checkbox", { name: "Delegado" })).toBeChecked();
 	});
 
 	it("saves the new set of functions", async () => {
@@ -36,7 +36,7 @@ describe("StaffFunctionsDialog", () => {
 
 	it("will not save with no function", async () => {
 		show();
-		await userEvent.click(screen.getByLabelText("Delegado"));
+		await userEvent.click(screen.getByRole("checkbox", { name: "Delegado" }));
 		expect(screen.getByRole("button", { name: "Guardar funções" })).toBeDisabled();
 	});
 

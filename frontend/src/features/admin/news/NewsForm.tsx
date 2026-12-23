@@ -219,6 +219,7 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 					type="checkbox"
 					checked={visible}
 					onChange={(event) => setVisible(event.target.checked)}
+					className="checkbox-primary"
 				/>
 				{t("admin.news.form.visible")}
 			</label>

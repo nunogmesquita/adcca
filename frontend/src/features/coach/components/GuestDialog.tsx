@@ -103,23 +103,21 @@ export function GuestDialog({
 							<p className="mt-3 text-sm text-text-light">{t("coach.attendance.guestNone")}</p>
 						)}
 						{found && found.length > 0 && (
-							<ul className="mt-3 max-h-56 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+							<ul className="mt-3 max-h-56 divide-y divide-border overflow-y-auto border border-outline">
 								{found.map((candidate) => (
 									<li key={candidate.athleteId}>
 										<button
 											type="button"
 											aria-pressed={picked?.athleteId === candidate.athleteId}
 											onClick={() => setPicked(candidate)}
-											className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-start text-sm transition hover:bg-surface-dim ${
+											className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-start text-sm transition ${
 												picked?.athleteId === candidate.athleteId
-													? "bg-primary/10 font-medium text-primary"
-													: "text-on-surface"
+													? "bg-navy-fill font-medium text-on-navy-fill"
+													: "text-on-surface hover:bg-surface-dim"
 											}`}
 										>
 											<span className="truncate">{shortName(candidate.name)}</span>
-											<span className="shrink-0 text-xs text-text-light">
-												{candidate.birthYear}
-											</span>
+											<span className="shrink-0 text-xs opacity-80">{candidate.birthYear}</span>
 										</button>
 									</li>
 								))}

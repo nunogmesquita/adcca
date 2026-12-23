@@ -117,7 +117,7 @@ export function EquipmentKitForm({
 										type="checkbox"
 										checked={selected}
 										onChange={() => toggleItem(item.id)}
-										className="h-3.5 w-3.5 rounded border-border text-primary"
+										className="checkbox-primary"
 									/>
 									<span className="flex items-center gap-2 flex-1 min-w-0">
 										{item.imageUrl && (

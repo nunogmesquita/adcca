@@ -572,7 +572,7 @@ export function LiveGamePage() {
 														},
 													])
 												}
-												className={`min-h-11 cursor-pointer rounded border px-3 text-sm font-semibold ${
+												className={`min-h-11 cursor-pointer border px-3 text-sm font-semibold ${
 													tactic === name
 														? "border-navy-fill bg-navy-fill text-on-navy-fill"
 														: "border-border bg-surface text-on-surface"

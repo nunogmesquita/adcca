@@ -410,6 +410,17 @@ layer(base);
 		border-color: var(--color-status-danger-text);
 	}
 
+	/* Radios, and any tick the browser draws, follow the same colour as the ones we draw. */
+	input[type="radio"],
+	input[type="checkbox"] {
+		accent-color: var(--color-navy-fill);
+	}
+
+	.public-site input[type="radio"],
+	.public-site input[type="checkbox"] {
+		accent-color: auto;
+	}
+
 	input[type="checkbox"].checkbox-primary {
 		appearance: none;
 		-webkit-appearance: none;
@@ -419,7 +430,7 @@ layer(base);
 		min-height: 1.25rem;
 		flex-shrink: 0;
 		border: 2px solid var(--color-outline);
-		border-radius: 0.25rem;
+		border-radius: 0;
 		background-color: var(--color-surface);
 		cursor: pointer;
 		position: relative;
@@ -427,6 +438,16 @@ layer(base);
 	}
 
 	input[type="checkbox"].checkbox-primary:checked {
+		background-color: var(--color-navy-fill);
+		border-color: var(--color-navy-fill);
+	}
+
+	/* The public site keeps its rounded red tick. */
+	.public-site input[type="checkbox"].checkbox-primary {
+		border-radius: 0.25rem;
+	}
+
+	.public-site input[type="checkbox"].checkbox-primary:checked {
 		background-color: var(--color-primary);
 		border-color: var(--color-primary);
 	}
@@ -438,9 +459,13 @@ layer(base);
 		top: 1px;
 		width: 6px;
 		height: 10px;
-		border: solid #fff;
+		border: solid var(--color-on-navy-fill);
 		border-width: 0 2px 2px 0;
 		transform: rotate(45deg);
+	}
+
+	.public-site input[type="checkbox"].checkbox-primary:checked::after {
+		border-color: #fff;
 	}
 
 	input[type="checkbox"].checkbox-primary:focus-visible {

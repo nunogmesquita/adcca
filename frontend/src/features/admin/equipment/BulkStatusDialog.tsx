@@ -60,7 +60,7 @@ export function BulkStatusDialog({
 								name="bulk-status"
 								checked={status === s}
 								onChange={() => setStatus(s)}
-								className="h-5 w-5 cursor-pointer accent-primary"
+								className="h-5 w-5 cursor-pointer accent-navy-fill"
 							/>
 							{statusLabel("equipmentOrder", s)}
 						</label>

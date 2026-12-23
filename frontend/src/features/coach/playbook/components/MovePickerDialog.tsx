@@ -74,7 +74,7 @@ export function MovePickerDialog({ exclude, onAdd, onClose }: MovePickerDialogPr
 												type="checkbox"
 												checked={on}
 												onChange={() => toggle(move)}
-												className="size-5 accent-primary"
+												className="checkbox-primary"
 											/>
 											{move.title}
 										</span>

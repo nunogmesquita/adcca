@@ -77,7 +77,7 @@ export function TeamPdfDialog<TData>({
 							type="checkbox"
 							checked={selected.size === athletes.length}
 							onChange={() => toggleAll(athletes.map((a) => a.id))}
-							className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+							className="checkbox-primary"
 						/>
 						<span>{t("admin.teams.selectAll")}</span>
 					</label>
@@ -91,7 +91,7 @@ export function TeamPdfDialog<TData>({
 									type="checkbox"
 									checked={selected.has(a.id)}
 									onChange={() => toggle(a.id)}
-									className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+									className="checkbox-primary"
 								/>
 								<span className="flex-1 truncate">{a.name}</span>
 								{renderAthleteExtra?.(a)}

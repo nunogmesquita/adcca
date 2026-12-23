@@ -33,7 +33,7 @@ export function ViewToggle<T extends string>({
 	return (
 		<fieldset className={`shrink-0 ${className}`}>
 			<legend className="sr-only">{legend}</legend>
-			<div className="flex overflow-hidden rounded-lg border border-border bg-surface">
+			<div className="flex border border-outline bg-surface">
 				{options.map((option) => (
 					<label key={option.value} className="relative" title={option.label}>
 						<input
@@ -44,7 +44,7 @@ export function ViewToggle<T extends string>({
 							onChange={() => onChange(option.value)}
 							className="peer sr-only"
 						/>
-						<span className="flex h-11 w-11 cursor-pointer items-center justify-center text-text-light transition hover:text-on-surface peer-checked:bg-navy peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-primary md:h-9 md:w-10">
+						<span className="flex h-11 w-11 cursor-pointer items-center justify-center text-text-light transition hover:text-on-surface peer-checked:bg-navy-fill peer-checked:text-on-navy-fill peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-primary">
 							<Icon name={option.icon} />
 							<span className="sr-only">{option.label}</span>
 						</span>

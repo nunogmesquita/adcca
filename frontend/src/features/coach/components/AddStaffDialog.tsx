@@ -142,7 +142,7 @@ export function AddStaffDialog({
 								className="mt-3"
 							/>
 						) : (
-							<ul className="mt-3 max-h-56 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+							<ul className="mt-3 max-h-56 divide-y divide-border overflow-y-auto border border-outline">
 								{candidates.map((c) => (
 									<li key={c.coachId}>
 										<button
@@ -152,10 +152,10 @@ export function AddStaffDialog({
 												setPicked(c);
 												keepOnly(c.kind === "STAFF" ? c.roles.map((r) => r.function) : undefined);
 											}}
-											className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-start text-sm transition hover:bg-surface-dim ${
+											className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-start text-sm transition ${
 												picked?.coachId === c.coachId
-													? "bg-primary/10 font-medium text-primary"
-													: "text-on-surface"
+													? "bg-navy-fill font-medium text-on-navy-fill"
+													: "text-on-surface hover:bg-surface-dim"
 											}`}
 										>
 											<span className="truncate">{c.name}</span>

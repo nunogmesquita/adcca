@@ -58,13 +58,13 @@ export function LineupSetup({
 						aria-pressed={chosen.includes(p.id)}
 						aria-label={playerLabel(p)}
 						onClick={() => toggle(p.id)}
-						className={`${TILE} ${chosen.includes(p.id) ? "border-primary bg-primary/10 text-primary" : ""}`}
+						className={`${TILE} ${chosen.includes(p.id) ? "border-navy-fill bg-navy-fill text-on-navy-fill" : ""}`}
 					>
 						<Avatar initial={p.name.charAt(0)} photoUrl={p.photoUrl} alt="" size="xs" />
 						<span className="min-w-0 flex-1">
 							<span className="block truncate">{playerLabel(p)}</span>
 							{p.position && (
-								<span className="block text-xs font-normal text-text-light">
+								<span className="block text-xs font-normal opacity-80">
 									{positionLabel(p.position)}
 								</span>
 							)}

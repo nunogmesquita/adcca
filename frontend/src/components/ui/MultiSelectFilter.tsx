@@ -30,13 +30,13 @@ export function MultiSelectFilter({
 
 	return (
 		<div className="relative">
-			<span className="mb-1 block text-xs font-medium text-text-light">{label}</span>
+			<span className="text-label mb-1 block text-on-surface-variant">{label}</span>
 			<button
 				type="button"
 				id={id}
 				aria-expanded={open}
 				onClick={() => setOpen(!open)}
-				className="flex min-h-11 min-w-40 cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-on-surface md:h-9 md:min-h-0 pointer-coarse:min-h-11"
+				className="form-input flex min-w-40 cursor-pointer items-center justify-between gap-2"
 			>
 				<span className="truncate">{displayLabel}</span>
 				<Icon name={open ? ICONS.collapse : ICONS.expand} size={16} className="text-text-light" />
@@ -49,7 +49,7 @@ export function MultiSelectFilter({
 						onClick={() => setOpen(false)}
 						aria-label={t("common.close")}
 					/>
-					<div className="absolute left-0 top-full z-50 mt-1 max-h-60 min-w-45 overflow-y-auto rounded-lg border border-border bg-surface py-1 shadow-lg">
+					<div className="absolute left-0 top-full z-50 mt-1 max-h-60 min-w-45 overflow-y-auto border border-outline bg-surface py-1 shadow-lg">
 						{options.map((opt) => {
 							const isChecked = selected.has(opt.key);
 							return (
@@ -57,10 +57,10 @@ export function MultiSelectFilter({
 									type="button"
 									key={opt.key}
 									onClick={() => toggle(opt.key)}
-									className="flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-start text-sm hover:bg-bg-light"
+									className="flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 text-start text-sm hover:bg-bg-light"
 								>
 									<span
-										className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${isChecked ? "border-primary bg-primary text-white" : "border-border bg-surface"}`}
+										className={`flex h-4 w-4 shrink-0 items-center justify-center border ${isChecked ? "border-navy-fill bg-navy-fill text-on-navy-fill" : "border-outline bg-surface"}`}
 									>
 										{isChecked && <Icon name={ICONS.check} size={12} />}
 									</span>
