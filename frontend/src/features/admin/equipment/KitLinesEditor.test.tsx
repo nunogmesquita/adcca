@@ -100,7 +100,7 @@ describe("KitLinesEditor", () => {
 
 		await order("Voleibol", 1);
 
-		expect(screen.getByLabelText("Tamanho de Camisola no kit Voleibol")).toHaveClass("w-full");
+		expect(screen.getByLabelText("Tamanho de Camisola no kit Voleibol")).toHaveClass("form-input");
 	});
 
 	it("is incomplete while a sized item of an ordered kit has no size", async () => {

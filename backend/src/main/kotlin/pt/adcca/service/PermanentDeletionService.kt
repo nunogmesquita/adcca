@@ -262,6 +262,7 @@ class PermanentDeletionService(
             "athlete_emd",
             "athlete_modelo2",
             "assessment_values",
+            "assessment_exemptions",
             "athlete_injuries",
         )
     }

@@ -62,11 +62,11 @@ describe("CoachResourcesPage", () => {
 		expect(screen.queryByRole("link", { name: manual.title })).not.toBeInTheDocument();
 
 		await userEvent.click(screen.getByRole("radio", { name: "Tudo" }));
-		await userEvent.type(screen.getByRole("textbox", { name: "Pesquisar" }), "saidas");
+		await userEvent.type(screen.getByRole("searchbox", { name: "Pesquisar" }), "saidas");
 		expect(screen.getByRole("link", { name: video.title })).toBeInTheDocument();
 		expect(screen.queryByRole("link", { name: manual.title })).not.toBeInTheDocument();
 
-		await userEvent.type(screen.getByRole("textbox", { name: "Pesquisar" }), "zzz");
+		await userEvent.type(screen.getByRole("searchbox", { name: "Pesquisar" }), "zzz");
 		expect(screen.getByText("Nenhum documento com estes filtros.")).toBeInTheDocument();
 	});
 

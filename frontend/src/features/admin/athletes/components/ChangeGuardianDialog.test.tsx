@@ -41,7 +41,7 @@ describe("ChangeGuardianDialog", () => {
 		const onChanged = show();
 
 		await userEvent.click(screen.getByRole("radio", { name: "Treinador/a" }));
-		await userEvent.type(screen.getByPlaceholderText("Pesquisar treinador por nome..."), "rui");
+		await userEvent.type(screen.getByPlaceholderText("Pesquisar por nome do treinador"), "rui");
 		await userEvent.click(await screen.findByText("Rui Sá"));
 		const confirm = screen.getByRole("button", { name: "Mudar" });
 		expect(confirm).toBeDisabled();

@@ -160,6 +160,44 @@ class UtPlanIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a training starts from another team's plan, without what was written after it`() {
+        val theirs = event(foreign, TeamEventType.TRAINING)
+        foreign.coaches.add(me)
+        foreign = teamRepository.saveAndFlush(foreign)
+        savePlan(
+            """{"objectives":"Pressão","observations":"Só para mim","actualMinutes":70,
+            "exercises":[{"notDone":true,"content":{"name":"Rondo","part":"INITIAL","durationSeconds":600}}]}""",
+            theirs,
+            foreign,
+        ).andExpect { status { isOk() } }
+        foreign.coaches.removeIf { it.id == me.id }
+        foreign = teamRepository.saveAndFlush(foreign)
+        savePlan(twoExercises).andExpect { status { isOk() } }
+
+        val base = "/api/v1/admin/coaches/my-teams/${team.id}/plan-sources"
+        mvc.get(base) { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(2) }
+            jsonPath("$[0].teamName") { value("Iniciados A") }
+            jsonPath("$[1].teamName") { value("Juvenis") }
+        }
+        mvc.get("$base/${foreign.id}") { with(coachJwt) }.andExpect {
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].objectives[0]") { value("Pressão") }
+            jsonPath("$[0].exerciseCount") { value(1) }
+            jsonPath("$[0].totalMinutes") { value(10) }
+        }
+        mvc.get("$base/${foreign.id}/${theirs.id}") { with(coachJwt) }.andExpect {
+            jsonPath("$.exercises[0].content.name") { value("Rondo") }
+            jsonPath("$.exercises[0].notDone") { value(false) }
+            jsonPath("$.observations") { doesNotExist() }
+            jsonPath("$.actualMinutes") { doesNotExist() }
+        }
+        // A training is only found through its own team.
+        mvc.get("$base/${team.id}/${theirs.id}") { with(coachJwt) }.andExpect { status { isNotFound() } }
+    }
+
+    @Test
     fun `a plan saved before exercises had tags still opens`() {
         savePlan("""{"exercises":[${exercise("Rondo", "INITIAL")}]}""").andExpect { status { isOk() } }
         jdbc.update("UPDATE ut_plan_exercises SET content = content - 'details'")

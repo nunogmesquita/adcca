@@ -3,13 +3,16 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TeamPhysicalSection } from "./TeamPhysicalSection";
 
-const api = vi.hoisted(() => ({ fetchAssessments: vi.fn() }));
+const api = vi.hoisted(() => ({
+	fetchAssessments: vi.fn(),
+	fetchFitnessEvolution: vi.fn(async () => []),
+}));
 vi.mock("@/api/coachPhysical", () => api);
 
 const show = () =>
 	render(
 		<MemoryRouter>
-			<TeamPhysicalSection teamId="t1" />
+			<TeamPhysicalSection teamId="t1" teamName="Iniciados A" />
 		</MemoryRouter>,
 	);
 

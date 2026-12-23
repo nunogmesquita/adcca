@@ -86,7 +86,7 @@ export function PresentationView({ playbook, startChapter, onExit }: Presentatio
 					type="button"
 					aria-expanded={index}
 					onClick={() => setIndex((v) => !v)}
-					className="min-h-11 rounded-lg bg-[#2d3548] px-4 text-sm font-semibold"
+					className="min-h-11 bg-[#2d3548] px-4 text-sm font-semibold"
 				>
 					{t("coach.playbook.index")}
 				</button>
@@ -212,7 +212,7 @@ export function PresentationView({ playbook, startChapter, onExit }: Presentatio
 				<button
 					type="button"
 					onClick={() => go(-1)}
-					className="min-h-12 rounded-lg bg-[#2d3548] px-5 text-base font-semibold"
+					className="min-h-12 bg-[#2d3548] px-5 text-base font-semibold"
 				>
 					{t("coach.playbook.presentation.previous")}
 				</button>
@@ -239,7 +239,7 @@ export function PresentationView({ playbook, startChapter, onExit }: Presentatio
 				<button
 					type="button"
 					onClick={() => go(1)}
-					className="min-h-12 rounded-lg bg-[#d42020] px-6 text-base font-semibold text-white"
+					className="min-h-12 bg-[#d42020] px-6 text-base font-semibold text-white"
 				>
 					{t("coach.playbook.presentation.next")}
 				</button>

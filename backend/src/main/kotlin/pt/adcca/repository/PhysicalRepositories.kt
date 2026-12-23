@@ -3,6 +3,7 @@ package pt.adcca.repository
 import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import pt.adcca.model.Assessment
+import pt.adcca.model.AssessmentExemption
 import pt.adcca.model.AssessmentValue
 import pt.adcca.model.AssessmentValueId
 import pt.adcca.model.AthleteEmd
@@ -60,6 +61,13 @@ interface AssessmentValueRepository : JpaRepository<AssessmentValue, AssessmentV
     fun findByIdAssessmentIdIn(assessmentIds: Collection<UUID>): List<AssessmentValue>
 
     fun findByIdAthleteId(athleteId: UUID): List<AssessmentValue>
+
+    fun deleteByIdAssessmentId(assessmentId: UUID)
+}
+
+interface AssessmentExemptionRepository : JpaRepository<AssessmentExemption, AssessmentValueId> {
+
+    fun findByIdAssessmentId(assessmentId: UUID): List<AssessmentExemption>
 
     fun deleteByIdAssessmentId(assessmentId: UUID)
 }

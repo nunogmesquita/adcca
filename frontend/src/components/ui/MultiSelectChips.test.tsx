@@ -90,4 +90,10 @@ describe("MultiSelectChips", () => {
 
 		expect(screen.getByText("Tamanhos disponíveis")).toBeInTheDocument();
 	});
+
+	it("ticks only the picked options", () => {
+		render(<MultiSelectChips options={["S", "M"]} selected={["M"]} onChange={() => {}} />);
+		expect(screen.getByRole("button", { name: "M" })).toHaveTextContent("check");
+		expect(screen.getByRole("button", { name: "S" })).not.toHaveTextContent("check");
+	});
 });

@@ -57,17 +57,17 @@ export function AddAthleteModal({
 				{filtered.map((athlete) => (
 					<label
 						key={athlete.id}
-						className={`flex items-center gap-3 rounded-lg border px-3 py-2 cursor-pointer transition ${
+						className={`flex min-h-11 items-center gap-3 border px-3 py-2 cursor-pointer transition ${
 							selected.has(athlete.id)
-								? "border-primary bg-primary/5"
-								: "border-border hover:border-primary/30"
+								? "border-navy-fill bg-surface-container"
+								: "border-outline hover:bg-surface-dim"
 						}`}
 					>
 						<input
 							type="checkbox"
 							checked={selected.has(athlete.id)}
 							onChange={() => toggleAthlete(athlete.id)}
-							className="h-4 w-4 rounded border-outline text-primary checkbox-primary"
+							className="checkbox-primary"
 						/>
 						<span className="flex-1 text-sm font-medium text-on-surface">{athlete.name}</span>
 						<span className="text-xs text-text-light">{athlete.gender}</span>

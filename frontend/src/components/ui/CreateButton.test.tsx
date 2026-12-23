@@ -52,4 +52,10 @@ describe("CreateButton", () => {
 			"/treinador/biblioteca/jogadas/nova",
 		);
 	});
+
+	it("keeps its label inside a section, even on a phone", () => {
+		setPhone(true);
+		render(<CreateButton label="Nova avaliação" inSection onClick={() => {}} />);
+		expect(screen.getByRole("button")).toHaveTextContent("Nova avaliação");
+	});
 });

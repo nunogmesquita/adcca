@@ -29,7 +29,8 @@ interface ChipGroupProps<T extends string> {
 /**
  * Single choice shown as a row of chips. Built on native radio buttons, so arrow keys, one tab
  * stop and screen-reader semantics come for free. On narrow screens the row scrolls sideways
- * instead of wrapping into a tall block.
+ * instead of wrapping into a tall block. The picked chip is navy in the portals and red on the
+ * public site.
  */
 export function ChipGroup<T extends string>({
 	legend,
@@ -73,7 +74,7 @@ export function ChipGroup<T extends string>({
 							className="peer sr-only"
 						/>
 						<span
-							className={`text-body-md flex min-h-11 min-w-14 cursor-pointer items-center justify-center border border-outline bg-surface px-4 font-semibold tabular-nums text-on-surface transition hover:border-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${fill ? "h-full text-center" : ""}`}
+							className={`text-body-md flex min-h-11 min-w-14 cursor-pointer items-center justify-center border border-outline bg-surface px-4 font-semibold tabular-nums text-on-surface transition hover:bg-surface-dim peer-checked:border-navy-fill peer-checked:bg-navy-fill peer-checked:text-on-navy-fill in-[.public-site]:hover:border-primary in-[.public-site]:peer-checked:border-primary in-[.public-site]:peer-checked:bg-primary in-[.public-site]:peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${fill ? "h-full text-center" : ""}`}
 						>
 							{option.label}
 						</span>

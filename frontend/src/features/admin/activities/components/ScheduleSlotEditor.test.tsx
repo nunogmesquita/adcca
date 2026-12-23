@@ -48,7 +48,7 @@ describe("ScheduleSlotEditor", () => {
 		render(<Harness />);
 
 		expect(screen.queryByRole("button", { name: "Remover horário" })).toBeNull();
-		await user.click(screen.getByRole("button", { name: "+ Adicionar" }));
+		await user.click(screen.getByRole("button", { name: "Adicionar horário" }));
 		expect(screen.getAllByRole("radiogroup")).toHaveLength(2);
 
 		await user.click(screen.getAllByRole("button", { name: "Remover horário" })[0] as HTMLElement);

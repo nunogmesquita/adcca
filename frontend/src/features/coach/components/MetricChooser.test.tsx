@@ -22,7 +22,13 @@ describe("MetricChooser", () => {
 	it("shows which tests are on and toggles one", async () => {
 		const onToggle = vi.fn();
 		render(
-			<MetricChooser metrics={metrics} selectedIds={["m1"]} onToggle={onToggle} onAdd={vi.fn()} />,
+			<MetricChooser
+				metrics={metrics}
+				selectedIds={["m1"]}
+				onToggle={onToggle}
+				onExplain={vi.fn()}
+				onAdd={vi.fn()}
+			/>,
 		);
 		expect(screen.getByRole("checkbox", { name: "Salto vertical (CMJ)" })).toBeChecked();
 		expect(screen.getByRole("checkbox", { name: "Teste 505" })).not.toBeChecked();
@@ -32,8 +38,16 @@ describe("MetricChooser", () => {
 
 	it("offers to add a test", async () => {
 		const onAdd = vi.fn();
-		render(<MetricChooser metrics={metrics} selectedIds={[]} onToggle={vi.fn()} onAdd={onAdd} />);
-		await userEvent.click(screen.getByRole("button", { name: "Nova prova" }));
+		render(
+			<MetricChooser
+				metrics={metrics}
+				selectedIds={[]}
+				onToggle={vi.fn()}
+				onExplain={vi.fn()}
+				onAdd={onAdd}
+			/>,
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Novo teste" }));
 		expect(onAdd).toHaveBeenCalled();
 	});
 
@@ -45,6 +59,7 @@ describe("MetricChooser", () => {
 				battery={["CMJ"]}
 				selectedIds={[]}
 				onToggle={onToggle}
+				onExplain={vi.fn()}
 				onAdd={vi.fn()}
 			/>,
 		);
@@ -61,6 +76,7 @@ describe("MetricChooser", () => {
 				battery={["CMJ"]}
 				selectedIds={["m2"]}
 				onToggle={vi.fn()}
+				onExplain={vi.fn()}
 				onAdd={vi.fn()}
 			/>,
 		);
@@ -68,7 +84,32 @@ describe("MetricChooser", () => {
 	});
 
 	it("has no fold with no battery, as for other sports", () => {
-		render(<MetricChooser metrics={metrics} selectedIds={[]} onToggle={vi.fn()} onAdd={vi.fn()} />);
+		render(
+			<MetricChooser
+				metrics={metrics}
+				selectedIds={[]}
+				onToggle={vi.fn()}
+				onExplain={vi.fn()}
+				onAdd={vi.fn()}
+			/>,
+		);
 		expect(screen.queryByText("Outros testes")).not.toBeInTheDocument();
+	});
+
+	it("puts the tests under what they measure and explains each", async () => {
+		const onExplain = vi.fn();
+		render(
+			<MetricChooser
+				metrics={metrics}
+				selectedIds={[]}
+				onToggle={vi.fn()}
+				onExplain={onExplain}
+				onAdd={vi.fn()}
+			/>,
+		);
+		expect(screen.getByText("Força")).toBeInTheDocument();
+		expect(screen.getByText("Mudança de direção")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Como se faz: Teste 505" }));
+		expect(onExplain).toHaveBeenCalledWith(metrics[1]);
 	});
 });

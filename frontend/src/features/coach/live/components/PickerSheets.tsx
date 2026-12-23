@@ -5,7 +5,7 @@ import { type LivePlayer, playerLabel } from "../livePlayers";
 import { PlayerFace } from "./PlayerFace";
 
 const TILE =
-	"flex min-h-14 w-full cursor-pointer items-center justify-center rounded-lg border border-border bg-surface px-3 text-base font-medium text-on-surface transition hover:bg-surface-dim active:scale-[0.98]";
+	"flex min-h-14 w-full cursor-pointer items-center justify-center border border-border bg-surface px-3 text-base font-medium text-on-surface transition hover:bg-surface-dim active:scale-[0.98]";
 
 interface OutcomeSheetProps {
 	readonly title: string;

@@ -24,7 +24,7 @@ interface NavTabsProps {
 }
 
 const UNDERLINE =
-	"inline-flex min-h-11 shrink-0 items-center border-b-2 px-4 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary";
+	"inline-flex min-h-11 shrink-0 items-center border-b-[3px] px-4 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary";
 const SEGMENT =
 	"inline-flex min-h-11 items-center px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary";
 
@@ -58,7 +58,7 @@ export function NavTabs({
 
 	if (variant === "segmented") {
 		return (
-			<nav aria-label={label} className={`inline-flex border border-border ${className}`.trim()}>
+			<nav aria-label={label} className={`inline-flex border border-outline ${className}`.trim()}>
 				{tabs.map((tab) => (
 					<NavLink
 						key={tab.to}
@@ -91,7 +91,7 @@ export function NavTabs({
 						end={tab.end}
 						replace={replace}
 						className={({ isActive }) =>
-							`${UNDERLINE} ${isActive ? "border-primary text-primary" : "border-transparent text-text-light hover:text-on-surface"}`
+							`${UNDERLINE} ${isActive ? "border-primary font-semibold text-navy-ink" : "border-transparent text-text-muted hover:text-navy-ink"}`
 						}
 					>
 						{tab.label}

@@ -66,7 +66,7 @@ export function CoachTodos({ todos, error, onWaive, onFinishGame }: CoachTodosPr
 									type="button"
 									onClick={() => onFinishGame(todo)}
 									aria-label={t("coach.todos.finishGameLabel", { opponent: todo.detail ?? "" })}
-									className="mr-2 min-h-11 shrink-0 rounded-lg border border-current px-3 text-xs font-semibold hover:bg-surface-dim/60"
+									className="mr-2 min-h-11 shrink-0 border border-current px-3 text-xs font-semibold hover:bg-surface-dim/60"
 								>
 									{t("coach.todos.finishGame")}
 								</button>
@@ -76,7 +76,7 @@ export function CoachTodos({ todos, error, onWaive, onFinishGame }: CoachTodosPr
 									type="button"
 									onClick={() => onWaive(todo)}
 									aria-label={t("coach.todos.waiveLabel", { athlete: todo.athleteName ?? "" })}
-									className="mr-2 min-h-11 shrink-0 rounded-lg px-3 text-xs font-medium underline-offset-2 hover:underline"
+									className="mr-2 min-h-11 shrink-0 px-3 text-xs font-medium underline-offset-2 hover:underline"
 								>
 									{t("coach.todos.waive")}
 								</button>

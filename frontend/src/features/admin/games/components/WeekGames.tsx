@@ -44,7 +44,7 @@ export function WeekGames({ season }: { readonly season: string }) {
 			aria-label={label}
 			disabled={atEnd}
 			onClick={() => setWeek(addDays(week, days))}
-			className="grid size-11 place-items-center rounded border border-border bg-surface text-on-surface hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface"
+			className="grid size-11 place-items-center border border-border bg-surface text-on-surface hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface"
 		>
 			<svg
 				width="20"

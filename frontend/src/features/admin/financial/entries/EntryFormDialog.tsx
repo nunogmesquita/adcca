@@ -241,7 +241,7 @@ export function EntryFormDialog({
 							type="checkbox"
 							checked={isRecurring}
 							onChange={(e) => setIsRecurring(e.target.checked)}
-							className="h-4 w-4 rounded border-border text-primary"
+							className="checkbox-primary"
 						/>
 						<label htmlFor="entry-recurring" className="text-sm text-on-surface-variant">
 							{t("admin.financial.entries.recurring")}

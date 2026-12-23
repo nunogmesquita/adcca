@@ -23,7 +23,7 @@ function Step({
 			onClick={onClick}
 			aria-label={label}
 			title={label}
-			className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border text-on-surface transition hover:bg-surface-dim"
+			className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center border border-border text-on-surface transition hover:bg-surface-dim"
 		>
 			<Icon name={icon} size={22} />
 		</button>

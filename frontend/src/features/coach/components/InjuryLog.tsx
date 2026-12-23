@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { CreateButton } from "@/components/ui/CreateButton";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
 import { injuryInput, kindLabel } from "../physical/rtp";
@@ -74,9 +75,11 @@ export function InjuryLog({
 					{t("coach.physical.injuries.title")}
 				</h3>
 				{canEdit && !hasOpen && (
-					<Button size="sm" variant="outline" onClick={() => setDialog({ injury: null })}>
-						{t("coach.physical.injuries.add")}
-					</Button>
+					<CreateButton
+						inSection
+						label={t("coach.physical.injuries.add")}
+						onClick={() => setDialog({ injury: null })}
+					/>
 				)}
 			</div>
 			{error && <Alert>{error}</Alert>}

@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { fetchClubs, type OpponentClub } from "@/api/opponentClubs";
+import { SearchField } from "@/components/form/SearchField";
 import { Button } from "@/components/ui/Button";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
@@ -106,19 +107,15 @@ export function ClubPicker({
 
 	return (
 		<div>
-			<label htmlFor={id} className="text-label mb-1 block text-on-surface-variant">
-				{label}
-				<span className="text-status-danger-text"> *</span>
-			</label>
-			<input
+			<SearchField
 				id={id}
-				type="search"
+				label={label}
+				showLabel
+				required
 				value={query}
-				onChange={(e) => setQuery(e.target.value)}
+				onChange={setQuery}
 				placeholder={t("games.club.search")}
-				autoComplete="off"
-				aria-describedby={errorMessage ? `${id}-error` : undefined}
-				className="form-input"
+				describedBy={errorMessage ? `${id}-error` : undefined}
 			/>
 			{errorMessage && (
 				<p id={`${id}-error`} className="mt-1 text-xs text-status-danger-text">

@@ -32,7 +32,7 @@ export function iconButtonClasses(
 	size: keyof typeof SIZES = "sm",
 	bordered = false,
 ): string {
-	return `inline-flex shrink-0 cursor-pointer items-center justify-center rounded text-text-light transition hover:bg-surface-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${TONES[tone]} ${SIZES[size]} ${bordered ? "border border-border" : ""}`.trim();
+	return `inline-flex shrink-0 cursor-pointer items-center justify-center text-text-light transition hover:bg-surface-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${TONES[tone]} ${SIZES[size]} ${bordered ? "border border-border" : ""}`.trim();
 }
 
 /**

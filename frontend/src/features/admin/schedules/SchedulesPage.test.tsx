@@ -571,7 +571,7 @@ describe("AdminSchedules filters", () => {
 
 		const clear = await screen.findByRole("button", { name: "Limpar filtros" });
 
-		expect(clear).toHaveClass("min-h-11", "md:h-9", "md:min-h-0");
+		expect(clear).toHaveClass("min-h-11");
 	});
 });
 

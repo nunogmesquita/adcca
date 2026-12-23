@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TemplateSummary } from "@/api/coachPlans";
-import { TemplatePicker } from "./TemplatePicker";
+import { TemplateList } from "./TemplateList";
 
 afterEach(cleanup);
 
@@ -28,18 +28,16 @@ function show(templates: TemplateSummary[] = [mine, theirs]) {
 		canDelete: (template: TemplateSummary) => template.authorId === "c1",
 		onUse: vi.fn().mockResolvedValue(undefined),
 		onDelete: vi.fn().mockResolvedValue(undefined),
-		onClose: vi.fn(),
 	};
-	render(<TemplatePicker {...h} />);
+	render(<TemplateList {...h} />);
 	return h;
 }
 
-describe("TemplatePicker", () => {
-	it("lists the templates with their size and author, and warns that using one replaces the plan", async () => {
+describe("TemplateList", () => {
+	it("lists the templates with their size and author", async () => {
 		show();
 		expect(await screen.findByText("Treino de pressão")).toBeInTheDocument();
 		expect(screen.getByText(/4 exercícios · 75 min · Rita/)).toBeInTheDocument();
-		expect(screen.getByText(/Substitui os objetivos/)).toBeInTheDocument();
 	});
 
 	it("uses a template", async () => {

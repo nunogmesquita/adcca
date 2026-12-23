@@ -154,11 +154,13 @@ export function ExerciseLibraryPage() {
 								{t("coach.referencial.title")}
 							</ButtonLink>
 						)}
-						<CreateButton
-							label={t("coach.library.add")}
-							to={`${PAGE}/novo?modalidade=${encodeURIComponent(shown)}`}
-						/>
 					</>
+				}
+				create={
+					<CreateButton
+						label={t("coach.library.add")}
+						to={`${PAGE}/novo?modalidade=${encodeURIComponent(shown)}`}
+					/>
 				}
 			/>
 

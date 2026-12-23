@@ -210,7 +210,7 @@ export function AthleteDocumentsDialog({
 									checked={isSelected(option)}
 									disabled={!option.available || busy}
 									onChange={() => toggle(option.key)}
-									className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+									className="checkbox-primary"
 								/>
 								<span className="flex-1">{option.label}</span>
 								{!option.available && (

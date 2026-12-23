@@ -162,7 +162,7 @@ function PlayerList({
 									: t("coach.callUp.add", { name: player.name })
 							}
 							title={player.injured ? t("coach.callUp.injuredBlocked") : undefined}
-							className={`flex min-h-12 w-full items-center gap-3 rounded-lg border border-border bg-surface px-3 text-start transition ${
+							className={`flex min-h-12 w-full items-center gap-3 border border-border bg-surface px-3 text-start transition ${
 								readOnly
 									? "cursor-default"
 									: "cursor-pointer hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-60"
@@ -172,19 +172,24 @@ function PlayerList({
 								{player.jerseyNumber ?? "–"}
 							</span>
 							<Avatar initial={initials(player.name)} photoUrl={player.photoUrl} alt="" size="sm" />
-							<span className="min-w-0 flex-1">
-								<span className="block truncate text-sm font-medium text-on-surface">
-									{shortName(player.name)}
-								</span>
-								{showPositions && player.position && (
-									<span className="block text-[11px] text-text-light">
-										{positionLabel(player.position)}
+							{/* The badges go under the name when both do not fit, so the name always reads. */}
+							<span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+								<span className="min-w-24 flex-1">
+									<span className="block truncate text-sm font-medium text-on-surface">
+										{shortName(player.name)}
 									</span>
-								)}
+									{showPositions && player.position && (
+										<span className="block text-[11px] text-text-light">
+											{positionLabel(player.position)}
+										</span>
+									)}
+								</span>
+								<span className="flex flex-wrap gap-1.5 empty:hidden">
+									<PaperworkBadges emd={player.emd} modelo2={player.modelo2} />
+									{player.guest && <Badge variant="blue">{t("coach.callUp.guest")}</Badge>}
+									{player.injured && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
+								</span>
 							</span>
-							<PaperworkBadges emd={player.emd} modelo2={player.modelo2} />
-							{player.guest && <Badge variant="blue">{t("coach.callUp.guest")}</Badge>}
-							{player.injured && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
 						</button>
 					</li>
 				))}

@@ -2,6 +2,7 @@ import { useDroppable } from "@dnd-kit/core";
 import type { ReactNode } from "react";
 import type { UtPart } from "@/api/coachLibrary";
 import { Button } from "@/components/ui/Button";
+import { CreateButton } from "@/components/ui/CreateButton";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { minutesText } from "@/utils/duration";
@@ -59,9 +60,7 @@ export function PlanLane({
 							<Button size="sm" variant="outline" onClick={onAddFromLibrary}>
 								{t("coach.plan.addFromLibrary")}
 							</Button>
-							<Button size="sm" variant="outline" onClick={onAddNew}>
-								{t("coach.plan.addNew")}
-							</Button>
+							<CreateButton inSection label={t("coach.plan.addNew")} onClick={onAddNew} />
 						</div>
 					)}
 				</div>

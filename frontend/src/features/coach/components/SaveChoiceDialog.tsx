@@ -1,5 +1,6 @@
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { ChoiceButton } from "@/components/ui/ChoiceButton";
 import { Dialog } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
 
@@ -45,19 +46,12 @@ export function SaveChoiceDialog({ busy, error, onChoose, onCancel }: SaveChoice
 			<ul className="space-y-2">
 				{CHOICES.map(({ choice, label, hint }) => (
 					<li key={choice}>
-						<button
-							type="button"
+						<ChoiceButton
+							title={t(label as "coach.plan.choice.thisOnly")}
+							description={t(hint as "coach.plan.choice.thisOnlyHint")}
 							disabled={busy}
 							onClick={() => onChoose(choice)}
-							className="w-full cursor-pointer rounded-xl border border-border px-4 py-3 text-start transition hover:border-primary/50 hover:bg-surface-dim disabled:cursor-default disabled:opacity-60"
-						>
-							<span className="block font-medium text-on-surface">
-								{t(label as "coach.plan.choice.thisOnly")}
-							</span>
-							<span className="block text-sm text-text-light">
-								{t(hint as "coach.plan.choice.thisOnlyHint")}
-							</span>
-						</button>
+						/>
 					</li>
 				))}
 			</ul>

@@ -217,9 +217,9 @@ export function CreateTeamDialog({
 							{sportCoaches.map((coach) => (
 								<label
 									key={coach.id}
-									className={`flex items-center gap-2 rounded px-2 py-1 cursor-pointer transition ${
+									className={`flex min-h-11 items-center gap-2 px-2 py-1 cursor-pointer transition ${
 										selectedCoachIds.has(coach.id)
-											? "bg-primary/5 border border-primary"
+											? "bg-surface-container border border-navy-fill"
 											: "hover:bg-bg-light border border-transparent"
 									}`}
 								>
@@ -259,17 +259,17 @@ export function CreateTeamDialog({
 									return (
 										<label
 											key={key}
-											className={`flex items-center gap-2 rounded-lg border px-3 py-2 cursor-pointer transition ${
+											className={`flex min-h-11 items-center gap-2 border px-3 py-2 cursor-pointer transition ${
 												isSelected
-													? "border-primary bg-primary/5"
-													: "border-border hover:border-primary/30"
+													? "border-navy-fill bg-surface-container"
+													: "border-outline hover:bg-surface-dim"
 											}`}
 										>
 											<input
 												type="checkbox"
 												checked={isSelected}
 												onChange={() => toggleSlot(slot)}
-												className="h-4 w-4 rounded border-outline text-primary checkbox-primary"
+												className="checkbox-primary"
 											/>
 											<span className="text-sm font-medium text-on-surface">
 												{WEEKDAY_LABELS[slot.weekday] ?? slot.weekday}

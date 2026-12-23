@@ -56,12 +56,12 @@ describe("ParentEquipmentPage", () => {
 	it("offers ordering only to a parent who is the main guardian of a child", async () => {
 		api.fetchPortalEquipmentOrders.mockResolvedValue([]);
 		show();
-		expect(await screen.findByRole("link", { name: "Encomendar equipamento" })).toBeInTheDocument();
+		expect(await screen.findByRole("link", { name: "Nova encomenda" })).toBeInTheDocument();
 		cleanup();
 
 		portal.children = [{ role: "CO" }];
 		show();
 		await screen.findByText(/Ainda não/);
-		expect(screen.queryByRole("link", { name: "Encomendar equipamento" })).toBeNull();
+		expect(screen.queryByRole("link", { name: "Nova encomenda" })).toBeNull();
 	});
 });

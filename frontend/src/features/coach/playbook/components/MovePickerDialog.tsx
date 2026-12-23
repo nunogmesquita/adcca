@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchMoves, type MoveSummary } from "@/api/coachMoves";
+import { SearchField } from "@/components/form/SearchField";
 import { Alert, Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
@@ -43,16 +44,11 @@ export function MovePickerDialog({ exclude, onAdd, onClose }: MovePickerDialogPr
 	return (
 		<Dialog open onClose={onClose} title={t("coach.playbook.pickTitle")} maxWidth="max-w-3xl">
 			<div className="flex flex-col gap-4">
-				<label className="sr-only" htmlFor="pick-moves-q">
-					{t("coach.moves.search")}
-				</label>
-				<input
-					id="pick-moves-q"
-					type="search"
+				<SearchField
+					label={t("coach.moves.search")}
 					value={query}
-					onChange={(e) => setQuery(e.target.value)}
+					onChange={setQuery}
 					placeholder={t("coach.moves.searchPlaceholder")}
-					className="form-input w-full"
 				/>
 				{error && <Alert>{error}</Alert>}
 				{items.length === 0 && !error ? (
@@ -74,7 +70,7 @@ export function MovePickerDialog({ exclude, onAdd, onClose }: MovePickerDialogPr
 												type="checkbox"
 												checked={on}
 												onChange={() => toggle(move)}
-												className="size-5 accent-primary"
+												className="checkbox-primary"
 											/>
 											{move.title}
 										</span>

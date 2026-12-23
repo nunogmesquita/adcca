@@ -12,7 +12,7 @@ interface SelectedItemFieldsProps {
 
 const STYLES: ArrowStyle[] = ["PASS", "RUN", "DRIBBLE", "SHOT"];
 const SIDES: PlayerSide[] = ["OURS", "THEIRS"];
-const input = "min-h-11 rounded-lg border border-outline bg-surface px-3 text-base";
+const input = "form-input";
 const label = "flex flex-col gap-1 text-sm font-semibold";
 
 /** What was typed, as a whole number the server takes. */
@@ -91,7 +91,7 @@ export function SelectedItemFields({ item, onChange, textRef }: SelectedItemFiel
 								step={0.5}
 								value={item.bend ?? 0}
 								onChange={(e) => onChange({ bend: Number(e.target.value) })}
-								className="min-h-11 accent-primary"
+								className="min-h-11 accent-navy-fill"
 							/>
 						</label>
 					</>
@@ -107,7 +107,7 @@ export function SelectedItemFields({ item, onChange, textRef }: SelectedItemFiel
 							step={15}
 							value={item.angle ?? 0}
 							onChange={(e) => onChange({ angle: Number(e.target.value) })}
-							className="min-h-11 accent-primary"
+							className="min-h-11 accent-navy-fill"
 						/>
 					</label>
 				) : null;
@@ -122,7 +122,7 @@ export function SelectedItemFields({ item, onChange, textRef }: SelectedItemFiel
 							step={15}
 							value={item.angle ?? 0}
 							onChange={(e) => onChange({ angle: Number(e.target.value) })}
-							className="min-h-11 accent-primary"
+							className="min-h-11 accent-navy-fill"
 						/>
 					</label>
 				);

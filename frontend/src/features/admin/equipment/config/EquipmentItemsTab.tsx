@@ -9,6 +9,7 @@ import {
 	uploadEquipmentImage,
 } from "@/api/equipment";
 import { Button, ConfirmDialog, LoadError, LoadingState } from "@/components/ui";
+import { CreateButton } from "@/components/ui/CreateButton";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { EquipmentItemForm, type ItemFormData } from "./EquipmentItemForm";
@@ -137,9 +138,11 @@ export function EquipmentItemsTab() {
 				<span className="text-sm text-text-light">
 					{t("admin.equipment.config.itemCount", { count: String(activeItems.length) })}
 				</span>
-				<Button size="sm" onClick={() => setShowForm(true)}>
-					+ {t("admin.equipment.config.newItem")}
-				</Button>
+				<CreateButton
+					inSection
+					label={t("admin.equipment.config.newItem")}
+					onClick={() => setShowForm(true)}
+				/>
 			</div>
 
 			{/* Active items list */}

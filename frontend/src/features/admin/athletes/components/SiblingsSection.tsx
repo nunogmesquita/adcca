@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteDetail, AthleteListItem, AthleteSibling } from "@/api/athletes";
 import { fetchAthletes, linkSibling, unlinkSibling } from "@/api/athletes";
+import { SearchField } from "@/components/form/SearchField";
 import { Avatar, ConfirmDialog, EmptyState, ICONS } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
@@ -105,13 +106,12 @@ export function SiblingsSection({
 
 			{showLinkSibling && (
 				<div className="mt-2 rounded-lg border border-border p-3">
-					<input
-						ref={siblingSearchRef}
-						type="text"
+					<SearchField
+						inputRef={siblingSearchRef}
+						label={t("admin.athletes.siblings.searchPlaceholder")}
 						placeholder={t("admin.athletes.siblings.searchPlaceholder")}
 						value={siblingSearch}
-						onChange={(e) => setSiblingSearch(e.target.value)}
-						className="form-input w-full"
+						onChange={setSiblingSearch}
 					/>
 					<div className="mt-2 max-h-48 overflow-y-auto space-y-1">
 						{allAthletes
@@ -130,7 +130,7 @@ export function SiblingsSection({
 										setSiblingConfirm({ action: "link", siblingId: a.id, siblingName: a.name })
 									}
 									disabled={linkingId === a.id}
-									className="w-full text-start rounded px-3 py-2 text-sm hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+									className="w-full text-start px-3 py-2 text-sm hover:bg-bg-light disabled:opacity-50 cursor-pointer"
 								>
 									<span className="font-medium">{a.name}</span>
 									<span className="ml-2 text-xs text-text-light">

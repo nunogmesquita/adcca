@@ -48,7 +48,7 @@ export function SelectionBar({
 					type="button"
 					onClick={action.onSelect}
 					disabled={action.disabled}
-					className={`flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9 ${
+					className={`flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9 ${
 						isPhone ? "flex-1 py-2" : ""
 					} ${actionStyle(action.variant, isPhone)}`}
 				>
@@ -68,7 +68,7 @@ export function SelectionBar({
 				type="button"
 				onClick={onClear}
 				aria-label={t("table.clearSelection")}
-				className="-ml-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white md:h-9 md:w-9"
+				className="-ml-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white md:h-9 md:w-9"
 			>
 				<Icon name="close" />
 			</button>
@@ -91,7 +91,7 @@ export function SelectionBar({
 							type="checkbox"
 							checked={allSelected}
 							onChange={onToggleAll}
-							className="h-5 w-5 cursor-pointer accent-secondary"
+							className="checkbox-primary"
 						/>
 						{t("table.selectAll")}
 					</label>

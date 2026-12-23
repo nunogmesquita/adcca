@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
 import { uploadThroughPresignedUrl } from "./presignedUpload";
@@ -265,6 +266,7 @@ export interface PhysicalAthlete {
 	weekChangePercent: number | null;
 	/** The athlete's photo; null without one. */
 	photoUrl?: string | null;
+	position?: PlayerPosition | null;
 }
 
 export async function fetchPhysicalOverview(teamId: string): Promise<PhysicalAthlete[]> {
@@ -281,12 +283,24 @@ export interface Metric {
 	unit: string | null;
 	higherIsBetter: boolean;
 	builtin: boolean;
+	/** What a coach wrote about their own test; the built-in ones are explained in the app. */
+	purpose?: string | null;
+	/** One step per line. */
+	steps?: string | null;
+	material?: string | null;
+	expected?: string | null;
+	/** Whether the signed-in coach may change it. */
+	editable?: boolean;
 }
 
 export interface MetricInput {
 	name: string;
 	unit: string | null;
 	higherIsBetter: boolean;
+	purpose: string | null;
+	steps: string | null;
+	material: string | null;
+	expected: string | null;
 }
 
 export async function fetchMetrics(): Promise<Metric[]> {
@@ -299,10 +313,21 @@ export async function createMetric(input: MetricInput): Promise<Metric> {
 	return response.json();
 }
 
+export async function updateMetric(id: string, input: MetricInput): Promise<Metric> {
+	const response = await authFetch(`${COACH}/metrics/${id}`, json("PUT", input));
+	return response.json();
+}
+
 export interface AssessmentValue {
 	athleteId: string;
 	metricId: string;
 	value: number;
+}
+
+/** A test an athlete does not do in a session. */
+export interface AssessmentCell {
+	athleteId: string;
+	metricId: string;
 }
 
 export type TestWindow = "PRE_SEASON" | "MID_SEASON" | "END_SEASON";
@@ -338,6 +363,7 @@ export interface Assessment {
 	protocol: AssessmentProtocol | null;
 	version: number;
 	values: AssessmentValue[];
+	notApplicable?: AssessmentCell[];
 }
 
 export interface AssessmentInput {
@@ -349,6 +375,7 @@ export interface AssessmentInput {
 	/** The version that was loaded; left out for a new assessment. */
 	version?: number;
 	values: AssessmentValue[];
+	notApplicable: AssessmentCell[];
 }
 
 export async function fetchAssessments(teamId: string): Promise<AssessmentSummary[]> {
@@ -382,47 +409,46 @@ export async function deleteAssessment(teamId: string, id: string): Promise<void
 	await authFetch(`${team(teamId)}/assessments/${id}`, { method: "DELETE" });
 }
 
-// --- Two sessions compared ---
+// --- The season's results, test by test ---
 
 export type FitnessVerdict = "IMPROVED" | "DECLINED" | "NOISE";
 
-export interface FitnessPlayerChange {
+export interface FitnessPoint {
+	date: string;
+	value: number;
+}
+
+export interface FitnessPlayerEvolution {
 	athleteId: string;
 	name: string;
-	before: number | null;
-	after: number | null;
+	photoUrl: string | null;
+	/** Oldest first. */
+	points: FitnessPoint[];
+	/** From the first result to the last; null with only one. */
 	change: number | null;
-	/** Null without both results, or with too few players to know what is noise. */
+	/** Null without two results, or with too few players to know what is noise. */
 	verdict: FitnessVerdict | null;
-	/** Against the club's results of this escalão and season. */
+	/** The last result against the club's of this escalão and season. */
 	percentile: number | null;
 }
 
-export interface FitnessMetricComparison {
+export interface FitnessMetricEvolution {
 	metricId: string;
+	code: string;
 	name: string;
 	unit: string | null;
 	higherIsBetter: boolean;
-	smallestWorthwhileChange: number | null;
 	/** Null until the team has repeated this test in a retest. */
 	typicalError: number | null;
-	players: FitnessPlayerChange[];
-}
-
-export interface FitnessComparison {
-	fromDate: string;
-	toDate: string;
-	/** The two sessions were run differently, so they may not be comparable. */
+	/** Its sessions were not all run the same way, so they may not be comparable. */
 	protocolChanged: boolean;
-	metrics: FitnessMetricComparison[];
+	/** The team's average in each session that recorded it. */
+	averages: FitnessPoint[];
+	players: FitnessPlayerEvolution[];
 }
 
-export async function fetchFitnessComparison(
-	teamId: string,
-	from: string,
-	to: string,
-): Promise<FitnessComparison> {
-	const response = await authFetch(`${team(teamId)}/fitness/compare?from=${from}&to=${to}`);
+export async function fetchFitnessEvolution(teamId: string): Promise<FitnessMetricEvolution[]> {
+	const response = await authFetch(`${team(teamId)}/fitness/evolution`);
 	return response.json();
 }
 

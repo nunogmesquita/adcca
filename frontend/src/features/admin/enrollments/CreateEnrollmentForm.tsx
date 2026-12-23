@@ -241,7 +241,7 @@ export function CreateEnrollmentForm({
 			backLabel={t("admin.enrollments.backToEnrollments")}
 			onBack={onCancel}
 			onSubmit={handleSubmit}
-			submitLabel={t("admin.enrollments.createLabel")}
+			submitLabel={t("admin.enrollments.submitLabel")}
 			loading={loading}
 			error={error}
 		>

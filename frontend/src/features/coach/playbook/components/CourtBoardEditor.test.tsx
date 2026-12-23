@@ -218,7 +218,7 @@ describe("CourtBoardEditor", () => {
 			"step",
 		);
 
-		await userEvent.click(screen.getByRole("button", { name: "Meio-campo ataque" }));
+		await userEvent.click(screen.getByRole("radio", { name: "Meio-campo ataque" }));
 		expect(latest.map((f) => f.view)).toEqual(["HALF_ATTACK", "HALF_ATTACK"]);
 	});
 

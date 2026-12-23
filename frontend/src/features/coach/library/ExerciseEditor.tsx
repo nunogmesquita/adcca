@@ -15,6 +15,7 @@ import { formatDate } from "@/utils/dateUtils";
 import { FUTSAL } from "@/utils/sportRules";
 import { DiagramField } from "../components/DiagramField";
 import { ExerciseFields } from "../components/ExerciseFields";
+import { ExerciseTexts } from "../components/ExerciseTexts";
 import { HistoryBackLink } from "../components/HistoryBackLink";
 import { CourtBoardEditor } from "../playbook/components/CourtBoardEditor";
 import { emptyFrame } from "../playbook/diagramEdits";
@@ -44,8 +45,8 @@ interface ExerciseEditorProps {
 }
 
 /**
- * An exercise on a page of its own: its diagram on one side, drawn on the court or brought as an image,
- * and what it says on the other. A drawing is saved with its picture, which is what lists, training
+ * An exercise on a page of its own: its diagram, drawn on the court or brought as an image, with its
+ * texts under it, and everything else about it beside them. A drawing is saved with its picture, which is what lists, training
  * plans and PDFs show.
  */
 export function ExerciseEditor({ exercise, copyOf, sport }: ExerciseEditorProps) {
@@ -134,49 +135,52 @@ export function ExerciseEditor({ exercise, copyOf, sport }: ExerciseEditorProps)
 			{error && <Alert>{error}</Alert>}
 
 			<div className="grid grid-cols-1 gap-6 min-[1400px]:grid-cols-[minmax(0,1fr)_30rem]">
-				<section aria-label={t("coach.library.diagram.label")} className="min-w-0 space-y-4">
-					{futsal && (
-						<ChipGroup<DiagramMode>
-							legend={t("coach.library.diagram.label")}
-							hideLegend
-							name="exercise-diagram"
-							value={mode}
-							onChange={setMode}
-							options={[
-								{ value: "draw", label: t("coach.library.diagram.draw") },
-								{ value: "image", label: t("coach.library.diagram.image") },
-							]}
-						/>
-					)}
-					{mode === "draw" ? (
-						<>
-							{form.diagramUrl && !source?.drawing && !form.drawing?.items.length && (
-								<p className="text-sm text-on-surface-variant">
-									{t("coach.library.diagram.imageStays")}
-								</p>
-							)}
-							<CourtBoardEditor editor={editor} title={form.name} onError={setError} exercise />
-						</>
-					) : (
-						<DiagramField
-							value={
-								form.diagramDocumentId
-									? { documentId: form.diagramDocumentId, url: form.diagramUrl }
-									: null
-							}
-							exerciseName={form.name}
-							onUpload={uploadDiagram}
-							disabled={busy}
-							onChange={(image) =>
-								setForm((now) => ({
-									...now,
-									diagramDocumentId: image?.documentId ?? null,
-									diagramUrl: image?.url ?? null,
-								}))
-							}
-						/>
-					)}
-				</section>
+				<div className="min-w-0 space-y-6">
+					<section aria-label={t("coach.library.diagram.label")} className="space-y-4">
+						{futsal && (
+							<ChipGroup<DiagramMode>
+								legend={t("coach.library.diagram.label")}
+								hideLegend
+								name="exercise-diagram"
+								value={mode}
+								onChange={setMode}
+								options={[
+									{ value: "draw", label: t("coach.library.diagram.draw") },
+									{ value: "image", label: t("coach.library.diagram.image") },
+								]}
+							/>
+						)}
+						{mode === "draw" ? (
+							<>
+								{form.diagramUrl && !source?.drawing && !form.drawing?.items.length && (
+									<p className="text-sm text-on-surface-variant">
+										{t("coach.library.diagram.imageStays")}
+									</p>
+								)}
+								<CourtBoardEditor editor={editor} title={form.name} onError={setError} exercise />
+							</>
+						) : (
+							<DiagramField
+								value={
+									form.diagramDocumentId
+										? { documentId: form.diagramDocumentId, url: form.diagramUrl }
+										: null
+								}
+								exerciseName={form.name}
+								onUpload={uploadDiagram}
+								disabled={busy}
+								onChange={(image) =>
+									setForm((now) => ({
+										...now,
+										diagramDocumentId: image?.documentId ?? null,
+										diagramUrl: image?.url ?? null,
+									}))
+								}
+							/>
+						)}
+					</section>
+					<ExerciseTexts form={form} onChange={setForm} />
+				</div>
 				<ExerciseFields
 					form={form}
 					onChange={setForm}
@@ -184,6 +188,7 @@ export function ExerciseEditor({ exercise, copyOf, sport }: ExerciseEditorProps)
 					disabled={busy}
 					futsal={futsal}
 					diagram={false}
+					texts={false}
 				/>
 			</div>
 

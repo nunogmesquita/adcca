@@ -12,7 +12,7 @@ export function ChoiceButton({ title, description, onClick, disabled = false }: 
 			type="button"
 			onClick={onClick}
 			disabled={disabled}
-			className="block min-h-16 w-full cursor-pointer border border-outline bg-surface px-3 py-2.5 text-left text-sm text-text-light transition hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+			className="block min-h-16 w-full cursor-pointer border border-outline bg-surface px-3 py-2.5 text-left text-sm text-text-light transition hover:bg-surface-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
 		>
 			<span className="block font-semibold text-on-surface">{title}</span>
 			{description}

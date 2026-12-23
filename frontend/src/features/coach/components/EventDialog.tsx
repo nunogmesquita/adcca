@@ -309,7 +309,7 @@ export function EventDialog({
 							<Link
 								to={planHref}
 								onClick={onClose}
-								className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
+								className="flex min-h-11 items-center justify-center gap-2 border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
 							>
 								<Icon name="edit_note" size={18} />
 								{t("coach.plan.open")}
@@ -319,7 +319,7 @@ export function EventDialog({
 							<Link
 								to={attendanceHref}
 								onClick={onClose}
-								className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
+								className="flex min-h-11 items-center justify-center gap-2 border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
 							>
 								<Icon name="fact_check" size={18} />
 								{t("coach.attendance.openSheet")}
@@ -331,7 +331,7 @@ export function EventDialog({
 					<Link
 						to={liveHref}
 						onClick={onClose}
-						className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
+						className="flex min-h-11 items-center justify-center gap-2 border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
 					>
 						<Icon name="play_circle" size={18} />
 						{t("coach.games.openLive")}

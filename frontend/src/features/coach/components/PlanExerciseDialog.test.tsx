@@ -88,8 +88,8 @@ describe("PlanExerciseDialog", () => {
 	});
 
 	async function change() {
-		await userEvent.clear(screen.getByLabelText("Jogadores (mín.)"));
-		await userEvent.type(screen.getByLabelText("Jogadores (mín.)"), "8");
+		await userEvent.clear(screen.getByLabelText("Jogadores mín."));
+		await userEvent.type(screen.getByLabelText("Jogadores mín."), "8");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 	}
 

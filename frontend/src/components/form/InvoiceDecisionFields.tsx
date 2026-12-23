@@ -81,7 +81,7 @@ export function InvoiceDecisionFields({
 							onChange={(e) =>
 								choose(invoice.invoiceId, { action: e.target.value as InvoiceAdjustmentAction })
 							}
-							className="w-full rounded border border-border bg-surface px-3 py-2 text-sm"
+							className="form-input"
 							aria-label={label}
 						>
 							{invoice.allowedActions.map((action) => (
@@ -97,7 +97,7 @@ export function InvoiceDecisionFields({
 								min="0"
 								value={choice.amount}
 								onChange={(e) => choose(invoice.invoiceId, { amount: e.target.value })}
-								className="w-32 rounded border border-border bg-surface px-3 py-2 text-sm"
+								className="form-input w-32"
 								aria-label={`${t("invoiceDecision.amountLabel")} ${label}`}
 							/>
 						)}

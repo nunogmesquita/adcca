@@ -49,7 +49,7 @@ export function CadernoMovePicker({ chapters, exclude, onAdd, onClose }: Caderno
 													type="checkbox"
 													checked={on}
 													onChange={() => toggle(move, chapter.title)}
-													className="size-5 shrink-0 accent-primary"
+													className="checkbox-primary shrink-0"
 												/>
 												<span className="w-24 shrink-0">
 													<MoveThumb move={move} />

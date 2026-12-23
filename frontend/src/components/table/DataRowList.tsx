@@ -133,7 +133,7 @@ export function DataRowList<K extends string, R extends { id: string }>({
 									checked={allSelected}
 									onChange={() => onSelectMany(ids, !allSelected)}
 									aria-label={t("table.selectGroup", { group: group.label })}
-									className="ml-4 h-5 w-5 shrink-0 cursor-pointer accent-primary"
+									className="checkbox-primary ml-4 shrink-0"
 								/>
 							)}
 							<button
@@ -219,7 +219,7 @@ function DataRow<K extends string, R extends { id: string }>({
 			onKeyDown={interactive ? (e) => e.key === "Enter" && activate() : undefined}
 			className={`flex select-none items-center gap-3 px-4 py-2.5 transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary [-webkit-touch-callout:none] ${
 				interactive ? "cursor-pointer active:bg-bg-light" : ""
-			} ${selected ? "bg-primary/5 shadow-[inset_3px_0_0_var(--color-primary)]" : ""}`}
+			} ${selected ? "bg-surface-container shadow-[inset_3px_0_0_var(--color-navy-fill)]" : ""}`}
 		>
 			{showCheck && (
 				<input
@@ -229,7 +229,7 @@ function DataRow<K extends string, R extends { id: string }>({
 					onClick={(e) => e.stopPropagation()}
 					onKeyDown={(e) => e.stopPropagation()}
 					aria-label={t("table.selectRow")}
-					className="h-5 w-5 shrink-0 cursor-pointer accent-primary"
+					className="checkbox-primary shrink-0"
 				/>
 			)}
 			<div className="min-w-0 flex-1">

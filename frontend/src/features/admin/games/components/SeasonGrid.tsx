@@ -159,7 +159,7 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 												all.length > 1 ? all.filter((r) => r.key !== row.key) : [emptyRow()],
 											)
 										}
-										className="grid size-11 place-items-center rounded border border-border hover:bg-surface-dim"
+										className="grid size-11 place-items-center border border-border hover:bg-surface-dim"
 									>
 										<svg
 											width="18"

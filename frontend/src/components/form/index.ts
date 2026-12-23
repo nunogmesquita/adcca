@@ -46,7 +46,6 @@ export { QuantityStepper } from "./QuantityStepper";
 export type { ReviewRow, ReviewSection } from "./ReviewPanel";
 export { ReviewPanel } from "./ReviewPanel";
 export { SelectField } from "./SelectField";
-export { SportChips } from "./SportChips";
 export type { StepperStep } from "./Stepper";
 export { Stepper } from "./Stepper";
 export { SummaryRow } from "./SummaryRow";

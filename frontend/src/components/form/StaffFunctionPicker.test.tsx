@@ -49,7 +49,7 @@ describe("StaffFunctionPicker", () => {
 	it("lets a person hold several functions", async () => {
 		const onChange = vi.fn();
 		render(<Harness onChange={onChange} />);
-		await userEvent.click(screen.getByLabelText("Treinador adjunto"));
+		await userEvent.click(screen.getByRole("checkbox", { name: "Treinador adjunto" }));
 		await userEvent.click(screen.getByLabelText("Analista"));
 		expect(onChange).toHaveBeenLastCalledWith([
 			{ function: "TREINADOR_ADJUNTO", label: null },
@@ -60,7 +60,7 @@ describe("StaffFunctionPicker", () => {
 	it("unticks a function", async () => {
 		const onChange = vi.fn();
 		render(<Harness initial={[{ function: "DELEGADO", label: null }]} onChange={onChange} />);
-		await userEvent.click(screen.getByLabelText("Delegado"));
+		await userEvent.click(screen.getByRole("checkbox", { name: "Delegado" }));
 		expect(onChange).toHaveBeenLastCalledWith([]);
 	});
 
@@ -68,7 +68,7 @@ describe("StaffFunctionPicker", () => {
 		const onChange = vi.fn();
 		render(<Harness onChange={onChange} />);
 		expect(screen.queryByLabelText("Nome da função")).not.toBeInTheDocument();
-		await userEvent.click(screen.getByLabelText("Outro"));
+		await userEvent.click(screen.getByRole("checkbox", { name: "Outro" }));
 		await userEvent.type(screen.getByLabelText("Nome da função"), "Scout");
 		expect(onChange).toHaveBeenLastCalledWith([{ function: "OUTRO", label: "Scout" }]);
 	});

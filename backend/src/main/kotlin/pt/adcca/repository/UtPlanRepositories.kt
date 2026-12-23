@@ -15,6 +15,10 @@ interface UtPlanRepository : JpaRepository<UtPlan, UUID> {
 
     fun findByTemplateNameIsNotNullOrderByTemplateName(): List<UtPlan>
 
+    /** Which of these teams have a training with a saved plan. */
+    @Query("SELECT DISTINCT e.teamId FROM UtPlan p, TeamEvent e WHERE e.id = p.eventId AND e.teamId IN :teamIds")
+    fun findTeamIdsWithPlan(@Param("teamIds") teamIds: Collection<UUID>): List<UUID>
+
     /** Whether the team's most recently saved training plan split the goalkeepers off; null without one. */
     @Query(
         value = """

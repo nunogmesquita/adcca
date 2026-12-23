@@ -41,7 +41,7 @@ describe("GuestDialog", () => {
 	it("searches by what is typed", async () => {
 		const { search } = show();
 		await screen.findByText("Visitante Silva");
-		await userEvent.type(screen.getByRole("textbox", { name: "Pesquisar por nome" }), "out");
+		await userEvent.type(screen.getByRole("searchbox", { name: "Pesquisar" }), "out");
 		await waitFor(() => expect(search).toHaveBeenLastCalledWith("out"));
 	});
 

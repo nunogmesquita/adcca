@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { SearchField } from "@/components/form/SearchField";
 import { Icon } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
+import { choiceClasses } from "@/components/ui/choiceStyles";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
@@ -35,7 +37,7 @@ interface FilterBarProps {
 export function FilterBar({
 	search,
 	onSearchChange,
-	searchPlaceholder = `${t("common.search")}...`,
+	searchPlaceholder,
 	hasActiveFilters,
 	activeFilterCount = 0,
 	resultCount,
@@ -47,44 +49,33 @@ export function FilterBar({
 	const isPhone = useIsPhone();
 
 	const searchInput = (
-		<div className="relative min-w-0 flex-1">
-			<Icon
-				name="search"
-				className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted md:hidden"
-			/>
-			<input
-				id="filter-search"
-				type="search"
-				value={search}
-				onChange={(e) => onSearchChange(e.target.value)}
-				placeholder={searchPlaceholder}
-				className="min-h-11 w-full rounded-lg border border-border bg-bg-light py-1.5 pl-10 pr-3 text-sm text-on-surface placeholder:text-text-muted focus:border-on-surface focus:outline-none md:h-9 md:min-h-0 md:pl-3"
-			/>
-		</div>
+		<SearchField
+			id="filter-search"
+			label={t("filter.searchLabel")}
+			showLabel={!isPhone}
+			value={search}
+			onChange={onSearchChange}
+			placeholder={searchPlaceholder}
+			className={isPhone ? "flex-1" : "flex-[2] basis-72"}
+		/>
 	);
 
 	if (isPhone) {
 		return (
 			<div className="mb-3 flex items-center gap-2">
-				<label className="sr-only" htmlFor="filter-search">
-					{t("filter.searchLabel")}
-				</label>
 				{searchInput}
 				{children && (
 					<button
 						type="button"
 						onClick={() => setOpen(true)}
 						aria-expanded={open}
-						className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-medium ${
-							activeFilterCount > 0
-								? "border-primary bg-primary/5 text-primary"
-								: "border-border bg-surface text-on-surface"
-						}`}
+						className={choiceClasses(activeFilterCount > 0, "flex shrink-0 items-center gap-1.5")}
 					>
 						<Icon name="tune" />
-						{t("filter.toggle")}
+						{/* Beside a view switch the search needs the room more than the word does. */}
+						<span className={trailing ? "sr-only" : ""}>{t("filter.toggle")}</span>
 						{activeFilterCount > 0 && (
-							<span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-white">
+							<span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-on-navy-fill px-1 text-xs font-semibold text-navy-fill">
 								<span className="sr-only">, </span>
 								{activeFilterCount}
 							</span>
@@ -115,20 +106,10 @@ export function FilterBar({
 
 	return (
 		<div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-3">
-			<div className="flex min-w-0 flex-1 basis-36 flex-col">
-				<label className="mb-1 block text-xs font-medium text-text-light" htmlFor="filter-search">
-					{t("filter.searchLabel")}
-				</label>
-				{searchInput}
-			</div>
+			{searchInput}
 			{children}
 			{hasActiveFilters && (
-				<Button
-					variant="ghost"
-					size="sm"
-					onClick={onClearFilters}
-					className="whitespace-nowrap md:h-9"
-				>
+				<Button variant="ghost" onClick={onClearFilters} className="whitespace-nowrap">
 					{t("filter.clearFilters")}
 				</Button>
 			)}
@@ -157,14 +138,14 @@ export function FilterSelect({
 	id,
 }: Readonly<FilterSelectProps>) {
 	return (
-		<div className="min-w-0 flex-1 basis-28">
-			<label className="flex flex-col gap-1 text-xs font-medium text-text-light">
-				{label}
+		<div className="min-w-0 flex-1 basis-36 md:max-w-64">
+			<label className="block">
+				<span className="text-label mb-1 block text-on-surface-variant">{label}</span>
 				<select
 					id={id}
 					value={value}
 					onChange={(e) => onChange(e.target.value)}
-					className="min-h-11 w-full truncate rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm font-normal focus:border-on-surface focus:outline-none md:h-9 md:min-h-0"
+					className="form-input truncate"
 				>
 					<option value="">{placeholder}</option>
 					{options.map((opt) => (

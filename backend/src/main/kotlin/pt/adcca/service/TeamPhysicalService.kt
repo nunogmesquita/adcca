@@ -52,6 +52,7 @@ class TeamPhysicalService(
                 weekLoad = load?.weekLoad,
                 weekChangePercent = load?.weekChangePercent,
                 photoUrl = photos[id],
+                position = member.position,
             )
         }
     }

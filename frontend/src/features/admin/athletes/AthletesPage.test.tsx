@@ -164,7 +164,9 @@ describe("AdminAthletes", () => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
 		});
 
-		const searchInputs = container.querySelectorAll("input[placeholder='Nome do atleta ou EE...']");
+		const searchInputs = container.querySelectorAll(
+			"input[placeholder='Pesquisar por nome do atleta ou EE']",
+		);
 		await user.type(searchInputs[0] as HTMLInputElement, "Inês");
 
 		await waitFor(() => {
@@ -214,7 +216,7 @@ describe("AdminAthletes", () => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
 		});
 
-		const searchInput = screen.getByPlaceholderText("Nome do atleta ou EE...");
+		const searchInput = screen.getByPlaceholderText("Pesquisar por nome do atleta ou EE");
 		await user.type(searchInput, "ZZZZZ");
 
 		await waitFor(() => {

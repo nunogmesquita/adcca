@@ -106,7 +106,7 @@ export function GameEventLog({
 									type="button"
 									onClick={() => setEditing(e)}
 									aria-label={`${t("coach.stats.edit")}: ${describe(e)}`}
-									className="min-h-11 min-w-11 cursor-pointer rounded text-text-muted transition hover:text-primary"
+									className="min-h-11 min-w-11 cursor-pointer text-text-muted transition hover:text-primary"
 								>
 									<Icon name="edit" />
 								</button>
@@ -114,7 +114,7 @@ export function GameEventLog({
 									type="button"
 									onClick={() => setDeleting(e)}
 									aria-label={`${t("coach.stats.delete")}: ${describe(e)}`}
-									className="min-h-11 min-w-11 cursor-pointer rounded text-text-muted transition hover:text-status-danger-text"
+									className="min-h-11 min-w-11 cursor-pointer text-text-muted transition hover:text-status-danger-text"
 								>
 									<Icon name="delete" />
 								</button>

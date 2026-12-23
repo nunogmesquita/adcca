@@ -18,9 +18,11 @@ import pt.adcca.model.enums.InjuryKind
 import pt.adcca.model.enums.InjuryMechanism
 import pt.adcca.model.enums.InjuryModification
 import pt.adcca.model.enums.InjurySeverity
+import pt.adcca.model.enums.PlayerPosition
 import pt.adcca.model.enums.TestWindow
 
 private const val MAX_FRAME_RATE = 1000L
+private const val MAX_METRIC_TEXT = 2000
 private const val MAX_MATCH_MINUTE = 80L
 private const val MAX_MINUTE_CAP = 120L
 
@@ -183,6 +185,13 @@ data class MetricResponse(
     val unit: String?,
     val higherIsBetter: Boolean,
     val builtin: Boolean,
+    val purpose: String?,
+    /** One step per line. */
+    val steps: String?,
+    val material: String?,
+    val expected: String?,
+    /** Whether the coach asking may change it. */
+    val editable: Boolean,
 )
 
 data class MetricRequest(
@@ -191,12 +200,26 @@ data class MetricRequest(
     @field:Size(max = 20)
     val unit: String? = null,
     val higherIsBetter: Boolean? = null,
+    @field:Size(max = MAX_METRIC_TEXT)
+    val purpose: String? = null,
+    @field:Size(max = MAX_METRIC_TEXT)
+    val steps: String? = null,
+    @field:Size(max = MAX_METRIC_TEXT)
+    val material: String? = null,
+    @field:Size(max = MAX_METRIC_TEXT)
+    val expected: String? = null,
 )
 
 data class AssessmentValueDto(
     val athleteId: UUID? = null,
     val metricId: UUID? = null,
     val value: java.math.BigDecimal? = null,
+)
+
+/** A test an athlete does not do in this session. */
+data class AssessmentCellDto(
+    val athleteId: UUID? = null,
+    val metricId: UUID? = null,
 )
 
 data class AssessmentProtocolDto(
@@ -229,6 +252,7 @@ data class SaveAssessmentRequest(
     /** The version that was loaded; null for a new assessment. */
     val version: Long? = null,
     val values: List<AssessmentValueDto>? = null,
+    val notApplicable: List<AssessmentCellDto>? = null,
 )
 
 data class AssessmentSummaryResponse(
@@ -250,6 +274,7 @@ data class AssessmentResponse(
     val protocol: AssessmentProtocolDto?,
     val version: Long,
     val values: List<AssessmentValueDto>,
+    val notApplicable: List<AssessmentCellDto>,
 )
 
 data class OpenInjuryResponse(
@@ -272,6 +297,7 @@ data class PhysicalAthleteResponse(
     val weekChangePercent: Int?,
     /** The athlete's photo, a signed link; null without one. */
     val photoUrl: String? = null,
+    val position: PlayerPosition? = null,
 )
 
 /** One thing the coach should look at, with where to go to do it. */

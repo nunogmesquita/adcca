@@ -9,6 +9,7 @@ import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
 import { Alert, EmptyState, LoadingState } from "@/components/ui";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
+import { playerFaces } from "../components/PlayerName";
 import { ResultsSeasonView } from "../components/ResultsSeasonView";
 import { SeasonFilterSelect } from "../components/SeasonFilterSelect";
 import { SeasonStatsView } from "../components/SeasonStatsView";
@@ -45,10 +46,7 @@ function ResultsSeasonStats() {
 		() => (games ? resultsSeasonOf(filterGames(games, filter)) : null),
 		[games, filter],
 	);
-	const names = useMemo(
-		() => new Map(squad.map((a) => [a.athleteId, { name: a.name, jerseyNumber: a.jerseyNumber }])),
-		[squad],
-	);
+	const names = useMemo(() => playerFaces(squad), [squad]);
 
 	if (error) return <Alert>{error}</Alert>;
 	if (!season) return <LoadingState />;
@@ -89,7 +87,7 @@ function LiveSeasonStats() {
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		// The squad only supplies names; the numbers do not need it.
+		// The squad only supplies names and photos; the numbers do not need it.
 		fetchSquad(teamId)
 			.then(setSquad)
 			.catch(() => undefined);
@@ -99,10 +97,7 @@ function LiveSeasonStats() {
 	}, [teamId]);
 
 	const season = useMemo(() => (logs ? seasonOf(logs) : null), [logs]);
-	const names = useMemo(
-		() => new Map(squad.map((a) => [a.athleteId, { name: a.name, jerseyNumber: a.jerseyNumber }])),
-		[squad],
-	);
+	const names = useMemo(() => playerFaces(squad), [squad]);
 
 	if (error) return <Alert>{error}</Alert>;
 	if (!season) return <LoadingState />;

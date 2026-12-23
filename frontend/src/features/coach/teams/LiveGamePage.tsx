@@ -312,7 +312,7 @@ export function LiveGamePage() {
 
 	return (
 		<div className="fixed inset-0 z-40 overflow-y-auto bg-bg-light">
-			<header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2">
+			<header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2 max-sm:gap-1 max-sm:px-2">
 				<Link
 					to="../convocatoria"
 					relative="path"
@@ -324,14 +324,14 @@ export function LiveGamePage() {
 				<p className="hidden min-w-0 truncate text-sm font-semibold text-on-surface sm:block">
 					{gameMatchup(CLUB_NAME, game)}
 				</p>
-				<div className="flex flex-wrap items-center justify-end gap-2">
+				<div className="flex flex-wrap items-center justify-end gap-2 max-sm:gap-1">
 					<SyncBadge state={live.sync} pending={live.pendingCount} />
 					{features.playbook ? (
-						<Button variant="outline" onClick={() => setShowPlan(true)}>
+						<Button variant="outline" className="max-sm:px-3" onClick={() => setShowPlan(true)}>
 							{t("coach.gamePlan.drawer")}
 						</Button>
 					) : null}
-					<Button variant="outline" onClick={() => setShowStats(true)}>
+					<Button variant="outline" className="max-sm:px-3" onClick={() => setShowStats(true)}>
 						{t("coach.live.stats")}
 					</Button>
 					{holding && events.length > 0 && (
@@ -572,7 +572,7 @@ export function LiveGamePage() {
 														},
 													])
 												}
-												className={`min-h-11 cursor-pointer rounded border px-3 text-sm font-semibold ${
+												className={`min-h-11 cursor-pointer border px-3 text-sm font-semibold ${
 													tactic === name
 														? "border-navy-fill bg-navy-fill text-on-navy-fill"
 														: "border-border bg-surface text-on-surface"

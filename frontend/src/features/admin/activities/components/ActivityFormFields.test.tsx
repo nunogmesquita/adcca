@@ -129,7 +129,7 @@ describe("ActivityFormFields kit", () => {
 	it("links to the equipment configuration to create a kit", () => {
 		show("Futsal", []);
 
-		expect(screen.getByRole("link", { name: "Criar kit" })).toHaveAttribute(
+		expect(screen.getByRole("link", { name: "Novo kit" })).toHaveAttribute(
 			"href",
 			"/admin/equipamentos",
 		);

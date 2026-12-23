@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import type { AssessmentSummary } from "@/api/coachPhysical";
 import { Badge } from "@/components/ui/Badge";
-import { ButtonLink } from "@/components/ui/ButtonLink";
+import { CreateButton } from "@/components/ui/CreateButton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
@@ -24,9 +24,7 @@ export function AssessmentList({ assessments, newHref, hrefFor }: AssessmentList
 					{t("coach.physical.assessments.title")}
 				</h3>
 				{!readOnly && (
-					<ButtonLink to={newHref} variant="outline" size="sm">
-						{t("coach.physical.assessments.add")}
-					</ButtonLink>
+					<CreateButton inSection label={t("coach.physical.assessments.add")} to={newHref} />
 				)}
 			</div>
 			{assessments.length === 0 ? (

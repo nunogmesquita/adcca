@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { fetchPlaybookSources, type PlaybookChapter } from "@/api/coachPlaybook";
-import { Alert, Button, ButtonLink, EmptyState, LoadingState, showSuccess } from "@/components/ui";
+import { Alert, Button, EmptyState, LoadingState, showSuccess } from "@/components/ui";
+import { CreateButton } from "@/components/ui/CreateButton";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { A4ExportDialog } from "../components/A4ExportDialog";
@@ -164,13 +165,11 @@ export function PlaybookPage() {
 									>
 										{t("coach.playbook.addFromLibrary")}
 									</Button>
-									<ButtonLink
-										size="sm"
-										variant="outline"
+									<CreateButton
+										inSection
+										label={t("coach.playbook.newMove")}
 										to={`/treinador/biblioteca/jogadas/nova?equipa=${teamId}&capitulo=${chapter.id}`}
-									>
-										{t("coach.playbook.newMove")}
-									</ButtonLink>
+									/>
 								</div>
 							)}
 						</div>

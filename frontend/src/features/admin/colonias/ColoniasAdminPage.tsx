@@ -8,7 +8,7 @@ import {
 } from "@/api/adminColonias";
 import type { ColoniasEdition, ColoniasEnrollmentResponse } from "@/api/colonias";
 import { DataTable } from "@/components/table/DataTable";
-import { Button, EmptyState, LoadingState } from "@/components/ui";
+import { Button, EmptyState, Icon, LoadingState } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
@@ -91,7 +91,8 @@ export function ColoniasAdminPage() {
 					className="mt-4"
 					onClick={() => navigate(`/admin/colonias/editions/new?season=${selectedSeason}`)}
 				>
-					+ {t("admin.colonias.createEdition")}
+					<Icon name="add" size={20} />
+					{t("admin.colonias.createEdition")}
 				</Button>
 			</div>
 		);

@@ -10,10 +10,10 @@ object FitnessBattery {
 
     private val GROWTH = listOf("ALTURA", "PESO")
     private val MOVEMENT_QUALITY = listOf("PRANCHA", "FLEXOES", "EQUILIBRIO", "ATERRAGEM")
-    private val COORDINATION = listOf("KTK", "KTK_SALTOS")
-    private val SPRINTS = listOf("SPRINT_5", "SPRINT_10", "SPRINT_20")
+    private val COORDINATION = listOf("KTK_SALTOS")
+    private val SPRINTS = listOf("SPRINT_10", "SPRINT_20")
     private val CHANGE_OF_DIRECTION = listOf("T505_ESQ", "T505_DIR")
-    private val REPEATED_SPRINTS = listOf(RSA_BEST, RSA_MEAN)
+    private val REPEATED_SPRINTS = listOf(RSA_MEAN)
     private val GOALKEEPER = listOf(
         "GR_POSTE_A_POSTE",
         "GR_ABERTURA",
@@ -22,13 +22,16 @@ object FitnessBattery {
         "GR_LANCAMENTO_LONGO",
     )
 
+    /**
+     * Tests futsal no longer offers, each measuring what another one kept already does. What was
+     * recorded with them stays.
+     */
+    val RETIRED = listOf("FIET", "CMJ", RSA_BEST, RSA_DECREMENT, "SPRINT_5", "T505", "KTK")
+
     fun of(band: AgeBand): List<String> = GROWTH + when {
-        band >= AgeBand.U15 -> older(listOf("FIET", "YOYO_IR1"))
-        band == AgeBand.U13 -> older(listOf("YOYO_IR1"))
-        band == AgeBand.U11 -> listOf("SPRINT_10", "SALTO_HORIZONTAL", "CMJ") + COORDINATION + MOVEMENT_QUALITY
+        band >= AgeBand.U13 -> SPRINTS + listOf("SALTO_HORIZONTAL") + CHANGE_OF_DIRECTION + REPEATED_SPRINTS +
+            listOf("YOYO_IR1") + MOVEMENT_QUALITY + GOALKEEPER
+        band == AgeBand.U11 -> listOf("SPRINT_10", "SALTO_HORIZONTAL") + COORDINATION + MOVEMENT_QUALITY
         else -> listOf("SPRINT_10", "SALTO_HORIZONTAL") + COORDINATION
     }
-
-    private fun older(endurance: List<String>) = SPRINTS + listOf("CMJ", "SALTO_HORIZONTAL") +
-        CHANGE_OF_DIRECTION + REPEATED_SPRINTS + endurance + MOVEMENT_QUALITY + GOALKEEPER
 }

@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
 	updateAssessment: vi.fn(),
 	deleteAssessment: vi.fn(),
 	createMetric: vi.fn(),
+	updateMetric: vi.fn(),
 }));
 vi.mock("@/api/coachPhysical", () => api);
 
@@ -40,6 +41,7 @@ const overview = [
 		athleteId: "a1",
 		name: "Ana Reis",
 		jerseyNumber: 7,
+		birthDate: "2012-03-04",
 		injury: null,
 		weekLoad: 1840,
 		weekChangePercent: 8,
@@ -48,6 +50,7 @@ const overview = [
 		athleteId: "a2",
 		name: "Rui Faria",
 		jerseyNumber: 9,
+		birthDate: "2011-11-20",
 		injury: null,
 		weekLoad: null,
 		weekChangePercent: null,
@@ -82,7 +85,7 @@ afterEach(cleanup);
 describe("AssessmentPage", () => {
 	it("starts a session with no tests chosen", async () => {
 		show();
-		expect(await screen.findByText("Escolha as provas que vai registar.")).toBeInTheDocument();
+		expect(await screen.findByText("Escolha os testes que vai registar.")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("checkbox", { name: "Salto vertical (CMJ)" }));
 		expect(screen.getByRole("rowheader", { name: /Ana Reis/ })).toBeInTheDocument();
 		expect(screen.getByRole("rowheader", { name: /Rui Faria/ })).toBeInTheDocument();
@@ -97,7 +100,7 @@ describe("AssessmentPage", () => {
 			values: [{ athleteId: "a1", metricId: "m1", value: 31.5 }],
 		});
 		show();
-		await screen.findByText("Escolha as provas que vai registar.");
+		await screen.findByText("Escolha os testes que vai registar.");
 		await userEvent.type(screen.getByLabelText(/Título/), "Início");
 		await userEvent.click(screen.getByRole("checkbox", { name: "Salto vertical (CMJ)" }));
 		await userEvent.type(screen.getByLabelText("Salto vertical (CMJ): Ana Reis"), "31,5");
@@ -115,7 +118,7 @@ describe("AssessmentPage", () => {
 
 	it("will not save something that is not a number", async () => {
 		show();
-		await screen.findByText("Escolha as provas que vai registar.");
+		await screen.findByText("Escolha os testes que vai registar.");
 		await userEvent.click(screen.getByRole("checkbox", { name: "Sprint 10 m" }));
 		await userEvent.type(screen.getByLabelText("Sprint 10 m: Ana Reis"), "abc");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar avaliação" }));
@@ -182,11 +185,11 @@ describe("AssessmentPage", () => {
 			builtin: false,
 		});
 		show();
-		await screen.findByText("Escolha as provas que vai registar.");
-		await userEvent.click(screen.getByRole("button", { name: "Nova prova" }));
+		await screen.findByText("Escolha os testes que vai registar.");
+		await userEvent.click(screen.getByRole("button", { name: "Novo teste" }));
 		const dialog = await screen.findByRole("dialog");
 		await userEvent.type(within(dialog).getByLabelText(/Nome/), "Flexões");
-		await userEvent.click(within(dialog).getByRole("button", { name: "Adicionar prova" }));
+		await userEvent.click(within(dialog).getByRole("button", { name: "Criar teste" }));
 		await waitFor(() => expect(api.createMetric).toHaveBeenCalled());
 		expect(await screen.findByLabelText("Flexões: Ana Reis")).toBeInTheDocument();
 	});

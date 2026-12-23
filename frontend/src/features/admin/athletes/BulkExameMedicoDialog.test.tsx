@@ -318,7 +318,7 @@ describe("BulkExameMedicoDialog", () => {
 		render(<AthletesPage />, { wrapper: MemoryRouter });
 		await screen.findByText("Documentos");
 		expect(await exameMedicoMenuCount()).toBe("(2)");
-		const searchInput = screen.getByPlaceholderText("Nome do atleta ou EE...");
+		const searchInput = screen.getByPlaceholderText("Pesquisar por nome do atleta ou EE");
 		await user.type(searchInput, "Atleta A");
 		await waitFor(async () => expect(await exameMedicoMenuCount()).toBe("(1)"));
 	});

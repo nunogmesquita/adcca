@@ -40,7 +40,7 @@ export function TypedConfirmDialog({
 					<input
 						value={typed}
 						onChange={(e) => setTyped(e.target.value)}
-						className="w-full rounded border border-border bg-surface px-3 py-2 text-sm text-on-surface"
+						className="form-input"
 						autoComplete="off"
 					/>
 				</label>

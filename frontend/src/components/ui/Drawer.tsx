@@ -32,7 +32,7 @@ export function Drawer({ open, onClose, title, closeLabel, footer, children }: D
 						</DialogPrimitive.Title>
 						<DialogPrimitive.Close
 							aria-label={closeLabel}
-							className="inline-flex size-12 items-center justify-center rounded-lg bg-surface-container"
+							className="inline-flex size-12 items-center justify-center bg-surface-container"
 						>
 							<Icon name="close" size={20} />
 						</DialogPrimitive.Close>

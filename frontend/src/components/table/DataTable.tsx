@@ -2,6 +2,7 @@ import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { ActionMenu, Button, Dialog, ICONS, Icon, type MenuAction } from "@/components/ui";
+import { choiceClasses } from "@/components/ui/choiceStyles";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { BULK_REMOVE_TEXTS, BulkDeleteDialog, type BulkRemoveKind } from "./BulkDeleteDialog";
@@ -346,15 +347,9 @@ export function DataTable<K extends string, R extends { id: string }>({
 					type="button"
 					onClick={() => toggleColumn(col.key)}
 					aria-pressed={visibleCols.has(col.key)}
-					className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-left text-xs transition pointer-coarse:min-h-11 pointer-coarse:text-sm ${
-						visibleCols.has(col.key)
-							? "bg-primary/10 font-medium text-primary"
-							: "text-text-light hover:bg-bg-light"
-					}`}
+					className={choiceClasses(visibleCols.has(col.key), "flex items-center gap-1.5 text-left")}
 				>
-					<span className="flex w-3.5 justify-center">
-						{visibleCols.has(col.key) && <Icon name={ICONS.check} size={14} />}
-					</span>
+					{visibleCols.has(col.key) && <Icon name={ICONS.check} size={18} />}
 					{col.label}
 				</button>
 			))}
@@ -480,7 +475,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 											}
 											onChange={toggleSelectAll}
 											aria-label={t("table.selectAll")}
-											className="cursor-pointer pointer-coarse:h-5 pointer-coarse:w-5"
+											className="checkbox-primary"
 										/>
 									</th>
 								)}
@@ -526,7 +521,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 							{rows.slice(0, visibleCount).map((row) => (
 								<tr
 									key={row.id}
-									className={`group cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-primary/5" : ""}`}
+									className={`group cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-surface-container" : ""}`}
 									onClick={rowHref?.(row) ? undefined : () => onRowClick?.(row)}
 									onKeyDown={(e) => e.key === "Enter" && openRow(row)}
 									onMouseEnter={() => setHoveredId(row.id)}
@@ -546,7 +541,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 												checked={selectedIds.has(row.id)}
 												onChange={() => toggleSelect(row.id)}
 												aria-label={t("table.selectRow")}
-												className="cursor-pointer pointer-coarse:h-5 pointer-coarse:w-5"
+												className="checkbox-primary"
 											/>
 										</td>
 									)}
@@ -666,7 +661,7 @@ function SortOptions<K extends string>({
 								name="sort-field"
 								checked={sortField === col.key}
 								onChange={() => onSort(col.key)}
-								className="h-5 w-5 cursor-pointer accent-primary"
+								className="h-5 w-5 cursor-pointer accent-navy-fill"
 							/>
 							{col.label}
 						</label>
@@ -681,11 +676,7 @@ function SortOptions<K extends string>({
 						type="button"
 						aria-pressed={sortDir === dir}
 						onClick={() => sortDir !== dir && onSort(sortField)}
-						className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border text-sm font-semibold ${
-							sortDir === dir
-								? "border-primary bg-primary/5 text-primary"
-								: "border-border bg-surface text-on-surface"
-						}`}
+						className={choiceClasses(sortDir === dir, "flex items-center justify-center gap-1.5")}
 					>
 						<Icon name={dir === "asc" ? "arrow_upward" : "arrow_downward"} size={18} />
 						{t(dir === "asc" ? "table.ascending" : "table.descending")}

@@ -57,7 +57,7 @@ export function ParentAgendaPage() {
 					type="button"
 					aria-label={t("parent.agenda.previousWeek")}
 					onClick={() => setMonday((m) => addDays(m, -7))}
-					className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg hover:bg-surface-dim"
+					className="flex h-11 w-11 cursor-pointer items-center justify-center hover:bg-surface-dim"
 				>
 					<Icon name="chevron_left" size={24} />
 				</button>
@@ -76,7 +76,7 @@ export function ParentAgendaPage() {
 					type="button"
 					aria-label={t("parent.agenda.nextWeek")}
 					onClick={() => setMonday((m) => addDays(m, 7))}
-					className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg hover:bg-surface-dim"
+					className="flex h-11 w-11 cursor-pointer items-center justify-center hover:bg-surface-dim"
 				>
 					<Icon name="chevron_right" size={24} />
 				</button>

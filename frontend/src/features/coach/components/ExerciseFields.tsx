@@ -1,6 +1,5 @@
 import type { UploadedDiagram } from "@/api/coachLibrary";
 import { Field } from "@/components/form/Field";
-import { TextAreaField } from "@/components/form/TextAreaField";
 import { t } from "@/i18n";
 import { minutesText } from "@/utils/duration";
 import {
@@ -16,6 +15,7 @@ import { DiagramField } from "./DiagramField";
 import { ExerciseForWho } from "./ExerciseForWho";
 import { ExerciseMaterialsField } from "./ExerciseMaterialsField";
 import { ExerciseTags } from "./ExerciseTags";
+import { ExerciseTexts } from "./ExerciseTexts";
 
 interface ExerciseFieldsProps {
 	readonly form: ExerciseForm;
@@ -31,6 +31,8 @@ interface ExerciseFieldsProps {
 	readonly inTraining?: boolean;
 	/** False where the diagram is drawn or chosen beside the fields. */
 	readonly diagram?: boolean;
+	/** False where the texts are written under the diagram, beside these fields. */
+	readonly texts?: boolean;
 }
 
 /** Everything that describes an exercise, as the library and the training plan both edit it. */
@@ -42,6 +44,7 @@ export function ExerciseFields({
 	futsal = true,
 	inTraining = false,
 	diagram: withDiagram = true,
+	texts = true,
 }: ExerciseFieldsProps) {
 	const set = <K extends keyof ExerciseForm>(key: K, value: ExerciseForm[K]) =>
 		onChange({ ...form, [key]: value });
@@ -109,56 +112,25 @@ export function ExerciseFields({
 				disabled={disabled}
 				referencial={futsal}
 			/>
-			<div className="grid grid-cols-2 gap-4">
+			<div className="col-span-full grid grid-cols-2 gap-4 sm:grid-cols-3">
 				{numeric("players", t("coach.library.fields.players"))}
 				{numeric("playersMax", t("coach.library.fields.playersMax"))}
+				<div className="col-span-2 sm:col-span-1">
+					<Field
+						label={t("coach.library.fields.space")}
+						placeholder={t("coach.library.placeholder.space")}
+						value={form.space}
+						maxLength={160}
+						onChange={(v) => set("space", v)}
+					/>
+				</div>
 			</div>
-			<Field
-				label={t("coach.library.fields.space")}
-				placeholder={t("coach.library.placeholder.space")}
-				value={form.space}
-				maxLength={160}
-				onChange={(v) => set("space", v)}
-			/>
 			<ExerciseMaterialsField
 				value={form.materials}
 				onChange={(materials) => set("materials", materials)}
 				disabled={disabled}
 			/>
-			<TextAreaField
-				wide
-				label={t("coach.library.fields.constraints")}
-				placeholder={t("coach.library.placeholder.constraints")}
-				value={form.constraints}
-				maxLength={4000}
-				onChange={(v) => set("constraints", v)}
-			/>
-			<TextAreaField
-				wide
-				label={t("coach.library.fields.objectives")}
-				placeholder={t("coach.library.placeholder.objectives")}
-				value={form.objectives}
-				maxLength={4000}
-				onChange={(v) => set("objectives", v)}
-			/>
-			<TextAreaField
-				wide
-				rows={5}
-				label={t("coach.library.fields.description")}
-				placeholder={t("coach.library.placeholder.description")}
-				required
-				value={form.description}
-				maxLength={4000}
-				onChange={(v) => set("description", v)}
-			/>
-			<TextAreaField
-				wide
-				label={t("coach.library.fields.feedback")}
-				placeholder={t("coach.library.placeholder.feedback")}
-				value={form.feedback}
-				maxLength={4000}
-				onChange={(v) => set("feedback", v)}
-			/>
+			{texts && <ExerciseTexts form={form} onChange={onChange} />}
 			{withDiagram && (
 				<DiagramField
 					value={

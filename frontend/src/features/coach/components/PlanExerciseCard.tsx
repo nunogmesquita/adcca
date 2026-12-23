@@ -24,7 +24,7 @@ interface PlanExerciseCardProps {
 }
 
 const BUTTON =
-	"flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-text-light transition hover:bg-surface-dim hover:text-on-surface disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent";
+	"flex h-11 w-11 cursor-pointer items-center justify-center text-text-light transition hover:bg-surface-dim hover:text-on-surface disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent";
 
 /** One exercise of a training plan: what it is, how long it takes and where it sits in the session. */
 export function PlanExerciseCard({
@@ -113,7 +113,7 @@ export function PlanExerciseCard({
 						type="button"
 						aria-pressed={exercise.notDone ?? false}
 						onClick={onToggleNotDone}
-						className="mt-1 inline-flex min-h-8 pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 text-xs font-medium text-text-light hover:text-on-surface"
+						className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-medium text-text-light hover:text-on-surface"
 					>
 						<Icon name={exercise.notDone ? "check_box" : "check_box_outline_blank"} size={18} />
 						{t("coach.plan.notDone")}

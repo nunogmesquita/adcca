@@ -2,6 +2,8 @@ import type React from "react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { Avatar } from "./Avatar";
+import { Button } from "./Button";
+import { Icon } from "./Icon";
 
 export interface TypeaheadItem {
 	id: string;
@@ -137,7 +139,7 @@ export function Typeahead({
 			return <>{renderSelected(value, handleClear)}</>;
 		}
 		return (
-			<div className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+			<div className="flex items-center gap-3 border border-outline bg-surface px-4 py-3">
 				{value.avatar && (
 					<Avatar
 						initial={value.avatar.initial}
@@ -150,13 +152,9 @@ export function Typeahead({
 					<p className="text-sm font-medium text-on-surface">{value.label}</p>
 					{value.sublabel && <p className="text-xs text-text-light">{value.sublabel}</p>}
 				</div>
-				<button
-					type="button"
-					onClick={handleClear}
-					className="text-xs text-primary hover:underline cursor-pointer"
-				>
+				<Button variant="link" onClick={handleClear}>
 					{clearLabel}
-				</button>
+				</Button>
 			</div>
 		);
 	}
@@ -165,6 +163,11 @@ export function Typeahead({
 
 	return (
 		<div ref={containerRef} className="relative">
+			<Icon
+				name="search"
+				size={20}
+				className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+			/>
 			<input
 				ref={inputRef}
 				type="text"
@@ -175,7 +178,7 @@ export function Typeahead({
 				}}
 				onKeyDown={handleKeyDown}
 				placeholder={placeholder}
-				className="form-input w-full"
+				className="form-input form-input-search"
 				role="combobox"
 				aria-expanded={showDropdown}
 				aria-autocomplete="list"
@@ -191,7 +194,7 @@ export function Typeahead({
 				<div
 					id="typeahead-listbox"
 					role="listbox"
-					className="absolute left-0 top-full z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-border bg-surface py-1 shadow-lg"
+					className="absolute left-0 top-full z-50 mt-1 max-h-60 w-full overflow-y-auto border border-outline bg-surface py-1 shadow-lg"
 				>
 					{results.length === 0 && !loading && (
 						<div className="px-3 py-2 text-sm text-text-light">{noResultsText}</div>
@@ -204,7 +207,7 @@ export function Typeahead({
 							tabIndex={-1}
 							aria-selected={i === activeIdx}
 							onMouseDown={() => selectItem(item)}
-							className={`cursor-pointer px-3 py-2 text-sm ${item.avatar ? "flex items-center gap-3" : ""} ${i === activeIdx ? "bg-primary/10 text-primary" : "text-on-surface hover:bg-bg-light"}`}
+							className={`cursor-pointer px-3 py-2 text-sm ${item.avatar ? "flex items-center gap-3" : ""} ${i === activeIdx ? "bg-surface-container text-on-surface" : "text-on-surface hover:bg-bg-light"}`}
 						>
 							{item.avatar && (
 								<Avatar

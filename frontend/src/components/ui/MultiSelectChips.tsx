@@ -1,6 +1,9 @@
+import { choiceClasses } from "./choiceStyles";
+import { ICONS, Icon } from "./Icon";
+
 interface MultiSelectChipsProps {
-	options: string[];
-	selected: string[];
+	options: readonly string[];
+	selected: readonly string[];
 	onChange: (selected: string[]) => void;
 	label?: string;
 	disabled?: boolean;
@@ -8,6 +11,7 @@ interface MultiSelectChipsProps {
 	labelOf?: (option: string) => string;
 }
 
+/** Any number of a few options, each a chip that is ticked when picked. */
 export function MultiSelectChips({
 	options,
 	selected,
@@ -17,7 +21,6 @@ export function MultiSelectChips({
 	labelOf = (option) => option,
 }: Readonly<MultiSelectChipsProps>) {
 	function toggle(option: string) {
-		if (disabled) return;
 		if (selected.includes(option)) {
 			onChange(selected.filter((s) => s !== option));
 		} else {
@@ -26,24 +29,21 @@ export function MultiSelectChips({
 	}
 
 	return (
-		<fieldset className="space-y-1.5 border-none p-0">
-			{label && <legend className="text-xs font-medium text-text-light mb-1.5">{label}</legend>}
-			<div className="flex flex-wrap gap-1.5">
+		<fieldset className="min-w-0 border-none p-0">
+			{label && <legend className="text-label mb-1.5 text-on-surface-variant">{label}</legend>}
+			<div className="flex flex-wrap gap-2">
 				{options.map((option) => {
-					const isSelected = selected.includes(option);
+					const picked = selected.includes(option);
 					return (
 						<button
 							key={option}
 							type="button"
 							onClick={() => toggle(option)}
 							disabled={disabled}
-							aria-pressed={isSelected}
-							className={`rounded-full border px-2.5 py-1 text-xs font-medium transition cursor-pointer pointer-coarse:min-h-11 pointer-coarse:px-3.5 disabled:cursor-not-allowed disabled:opacity-50 ${
-								isSelected
-									? "border-primary bg-primary/10 text-primary"
-									: "border-border bg-surface text-text-muted hover:border-primary/50"
-							}`}
+							aria-pressed={picked}
+							className={choiceClasses(picked, "inline-flex items-center gap-1.5")}
 						>
+							{picked && <Icon name={ICONS.check} size={18} />}
 							{labelOf(option)}
 						</button>
 					);

@@ -133,7 +133,7 @@ describe("Field", () => {
 		expect(screen.getByText("15/05/2010")).toBeInTheDocument();
 	});
 
-	it("should apply red border class when validation fails", () => {
+	it("marks the field as invalid when validation fails", () => {
 		// Given / When
 		render(
 			<Field
@@ -147,7 +147,7 @@ describe("Field", () => {
 
 		// Then
 		const input = screen.getByLabelText(/CC/);
-		expect(input.className).toContain("border-status-danger-text");
+		expect(input).toHaveAttribute("aria-invalid", "true");
 	});
 });
 

@@ -64,6 +64,8 @@ export interface TeamFeatures {
 	growth: boolean;
 	emd: boolean;
 	fitnessTests: string[];
+	/** Tests no longer offered in new evaluations, by metric code. */
+	retiredTests?: string[];
 	goalkeeper: boolean;
 	positions: string[];
 	showPositions: boolean;

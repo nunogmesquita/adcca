@@ -8,7 +8,7 @@ import {
 	type ResourceInput,
 	updateResource,
 } from "@/api/coachResources";
-import { Field } from "@/components/form/Field";
+import { SearchField } from "@/components/form/SearchField";
 import {
 	Alert,
 	ChipGroup,
@@ -102,11 +102,12 @@ export function CoachResourcesPage() {
 			<PageHeader
 				title={t("coach.resources.title")}
 				subtitle={t("coach.resources.hint")}
-				actions={<CreateButton label={t("coach.resources.add")} onClick={() => setAdding(true)} />}
+				create={<CreateButton label={t("coach.resources.add")} onClick={() => setAdding(true)} />}
 			/>
 
-			<Field
+			<SearchField
 				label={t("coach.resources.search")}
+				showLabel
 				value={query}
 				placeholder={t("coach.resources.searchPlaceholder")}
 				onChange={setQuery}

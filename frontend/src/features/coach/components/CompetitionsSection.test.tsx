@@ -53,7 +53,7 @@ describe("CompetitionsSection", () => {
 	it("adds an entry and reloads", async () => {
 		api.createCompetition.mockResolvedValue({});
 		const onChange = show([]);
-		await userEvent.click(screen.getByRole("button", { name: "Adicionar competição" }));
+		await userEvent.click(screen.getByRole("button", { name: "Nova competição" }));
 		await userEvent.type(screen.getByRole("textbox", { name: /Nome da competição/ }), "Taça");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 

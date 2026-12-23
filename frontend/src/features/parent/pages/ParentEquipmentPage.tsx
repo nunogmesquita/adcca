@@ -1,6 +1,6 @@
 import { fetchPortalEquipmentOrders } from "@/api/parentPortal";
 import { EmptyState, PageHeader, Panel } from "@/components/ui";
-import { ButtonLink } from "@/components/ui/ButtonLink";
+import { CreateButton } from "@/components/ui/CreateButton";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
@@ -19,12 +19,10 @@ export function ParentEquipmentPage() {
 		<div className="max-w-3xl space-y-4">
 			<PageHeader
 				title={t("parent.equipment.title")}
-				actions={
-					buysForFamily(me) ? (
-						<ButtonLink to={equipmentOrderPath()} variant="primary">
-							{t("parent.equipment.order")}
-						</ButtonLink>
-					) : undefined
+				create={
+					buysForFamily(me) && (
+						<CreateButton label={t("parent.equipment.order")} to={equipmentOrderPath()} />
+					)
 				}
 			/>
 			{orders.status !== "ready" ? (

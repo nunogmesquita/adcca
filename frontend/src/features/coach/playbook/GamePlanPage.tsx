@@ -98,7 +98,7 @@ export function GamePlanPage() {
 			<label className="flex flex-col gap-1.5 text-base font-semibold text-navy-ink">
 				{t("coach.gamePlan.opponent")}
 				<textarea
-					className="min-h-24 rounded-lg border border-outline bg-surface px-3 py-2 text-base font-normal text-on-surface"
+					className="form-input min-h-24"
 					maxLength={1000}
 					disabled={readOnly}
 					value={opponentNote}
@@ -141,7 +141,7 @@ export function GamePlanPage() {
 											type="button"
 											aria-label={t("coach.gamePlan.remove", { name: entry.move.title })}
 											onClick={() => setMoves(moves.filter((_, i) => i !== index))}
-											className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container"
+											className="inline-flex size-11 shrink-0 items-center justify-center text-on-surface-variant hover:bg-surface-container"
 										>
 											<Icon name={ICONS.close} size={18} />
 										</button>
@@ -150,7 +150,7 @@ export function GamePlanPage() {
 								<label className="mt-2 flex flex-col gap-1 text-sm text-on-surface-variant">
 									{t("coach.gamePlan.note")}
 									<input
-										className="min-h-11 rounded-lg border border-outline bg-surface px-3 text-base text-on-surface"
+										className="form-input"
 										maxLength={160}
 										disabled={readOnly}
 										value={entry.note ?? ""}

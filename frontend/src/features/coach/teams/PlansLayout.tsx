@@ -186,7 +186,8 @@ export function PlansLayout() {
 					label={t("coach.plans.views")}
 					tabs={views.map((view) => ({ to: view.path, label: t(`coach.plans.view.${view.key}`) }))}
 				/>
-				<div className="flex flex-wrap items-center gap-2">
+				{/* On a phone the row fills the width, so the "+" keeps to the right as on other pages. */}
+				<div className="flex flex-1 flex-wrap items-center gap-2 sm:flex-none">
 					{plans && onMacro && !readOnly && (
 						<Button variant="outline" onClick={() => setSeasonOpen(true)}>
 							{t("coach.yearPlan.seasonButton")}
@@ -198,10 +199,12 @@ export function PlansLayout() {
 						</Button>
 					)}
 					{!readOnly && (
-						<CreateButton
-							label={t("coach.calendar.addEvent")}
-							onClick={() => outlet.addEvent(focus)}
-						/>
+						<span className="ml-auto">
+							<CreateButton
+								label={t("coach.calendar.addEvent")}
+								onClick={() => outlet.addEvent(focus)}
+							/>
+						</span>
 					)}
 				</div>
 			</div>

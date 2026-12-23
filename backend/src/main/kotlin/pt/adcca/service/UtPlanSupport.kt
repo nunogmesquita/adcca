@@ -49,6 +49,10 @@ class UtPlanSupport(
         )
     }
 
+    /** What each plan's exercises say, without the addresses of their pictures. */
+    fun contentsOf(planIds: Collection<UUID>): Map<UUID, List<ExerciseContent>> =
+        exerciseRepository.findByPlanIdInOrderByPosition(planIds).groupBy({ it.planId }, { it.content })
+
     fun exercisesOf(planIds: Collection<UUID>): Map<UUID, List<PlanExerciseResponse>> {
         val rows = exerciseRepository.findByPlanIdInOrderByPosition(planIds)
         val urls = documentService.getDownloadUrls(rows.mapNotNull { it.content.diagramDocumentId })

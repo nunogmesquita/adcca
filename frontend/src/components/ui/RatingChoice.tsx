@@ -34,7 +34,7 @@ export function RatingChoice<T extends string>({
 					className={`-ml-px min-h-11 min-w-11 cursor-pointer border px-2 text-sm font-semibold first:ml-0 disabled:cursor-default ${
 						value === option.value
 							? "border-navy-fill bg-navy-fill text-on-navy-fill"
-							: "border-border bg-surface text-on-surface"
+							: "border-outline bg-surface text-on-surface hover:bg-surface-dim"
 					}`}
 				>
 					{option.label}

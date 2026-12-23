@@ -219,9 +219,9 @@ function ToolbarButton({ active, onClick, title, children }: Readonly<ToolbarBut
 			title={title}
 			aria-label={title}
 			aria-pressed={active}
-			className={`flex h-7 w-7 items-center justify-center rounded transition-colors ${
+			className={`flex h-9 w-9 cursor-pointer items-center justify-center transition-colors pointer-coarse:h-11 pointer-coarse:w-11 ${
 				active
-					? "bg-primary/10 text-primary"
+					? "bg-navy-fill text-on-navy-fill"
 					: "text-on-surface-variant hover:bg-surface-container-high"
 			}`}
 		>

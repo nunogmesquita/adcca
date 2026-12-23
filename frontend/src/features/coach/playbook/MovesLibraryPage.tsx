@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchMoves, type MoveSummary } from "@/api/coachMoves";
+import { SearchField } from "@/components/form/SearchField";
 import {
 	Alert,
 	ButtonLink,
@@ -8,6 +9,7 @@ import {
 	LoadingState,
 	PageHeader,
 } from "@/components/ui";
+import { ChipGroup } from "@/components/ui/ChipGroup";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
 import { useReferencial } from "../referencial/useReferencial";
@@ -51,45 +53,34 @@ export function MovesLibraryPage() {
 				title={t("coach.moves.title")}
 				subtitle={t("coach.moves.hint")}
 				actions={
-					<>
-						<ButtonLink to="/treinador/biblioteca" variant="outline">
-							{t("coach.library.nav")}
-						</ButtonLink>
-						<CreateButton label={t("coach.moves.add")} to="/treinador/biblioteca/jogadas/nova" />
-					</>
+					<ButtonLink to="/treinador/biblioteca" variant="outline">
+						{t("coach.library.nav")}
+					</ButtonLink>
+				}
+				create={
+					<CreateButton label={t("coach.moves.add")} to="/treinador/biblioteca/jogadas/nova" />
 				}
 			/>
 
 			<div className="flex flex-wrap items-center gap-3">
-				<label className="sr-only" htmlFor="moves-q">
-					{t("coach.moves.search")}
-				</label>
-				<input
-					id="moves-q"
-					type="search"
+				<SearchField
+					label={t("coach.moves.search")}
 					value={query}
-					onChange={(e) => setQuery(e.target.value)}
+					onChange={setQuery}
 					placeholder={t("coach.moves.searchPlaceholder")}
-					className="form-input w-full max-w-xs"
+					className="w-full sm:max-w-xs"
 				/>
-				<fieldset className="flex flex-wrap gap-1.5">
-					<legend className="sr-only">{t("coach.moves.fields.moment")}</legend>
-					{[{ code: "", name: t("coach.moves.allMoments") }, ...moments].map((m) => (
-						<button
-							key={m.code || "all"}
-							type="button"
-							aria-pressed={moment === m.code}
-							onClick={() => setMoment(m.code)}
-							className={`min-h-10 rounded-full border px-3.5 text-sm ${
-								moment === m.code
-									? "border-navy-fill bg-navy-fill text-on-navy-fill"
-									: "border-outline bg-surface text-on-surface"
-							}`}
-						>
-							{m.name}
-						</button>
-					))}
-				</fieldset>
+				<ChipGroup
+					legend={t("coach.moves.fields.moment")}
+					hideLegend
+					name="moves-moment"
+					options={[
+						{ value: "", label: t("coach.moves.allMoments") },
+						...moments.map((m) => ({ value: m.code, label: m.name })),
+					]}
+					value={moment}
+					onChange={setMoment}
+				/>
 			</div>
 
 			{error && <Alert>{error}</Alert>}

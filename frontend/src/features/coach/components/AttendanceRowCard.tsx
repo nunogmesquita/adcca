@@ -129,7 +129,7 @@ export function AttendanceRowCard({
 							}}
 							aria-label={t("coach.attendance.removeNote", { name: row.name })}
 							title={t("coach.attendance.removeNote", { name: row.name })}
-							className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-on-surface"
+							className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition hover:text-on-surface"
 						>
 							<Icon name="playlist_remove" />
 						</button>
@@ -138,7 +138,7 @@ export function AttendanceRowCard({
 							type="button"
 							onClick={() => setNoteOpen(true)}
 							aria-label={t("coach.attendance.addNote", { name: row.name })}
-							className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-on-surface"
+							className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition hover:text-on-surface"
 						>
 							<Icon name="edit_note" />
 						</button>
@@ -148,7 +148,7 @@ export function AttendanceRowCard({
 							type="button"
 							onClick={onRemove}
 							aria-label={t("coach.attendance.removeRow", { name: row.name })}
-							className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-status-danger-text"
+							className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition hover:text-status-danger-text"
 						>
 							<Icon name="close" />
 						</button>
@@ -225,7 +225,7 @@ export function AttendanceRowCard({
 						autoFocus={!row.note}
 						onChange={(e) => onChange({ ...row, note: e.target.value })}
 						placeholder={`${t("coach.attendance.note")}: ${t("coach.attendance.notePlaceholder")}`}
-						className="min-h-10 w-full rounded border border-border bg-surface px-2 text-base text-on-surface focus:border-on-surface focus:outline-none md:text-sm"
+						className="form-input"
 					/>
 				</label>
 			)}

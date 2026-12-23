@@ -15,6 +15,7 @@ import {
 	type PhysicalAthlete,
 	type TestWindow,
 	updateAssessment,
+	updateMetric,
 } from "@/api/coachPhysical";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
@@ -22,17 +23,29 @@ import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/u
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
+import { seasonOfDate } from "@/utils/seasonBounds";
 import { AssessmentGrid } from "../components/AssessmentGrid";
 import { MetricChooser } from "../components/MetricChooser";
 import { MetricDialog } from "../components/MetricDialog";
 import { ProtocolFields } from "../components/ProtocolFields";
-import { cleanProtocol, offeredMetrics, TEST_WINDOWS, windowLabel } from "../physical/fitness";
+import { TestInfoPanel } from "../components/TestInfoPanel";
+import {
+	cleanProtocol,
+	goalkeeperOnly,
+	offeredMetrics,
+	TEST_WINDOWS,
+	windowLabel,
+} from "../physical/fitness";
 import { gridFromValues, type ResultGrid, valuesFromGrid } from "../physical/physical";
+import { a4Assets } from "../print/a4Assets";
+import { downloadPdf } from "../print/a4Output";
+import { assessmentSheet } from "../print/assessmentSheet";
+import { pdfSheet } from "../print/pdfSheet";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** One testing session: a date, the tests recorded, and a result per athlete and test. */
 export function AssessmentPage() {
-	const { teamId } = useTeamContext();
+	const { teamId, teamName } = useTeamContext();
 	const features = useTeamFeatures();
 	const { assessmentId = "nova" } = useParams<{ assessmentId: string }>();
 	const isNew = assessmentId === "nova";
@@ -51,10 +64,13 @@ export function AssessmentPage() {
 	const [selected, setSelected] = useState<string[]>([]);
 	const [grid, setGrid] = useState<ResultGrid>({});
 	const [saving, setSaving] = useState(false);
+	const [downloading, setDownloading] = useState(false);
 	const [justSaved, setJustSaved] = useState(false);
 	const [dirty, setDirty] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [addingMetric, setAddingMetric] = useState(false);
+	const [explained, setExplained] = useState<Metric | null>(null);
+	const [editingMetric, setEditingMetric] = useState<Metric | null>(null);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
 	// Read-only: the session shows as it was recorded, every control off.
 	const readOnly = useReadOnly();
@@ -66,8 +82,11 @@ export function AssessmentPage() {
 		setWindow(assessment.window);
 		setRetestOf(assessment.retestOf);
 		setProtocol(assessment.protocol ?? {});
-		setGrid(gridFromValues(assessment.values));
-		setSelected([...new Set(assessment.values.map((v) => v.metricId))]);
+		const notApplicable = assessment.notApplicable ?? [];
+		setGrid(gridFromValues(assessment.values, notApplicable));
+		setSelected([
+			...new Set([...assessment.values, ...notApplicable].map((cell) => cell.metricId)),
+		]);
 		setDirty(false);
 	}, []);
 
@@ -106,11 +125,16 @@ export function AssessmentPage() {
 	if (loadError) return <Alert>{loadError}</Alert>;
 
 	const shown = metrics.filter((m) => selected.includes(m.id));
-	const { values, invalid } = valuesFromGrid(
+	const { values, notApplicable, invalid } = valuesFromGrid(
 		Object.fromEntries(
 			Object.entries(grid).filter(([key]) => selected.includes(key.split("|")[1] ?? "")),
 		),
 	);
+	// Without a goalkeeper in the squad nobody could fill in those tests, and nothing would say why.
+	const noGoalkeeper =
+		features.showPositions &&
+		shown.some(goalkeeperOnly) &&
+		!athletes.some((a) => a.position === "GR");
 	const touch = () => {
 		setDirty(true);
 		setJustSaved(false);
@@ -128,6 +152,7 @@ export function AssessmentPage() {
 				retestOf,
 				protocol: cleanProtocol(protocol),
 				values,
+				notApplicable,
 			};
 			const result = isNew
 				? await createAssessment(teamId, input)
@@ -141,6 +166,28 @@ export function AssessmentPage() {
 			setError(err instanceof Error ? err.message : t("coach.physical.assessment.errorSave"));
 		} finally {
 			setSaving(false);
+		}
+	};
+
+	const download = async () => {
+		setDownloading(true);
+		setError(null);
+		try {
+			const sheet = await pdfSheet(true, await a4Assets());
+			assessmentSheet(sheet, {
+				team: teamName,
+				season: seasonOfDate(date),
+				title: title.trim() || t("coach.physical.assessment.editTitle"),
+				date: formatDate(date),
+				athletes,
+				metrics: shown,
+				grid,
+			});
+			downloadPdf(sheet.blob(), `avaliacao-${date}.pdf`);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.print.error"));
+		} finally {
+			setDownloading(false);
 		}
 	};
 
@@ -238,7 +285,7 @@ export function AssessmentPage() {
 				/>
 
 				<MetricChooser
-					metrics={offeredMetrics(metrics, features.goalkeeper, selected)}
+					metrics={offeredMetrics(metrics, features, selected)}
 					battery={features.fitnessTests.length > 0 ? features.fitnessTests : undefined}
 					selectedIds={selected}
 					onToggle={(id) => {
@@ -247,6 +294,7 @@ export function AssessmentPage() {
 						);
 						touch();
 					}}
+					onExplain={setExplained}
 					onAdd={() => setAddingMetric(true)}
 				/>
 
@@ -260,21 +308,46 @@ export function AssessmentPage() {
 							athletes={athletes}
 							metrics={shown}
 							grid={grid}
+							positions={features.showPositions}
 							onChange={(key, text) => {
 								setGrid((g) => ({ ...g, [key]: text }));
 								touch();
 							}}
 						/>
-						<p className="text-xs text-text-light">{t("coach.physical.assessment.decimals")}</p>
+						<p className="text-sm text-text-light">
+							{t("coach.physical.assessment.decimals")}{" "}
+							{t("coach.physical.assessment.notApplicableNote")}
+						</p>
+						{noGoalkeeper && (
+							<Alert tone="info">
+								{t("coach.physical.assessment.noGoalkeeper")}{" "}
+								<Link to={`/treinador/equipas/${teamId}/plantel`} className="underline">
+									{t("coach.physical.assessment.noGoalkeeperLink")}
+								</Link>
+							</Alert>
+						)}
 					</>
 				)}
 			</fieldset>
 
-			{!isNew && !readOnly && (
-				<Button variant="danger" onClick={() => setConfirmingDelete(true)}>
-					{t("coach.physical.assessment.delete")}
-				</Button>
-			)}
+			<div className="flex flex-wrap gap-2">
+				{shown.length > 0 && (
+					<Button
+						variant="outline"
+						onClick={() => void download()}
+						loading={downloading}
+						loadingText={t("coach.print.making")}
+						disabled={downloading}
+					>
+						{t("coach.print.download")}
+					</Button>
+				)}
+				{!isNew && !readOnly && (
+					<Button variant="danger" onClick={() => setConfirmingDelete(true)}>
+						{t("coach.physical.assessment.delete")}
+					</Button>
+				)}
+			</div>
 
 			{!readOnly && (
 				<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
@@ -292,6 +365,33 @@ export function AssessmentPage() {
 				</div>
 			)}
 
+			{explained && (
+				<TestInfoPanel
+					metric={explained}
+					birthDates={athletes.map((a) => a.birthDate)}
+					on={date}
+					onEdit={
+						explained.editable && !readOnly
+							? () => {
+									setEditingMetric(explained);
+									setExplained(null);
+								}
+							: undefined
+					}
+					onClose={() => setExplained(null)}
+				/>
+			)}
+			{editingMetric && (
+				<MetricDialog
+					metric={editingMetric}
+					onClose={() => setEditingMetric(null)}
+					onSave={async (input) => {
+						const changed = await updateMetric(editingMetric.id, input);
+						setMetrics((list) => list.map((m) => (m.id === changed.id ? changed : m)));
+						setEditingMetric(null);
+					}}
+				/>
+			)}
 			{addingMetric && (
 				<MetricDialog
 					onClose={() => setAddingMetric(false)}

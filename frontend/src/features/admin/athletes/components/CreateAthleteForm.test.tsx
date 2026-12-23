@@ -74,7 +74,7 @@ describe("CreateAthleteForm", () => {
 		]);
 		render(<CreateAthleteForm onSave={vi.fn()} onCancel={vi.fn()} />);
 
-		await userEvent.type(screen.getByPlaceholderText("Pesquisar atleta por nome..."), "vice");
+		await userEvent.type(screen.getByPlaceholderText("Pesquisar por nome do atleta"), "vice");
 		await userEvent.click(await screen.findByText("Vicente Ramos"));
 
 		const chip = screen.getByText("Vicente Ramos").closest("div")?.parentElement as HTMLElement;
@@ -100,7 +100,7 @@ describe("CreateAthleteForm", () => {
 
 	it("links the athlete to the coach chosen as their parent", async () => {
 		render(<CreateAthleteForm onSave={vi.fn()} onCancel={vi.fn()} />);
-		await userEvent.type(screen.getByPlaceholderText("Pesquisar treinador por nome..."), "costa");
+		await userEvent.type(screen.getByPlaceholderText("Pesquisar por nome do treinador"), "costa");
 		await userEvent.click(await screen.findByText("Rui Sá"));
 
 		await submit();
@@ -135,7 +135,7 @@ describe("CreateAthleteForm", () => {
 		await userEvent.click(screen.getByRole("radio", { name: "Associar existente" }));
 		expect(screen.queryByLabelText(PARENT_CC)).toBeNull();
 
-		await userEvent.click(screen.getByRole("radio", { name: "Criar novo" }));
+		await userEvent.click(screen.getByRole("radio", { name: "Novo EE" }));
 		expect(screen.queryByText("cc.pdf")).toBeNull();
 	});
 

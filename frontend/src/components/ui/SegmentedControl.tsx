@@ -17,7 +17,7 @@ interface SegmentedControlProps<T extends string> {
 }
 
 /**
- * Two or three modes of one panel in a track ("Convocados | Disponíveis", "Da casa | À
+ * Two or three modes of one panel as joined buttons ("Convocados | Disponíveis", "Da casa | À
  * experiência"), the same in every portal. Built on native radios, so arrow keys, one tab stop
  * and screen-reader semantics come for free; every segment is a 44 px touch target.
  */
@@ -32,7 +32,7 @@ export function SegmentedControl<T extends string>({
 }: Readonly<SegmentedControlProps<T>>) {
 	return (
 		<fieldset
-			className={`${fill ? "flex" : "inline-flex"} gap-1 rounded-lg bg-surface-container p-1 ${className}`.trim()}
+			className={`${fill ? "flex" : "inline-flex"} min-w-0 border border-outline ${className}`.trim()}
 		>
 			<legend className="sr-only">{legend}</legend>
 			{options.map((option) => {
@@ -40,10 +40,10 @@ export function SegmentedControl<T extends string>({
 				return (
 					<label
 						key={option.value}
-						className={`flex min-h-11 cursor-pointer items-center justify-center rounded-md px-4 text-sm font-medium transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary ${fill ? "flex-1" : ""} ${
+						className={`flex min-h-11 cursor-pointer items-center justify-center not-last:border-r not-last:border-outline px-3 text-center text-sm font-medium transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary sm:px-4 ${fill ? "flex-1" : ""} ${
 							checked
-								? "bg-surface text-primary shadow-sm"
-								: "text-text-light hover:text-on-surface"
+								? "bg-navy-fill text-on-navy-fill"
+								: "bg-surface text-on-surface hover:bg-surface-dim"
 						}`}
 					>
 						<input

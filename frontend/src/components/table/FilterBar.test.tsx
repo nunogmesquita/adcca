@@ -50,12 +50,9 @@ describe("FilterBar", () => {
 		renderBar(true);
 
 		// Then
-		const controls = [
-			screen.getByRole("searchbox"),
-			screen.getByLabelText("Modalidade"),
-			screen.getByRole("button", { name: t("filter.clearFilters") }),
-		];
-		for (const control of controls) expect(control).toHaveClass("md:h-9");
+		expect(screen.getByRole("searchbox")).toHaveClass("form-input");
+		expect(screen.getByLabelText("Modalidade")).toHaveClass("form-input");
+		expect(screen.getByRole("button", { name: t("filter.clearFilters") })).toHaveClass("min-h-11");
 	});
 
 	it("opens the filters in a sheet on phones", async () => {

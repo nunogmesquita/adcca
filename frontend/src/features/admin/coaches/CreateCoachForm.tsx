@@ -13,11 +13,10 @@ import {
 	type CoachLicenseValue,
 	Field,
 	FormSection,
-	SportChips,
 } from "@/components/form";
 import { GenderField } from "@/components/form/GenderField";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
-import { Alert } from "@/components/ui";
+import { Alert, MultiSelectChips } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import {
 	type StagedFiles,
@@ -120,10 +119,7 @@ export function CreateCoachForm({
 		if (!hasLicences(next, selectedSports)) forgetLicences();
 	}
 
-	function toggleSport(s: string) {
-		const next = selectedSports.includes(s)
-			? selectedSports.filter((x) => x !== s)
-			: [...selectedSports, s];
+	function changeSports(next: string[]) {
 		setSelectedSports(next);
 		if (!hasLicences(kind, next)) forgetLicences();
 	}
@@ -332,7 +328,7 @@ export function CreateCoachForm({
 				</FormSection>
 
 				<FormSection title={t("admin.coaches.form.sportsLabel")}>
-					<SportChips sports={allSports} selected={selectedSports} onToggle={toggleSport} />
+					<MultiSelectChips options={allSports} selected={selectedSports} onChange={changeSports} />
 				</FormSection>
 			</fieldset>
 		</AdminEntityForm>

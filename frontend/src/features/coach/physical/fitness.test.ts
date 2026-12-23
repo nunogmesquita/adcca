@@ -1,24 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { AssessmentSummary, Metric } from "@/api/coachPhysical";
+import type { Metric } from "@/api/coachPhysical";
 import {
+	changeText,
 	cleanProtocol,
-	comparableSessions,
+	decimalsIn,
 	offeredMetrics,
+	resultText,
 	splitBattery,
 	verdictLabel,
 	windowLabel,
 } from "./fitness";
-
-const session = (id: string, assessedOn: string, retestOf: string | null = null) =>
-	({
-		id,
-		assessedOn,
-		retestOf,
-		title: null,
-		window: null,
-		athletes: 1,
-		values: 1,
-	}) as AssessmentSummary;
 
 const metric = (code: string): Metric => ({
 	id: code,
@@ -29,14 +20,19 @@ const metric = (code: string): Metric => ({
 	builtin: true,
 });
 
-describe("comparableSessions", () => {
-	it("leaves retests out and puts the oldest first", () => {
-		const list = [
-			session("c", "2026-12-01"),
-			session("r", "2026-09-04", "a"),
-			session("a", "2026-09-01"),
-		];
-		expect(comparableSessions(list).map((s) => s.id)).toEqual(["a", "c"]);
+describe("results as text", () => {
+	it("gives every result of a test the decimals of the longest", () => {
+		const decimals = decimalsIn([2, 1.98, 1.9]);
+		expect(decimals).toBe(2);
+		expect(resultText(2, decimals)).toBe("2,00");
+		expect(resultText(null, decimals)).toBe("—");
+		expect(decimalsIn([])).toBe(0);
+	});
+
+	it("signs a change, and says nothing without one", () => {
+		expect(changeText(2)).toBe("+2");
+		expect(changeText(-0.07)).toBe("-0,07");
+		expect(changeText(null)).toBe("");
 	});
 });
 
@@ -66,8 +62,8 @@ describe("cleanProtocol", () => {
 
 describe("labels", () => {
 	it("names each verdict and each window", () => {
-		expect(verdictLabel("NOISE")).toBe("Dentro do ruído");
-		expect(verdictLabel(null)).toBe("Sem base");
+		expect(verdictLabel("NOISE")).toBe("Igual");
+		expect(verdictLabel(null)).toBe("Poucos dados");
 		expect(windowLabel("PRE_SEASON")).toBe("Pré-época");
 	});
 });
@@ -84,8 +80,17 @@ describe("offeredMetrics", () => {
 	const all = [metric("1", "CMJ"), metric("2", "GR_ABERTURA"), metric("3", "SALTO_BLOCO")];
 
 	it("leaves out the goalkeeper tests for a team without goalkeepers, unless already chosen", () => {
-		expect(offeredMetrics(all, true)).toHaveLength(3);
-		expect(offeredMetrics(all, false).map((m) => m.code)).toEqual(["CMJ", "SALTO_BLOCO"]);
-		expect(offeredMetrics(all, false, ["2"])).toHaveLength(3);
+		expect(offeredMetrics(all, { goalkeeper: true })).toHaveLength(3);
+		expect(offeredMetrics(all, { goalkeeper: false }).map((m) => m.code)).toEqual([
+			"CMJ",
+			"SALTO_BLOCO",
+		]);
+		expect(offeredMetrics(all, { goalkeeper: false }, ["2"])).toHaveLength(3);
+	});
+
+	it("leaves out what the sport retired, unless the evaluation already has it", () => {
+		const futsal = { goalkeeper: true, retiredTests: ["CMJ"] };
+		expect(offeredMetrics(all, futsal).map((m) => m.id)).toEqual(["2", "3"]);
+		expect(offeredMetrics(all, futsal, ["1"])).toHaveLength(3);
 	});
 });
