@@ -1,6 +1,8 @@
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import type { CourtView, DiagramFrame, DiagramItem } from "@/api/coachMoves";
 import { MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
+import { ICONS } from "@/components/ui";
+import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
 import {
 	type ArrowTool,
@@ -240,30 +242,37 @@ export function CourtBoardEditor({
 								onError={onError}
 							/>
 							<IconButton
+								icon={ICONS.undo}
 								label={t("coach.moves.editor.undo")}
+								size="md"
+								bordered
+								className="bg-surface"
 								disabled={!editor.canUndo}
 								onClick={editor.undo}
-							>
-								<path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3" />
-							</IconButton>
+							/>
 							<IconButton
+								icon={ICONS.redo}
 								label={t("coach.moves.editor.redo")}
+								size="md"
+								bordered
+								className="bg-surface"
 								disabled={!editor.canRedo}
 								onClick={editor.redo}
-							>
-								<path d="M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3" />
-							</IconButton>
+							/>
 							<IconButton
+								icon={ICONS.delete}
 								label={t("coach.moves.editor.remove")}
+								tone="danger"
+								size="md"
+								bordered
+								className="bg-surface"
 								disabled={selected == null}
 								onClick={() => {
 									if (selected == null) return;
 									editor.edit((f) => removeItem(f, selected));
 									editor.setSelected(null);
 								}}
-							>
-								<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
-							</IconButton>
+							/>
 						</div>
 					</div>
 
@@ -386,39 +395,4 @@ function ItemHandle({
 		default:
 			return <circle cx={item.x} cy={item.y} r={PLAYER_RADIUS + 0.45} {...ring} />;
 	}
-}
-
-function IconButton({
-	label,
-	disabled,
-	onClick,
-	children,
-}: {
-	readonly label: string;
-	readonly disabled?: boolean;
-	readonly onClick: () => void;
-	readonly children: ReactNode;
-}) {
-	return (
-		<button
-			type="button"
-			aria-label={label}
-			title={label}
-			disabled={disabled}
-			onClick={onClick}
-			className="inline-flex size-11 items-center justify-center rounded-lg border border-outline bg-surface text-on-surface disabled:opacity-40"
-		>
-			<svg
-				viewBox="0 0 24 24"
-				width="18"
-				height="18"
-				fill="none"
-				stroke="currentColor"
-				strokeWidth="2"
-				aria-hidden="true"
-			>
-				{children}
-			</svg>
-		</button>
-	);
 }

@@ -55,7 +55,7 @@ describe("moveAnimation", () => {
 	it("records one picture for a pause and many while things move, adding up to the whole", () => {
 		const frames = [step(player("FX", 10, 10)), step(player("FX", 20, 14))];
 		const shots = recording(frames, 10);
-		expect(shots).toHaveLength(1 + 15 + 1);
+		expect(shots).toHaveLength(1 + 24 + 1);
 		expect(shots[0]?.ms).toBe(HOLD_MS);
 		expect(shots.at(-1)).toMatchObject({ frame: frames[1], ms: END_MS });
 	});

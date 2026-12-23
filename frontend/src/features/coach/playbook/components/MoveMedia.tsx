@@ -42,6 +42,7 @@ export function MoveMedia({ title, frames, frame, playing, onPlay, onError }: Mo
 					tone="primary"
 					size="md"
 					bordered
+					className="bg-surface"
 					onClick={() => onPlay(!playing)}
 				/>
 			)}
@@ -50,6 +51,7 @@ export function MoveMedia({ title, frames, frame, playing, onPlay, onError }: Mo
 				label={t("coach.moves.animation.picture")}
 				size="md"
 				bordered
+				className="bg-surface"
 				disabled={busy}
 				onClick={() => download(() => pictureOf(frame), "png")}
 			/>
@@ -59,6 +61,7 @@ export function MoveMedia({ title, frames, frame, playing, onPlay, onError }: Mo
 					label={t(busy ? "coach.moves.animation.preparing" : "coach.moves.animation.download")}
 					size="md"
 					bordered
+					className="bg-surface"
 					disabled={busy}
 					onClick={() => download(() => animationOf(frames), "gif")}
 				/>
