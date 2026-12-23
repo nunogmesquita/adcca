@@ -11,6 +11,10 @@ const SIDES: PlayerSide[] = ["OURS", "THEIRS"];
 const input = "min-h-11 rounded-lg border border-outline bg-surface px-3 text-base";
 const label = "flex flex-col gap-1 text-sm font-semibold";
 
+/** What was typed, as a whole number the server takes. */
+const within = (min: number, max: number) => (typed: string) =>
+	Math.min(max, Math.max(min, Math.round(Number(typed))));
+
 /** The few things to set on the picked item that dragging cannot: letters, number, kind of arrow, curve. */
 export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) {
 	const fields = (() => {
@@ -36,7 +40,7 @@ export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) 
 								max={99}
 								value={item.number ?? ""}
 								onChange={(e) =>
-									onChange({ number: e.target.value ? Number(e.target.value) : null })
+									onChange({ number: e.target.value ? within(1, 99)(e.target.value) : null })
 								}
 							/>
 						</label>
@@ -113,7 +117,7 @@ export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) 
 								min={1}
 								max={40}
 								value={item.w ?? 4}
-								onChange={(e) => onChange({ w: Math.max(1, Number(e.target.value)) })}
+								onChange={(e) => onChange({ w: within(1, 40)(e.target.value) })}
 							/>
 						</label>
 						<label className={label}>
@@ -124,7 +128,7 @@ export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) 
 								min={1}
 								max={20}
 								value={item.h ?? 4}
-								onChange={(e) => onChange({ h: Math.max(1, Number(e.target.value)) })}
+								onChange={(e) => onChange({ h: within(1, 20)(e.target.value) })}
 							/>
 						</label>
 					</>

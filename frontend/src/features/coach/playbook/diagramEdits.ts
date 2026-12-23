@@ -66,8 +66,10 @@ export function newItem(
 			return { kind: "BALL", x: px, y: py };
 		case "BLOCK":
 			return { kind: "BLOCK", x: px, y: py, angle: 0 };
-		case "ZONE":
-			return { kind: "ZONE", x: px - 2, y: py - 2, w: 4, h: 4 };
+		case "ZONE": {
+			const [left, top] = clampPoint(px - 2, py - 2);
+			return { kind: "ZONE", x: left, y: top, w: 4, h: 4 };
+		}
 		case "TEXT":
 			return { kind: "TEXT", x: px, y: py, text: "Texto" };
 		default:

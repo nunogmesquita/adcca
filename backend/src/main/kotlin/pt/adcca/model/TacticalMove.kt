@@ -20,7 +20,7 @@ enum class ArrowStyle { PASS, RUN, DRIBBLE, SHOT }
 
 /**
  * One thing on a court diagram, in metres from the top-left corner of a 40x20 court: x along the length,
- * y across. A player has a side and a 1-3 letter label (GR, FX, AD, AE, PV for ours, numbers for theirs);
+ * y across. A player has a side and a label of up to 3 letters (GR, FX, AD, AE, PV for ours, numbers for theirs);
  * an arrow runs from (x, y) to (toX, toY) and bends by [bend] metres; a block is a bar turned by [angle]
  * degrees; a zone is a [w] by [h] rectangle; a text has [text].
  */

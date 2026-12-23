@@ -102,11 +102,22 @@ class TacticalMoveIT : IntegrationTestBase() {
     fun `refuses a move with nothing drawn or a drawing that makes no sense`() {
         create(body(frames = "[]")).andExpect { status { isBadRequest() } }
         create(body().replace("ORGANIZACAO_OFENSIVA", "NADA")).andExpect { status { isBadRequest() } }
-        val noLabel = step.replace("\"label\":\"GR\"", "\"label\":\"\"")
-        create(body(frames = "[$noLabel]")).andExpect { status { isBadRequest() } }
+        val longLabel = step.replace("\"label\":\"GR\"", "\"label\":\"GRED\"")
+        create(body(frames = "[$longLabel]")).andExpect { status { isBadRequest() } }
         val offCourt = step.replace("\"toX\":18.8", "\"toX\":55")
         create(body(frames = "[$offCourt]")).andExpect { status { isBadRequest() } }
         create(body(frames = "[$step,$step,$step,$step,$step]")).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a player can go without letters, and a text left empty is dropped`() {
+        val cleared = step.replace("\"label\":\"GR\"", "\"label\":\"\"")
+            .replace("""{"kind":"BALL","x":2.4,"y":10.8}""", """{"kind":"TEXT","x":5,"y":5,"text":" "}""")
+        create(body(frames = "[$cleared]")).andExpect {
+            status { isCreated() }
+            jsonPath("$.frames[0].items.length()") { value(3) }
+            jsonPath("$.frames[0].items[0].label") { value("") }
+        }
     }
 
     @Test

@@ -75,7 +75,9 @@ class MoveContentValidator(
 
     private fun frame(frame: DiagramFrame): DiagramFrame {
         if (frame.items.size > MAX_ITEMS) throw BadRequestException(invalid("elementos do passo"))
-        return frame.copy(note = text(frame.note, MAX_NOTE, "nota do passo"), items = frame.items.map(::item))
+        // A text left empty says nothing, so it is not kept.
+        val items = frame.items.filterNot { it.kind == DiagramItemKind.TEXT && it.text.isNullOrBlank() }
+        return frame.copy(note = text(frame.note, MAX_NOTE, "nota do passo"), items = items.map(::item))
     }
 
     private fun item(item: DiagramItem): DiagramItem {
@@ -92,7 +94,7 @@ class MoveContentValidator(
 
     private fun player(item: DiagramItem): DiagramItem {
         val label = item.label?.trim().orEmpty()
-        if (item.side == null || label.isEmpty() || label.length > MAX_LABEL) invalidItem()
+        if (item.side == null || label.length > MAX_LABEL) invalidItem()
         if (item.number != null && item.number !in 1..MAX_SHIRT) invalidItem()
         return DiagramItem(item.kind, item.x, item.y, side = item.side, label = label, number = item.number)
     }
