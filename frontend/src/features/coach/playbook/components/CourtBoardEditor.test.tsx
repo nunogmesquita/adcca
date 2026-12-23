@@ -141,6 +141,18 @@ describe("CourtBoardEditor", () => {
 		expect(latest[0]?.items).toHaveLength(1);
 	});
 
+	it("resizes a zone by dragging a corner", async () => {
+		const { container } = render(<Harness start={[{ view: "FULL", note: null, items: [] }]} />);
+		await userEvent.click(screen.getByRole("button", { name: "Zona" }));
+		fireEvent.pointerDown(court(), at(10, 10));
+		fireEvent.pointerUp(court(), at(10, 10));
+		const corner = container.querySelector('[data-corner="bottom-right"]') as SVGCircleElement;
+		fireEvent.pointerDown(corner, at(12, 12));
+		fireEvent.pointerMove(court(), at(18, 15));
+		fireEvent.pointerUp(court(), at(18, 15));
+		expect(latest[0]?.items).toEqual([{ kind: "ZONE", x: 8, y: 8, w: 10, h: 7 }]);
+	});
+
 	it("starts an arrow on a player, then goes back to the cursor", async () => {
 		const { container } = render(
 			<Harness

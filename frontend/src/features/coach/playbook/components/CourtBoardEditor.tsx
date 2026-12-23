@@ -15,6 +15,10 @@ import {
 	newItem,
 	removeItems,
 	updateItem,
+	ZONE_CORNERS,
+	type ZoneCorner,
+	zoneBetween,
+	zoneCorner,
 } from "../diagramEdits";
 import { arrowCurve, arrowOps, PALETTES, PLAYER_RADIUS } from "../diagramGeometry";
 import type { DiagramEditor } from "../useDiagramEditor";
@@ -48,6 +52,7 @@ const several = (event: PointerEvent) => event.metaKey || event.ctrlKey || event
 type Drag =
 	| { kind: "items"; pressed: number; from: [number, number]; origin: DiagramFrame; saved: boolean }
 	| { kind: "end"; index: number; saved: boolean }
+	| { kind: "corner"; index: number; fixed: readonly [number, number]; saved: boolean }
 	| { kind: "new-arrow"; tool: ArrowTool; from: [number, number]; to: [number, number] };
 
 interface CourtBoardEditorProps {
@@ -114,6 +119,14 @@ export function CourtBoardEditor({
 		if (!several(event)) editor.setSelected(null);
 	};
 
+	const onCornerDown = (event: PointerEvent, index: number, corner: ZoneCorner) => {
+		const zone = frame.items[index];
+		if (!zone || event.button !== 0) return;
+		event.stopPropagation();
+		svg.current?.setPointerCapture?.(event.pointerId);
+		setDrag({ kind: "corner", index, fixed: zoneCorner(zone, corner).across, saved: false });
+	};
+
 	const onItemDown = (event: PointerEvent, index: number, end = false) => {
 		const item = frame.items[index];
 		if (!item || event.button !== 0 || isArrowTool(tool)) return;
@@ -151,6 +164,10 @@ export function CourtBoardEditor({
 		if (drag.kind === "end") {
 			const [toX, toY] = clampPoint(...at);
 			editor.replace((f) => updateItem(f, drag.index, { toX, toY }));
+			return;
+		}
+		if (drag.kind === "corner") {
+			editor.replace((f) => updateItem(f, drag.index, zoneBetween(drag.fixed, ...at)));
 			return;
 		}
 		// Always from where it was picked up: adding up small movements would lose them to rounding.
@@ -207,7 +224,8 @@ export function CourtBoardEditor({
 		}
 	};
 
-	const hint = tool === "SELECT" ? "SELECT" : isArrowTool(tool) ? "ARROW" : "PLACE";
+	const hint =
+		tool === "SELECT" ? "SELECT" : isArrowTool(tool) ? "ARROW" : tool === "ZONE" ? "ZONE" : "PLACE";
 	const preview = drag?.kind === "new-arrow" ? newArrow(drag.tool, drag.from, drag.to) : null;
 	// Zones under everything and arrows under the players, as they are painted, so what shows is what is picked.
 	const layer = (item: DiagramItem) => (item.kind === "ZONE" ? 0 : item.kind === "ARROW" ? 1 : 2);
@@ -348,6 +366,29 @@ export function CourtBoardEditor({
 										onDown={(event, end) => onItemDown(event, index, end)}
 									/>
 								))}
+								{selectedItem?.kind === "ZONE" && selected != null && !isArrowTool(tool)
+									? ZONE_CORNERS.map((corner) => {
+											const [cx, cy] = zoneCorner(selectedItem, corner).at;
+											return (
+												<circle
+													key={corner}
+													data-corner={corner}
+													cx={cx}
+													cy={cy}
+													r={0.6}
+													fill="#ff9245"
+													stroke="#22293c"
+													strokeWidth={0.1}
+													className={
+														corner === "top-left" || corner === "bottom-right"
+															? "cursor-nwse-resize"
+															: "cursor-nesw-resize"
+													}
+													onPointerDown={(event) => onCornerDown(event, selected, corner)}
+												/>
+											);
+										})
+									: null}
 								{preview ? <DrawOps ops={arrowOps(preview, PALETTES.screen.ink)} /> : null}
 							</CourtDiagram>
 							<p className="mt-2 text-sm text-on-surface-variant">

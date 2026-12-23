@@ -126,6 +126,37 @@ export function moveItems(
 	return indexes.reduce((moved, index) => moveItem(moved, index, dx, dy), frame);
 }
 
+export const ZONE_CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"] as const;
+export type ZoneCorner = (typeof ZONE_CORNERS)[number];
+
+/** Where a zone's corner is, and the one across from it, which stays put while it is dragged. */
+export function zoneCorner(zone: DiagramItem, corner: ZoneCorner) {
+	const [left, top] = [zone.x, zone.y];
+	const [right, bottom] = [left + (zone.w ?? 4), top + (zone.h ?? 4)];
+	const [isLeft, isTop] = [corner.endsWith("left"), corner.startsWith("top")];
+	return {
+		at: [isLeft ? left : right, isTop ? top : bottom] as [number, number],
+		across: [isLeft ? right : left, isTop ? bottom : top] as [number, number],
+	};
+}
+
+/** The zone between a corner that stays put and the point the other is dragged to, at least 1 m a side. */
+export function zoneBetween(
+	fixed: readonly [number, number],
+	x: number,
+	y: number,
+): Pick<DiagramItem, "x" | "y" | "w" | "h"> {
+	const to = clampPoint(x, y);
+	const side = (axis: 0 | 1, most: number) => {
+		const reach = to[axis] - fixed[axis];
+		const size = Math.round(Math.min(most, Math.max(1, Math.abs(reach))) * 10) / 10;
+		return { from: reach < 0 ? fixed[axis] - size : fixed[axis], size };
+	};
+	const across = side(0, COURT_LENGTH);
+	const down = side(1, COURT_WIDTH);
+	return { x: across.from, y: down.from, w: across.size, h: down.size };
+}
+
 /** How close to a player or the ball an arrow has to start to be theirs, in metres. */
 const REACH = 1.6;
 

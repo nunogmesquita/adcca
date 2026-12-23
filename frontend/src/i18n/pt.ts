@@ -5760,6 +5760,7 @@ export const pt = {
 					ARROW:
 						"Arraste no campo do início ao fim. Comece em cima do jogador ou da bola que faz o movimento.",
 					PLACE: "Toque no campo para pôr. Arraste o que já lá está para o mover.",
+					ZONE: "Uma zona é uma área do campo destacada a cor, por exemplo onde pressionar. Toque no campo para a pôr e arraste os cantos para mudar o tamanho.",
 				},
 				court:
 					"Campo do passo {{step}}. Use as setas para mover o elemento escolhido e Delete para o tirar.",
