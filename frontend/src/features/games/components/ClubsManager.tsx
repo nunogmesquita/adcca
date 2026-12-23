@@ -70,8 +70,8 @@ export function ClubsManager({ canMergeAndDelete = false }: ClubsManagerProps = 
 
 	return (
 		<section className="space-y-4" aria-labelledby="clubs-title">
-			<div className="flex flex-wrap items-start justify-between gap-3">
-				<div>
+			<div className="flex items-start justify-between gap-3">
+				<div className="min-w-0">
 					<h2 id="clubs-title" className="text-lg font-semibold text-on-surface">
 						{t("games.clubs.title")}
 					</h2>

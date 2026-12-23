@@ -172,10 +172,10 @@ function ActivitiesSection({
 						actions={
 							main && !child.archived && (e.status === "ACTIVE" || e.status === "WAITLISTED") ? (
 								<div className="mt-3 flex gap-2">
-									<ButtonLink to={addActivityPath(child.id)} variant="primary" className="flex-1">
+									<ButtonLink to={addActivityPath(child.id)} variant="outline" className="flex-1">
 										{t("parent.cancel.change")}
 									</ButtonLink>
-									<Button variant="destructive" className="flex-1" onClick={() => setCancelling(e)}>
+									<Button variant="danger" className="flex-1" onClick={() => setCancelling(e)}>
 										{t("parent.cancel.cancel")}
 									</Button>
 								</div>

@@ -80,8 +80,8 @@ export function StaffPage() {
 
 	return (
 		<div className="space-y-6">
-			<div className="flex flex-wrap items-start justify-between gap-3">
-				<div>
+			<div className="flex items-start justify-between gap-3">
+				<div className="min-w-0">
 					<h2 className="text-lg font-semibold text-on-surface">{t("coach.staff.title")}</h2>
 					<p className="mt-1 max-w-xl text-sm text-text-light">{t("coach.staff.subtitle")}</p>
 				</div>

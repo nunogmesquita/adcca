@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Icon } from "@/components/ui";
+import { ICONS, Icon } from "@/components/ui";
 import { FormField } from "./FormField";
 import { useFormStep } from "./FormStepContext";
 
@@ -102,9 +102,14 @@ export function SelectField({
 							))}
 						</select>
 						<Icon
+							name={ICONS.expand}
+							size={20}
+							className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant in-[.public-site]:hidden"
+						/>
+						<Icon
 							name="arrow_drop_down"
 							size={18}
-							className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant"
+							className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 text-on-surface-variant in-[.public-site]:block"
 						/>
 					</div>
 					{action}

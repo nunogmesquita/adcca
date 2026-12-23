@@ -1,6 +1,6 @@
 import { type ReactNode, useRef } from "react";
 import { useActionsFit } from "@/hooks/useActionsFit";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useIsPhone, useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { ActionMenu, type MenuAction } from "./ActionMenu";
 
@@ -11,6 +11,8 @@ interface PageHeaderProps {
 	titleAside?: ReactNode;
 	/** Page actions. They sit to the right of the title and wrap below it when space runs out. */
 	actions?: ReactNode;
+	/** The page's CreateButton: last among the actions, and beside the title on a phone. */
+	create?: ReactNode;
 	/** The same actions as menu items; below laptop width they replace `actions` with one button. */
 	menuActions?: MenuAction[];
 	/**
@@ -38,11 +40,13 @@ export function PageHeader({
 	subtitle,
 	titleAside,
 	actions,
+	create,
 	menuActions,
 	crowdedActions,
 	compact = false,
 	className = "",
 }: Readonly<PageHeaderProps>) {
+	const isPhone = useIsPhone();
 	const isNarrow = useMediaQuery("(max-width: 1023px)");
 	const headerRef = useRef<HTMLElement>(null);
 	const titleRowRef = useRef<HTMLDivElement>(null);
@@ -56,7 +60,16 @@ export function PageHeader({
 		actionsRef,
 	});
 	const folded = canFold && !fits;
-	let shownActions = actions;
+	const besideTitle = isPhone ? create : null;
+	let shownActions =
+		create && !isPhone ? (
+			<>
+				{actions}
+				{create}
+			</>
+		) : (
+			actions
+		);
 	if (isNarrow && menuActions) {
 		shownActions = <ActionMenu label={t("table.moreActions")} actions={menuActions} />;
 	} else if (folded) {
@@ -87,12 +100,16 @@ export function PageHeader({
 			className={`flex flex-wrap ${subtitle ? "items-end" : "items-center"} justify-between gap-x-6 gap-y-4 ${className}`}
 		>
 			{/* Sized to the title and its aside, so the actions wrap below before the aside does. */}
-			<div className="min-w-0 flex-1 basis-auto">
-				<div ref={titleRowRef} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-					<h1 className="font-display text-3xl font-extrabold uppercase leading-none tracking-wide text-on-surface sm:text-4xl">
+			<div className={`min-w-0 flex-1 ${besideTitle ? "basis-full" : "basis-auto"}`}>
+				<div
+					ref={titleRowRef}
+					className={`flex items-center gap-x-3 gap-y-1 ${besideTitle ? "" : "flex-wrap"}`}
+				>
+					<h1 className="min-w-0 font-display text-3xl font-extrabold uppercase leading-none tracking-wide text-on-surface sm:text-4xl">
 						{title}
 					</h1>
 					{titleAside}
+					{besideTitle && <div className="ml-auto shrink-0">{besideTitle}</div>}
 				</div>
 				{subtitle && (
 					<p ref={subtitleRef} className="mt-2 text-sm text-text-light">

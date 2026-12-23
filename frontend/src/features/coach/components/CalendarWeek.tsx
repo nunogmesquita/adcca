@@ -53,7 +53,7 @@ export function CalendarWeek({
 									type="button"
 									onClick={() => onAddEvent(day)}
 									aria-label={`${t("coach.calendar.addEvent")}: ${day}`}
-									className="flex h-9 w-9 shrink-0 cursor-pointer pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center text-text-muted transition hover:text-primary"
+									className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition hover:text-primary"
 								>
 									<Icon name="add" />
 								</button>

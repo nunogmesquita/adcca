@@ -62,7 +62,7 @@ export function AttendanceStatusPicker({
 				type="button"
 				onClick={() => setOpen(true)}
 				aria-label={`${legend}: ${t(`coach.attendance.status.${value}`)}`}
-				className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1 pl-3 pr-2 text-sm font-semibold ${TONE_CLASSES[TONE[value]]}`}
+				className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 pl-3 pr-2 text-sm font-semibold ${TONE_CLASSES[TONE[value]]}`}
 			>
 				{t(`coach.attendance.statusShort.${value}`)}
 				<Icon name="expand_more" size={18} />

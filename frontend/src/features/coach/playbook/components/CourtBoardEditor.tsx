@@ -436,8 +436,8 @@ function Toolbar({
 					type="button"
 					aria-pressed={option === tool}
 					onClick={() => onPick(option)}
-					className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md px-0.5 text-xs font-semibold ${
-						option === tool ? "bg-primary text-white" : "text-white/80 hover:bg-navy-light"
+					className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-xs font-semibold ${
+						option === tool ? "bg-white text-navy" : "text-white/80 hover:bg-navy-light"
 					}`}
 				>
 					<ToolGlyph tool={option} />

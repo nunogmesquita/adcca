@@ -185,4 +185,31 @@ describe("PageHeader", () => {
 		expect(heading).not.toHaveClass("truncate");
 		expect(heading).toHaveClass("break-words");
 	});
+
+	it("keeps the create button beside the title on a phone, apart from the other actions", () => {
+		// Given: a phone
+		vi.stubGlobal("matchMedia", (query: string) => ({
+			matches: query.includes("max-width"),
+			addEventListener: () => {},
+			removeEventListener: () => {},
+		}));
+
+		// When
+		render(
+			<PageHeader
+				title="Jogadas"
+				actions={<button type="button">Biblioteca</button>}
+				create={<button type="button">Nova jogada</button>}
+			/>,
+		);
+
+		// Then
+		const title = screen.getByRole("heading", { name: "Jogadas" });
+		expect(title.parentElement).toContainElement(
+			screen.getByRole("button", { name: "Nova jogada" }),
+		);
+		expect(title.parentElement).not.toContainElement(
+			screen.getByRole("button", { name: "Biblioteca" }),
+		);
+	});
 });

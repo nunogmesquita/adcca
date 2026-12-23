@@ -98,7 +98,7 @@ export function WeekGrid({
 				style={style}
 				onClick={() => onAddEvent(day)}
 				aria-label={t("coach.yearPlan.addEventOn", { day: dayName(day) })}
-				className={`cursor-pointer text-left transition hover:brightness-95 ${className}`}
+				className={`min-h-11 cursor-pointer text-left transition hover:brightness-95 ${className}`}
 			>
 				{children}
 			</button>
@@ -272,9 +272,9 @@ export function WeekGrid({
 								role="tab"
 								aria-selected={selected}
 								onClick={() => setPicked(day)}
-								className={`flex min-h-14 cursor-pointer flex-col items-center justify-center rounded px-0.5 py-1 text-[11px] font-bold leading-tight ${
+								className={`flex min-h-14 cursor-pointer flex-col items-center justify-center px-0.5 py-1 text-[11px] font-bold leading-tight ${
 									selected
-										? "bg-primary text-white"
+										? "bg-navy-fill text-on-navy-fill"
 										: gameDays.has(day)
 											? "bg-primary/15 text-primary"
 											: "bg-surface-container text-on-surface"

@@ -156,7 +156,7 @@ export function EquipmentOrderDetailPage() {
 							value={order.status}
 							onChange={(e) => handleStatusChange(e.target.value)}
 							disabled={updating}
-							className="form-input min-w-0 flex-1 sm:flex-none"
+							className="form-input min-w-0 flex-1 sm:w-auto sm:flex-none"
 							aria-label={t("admin.equipment.orderLabel")}
 						>
 							{(["PENDING", "AWAITING", "PARTIALLY_DELIVERED", "COMPLETED", "CANCELLED"] as const)

@@ -68,7 +68,7 @@ export function ActionMenu({
 						disabled={action.disabled}
 						onClick={() => choose(action)}
 						className={`flex w-full cursor-pointer items-center gap-3 px-3 text-left font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
-							isPhone ? "min-h-12 text-base" : "min-h-9 text-sm"
+							isPhone ? "min-h-12 text-base" : "min-h-11 text-sm"
 						} ${
 							action.variant === "danger"
 								? "text-status-danger-text hover:bg-status-danger-bg"
@@ -91,7 +91,7 @@ export function ActionMenu({
 				aria-label={showLabel ? undefined : label}
 				aria-expanded={open}
 				aria-controls={open ? menuId : undefined}
-				className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:min-h-9 md:min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${
+				className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
 					showLabel ? "px-3" : ""
 				} ${TRIGGER_TONES[tone]}`}
 			>

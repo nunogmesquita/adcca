@@ -53,12 +53,12 @@ export function MovesLibraryPage() {
 				title={t("coach.moves.title")}
 				subtitle={t("coach.moves.hint")}
 				actions={
-					<>
-						<ButtonLink to="/treinador/biblioteca" variant="outline">
-							{t("coach.library.nav")}
-						</ButtonLink>
-						<CreateButton label={t("coach.moves.add")} to="/treinador/biblioteca/jogadas/nova" />
-					</>
+					<ButtonLink to="/treinador/biblioteca" variant="outline">
+						{t("coach.library.nav")}
+					</ButtonLink>
+				}
+				create={
+					<CreateButton label={t("coach.moves.add")} to="/treinador/biblioteca/jogadas/nova" />
 				}
 			/>
 

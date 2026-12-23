@@ -56,7 +56,7 @@ export function FilterBar({
 			value={search}
 			onChange={onSearchChange}
 			placeholder={searchPlaceholder}
-			className={isPhone ? "flex-1" : "flex-1 basis-60"}
+			className={isPhone ? "flex-1" : "flex-[2] basis-72"}
 		/>
 	);
 
@@ -72,7 +72,8 @@ export function FilterBar({
 						className={choiceClasses(activeFilterCount > 0, "flex shrink-0 items-center gap-1.5")}
 					>
 						<Icon name="tune" />
-						{t("filter.toggle")}
+						{/* Beside a view switch the search needs the room more than the word does. */}
+						<span className={trailing ? "sr-only" : ""}>{t("filter.toggle")}</span>
 						{activeFilterCount > 0 && (
 							<span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-on-navy-fill px-1 text-xs font-semibold text-navy-fill">
 								<span className="sr-only">, </span>
@@ -137,7 +138,7 @@ export function FilterSelect({
 	id,
 }: Readonly<FilterSelectProps>) {
 	return (
-		<div className="min-w-0 flex-1 basis-36">
+		<div className="min-w-0 flex-1 basis-36 md:max-w-64">
 			<label className="block">
 				<span className="text-label mb-1 block text-on-surface-variant">{label}</span>
 				<select

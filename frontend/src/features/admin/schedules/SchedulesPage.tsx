@@ -210,7 +210,7 @@ export function AdminSchedulesPage() {
 							setFilterSports(new Set());
 							setFilterLocations(new Set());
 						}}
-						className="min-h-11 whitespace-nowrap md:h-9 md:min-h-0"
+						className="whitespace-nowrap"
 					>
 						{t("admin.schedules.clearFilters")}
 					</Button>
@@ -344,9 +344,9 @@ export function AdminSchedulesPage() {
 								n.has(loc.key) ? n.delete(loc.key) : n.add(loc.key);
 								setFilterLocations(n);
 							}}
-							className={`flex cursor-pointer items-center gap-2 rounded-md border-l-4 px-3 py-1.5 transition ${activeClass}`}
+							className={`flex min-h-11 cursor-pointer items-center gap-2 border-l-4 px-3 transition ${activeClass}`}
 						>
-							<span className={`text-xs font-medium ${isActive ? colors.text : "text-text-muted"}`}>
+							<span className={`text-sm font-medium ${isActive ? colors.text : "text-text-muted"}`}>
 								{loc.label}
 							</span>
 						</button>

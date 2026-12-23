@@ -37,8 +37,8 @@ export function GalleryPage({ teamId, titled = true }: GalleryPageProps) {
 	return (
 		<section className="space-y-4">
 			{titled && (
-				<div className="flex flex-wrap items-end justify-between gap-3">
-					<div>
+				<div className="flex items-end justify-between gap-3">
+					<div className="min-w-0">
 						<h2 className="text-xl font-bold text-on-surface">{t("gallery.title")}</h2>
 						<p className="text-sm text-on-surface-variant">{t("gallery.subtitle")}</p>
 					</div>

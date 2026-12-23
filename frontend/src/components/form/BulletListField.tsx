@@ -67,7 +67,7 @@ export function BulletListField({
 				<button
 					type="button"
 					onClick={() => onChange([...value, ""])}
-					className="inline-flex min-h-10 cursor-pointer items-center gap-1 px-2 text-sm font-medium text-primary transition hover:bg-primary/10"
+					className="inline-flex min-h-11 cursor-pointer items-center gap-1 px-2 text-sm font-medium text-primary transition hover:bg-primary/10"
 				>
 					<Icon name="add" size={18} />
 					{addLabel}

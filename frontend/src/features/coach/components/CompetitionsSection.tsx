@@ -6,7 +6,7 @@ import {
 	type TeamCompetition,
 	updateCompetition,
 } from "@/api/coachTeams";
-import { ActionMenu, AddButton, Alert, ConfirmDialog, ListRow, RowList } from "@/components/ui";
+import { ActionMenu, Alert, ConfirmDialog, CreateButton, ListRow, RowList } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { competitionLabel } from "../competitions";
@@ -86,7 +86,11 @@ export function CompetitionsSection({
 					<p className="text-xs text-text-light">{t("coach.competition.hint")}</p>
 				</div>
 				{!readOnly && (
-					<AddButton label={t("coach.competition.add")} onClick={() => setEditing("new")} />
+					<CreateButton
+						inSection
+						label={t("coach.competition.add")}
+						onClick={() => setEditing("new")}
+					/>
 				)}
 			</div>
 			{error && <Alert>{error}</Alert>}

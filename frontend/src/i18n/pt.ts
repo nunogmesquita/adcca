@@ -3850,7 +3850,7 @@ export const pt = {
 		equipment: {
 			title: "Equipamentos",
 			empty: "Ainda não encomendou equipamentos.",
-			order: "Encomendar equipamento",
+			order: "Nova encomenda",
 			orderedOn: "Encomendado a {{date}}",
 			for: "Para {{name}}",
 			deliveredOn: "Entregue a {{date}}",
@@ -4712,7 +4712,7 @@ export const pt = {
 			hint: "Uma linha por fase ou taça da época. Cada jogo oficial escolhe a sua.",
 			empty:
 				"Ainda não há competições. Adicione o campeonato, cada fase quando começar, e as taças.",
-			add: "Adicionar competição",
+			add: "Nova competição",
 			edit: "Editar",
 			delete: "Remover",
 			createTitle: "Nova competição",
