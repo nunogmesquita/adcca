@@ -61,13 +61,15 @@ afterEach(() => {
 });
 
 describe("TrainingUnitsPage", () => {
-	it("lists today's and the next units first, then the ones done, newest first", async () => {
+	it("lists the units after this week, and the ones before it, newest first, without this week's", async () => {
 		api.fetchCalendar.mockResolvedValue(
 			calendar([
 				training("a", "2026-10-06", 11),
 				training("b", "2026-10-08", 12),
-				training("c", "2026-10-14", 13),
-				training("d", "2026-10-16", 14),
+				training("t", "2026-10-12", 13),
+				training("c", "2026-10-14", 14),
+				training("d", "2026-10-20", 15),
+				training("e", "2026-10-22", 16),
 			]),
 		);
 		show();
@@ -77,8 +79,9 @@ describe("TrainingUnitsPage", () => {
 			within(upcoming)
 				.getAllByText(/^UT \d+/)
 				.map((e) => e.textContent),
-		).toEqual(["UT 13", "UT 14"]);
-		expect(within(upcoming).getByText("Hoje")).toBeInTheDocument();
+		).toEqual(["UT 15", "UT 16"]);
+		const week = screen.getByRole("region", { name: "Microciclo atual" });
+		expect(within(week).getByText("Hoje")).toBeInTheDocument();
 		const done = screen.getByRole("region", { name: "Realizadas" });
 		expect(
 			within(done)
@@ -91,8 +94,8 @@ describe("TrainingUnitsPage", () => {
 		api.fetchCalendar.mockResolvedValue(calendar([training("c", "2026-10-14", 13)]));
 		show();
 
-		const upcoming = await screen.findByRole("region", { name: "Próximas" });
-		const link = within(upcoming).getByRole("link", { name: /UT 13/ });
+		const week = await screen.findByRole("region", { name: "Microciclo atual" });
+		const link = within(week).getByRole("link", { name: /UT 13/ });
 		expect(link).toHaveAttribute("href", "/treinador/equipas/t1/treinos/c");
 		// The link is the UT's name and stretches over its card, which says when and where.
 		const unit = link.closest("li");
@@ -103,7 +106,7 @@ describe("TrainingUnitsPage", () => {
 	it("cancels an upcoming unit from its card after confirming", async () => {
 		api.deleteEvent.mockReset().mockResolvedValue(undefined);
 		api.fetchCalendar.mockResolvedValue(
-			calendar([training("a", "2026-10-06", 11), training("d", "2026-10-16", 12)]),
+			calendar([training("a", "2026-10-06", 11), training("d", "2026-10-20", 12)]),
 		);
 		show();
 		const upcoming = await screen.findByRole("region", { name: "Próximas" });
@@ -137,7 +140,7 @@ describe("TrainingUnitsPage", () => {
 			calendar([
 				training("a", "2026-10-01", 10),
 				training("b", "2026-10-06", 11),
-				training("d", "2026-10-16", 12),
+				training("d", "2026-10-20", 12),
 			]),
 		);
 		show();
@@ -170,6 +173,8 @@ describe("TrainingUnitsPage", () => {
 		api.fetchCalendar.mockResolvedValue(
 			calendar([
 				training("c", "2026-10-14", 13),
+				training("d", "2026-10-20", 14),
+				training("n", "2026-10-21", 0, { type: "MEETING_PARENTS", utNumber: null }),
 				training("m", "2026-10-15", 0, { type: "MEETING_PARENTS", utNumber: null }),
 			]),
 		);
@@ -202,6 +207,20 @@ describe("TrainingUnitsPage", () => {
 		).toEqual(["UT 12", "UT 13", "UT 14"]);
 	});
 
+	it("paints a unit green once its plan is saved, whatever its attendance, and white until then", async () => {
+		api.fetchCalendar.mockResolvedValue(
+			calendar([
+				training("a", "2026-10-06", 11, { planSaved: true }),
+				training("b", "2026-10-08", 12),
+			]),
+		);
+		show();
+		const card = async (name: RegExp) =>
+			(await screen.findByRole("link", { name })).closest("li")?.firstElementChild;
+		expect(await card(/UT 11/)).toHaveClass("bg-status-success-bg");
+		expect(await card(/UT 12/)).toHaveClass("bg-surface");
+	});
+
 	it("says when this week has no trainings", async () => {
 		api.fetchCalendar.mockResolvedValue(calendar([training("a", "2026-10-08", 11)]));
 		show();
@@ -229,7 +248,7 @@ describe("TrainingUnitsPage", () => {
 		expect(within(column).getAllByRole("listitem")).toHaveLength(10);
 		expect(
 			within(screen.getByRole("region", { name: /Próximas/ })).getByText(
-				"Não há treinos marcados.",
+				"Não há treinos marcados depois desta semana.",
 			),
 		).toBeInTheDocument();
 	});

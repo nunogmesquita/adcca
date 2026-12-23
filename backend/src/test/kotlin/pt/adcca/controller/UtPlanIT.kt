@@ -116,6 +116,22 @@ class UtPlanIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the calendar marks a training complete once its plan is saved, until the plan is deleted`() {
+        val day = java.time.LocalDate.ofInstant(training.startsAt, java.time.ZoneId.of("Europe/Lisbon"))
+        val calendar = "/api/v1/admin/coaches/my-teams/${team.id}/calendar?from=$day&to=$day"
+        fun expectSaved(saved: Boolean) = mvc.get(calendar) { with(coachJwt) }.andExpect {
+            jsonPath("$.events[?(@.id=='${training.id}')].planSaved") {
+                value(org.hamcrest.Matchers.contains(saved))
+            }
+        }
+        expectSaved(false)
+        savePlan("""{"exercises":[]}""").andExpect { status { isOk() } }
+        expectSaved(true)
+        mvc.delete(planUrl(training)) { with(coachJwt) }.andExpect { status { is2xxSuccessful() } }
+        expectSaved(false)
+    }
+
+    @Test
     fun `a plan is saved with its exercises in order and read back`() {
         savePlan(twoExercises).andExpect {
             status { isOk() }

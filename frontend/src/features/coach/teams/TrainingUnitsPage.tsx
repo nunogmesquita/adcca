@@ -31,9 +31,10 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 const PAGE = 8;
 
 /**
- * The team's training units (UT) in two columns: the ones done on the left, newest first, and
- * today's and the next ones on the right; on a phone the next ones come first. Each column shows a
- * few at a time. Above them, this week's units (the current microciclo) sit side by side. A unit
+ * The team's training units (UT): this week's (the current microciclo) side by side, then two
+ * columns with the rest: those of the weeks before on the left, newest first, and those of the
+ * weeks after on the right; on a phone the next ones come first. Each column shows a few at a
+ * time, and a unit whose plan is saved is green. A unit
  * still to come can be cancelled from its card, and one already done deleted, with its attendance.
  * Each card has a checkbox: tick several, or a whole column, to delete them at once.
  */
@@ -58,12 +59,14 @@ export function TrainingUnitsPage() {
 
 	const today = todayIso();
 	const units = calendar.events.filter((e) => e.type === "TRAINING");
-	const upcoming = units.filter((e) => lisbonParts(e.startsAt).date >= today);
-	const done = units.filter((e) => lisbonParts(e.startsAt).date < today).reverse();
 	const monday = startOfWeek(today);
+	const sunday = addDays(monday, 6);
+	// This week's units are above, so neither column repeats them.
+	const upcoming = units.filter((e) => lisbonParts(e.startsAt).date > sunday);
+	const done = units.filter((e) => lisbonParts(e.startsAt).date < monday).reverse();
 	const thisWeek = units.filter((e) => {
 		const day = lisbonParts(e.startsAt).date;
-		return day >= monday && day <= addDays(monday, 6);
+		return day >= monday && day <= sunday;
 	});
 	const card = (event: (typeof units)[number]) => (
 		<TrainingUnitCard

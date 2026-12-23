@@ -92,8 +92,8 @@ export interface TeamEvent {
 	game?: GameDetails | null;
 	/** Shared by the events of a weekly series; null for a one-off. */
 	seriesId?: string | null;
-	/** For trainings: whether anyone has saved its attendance, so the unit counts as done. */
-	attendanceTaken?: boolean;
+	/** For trainings: whether its plan has been saved, so the unit counts as complete. */
+	planSaved?: boolean;
 }
 
 /** Which events of a weekly series a change or a removal reaches. */
