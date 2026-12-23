@@ -1,4 +1,5 @@
 import type {
+	AssessmentCell,
 	AssessmentValue,
 	CoachTodo,
 	MeasurementPoint,
@@ -32,10 +33,16 @@ export function formatChange(percent: number): string {
 	return `${percent > 0 ? "+" : ""}${formatNumber(percent, 0)}%`;
 }
 
-/** Reads what was typed in a result cell; a comma or a point both mean decimals. Null: nothing typed. */
+/** What a cell holds when the athlete does not do that test in this session. */
+export const NOT_APPLICABLE = "N/A";
+
+/**
+ * Reads what was typed in a result cell; a comma or a point both mean decimals. Null: nothing to
+ * count, either still to be done or N/A.
+ */
 export function parseResult(text: string): number | null | "invalid" {
 	const trimmed = text.trim();
-	if (trimmed === "") return null;
+	if (trimmed === "" || trimmed === NOT_APPLICABLE) return null;
 	const normalised = trimmed.replace(",", ".");
 	if (!/^\d+(\.\d+)?$/.test(normalised)) return "invalid";
 	return Number(normalised);
@@ -46,25 +53,40 @@ export const cellKey = (athleteId: string, metricId: string) => `${athleteId}|${
 /** What is typed in the grid, keyed by athlete and test. */
 export type ResultGrid = Record<string, string>;
 
-export function gridFromValues(values: readonly AssessmentValue[]): ResultGrid {
-	return Object.fromEntries(
-		values.map((v) => [cellKey(v.athleteId, v.metricId), String(v.value).replace(".", ",")]),
-	);
+export function gridFromValues(
+	values: readonly AssessmentValue[],
+	notApplicable: readonly AssessmentCell[] = [],
+): ResultGrid {
+	return Object.fromEntries([
+		...values.map((v) => [cellKey(v.athleteId, v.metricId), String(v.value).replace(".", ",")]),
+		...notApplicable.map((cell) => [cellKey(cell.athleteId, cell.metricId), NOT_APPLICABLE]),
+	]);
 }
 
-/** The values to send, and how many cells hold something that is not a number. */
-export function valuesFromGrid(grid: ResultGrid): { values: AssessmentValue[]; invalid: number } {
+/** The results and N/A marks to send, and how many cells hold something that is not a number. */
+export function valuesFromGrid(grid: ResultGrid): {
+	values: AssessmentValue[];
+	notApplicable: AssessmentCell[];
+	invalid: number;
+} {
 	const values: AssessmentValue[] = [];
+	const notApplicable: AssessmentCell[] = [];
 	let invalid = 0;
 	for (const [key, text] of Object.entries(grid)) {
+		const [athleteId, metricId] = key.split("|") as [string, string];
 		const parsed = parseResult(text);
 		if (parsed === "invalid") invalid += 1;
-		else if (parsed !== null) {
-			const [athleteId, metricId] = key.split("|") as [string, string];
-			values.push({ athleteId, metricId, value: parsed });
-		}
+		else if (parsed !== null) values.push({ athleteId, metricId, value: parsed });
+		else if (text === NOT_APPLICABLE) notApplicable.push({ athleteId, metricId });
 	}
-	return { values, invalid };
+	return { values, notApplicable, invalid };
+}
+
+/** The average of a column's results, with N/A and empty cells left out; "" with no results. */
+export function averageText(cells: readonly string[]): string {
+	const numbers = cells.map(parseResult).filter((value) => typeof value === "number");
+	if (numbers.length === 0) return "";
+	return formatNumber(numbers.reduce((sum, value) => sum + value, 0) / numbers.length);
 }
 
 export function weeklyLoadData(weeks: readonly WeekLoad[]): BarChartDataPoint[] {

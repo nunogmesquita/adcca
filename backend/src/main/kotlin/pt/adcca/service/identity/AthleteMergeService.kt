@@ -288,6 +288,7 @@ class AthleteMergeService(
             "session_attendance" to listOf("event_id"),
             "call_up_players" to listOf("call_up_id"),
             "assessment_values" to listOf("assessment_id", "metric_id"),
+            "assessment_exemptions" to listOf("assessment_id", "metric_id"),
         )
     }
 }

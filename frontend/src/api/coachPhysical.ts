@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
 import { uploadThroughPresignedUrl } from "./presignedUpload";
@@ -265,6 +266,7 @@ export interface PhysicalAthlete {
 	weekChangePercent: number | null;
 	/** The athlete's photo; null without one. */
 	photoUrl?: string | null;
+	position?: PlayerPosition | null;
 }
 
 export async function fetchPhysicalOverview(teamId: string): Promise<PhysicalAthlete[]> {
@@ -322,6 +324,12 @@ export interface AssessmentValue {
 	value: number;
 }
 
+/** A test an athlete does not do in a session. */
+export interface AssessmentCell {
+	athleteId: string;
+	metricId: string;
+}
+
 export type TestWindow = "PRE_SEASON" | "MID_SEASON" | "END_SEASON";
 
 /** How a session was run: without it two results can't be compared. */
@@ -355,6 +363,7 @@ export interface Assessment {
 	protocol: AssessmentProtocol | null;
 	version: number;
 	values: AssessmentValue[];
+	notApplicable?: AssessmentCell[];
 }
 
 export interface AssessmentInput {
@@ -366,6 +375,7 @@ export interface AssessmentInput {
 	/** The version that was loaded; left out for a new assessment. */
 	version?: number;
 	values: AssessmentValue[];
+	notApplicable: AssessmentCell[];
 }
 
 export async function fetchAssessments(teamId: string): Promise<AssessmentSummary[]> {

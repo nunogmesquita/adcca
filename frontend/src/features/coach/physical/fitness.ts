@@ -41,6 +41,9 @@ export function comparableSessions(assessments: readonly AssessmentSummary[]): A
 		.sort((a, b) => a.assessedOn.localeCompare(b.assessedOn));
 }
 
+/** A test only a goalkeeper does. */
+export const goalkeeperOnly = (metric: Pick<Metric, "code">) => metric.code.startsWith("GR_");
+
 /**
  * The tests a team is offered: without the ones its sport retired and, when it has no goalkeepers
  * (volleyball), without theirs. One already chosen always shows.
@@ -53,7 +56,7 @@ export function offeredMetrics(
 	return metrics.filter(
 		(m) =>
 			selectedIds.includes(m.id) ||
-			((goalkeeper || !m.code.startsWith("GR_")) && !retiredTests.includes(m.code)),
+			((goalkeeper || !goalkeeperOnly(m)) && !retiredTests.includes(m.code)),
 	);
 }
 

@@ -191,6 +191,29 @@ class AssessmentIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a test a player does not do is kept apart from the results`() {
+        fun cell(a: Athlete, m: UUID) = """{"athleteId":"${a.id}","metricId":"$m"}"""
+        val body = """{"assessedOn":"2026-10-10","values":${values(Triple(ana, cmj, "30"))},"notApplicable":[${cell(rui, cmj)}]}"""
+        val id = idOf(
+            save(body).andExpect {
+                status { isCreated() }
+                jsonPath("$.values.length()") { value(1) }
+                jsonPath("$.notApplicable[0].athleteId") { value(rui.id.toString()) }
+            },
+        )
+        mvc.get("${base()}/assessments") { with(coachJwt) }.andExpect { jsonPath("$[0].athletes") { value(1) } }
+        save("""{"assessedOn":"2026-10-10","version":0,"values":[]}""", id).andExpect {
+            status { isOk() }
+            jsonPath("$.notApplicable.length()") { value(0) }
+        }
+        save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, cmj, "30"))},"notApplicable":[${cell(ana, cmj)}]}""")
+            .andExpect { status { isBadRequest() } }
+        val outsider = enrol("Fora", activityRepository.save(activity("INFANTIS")))
+        save("""{"assessedOn":"2026-10-10","notApplicable":[${cell(outsider, cmj)}]}""")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `deleting a session removes its results`() {
         val id = idOf(save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, cmj, "30"))}}"""))
         mvc.delete("${base()}/assessments/$id") { with(coachJwt) }.andExpect { status { isNoContent() } }

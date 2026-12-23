@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CoachTodo } from "@/api/coachPhysical";
 import {
+	averageText,
 	cellKey,
 	effortSeries,
 	formatLoad,
@@ -53,8 +54,24 @@ describe("physical helpers", () => {
 				{ athleteId: "a1", metricId: "m1", value: 31.5 },
 				{ athleteId: "a2", metricId: "m2", value: 4 },
 			],
+			notApplicable: [],
 			invalid: 1,
 		});
+	});
+
+	it("keeps N/A apart from the results and out of the average", () => {
+		const saved = gridFromValues(
+			[{ athleteId: "a1", metricId: "m1", value: 30 }],
+			[{ athleteId: "a2", metricId: "m1" }],
+		);
+		expect(saved["a2|m1"]).toBe("N/A");
+		expect(valuesFromGrid({ ...saved, "a3|m1": "" })).toEqual({
+			values: [{ athleteId: "a1", metricId: "m1", value: 30 }],
+			notApplicable: [{ athleteId: "a2", metricId: "m1" }],
+			invalid: 0,
+		});
+		expect(averageText(["30", "N/A", "", "33,5"])).toBe("31,75");
+		expect(averageText(["N/A", ""])).toBe("");
 	});
 
 	it("shows saved values with a decimal comma", () => {

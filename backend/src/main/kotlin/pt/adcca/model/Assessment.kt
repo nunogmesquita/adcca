@@ -86,3 +86,11 @@ class AssessmentValue(
     @Column(nullable = false, precision = 10, scale = 2)
     var value: BigDecimal,
 )
+
+/** A test an athlete does not do in an assessment, as told apart from one still to be done. */
+@Entity
+@Table(name = "assessment_exemptions")
+class AssessmentExemption(
+    @EmbeddedId
+    var id: AssessmentValueId,
+)

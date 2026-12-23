@@ -28,7 +28,13 @@ import { MetricChooser } from "../components/MetricChooser";
 import { MetricDialog } from "../components/MetricDialog";
 import { ProtocolFields } from "../components/ProtocolFields";
 import { TestInfoPanel } from "../components/TestInfoPanel";
-import { cleanProtocol, offeredMetrics, TEST_WINDOWS, windowLabel } from "../physical/fitness";
+import {
+	cleanProtocol,
+	goalkeeperOnly,
+	offeredMetrics,
+	TEST_WINDOWS,
+	windowLabel,
+} from "../physical/fitness";
 import { gridFromValues, type ResultGrid, valuesFromGrid } from "../physical/physical";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
@@ -70,8 +76,11 @@ export function AssessmentPage() {
 		setWindow(assessment.window);
 		setRetestOf(assessment.retestOf);
 		setProtocol(assessment.protocol ?? {});
-		setGrid(gridFromValues(assessment.values));
-		setSelected([...new Set(assessment.values.map((v) => v.metricId))]);
+		const notApplicable = assessment.notApplicable ?? [];
+		setGrid(gridFromValues(assessment.values, notApplicable));
+		setSelected([
+			...new Set([...assessment.values, ...notApplicable].map((cell) => cell.metricId)),
+		]);
 		setDirty(false);
 	}, []);
 
@@ -110,11 +119,16 @@ export function AssessmentPage() {
 	if (loadError) return <Alert>{loadError}</Alert>;
 
 	const shown = metrics.filter((m) => selected.includes(m.id));
-	const { values, invalid } = valuesFromGrid(
+	const { values, notApplicable, invalid } = valuesFromGrid(
 		Object.fromEntries(
 			Object.entries(grid).filter(([key]) => selected.includes(key.split("|")[1] ?? "")),
 		),
 	);
+	// Without a goalkeeper in the squad nobody could fill in those tests, and nothing would say why.
+	const noGoalkeeper =
+		features.showPositions &&
+		shown.some(goalkeeperOnly) &&
+		!athletes.some((a) => a.position === "GR");
 	const touch = () => {
 		setDirty(true);
 		setJustSaved(false);
@@ -132,6 +146,7 @@ export function AssessmentPage() {
 				retestOf,
 				protocol: cleanProtocol(protocol),
 				values,
+				notApplicable,
 			};
 			const result = isNew
 				? await createAssessment(teamId, input)
@@ -265,12 +280,24 @@ export function AssessmentPage() {
 							athletes={athletes}
 							metrics={shown}
 							grid={grid}
+							positions={features.showPositions}
 							onChange={(key, text) => {
 								setGrid((g) => ({ ...g, [key]: text }));
 								touch();
 							}}
 						/>
-						<p className="text-xs text-text-light">{t("coach.physical.assessment.decimals")}</p>
+						<p className="text-sm text-text-light">
+							{t("coach.physical.assessment.decimals")}{" "}
+							{t("coach.physical.assessment.notApplicableNote")}
+						</p>
+						{noGoalkeeper && (
+							<Alert tone="info">
+								{t("coach.physical.assessment.noGoalkeeper")}{" "}
+								<Link to={`/treinador/equipas/${teamId}/plantel`} className="underline">
+									{t("coach.physical.assessment.noGoalkeeperLink")}
+								</Link>
+							</Alert>
+						)}
 					</>
 				)}
 			</fieldset>

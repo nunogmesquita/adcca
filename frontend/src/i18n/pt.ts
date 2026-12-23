@@ -6407,6 +6407,14 @@ export const pt = {
 				athlete: "Atleta",
 				noMetrics: "Escolha os testes que vai registar.",
 				decimals: "Pode usar ponto ou vírgula nos decimais.",
+				goalkeepersOnly: "Só GR",
+				notApplicable: "Não se aplica: {{name}}",
+				notApplicableNote:
+					"N/A marca um teste que o atleta não faz nesta avaliação e não conta para as médias.",
+				noGoalkeeper:
+					"Os testes de guarda-redes só se preenchem para quem tem a posição GR, e ninguém a tem.",
+				noGoalkeeperLink: "Definir posições no Plantel",
+				average: "Média da equipa",
 				invalid: "Há valores que não são números.",
 				save: "Guardar avaliação",
 				saved: "Avaliação guardada",

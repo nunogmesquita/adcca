@@ -5,6 +5,7 @@ import java.util.UUID
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.AssessmentCellDto
 import pt.adcca.controller.dto.AssessmentProtocolDto
 import pt.adcca.controller.dto.AssessmentResponse
 import pt.adcca.controller.dto.AssessmentSummaryResponse
@@ -15,10 +16,12 @@ import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Assessment
+import pt.adcca.model.AssessmentExemption
 import pt.adcca.model.AssessmentProtocol
 import pt.adcca.model.AssessmentValue
 import pt.adcca.model.AssessmentValueId
 import pt.adcca.model.Team
+import pt.adcca.repository.AssessmentExemptionRepository
 import pt.adcca.repository.AssessmentRepository
 import pt.adcca.repository.AssessmentValueRepository
 import pt.adcca.repository.AthleteRepository
@@ -35,9 +38,10 @@ class AssessmentService(
     private val teamRepository: TeamRepository,
     private val assessmentRepository: AssessmentRepository,
     private val valueRepository: AssessmentValueRepository,
+    private val exemptionRepository: AssessmentExemptionRepository,
     private val metricRepository: MetricDefinitionRepository,
     private val athleteRepository: AthleteRepository,
-    private val squadService: CoachSquadService,
+    private val results: AssessmentResultCheck,
     private val measurementService: AthleteMeasurementService,
 ) {
 
@@ -94,7 +98,8 @@ class AssessmentService(
         coachId: UUID,
         request: SaveAssessmentRequest,
     ): AssessmentResponse {
-        val rows = withDecrement(validated(team, request.values.orEmpty()))
+        val rows = withDecrement(results.values(team, request.values.orEmpty()))
+        val exempt = results.exemptions(team, request.notApplicable.orEmpty(), rows)
         assessment.title = request.title?.trim()?.ifBlank { null }
         assessment.window = request.window
         assessment.retestOf = validRetest(team, assessment, request)
@@ -106,6 +111,13 @@ class AssessmentService(
             valueRepository.flush()
             valueRepository.saveAll(
                 rows.map { AssessmentValue(AssessmentValueId(saved.id!!, it.athleteId!!, it.metricId!!), it.value!!) },
+            )
+            exemptionRepository.deleteByIdAssessmentId(saved.id!!)
+            exemptionRepository.flush()
+            exemptionRepository.saveAll(
+                exempt.map { (athleteId, metricId) ->
+                    AssessmentExemption(AssessmentValueId(saved.id!!, athleteId, metricId))
+                },
             )
             recordMeasurements(saved, rows, coachId)
             return toResponse(saved)
@@ -142,29 +154,6 @@ class AssessmentService(
         }
     }
 
-    private fun validated(team: Team, values: List<AssessmentValueDto>): List<AssessmentValueDto> {
-        requireWellFormed(values)
-        requireSquad(team, values.map { it.athleteId!! }.toSet())
-        val known = metricRepository.findAllById(values.map { it.metricId!! }.toSet()).map { it.id }.toSet()
-        if (!known.containsAll(values.map { it.metricId })) throw BadRequestException(Messages.ASSESSMENT_VALUE_INVALID)
-        return values.map { it.copy(value = it.value!!.setScale(SCALE, RoundingMode.HALF_UP)) }
-    }
-
-    private fun requireWellFormed(values: List<AssessmentValueDto>) {
-        if (values.any { malformed(it) }) throw BadRequestException(Messages.ASSESSMENT_VALUE_INVALID)
-        if (values.map { it.athleteId to it.metricId }.toSet().size != values.size) {
-            throw BadRequestException(Messages.ASSESSMENT_DUPLICATE)
-        }
-    }
-
-    private fun malformed(value: AssessmentValueDto): Boolean =
-        value.athleteId == null || value.metricId == null || (value.value?.signum() ?: -1) < 0
-
-    private fun requireSquad(team: Team, athleteIds: Set<UUID>) {
-        val squad = squadService.activeSquad(team).map { it.athlete.id!! }.toSet()
-        if (!squad.containsAll(athleteIds)) throw BadRequestException(Messages.ASSESSMENT_NOT_IN_SQUAD)
-    }
-
     /** Weight and height results are also readings of the athlete, dated like the session. */
     private fun recordMeasurements(assessment: Assessment, rows: List<AssessmentValueDto>, coachId: UUID) {
         val metrics = metricRepository.findAllById(rows.map { it.metricId!! }.toSet()).associateBy { it.id }
@@ -191,6 +180,8 @@ class AssessmentService(
             version = assessment.version,
             values = values
                 .map { AssessmentValueDto(it.id.athleteId, it.id.metricId, it.value) },
+            notApplicable = exemptionRepository.findByIdAssessmentId(assessment.id!!)
+                .map { AssessmentCellDto(it.id.athleteId, it.id.metricId) },
         )
     }
 
@@ -211,9 +202,5 @@ class AssessmentService(
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
         coachTeamAccess.requireFeature(team, coachId, Feature.PHYSICAL, access)
         return team
-    }
-
-    private companion object {
-        const val SCALE = 2
     }
 }
