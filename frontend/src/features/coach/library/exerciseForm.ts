@@ -115,6 +115,12 @@ export function toExerciseInput(form: ExerciseForm): ExerciseInput {
 	};
 }
 
+/** Whether two names read the same, whatever the capitals and spaces. */
+export function sameName(a: string, b: string): boolean {
+	const plain = (name: string) => name.trim().replace(/\s+/g, " ").toLocaleLowerCase("pt");
+	return plain(a) === plain(b);
+}
+
 /** The exercise as the library keeps it: the part of the training and the load belong to a training. */
 export function toTemplate(input: ExerciseInput): ExerciseInput {
 	return { ...input, part: "MAIN", durationSeconds: null, repetitions: null, restSeconds: null };

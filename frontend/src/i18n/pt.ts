@@ -5984,6 +5984,7 @@ export const pt = {
 				repetitions: "A frequência vai de 1 a 99 séries.",
 				restSeconds: "A pausa vai de 0 a 3600 segundos.",
 				materials: "Indique quantos de cada material, de 1 a 99.",
+				sameName: "Esta é uma cópia de «{{name}}». Dê-lhe outro nome para a guardar.",
 			},
 			material: {
 				label: "Material",
@@ -6008,13 +6009,15 @@ export const pt = {
 			save: "Guardar exercício",
 			saving: "A guardar...",
 			duplicate: "Duplicar",
-			copyName: "{{name}} (cópia)",
 			delete: "Eliminar exercício",
 			deleteTitle: "Eliminar este exercício?",
 			deleteBody:
-				"Os treinos que o usam mantêm a sua cópia. Só quem criou o exercício o pode eliminar.",
+				"Sai da biblioteca de todo o clube e não se pode desfazer. Os treinos que o usam mantêm a sua cópia.",
 			diagram: {
 				label: "Esquema",
+				draw: "Desenhar",
+				image: "Usar imagem",
+				imageStays: "Enquanto não desenhar nada, fica a imagem que o exercício já tem.",
 				open: "Abrir tactical-board.com",
 				errorUpload: "Não foi possível carregar o esquema.",
 				alt: "Esquema do exercício {{name}}",

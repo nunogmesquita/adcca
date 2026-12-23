@@ -1,15 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import {
-	createExercise,
-	deleteExercise,
-	type Exercise,
-	type ExerciseInput,
 	type ExerciseSummary,
 	type ExerciseFilters as Filters,
-	fetchExercise,
 	fetchExercises,
-	updateExercise,
-	uploadDiagram,
 } from "@/api/coachLibrary";
 import {
 	Alert,
@@ -24,7 +18,6 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
 import { coachSports, FUTSAL } from "@/utils/sportRules";
 import { ExerciseCard } from "../components/ExerciseCard";
-import { ExerciseDialog } from "../components/ExerciseDialog";
 import { ExerciseFilters } from "../components/ExerciseFilters";
 import { useCoachProfile } from "../profile/CoachProfileContext";
 import { librarySports } from "./teamFeatures";
@@ -32,6 +25,7 @@ import { librarySports } from "./teamFeatures";
 /** The club's exercise library: find, create and improve exercises that any training can use. */
 export function ExerciseLibraryPage() {
 	const { profile } = useCoachProfile();
+	const navigate = useNavigate();
 	// Each planning sport has its own library; a coach of several picks which one to look at.
 	const sports = librarySports(coachSports(profile));
 	const [sport, setSport] = useState(sports[0] ?? FUTSAL);
@@ -40,9 +34,6 @@ export function ExerciseLibraryPage() {
 	const [items, setItems] = useState<ExerciseSummary[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const [dialog, setDialog] = useState<{ exercise: Exercise | null; copyOf?: Exercise } | null>(
-		null,
-	);
 	const authors = useRef(new Map<string, string>());
 
 	const load = useCallback(async (current: Filters) => {
@@ -65,21 +56,6 @@ export function ExerciseLibraryPage() {
 	useEffect(() => {
 		void load({ ...debouncedFilters, sport: shown });
 	}, [debouncedFilters, shown, load]);
-
-	const open = async (summary: ExerciseSummary) => {
-		try {
-			setDialog({ exercise: await fetchExercise(summary.id) });
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.library.errorLoad"));
-		}
-	};
-
-	const close = () => setDialog(null);
-	const saved = async (action: Promise<unknown>) => {
-		await action;
-		close();
-		await load({ ...filters, sport: shown });
-	};
 
 	const filtered = Boolean(
 		filters.q || filters.players != null || filters.authorId || filters.principle,
@@ -106,7 +82,7 @@ export function ExerciseLibraryPage() {
 						)}
 						<CreateButton
 							label={t("coach.library.add")}
-							onClick={() => setDialog({ exercise: null })}
+							to={`/treinador/biblioteca/exercicios/novo?modalidade=${encodeURIComponent(shown)}`}
 						/>
 					</>
 				}
@@ -141,35 +117,10 @@ export function ExerciseLibraryPage() {
 						key={exercise.id}
 						exercise={exercise}
 						actionLabel={t("coach.library.editTitle")}
-						onAction={open}
+						onAction={({ id }) => navigate(`/treinador/biblioteca/exercicios/${id}`)}
 					/>
 				))}
 			</ul>
-
-			{dialog && (
-				<ExerciseDialog
-					key={dialog.exercise?.id ?? (dialog.copyOf ? `copy-${dialog.copyOf.id}` : "new")}
-					exercise={dialog.exercise}
-					copyOf={dialog.copyOf}
-					onDuplicate={() => {
-						if (dialog.exercise) setDialog({ exercise: null, copyOf: dialog.exercise });
-					}}
-					canDelete={dialog.exercise?.authorId === profile?.id}
-					sport={shown}
-					upload={uploadDiagram}
-					onClose={close}
-					onSave={(input: ExerciseInput) =>
-						saved(
-							dialog.exercise
-								? updateExercise(dialog.exercise.id, input)
-								: createExercise({ ...input, sport: shown }),
-						)
-					}
-					onDelete={() =>
-						dialog.exercise ? saved(deleteExercise(dialog.exercise.id)) : Promise.resolve()
-					}
-				/>
-			)}
 		</div>
 	);
 }
