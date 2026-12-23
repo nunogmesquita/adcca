@@ -39,3 +39,28 @@ test("a coach records attendance with effort, and it comes back after a reload",
 	).toBeChecked();
 	await expect(effort(late.name).getByRole("radio", { name: "5" })).toBeChecked();
 });
+
+test("a coach of another sport marks who missed the training and why, on a phone", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	const team = seedCoachTeam("Iniciação", 3, "Dança Criativa");
+	await seedTraining(team);
+	await signInAsCoach(page);
+	await page.goto(team.teamUrl);
+
+	await expect(page.getByText("3 presentes, 0 faltas")).toBeVisible();
+	// The seeded athletes share their short name, so the second is picked by its place.
+	await page
+		.getByRole("button", { name: /: Faltou$/ })
+		.nth(1)
+		.click();
+	await page.getByText("Doença", { exact: true }).click();
+	await page.getByRole("button", { name: "Guardar", exact: true }).click();
+	await expect(page.getByText("Presenças guardadas")).toBeVisible();
+	await expect(page.getByRole("navigation", { name: "Treinos da equipa" })).toContainText("2 de 3");
+
+	await page.reload();
+	await expect(page.getByText("Faltou: doença")).toBeVisible();
+	await expect(page.getByText("2 presentes, 1 falta")).toBeVisible();
+});

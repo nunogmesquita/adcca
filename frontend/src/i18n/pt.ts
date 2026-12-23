@@ -4757,7 +4757,7 @@ export const pt = {
 		},
 		units: {
 			title: "Unidades de Treino",
-			empty: "Ainda não há treinos. Crie-os em Planos.",
+			empty: "Ainda não há treinos. São criados a partir do horário da equipa.",
 			upcoming: "Próximas",
 			done: "Realizadas",
 			thisWeek: "Microciclo atual",
