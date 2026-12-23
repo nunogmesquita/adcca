@@ -1,21 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import {
-	createExercise,
-	deleteExercise,
-	type Exercise,
-	type ExerciseInput,
+	deleteExercises,
 	type ExerciseSummary,
 	type ExerciseFilters as Filters,
-	fetchExercise,
 	fetchExercises,
-	updateExercise,
-	uploadDiagram,
 } from "@/api/coachLibrary";
 import {
 	Alert,
+	Button,
 	ButtonLink,
+	ConfirmDialog,
 	CreateButton,
 	EmptyState,
+	ICONS,
 	LoadingState,
 	PageHeader,
 } from "@/components/ui";
@@ -24,34 +22,51 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
 import { coachSports, FUTSAL } from "@/utils/sportRules";
 import { ExerciseCard } from "../components/ExerciseCard";
-import { ExerciseDialog } from "../components/ExerciseDialog";
 import { ExerciseFilters } from "../components/ExerciseFilters";
+import { exportExercises } from "../library/exportExercises";
+import { fromSearch, toSearch } from "../library/libraryFilters";
 import { useCoachProfile } from "../profile/CoachProfileContext";
+import { useReferencial } from "../referencial/useReferencial";
 import { librarySports } from "./teamFeatures";
 
-/** The club's exercise library: find, create and improve exercises that any training can use. */
+const PAGE = "/treinador/biblioteca/exercicios";
+
+/**
+ * The club's exercise library: find, create and improve exercises that any training can use. Each card
+ * has a menu to duplicate or delete it, and a checkbox to do things to several at once.
+ */
 export function ExerciseLibraryPage() {
 	const { profile } = useCoachProfile();
+	const navigate = useNavigate();
+	const [params, setParams] = useSearchParams();
 	// Each planning sport has its own library; a coach of several picks which one to look at.
 	const sports = librarySports(coachSports(profile));
-	const [sport, setSport] = useState(sports[0] ?? FUTSAL);
-	const [filters, setFilters] = useState<Filters>({});
-	const shown = sports.includes(sport) ? sport : (sports[0] ?? FUTSAL);
+	const asked = params.get("modalidade");
+	const shown = asked && sports.includes(asked) ? asked : (sports[0] ?? FUTSAL);
+	const filters = fromSearch(params);
+	const search = JSON.stringify(filters);
 	const [items, setItems] = useState<ExerciseSummary[]>([]);
+	/** How many the whole library has, known once it is read without filters. */
+	const [total, setTotal] = useState<{ sport: string; count: number } | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const [dialog, setDialog] = useState<{ exercise: Exercise | null; copyOf?: Exercise } | null>(
-		null,
-	);
+	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+	const [deleting, setDeleting] = useState<readonly ExerciseSummary[]>([]);
+	const [busy, setBusy] = useState(false);
+	const [exporting, setExporting] = useState(false);
+	const referencial = useReferencial();
 	const authors = useRef(new Map<string, string>());
 
-	const load = useCallback(async (current: Filters) => {
+	const load = useCallback(async (sport: string, current: Filters) => {
 		try {
-			const found = await fetchExercises(current);
+			const found = await fetchExercises({ ...current, sport });
 			for (const item of found) {
 				if (item.authorId && item.authorName) authors.current.set(item.authorId, item.authorName);
 			}
 			setItems(found);
+			// What is ticked is always in sight, so nothing hidden by a filter is deleted.
+			setSelected((now) => new Set(found.filter((e) => now.has(e.id)).map((e) => e.id)));
+			if (Object.keys(current).length === 0) setTotal({ sport, count: found.length });
 			setError(null);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.library.errorLoad"));
@@ -60,31 +75,66 @@ export function ExerciseLibraryPage() {
 		}
 	}, []);
 
-	const debouncedFilters = useDebouncedValue(filters);
+	const debouncedSearch = useDebouncedValue(search);
 
 	useEffect(() => {
-		void load({ ...debouncedFilters, sport: shown });
-	}, [debouncedFilters, shown, load]);
+		void load(shown, JSON.parse(debouncedSearch));
+	}, [debouncedSearch, shown, load]);
 
-	const open = async (summary: ExerciseSummary) => {
+	// Opened with filters already on: the whole library is counted on the side.
+	const counted = total?.sport === shown;
+	useEffect(() => {
+		if (counted || debouncedSearch === "{}") return;
+		let cancelled = false;
+		fetchExercises({ sport: shown })
+			.then((all) => !cancelled && setTotal({ sport: shown, count: all.length }))
+			.catch(() => undefined);
+		return () => {
+			cancelled = true;
+		};
+	}, [counted, debouncedSearch, shown]);
+
+	const show = (sport: string, next: Filters) =>
+		setParams(toSearch({ ...next, ...(sports.length > 1 && { sport }) }), { replace: true });
+
+	const toggle = (id: string) => {
+		const next = new Set(selected);
+		if (!next.delete(id)) next.add(id);
+		setSelected(next);
+	};
+
+	const remove = async () => {
+		setBusy(true);
 		try {
-			setDialog({ exercise: await fetchExercise(summary.id) });
+			await deleteExercises(deleting.map((e) => e.id));
+			const whole = total && { ...total, count: total.count - deleting.length };
+			setTotal(whole);
+			setSelected(new Set());
+			await load(shown, filters);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.library.errorLoad"));
+			setError(err instanceof Error ? err.message : t("coach.library.errorDelete"));
+		} finally {
+			setDeleting([]);
+			setBusy(false);
 		}
 	};
 
-	const close = () => setDialog(null);
-	const saved = async (action: Promise<unknown>) => {
-		await action;
-		close();
-		await load({ ...filters, sport: shown });
+	const exportPdf = async (ids: readonly string[]) => {
+		setExporting(true);
+		setError(null);
+		try {
+			await exportExercises(ids, referencial);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.library.pdf.error"));
+		} finally {
+			setExporting(false);
+		}
 	};
 
-	const filtered = Boolean(
-		filters.q || filters.players != null || filters.authorId || filters.principle,
-	);
+	const filtered = search !== "{}";
 	const authorOptions = [...authors.current].map(([id, name]) => ({ id, name }));
+	const picked = items.filter((e) => selected.has(e.id));
+	const everyone = items.length > 0 && picked.length === items.length;
 
 	return (
 		<div className="space-y-5">
@@ -106,7 +156,7 @@ export function ExerciseLibraryPage() {
 						)}
 						<CreateButton
 							label={t("coach.library.add")}
-							onClick={() => setDialog({ exercise: null })}
+							to={`${PAGE}/novo?modalidade=${encodeURIComponent(shown)}`}
 						/>
 					</>
 				}
@@ -118,13 +168,13 @@ export function ExerciseLibraryPage() {
 					name="library-sport"
 					value={shown}
 					options={sports.map((value) => ({ value, label: value }))}
-					onChange={setSport}
+					onChange={(sport) => show(sport, filters)}
 				/>
 			)}
 			<ExerciseFilters
 				filters={filters}
 				authors={authorOptions}
-				onChange={setFilters}
+				onChange={(next) => show(shown, next)}
 				futsal={shown === FUTSAL}
 			/>
 
@@ -135,41 +185,114 @@ export function ExerciseLibraryPage() {
 					message={filtered ? t("coach.library.emptyFiltered") : t("coach.library.empty")}
 				/>
 			)}
+			{items.length > 0 && (
+				<div className="sticky top-0 z-20 -mx-4 flex min-h-14 flex-wrap items-center justify-between gap-3 bg-bg-light/95 px-4 py-2 backdrop-blur">
+					<div className="flex items-center gap-3">
+						<p className="text-base font-semibold text-on-surface" aria-live="polite">
+							{picked.length > 0
+								? countText("selected", picked.length)
+								: filtered && counted
+									? t("coach.library.totalOf", {
+											count: String(items.length),
+											total: String(total.count),
+										})
+									: countText("total", items.length)}
+						</p>
+						{!everyone && (
+							<Button
+								variant="link"
+								size="sm"
+								onClick={() => setSelected(new Set(items.map((e) => e.id)))}
+							>
+								{t("coach.library.selectAll")}
+							</Button>
+						)}
+						{picked.length > 0 && (
+							<Button variant="link" size="sm" onClick={() => setSelected(new Set())}>
+								{t("coach.library.selectNone")}
+							</Button>
+						)}
+					</div>
+					{picked.length > 0 && (
+						<div className="flex items-center gap-2">
+							<Button
+								variant="outline"
+								loading={exporting}
+								loadingText={t("coach.library.pdf.preparing")}
+								disabled={exporting}
+								onClick={() => void exportPdf(picked.map((e) => e.id))}
+							>
+								{t("coach.library.pdf.downloadSelected")}
+							</Button>
+							<Button variant="destructive" onClick={() => setDeleting(picked)}>
+								{t("coach.library.deleteSelected", { count: String(picked.length) })}
+							</Button>
+						</div>
+					)}
+				</div>
+			)}
 			<ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
 				{items.map((exercise) => (
 					<ExerciseCard
 						key={exercise.id}
 						exercise={exercise}
 						actionLabel={t("coach.library.editTitle")}
-						onAction={open}
+						onAction={({ id }) => navigate(`${PAGE}/${id}`)}
+						selection={{
+							selected: selected.has(exercise.id),
+							onToggle: () => toggle(exercise.id),
+						}}
+						menu={[
+							{
+								key: "duplicate",
+								label: t("coach.library.duplicate"),
+								icon: ICONS.duplicate,
+								onSelect: () => navigate(`${PAGE}/novo?copia=${exercise.id}`),
+							},
+							{
+								key: "pdf",
+								label: t("coach.library.pdf.download"),
+								icon: ICONS.download,
+								disabled: exporting,
+								onSelect: () => void exportPdf([exercise.id]),
+							},
+							{
+								key: "delete",
+								label: t("coach.library.delete"),
+								icon: ICONS.delete,
+								variant: "danger",
+								onSelect: () => setDeleting([exercise]),
+							},
+						]}
 					/>
 				))}
 			</ul>
 
-			{dialog && (
-				<ExerciseDialog
-					key={dialog.exercise?.id ?? (dialog.copyOf ? `copy-${dialog.copyOf.id}` : "new")}
-					exercise={dialog.exercise}
-					copyOf={dialog.copyOf}
-					onDuplicate={() => {
-						if (dialog.exercise) setDialog({ exercise: null, copyOf: dialog.exercise });
-					}}
-					canDelete={dialog.exercise?.authorId === profile?.id}
-					sport={shown}
-					upload={uploadDiagram}
-					onClose={close}
-					onSave={(input: ExerciseInput) =>
-						saved(
-							dialog.exercise
-								? updateExercise(dialog.exercise.id, input)
-								: createExercise({ ...input, sport: shown }),
-						)
-					}
-					onDelete={() =>
-						dialog.exercise ? saved(deleteExercise(dialog.exercise.id)) : Promise.resolve()
-					}
-				/>
-			)}
+			<ConfirmDialog
+				open={deleting.length > 0}
+				title={
+					deleting.length === 1
+						? t("coach.library.deleteOne", { name: deleting[0]?.name ?? "" })
+						: t("coach.library.deleteSeveral", { count: String(deleting.length) })
+				}
+				message={t(
+					deleting.length === 1 ? "coach.library.deleteBody" : "coach.library.deleteSeveralBody",
+				)}
+				confirmLabel={
+					deleting.length === 1
+						? t("coach.library.delete")
+						: t("coach.library.deleteSelected", { count: String(deleting.length) })
+				}
+				variant="danger"
+				loading={busy}
+				onConfirm={() => void remove()}
+				onCancel={() => setDeleting([])}
+			/>
 		</div>
 	);
 }
+
+const countText = (what: "total" | "selected", count: number) =>
+	count === 1
+		? t(`coach.library.${what}One`)
+		: t(`coach.library.${what}`, { count: String(count) });

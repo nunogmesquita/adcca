@@ -1,5 +1,5 @@
-import type { DiagramFrame, DiagramItem } from "@/api/coachMoves";
-import { MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
+import type { DiagramFrame, DiagramItem, DrawnMaterial } from "@/api/coachMoves";
+import { DRAWN_MATERIALS, MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
 import { COURT_LENGTH, COURT_WIDTH } from "./diagramGeometry";
 
 /** What a tap on the court adds. "SELECT" picks and drags what is there instead. */
@@ -15,13 +15,17 @@ export type DiagramTool =
 	| "SHOT"
 	| "BLOCK"
 	| "ZONE"
-	| "TEXT";
+	| "TEXT"
+	| DrawnMaterial;
 
 export const ARROW_TOOLS = ["PASS", "RUN", "DRIBBLE", "SHOT"] as const;
 export type ArrowTool = (typeof ARROW_TOOLS)[number];
 
 export const isArrowTool = (tool: DiagramTool): tool is ArrowTool =>
 	(ARROW_TOOLS as readonly string[]).includes(tool);
+
+export const isMaterial = (tool: DiagramTool): tool is DrawnMaterial =>
+	(DRAWN_MATERIALS as readonly string[]).includes(tool);
 
 /** Our outfield players in the order a coach usually places them; then letters run out and it is "J". */
 const OUR_LABELS = ["FX", "AD", "AE", "PV"];
@@ -66,12 +70,14 @@ export function newItem(
 			return { kind: "BALL", x: px, y: py };
 		case "BLOCK":
 			return { kind: "BLOCK", x: px, y: py, angle: 0 };
-		case "ZONE":
-			return { kind: "ZONE", x: px - 2, y: py - 2, w: 4, h: 4 };
+		case "ZONE": {
+			const [left, top] = clampPoint(px - 2, py - 2);
+			return { kind: "ZONE", x: left, y: top, w: 4, h: 4 };
+		}
 		case "TEXT":
 			return { kind: "TEXT", x: px, y: py, text: "Texto" };
 		default:
-			return null;
+			return isMaterial(tool) ? { kind: "OBJECT", x: px, y: py, material: tool, angle: 0 } : null;
 	}
 }
 
@@ -101,8 +107,8 @@ export function updateItem(
 	};
 }
 
-export function removeItem(frame: DiagramFrame, index: number): DiagramFrame {
-	return { ...frame, items: frame.items.filter((_, i) => i !== index) };
+export function removeItems(frame: DiagramFrame, indexes: readonly number[]): DiagramFrame {
+	return { ...frame, items: frame.items.filter((_, i) => !indexes.includes(i)) };
 }
 
 /** Moves an item by (dx, dy) metres; an arrow moves both of its ends. */
@@ -113,6 +119,46 @@ export function moveItem(frame: DiagramFrame, index: number, dx: number, dy: num
 	if (item.kind !== "ARROW") return updateItem(frame, index, { x, y });
 	const [toX, toY] = clampPoint((item.toX ?? item.x) + dx, (item.toY ?? item.y) + dy);
 	return updateItem(frame, index, { x, y, toX, toY });
+}
+
+export function moveItems(
+	frame: DiagramFrame,
+	indexes: readonly number[],
+	dx: number,
+	dy: number,
+): DiagramFrame {
+	return indexes.reduce((moved, index) => moveItem(moved, index, dx, dy), frame);
+}
+
+export const ZONE_CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"] as const;
+export type ZoneCorner = (typeof ZONE_CORNERS)[number];
+
+/** Where a zone's corner is, and the one across from it, which stays put while it is dragged. */
+export function zoneCorner(zone: DiagramItem, corner: ZoneCorner) {
+	const [left, top] = [zone.x, zone.y];
+	const [right, bottom] = [left + (zone.w ?? 4), top + (zone.h ?? 4)];
+	const [isLeft, isTop] = [corner.endsWith("left"), corner.startsWith("top")];
+	return {
+		at: [isLeft ? left : right, isTop ? top : bottom] as [number, number],
+		across: [isLeft ? right : left, isTop ? bottom : top] as [number, number],
+	};
+}
+
+/** The zone between a corner that stays put and the point the other is dragged to, at least 1 m a side. */
+export function zoneBetween(
+	fixed: readonly [number, number],
+	x: number,
+	y: number,
+): Pick<DiagramItem, "x" | "y" | "w" | "h"> {
+	const to = clampPoint(x, y);
+	const side = (axis: 0 | 1, most: number) => {
+		const reach = to[axis] - fixed[axis];
+		const size = Math.round(Math.min(most, Math.max(1, Math.abs(reach))) * 10) / 10;
+		return { from: reach < 0 ? fixed[axis] - size : fixed[axis], size };
+	};
+	const across = side(0, COURT_LENGTH);
+	const down = side(1, COURT_WIDTH);
+	return { x: across.from, y: down.from, w: across.size, h: down.size };
 }
 
 /** How close to a player or the ball an arrow has to start to be theirs, in metres. */

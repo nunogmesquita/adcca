@@ -1,11 +1,26 @@
 import { authFetch } from "./authFetch";
+import type { MaterialItem } from "./coachLibrary";
 import { API_BASE_URL } from "./http";
 
 export type CourtView = "FULL" | "HALF_ATTACK" | "HALF_DEFENCE";
 export type PlayerSide = "OURS" | "THEIRS";
 /** Pass is solid, run dashed, dribble wavy and shot a double line. */
 export type ArrowStyle = "PASS" | "RUN" | "DRIBBLE" | "SHOT";
-export type DiagramItemKind = "PLAYER" | "BALL" | "ARROW" | "BLOCK" | "ZONE" | "TEXT";
+export type DiagramItemKind = "PLAYER" | "BALL" | "ARROW" | "BLOCK" | "ZONE" | "TEXT" | "OBJECT";
+
+/** The training material that has a picture on the court, in the order it is offered. */
+export const DRAWN_MATERIALS = [
+	"BALIZAS",
+	"MINI_BALIZAS",
+	"BARREIRAS",
+	"ESCADA_COORDENACAO",
+	"SINALIZADORES",
+	"CONES",
+	"ESTACAS",
+	"ARCOS",
+	"BANCO",
+] as const satisfies readonly MaterialItem[];
+export type DrawnMaterial = (typeof DRAWN_MATERIALS)[number];
 
 /**
  * One thing on a court diagram, in metres from the top-left corner of a 40×20 court: x along the
@@ -28,6 +43,8 @@ export interface DiagramItem {
 	w?: number | null;
 	h?: number | null;
 	text?: string | null;
+	/** What an object is; only exercises have training material on the court. */
+	material?: DrawnMaterial | null;
 }
 
 /** One step of a move: a diagram and a line saying what happens in it. */

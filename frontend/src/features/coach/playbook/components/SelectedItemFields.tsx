@@ -1,9 +1,13 @@
+import type { Ref } from "react";
 import type { ArrowStyle, DiagramItem, PlayerSide } from "@/api/coachMoves";
 import { t } from "@/i18n";
+import { TURNABLE } from "../diagramGeometry";
 
 interface SelectedItemFieldsProps {
 	readonly item: DiagramItem;
 	readonly onChange: (patch: Partial<DiagramItem>) => void;
+	/** The field with the item's own text, so typing on the court can go straight into it. */
+	readonly textRef?: Ref<HTMLInputElement>;
 }
 
 const STYLES: ArrowStyle[] = ["PASS", "RUN", "DRIBBLE", "SHOT"];
@@ -11,8 +15,12 @@ const SIDES: PlayerSide[] = ["OURS", "THEIRS"];
 const input = "min-h-11 rounded-lg border border-outline bg-surface px-3 text-base";
 const label = "flex flex-col gap-1 text-sm font-semibold";
 
+/** What was typed, as a whole number the server takes. */
+const within = (min: number, max: number) => (typed: string) =>
+	Math.min(max, Math.max(min, Math.round(Number(typed))));
+
 /** The few things to set on the picked item that dragging cannot: letters, number, kind of arrow, curve. */
-export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) {
+export function SelectedItemFields({ item, onChange, textRef }: SelectedItemFieldsProps) {
 	const fields = (() => {
 		switch (item.kind) {
 			case "PLAYER":
@@ -21,6 +29,7 @@ export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) 
 						<label className={label}>
 							{t("coach.moves.editor.label")}
 							<input
+								ref={textRef}
 								className={`${input} w-24`}
 								maxLength={3}
 								value={item.label ?? ""}
@@ -36,7 +45,7 @@ export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) 
 								max={99}
 								value={item.number ?? ""}
 								onChange={(e) =>
-									onChange({ number: e.target.value ? Number(e.target.value) : null })
+									onChange({ number: e.target.value ? within(1, 99)(e.target.value) : null })
 								}
 							/>
 						</label>
@@ -87,6 +96,21 @@ export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) 
 						</label>
 					</>
 				);
+			case "OBJECT":
+				return item.material && TURNABLE.includes(item.material) ? (
+					<label className={`${label} min-w-48 flex-1`}>
+						{t("coach.moves.editor.angle")}
+						<input
+							type="range"
+							min={-180}
+							max={180}
+							step={15}
+							value={item.angle ?? 0}
+							onChange={(e) => onChange({ angle: Number(e.target.value) })}
+							className="min-h-11 accent-primary"
+						/>
+					</label>
+				) : null;
 			case "BLOCK":
 				return (
 					<label className={`${label} min-w-48 flex-1`}>
@@ -113,7 +137,7 @@ export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) 
 								min={1}
 								max={40}
 								value={item.w ?? 4}
-								onChange={(e) => onChange({ w: Math.max(1, Number(e.target.value)) })}
+								onChange={(e) => onChange({ w: within(1, 40)(e.target.value) })}
 							/>
 						</label>
 						<label className={label}>
@@ -124,7 +148,7 @@ export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) 
 								min={1}
 								max={20}
 								value={item.h ?? 4}
-								onChange={(e) => onChange({ h: Math.max(1, Number(e.target.value)) })}
+								onChange={(e) => onChange({ h: within(1, 20)(e.target.value) })}
 							/>
 						</label>
 					</>
@@ -134,6 +158,7 @@ export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) 
 					<label className={`${label} flex-1`}>
 						{t("coach.moves.editor.text")}
 						<input
+							ref={textRef}
 							className={input}
 							maxLength={60}
 							value={item.text ?? ""}

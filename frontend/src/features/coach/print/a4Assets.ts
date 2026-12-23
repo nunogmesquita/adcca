@@ -25,19 +25,26 @@ async function base64(url: string): Promise<string> {
 	return btoa(binary);
 }
 
-/** Any image the browser can read, as a PNG data URL jsPDF can embed. */
-export async function imageAsPng(url: string): Promise<{ data: string; ratio: number } | null> {
+/** Any image the browser can read, as a PNG data URL jsPDF can embed, at most `maxWidth` pixels wide. */
+export async function imageAsPng(
+	url: string,
+	maxWidth = Number.POSITIVE_INFINITY,
+): Promise<{ data: string; ratio: number } | null> {
 	try {
 		// Never from the browser's cache: an image the page already showed in an <img> is cached
 		// without the cross-origin headers, and reading that copy here fails, leaving it out of the PDF.
 		const response = await fetch(url, { cache: "no-store" });
 		if (!response.ok) return null;
 		const bitmap = await createImageBitmap(await response.blob());
+		const ratio = bitmap.width / bitmap.height;
 		const canvas = document.createElement("canvas");
-		canvas.width = bitmap.width;
-		canvas.height = bitmap.height;
-		canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
-		return { data: canvas.toDataURL("image/png"), ratio: bitmap.width / bitmap.height };
+		const scale = Math.min(1, maxWidth / bitmap.width);
+		canvas.width = Math.round(bitmap.width * scale);
+		canvas.height = Math.round(bitmap.height * scale);
+		canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+		// Hundreds of diagrams can go through here; each lets go of its memory at once.
+		bitmap.close();
+		return { data: canvas.toDataURL("image/png"), ratio };
 	} catch {
 		return null;
 	}

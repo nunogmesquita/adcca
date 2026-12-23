@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.DocumentResponse
+import pt.adcca.controller.dto.ExerciseIdsRequest
 import pt.adcca.controller.dto.ExerciseRequest
 import pt.adcca.controller.dto.ExerciseResponse
 import pt.adcca.controller.dto.ExerciseSummaryResponse
@@ -63,7 +64,17 @@ class ExerciseLibraryController(
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun delete(@AuthenticationPrincipal jwt: Jwt?, @PathVariable id: UUID) = service.delete(me(jwt), id)
+    fun delete(@PathVariable id: UUID) = service.delete(listOf(id))
+
+    /** Several exercises at once; one deleted meanwhile is not a problem. */
+    @PostMapping("/delete")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteAll(@Valid @RequestBody request: ExerciseIdsRequest) = service.delete(request.ids)
+
+    /** Everything about several exercises, in the order asked for, to export them. */
+    @PostMapping("/details")
+    fun details(@Valid @RequestBody request: ExerciseIdsRequest): List<ExerciseResponse> =
+        service.details(request.ids)
 
     @PostMapping("/diagrams/upload-url")
     fun diagramUploadUrl(

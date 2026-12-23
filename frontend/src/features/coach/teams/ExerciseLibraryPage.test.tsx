@@ -1,8 +1,8 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Exercise, ExerciseSummary } from "@/api/coachLibrary";
+import type { ExerciseSummary } from "@/api/coachLibrary";
 import { ExerciseLibraryPage } from "./ExerciseLibraryPage";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
@@ -11,24 +11,21 @@ vi.mock("@/api/coachReferencial", async (original) => ({
 	fetchReferencial: vi.fn().mockRejectedValue(new Error("not under test")),
 }));
 
-const api = vi.hoisted(() => ({
-	fetchExercises: vi.fn(),
-	fetchExercise: vi.fn(),
-	createExercise: vi.fn(),
-	updateExercise: vi.fn(),
-	deleteExercise: vi.fn(),
-	uploadDiagram: vi.fn(),
-}));
+const api = vi.hoisted(() => ({ fetchExercises: vi.fn(), deleteExercises: vi.fn() }));
 vi.mock("@/api/coachLibrary", async (actual) => ({
 	...(await actual<typeof import("@/api/coachLibrary")>()),
 	...api,
 }));
+const pdf = vi.hoisted(() => ({ exportExercises: vi.fn() }));
+vi.mock("../library/exportExercises", () => pdf);
 const profile = vi.hoisted(() => ({
 	current: { id: "c1", sports: [] as string[], teamSports: [] as string[] },
 }));
 vi.mock("../profile/CoachProfileContext", () => ({
 	useCoachProfile: () => ({ profile: profile.current }),
 }));
+
+const Address = () => <p>{useLocation().search}</p>;
 
 const summary: ExerciseSummary = {
 	id: "e1",
@@ -43,24 +40,10 @@ const summary: ExerciseSummary = {
 	updatedAt: "2026-10-16T10:00:00Z",
 };
 
-const detail: Exercise = {
-	...summary,
-	form: null,
-	space: null,
-	constraints: null,
-	description: "Como se joga",
-	repetitions: 2,
-	restSeconds: null,
-	diagramDocumentId: null,
-	currentVersion: 1,
-	lastEditorName: "Rita",
-};
-
 beforeEach(() => {
 	for (const fn of Object.values(api))
 		if (typeof fn === "function" && "mockReset" in fn) fn.mockReset();
 	api.fetchExercises.mockResolvedValue([summary]);
-	api.fetchExercise.mockResolvedValue(detail);
 });
 afterEach(cleanup);
 
@@ -88,57 +71,82 @@ describe("ExerciseLibraryPage", () => {
 		);
 	});
 
-	it("creates an exercise and refreshes the list", async () => {
-		api.createExercise.mockResolvedValue(detail);
-		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
-		await screen.findByText("Rondo 4x2");
-		await userEvent.click(screen.getByRole("button", { name: "Novo exercício" }));
-		await userEvent.type(screen.getByLabelText(/Nome/), "Jogo 5x5");
-		await userEvent.type(screen.getByLabelText("Descrição"), "Como se joga");
-		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
-		await waitFor(() =>
-			expect(api.createExercise).toHaveBeenCalledWith(
-				expect.objectContaining({ name: "Jogo 5x5" }),
-			),
+	it("leads to a page to create an exercise in the library in sight, and to improve one", async () => {
+		render(
+			<MemoryRouter initialEntries={["/treinador/biblioteca"]}>
+				<Routes>
+					<Route path="/treinador/biblioteca" element={<ExerciseLibraryPage />} />
+					<Route path="/treinador/biblioteca/exercicios/e1" element={<p>O exercício</p>} />
+				</Routes>
+			</MemoryRouter>,
 		);
-		await waitFor(() => expect(api.fetchExercises.mock.calls.length).toBeGreaterThan(1));
+		const open = await screen.findByRole("button", { name: "Editar exercício: Rondo 4x2" });
+		expect(screen.getByRole("link", { name: "Novo exercício" })).toHaveAttribute(
+			"href",
+			"/treinador/biblioteca/exercicios/novo?modalidade=Futsal",
+		);
+		await userEvent.click(open);
+		expect(screen.getByText("O exercício")).toBeInTheDocument();
 	});
 
-	it("duplicates an exercise into a new one, leaving the original alone", async () => {
-		api.createExercise.mockResolvedValue(detail);
+	it("says how many there are, and how many of them the filters leave", async () => {
+		const other = { ...summary, id: "e2", name: "Jogo 5x5" };
+		api.fetchExercises.mockImplementation(async (filters: { q?: string }) =>
+			filters.q ? [summary] : [summary, other],
+		);
 		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
-		await userEvent.click(
-			await screen.findByRole("button", { name: "Editar exercício: Rondo 4x2" }),
-		);
-		await userEvent.click(await screen.findByRole("button", { name: "Duplicar" }));
-		expect(screen.getByDisplayValue("Rondo 4x2 (cópia)")).toBeInTheDocument();
-		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
-		await waitFor(() =>
-			expect(api.createExercise).toHaveBeenCalledWith(
-				expect.objectContaining({ name: "Rondo 4x2 (cópia)" }),
-			),
-		);
-		expect(api.updateExercise).not.toHaveBeenCalled();
+		expect(await screen.findByText("2 exercícios")).toBeInTheDocument();
+		await userEvent.type(screen.getByLabelText("Pesquisar"), "rondo");
+		expect(await screen.findByText("1 de 2 exercícios")).toBeInTheDocument();
 	});
 
-	it("opens an exercise to improve it, and lets its author delete it", async () => {
-		api.updateExercise.mockResolvedValue(detail);
+	it("duplicates from the card's menu, and deletes one after confirming", async () => {
+		render(
+			<MemoryRouter initialEntries={["/treinador/biblioteca"]}>
+				<Routes>
+					<Route path="/treinador/biblioteca" element={<ExerciseLibraryPage />} />
+					<Route path="/treinador/biblioteca/exercicios/novo" element={<Address />} />
+				</Routes>
+			</MemoryRouter>,
+		);
+		const menu = await screen.findByRole("button", { name: "Ações de Rondo 4x2" });
+		await userEvent.click(menu);
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar exercício" }));
+		expect(api.deleteExercises).not.toHaveBeenCalled();
+		const dialog = await screen.findByRole("dialog");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Eliminar exercício" }));
+		await waitFor(() => expect(api.deleteExercises).toHaveBeenCalledWith(["e1"]));
+
+		await userEvent.click(menu);
+		await userEvent.click(screen.getByRole("button", { name: "Duplicar" }));
+		expect(screen.getByText("?copia=e1")).toBeInTheDocument();
+	});
+
+	it("exports one or several to PDF, and says when it could not", async () => {
+		const other = { ...summary, id: "e2", name: "Jogo 5x5" };
+		api.fetchExercises.mockResolvedValue([summary, other]);
+		pdf.exportExercises.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("Falhou"));
 		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
-		await userEvent.click(
-			await screen.findByRole("button", { name: "Editar exercício: Rondo 4x2" }),
-		);
-		expect(await screen.findByDisplayValue("Rondo 4x2")).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Eliminar exercício" })).toBeInTheDocument();
-		const players = within(screen.getByRole("dialog")).getByLabelText("Jogadores (mín.)");
-		await userEvent.clear(players);
-		await userEvent.type(players, "8");
-		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
-		await waitFor(() =>
-			expect(api.updateExercise).toHaveBeenCalledWith(
-				"e1",
-				expect.objectContaining({ players: 8 }),
-			),
-		);
+		await userEvent.click(await screen.findByRole("button", { name: "Ações de Jogo 5x5" }));
+		await userEvent.click(screen.getByRole("button", { name: "Descarregar PDF" }));
+		expect(pdf.exportExercises).toHaveBeenLastCalledWith(["e2"], null);
+		await userEvent.click(screen.getByRole("button", { name: "Escolher todos" }));
+		await userEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
+		expect(pdf.exportExercises).toHaveBeenLastCalledWith(["e1", "e2"], null);
+		expect(await screen.findByText("Falhou")).toBeInTheDocument();
+	});
+
+	it("deletes several at once, only those still in sight", async () => {
+		const other = { ...summary, id: "e2", name: "Jogo 5x5" };
+		api.fetchExercises.mockResolvedValue([summary, other]);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
+		await userEvent.click(await screen.findByRole("button", { name: "Escolher todos" }));
+		expect(screen.getByText("2 escolhidos")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("checkbox", { name: "Escolher Rondo 4x2" }));
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar 1" }));
+		const dialog = await screen.findByRole("dialog");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Eliminar exercício" }));
+		await waitFor(() => expect(api.deleteExercises).toHaveBeenCalledWith(["e2"]));
 	});
 
 	it("shows why the list could not load", async () => {

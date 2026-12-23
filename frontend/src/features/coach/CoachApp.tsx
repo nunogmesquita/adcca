@@ -9,6 +9,7 @@ import { ParentsPage } from "@/features/admin/parents/ParentsPage";
 import { AdminSchedulesPage } from "@/features/admin/schedules/SchedulesPage";
 import { CoachDashboard } from "@/features/coach/layout/CoachDashboard";
 import { CoachLayout } from "@/features/coach/layout/CoachLayout";
+import { ExercisePage } from "@/features/coach/library/ExercisePage";
 import { registerOfflineApp } from "@/features/coach/live/offlineApp";
 import { PhysicalReportPage } from "@/features/coach/physical/PhysicalReportPage";
 import { GamePlanPage } from "@/features/coach/playbook/GamePlanPage";
@@ -125,6 +126,7 @@ export function CoachApp() {
 					<Route path="clubes" element={<ClubsManager />} />
 					<Route element={<FullCoachGate />}>
 						<Route path="biblioteca" element={<ExerciseLibraryPage />} />
+						<Route path="biblioteca/exercicios/:exerciseId" element={<ExercisePage />} />
 						<Route path="biblioteca/referencial" element={<ReferencialPage />} />
 						<Route path="biblioteca/jogadas" element={<MovesLibraryPage />} />
 						<Route path="biblioteca/jogadas/:moveId" element={<MoveEditorPage />} />

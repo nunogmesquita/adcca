@@ -19,7 +19,7 @@ enum class TaskType { GAME_BASED, ISOLATED }
 /** The club's training material an exercise can ask for. */
 enum class MaterialItem {
     BOLAS, CONES, SINALIZADORES, COLETES, MINI_BALIZAS, BALIZAS, ESTACAS, ARCOS, BARREIRAS,
-    ESCADA_COORDENACAO, ELASTICOS, BOLAS_MEDICINAIS,
+    ESCADA_COORDENACAO, ELASTICOS, BOLAS_MEDICINAIS, BANCO,
 }
 
 /** How many of one item an exercise needs. */
@@ -70,6 +70,8 @@ data class ExerciseContent(
     val feedback: String? = null,
     /** What it needs, one entry per item. */
     val materials: List<ExerciseMaterial> = emptyList(),
+    /** The diagram as drawn in the app, to change it later; the document is then its picture. */
+    val drawing: DiagramFrame? = null,
 ) {
     /** Seconds the exercise takes: one go times the number of goes. */
     fun volumeSeconds(): Int = (durationSeconds ?: 0) * (repetitions ?: 1)
@@ -144,9 +146,15 @@ class Exercise(
     @Column(nullable = false, columnDefinition = "jsonb")
     var materials: List<ExerciseMaterial> = emptyList()
 
+    /** The diagram as drawn in the app; none when it was brought as an image. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    var drawing: DiagramFrame? = null
+
     fun content() = ExerciseContent(
         name, part, form, space, players, constraints, objectives, description,
         durationSeconds, repetitions, restSeconds, diagramDocumentId, details, playersMax, feedback, materials,
+        drawing,
     )
 
     fun apply(content: ExerciseContent) {
@@ -158,6 +166,7 @@ class Exercise(
         playersMax = content.playersMax
         feedback = content.feedback
         materials = content.materials
+        drawing = content.drawing
         constraints = content.constraints
         objectives = content.objectives
         description = content.description

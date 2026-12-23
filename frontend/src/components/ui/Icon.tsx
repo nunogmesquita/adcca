@@ -30,6 +30,11 @@ export const ICONS = {
 	upload: "upload",
 	download: "download",
 	print: "print",
+	undo: "undo",
+	redo: "redo",
+	duplicate: "content_copy",
+	/** Empty a drawing or a list at once. */
+	clear: "delete_sweep",
 	email: "mail",
 	phone: "call",
 	medicalExam: "stethoscope",

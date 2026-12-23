@@ -10,6 +10,8 @@ import {
 	newItem,
 	nextLabel,
 	nextStep,
+	zoneBetween,
+	zoneCorner,
 } from "./diagramEdits";
 
 const start: DiagramFrame = {
@@ -39,6 +41,18 @@ describe("diagramEdits", () => {
 		const frame = addItem(emptyFrame(), newArrow("RUN", [5, 5], [10, 5]));
 		const moved = moveItem(frame, 0, 1, 2).items[0];
 		expect([moved?.x, moved?.y, moved?.toX, moved?.toY]).toEqual([6, 7, 11, 7]);
+	});
+
+	it("resizes a zone from a corner, keeping the one across and the sizes the server takes", () => {
+		const zone = { kind: "ZONE", x: 10, y: 5, w: 4, h: 4 } as const;
+		const { at, across } = zoneCorner(zone, "top-left");
+		expect([at, across]).toEqual([
+			[10, 5],
+			[14, 9],
+		]);
+		expect(zoneBetween(across, 8, 3)).toEqual({ x: 8, y: 3, w: 6, h: 6 });
+		expect(zoneBetween(across, 13.9, 9)).toEqual({ x: 13, y: 9, w: 1, h: 1 });
+		expect(zoneBetween([-3, -3], 50, 50)).toEqual({ x: -3, y: -3, w: 40, h: 20 });
 	});
 
 	it("starts the next step where the runs and the pass ended", () => {

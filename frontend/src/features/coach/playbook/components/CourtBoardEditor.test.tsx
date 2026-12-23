@@ -10,11 +10,17 @@ afterEach(cleanup);
 
 let latest: DiagramFrame[] = [];
 
-function Harness({ start }: { readonly start: DiagramFrame[] }) {
+function Harness({
+	start,
+	exercise,
+}: {
+	readonly start: DiagramFrame[];
+	readonly exercise?: boolean;
+}) {
 	const [frames, setFrames] = useState(start);
 	latest = frames;
 	const editor = useDiagramEditor(frames, setFrames);
-	return <CourtBoardEditor editor={editor} />;
+	return <CourtBoardEditor editor={editor} exercise={exercise} />;
 }
 
 const court = () => screen.getByRole("application");
@@ -81,6 +87,92 @@ describe("CourtBoardEditor", () => {
 
 		await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
 		expect(latest[0]?.items[0]).toMatchObject({ x: 10 });
+	});
+
+	it("writes on the picked player straight from the keyboard", async () => {
+		const { container } = render(
+			<Harness
+				start={[
+					{
+						view: "FULL",
+						note: null,
+						items: [{ kind: "PLAYER", x: 10, y: 10, side: "OURS", label: "FX" }],
+					},
+				]}
+			/>,
+		);
+		const handle = container.querySelector("circle.cursor-move") as SVGCircleElement;
+		fireEvent.pointerDown(handle, at(10, 10));
+		fireEvent.pointerUp(court(), at(10, 10));
+		expect(court()).toHaveFocus();
+		await userEvent.keyboard("pv");
+		expect(latest[0]?.items[0]?.label).toBe("PV");
+	});
+
+	it("picks several with Cmd, moves and deletes them together, and clears the court", async () => {
+		const player = (x: number, label: string) =>
+			({ kind: "PLAYER", x, y: 10, side: "OURS", label }) as const;
+		const { container } = render(
+			<Harness
+				start={[
+					{
+						view: "FULL",
+						note: null,
+						items: [player(5, "FX"), player(10, "AD"), player(20, "PV")],
+					},
+				]}
+			/>,
+		);
+		const handles = () => container.querySelectorAll<SVGCircleElement>("circle.cursor-move");
+		const tap = (index: number, x: number, metaKey = false) => {
+			fireEvent.pointerDown(handles()[index] as SVGCircleElement, { ...at(x, 10), metaKey });
+			fireEvent.pointerUp(court(), at(x, 10));
+		};
+		tap(0, 5);
+		tap(1, 10, true);
+		fireEvent.pointerDown(handles()[1] as SVGCircleElement, at(10, 10));
+		fireEvent.pointerMove(court(), at(12, 11));
+		fireEvent.pointerUp(court(), at(12, 11));
+		expect(latest[0]?.items.map((i) => [i.x, i.y])).toEqual([
+			[7, 11],
+			[12, 11],
+			[20, 10],
+		]);
+
+		fireEvent.keyDown(court(), { key: "Delete" });
+		expect(latest[0]?.items.map((i) => i.label)).toEqual(["PV"]);
+		await userEvent.click(screen.getByRole("button", { name: "Limpar o campo" }));
+		expect(latest[0]?.items).toEqual([]);
+		await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+		expect(latest[0]?.items).toHaveLength(1);
+	});
+
+	it("puts training material on an exercise's court only, and turns it", async () => {
+		const empty: DiagramFrame[] = [{ view: "FULL", note: null, items: [] }];
+		const { unmount } = render(<Harness start={empty} />);
+		expect(screen.queryByRole("button", { name: "Barreira" })).toBeNull();
+		unmount();
+		render(<Harness start={empty} exercise />);
+		expect(screen.queryByRole("button", { name: "Adicionar passo" })).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: "Barreira" }));
+		fireEvent.pointerDown(court(), at(10, 10));
+		fireEvent.pointerUp(court(), at(10, 10));
+		fireEvent.change(screen.getByRole("slider"), { target: { value: "90" } });
+		expect(latest[0]?.items).toEqual([
+			{ kind: "OBJECT", x: 10, y: 10, material: "BARREIRAS", angle: 90 },
+		]);
+	});
+
+	it("resizes a zone by dragging a corner", async () => {
+		const { container } = render(<Harness start={[{ view: "FULL", note: null, items: [] }]} />);
+		await userEvent.click(screen.getByRole("button", { name: "Zona" }));
+		fireEvent.pointerDown(court(), at(10, 10));
+		fireEvent.pointerUp(court(), at(10, 10));
+		const corner = container.querySelector('[data-corner="bottom-right"]') as SVGCircleElement;
+		fireEvent.pointerDown(corner, at(12, 12));
+		fireEvent.pointerMove(court(), at(18, 15));
+		fireEvent.pointerUp(court(), at(18, 15));
+		expect(latest[0]?.items).toEqual([{ kind: "ZONE", x: 8, y: 8, w: 10, h: 7 }]);
 	});
 
 	it("starts an arrow on a player, then goes back to the cursor", async () => {

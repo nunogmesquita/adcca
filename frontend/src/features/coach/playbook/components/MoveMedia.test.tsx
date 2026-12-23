@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiagramFrame } from "@/api/coachMoves";
 import { MoveMedia } from "./MoveMedia";
 
-const picture = vi.hoisted(() => ({ pictureOf: vi.fn(), animationOf: vi.fn() }));
+const picture = vi.hoisted(() => ({ pictureOf: vi.fn() }));
 vi.mock("../movePicture", () => picture);
+const video = vi.hoisted(() => ({ videoOf: vi.fn() }));
+vi.mock("../moveVideo", () => video);
 const files = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/utils/pdfUtils", async (actual) => ({ ...(await actual<object>()), ...files }));
 
@@ -31,7 +33,7 @@ const button = (name: string) => screen.queryByRole("button", { name });
 
 beforeEach(() => {
 	picture.pictureOf.mockReset();
-	picture.animationOf.mockReset();
+	video.videoOf.mockReset();
 	files.downloadBlob.mockReset();
 });
 afterEach(cleanup);
@@ -41,12 +43,12 @@ describe("MoveMedia", () => {
 		show([frame]);
 		expect(button("Descarregar imagem do campo")).toBeInTheDocument();
 		expect(button("Ver animação")).toBeNull();
-		expect(button("Descarregar animação (GIF)")).toBeNull();
+		expect(button("Descarregar vídeo")).toBeNull();
 	});
 
 	it("plays, and downloads the step in sight and the whole move under its name", async () => {
 		picture.pictureOf.mockResolvedValue("png");
-		picture.animationOf.mockResolvedValue("gif");
+		video.videoOf.mockResolvedValue({ blob: "mp4", extension: "mp4" });
 		const { onPlay } = show([frame, second]);
 		await userEvent.click(button("Ver animação") as HTMLElement);
 		expect(onPlay).toHaveBeenCalledWith(true);
@@ -54,8 +56,8 @@ describe("MoveMedia", () => {
 		await userEvent.click(button("Descarregar imagem do campo") as HTMLElement);
 		expect(picture.pictureOf).toHaveBeenCalledWith(second);
 		expect(files.downloadBlob).toHaveBeenCalledWith("png", "Saida_de_pressao_1.png");
-		await userEvent.click(button("Descarregar animação (GIF)") as HTMLElement);
-		expect(files.downloadBlob).toHaveBeenCalledWith("gif", "Saida_de_pressao_1.gif");
+		await userEvent.click(button("Descarregar vídeo") as HTMLElement);
+		expect(files.downloadBlob).toHaveBeenCalledWith("mp4", "Saida_de_pressao_1.mp4");
 	});
 
 	it("says when a file could not be made", async () => {

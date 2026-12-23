@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.util.UUID
+import pt.adcca.model.DiagramFrame
 import pt.adcca.model.ExerciseDetails
 import pt.adcca.model.ExerciseMaterial
 
@@ -29,6 +30,8 @@ data class ExerciseRequest(
     val playersMax: Int? = null,
     val feedback: String? = null,
     val materials: List<ExerciseMaterial>? = null,
+    /** The diagram as drawn in the app; [diagramDocumentId] is then its picture. */
+    val drawing: DiagramFrame? = null,
 )
 
 data class ExerciseSummaryResponse(
@@ -77,6 +80,13 @@ data class ExerciseResponse(
     val updatedAt: Instant,
     val sport: String = "Futsal",
     val materials: List<ExerciseMaterial> = emptyList(),
+    val drawing: DiagramFrame? = null,
+)
+
+/** Exercises picked in the library, to delete or to export together. */
+data class ExerciseIdsRequest(
+    @field:Size(min = 1, max = 2000)
+    val ids: List<UUID> = emptyList(),
 )
 
 data class RequestDiagramUploadRequest(

@@ -1,6 +1,8 @@
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import type { CourtView, DiagramFrame, DiagramItem } from "@/api/coachMoves";
-import { MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
+import { DRAWN_MATERIALS, MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
+import { ICONS } from "@/components/ui";
+import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
 import {
 	type ArrowTool,
@@ -8,13 +10,17 @@ import {
 	clampPoint,
 	type DiagramTool,
 	isArrowTool,
-	moveItem,
+	moveItems,
 	newArrow,
 	newItem,
-	removeItem,
+	removeItems,
 	updateItem,
+	ZONE_CORNERS,
+	type ZoneCorner,
+	zoneBetween,
+	zoneCorner,
 } from "../diagramEdits";
-import { arrowCurve, arrowOps, PALETTES, PLAYER_RADIUS } from "../diagramGeometry";
+import { arrowCurve, arrowOps, OBJECT_SIZE, PALETTES, PLAYER_RADIUS } from "../diagramGeometry";
 import type { DiagramEditor } from "../useDiagramEditor";
 import { CourtDiagram, DrawOps } from "./CourtDiagram";
 import { MoveMedia } from "./MoveMedia";
@@ -40,9 +46,13 @@ const TOOLS: DiagramTool[] = [
 const VIEWS: CourtView[] = ["FULL", "HALF_ATTACK", "HALF_DEFENCE"];
 const NUDGE = 0.5;
 
+/** Cmd, Ctrl or Shift held: the press picks one more item instead of starting over. */
+const several = (event: PointerEvent) => event.metaKey || event.ctrlKey || event.shiftKey;
+
 type Drag =
-	| { kind: "item"; index: number; from: [number, number]; origin: DiagramItem; saved: boolean }
+	| { kind: "items"; pressed: number; from: [number, number]; origin: DiagramFrame; saved: boolean }
 	| { kind: "end"; index: number; saved: boolean }
+	| { kind: "corner"; index: number; fixed: readonly [number, number]; saved: boolean }
 	| { kind: "new-arrow"; tool: ArrowTool; from: [number, number]; to: [number, number] };
 
 interface CourtBoardEditorProps {
@@ -50,6 +60,8 @@ interface CourtBoardEditorProps {
 	/** Names the files downloaded from here. */
 	readonly title?: string;
 	readonly onError?: (message: string) => void;
+	/** An exercise: a single picture, with training material to put on the court. */
+	readonly exercise?: boolean;
 }
 
 /**
@@ -62,9 +74,11 @@ export function CourtBoardEditor({
 	editor,
 	title = "",
 	onError = () => {},
+	exercise = false,
 }: CourtBoardEditorProps) {
-	const { frame, selected, tool } = editor;
+	const { frame, selected, selection, tool } = editor;
 	const svg = useRef<SVGSVGElement>(null);
+	const textField = useRef<HTMLInputElement>(null);
 	const [drag, setDrag] = useState<Drag | null>(null);
 	// What is playing: any change to the drawing, or to the tool or step, goes back to drawing.
 	const now = `${tool}|${editor.current}`;
@@ -82,6 +96,7 @@ export function CourtBoardEditor({
 
 	const onCourtDown = (event: PointerEvent<SVGSVGElement>) => {
 		if (event.button !== 0) return;
+		svg.current?.focus({ preventScroll: true });
 		const at = toMetres(event);
 		if (isArrowTool(tool)) {
 			event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -95,24 +110,45 @@ export function CourtBoardEditor({
 			editor.edit((f) => addItem(f, item));
 			editor.setSelected(frame.items.length);
 			// Still held: it follows the finger until let go, as part of the same change.
-			setDrag({ kind: "item", index: frame.items.length, from: at, origin: item, saved: true });
+			setDrag({
+				kind: "items",
+				pressed: frame.items.length,
+				from: at,
+				origin: addItem(frame, item),
+				saved: true,
+			});
 			return;
 		}
-		editor.setSelected(null);
+		if (!several(event)) editor.setSelected(null);
+	};
+
+	const onCornerDown = (event: PointerEvent, index: number, corner: ZoneCorner) => {
+		const zone = frame.items[index];
+		if (!zone || event.button !== 0) return;
+		event.stopPropagation();
+		svg.current?.setPointerCapture?.(event.pointerId);
+		setDrag({ kind: "corner", index, fixed: zoneCorner(zone, corner).across, saved: false });
 	};
 
 	const onItemDown = (event: PointerEvent, index: number, end = false) => {
 		const item = frame.items[index];
 		if (!item || event.button !== 0 || isArrowTool(tool)) return;
 		// A zone is ground to place things on, unless it is the one being moved.
-		if (item.kind === "ZONE" && tool !== "SELECT" && index !== selected) return;
+		if (item.kind === "ZONE" && tool !== "SELECT" && !selection.includes(index)) return;
 		event.stopPropagation();
+		// The keyboard is then for the picked item: arrows, Delete, or its letters.
+		svg.current?.focus({ preventScroll: true });
 		svg.current?.setPointerCapture?.(event.pointerId);
-		editor.setSelected(index);
+		if (several(event)) {
+			editor.toggleSelected(index);
+			return;
+		}
+		// Pressing one of several picked items moves them all together.
+		if (!selection.includes(index)) editor.setSelected(index);
 		setDrag(
 			end
 				? { kind: "end", index, saved: false }
-				: { kind: "item", index, from: toMetres(event), origin: item, saved: false },
+				: { kind: "items", pressed: index, from: toMetres(event), origin: frame, saved: false },
 		);
 	};
 
@@ -133,11 +169,13 @@ export function CourtBoardEditor({
 			editor.replace((f) => updateItem(f, drag.index, { toX, toY }));
 			return;
 		}
+		if (drag.kind === "corner") {
+			editor.replace((f) => updateItem(f, drag.index, zoneBetween(drag.fixed, ...at)));
+			return;
+		}
 		// Always from where it was picked up: adding up small movements would lose them to rounding.
-		const { index, origin, from } = drag;
-		editor.replace((f) =>
-			moveItem(updateItem(f, index, origin), index, at[0] - from[0], at[1] - from[1]),
-		);
+		const { origin, from } = drag;
+		editor.replace(() => moveItems(origin, selection, at[0] - from[0], at[1] - from[1]));
 	};
 
 	const onUp = () => {
@@ -150,11 +188,27 @@ export function CourtBoardEditor({
 				editor.setSelected(frame.items.length);
 			}
 		}
+		// A tap on one of several picked items leaves only that one picked.
+		if (drag?.kind === "items" && !drag.saved) editor.setSelected(drag.pressed);
 		setDrag(null);
 	};
 
+	const removePicked = () => {
+		if (selection.length === 0) return;
+		editor.edit((f) => removeItems(f, selection));
+		editor.setSelected(null);
+	};
+
 	const onKey = (event: KeyboardEvent<SVGSVGElement>) => {
-		if (selected == null) return;
+		if (selection.length === 0) return;
+		// Writing with a player or a text picked replaces its letters. The field takes the key itself,
+		// so accents made of two keys work as in any other field.
+		const writes = (event.key.length === 1 && event.key !== " ") || event.key === "Dead";
+		if (writes && !event.metaKey && !event.ctrlKey && textField.current) {
+			textField.current.focus();
+			textField.current.select();
+			return;
+		}
 		const moves: Record<string, [number, number]> = {
 			ArrowLeft: [-NUDGE, 0],
 			ArrowRight: [NUDGE, 0],
@@ -164,20 +218,21 @@ export function CourtBoardEditor({
 		const by = moves[event.key];
 		if (by) {
 			event.preventDefault();
-			editor.edit((f) => moveItem(f, selected, ...by));
+			editor.edit((f) => moveItems(f, selection, ...by));
 		} else if (event.key === "Delete" || event.key === "Backspace") {
 			event.preventDefault();
-			editor.edit((f) => removeItem(f, selected));
-			editor.setSelected(null);
+			removePicked();
 		} else if (event.key === "Escape") {
 			editor.setSelected(null);
 		}
 	};
 
-	const hint = tool === "SELECT" ? "SELECT" : isArrowTool(tool) ? "ARROW" : "PLACE";
+	const hint =
+		tool === "SELECT" ? "SELECT" : isArrowTool(tool) ? "ARROW" : tool === "ZONE" ? "ZONE" : "PLACE";
 	const preview = drag?.kind === "new-arrow" ? newArrow(drag.tool, drag.from, drag.to) : null;
 	// Zones under everything and arrows under the players, as they are painted, so what shows is what is picked.
-	const layer = (item: DiagramItem) => (item.kind === "ZONE" ? 0 : item.kind === "ARROW" ? 1 : 2);
+	const layer = (item: DiagramItem) =>
+		item.kind === "ZONE" ? 0 : item.kind === "OBJECT" ? 1 : item.kind === "ARROW" ? 2 : 3;
 	const handles = frame.items
 		.map((item, index) => ({ item, index }))
 		.sort((a, b) => layer(a.item) - layer(b.item));
@@ -186,29 +241,22 @@ export function CourtBoardEditor({
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-3">
-				<div
-					role="toolbar"
-					aria-label={t("coach.moves.editor.tools")}
-					className="grid grid-cols-4 gap-1 rounded-lg bg-navy-panel p-1.5 sm:grid-cols-6 2xl:grid-cols-12"
-				>
-					{TOOLS.map((option) => {
-						const on = option === tool;
-						return (
-							<button
-								key={option}
-								type="button"
-								aria-pressed={on}
-								onClick={() => editor.setTool(option)}
-								className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md px-0.5 text-xs font-semibold ${
-									on ? "bg-primary text-white" : "text-white/80 hover:bg-navy-light"
-								}`}
-							>
-								<ToolGlyph tool={option} />
-								{t(`coach.moves.editor.tool.${option}`)}
-							</button>
-						);
-					})}
-				</div>
+				<Toolbar
+					label={t("coach.moves.editor.tools")}
+					tools={TOOLS}
+					columns="2xl:grid-cols-12"
+					tool={tool}
+					onPick={editor.setTool}
+				/>
+				{exercise ? (
+					<Toolbar
+						label={t("coach.moves.editor.material")}
+						tools={DRAWN_MATERIALS}
+						columns="2xl:grid-cols-9"
+						tool={tool}
+						onPick={editor.setTool}
+					/>
+				) : null}
 
 				<div className="min-w-0">
 					<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -240,30 +288,46 @@ export function CourtBoardEditor({
 								onError={onError}
 							/>
 							<IconButton
+								icon={ICONS.undo}
 								label={t("coach.moves.editor.undo")}
+								size="md"
+								bordered
+								className="bg-surface"
 								disabled={!editor.canUndo}
 								onClick={editor.undo}
-							>
-								<path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3" />
-							</IconButton>
+							/>
 							<IconButton
+								icon={ICONS.redo}
 								label={t("coach.moves.editor.redo")}
+								size="md"
+								bordered
+								className="bg-surface"
 								disabled={!editor.canRedo}
 								onClick={editor.redo}
-							>
-								<path d="M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3" />
-							</IconButton>
+							/>
 							<IconButton
+								icon={ICONS.delete}
 								label={t("coach.moves.editor.remove")}
-								disabled={selected == null}
+								tone="danger"
+								size="md"
+								bordered
+								className="bg-surface"
+								disabled={selection.length === 0}
+								onClick={removePicked}
+							/>
+							<IconButton
+								icon={ICONS.clear}
+								label={t("coach.moves.editor.clear")}
+								tone="danger"
+								size="md"
+								bordered
+								className="bg-surface"
+								disabled={frame.items.length === 0}
 								onClick={() => {
-									if (selected == null) return;
-									editor.edit((f) => removeItem(f, selected));
+									editor.edit((f) => ({ ...f, items: [] }));
 									editor.setSelected(null);
 								}}
-							>
-								<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
-							</IconButton>
+							/>
 						</div>
 					</div>
 
@@ -294,11 +358,34 @@ export function CourtBoardEditor({
 									<ItemHandle
 										key={index}
 										item={item}
-										active={index === selected}
+										active={selection.includes(index)}
 										movable={!isArrowTool(tool)}
 										onDown={(event, end) => onItemDown(event, index, end)}
 									/>
 								))}
+								{selectedItem?.kind === "ZONE" && selected != null && !isArrowTool(tool)
+									? ZONE_CORNERS.map((corner) => {
+											const [cx, cy] = zoneCorner(selectedItem, corner).at;
+											return (
+												<circle
+													key={corner}
+													data-corner={corner}
+													cx={cx}
+													cy={cy}
+													r={0.6}
+													fill="#ff9245"
+													stroke="#22293c"
+													strokeWidth={0.1}
+													className={
+														corner === "top-left" || corner === "bottom-right"
+															? "cursor-nwse-resize"
+															: "cursor-nesw-resize"
+													}
+													onPointerDown={(event) => onCornerDown(event, selected, corner)}
+												/>
+											);
+										})
+									: null}
 								{preview ? <DrawOps ops={arrowOps(preview, PALETTES.screen.ink)} /> : null}
 							</CourtDiagram>
 							<p className="mt-2 text-sm text-on-surface-variant">
@@ -313,6 +400,7 @@ export function CourtBoardEditor({
 			{selectedItem && selected != null && !playing ? (
 				<SelectedItemFields
 					item={selectedItem}
+					textRef={textField}
 					onChange={(patch) =>
 						editor.edit((f) => ({
 							...f,
@@ -322,7 +410,46 @@ export function CourtBoardEditor({
 				/>
 			) : null}
 
-			<StepStrip editor={editor} max={MAX_FRAMES} />
+			{exercise ? null : <StepStrip editor={editor} max={MAX_FRAMES} />}
+		</div>
+	);
+}
+
+/** A row of drawing tools, each with its picture and name. */
+function Toolbar({
+	label,
+	tools,
+	columns,
+	tool,
+	onPick,
+}: {
+	readonly label: string;
+	readonly tools: readonly DiagramTool[];
+	/** How many fit in one row on a wide screen. */
+	readonly columns: string;
+	readonly tool: DiagramTool;
+	readonly onPick: (tool: DiagramTool) => void;
+}) {
+	return (
+		<div
+			role="toolbar"
+			aria-label={label}
+			className={`grid grid-cols-4 gap-1 rounded-lg bg-navy-panel p-1.5 sm:grid-cols-6 ${columns}`}
+		>
+			{tools.map((option) => (
+				<button
+					key={option}
+					type="button"
+					aria-pressed={option === tool}
+					onClick={() => onPick(option)}
+					className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md px-0.5 text-xs font-semibold ${
+						option === tool ? "bg-primary text-white" : "text-white/80 hover:bg-navy-light"
+					}`}
+				>
+					<ToolGlyph tool={option} />
+					{t(`coach.moves.editor.tool.${option}`)}
+				</button>
+			))}
 		</div>
 	);
 }
@@ -379,6 +506,22 @@ function ItemHandle({
 			);
 		case "ZONE":
 			return <rect x={item.x} y={item.y} width={item.w ?? 4} height={item.h ?? 4} {...ring} />;
+		case "OBJECT": {
+			const [w, h] = OBJECT_SIZE[item.material ?? "CONES"].map((side) => side + 0.5) as [
+				number,
+				number,
+			];
+			return (
+				<rect
+					x={item.x - w / 2}
+					y={item.y - h / 2}
+					width={w}
+					height={h}
+					transform={`rotate(${item.angle ?? 0} ${item.x} ${item.y})`}
+					{...ring}
+				/>
+			);
+		}
 		case "TEXT": {
 			const width = Math.max(2, (item.text ?? "").length * 0.55);
 			return <rect x={item.x - width / 2} y={item.y - 0.8} width={width} height={1.6} {...ring} />;
@@ -386,39 +529,4 @@ function ItemHandle({
 		default:
 			return <circle cx={item.x} cy={item.y} r={PLAYER_RADIUS + 0.45} {...ring} />;
 	}
-}
-
-function IconButton({
-	label,
-	disabled,
-	onClick,
-	children,
-}: {
-	readonly label: string;
-	readonly disabled?: boolean;
-	readonly onClick: () => void;
-	readonly children: ReactNode;
-}) {
-	return (
-		<button
-			type="button"
-			aria-label={label}
-			title={label}
-			disabled={disabled}
-			onClick={onClick}
-			className="inline-flex size-11 items-center justify-center rounded-lg border border-outline bg-surface text-on-surface disabled:opacity-40"
-		>
-			<svg
-				viewBox="0 0 24 24"
-				width="18"
-				height="18"
-				fill="none"
-				stroke="currentColor"
-				strokeWidth="2"
-				aria-hidden="true"
-			>
-				{children}
-			</svg>
-		</button>
-	);
 }

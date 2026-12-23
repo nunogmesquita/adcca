@@ -13,7 +13,8 @@ export function useDiagramEditor(
 	onChange: (frames: DiagramFrame[]) => void,
 ) {
 	const [step, setStep] = useState(0);
-	const [selected, setSelected] = useState<number | null>(null);
+	const [selection, setSelection] = useState<readonly number[]>([]);
+	const setSelected = (index: number | null) => setSelection(index == null ? [] : [index]);
 	const [tool, setTool] = useState<DiagramTool>("SELECT");
 	const past = useRef<DiagramFrame[][]>([]);
 	const future = useRef<DiagramFrame[][]>([]);
@@ -93,8 +94,15 @@ export function useDiagramEditor(
 		steps,
 		current,
 		frame,
-		selected,
+		/** Every picked item; [selected] is the item when it is the only one. */
+		selection,
+		selected: selection.length === 1 ? (selection[0] ?? null) : null,
 		setSelected,
+		/** Adds an item to the picked ones, or takes it out. */
+		toggleSelected: (index: number) =>
+			setSelection((now) =>
+				now.includes(index) ? now.filter((i) => i !== index) : [...now, index],
+			),
 		tool,
 		setTool: (next: DiagramTool) => {
 			setTool(next);

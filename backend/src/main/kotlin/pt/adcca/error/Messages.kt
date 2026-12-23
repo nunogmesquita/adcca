@@ -512,7 +512,6 @@ object Messages {
     const val EXERCISE_FIELD_INVALID = "Há um valor inválido no exercício: %s."
     const val EXERCISE_DIAGRAM_INVALID = "O esquema tem de ser uma imagem carregada."
     const val EXERCISE_DIAGRAM_NOT_YOURS = "Só pode confirmar os esquemas que carregou."
-    const val EXERCISE_ONLY_AUTHOR_DELETES = "Só quem criou o exercício o pode apagar."
 
     // Caderno tático: the library of moves and each team's caderno
     const val MOVE_NOT_FOUND = "Jogada não encontrada."

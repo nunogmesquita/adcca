@@ -4,7 +4,8 @@ import { ICONS } from "@/components/ui";
 import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
 import { downloadBlob, safeName } from "@/utils/pdfUtils";
-import { animationOf, pictureOf } from "../movePicture";
+import { pictureOf } from "../movePicture";
+import { videoOf } from "../moveVideo";
 
 interface MoveMediaProps {
 	/** Names the files. */
@@ -17,15 +18,16 @@ interface MoveMediaProps {
 	readonly onError: (message: string) => void;
 }
 
-/** A move's play button, a picture of the step in sight, and the animation to send to someone. */
+/** A move's play button, a picture of the step in sight, and the video to send to someone. */
 export function MoveMedia({ title, frames, frame, playing, onPlay, onError }: MoveMediaProps) {
 	const [busy, setBusy] = useState(false);
 
-	const download = async (make: () => Promise<Blob>, extension: string) => {
+	const download = async (make: () => Promise<{ blob: Blob; extension: string }>) => {
 		setBusy(true);
 		try {
+			const { blob, extension } = await make();
 			const plain = title.normalize("NFD").replace(/\p{M}/gu, "");
-			downloadBlob(await make(), `${safeName(plain) || "jogada"}.${extension}`);
+			downloadBlob(blob, `${safeName(plain) || "jogada"}.${extension}`);
 		} catch {
 			onError(t("coach.moves.animation.error"));
 		} finally {
@@ -42,6 +44,7 @@ export function MoveMedia({ title, frames, frame, playing, onPlay, onError }: Mo
 					tone="primary"
 					size="md"
 					bordered
+					className="bg-surface"
 					onClick={() => onPlay(!playing)}
 				/>
 			)}
@@ -50,8 +53,9 @@ export function MoveMedia({ title, frames, frame, playing, onPlay, onError }: Mo
 				label={t("coach.moves.animation.picture")}
 				size="md"
 				bordered
+				className="bg-surface"
 				disabled={busy}
-				onClick={() => download(() => pictureOf(frame), "png")}
+				onClick={() => download(async () => ({ blob: await pictureOf(frame), extension: "png" }))}
 			/>
 			{frames.length > 1 && (
 				<IconButton
@@ -59,8 +63,9 @@ export function MoveMedia({ title, frames, frame, playing, onPlay, onError }: Mo
 					label={t(busy ? "coach.moves.animation.preparing" : "coach.moves.animation.download")}
 					size="md"
 					bordered
+					className="bg-surface"
 					disabled={busy}
-					onClick={() => download(() => animationOf(frames), "gif")}
+					onClick={() => download(() => videoOf(frames))}
 				/>
 			)}
 		</div>

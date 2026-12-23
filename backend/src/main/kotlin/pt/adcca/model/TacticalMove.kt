@@ -11,7 +11,7 @@ import org.hibernate.type.SqlTypes
 enum class CourtView { FULL, HALF_ATTACK, HALF_DEFENCE }
 
 /** What sits on a diagram. Each kind uses only some of [DiagramItem]'s fields. */
-enum class DiagramItemKind { PLAYER, BALL, ARROW, BLOCK, ZONE, TEXT }
+enum class DiagramItemKind { PLAYER, BALL, ARROW, BLOCK, ZONE, TEXT, OBJECT }
 
 enum class PlayerSide { OURS, THEIRS }
 
@@ -20,9 +20,10 @@ enum class ArrowStyle { PASS, RUN, DRIBBLE, SHOT }
 
 /**
  * One thing on a court diagram, in metres from the top-left corner of a 40x20 court: x along the length,
- * y across. A player has a side and a 1-3 letter label (GR, FX, AD, AE, PV for ours, numbers for theirs);
+ * y across. A player has a side and a label of up to 3 letters (GR, FX, AD, AE, PV for ours, numbers for theirs);
  * an arrow runs from (x, y) to (toX, toY) and bends by [bend] metres; a block is a bar turned by [angle]
- * degrees; a zone is a [w] by [h] rectangle; a text has [text].
+ * degrees; a zone is a [w] by [h] rectangle; a text has [text]. An object, only in exercises, is a piece of
+ * [material] turned by [angle] degrees.
  */
 data class DiagramItem(
     val kind: DiagramItemKind = DiagramItemKind.PLAYER,
@@ -39,6 +40,7 @@ data class DiagramItem(
     val w: Double? = null,
     val h: Double? = null,
     val text: String? = null,
+    val material: MaterialItem? = null,
 )
 
 /** One step of a move: a diagram and a line saying what happens in it. */

@@ -1,5 +1,5 @@
-import { useLocation, useNavigate } from "react-router";
 import { Icon } from "@/components/ui";
+import { useGoBack } from "@/hooks/useGoBack";
 import { t } from "@/i18n";
 
 interface HistoryBackLinkProps {
@@ -9,12 +9,11 @@ interface HistoryBackLinkProps {
 
 /** "Voltar" to the page the coach came from, whichever it was; else to [fallback]. */
 export function HistoryBackLink({ fallback }: HistoryBackLinkProps) {
-	const navigate = useNavigate();
-	const location = useLocation();
+	const goBack = useGoBack(fallback);
 	return (
 		<button
 			type="button"
-			onClick={() => (location.key === "default" ? navigate(fallback) : navigate(-1))}
+			onClick={goBack}
 			className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm text-text-light transition hover:text-primary"
 		>
 			<Icon name="arrow_back" size={18} />

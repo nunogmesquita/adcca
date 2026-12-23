@@ -3,9 +3,9 @@ import { arrowOf, nextStep } from "./diagramEdits";
 import { arrowCurve, length, type Point, pointAt } from "./diagramGeometry";
 
 /** How long each step stands still, how long it takes to become the next, and the pause at the end. */
-export const HOLD_MS = 700;
-export const MOVE_MS = 1600;
-export const END_MS = 1200;
+export const HOLD_MS = 1000;
+export const MOVE_MS = 2400;
+export const END_MS = 1500;
 
 /** One moment of a move being played: what to draw, and which step it belongs to. */
 export interface Moment {
@@ -34,26 +34,6 @@ export function momentAt(frames: readonly DiagramFrame[], ms: number): Moment {
 	const moved = (ms - leg * (HOLD_MS + MOVE_MS) - HOLD_MS) / MOVE_MS;
 	if (!to || moved <= 0) return { frame: from, step };
 	return { frame: between(from, to, ease(Math.min(1, moved))), step };
-}
-
-/** The moments a recording needs: one for each pause, and `perSecond` of them while things move. */
-export function recording(
-	frames: readonly DiagramFrame[],
-	perSecond: number,
-): { frame: DiagramFrame; ms: number }[] {
-	const legs = stops(frames).length - 1;
-	const count = Math.round((MOVE_MS / 1000) * perSecond);
-	const shots: { frame: DiagramFrame; ms: number }[] = [];
-	for (let leg = 0; leg < legs; leg++) {
-		const start = leg * (HOLD_MS + MOVE_MS);
-		shots.push({ frame: momentAt(frames, start).frame, ms: HOLD_MS });
-		for (let i = 1; i < count; i++) {
-			const at = start + HOLD_MS + (MOVE_MS * i) / count;
-			shots.push({ frame: momentAt(frames, at).frame, ms: MOVE_MS / count });
-		}
-	}
-	shots.push({ frame: momentAt(frames, animationLength(frames)).frame, ms: END_MS });
-	return shots;
 }
 
 /** Slow at both ends, like someone starting and stopping a run. */

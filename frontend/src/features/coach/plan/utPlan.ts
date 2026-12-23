@@ -415,5 +415,6 @@ function toContent(source: ExerciseContent): ExerciseContent {
 		diagramUrl: source.diagramUrl,
 		details: source.details,
 		materials: source.materials ?? [],
+		drawing: source.drawing ?? null,
 	};
 }
