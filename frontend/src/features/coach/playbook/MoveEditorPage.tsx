@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import { fetchExercise } from "@/api/coachLibrary";
 import {
 	copyMove,
 	createMove,
@@ -59,8 +58,6 @@ export function MoveEditorPage() {
 
 	const [move, setMove] = useState<Move | null>(null);
 	const [value, setValue] = useState<MoveInput>(blank);
-	const [imageUrl, setImageUrl] = useState<string | null>(null);
-	const [exerciseNames, setExerciseNames] = useState<Record<string, string>>({});
 	const [loading, setLoading] = useState(!isNew);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -73,19 +70,10 @@ export function MoveEditorPage() {
 		if (isNew || !moveId) return;
 		let cancelled = false;
 		fetchMove(moveId)
-			.then(async (found) => {
+			.then((found) => {
 				if (cancelled) return;
 				setMove(found);
 				setValue(inputOf(found));
-				setImageUrl(found.imageUrl);
-				const names = await Promise.all(
-					found.exerciseIds.map((id) =>
-						fetchExercise(id)
-							.then((e) => [id, e.name] as const)
-							.catch(() => null),
-					),
-				);
-				if (!cancelled) setExerciseNames(Object.fromEntries(names.filter((n) => n !== null)));
 			})
 			.catch(
 				(err) =>
@@ -175,18 +163,18 @@ export function MoveEditorPage() {
 				<Alert tone="info">{t("coach.moves.copyHint", { author: move.authorName ?? "" })}</Alert>
 			) : null}
 
+			{move?.imageUrl && value.frames.length === 0 ? (
+				<img
+					src={move.imageUrl}
+					alt={move.title}
+					className="max-h-96 rounded-lg border border-outline-variant bg-surface object-contain"
+				/>
+			) : null}
+
 			{canEdit ? (
 				<div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
 					<CourtBoardEditor editor={editor} />
-					<MoveDetailsForm
-						value={value}
-						onChange={setValue}
-						referencial={referencial}
-						exerciseNames={exerciseNames}
-						onExerciseName={(id, name) => setExerciseNames((names) => ({ ...names, [id]: name }))}
-						imageUrl={imageUrl}
-						onImageUrl={setImageUrl}
-					/>
+					<MoveDetailsForm value={value} onChange={setValue} referencial={referencial} />
 				</div>
 			) : (
 				<ol className="grid grid-cols-1 gap-4 md:grid-cols-2">

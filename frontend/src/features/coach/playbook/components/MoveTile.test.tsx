@@ -25,7 +25,7 @@ const move: MoveSummary = {
 };
 
 describe("MoveTile", () => {
-	it("shows the first step and says where the move belongs", () => {
+	it("shows the first step and says where the move belongs, the picture opening it too", () => {
 		const { container } = render(
 			<MemoryRouter>
 				<MoveTile move={move} momentName="Esquemas táticos" to="/x" />
@@ -35,7 +35,7 @@ describe("MoveTile", () => {
 			screen.getByRole("link", { name: "Canto: bloqueio e remate" }).getAttribute("href"),
 		).toBe("/x");
 		expect(screen.getByText("Esquemas táticos. GR+3x1. 2 passos")).toBeTruthy();
-		expect(container.querySelector("svg")?.getAttribute("viewBox")).toBe("20 -1 21 22");
+		expect(container.querySelector("a svg")?.getAttribute("viewBox")).toBe("20 -1 21 22");
 	});
 
 	it("shows an imported picture when nothing is drawn", () => {

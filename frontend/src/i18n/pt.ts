@@ -5722,13 +5722,6 @@ export const pt = {
 				keyPoints: "Pontos-chave",
 				addKeyPoint: "Adicionar ponto",
 				keyPoint: "Ponto",
-				principles: "Princípios",
-				exercises: "Treinar com",
-				addExercise: "Ligar exercício da biblioteca",
-				removeExercise: "Tirar {{name}}",
-				image: "Imagem em vez de desenho",
-				imageHint:
-					"Para trazer um esquema já feito noutro sítio. O desenho no campo fica melhor impresso.",
 			},
 			editor: {
 				tools: "Ferramentas de desenho",
@@ -5753,9 +5746,10 @@ export const pt = {
 					TEXT: "Texto",
 				},
 				toolHint: {
-					SELECT: "Toque num elemento para o escolher e arraste-o.",
-					ARROW: "Arraste no campo do início ao fim.",
-					PLACE: "Toque no campo para pôr.",
+					SELECT: "Arraste qualquer elemento para o mover, ou toque nele para o escolher.",
+					ARROW:
+						"Arraste no campo do início ao fim. Comece em cima do jogador ou da bola que faz o movimento.",
+					PLACE: "Toque no campo para pôr. Arraste o que já lá está para o mover.",
 				},
 				court:
 					"Campo do passo {{step}}. Use as setas para mover o elemento escolhido e Delete para o tirar.",

@@ -1,4 +1,6 @@
 import type { DiagramTool } from "../diagramEdits";
+import { ballOps } from "../diagramGeometry";
+import { DrawOps } from "./CourtDiagram";
 
 /** The small picture on each drawing tool, matching how the court and the print legend draw it. */
 export function ToolGlyph({ tool }: { readonly tool: DiagramTool }) {
@@ -21,7 +23,7 @@ function glyph(tool: DiagramTool) {
 		case "KEEPER":
 			return <circle cx="13" cy="9" r="6.5" fill="#ffffff" stroke="#22293c" strokeWidth="1.5" />;
 		case "BALL":
-			return <circle cx="13" cy="9" r="4" fill="#ffffff" stroke="#22293c" strokeWidth="1.2" />;
+			return <DrawOps ops={ballOps(13, 9, 7)} />;
 		case "PASS":
 			return <path d="M2 9h18M16 5l5 4-5 4" {...stroke} />;
 		case "RUN":

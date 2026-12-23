@@ -91,7 +91,7 @@ export function viewBox(view: CourtView): { x: number; y: number; w: number; h: 
 }
 
 export const PLAYER_RADIUS = 0.85;
-const BALL_RADIUS = 0.32;
+const BALL_RADIUS = 0.55;
 const HEAD_LENGTH = 0.9;
 const HEAD_HALF_WIDTH = 0.45;
 const ARROW_WIDTH = 0.16;
@@ -191,17 +191,7 @@ export function itemOps(item: DiagramItem, palette: Palette): DrawOp[] {
 		case "PLAYER":
 			return playerOps(item, palette);
 		case "BALL":
-			return [
-				{
-					op: "circle",
-					cx: item.x,
-					cy: item.y,
-					r: BALL_RADIUS,
-					fill: "#ffffff",
-					stroke: "#22293c",
-					width: 0.08,
-				},
-			];
+			return ballOps(item.x, item.y, BALL_RADIUS);
 		case "TEXT":
 			return [
 				{
@@ -215,6 +205,35 @@ export function itemOps(item: DiagramItem, palette: Palette): DrawOp[] {
 				},
 			];
 	}
+}
+
+/** A football: white, with a dark pentagon in the middle and the seams running to five more at its edge. */
+export function ballOps(cx: number, cy: number, r: number): DrawOp[] {
+	const ink = "#22293c";
+	const on = (degrees: number, distance: number): Point => {
+		const a = (degrees * Math.PI) / 180;
+		return [cx + Math.cos(a) * distance * r, cy + Math.sin(a) * distance * r];
+	};
+	const corners = [-90, -18, 54, 126, 198];
+	return [
+		{ op: "circle", cx, cy, r, fill: "#ffffff", stroke: ink, width: r * 0.14 },
+		...corners.map(
+			(a): DrawOp => ({
+				op: "path",
+				points: [on(a, 0.38), on(a, 0.72)],
+				stroke: ink,
+				width: r * 0.1,
+			}),
+		),
+		...corners.map(
+			(a): DrawOp => ({
+				op: "polygon",
+				points: [on(a, 0.66), on(a - 24, 0.96), on(a + 24, 0.96)],
+				fill: ink,
+			}),
+		),
+		{ op: "polygon", points: corners.map((a) => on(a, 0.4)), fill: ink },
+	];
 }
 
 function playerOps(item: DiagramItem, palette: Palette): DrawOp[] {
