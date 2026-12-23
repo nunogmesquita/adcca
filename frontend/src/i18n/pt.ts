@@ -5756,7 +5756,7 @@ export const pt = {
 				},
 				toolHint: {
 					SELECT:
-						"Arraste qualquer elemento para o mover, ou toque nele para o escolher. Com um jogador ou texto escolhido, escreva para mudar as letras.",
+						"Arraste qualquer elemento para o mover, ou toque nele para o escolher. Com um jogador ou texto escolhido, escreva para mudar as letras. Com Cmd ou Ctrl escolhe vários.",
 					ARROW:
 						"Arraste no campo do início ao fim. Comece em cima do jogador ou da bola que faz o movimento.",
 					PLACE: "Toque no campo para pôr. Arraste o que já lá está para o mover.",
@@ -5765,7 +5765,8 @@ export const pt = {
 					"Campo do passo {{step}}. Use as setas para mover o elemento escolhido e Delete para o tirar.",
 				undo: "Desfazer",
 				redo: "Refazer",
-				remove: "Tirar elemento",
+				remove: "Tirar o que está escolhido",
+				clear: "Limpar o campo",
 				full: "O passo já tem o máximo de elementos.",
 				steps: "Passos",
 				stepsHint: "Cada passo novo começa onde o anterior acabou.",

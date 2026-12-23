@@ -103,8 +103,8 @@ export function updateItem(
 	};
 }
 
-export function removeItem(frame: DiagramFrame, index: number): DiagramFrame {
-	return { ...frame, items: frame.items.filter((_, i) => i !== index) };
+export function removeItems(frame: DiagramFrame, indexes: readonly number[]): DiagramFrame {
+	return { ...frame, items: frame.items.filter((_, i) => !indexes.includes(i)) };
 }
 
 /** Moves an item by (dx, dy) metres; an arrow moves both of its ends. */
@@ -115,6 +115,15 @@ export function moveItem(frame: DiagramFrame, index: number, dx: number, dy: num
 	if (item.kind !== "ARROW") return updateItem(frame, index, { x, y });
 	const [toX, toY] = clampPoint((item.toX ?? item.x) + dx, (item.toY ?? item.y) + dy);
 	return updateItem(frame, index, { x, y, toX, toY });
+}
+
+export function moveItems(
+	frame: DiagramFrame,
+	indexes: readonly number[],
+	dx: number,
+	dy: number,
+): DiagramFrame {
+	return indexes.reduce((moved, index) => moveItem(moved, index, dx, dy), frame);
 }
 
 /** How close to a player or the ball an arrow has to start to be theirs, in metres. */

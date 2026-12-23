@@ -10,10 +10,10 @@ import {
 	clampPoint,
 	type DiagramTool,
 	isArrowTool,
-	moveItem,
+	moveItems,
 	newArrow,
 	newItem,
-	removeItem,
+	removeItems,
 	updateItem,
 } from "../diagramEdits";
 import { arrowCurve, arrowOps, PALETTES, PLAYER_RADIUS } from "../diagramGeometry";
@@ -42,8 +42,11 @@ const TOOLS: DiagramTool[] = [
 const VIEWS: CourtView[] = ["FULL", "HALF_ATTACK", "HALF_DEFENCE"];
 const NUDGE = 0.5;
 
+/** Cmd, Ctrl or Shift held: the press picks one more item instead of starting over. */
+const several = (event: PointerEvent) => event.metaKey || event.ctrlKey || event.shiftKey;
+
 type Drag =
-	| { kind: "item"; index: number; from: [number, number]; origin: DiagramItem; saved: boolean }
+	| { kind: "items"; pressed: number; from: [number, number]; origin: DiagramFrame; saved: boolean }
 	| { kind: "end"; index: number; saved: boolean }
 	| { kind: "new-arrow"; tool: ArrowTool; from: [number, number]; to: [number, number] };
 
@@ -65,7 +68,7 @@ export function CourtBoardEditor({
 	title = "",
 	onError = () => {},
 }: CourtBoardEditorProps) {
-	const { frame, selected, tool } = editor;
+	const { frame, selected, selection, tool } = editor;
 	const svg = useRef<SVGSVGElement>(null);
 	const textField = useRef<HTMLInputElement>(null);
 	const [drag, setDrag] = useState<Drag | null>(null);
@@ -99,26 +102,37 @@ export function CourtBoardEditor({
 			editor.edit((f) => addItem(f, item));
 			editor.setSelected(frame.items.length);
 			// Still held: it follows the finger until let go, as part of the same change.
-			setDrag({ kind: "item", index: frame.items.length, from: at, origin: item, saved: true });
+			setDrag({
+				kind: "items",
+				pressed: frame.items.length,
+				from: at,
+				origin: addItem(frame, item),
+				saved: true,
+			});
 			return;
 		}
-		editor.setSelected(null);
+		if (!several(event)) editor.setSelected(null);
 	};
 
 	const onItemDown = (event: PointerEvent, index: number, end = false) => {
 		const item = frame.items[index];
 		if (!item || event.button !== 0 || isArrowTool(tool)) return;
 		// A zone is ground to place things on, unless it is the one being moved.
-		if (item.kind === "ZONE" && tool !== "SELECT" && index !== selected) return;
+		if (item.kind === "ZONE" && tool !== "SELECT" && !selection.includes(index)) return;
 		event.stopPropagation();
 		// The keyboard is then for the picked item: arrows, Delete, or its letters.
 		svg.current?.focus({ preventScroll: true });
 		svg.current?.setPointerCapture?.(event.pointerId);
-		editor.setSelected(index);
+		if (several(event)) {
+			editor.toggleSelected(index);
+			return;
+		}
+		// Pressing one of several picked items moves them all together.
+		if (!selection.includes(index)) editor.setSelected(index);
 		setDrag(
 			end
 				? { kind: "end", index, saved: false }
-				: { kind: "item", index, from: toMetres(event), origin: item, saved: false },
+				: { kind: "items", pressed: index, from: toMetres(event), origin: frame, saved: false },
 		);
 	};
 
@@ -140,10 +154,8 @@ export function CourtBoardEditor({
 			return;
 		}
 		// Always from where it was picked up: adding up small movements would lose them to rounding.
-		const { index, origin, from } = drag;
-		editor.replace((f) =>
-			moveItem(updateItem(f, index, origin), index, at[0] - from[0], at[1] - from[1]),
-		);
+		const { origin, from } = drag;
+		editor.replace(() => moveItems(origin, selection, at[0] - from[0], at[1] - from[1]));
 	};
 
 	const onUp = () => {
@@ -156,11 +168,19 @@ export function CourtBoardEditor({
 				editor.setSelected(frame.items.length);
 			}
 		}
+		// A tap on one of several picked items leaves only that one picked.
+		if (drag?.kind === "items" && !drag.saved) editor.setSelected(drag.pressed);
 		setDrag(null);
 	};
 
+	const removePicked = () => {
+		if (selection.length === 0) return;
+		editor.edit((f) => removeItems(f, selection));
+		editor.setSelected(null);
+	};
+
 	const onKey = (event: KeyboardEvent<SVGSVGElement>) => {
-		if (selected == null) return;
+		if (selection.length === 0) return;
 		// Writing with a player or a text picked replaces its letters. The field takes the key itself,
 		// so accents made of two keys work as in any other field.
 		const writes = (event.key.length === 1 && event.key !== " ") || event.key === "Dead";
@@ -178,11 +198,10 @@ export function CourtBoardEditor({
 		const by = moves[event.key];
 		if (by) {
 			event.preventDefault();
-			editor.edit((f) => moveItem(f, selected, ...by));
+			editor.edit((f) => moveItems(f, selection, ...by));
 		} else if (event.key === "Delete" || event.key === "Backspace") {
 			event.preventDefault();
-			editor.edit((f) => removeItem(f, selected));
-			editor.setSelected(null);
+			removePicked();
 		} else if (event.key === "Escape") {
 			editor.setSelected(null);
 		}
@@ -278,10 +297,19 @@ export function CourtBoardEditor({
 								size="md"
 								bordered
 								className="bg-surface"
-								disabled={selected == null}
+								disabled={selection.length === 0}
+								onClick={removePicked}
+							/>
+							<IconButton
+								icon={ICONS.clear}
+								label={t("coach.moves.editor.clear")}
+								tone="danger"
+								size="md"
+								bordered
+								className="bg-surface"
+								disabled={frame.items.length === 0}
 								onClick={() => {
-									if (selected == null) return;
-									editor.edit((f) => removeItem(f, selected));
+									editor.edit((f) => ({ ...f, items: [] }));
 									editor.setSelected(null);
 								}}
 							/>
@@ -315,7 +343,7 @@ export function CourtBoardEditor({
 									<ItemHandle
 										key={index}
 										item={item}
-										active={index === selected}
+										active={selection.includes(index)}
 										movable={!isArrowTool(tool)}
 										onDown={(event, end) => onItemDown(event, index, end)}
 									/>

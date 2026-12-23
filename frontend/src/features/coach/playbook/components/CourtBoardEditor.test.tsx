@@ -103,6 +103,44 @@ describe("CourtBoardEditor", () => {
 		expect(latest[0]?.items[0]?.label).toBe("PV");
 	});
 
+	it("picks several with Cmd, moves and deletes them together, and clears the court", async () => {
+		const player = (x: number, label: string) =>
+			({ kind: "PLAYER", x, y: 10, side: "OURS", label }) as const;
+		const { container } = render(
+			<Harness
+				start={[
+					{
+						view: "FULL",
+						note: null,
+						items: [player(5, "FX"), player(10, "AD"), player(20, "PV")],
+					},
+				]}
+			/>,
+		);
+		const handles = () => container.querySelectorAll<SVGCircleElement>("circle.cursor-move");
+		const tap = (index: number, x: number, metaKey = false) => {
+			fireEvent.pointerDown(handles()[index] as SVGCircleElement, { ...at(x, 10), metaKey });
+			fireEvent.pointerUp(court(), at(x, 10));
+		};
+		tap(0, 5);
+		tap(1, 10, true);
+		fireEvent.pointerDown(handles()[1] as SVGCircleElement, at(10, 10));
+		fireEvent.pointerMove(court(), at(12, 11));
+		fireEvent.pointerUp(court(), at(12, 11));
+		expect(latest[0]?.items.map((i) => [i.x, i.y])).toEqual([
+			[7, 11],
+			[12, 11],
+			[20, 10],
+		]);
+
+		fireEvent.keyDown(court(), { key: "Delete" });
+		expect(latest[0]?.items.map((i) => i.label)).toEqual(["PV"]);
+		await userEvent.click(screen.getByRole("button", { name: "Limpar o campo" }));
+		expect(latest[0]?.items).toEqual([]);
+		await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+		expect(latest[0]?.items).toHaveLength(1);
+	});
+
 	it("starts an arrow on a player, then goes back to the cursor", async () => {
 		const { container } = render(
 			<Harness
