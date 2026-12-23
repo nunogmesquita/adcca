@@ -86,6 +86,24 @@ data class PlanResponse(
     val splitGoalkeepers: Boolean = true,
 )
 
+/** A planned training another one can start from. */
+data class PlannedTrainingResponse(
+    val eventId: UUID,
+    val startsAt: Instant,
+    val utNumber: Int?,
+    val objectives: List<String>,
+    val exerciseCount: Int,
+    val totalMinutes: Int,
+)
+
+/** What a training gives another one that starts from it. */
+data class PlanBaseResponse(
+    val objectives: String?,
+    val material: String?,
+    val goals: List<UtGoal>,
+    val exercises: List<PlanExerciseResponse>,
+)
+
 data class TemplateSummaryResponse(
     val id: UUID,
     val name: String,

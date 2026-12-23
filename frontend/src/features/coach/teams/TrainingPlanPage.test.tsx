@@ -25,6 +25,9 @@ const plans = vi.hoisted(() => ({
 	fetchTemplate: vi.fn(),
 	createTemplate: vi.fn(),
 	deleteTemplate: vi.fn(),
+	fetchPlanSourceTeams: vi.fn(),
+	fetchPlannedTrainings: vi.fn(),
+	fetchPlanBase: vi.fn(),
 }));
 const library = vi.hoisted(() => ({
 	fetchExercises: vi.fn(),
@@ -129,6 +132,7 @@ beforeEach(() => {
 	});
 	plans.fetchPlan.mockResolvedValue(plan());
 	plans.fetchTemplates.mockResolvedValue([]);
+	plans.fetchPlanSourceTeams.mockResolvedValue([]);
 	library.fetchExercises.mockResolvedValue([]);
 });
 afterEach(cleanup);
@@ -333,11 +337,51 @@ describe("TrainingPlanPage", () => {
 			],
 		});
 		show();
-		await userEvent.click(await screen.findByRole("button", { name: "Usar modelo" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Usar como base" }));
+		await userEvent.click(await screen.findByRole("radio", { name: "Modelos" }));
 		await userEvent.click(await screen.findByRole("button", { name: "Usar: Finalização" }));
 		expect(await screen.findByRole("button", { name: "Editar: Remates" })).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: "Editar: Rondo" })).not.toBeInTheDocument();
 		expect(screen.getByLabelText("Objetivos")).toHaveValue("Rematar");
+	});
+
+	it("starts from another training, keeping its own observations", async () => {
+		plans.fetchPlan.mockResolvedValue(plan({ observations: "Levar coletes" }));
+		plans.fetchPlanSourceTeams.mockResolvedValue([
+			{
+				teamId: "t1",
+				teamName: "Iniciados A",
+				level: "Iniciados",
+				season: "2026/2027",
+				coaches: [],
+			},
+		]);
+		plans.fetchPlannedTrainings.mockResolvedValue([
+			{
+				eventId: "ev0",
+				startsAt: "2026-10-06T17:00:00Z",
+				utNumber: 10,
+				objectives: ["Rematar"],
+				exerciseCount: 1,
+				totalMinutes: 20,
+			},
+		]);
+		plans.fetchPlanBase.mockResolvedValue({
+			objectives: "Rematar",
+			material: null,
+			goals: [],
+			exercises: [
+				{ sourceExerciseId: null, sourceVersion: null, content: content({ name: "Remates" }) },
+			],
+		});
+		show();
+		await userEvent.click(await screen.findByRole("button", { name: "Usar como base" }));
+		await userEvent.click(await screen.findByRole("button", { name: /^Usar: UT 10/ }));
+		expect(await screen.findByRole("button", { name: "Editar: Remates" })).toBeInTheDocument();
+		expect(plans.fetchPlanBase).toHaveBeenCalledWith("t1", "t1", "ev0");
+		expect(screen.queryByRole("button", { name: "Editar: Rondo" })).not.toBeInTheDocument();
+		expect(screen.getByLabelText("Observações e avaliação")).toHaveValue("Levar coletes");
+		expect(plans.savePlan).not.toHaveBeenCalled();
 	});
 
 	it("saves the plan as a template under a name", async () => {

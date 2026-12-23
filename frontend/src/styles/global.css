@@ -393,6 +393,11 @@ layer(base);
 		transition: border-color 0.2s;
 	}
 
+	/* Room for the magnifier drawn over the start of a search box. */
+	.form-input-search {
+		padding-left: 2.625rem;
+	}
+
 	/* Focus is the text colour, not the brand red: red is also the error border, and a field
 	 * the visitor has just filled in must not look wrong while they are still in it. */
 	.form-input:focus {

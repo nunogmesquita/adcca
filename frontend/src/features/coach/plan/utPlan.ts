@@ -7,6 +7,7 @@ import type {
 } from "@/api/coachLibrary";
 import { MATERIAL_ITEMS, UT_PARTS } from "@/api/coachLibrary";
 import type {
+	PlanBase,
 	PlanExercise,
 	PlanExerciseInput,
 	SavePlanInput,
@@ -84,19 +85,17 @@ export function draftFromPlan(plan: UtPlan): PlanDraft {
 	};
 }
 
-/** A template gives the objectives, the material and the exercises; the notes stay for after the training. */
-export function draftFromTemplate(template: {
-	objectives: string | null;
-	material: string | null;
-	exercises: PlanExercise[];
-}): PlanDraft {
+/**
+ * A template or another training gives the objectives, the material and the exercises; everything
+ * else this training already says stays.
+ */
+export function draftFromBase(draft: PlanDraft, base: PlanBase): PlanDraft {
 	return {
-		objectives: template.objectives ?? "",
-		material: template.material ?? "",
-		observations: "",
-		exercises: template.exercises.map(draftExercise),
-		...NO_FORM,
-		goals: goalsFrom(undefined, template.objectives),
+		...draft,
+		objectives: base.objectives ?? "",
+		material: base.material ?? "",
+		exercises: base.exercises.map(draftExercise),
+		goals: goalsFrom(base.goals, base.objectives),
 	};
 }
 

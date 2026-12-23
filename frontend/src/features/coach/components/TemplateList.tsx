@@ -3,21 +3,19 @@ import type { TemplateSummary } from "@/api/coachPlans";
 import { ConfirmDialog, LoadingState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { t } from "@/i18n";
 
-interface TemplatePickerProps {
+interface TemplateListProps {
 	readonly load: () => Promise<TemplateSummary[]>;
 	/** Whether the signed-in coach created this template, which is who may delete it. */
 	readonly canDelete: (template: TemplateSummary) => boolean;
 	readonly onUse: (template: TemplateSummary) => Promise<void>;
 	readonly onDelete: (template: TemplateSummary) => Promise<void>;
-	readonly onClose: () => void;
 }
 
 /** The club's training templates: start a plan from one, or delete one you made. */
-export function TemplatePicker({ load, canDelete, onUse, onDelete, onClose }: TemplatePickerProps) {
+export function TemplateList({ load, canDelete, onUse, onDelete }: TemplateListProps) {
 	const [templates, setTemplates] = useState<TemplateSummary[] | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -49,14 +47,13 @@ export function TemplatePicker({ load, canDelete, onUse, onDelete, onClose }: Te
 	};
 
 	return (
-		<Dialog open onClose={onClose} maxWidth="max-w-xl" title={t("coach.plan.templates.title")}>
-			<p className="mb-3 text-sm text-text-light">{t("coach.plan.templates.replaceWarn")}</p>
+		<div className="space-y-3">
 			{error && <Alert>{error}</Alert>}
 			{templates === null && <LoadingState />}
 			{templates?.length === 0 && !error && (
 				<EmptyState message={t("coach.plan.templates.empty")} />
 			)}
-			<ul className="max-h-[60vh] divide-y divide-border overflow-y-auto rounded-lg border border-border empty:hidden">
+			<ul className="max-h-[50vh] divide-y divide-border overflow-y-auto border border-border empty:hidden">
 				{templates?.map((template) => (
 					<li key={template.id} className="flex items-center justify-between gap-3 px-3 py-2">
 						<span className="min-w-0 text-sm">
@@ -72,7 +69,6 @@ export function TemplatePicker({ load, canDelete, onUse, onDelete, onClose }: Te
 						<span className="flex shrink-0 gap-1">
 							{canDelete(template) && (
 								<Button
-									size="sm"
 									variant="danger"
 									disabled={busy}
 									aria-label={`${t("coach.plan.templates.delete")}: ${template.name}`}
@@ -82,7 +78,7 @@ export function TemplatePicker({ load, canDelete, onUse, onDelete, onClose }: Te
 								</Button>
 							)}
 							<Button
-								size="sm"
+								variant="outline"
 								disabled={busy}
 								aria-label={`${t("coach.plan.templates.use")}: ${template.name}`}
 								onClick={() => run(() => onUse(template), t("coach.plan.templates.errorUse"))}
@@ -110,6 +106,6 @@ export function TemplatePicker({ load, canDelete, onUse, onDelete, onClose }: Te
 					}, t("coach.plan.templates.error"));
 				}}
 			/>
-		</Dialog>
+		</div>
 	);
 }
