@@ -23,6 +23,7 @@ import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/u
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
+import { seasonOfDate } from "@/utils/seasonBounds";
 import { AssessmentGrid } from "../components/AssessmentGrid";
 import { MetricChooser } from "../components/MetricChooser";
 import { MetricDialog } from "../components/MetricDialog";
@@ -36,11 +37,15 @@ import {
 	windowLabel,
 } from "../physical/fitness";
 import { gridFromValues, type ResultGrid, valuesFromGrid } from "../physical/physical";
+import { a4Assets } from "../print/a4Assets";
+import { downloadPdf } from "../print/a4Output";
+import { assessmentSheet } from "../print/assessmentSheet";
+import { pdfSheet } from "../print/pdfSheet";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** One testing session: a date, the tests recorded, and a result per athlete and test. */
 export function AssessmentPage() {
-	const { teamId } = useTeamContext();
+	const { teamId, teamName } = useTeamContext();
 	const features = useTeamFeatures();
 	const { assessmentId = "nova" } = useParams<{ assessmentId: string }>();
 	const isNew = assessmentId === "nova";
@@ -59,6 +64,7 @@ export function AssessmentPage() {
 	const [selected, setSelected] = useState<string[]>([]);
 	const [grid, setGrid] = useState<ResultGrid>({});
 	const [saving, setSaving] = useState(false);
+	const [downloading, setDownloading] = useState(false);
 	const [justSaved, setJustSaved] = useState(false);
 	const [dirty, setDirty] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -160,6 +166,28 @@ export function AssessmentPage() {
 			setError(err instanceof Error ? err.message : t("coach.physical.assessment.errorSave"));
 		} finally {
 			setSaving(false);
+		}
+	};
+
+	const download = async () => {
+		setDownloading(true);
+		setError(null);
+		try {
+			const sheet = await pdfSheet(true, await a4Assets());
+			assessmentSheet(sheet, {
+				team: teamName,
+				season: seasonOfDate(date),
+				title: title.trim() || t("coach.physical.assessment.editTitle"),
+				date: formatDate(date),
+				athletes,
+				metrics: shown,
+				grid,
+			});
+			downloadPdf(sheet.blob(), `avaliacao-${date}.pdf`);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.print.error"));
+		} finally {
+			setDownloading(false);
 		}
 	};
 
@@ -302,11 +330,24 @@ export function AssessmentPage() {
 				)}
 			</fieldset>
 
-			{!isNew && !readOnly && (
-				<Button variant="danger" onClick={() => setConfirmingDelete(true)}>
-					{t("coach.physical.assessment.delete")}
-				</Button>
-			)}
+			<div className="flex flex-wrap gap-2">
+				{shown.length > 0 && (
+					<Button
+						variant="outline"
+						onClick={() => void download()}
+						loading={downloading}
+						loadingText={t("coach.print.making")}
+						disabled={downloading}
+					>
+						{t("coach.print.download")}
+					</Button>
+				)}
+				{!isNew && !readOnly && (
+					<Button variant="danger" onClick={() => setConfirmingDelete(true)}>
+						{t("coach.physical.assessment.delete")}
+					</Button>
+				)}
+			</div>
 
 			{!readOnly && (
 				<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
