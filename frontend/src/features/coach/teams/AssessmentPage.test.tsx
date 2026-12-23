@@ -65,7 +65,7 @@ function show(assessmentId = "nova") {
 						path="/treinador/equipas/:teamId/fisico/avaliacoes/:assessmentId"
 						element={<AssessmentPage />}
 					/>
-					<Route path="/treinador/equipas/:teamId/fisico" element={<p>Lista do físico</p>} />
+					<Route path="/treinador/equipas/:teamId/plantel" element={<p>Lista do físico</p>} />
 				</Routes>
 			</TeamProvider>
 		</MemoryRouter>,

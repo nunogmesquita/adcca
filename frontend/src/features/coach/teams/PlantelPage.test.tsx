@@ -13,6 +13,21 @@ vi.mock("@/api/coachAttendance", () => ({
 	fetchAttendanceSummary: () =>
 		Promise.resolve([{ athleteId: "Tomás Ferreira", sessions: 4, attended: 3, percent: 75 }]),
 }));
+vi.mock("@/api/coachPhysical", () => ({
+	fetchPhysicalOverview: () =>
+		Promise.resolve([
+			{
+				athleteId: "Rui",
+				name: "Rui",
+				weekLoad: 1840,
+				weekChangePercent: 8,
+				injury: { startedOn: "2026-10-10" },
+			},
+		]),
+}));
+vi.mock("../components/TeamPhysicalSection", () => ({
+	TeamPhysicalSection: () => <p>Testes da equipa</p>,
+}));
 vi.mock("./AthleteDetailModal", () => ({
 	AthleteDetailModal: ({ athlete }: { athlete: SquadAthlete }) => <p>Detalhe de {athlete.name}</p>,
 }));
@@ -120,6 +135,14 @@ describe("PlantelPage", () => {
 		expect(screen.queryByRole("list")).toBeNull();
 	});
 
+	it("carries the week's load and injury date, and the team's tests under the squad", async () => {
+		api.fetchSquad.mockResolvedValue([athlete("Rui", 9, "INJURED")]);
+		show();
+		expect(await screen.findByText("1840 UA esta semana, +8%")).toBeInTheDocument();
+		expect(screen.getByText("Desde 10/10/2026")).toBeInTheDocument();
+		expect(screen.getByText("Testes da equipa")).toBeInTheDocument();
+	});
+
 	it("shows a team of a simple sport by name, with no shirt numbers, sorting or standings", async () => {
 		api.fetchSquad.mockResolvedValue([athlete("Rita", 7), athlete("Ana", null)]);
 		show("Xadrez");
@@ -128,5 +151,6 @@ describe("PlantelPage", () => {
 		expect(names()).toEqual(["Rita", "Ana"].sort());
 		expect(screen.queryByText("7")).toBeNull();
 		expect(screen.queryByRole("option", { name: /camisola/i })).toBeNull();
+		expect(screen.queryByText("Testes da equipa")).toBeNull();
 	});
 });

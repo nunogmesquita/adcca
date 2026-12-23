@@ -148,7 +148,7 @@ export function AssessmentPage() {
 		setConfirmingDelete(false);
 		try {
 			await deleteAssessment(teamId, assessmentId);
-			navigate(`/treinador/equipas/${teamId}/fisico`);
+			navigate(`/treinador/equipas/${teamId}/plantel`);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.physical.assessment.errorDelete"));
 		}
@@ -161,7 +161,7 @@ export function AssessmentPage() {
 	return (
 		<div className="space-y-5">
 			<Link
-				to={`/treinador/equipas/${teamId}/fisico`}
+				to={`/treinador/equipas/${teamId}/plantel`}
 				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
 			>
 				<Icon name="arrow_back" size={18} />

@@ -1,4 +1,5 @@
 import type { AttendanceSummary } from "@/api/coachAttendance";
+import type { PhysicalAthlete } from "@/api/coachPhysical";
 import type { SquadAthlete } from "@/api/coachTeams";
 import { Icon } from "@/components/ui";
 import { Avatar } from "@/components/ui/Avatar";
@@ -7,6 +8,7 @@ import { formatDate } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
 import { positionLabel } from "@/utils/playerPosition";
 import { shortName } from "@/utils/shortName";
+import { formatChange, formatLoad } from "../physical/physical";
 import { AvailabilityBadge } from "./AvailabilityBadge";
 import { PaperworkBadges } from "./PaperworkBadges";
 
@@ -15,6 +17,8 @@ interface SquadListProps {
 	onSelect: (athlete: SquadAthlete) => void;
 	/** Attendance per athlete, when known. */
 	attendance?: ReadonlyMap<string, AttendanceSummary>;
+	/** This week's load and since when each is injured, for the teams that monitor it. */
+	physical?: ReadonlyMap<string, PhysicalAthlete>;
 	/** False below the age where positions matter. */
 	showPositions?: boolean;
 	/** False for sports without numbered shirts. */
@@ -29,6 +33,7 @@ export function SquadList({
 	athletes,
 	onSelect,
 	attendance,
+	physical,
 	showPositions = true,
 	showJersey = true,
 }: Readonly<SquadListProps>) {
@@ -40,6 +45,7 @@ export function SquadList({
 						athlete={athlete}
 						onSelect={() => onSelect(athlete)}
 						summary={attendance?.get(athlete.athleteId)}
+						physical={physical?.get(athlete.athleteId)}
 						showPositions={showPositions}
 						showJersey={showJersey}
 					/>
@@ -53,16 +59,22 @@ function SquadRow({
 	athlete,
 	onSelect,
 	summary,
+	physical,
 	showPositions,
 	showJersey,
 }: Readonly<{
 	athlete: SquadAthlete;
 	onSelect: () => void;
 	summary?: AttendanceSummary;
+	physical?: PhysicalAthlete;
 	showPositions: boolean;
 	showJersey: boolean;
 }>) {
-	const note = returnNote(athlete.injury?.description, athlete.injury?.expectedReturn);
+	const note = returnNote(
+		physical?.injury?.startedOn,
+		athlete.injury?.description,
+		athlete.injury?.expectedReturn,
+	);
 
 	return (
 		<button
@@ -90,6 +102,13 @@ function SquadRow({
 					<AvailabilityBadge injury={athlete.injury} />
 					<PaperworkBadges emd={athlete.emd} modelo2={athlete.modelo2} />
 					{note && <span className="text-[11px] text-text-light">{note}</span>}
+					{physical?.weekLoad != null && (
+						<span className="text-[11px] text-text-light">
+							{t("coach.physical.squad.weekLoad", { load: formatLoad(physical.weekLoad) })}
+							{physical.weekChangePercent != null &&
+								`, ${formatChange(physical.weekChangePercent)}`}
+						</span>
+					)}
 					{summary?.percent != null && (
 						<span
 							className="text-[11px] text-text-light"
@@ -109,11 +128,13 @@ function SquadRow({
 }
 
 function returnNote(
+	since: string | null | undefined,
 	injury: string | null | undefined,
 	expectedReturn: string | null | undefined,
 ): string | null {
 	const back = expectedReturn
 		? `${t("coach.plantel.returnDate")} ${formatDate(expectedReturn)}`
 		: null;
-	return [injury, back].filter(Boolean).join(" · ") || null;
+	const from = since ? t("coach.physical.squad.since", { date: formatDate(since) }) : null;
+	return [from, injury, back].filter(Boolean).join(" · ") || null;
 }

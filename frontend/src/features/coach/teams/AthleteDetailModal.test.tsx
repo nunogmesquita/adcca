@@ -89,7 +89,7 @@ describe("AthleteDetailModal", () => {
 		expect(screen.getByText("Em recuperação")).toBeInTheDocument();
 		expect(screen.getByText("Entorse")).toBeInTheDocument();
 		expect(screen.getByText("EMD em falta")).toBeInTheDocument();
-		expect(screen.getByRole("link", { name: "Lesões e regresso" })).toHaveAttribute(
+		expect(screen.getByRole("link", { name: "Relatório físico e lesões" })).toHaveAttribute(
 			"href",
 			"/treinador/atletas/a1/fisico",
 		);
