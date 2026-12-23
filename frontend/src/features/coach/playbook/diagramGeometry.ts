@@ -398,7 +398,8 @@ function trimEnd(points: Point[], by: number): Point[] {
 	return [...kept, end];
 }
 
-function pointAt(points: Point[], s: number): [Point, Point] {
+/** The point `s` metres along a line, and which way the line goes there. */
+export function pointAt(points: Point[], s: number): [Point, Point] {
 	let run = 0;
 	for (let i = 1; i < points.length; i++) {
 		const a = at(points, i - 1);

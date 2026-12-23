@@ -5723,6 +5723,15 @@ export const pt = {
 				addKeyPoint: "Adicionar ponto",
 				keyPoint: "Ponto",
 			},
+			animation: {
+				label: "Animação da jogada",
+				play: "Ver animação",
+				stop: "Parar animação",
+				picture: "Descarregar imagem do campo",
+				download: "Descarregar animação (GIF)",
+				preparing: "A preparar o ficheiro…",
+				error: "Não foi possível criar o ficheiro.",
+			},
 			editor: {
 				tools: "Ferramentas de desenho",
 				view: "Vista do campo",

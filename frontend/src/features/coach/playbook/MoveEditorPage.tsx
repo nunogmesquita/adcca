@@ -18,6 +18,8 @@ import { useReferencial } from "../referencial/useReferencial";
 import { CourtBoardEditor } from "./components/CourtBoardEditor";
 import { CourtDiagram } from "./components/CourtDiagram";
 import { MoveDetailsForm } from "./components/MoveDetailsForm";
+import { MoveMedia } from "./components/MoveMedia";
+import { MovePlayer } from "./components/MovePlayer";
 import { emptyFrame } from "./diagramEdits";
 import { useDiagramEditor } from "./useDiagramEditor";
 
@@ -63,6 +65,7 @@ export function MoveEditorPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [playing, setPlaying] = useState(false);
 
 	const editor = useDiagramEditor(value.frames, (frames) => setValue((v) => ({ ...v, frames })));
 
@@ -173,21 +176,34 @@ export function MoveEditorPage() {
 
 			{canEdit ? (
 				<div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-					<CourtBoardEditor editor={editor} />
+					<CourtBoardEditor editor={editor} title={value.title} onError={setError} />
 					<MoveDetailsForm value={value} onChange={setValue} referencial={referencial} />
 				</div>
 			) : (
-				<ol className="grid grid-cols-1 gap-4 md:grid-cols-2">
-					{value.frames.map((frame, index) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: steps are an ordered list with no id
-						<li key={index} className="flex flex-col gap-2">
-							<CourtDiagram frame={frame} className="rounded-lg" />
-							<p className="text-base">
-								<strong className="text-primary">{index + 1}.</strong> {frame.note}
-							</p>
-						</li>
-					))}
-				</ol>
+				<div className="space-y-4">
+					{value.frames[0] ? (
+						<MoveMedia
+							title={value.title}
+							frames={value.frames}
+							frame={value.frames[0]}
+							playing={playing}
+							onPlay={setPlaying}
+							onError={setError}
+						/>
+					) : null}
+					{playing ? <MovePlayer frames={value.frames} /> : null}
+					<ol className="grid grid-cols-1 gap-4 md:grid-cols-2">
+						{value.frames.map((frame, index) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: steps are an ordered list with no id
+							<li key={index} className="flex flex-col gap-2">
+								<CourtDiagram frame={frame} className="rounded-lg" />
+								<p className="text-base">
+									<strong className="text-primary">{index + 1}.</strong> {frame.note}
+								</p>
+							</li>
+						))}
+					</ol>
+				</div>
 			)}
 
 			{move && move.versions.length > 1 && canEdit ? (

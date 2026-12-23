@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
-import type { CourtView, DiagramItem } from "@/api/coachMoves";
+import type { CourtView, DiagramFrame, DiagramItem } from "@/api/coachMoves";
 import { MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
 import { t } from "@/i18n";
 import {
@@ -17,6 +17,8 @@ import {
 import { arrowCurve, arrowOps, PALETTES, PLAYER_RADIUS } from "../diagramGeometry";
 import type { DiagramEditor } from "../useDiagramEditor";
 import { CourtDiagram, DrawOps } from "./CourtDiagram";
+import { MoveMedia } from "./MoveMedia";
+import { MovePlayer } from "./MovePlayer";
 import { SelectedItemFields } from "./SelectedItemFields";
 import { StepStrip } from "./StepStrip";
 import { ToolGlyph } from "./ToolGlyph";
@@ -45,6 +47,9 @@ type Drag =
 
 interface CourtBoardEditorProps {
 	readonly editor: DiagramEditor;
+	/** Names the files downloaded from here. */
+	readonly title?: string;
+	readonly onError?: (message: string) => void;
 }
 
 /**
@@ -53,10 +58,18 @@ interface CourtBoardEditorProps {
  * the arrows, which start on it, or picked and moved with the arrow keys. Each step is one picture; a
  * new step starts where the last one ended.
  */
-export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
+export function CourtBoardEditor({
+	editor,
+	title = "",
+	onError = () => {},
+}: CourtBoardEditorProps) {
 	const { frame, selected, tool } = editor;
 	const svg = useRef<SVGSVGElement>(null);
 	const [drag, setDrag] = useState<Drag | null>(null);
+	// What is playing: any change to the drawing, or to the tool or step, goes back to drawing.
+	const now = `${tool}|${editor.current}`;
+	const [played, setPlayed] = useState<{ steps: DiagramFrame[]; now: string } | null>(null);
+	const playing = played?.steps === editor.steps && played.now === now;
 
 	const toMetres = (event: { clientX: number; clientY: number }): [number, number] => {
 		// Older engines (and jsdom) have no getScreenCTM; the court's origin is a safe answer there.
@@ -217,7 +230,15 @@ export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
 								</button>
 							))}
 						</fieldset>
-						<div className="flex gap-1">
+						<div className="flex flex-wrap gap-1">
+							<MoveMedia
+								title={title}
+								frames={editor.steps}
+								frame={frame}
+								playing={playing}
+								onPlay={(play) => setPlayed(play ? { steps: editor.steps, now } : null)}
+								onError={onError}
+							/>
 							<IconButton
 								label={t("coach.moves.editor.undo")}
 								disabled={!editor.canUndo}
@@ -246,44 +267,50 @@ export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
 						</div>
 					</div>
 
-					<CourtDiagram
-						frame={frame}
-						svgRef={svg}
-						label={t("coach.moves.editor.court", { step: editor.current + 1 })}
-						svgProps={{
-							role: "application",
-							focusable: "true",
-							tabIndex: 0,
-							onPointerDown: onCourtDown,
-							onPointerMove: onMove,
-							onPointerUp: onUp,
-							onPointerCancel: onUp,
-							onKeyDown: onKey,
-						}}
-						className={`touch-none rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary ${
-							tool === "SELECT" ? "cursor-default" : "cursor-crosshair"
-						}`}
-					>
-						<rect x={-3} y={-3} width={46} height={26} fill="transparent" pointerEvents="all" />
-						{handles.map(({ item, index }) => (
-							<ItemHandle
-								key={index}
-								item={item}
-								active={index === selected}
-								movable={!isArrowTool(tool)}
-								onDown={(event, end) => onItemDown(event, index, end)}
-							/>
-						))}
-						{preview ? <DrawOps ops={arrowOps(preview, PALETTES.screen.ink)} /> : null}
-					</CourtDiagram>
-					<p className="mt-2 text-sm text-on-surface-variant">
-						{t(`coach.moves.editor.toolHint.${hint}`)}
-						{frame.items.length >= MAX_ITEMS ? ` ${t("coach.moves.editor.full")}` : ""}
-					</p>
+					{playing ? (
+						<MovePlayer frames={editor.steps} />
+					) : (
+						<>
+							<CourtDiagram
+								frame={frame}
+								svgRef={svg}
+								label={t("coach.moves.editor.court", { step: editor.current + 1 })}
+								svgProps={{
+									role: "application",
+									focusable: "true",
+									tabIndex: 0,
+									onPointerDown: onCourtDown,
+									onPointerMove: onMove,
+									onPointerUp: onUp,
+									onPointerCancel: onUp,
+									onKeyDown: onKey,
+								}}
+								className={`touch-none rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary ${
+									tool === "SELECT" ? "cursor-default" : "cursor-crosshair"
+								}`}
+							>
+								<rect x={-3} y={-3} width={46} height={26} fill="transparent" pointerEvents="all" />
+								{handles.map(({ item, index }) => (
+									<ItemHandle
+										key={index}
+										item={item}
+										active={index === selected}
+										movable={!isArrowTool(tool)}
+										onDown={(event, end) => onItemDown(event, index, end)}
+									/>
+								))}
+								{preview ? <DrawOps ops={arrowOps(preview, PALETTES.screen.ink)} /> : null}
+							</CourtDiagram>
+							<p className="mt-2 text-sm text-on-surface-variant">
+								{t(`coach.moves.editor.toolHint.${hint}`)}
+								{frame.items.length >= MAX_ITEMS ? ` ${t("coach.moves.editor.full")}` : ""}
+							</p>
+						</>
+					)}
 				</div>
 			</div>
 
-			{selectedItem && selected != null ? (
+			{selectedItem && selected != null && !playing ? (
 				<SelectedItemFields
 					item={selectedItem}
 					onChange={(patch) =>

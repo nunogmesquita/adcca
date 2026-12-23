@@ -129,4 +129,14 @@ describe("CourtBoardEditor", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Meio-campo ataque" }));
 		expect(latest.map((f) => f.view)).toEqual(["HALF_ATTACK", "HALF_ATTACK"]);
 	});
+
+	it("plays the move in place of the drawing, until a tool or step is picked", async () => {
+		const empty: DiagramFrame = { view: "FULL", note: null, items: [] };
+		render(<Harness start={[empty, { ...empty, note: "Remate" }]} />);
+		await userEvent.click(screen.getByRole("button", { name: "Ver animação" }));
+		expect(screen.getByRole("img", { name: "Animação da jogada" })).toBeInTheDocument();
+		expect(screen.queryByRole("application")).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: "Bola" }));
+		expect(court()).toBeInTheDocument();
+	});
 });
