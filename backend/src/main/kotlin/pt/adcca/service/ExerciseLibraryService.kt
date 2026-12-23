@@ -187,6 +187,7 @@ class ExerciseLibraryService(
             updatedAt = exercise.updatedAt!!,
             sport = exercise.sport,
             materials = exercise.materials,
+            drawing = exercise.drawing,
         )
     }
 

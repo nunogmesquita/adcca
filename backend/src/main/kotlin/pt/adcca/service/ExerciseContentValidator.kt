@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component
 import pt.adcca.controller.dto.ExerciseRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
+import pt.adcca.model.DiagramFrame
 import pt.adcca.model.ExerciseContent
 import pt.adcca.model.ExerciseDetails
 import pt.adcca.model.ExerciseMaterial
@@ -15,6 +16,7 @@ import pt.adcca.model.enums.UtPart
 class ExerciseContentValidator(
     private val documentService: DocumentService,
     private val referencialService: ReferencialService,
+    private val diagrams: DiagramValidator,
 ) {
 
     fun part(value: String): UtPart =
@@ -48,7 +50,14 @@ class ExerciseContentValidator(
             diagramDocumentId = request.diagramDocumentId,
             details = details(request.details ?: ExerciseDetails()),
             materials = materials(request.materials.orEmpty()),
+            drawing = drawing(request),
         )
+    }
+
+    /** A drawing comes with its picture, which is what lists, plans and PDFs show. */
+    private fun drawing(request: ExerciseRequest): DiagramFrame? {
+        if (request.drawing == null || request.diagramDocumentId == null) return null
+        return diagrams.validate(request.drawing, objects = true) { throw BadRequestException(invalid(it)) }
     }
 
     /** Each item once, in a sensible amount. */

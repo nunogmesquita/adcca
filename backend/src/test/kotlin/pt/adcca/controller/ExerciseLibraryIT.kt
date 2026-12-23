@@ -327,6 +327,26 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an exercise keeps the drawing its picture was made from, material included`() {
+        val picture = diagram(me.id!!)
+        fun drawn(items: String) = """{"name":"x","part":"MAIN","diagramDocumentId":"${picture.id}",
+            "drawing":{"view":"FULL","items":[$items]}}"""
+        val id = createdId(
+            drawn(
+                """{"kind":"OBJECT","x":10,"y":5,"material":"BANCO","angle":90,"label":"dropped"},
+                    {"kind":"BALL","x":2,"y":3}""",
+            ),
+        )
+        mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }.andExpect {
+            jsonPath("$.drawing.items.length()") { value(2) }
+            jsonPath("$.drawing.items[0].material") { value("BANCO") }
+            jsonPath("$.drawing.items[0].label") { doesNotExist() }
+        }
+        create(drawn("""{"kind":"OBJECT","x":10,"y":5,"material":"COLETES"}""")).andExpect { status { isBadRequest() } }
+        create(drawn("""{"kind":"OBJECT","x":10,"y":5}""")).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `diagram uploads must be images and only the uploader confirms`() {
         mvc.post("/api/v1/coach/exercises/diagrams/upload-url") {
             with(coachJwt)
