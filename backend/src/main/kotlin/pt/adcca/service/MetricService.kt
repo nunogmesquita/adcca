@@ -17,9 +17,9 @@ import pt.adcca.repository.MetricDefinitionRepository
 class MetricService(private val metricRepository: MetricDefinitionRepository) {
 
     @Transactional(readOnly = true)
-    fun list(): List<MetricResponse> = metricRepository.findAllByOrderByBuiltinDescNameAsc()
+    fun list(coachId: UUID): List<MetricResponse> = metricRepository.findAllByOrderByBuiltinDescNameAsc()
         .filter { it.code != FitnessBattery.RSA_DECREMENT }
-        .map { it.toResponse() }
+        .map { it.toResponse(coachId) }
 
     @Transactional
     fun create(coachId: UUID, request: MetricRequest): MetricResponse {
@@ -30,8 +30,8 @@ class MetricService(private val metricRepository: MetricDefinitionRepository) {
             unit = request.unit?.trim()?.ifBlank { null },
             higherIsBetter = request.higherIsBetter ?: throw BadRequestException(Messages.METRIC_NAME_REQUIRED),
             createdBy = coachId,
-        )
-        return metricRepository.save(metric).toResponse()
+        ).explained(request)
+        return metricRepository.save(metric).toResponse(coachId)
     }
 
     /** Only the coach who created a test can change it (tests from before authors were kept stay open). */
@@ -39,14 +39,24 @@ class MetricService(private val metricRepository: MetricDefinitionRepository) {
     fun update(coachId: UUID, id: UUID, request: MetricRequest): MetricResponse {
         val metric = metricRepository.findById(id).orElseThrow { NotFoundException(Messages.METRIC_NOT_FOUND) }
         if (metric.builtin) throw BadRequestException(Messages.METRIC_BUILTIN)
-        if (metric.createdBy != null && metric.createdBy != coachId) {
+        if (!metric.editableBy(coachId)) {
             throw ForbiddenException(Messages.METRIC_ONLY_AUTHOR_EDITS)
         }
         metric.name = validName(request)
         metric.unit = request.unit?.trim()?.ifBlank { null }
         metric.higherIsBetter = request.higherIsBetter ?: throw BadRequestException(Messages.METRIC_NAME_REQUIRED)
-        return metricRepository.save(metric).toResponse()
+        return metricRepository.save(metric.explained(request)).toResponse(coachId)
     }
+
+    private fun MetricDefinition.explained(request: MetricRequest) = apply {
+        purpose = request.purpose?.trim()?.ifBlank { null }
+        steps = request.steps?.trim()?.ifBlank { null }
+        material = request.material?.trim()?.ifBlank { null }
+        expected = request.expected?.trim()?.ifBlank { null }
+    }
+
+    private fun MetricDefinition.editableBy(coachId: UUID) =
+        !builtin && (createdBy == null || createdBy == coachId)
 
     private fun validName(request: MetricRequest): String =
         request.name?.trim()?.ifBlank { null } ?: throw BadRequestException(Messages.METRIC_NAME_REQUIRED)
@@ -59,7 +69,19 @@ class MetricService(private val metricRepository: MetricDefinitionRepository) {
         return code
     }
 
-    private fun MetricDefinition.toResponse() = MetricResponse(id!!, code, name, unit, higherIsBetter, builtin)
+    private fun MetricDefinition.toResponse(coachId: UUID) = MetricResponse(
+        id = id!!,
+        code = code,
+        name = name,
+        unit = unit,
+        higherIsBetter = higherIsBetter,
+        builtin = builtin,
+        purpose = purpose,
+        steps = steps,
+        material = material,
+        expected = expected,
+        editable = editableBy(coachId),
+    )
 
     private companion object {
         const val MAX_SLUG = 20

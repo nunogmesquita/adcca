@@ -86,7 +86,7 @@ class TeamPhysicalController(
     ): FitnessComparisonResponse = comparison.compare(teamId, me(jwt), from, to)
 
     @GetMapping("/api/v1/coach/metrics")
-    fun metrics(): List<MetricResponse> = metrics.list()
+    fun metrics(@AuthenticationPrincipal jwt: Jwt?): List<MetricResponse> = metrics.list(me(jwt))
 
     @PostMapping("/api/v1/coach/metrics")
     @ResponseStatus(HttpStatus.CREATED)

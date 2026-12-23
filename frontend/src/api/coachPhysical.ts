@@ -281,12 +281,24 @@ export interface Metric {
 	unit: string | null;
 	higherIsBetter: boolean;
 	builtin: boolean;
+	/** What a coach wrote about their own test; the built-in ones are explained in the app. */
+	purpose?: string | null;
+	/** One step per line. */
+	steps?: string | null;
+	material?: string | null;
+	expected?: string | null;
+	/** Whether the signed-in coach may change it. */
+	editable?: boolean;
 }
 
 export interface MetricInput {
 	name: string;
 	unit: string | null;
 	higherIsBetter: boolean;
+	purpose: string | null;
+	steps: string | null;
+	material: string | null;
+	expected: string | null;
 }
 
 export async function fetchMetrics(): Promise<Metric[]> {
@@ -296,6 +308,11 @@ export async function fetchMetrics(): Promise<Metric[]> {
 
 export async function createMetric(input: MetricInput): Promise<Metric> {
 	const response = await authFetch(`${COACH}/metrics`, json("POST", input));
+	return response.json();
+}
+
+export async function updateMetric(id: string, input: MetricInput): Promise<Metric> {
+	const response = await authFetch(`${COACH}/metrics/${id}`, json("PUT", input));
 	return response.json();
 }
 

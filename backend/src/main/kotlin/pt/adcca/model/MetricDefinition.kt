@@ -36,4 +36,19 @@ class MetricDefinition(
     @Column(name = "created_by")
     var createdBy: UUID? = null,
 
+    /** What it measures; like the three below, written by the coach who added the test. */
+    @Column(columnDefinition = "text")
+    var purpose: String? = null,
+
+    /** How it is run, one step per line. */
+    @Column(columnDefinition = "text")
+    var steps: String? = null,
+
+    @Column(columnDefinition = "text")
+    var material: String? = null,
+
+    /** What results to expect. */
+    @Column(columnDefinition = "text")
+    var expected: String? = null,
+
 ) : BaseEntity()

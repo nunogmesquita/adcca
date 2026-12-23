@@ -15,6 +15,7 @@ import {
 	type PhysicalAthlete,
 	type TestWindow,
 	updateAssessment,
+	updateMetric,
 } from "@/api/coachPhysical";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
@@ -26,6 +27,7 @@ import { AssessmentGrid } from "../components/AssessmentGrid";
 import { MetricChooser } from "../components/MetricChooser";
 import { MetricDialog } from "../components/MetricDialog";
 import { ProtocolFields } from "../components/ProtocolFields";
+import { TestInfoPanel } from "../components/TestInfoPanel";
 import { cleanProtocol, offeredMetrics, TEST_WINDOWS, windowLabel } from "../physical/fitness";
 import { gridFromValues, type ResultGrid, valuesFromGrid } from "../physical/physical";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -55,6 +57,8 @@ export function AssessmentPage() {
 	const [dirty, setDirty] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [addingMetric, setAddingMetric] = useState(false);
+	const [explained, setExplained] = useState<Metric | null>(null);
+	const [editingMetric, setEditingMetric] = useState<Metric | null>(null);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
 	// Read-only: the session shows as it was recorded, every control off.
 	const readOnly = useReadOnly();
@@ -247,6 +251,7 @@ export function AssessmentPage() {
 						);
 						touch();
 					}}
+					onExplain={setExplained}
 					onAdd={() => setAddingMetric(true)}
 				/>
 
@@ -292,6 +297,33 @@ export function AssessmentPage() {
 				</div>
 			)}
 
+			{explained && (
+				<TestInfoPanel
+					metric={explained}
+					birthDates={athletes.map((a) => a.birthDate)}
+					on={date}
+					onEdit={
+						explained.editable && !readOnly
+							? () => {
+									setEditingMetric(explained);
+									setExplained(null);
+								}
+							: undefined
+					}
+					onClose={() => setExplained(null)}
+				/>
+			)}
+			{editingMetric && (
+				<MetricDialog
+					metric={editingMetric}
+					onClose={() => setEditingMetric(null)}
+					onSave={async (input) => {
+						const changed = await updateMetric(editingMetric.id, input);
+						setMetrics((list) => list.map((m) => (m.id === changed.id ? changed : m)));
+						setEditingMetric(null);
+					}}
+				/>
+			)}
 			{addingMetric && (
 				<MetricDialog
 					onClose={() => setAddingMetric(false)}

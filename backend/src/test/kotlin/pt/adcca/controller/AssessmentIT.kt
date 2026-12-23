@@ -217,8 +217,19 @@ class AssessmentIT : IntegrationTestBase() {
         mvc.put("/api/v1/coach/metrics/$id") {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"name":"Flexões em 1 min","unit":"rep","higherIsBetter":true}"""
-        }.andExpect { jsonPath("$.name") { value("Flexões em 1 min") } }
+            content = """{"name":"Flexões em 1 min","unit":"rep","higherIsBetter":true,
+                "purpose":"Força de braços","steps":"Deitar\nEmpurrar","material":" ","expected":"20"}"""
+        }.andExpect {
+            jsonPath("$.name") { value("Flexões em 1 min") }
+            jsonPath("$.purpose") { value("Força de braços") }
+            jsonPath("$.steps") { value("Deitar\nEmpurrar") }
+            jsonPath("$.material") { value(org.hamcrest.Matchers.nullValue()) }
+            jsonPath("$.expected") { value("20") }
+        }
+        mvc.get("/api/v1/coach/metrics") { with(coachJwt) }.andExpect {
+            jsonPath("$[?(@.id=='$id')].editable") { value(true) }
+            jsonPath("$[?(@.code=='SPRINT_10')].editable") { value(false) }
+        }
         mvc.put("/api/v1/coach/metrics/$cmj") {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON

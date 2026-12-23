@@ -21,6 +21,7 @@ import pt.adcca.model.enums.InjurySeverity
 import pt.adcca.model.enums.TestWindow
 
 private const val MAX_FRAME_RATE = 1000L
+private const val MAX_METRIC_TEXT = 2000
 private const val MAX_MATCH_MINUTE = 80L
 private const val MAX_MINUTE_CAP = 120L
 
@@ -183,6 +184,13 @@ data class MetricResponse(
     val unit: String?,
     val higherIsBetter: Boolean,
     val builtin: Boolean,
+    val purpose: String?,
+    /** One step per line. */
+    val steps: String?,
+    val material: String?,
+    val expected: String?,
+    /** Whether the coach asking may change it. */
+    val editable: Boolean,
 )
 
 data class MetricRequest(
@@ -191,6 +199,14 @@ data class MetricRequest(
     @field:Size(max = 20)
     val unit: String? = null,
     val higherIsBetter: Boolean? = null,
+    @field:Size(max = MAX_METRIC_TEXT)
+    val purpose: String? = null,
+    @field:Size(max = MAX_METRIC_TEXT)
+    val steps: String? = null,
+    @field:Size(max = MAX_METRIC_TEXT)
+    val material: String? = null,
+    @field:Size(max = MAX_METRIC_TEXT)
+    val expected: String? = null,
 )
 
 data class AssessmentValueDto(
