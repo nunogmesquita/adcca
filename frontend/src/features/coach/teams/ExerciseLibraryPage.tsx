@@ -198,19 +198,23 @@ export function ExerciseLibraryPage() {
 										})
 									: countText("total", items.length)}
 						</p>
-						<Button
-							variant="link"
-							size="sm"
-							onClick={() => setSelected(new Set(everyone ? [] : items.map((e) => e.id)))}
-						>
-							{t(everyone ? "coach.library.selectNone" : "coach.library.selectAll")}
-						</Button>
+						{!everyone && (
+							<Button
+								variant="link"
+								size="sm"
+								onClick={() => setSelected(new Set(items.map((e) => e.id)))}
+							>
+								{t("coach.library.selectAll")}
+							</Button>
+						)}
+						{picked.length > 0 && (
+							<Button variant="link" size="sm" onClick={() => setSelected(new Set())}>
+								{t("coach.library.selectNone")}
+							</Button>
+						)}
 					</div>
 					{picked.length > 0 && (
 						<div className="flex items-center gap-2">
-							<Button variant="outline" onClick={() => setSelected(new Set())}>
-								{t("common.cancel")}
-							</Button>
 							<Button
 								variant="outline"
 								loading={exporting}
