@@ -1,13 +1,14 @@
+import { type SortableColumn, SortableTable } from "@/components/table/SortableTable";
 import { t } from "@/i18n";
-import { shortName } from "@/utils/shortName";
 import { per40, percent, type SeasonPlayer, type SeasonTotals } from "../live/seasonStats";
+import { type PlayerFace, PlayerName } from "./PlayerName";
 
 interface SeasonStatsViewProps {
 	readonly totals: SeasonTotals;
 	readonly players: readonly SeasonPlayer[];
 	readonly teamName: string;
-	/** Name and shirt number for a player id; unknown ids (guests) are shown as such. */
-	readonly names: ReadonlyMap<string, { name: string; jerseyNumber: number | null }>;
+	/** Who each player id is; unknown ids (guests) are shown as such. */
+	readonly names: ReadonlyMap<string, PlayerFace>;
 	/** False for the youngest: no record, no scorers, no win percentage. */
 	readonly competitive?: boolean;
 }
@@ -19,6 +20,13 @@ const rate = (goals: number, shots: number) => {
 	const value = percent(goals, shots);
 	return value == null ? "–" : `${value}%`;
 };
+
+/** A plain count, left blank at zero so the table reads at a glance. */
+const count = (
+	key: string,
+	label: string,
+	value: (p: SeasonPlayer) => number,
+): SortableColumn<SeasonPlayer> => ({ key, label, value, render: (p) => value(p) || "" });
 
 /** The season so far: results, the team's totals against what it conceded, and each player. */
 export function SeasonStatsView({
@@ -42,6 +50,49 @@ export function SeasonStatsView({
 			rate(totals.goalsFor, totals.us.shots),
 			rate(totals.goalsAgainst, totals.them.shots),
 		],
+	];
+
+	const columns: SortableColumn<SeasonPlayer>[] = [
+		{
+			key: "name",
+			label: t("coach.stats.player"),
+			value: (p) => names.get(p.athleteId)?.name ?? t("coach.season.guest"),
+			render: (p) => (
+				<PlayerName player={names.get(p.athleteId)} unknown={t("coach.season.guest")} />
+			),
+		},
+		count("games", t("coach.season.gamesShort"), (p) => p.games),
+		{
+			key: "minutes",
+			label: t("coach.effort.minutes"),
+			value: (p) => p.seconds,
+			render: (p) => minutes(p.seconds),
+		},
+		...(anyInGoal
+			? [
+					{
+						key: "inGoal",
+						label: t("coach.stats.inGoal"),
+						value: (p: SeasonPlayer) => p.secondsInGoal,
+						render: (p: SeasonPlayer) => minutes(p.secondsInGoal),
+					},
+				]
+			: []),
+		...(competitive
+			? [
+					count("goals", t("coach.live.statGoals"), (p) => p.goals),
+					{
+						key: "per40",
+						label: t("coach.season.goalsPer40"),
+						value: (p: SeasonPlayer) => (p.goals ? (per40(p.goals, p.seconds) ?? 0) : 0),
+						render: (p: SeasonPlayer) =>
+							p.goals ? per40(p.goals, p.seconds)?.toLocaleString("pt-PT") : "",
+					},
+				]
+			: []),
+		count("fouls", t("coach.live.statFouls"), (p) => p.fouls),
+		count("yellows", t("coach.stats.yellowShort"), (p) => p.yellows),
+		count("reds", t("coach.stats.redShort"), (p) => p.reds),
 	];
 
 	return (
@@ -99,71 +150,13 @@ export function SeasonStatsView({
 					<h3 className="mb-2 text-sm font-semibold text-on-surface">
 						{t("coach.season.players")}
 					</h3>
-					<div className="overflow-x-auto rounded-lg border border-border bg-surface">
-						<table className="w-full text-start text-sm">
-							<thead className="bg-surface-container text-xs text-text-light">
-								<tr>
-									<th className="px-3 py-2 font-medium">{t("coach.stats.player")}</th>
-									<th className="px-2 py-2 text-center font-medium">
-										{t("coach.season.gamesShort")}
-									</th>
-									<th className="px-2 py-2 text-center font-medium">{t("coach.effort.minutes")}</th>
-									{anyInGoal && (
-										<th className="px-2 py-2 text-center font-medium">{t("coach.stats.inGoal")}</th>
-									)}
-									{competitive && (
-										<>
-											<th className="px-2 py-2 text-center font-medium">
-												{t("coach.live.statGoals")}
-											</th>
-											<th className="px-2 py-2 text-center font-medium">
-												{t("coach.season.goalsPer40")}
-											</th>
-										</>
-									)}
-									<th className="px-2 py-2 text-center font-medium">{t("coach.live.statFouls")}</th>
-									<th className="px-2 py-2 text-center font-medium">
-										{t("coach.stats.yellowShort")}
-									</th>
-									<th className="px-2 py-2 text-center font-medium">{t("coach.stats.redShort")}</th>
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-border">
-								{players.map((p) => {
-									const known = names.get(p.athleteId);
-									return (
-										<tr key={p.athleteId}>
-											<th scope="row" className="px-3 py-2 font-medium text-on-surface">
-												{known
-													? `${known.jerseyNumber ?? ""} ${shortName(known.name)}`.trim()
-													: t("coach.season.guest")}
-											</th>
-											<td className="px-2 py-2 text-center tabular-nums">{p.games || ""}</td>
-											<td className="px-2 py-2 text-center tabular-nums">{minutes(p.seconds)}</td>
-											{anyInGoal && (
-												<td className="px-2 py-2 text-center tabular-nums">
-													{minutes(p.secondsInGoal)}
-												</td>
-											)}
-											{competitive && (
-												<>
-													<td className="px-2 py-2 text-center font-semibold tabular-nums">
-														{p.goals || ""}
-													</td>
-													<td className="px-2 py-2 text-center tabular-nums">
-														{p.goals ? per40(p.goals, p.seconds)?.toLocaleString("pt-PT") : ""}
-													</td>
-												</>
-											)}
-											<td className="px-2 py-2 text-center tabular-nums">{p.fouls || ""}</td>
-											<td className="px-2 py-2 text-center tabular-nums">{p.yellows || ""}</td>
-											<td className="px-2 py-2 text-center tabular-nums">{p.reds || ""}</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</div>
+					<SortableTable
+						label={t("coach.season.players")}
+						rows={players}
+						rowKey={(p) => p.athleteId}
+						sortBy="minutes"
+						columns={columns}
+					/>
 				</section>
 			)}
 		</div>

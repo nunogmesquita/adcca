@@ -1,13 +1,14 @@
+import { type SortableColumn, SortableTable } from "@/components/table/SortableTable";
 import { t } from "@/i18n";
-import { shortName } from "@/utils/shortName";
 import type { ResultsPlayer, ResultsTotals } from "../live/resultsSeason";
+import { type PlayerFace, PlayerName } from "./PlayerName";
 import { Tile } from "./SeasonStatsView";
 
 interface ResultsSeasonViewProps {
 	readonly totals: ResultsTotals;
 	readonly players: readonly ResultsPlayer[];
-	/** Name and shirt number for a player id. */
-	readonly names: ReadonlyMap<string, { name: string; jerseyNumber: number | null }>;
+	/** Who each player id is. */
+	readonly names: ReadonlyMap<string, PlayerFace>;
 	/** False for the youngest: no record. */
 	readonly competitive?: boolean;
 }
@@ -19,6 +20,24 @@ export function ResultsSeasonView({
 	names,
 	competitive = true,
 }: ResultsSeasonViewProps) {
+	const columns: SortableColumn<ResultsPlayer>[] = [
+		{
+			key: "name",
+			label: t("coach.stats.player"),
+			value: (p) => names.get(p.athleteId)?.name ?? t("coach.season.formerPlayer"),
+			render: (p) => (
+				<PlayerName player={names.get(p.athleteId)} unknown={t("coach.season.formerPlayer")} />
+			),
+		},
+		{ key: "calledUp", label: t("coach.season.calledUp"), value: (p) => p.calledUp },
+		{
+			key: "played",
+			label: t("coach.season.played"),
+			value: (p) => p.played,
+			render: (p) => p.played || "",
+		},
+	];
+
 	return (
 		<div className="space-y-6">
 			<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -38,35 +57,13 @@ export function ResultsSeasonView({
 					<h3 className="mb-2 text-sm font-semibold text-on-surface">
 						{t("coach.season.players")}
 					</h3>
-					<div className="overflow-x-auto rounded-lg border border-border bg-surface">
-						<table className="w-full text-start text-sm">
-							<thead className="bg-surface-container text-xs text-text-light">
-								<tr>
-									<th className="px-3 py-2 font-medium">{t("coach.stats.player")}</th>
-									<th className="px-2 py-2 text-center font-medium">
-										{t("coach.season.calledUp")}
-									</th>
-									<th className="px-2 py-2 text-center font-medium">{t("coach.season.played")}</th>
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-border">
-								{players.map((p) => {
-									const known = names.get(p.athleteId);
-									return (
-										<tr key={p.athleteId}>
-											<th scope="row" className="px-3 py-2 font-medium text-on-surface">
-												{known
-													? `${known.jerseyNumber ?? ""} ${shortName(known.name)}`.trim()
-													: t("coach.season.formerPlayer")}
-											</th>
-											<td className="px-2 py-2 text-center tabular-nums">{p.calledUp}</td>
-											<td className="px-2 py-2 text-center tabular-nums">{p.played || ""}</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</div>
+					<SortableTable
+						label={t("coach.season.players")}
+						rows={players}
+						rowKey={(p) => p.athleteId}
+						sortBy="played"
+						columns={columns}
+					/>
 				</section>
 			)}
 		</div>
