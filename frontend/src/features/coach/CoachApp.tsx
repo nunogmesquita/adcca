@@ -132,7 +132,7 @@ export function CoachApp() {
 						<Route path="biblioteca/jogadas/:moveId" element={<MoveEditorPage />} />
 						<Route path="documentacao" element={<CoachResourcesPage />} />
 					</Route>
-					<Route path="horarios" element={<AdminSchedulesPage />} />
+					<Route path="horarios" element={<AdminSchedulesPage initialLocations={[]} />} />
 					<Route path="perfil" element={<CoachProfilePage />} />
 					<Route path="boas-vindas" element={<WelcomePage />} />
 				</Route>
