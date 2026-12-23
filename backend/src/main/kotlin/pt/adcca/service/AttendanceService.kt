@@ -1,6 +1,8 @@
 package pt.adcca.service
 
+import java.time.Clock
 import java.time.Duration
+import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -40,6 +42,7 @@ class AttendanceService(
     private val enrollmentRepository: EnrollmentRepository,
     private val squadService: CoachSquadService,
     private val documentService: DocumentService,
+    private val clock: Clock,
 ) {
 
     @Transactional(readOnly = true)
@@ -64,6 +67,7 @@ class AttendanceService(
     fun save(teamId: UUID, eventId: UUID, coachId: UUID, request: SaveAttendanceRequest): AttendanceSheetResponse {
         val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = trainingOf(teamId, eventId)
+        requireOpen(team, event)
         val rows = request.rows.orEmpty()
         if (rows.size > MAX_ROWS) throw BadRequestException(Messages.ATTENDANCE_TOO_MANY)
 
@@ -129,7 +133,10 @@ class AttendanceService(
         sessionMinutes: Int,
         coachId: UUID,
     ): SessionAttendance {
-        val status = row.status ?: throw BadRequestException(Messages.ATTENDANCE_ROW_INVALID)
+        val sent = row.status ?: throw BadRequestException(Messages.ATTENDANCE_ROW_INVALID)
+        // Someone who came has nothing to explain; otherwise the reason says how the absence counts.
+        val reason = row.absenceReason.takeIf { !sent.trained }
+        val status = reason?.status ?: sent
         val trial = row.trialName?.trim()?.ifEmpty { null }
         checkWho(row, trial, squadIds, known)
         val rpe = if (status.trained && trial == null) row.rpe else null
@@ -145,6 +152,7 @@ class AttendanceService(
             guest = row.guest == true && row.athleteId != null,
             status = status,
             note = row.note?.trim()?.ifEmpty { null },
+            absenceReason = reason,
             rpe = rpe,
             minutes = minutes,
             sleep = wellness?.sleep,
@@ -180,7 +188,8 @@ class AttendanceService(
         val saved = attendanceRepository.findByEventId(event.id!!)
         val squad = squadService.activeSquad(team)
         val athleteIds = squad.map { it.athlete.id!! } + saved.filter { it.guest }.mapNotNull { it.athleteId }
-        val injured = injuryService.outOfTraining(athleteIds)
+        // The simple sheet only asks who came: injuries are kept by the sports with the whole portal.
+        val injured = if (TeamFeatures.of(team).full) injuryService.outOfTraining(athleteIds) else emptySet()
         val photos = documentService.getPhotoUrls(EntityType.ATHLETE, athleteIds)
         val savedByAthlete = saved.filter { it.athleteId != null }.associateBy { it.athleteId!! }
         val guestAthletes = athleteRepository.findAllById(saved.filter { it.guest }.mapNotNull { it.athleteId })
@@ -209,6 +218,7 @@ class AttendanceService(
                 minutes = null,
                 loadAu = null,
                 wellness = null,
+                absenceReason = entry.absenceReason,
             )
         }
         return AttendanceSheetResponse(
@@ -258,7 +268,16 @@ class AttendanceService(
             minutes = saved?.minutes,
             loadAu = AttendanceRules.load(rpe, saved?.minutes ?: minutes),
             wellness = wellness,
+            absenceReason = saved?.absenceReason,
         )
+    }
+
+    /** The simple sheet starts with everyone present, so it opens on the day itself, not before. */
+    private fun requireOpen(team: Team, event: TeamEvent) {
+        val day = LocalDate.ofInstant(event.startsAt, CalendarRules.LISBON)
+        if (!TeamFeatures.of(team).full && day.isAfter(LocalDate.now(clock))) {
+            throw BadRequestException(Messages.ATTENDANCE_NOT_YET)
+        }
     }
 
     private fun trainingOf(teamId: UUID, eventId: UUID): TeamEvent {

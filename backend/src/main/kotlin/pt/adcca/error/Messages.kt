@@ -164,6 +164,7 @@ object Messages {
     const val TEAM_NOT_FOUND = "Equipa não encontrada: %s"
     const val TEAM_NAME_EXISTS = "Já existe uma equipa com o nome '%s' nesta atividade"
     const val ATTENDANCE_ONLY_TRAINING = "A presença só se regista em treinos."
+    const val ATTENDANCE_NOT_YET = "As presenças abrem no dia do treino."
     const val ATTENDANCE_ROW_INVALID = "Linha de presenças inválida: indique um atleta ou o nome de quem experimenta."
     const val ATTENDANCE_NOT_IN_SQUAD = "O atleta não pertence ao plantel. Adicione-o como convidado."
     const val ATTENDANCE_DUPLICATE = "Há atletas repetidos nas presenças."

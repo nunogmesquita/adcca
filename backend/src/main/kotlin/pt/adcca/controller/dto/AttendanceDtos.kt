@@ -3,6 +3,7 @@ package pt.adcca.controller.dto
 import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.util.UUID
+import pt.adcca.model.enums.AbsenceReason
 import pt.adcca.model.enums.AttendanceStatus
 
 data class WellnessDto(val sleep: Int?, val fatigue: Int?, val stress: Int?, val soreness: Int?)
@@ -30,6 +31,8 @@ data class AttendanceRowResponse(
     val wellness: WellnessDto?,
     /** The athlete's photo, a signed link; none for a trial child. */
     val photoUrl: String? = null,
+    /** Why they did not come; null when they did, or when no reason was given. */
+    val absenceReason: AbsenceReason? = null,
 )
 
 data class AttendanceSheetResponse(
@@ -55,6 +58,8 @@ data class AttendanceRowRequest(
     val rpe: Int? = null,
     val minutes: Int? = null,
     val wellness: WellnessDto? = null,
+    /** Why they did not come. It decides the status: justified, or not when they gave no notice. */
+    val absenceReason: AbsenceReason? = null,
 )
 
 data class SaveAttendanceRequest(val rows: List<AttendanceRowRequest>? = null)

@@ -128,6 +128,63 @@ class AttendanceIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the reason decides whether an absence is justified`() {
+        save(
+            training,
+            """{"rows":[
+              {"athleteId":"${ana.id}","status":"ABSENT","absenceReason":"ILLNESS"},
+              {"athleteId":"${rui.id}","status":"EXCUSED","absenceReason":"NO_NOTICE"},
+              {"trialName":"Eva","status":"PRESENT","absenceReason":"SCHOOL"}
+            ]}""",
+        ).andExpect {
+            status { isOk() }
+            jsonPath("$.rows[?(@.name=='Ana')].status") { value("EXCUSED") }
+            jsonPath("$.rows[?(@.name=='Ana')].absenceReason") { value("ILLNESS") }
+            jsonPath("$.rows[?(@.name=='Rui')].status") { value("ABSENT") }
+            // She came, so there is nothing to explain.
+            jsonPath("$.rows[?(@.name=='Eva')].status") { value("PRESENT") }
+            jsonPath("$.rows[?(@.name=='Eva')].absenceReason") { value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())) }
+        }
+    }
+
+    @Test
+    fun `the calendar says how many came to each recorded training`() {
+        save(
+            training,
+            """{"rows":[{"athleteId":"${ana.id}","status":"LATE"},{"athleteId":"${rui.id}","status":"ABSENT"}]}""",
+        ).andExpect { status { isOk() } }
+        val open = event(team, TeamEventType.TRAINING, "2026-10-15T17:00:00Z", "2026-10-15T18:30:00Z")
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/calendar?from=2026-10-01&to=2026-10-31") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.events[?(@.id=='${training.id}')].attendance.present") { value(1) }
+            jsonPath("$.events[?(@.id=='${training.id}')].attendance.total") { value(2) }
+            jsonPath("$.events[?(@.id=='${open.id}')].attendance.total") { isEmpty() }
+        }
+    }
+
+    @Test
+    fun `the simple sheet of the other sports opens on the day of the training`() {
+        val me = coachRepository.findAll().first { it.cognitoSub == "attendance-sub" }
+        val dance = activityRepository.save(activity("Turma A", sport = "Dança Criativa"))
+        val eva = enrol("Eva", dance)
+        val class1 = teamOf("Turma A", dance, me, eva)
+        val sheetOf = { event: TeamEvent -> "/api/v1/admin/coaches/my-teams/${class1.id}/calendar/events/${event.id}/attendance" }
+        val put = { event: TeamEvent ->
+            mvc.put(sheetOf(event)) {
+                with(coachJwt)
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"rows":[{"athleteId":"${eva.id}","status":"PRESENT"}]}"""
+            }
+        }
+        val now = java.time.Instant.now()
+        put(event(class1, TeamEventType.TRAINING, now.toString(), now.plusSeconds(3600).toString()))
+            .andExpect { status { isOk() } }
+        val later = now.plus(java.time.Duration.ofDays(2))
+        put(event(class1, TeamEventType.TRAINING, later.toString(), later.plusSeconds(3600).toString()))
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `a guest from another team and a trial child can be added by name`() {
         save(
             training,
@@ -273,8 +330,8 @@ class AttendanceIT : IntegrationTestBase() {
     private fun event(of: Team, type: TeamEventType, start: String, end: String): TeamEvent =
         eventRepository.saveAndFlush(TeamEvent(of.id!!, type, null, Instant.parse(start), Instant.parse(end)))
 
-    private fun activity(level: String) = Activity(
-        sport = "Futsal",
+    private fun activity(level: String, sport: String = "Futsal") = Activity(
+        sport = sport,
         level = level,
         season = SEASON,
         price = BigDecimal("30.00"),

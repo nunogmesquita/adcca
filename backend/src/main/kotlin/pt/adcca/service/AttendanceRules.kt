@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import java.util.UUID
+import pt.adcca.controller.dto.AttendanceCount
 import pt.adcca.model.SessionAttendance
 import pt.adcca.model.enums.AttendanceStatus
 import kotlin.math.roundToLong
@@ -17,6 +18,11 @@ object AttendanceRules {
 
     /** Whether the athlete trained, so attendance counts them as present. */
     fun attended(status: AttendanceStatus) = status.trained
+
+    /** How many trained out of everyone on each recorded sheet, by session. */
+    fun counts(rows: Collection<SessionAttendance>): Map<UUID, AttendanceCount> =
+        rows.groupBy { it.eventId }
+            .mapValues { (_, sheet) -> AttendanceCount(sheet.count { attended(it.status) }, sheet.size) }
 
     /**
      * Attendance per athlete over the sessions that have attendance recorded: those who trained
