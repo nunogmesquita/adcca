@@ -149,7 +149,7 @@ export interface TeamSeasonSettings {
 	trainingEnd: string;
 	defaultStart: string;
 	defaultEnd: string;
-	/** False until the coach has confirmed the period once. */
+	/** Whether the period is saved for the team, as it is once its trainings are created. */
 	configured: boolean;
 	generatedAt: string | null;
 }
@@ -197,12 +197,6 @@ export async function fetchCalendar(
 export async function fetchSeasonSettings(teamId: string): Promise<TeamSeasonSettings> {
 	const response = await authFetch(`${base(teamId)}/settings`);
 	return response.json();
-}
-
-/** Adds the trainings the schedule gives that are not on the calendar yet; returns how many. */
-export async function generateTrainings(teamId: string): Promise<number> {
-	const response = await authFetch(`${base(teamId)}/generate`, { method: "POST" });
-	return (await response.json()).created;
 }
 
 export async function createEvent(teamId: string, event: TeamEventInput): Promise<TeamEvent> {

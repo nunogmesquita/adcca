@@ -206,7 +206,6 @@ object Messages {
     const val TRAINING_OUTSIDE_SEASON = "Os treinos desta época vão de %s a %s. Escolha um dia dentro desse período."
     const val TRAINING_OVERLAP = "Já há um treino a essa hora (%s, %s–%s). Escolha outra hora."
     const val TRAINING_PERIOD = "O período de treinos tem de ter fim depois do início, até %s dias."
-    const val TEAM_NO_SCHEDULE = "A equipa não tem horário de treinos. Defina o horário primeiro."
     const val NOTE_KEY_INVALID = "Período inválido para a nota."
     const val BLACKOUT_NOT_FOUND = "Período não encontrado"
     const val BLACKOUT_DATES = "A data de fim não pode ser anterior à de início."

@@ -59,6 +59,14 @@ class TeamEvent(
     @Column(name = "series_id")
     var seriesId: UUID? = null,
 
+    /** When the team's schedule says this training starts, even after a coach moved it; null when added by hand. */
+    @Column(name = "scheduled_start")
+    var scheduledStart: Instant? = null,
+
+    /** Created from the schedule and never edited since, so it still follows the schedule. */
+    @Column(nullable = false)
+    var automatic: Boolean = false,
+
 ) : BaseEntity() {
 
     /** Two coaches editing the same event: the second save is refused instead of overwriting. */

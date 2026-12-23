@@ -54,6 +54,7 @@ class AttendanceService(
         val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = trainingOf(teamId, eventId)
         event.wellness = enabled
+        event.automatic = false
         eventRepository.save(event)
         return toSheet(team, event)
     }

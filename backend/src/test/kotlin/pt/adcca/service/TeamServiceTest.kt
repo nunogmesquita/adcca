@@ -67,6 +67,9 @@ class TeamServiceTest {
     private lateinit var athleteRepository: AthleteRepository
 
     @Mock
+    private lateinit var automaticTrainings: AutomaticTrainingsService
+
+    @Mock
     private lateinit var coachRepository: CoachRepository
 
     @Mock

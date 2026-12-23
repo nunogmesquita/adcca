@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.BlackoutRequest
 import pt.adcca.controller.dto.BlackoutResponse
 import pt.adcca.controller.dto.GameDetailsResponse
-import pt.adcca.controller.dto.GenerateTrainingsResponse
 import pt.adcca.controller.dto.PeriodNoteResponse
 import pt.adcca.controller.dto.SavePeriodNoteRequest
 import pt.adcca.controller.dto.SaveSeasonSettingsRequest
@@ -54,6 +53,7 @@ class TeamCalendarService(
     private val blackoutRepository: SeasonBlackoutRepository,
     private val gameDetailsService: GameDetailsService,
     private val planRepository: UtPlanRepository,
+    private val automaticTrainings: AutomaticTrainingsService,
 ) {
 
     @Transactional
@@ -113,45 +113,6 @@ class TeamCalendarService(
         return settings(team)
     }
 
-    /**
-     * Creates the trainings the schedule gives over the training period, skipping the team's own
-     * pauses and trainings already there. National holidays keep their trainings: the coach
-     * decides whether to cancel, move or keep each one. Safe to run again: it only adds what is
-     * missing.
-     */
-    @Transactional
-    fun generateTrainings(teamId: UUID, coachId: UUID): GenerateTrainingsResponse {
-        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
-        val schedule = team.schedule ?: team.activity.schedule
-        if (schedule.isEmpty()) throw BadRequestException(Messages.TEAM_NO_SCHEDULE)
-        val season = seasonRepository.findByTeamId(teamId) ?: run {
-            val (start, end) = CalendarRules.trainingPeriodOf(team.activity.season, team.activity.startDate)
-            seasonRepository.save(TeamSeason(teamId, start, end))
-        }
-        val pauses = blackoutsOf(team).filter { it.kind == BlackoutKind.TEAM }
-        val planned = CalendarRules.plannedTrainings(season.trainingStart, season.trainingEnd, schedule) { day ->
-            pauses.any { !day.isBefore(it.startDate) && !day.isAfter(it.endDate) }
-        }
-        val missing = planned.filter {
-            !eventRepository.existsByTeamIdAndTypeAndStartsAt(teamId, TeamEventType.TRAINING, it.startsAt)
-        }
-        eventRepository.saveAll(
-            missing.map {
-                TeamEvent(
-                    teamId = teamId,
-                    type = TeamEventType.TRAINING,
-                    startsAt = it.startsAt,
-                    endsAt = it.endsAt,
-                    location = team.activity.location,
-                    createdBy = coachId,
-                    updatedBy = coachId,
-                )
-            },
-        )
-        if (season.generatedAt == null) season.generatedAt = Instant.now()
-        return GenerateTrainingsResponse(missing.size)
-    }
-
     @Transactional
     fun createEvent(teamId: UUID, coachId: UUID, request: TeamEventRequest): TeamEventResponse =
         create(accessibleTeam(teamId, coachId, TeamAccess.WRITE), Editor.coach(coachId), request)
@@ -168,7 +129,7 @@ class TeamCalendarService(
     fun deleteEvent(teamId: UUID, eventId: UUID, coachId: UUID, scope: SeriesScope = SeriesScope.ONE) {
         accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = ownEvent(teamId, eventId)
-        eventRepository.deleteAll(if (scope == SeriesScope.FOLLOWING) seriesFrom(event) else listOf(event))
+        delete(if (scope == SeriesScope.FOLLOWING) seriesFrom(event) else listOf(event))
     }
 
     /**
@@ -181,6 +142,11 @@ class TeamCalendarService(
         val wanted = ids.toSet()
         val events = eventRepository.findAllById(wanted).filter { it.teamId == teamId }
         if (events.size != wanted.size) throw NotFoundException(Messages.EVENT_NOT_FOUND)
+        delete(events)
+    }
+
+    private fun delete(events: List<TeamEvent>) {
+        automaticTrainings.remember(events)
         eventRepository.deleteAll(events)
     }
 
@@ -209,7 +175,7 @@ class TeamCalendarService(
 
     @Transactional
     fun deleteAsAdmin(teamId: UUID, eventId: UUID) {
-        eventRepository.delete(ownEvent(teamId, eventId))
+        delete(listOf(ownEvent(teamId, eventId)))
     }
 
     private fun create(team: Team, editor: Editor, request: TeamEventRequest): TeamEventResponse {
@@ -372,6 +338,7 @@ class TeamCalendarService(
         event.notes = request.notes?.trim()?.ifEmpty { null }
         event.updatedBy = editor.coachId
         event.updatedByAdmin = editor.admin
+        event.automatic = false
         try {
             val saved = eventRepository.saveAndFlush(event)
             val game = if (saved.type == TeamEventType.GAME) {

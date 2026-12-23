@@ -21,7 +21,7 @@ class TeamSeason(
     @Column(name = "training_end", nullable = false)
     var trainingEnd: LocalDate,
 
-    /** When the trainings were first generated; the calendar is never regenerated on its own. */
+    /** When the trainings were first created from the schedule (see AutomaticTrainingsService). */
     @Column(name = "generated_at")
     var generatedAt: Instant? = null,
 

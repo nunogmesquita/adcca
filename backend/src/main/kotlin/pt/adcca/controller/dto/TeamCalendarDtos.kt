@@ -88,8 +88,6 @@ data class TeamCalendarResponse(
     val notes: List<PeriodNoteResponse>,
 )
 
-data class GenerateTrainingsResponse(val created: Int)
-
 /** The events to delete at once; a season holds a few hundred at most. */
 data class DeleteEventsRequest(
     @field:NotEmpty

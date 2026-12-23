@@ -12,7 +12,6 @@ import { featuresOfSport } from "./teamFeatures";
 const api = vi.hoisted(() => ({
 	fetchSeasonSettings: vi.fn(),
 	fetchCalendar: vi.fn(),
-	generateTrainings: vi.fn(),
 	createEvent: vi.fn(),
 	updateEvent: vi.fn(),
 	deleteEvent: vi.fn(),
@@ -200,26 +199,11 @@ describe("PlansLayout", () => {
 		);
 	});
 
-	it("generates the trainings from the period the activity sets, with no dates to fill in", async () => {
-		api.fetchSeasonSettings.mockResolvedValue(settings(false));
-		api.fetchCalendar.mockImplementation(() => Promise.resolve(calendar(false, [])));
-		api.generateTrainings.mockResolvedValue(72);
-		show({ schedule: [{ weekday: "TUESDAY", startTime: "18:00", endTime: "19:30" }] });
-
-		expect(await screen.findByText("Período de treinos")).toBeInTheDocument();
-		expect(screen.queryByLabelText(/treino/i)).not.toBeInTheDocument();
-		expect(api.generateTrainings).not.toHaveBeenCalled();
-		await userEvent.click(screen.getByRole("button", { name: "Gerar treinos" }));
-
-		await waitFor(() => expect(api.generateTrainings).toHaveBeenCalledWith("t1"));
-	});
-
-	it("explains that a team without a schedule can't have trainings generated", async () => {
-		api.fetchSeasonSettings.mockResolvedValue(settings(false));
+	it("explains that a team without a schedule has no trainings, and still shows the calendar", async () => {
 		api.fetchCalendar.mockImplementation(() => Promise.resolve(calendar(false, [])));
 		show({ schedule: [] });
 		expect(await screen.findByText(/ainda não tem horário/)).toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: "Gerar treinos" })).not.toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: /Semana 42/ })).toBeInTheDocument();
 	});
 
 	it("shows an error when the calendar can't be loaded", async () => {

@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.BlackoutRequest
 import pt.adcca.controller.dto.BlackoutResponse
 import pt.adcca.controller.dto.DeleteEventsRequest
-import pt.adcca.controller.dto.GenerateTrainingsResponse
 import pt.adcca.controller.dto.SavePeriodNoteRequest
 import pt.adcca.controller.dto.SaveSeasonSettingsRequest
 import pt.adcca.controller.dto.TeamCalendarResponse
@@ -64,10 +63,6 @@ class TeamCalendarController(
         @PathVariable teamId: UUID,
         @Valid @RequestBody request: SaveSeasonSettingsRequest,
     ): TeamSeasonSettingsResponse = service.saveSettings(teamId, me(jwt), request)
-
-    @PostMapping("/generate")
-    fun generate(@AuthenticationPrincipal jwt: Jwt?, @PathVariable teamId: UUID): GenerateTrainingsResponse =
-        service.generateTrainings(teamId, me(jwt))
 
     @PostMapping("/events")
     @ResponseStatus(HttpStatus.CREATED)
