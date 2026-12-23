@@ -3,8 +3,8 @@ import { arrowOf, nextStep } from "./diagramEdits";
 import { arrowCurve, length, type Point, pointAt } from "./diagramGeometry";
 
 /** How long each step stands still, how long it takes to become the next, and the pause at the end. */
-export const HOLD_MS = 1000;
-export const MOVE_MS = 2400;
+export const HOLD_MS = 1300;
+export const MOVE_MS = 3300;
 export const END_MS = 1500;
 
 /** One moment of a move being played: what to draw, and which step it belongs to. */
