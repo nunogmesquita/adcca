@@ -22,9 +22,11 @@ import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Coach
 import pt.adcca.model.Document
+import pt.adcca.model.Exercise
 import pt.adcca.model.enums.DocumentStatus
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
+import pt.adcca.model.enums.UtPart
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.DocumentRepository
 import pt.adcca.repository.ExerciseRepository
@@ -100,6 +102,15 @@ class ExerciseLibraryIT : IntegrationTestBase() {
             jsonPath("$.name") { value("Rondo 4x2") }
             jsonPath("$.currentVersion") { value(1) }
             jsonPath("$.authorName") { value("Library Me") }
+        }
+    }
+
+    @Test
+    fun `the library lists every exercise, however many there are`() {
+        exerciseRepository.saveAll((1..305).map { Exercise("Muitos $it", UtPart.MAIN, createdBy = me.id) })
+        mvc.get("/api/v1/coach/exercises?authorId=${me.id}") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(305) }
         }
     }
 
