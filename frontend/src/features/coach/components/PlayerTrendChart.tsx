@@ -73,6 +73,7 @@ export function PlayerTrendChart({ title, note, player, points, averages }: Play
 						<Legend wrapperStyle={{ fontSize: 13 }} />
 						<Line
 							type="linear"
+							isAnimationActive={false}
 							name={t("coach.physical.fitness.team")}
 							dataKey="team"
 							stroke={ct.tickFill}
@@ -83,6 +84,7 @@ export function PlayerTrendChart({ title, note, player, points, averages }: Play
 						{/* A session the player missed leaves the line whole: it joins the results they do have. */}
 						<Line
 							type="linear"
+							isAnimationActive={false}
 							name={player}
 							dataKey="player"
 							stroke="var(--color-primary)"

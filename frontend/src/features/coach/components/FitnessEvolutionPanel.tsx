@@ -114,7 +114,7 @@ export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPane
 					)}
 					<div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
 						{/* Above the table where they stack, so choosing a player shows their chart. */}
-						<div className="xl:order-last">
+						<div className="xl:sticky xl:top-4 xl:order-last">
 							<PlayerTrendChart
 								title={`${shortName(player.name)}, ${metric.name}`}
 								note={[
