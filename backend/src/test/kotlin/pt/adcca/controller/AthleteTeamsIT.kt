@@ -1,6 +1,8 @@
 package pt.adcca.controller
 
 import java.math.BigDecimal
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -22,18 +24,24 @@ import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
+import pt.adcca.model.SessionAttendance
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
+import pt.adcca.model.TeamEvent
+import pt.adcca.model.enums.AttendanceStatus
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.PlayerPosition
+import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.SessionAttendanceRepository
+import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 
 /** `GET /athletes/{id}/teams`: an athlete on a Futsal team and a Ginástica team, plus an old season. */
@@ -47,6 +55,8 @@ class AthleteTeamsIT : IntegrationTestBase() {
     @Autowired private lateinit var athleteRepository: AthleteRepository
     @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
     @Autowired private lateinit var teamRepository: TeamRepository
+    @Autowired private lateinit var eventRepository: TeamEventRepository
+    @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var athlete: Athlete
@@ -87,6 +97,25 @@ class AthleteTeamsIT : IntegrationTestBase() {
             jsonPath("$[0].position") { value("PIVOT") }
             jsonPath("$[1].teamName") { value("Ginástica Base") }
             jsonPath("$[1].jerseyNumber") { value(null) }
+        }
+    }
+
+    @Test
+    fun `each team says how many of its recorded trainings the athlete came to`() {
+        listOf(AttendanceStatus.PRESENT, AttendanceStatus.LATE, AttendanceStatus.EXCUSED).forEachIndexed { day, status ->
+            val start = Instant.parse("2026-10-13T17:00:00Z").plus(Duration.ofDays(day.toLong()))
+            val event = eventRepository.saveAndFlush(
+                TeamEvent(gymTeam.id!!, TeamEventType.TRAINING, null, start, start.plus(Duration.ofHours(1))),
+            )
+            attendanceRepository.saveAndFlush(
+                SessionAttendance(eventId = event.id!!, athleteId = athlete.id, status = status),
+            )
+        }
+        mvc.get("/api/v1/admin/athletes/${athlete.id}/teams") { with(adminJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$[0].sessions") { value(0) }
+            jsonPath("$[1].sessions") { value(3) }
+            jsonPath("$[1].attended") { value(2) }
         }
     }
 

@@ -205,6 +205,9 @@ export interface AthleteTeamMembership {
 	season: string;
 	jerseyNumber: number | null;
 	position: string | null;
+	/** The team's recorded trainings the athlete was on the sheet of, and how many they came to. */
+	sessions: number;
+	attended: number;
 }
 
 /** The athlete's teams in the active season, from the server. */

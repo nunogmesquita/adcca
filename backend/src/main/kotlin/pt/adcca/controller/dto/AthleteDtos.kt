@@ -130,6 +130,9 @@ data class AthleteTeamResponse(
     val season: String,
     val jerseyNumber: Int?,
     val position: String?,
+    /** The team's recorded trainings the athlete was on the sheet of, and how many of them they came to. */
+    val sessions: Int,
+    val attended: Int,
 )
 
 data class AthleteEnrollmentHistoryEntry(

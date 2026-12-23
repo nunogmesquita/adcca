@@ -1772,6 +1772,7 @@ export const pt = {
 			sections: {
 				siblings: "Irmãos",
 				teams: "Equipas",
+				attendance: "Presenças esta época",
 				enrollmentHistory: "Histórico de inscrições",
 				history: "Histórico",
 				suspensions: "Suspensões",
@@ -1810,6 +1811,8 @@ export const pt = {
 				ownLevel: "Escalão do atleta ({{level}})",
 				otherLevels: "Outros escalões (jogar acima)",
 				jersey: "Nº {{number}}",
+				attendance: "{{attended}} de {{sessions}} treinos",
+				attendanceOne: "{{attended}} de 1 treino",
 			},
 			siblings: {
 				noSiblings: "Sem irmãos registados.",
