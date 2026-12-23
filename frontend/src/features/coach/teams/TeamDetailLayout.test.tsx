@@ -89,7 +89,7 @@ describe("TeamDetailLayout", () => {
 		expect(screen.getByText(/etapas de formação do jogador de futsal da FPF/)).toBeInTheDocument();
 	});
 
-	it("gives a volleyball team its plan, games and physical tabs, but no warm-up or caderno", async () => {
+	it("gives a volleyball team its plan, games and squad tabs, but no Físico, warm-up or caderno", async () => {
 		api.fetchTeamById.mockResolvedValue({
 			id: "t1",
 			name: "Infantis",
@@ -102,9 +102,10 @@ describe("TeamDetailLayout", () => {
 			features: featuresOfSport("Voleibol"),
 		});
 		show();
-		for (const tab of ["Planos", "Jogos", "Estatísticas", "Físico", "Plantel"]) {
+		for (const tab of ["Planos", "Jogos", "Estatísticas", "Plantel"]) {
 			expect(await screen.findByRole("link", { name: tab })).toBeInTheDocument();
 		}
+		expect(screen.queryByRole("link", { name: "Físico" })).toBeNull();
 		expect(screen.queryByRole("link", { name: "Aquecimento" })).toBeNull();
 		expect(screen.queryByRole("link", { name: "Caderno tático" })).toBeNull();
 	});

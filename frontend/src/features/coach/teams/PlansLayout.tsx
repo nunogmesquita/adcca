@@ -38,6 +38,9 @@ const VIEWS: { path: string; key: ViewKey }[] = [
 	{ path: "microciclo", key: "micro" },
 ];
 
+/** The sheet of `planSheets` that prints each view. */
+const SHEET_OF_VIEW: Record<ViewKey, string> = { macro: "season", meso: "month", micro: "week" };
+
 /** What the three views of Planos share. */
 export interface PlansOutlet {
 	/** Null for a team that does not plan; it still has its calendar. */
@@ -100,7 +103,9 @@ export function PlansLayout() {
 	const [exporting, setExporting] = useState(false);
 	const [seasonOpen, setSeasonOpen] = useState(false);
 	const readOnly = useReadOnly();
-	const onMacro = useLocation().pathname.endsWith("/macrociclo");
+	const { pathname } = useLocation();
+	const view = VIEWS.find((v) => pathname.endsWith(`/${v.path}`));
+	const onMacro = view?.key === "macro";
 
 	const error = planError ?? calendarError;
 	if (loading) return <LoadingState />;
@@ -252,6 +257,7 @@ export function PlansLayout() {
 			)}
 			{exporting && plan && (
 				<A4ExportDialog
+					initial={view && SHEET_OF_VIEW[view.key]}
 					onClose={() => setExporting(false)}
 					sheets={planSheets({
 						teamId,

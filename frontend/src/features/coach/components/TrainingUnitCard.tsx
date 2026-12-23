@@ -31,7 +31,7 @@ export function TrainingUnitCard({ event, to, today, onCancel, selection }: Trai
 	// The whole card opens the unit (its link stretches over it); the cancel button sits above.
 	return (
 		<div
-			className={`relative flex items-center gap-4 rounded-xl border border-border p-4 ${event.attendanceTaken ? "bg-status-success-bg" : "bg-status-warning-bg"} transition hover:border-primary/50 hover:shadow-md has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-primary`}
+			className={`relative flex items-center gap-4 rounded-xl border border-border p-4 ${event.planSaved ? "bg-status-success-bg" : "bg-surface"} transition hover:border-primary/50 hover:shadow-md has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-primary`}
 		>
 			{selection && (
 				<input

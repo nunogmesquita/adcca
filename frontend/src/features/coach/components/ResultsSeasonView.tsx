@@ -38,7 +38,7 @@ export function ResultsSeasonView({
 					<h3 className="mb-2 text-sm font-semibold text-on-surface">
 						{t("coach.season.players")}
 					</h3>
-					<div className="overflow-x-auto rounded-lg border border-border">
+					<div className="overflow-x-auto rounded-lg border border-border bg-surface">
 						<table className="w-full text-start text-sm">
 							<thead className="bg-surface-container text-xs text-text-light">
 								<tr>

@@ -6,6 +6,7 @@ import {
 	arrowOps,
 	courtOps,
 	frameOps,
+	itemOps,
 	length,
 	PALETTES,
 	viewBox,
@@ -76,6 +77,16 @@ describe("diagramGeometry", () => {
 		expect(line[line.length - 1][1]).toBeCloseTo(0);
 		expect(Math.max(...line.map((p) => Math.abs(p[1])))).toBeGreaterThan(0.2);
 		expect(length(line)).toBeGreaterThan(10);
+	});
+
+	it("draws the ball as a football inside its circle, not a dot", () => {
+		const ops = itemOps({ kind: "BALL", x: 10, y: 5 }, PALETTES.screen);
+		expect(ops[0]).toMatchObject({ op: "circle", cx: 10, cy: 5, fill: "#ffffff" });
+		const patches = ops.filter((o) => o.op === "polygon");
+		expect(patches).toHaveLength(6);
+		const r = ops[0]?.op === "circle" ? ops[0].r : 0;
+		for (const patch of patches)
+			for (const [x, y] of patch.points) expect(Math.hypot(x - 10, y - 5)).toBeLessThanOrEqual(r);
 	});
 
 	it("paints players over arrows and colours our keeper white", () => {

@@ -7,7 +7,6 @@ import {
 } from "@/api/coachGameExtras";
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
 import { Alert, EmptyState, LoadingState } from "@/components/ui";
-import { ChipGroup } from "@/components/ui/ChipGroup";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { ResultsSeasonView } from "../components/ResultsSeasonView";
@@ -18,8 +17,6 @@ import { resultsSeasonOf } from "../live/resultsSeason";
 import { filterGames, type SeasonFilter, storedFilter, storeFilter } from "../live/seasonFilter";
 import { seasonOf } from "../live/seasonStats";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
-
-type View = "season" | "trained";
 
 /** The team's season: from the live logs where games are recorded live, from the results otherwise. */
 export function SeasonStatsPage() {
@@ -81,11 +78,10 @@ function ResultsSeasonStats() {
 	);
 }
 
-/** Built from every game that was recorded live this season. */
+/** Built from every game recorded live this season: totals and players, then where goals are conceded. */
 function LiveSeasonStats() {
 	const { teamId } = useTeamContext();
 	const features = useTeamFeatures();
-	const [view, setView] = useState<View>("season");
 	const [allLogs, setLogs] = useState<SeasonGameLog[] | null>(null);
 	const [filter, setFilter] = useSeasonFilter(teamId);
 	const logs = useMemo(() => (allLogs ? filterGames(allLogs, filter) : null), [allLogs, filter]);
@@ -108,9 +104,6 @@ function LiveSeasonStats() {
 		[squad],
 	);
 
-	const views: View[] = ["season"];
-	if (features.tagging) views.push("trained");
-
 	if (error) return <Alert>{error}</Alert>;
 	if (!season) return <LoadingState />;
 	if (allLogs?.length === 0) return <EmptyState variant="card" message={t("coach.season.empty")} />;
@@ -118,19 +111,6 @@ function LiveSeasonStats() {
 	return (
 		<div className="space-y-4">
 			<h2 className="text-lg font-semibold text-on-surface">{t("coach.season.title")}</h2>
-			{views.length > 1 && (
-				<ChipGroup
-					legend={t("coach.analysis.view")}
-					hideLegend
-					name="season-view"
-					value={view}
-					options={views.map((value) => ({
-						value,
-						label: t(`coach.analysis.viewName.${value}`),
-					}))}
-					onChange={setView}
-				/>
-			)}
 			<SeasonFilterSelect
 				teamId={teamId}
 				value={filter}
@@ -140,7 +120,7 @@ function LiveSeasonStats() {
 			{season.totals.games === 0 && (
 				<EmptyState variant="card" message={t("coach.season.filterEmpty")} />
 			)}
-			{view === "season" && season.totals.games > 0 && (
+			{season.totals.games > 0 && (
 				<SeasonStatsView
 					totals={season.totals}
 					players={season.players}
@@ -149,7 +129,7 @@ function LiveSeasonStats() {
 					competitive={features.competitiveStats}
 				/>
 			)}
-			{view === "trained" && logs && season.totals.games > 0 && (
+			{features.tagging && logs && season.totals.games > 0 && (
 				<TrainedPlayedView teamId={teamId} logs={logs} />
 			)}
 		</div>

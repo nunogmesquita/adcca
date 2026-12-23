@@ -1,9 +1,11 @@
 package pt.adcca.service
 
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -23,6 +25,7 @@ import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamSeasonRepository
+import pt.adcca.repository.TeamWeekPlanRepository
 import pt.adcca.repository.TrainingBlockRepository
 
 /**
@@ -39,6 +42,7 @@ class CoachTodoService(
     private val squadService: CoachSquadService,
     private val injuryService: InjuryService,
     private val blockRepository: TrainingBlockRepository,
+    private val weekRepository: TeamWeekPlanRepository,
     private val teamSeasonRepository: TeamSeasonRepository,
     private val emdService: EmdService,
     private val modelo2Service: Modelo2Service,
@@ -124,19 +128,22 @@ class CoachTodoService(
         return listOf(CoachTodoResponse(TodoType.MODELO2_DUE.name, team.id, team.name, detail = due.toString()))
     }
 
-    /** From U13 a team plans in blocks: a nudge when this week has none, never a block on saving. */
+    /** From U13 a team plans: a nudge when this week has neither a block nor objectives of its own. */
     private fun planTodos(team: Team, now: Instant): List<CoachTodoResponse> {
         if (TeamFeatures.of(team).planning != PlanningNeed.REQUIRED) return emptyList()
         val today = LocalDate.ofInstant(now, CalendarRules.LISBON)
         val season = teamSeasonRepository.findByTeamId(team.id!!)
         val (start, end) = season?.let { it.trainingStart to it.trainingEnd }
             ?: CalendarRules.trainingPeriodOf(team.activity.season, team.activity.startDate)
-        val covered = blockRepository.existsByTeamIdAndStartsOnLessThanEqualAndEndsOnGreaterThanEqual(
+        val hasBlock = blockRepository.existsByTeamIdAndStartsOnLessThanEqualAndEndsOnGreaterThanEqual(
             team.id!!,
             today,
             today,
         )
-        if (today.isBefore(start) || today.isAfter(end) || covered) return emptyList()
+        val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val planned =
+            hasBlock || !weekRepository.findByTeamIdAndWeekStart(team.id!!, monday)?.objectives.isNullOrEmpty()
+        if (today.isBefore(start) || today.isAfter(end) || planned) return emptyList()
         return listOf(CoachTodoResponse(TodoType.PLAN_MISSING.name, team.id, team.name, date = today))
     }
 

@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
-import type { CourtView, DiagramItem } from "@/api/coachMoves";
-import { MAX_FRAMES } from "@/api/coachMoves";
+import type { CourtView, DiagramFrame, DiagramItem } from "@/api/coachMoves";
+import { MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
 import { t } from "@/i18n";
 import {
 	type ArrowTool,
@@ -12,10 +12,13 @@ import {
 	newArrow,
 	newItem,
 	removeItem,
+	updateItem,
 } from "../diagramEdits";
-import { arrowOps, PALETTES, PLAYER_RADIUS } from "../diagramGeometry";
+import { arrowCurve, arrowOps, PALETTES, PLAYER_RADIUS } from "../diagramGeometry";
 import type { DiagramEditor } from "../useDiagramEditor";
 import { CourtDiagram, DrawOps } from "./CourtDiagram";
+import { MoveMedia } from "./MoveMedia";
+import { MovePlayer } from "./MovePlayer";
 import { SelectedItemFields } from "./SelectedItemFields";
 import { StepStrip } from "./StepStrip";
 import { ToolGlyph } from "./ToolGlyph";
@@ -38,23 +41,35 @@ const VIEWS: CourtView[] = ["FULL", "HALF_ATTACK", "HALF_DEFENCE"];
 const NUDGE = 0.5;
 
 type Drag =
-	| { kind: "item"; index: number; last: [number, number] }
-	| { kind: "end"; index: number }
+	| { kind: "item"; index: number; from: [number, number]; origin: DiagramItem; saved: boolean }
+	| { kind: "end"; index: number; saved: boolean }
 	| { kind: "new-arrow"; tool: ArrowTool; from: [number, number]; to: [number, number] };
 
 interface CourtBoardEditorProps {
 	readonly editor: DiagramEditor;
+	/** Names the files downloaded from here. */
+	readonly title?: string;
+	readonly onError?: (message: string) => void;
 }
 
 /**
  * Draws a move on the court: pick a tool and tap to place a player, the ball, a block, a zone or a
- * text; drag to draw a pass, run, dribble or shot. With "Mover", drag anything, or pick it and use the
- * arrow keys. Each step is one picture; a new step starts where the last one ended.
+ * text; drag to draw a pass, run, dribble or shot. Whatever is there can be dragged with any tool but
+ * the arrows, which start on it, or picked and moved with the arrow keys. Each step is one picture; a
+ * new step starts where the last one ended.
  */
-export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
+export function CourtBoardEditor({
+	editor,
+	title = "",
+	onError = () => {},
+}: CourtBoardEditorProps) {
 	const { frame, selected, tool } = editor;
 	const svg = useRef<SVGSVGElement>(null);
 	const [drag, setDrag] = useState<Drag | null>(null);
+	// What is playing: any change to the drawing, or to the tool or step, goes back to drawing.
+	const now = `${tool}|${editor.current}`;
+	const [played, setPlayed] = useState<{ steps: DiagramFrame[]; now: string } | null>(null);
+	const playing = played?.steps === editor.steps && played.now === now;
 
 	const toMetres = (event: { clientX: number; clientY: number }): [number, number] => {
 		// Older engines (and jsdom) have no getScreenCTM; the court's origin is a safe answer there.
@@ -69,26 +84,36 @@ export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
 		if (event.button !== 0) return;
 		const at = toMetres(event);
 		if (isArrowTool(tool)) {
-			event.currentTarget.setPointerCapture(event.pointerId);
+			event.currentTarget.setPointerCapture?.(event.pointerId);
 			setDrag({ kind: "new-arrow", tool, from: at, to: at });
 			return;
 		}
 		const item = newItem(frame, tool, ...at);
 		if (item) {
+			if (frame.items.length >= MAX_ITEMS) return;
+			event.currentTarget.setPointerCapture?.(event.pointerId);
 			editor.edit((f) => addItem(f, item));
 			editor.setSelected(frame.items.length);
+			// Still held: it follows the finger until let go, as part of the same change.
+			setDrag({ kind: "item", index: frame.items.length, from: at, origin: item, saved: true });
 			return;
 		}
 		editor.setSelected(null);
 	};
 
 	const onItemDown = (event: PointerEvent, index: number, end = false) => {
-		if (tool !== "SELECT" || event.button !== 0) return;
+		const item = frame.items[index];
+		if (!item || event.button !== 0 || isArrowTool(tool)) return;
+		// A zone is ground to place things on, unless it is the one being moved.
+		if (item.kind === "ZONE" && tool !== "SELECT" && index !== selected) return;
 		event.stopPropagation();
-		svg.current?.setPointerCapture(event.pointerId);
+		svg.current?.setPointerCapture?.(event.pointerId);
 		editor.setSelected(index);
-		editor.checkpoint();
-		setDrag(end ? { kind: "end", index } : { kind: "item", index, last: toMetres(event) });
+		setDrag(
+			end
+				? { kind: "end", index, saved: false }
+				: { kind: "item", index, from: toMetres(event), origin: item, saved: false },
+		);
 	};
 
 	const onMove = (event: PointerEvent<SVGSVGElement>) => {
@@ -96,17 +121,23 @@ export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
 		const at = toMetres(event);
 		if (drag.kind === "new-arrow") {
 			setDrag({ ...drag, to: at });
-		} else if (drag.kind === "end") {
-			const [toX, toY] = clampPoint(...at);
-			editor.replace((f) => ({
-				...f,
-				items: f.items.map((item, i) => (i === drag.index ? { ...item, toX, toY } : item)),
-			}));
-		} else {
-			const [dx, dy] = [at[0] - drag.last[0], at[1] - drag.last[1]];
-			editor.replace((f) => moveItem(f, drag.index, dx, dy));
-			setDrag({ ...drag, last: at });
+			return;
 		}
+		// The first movement is what can be undone; a tap that only picks changes nothing.
+		if (!drag.saved) {
+			editor.checkpoint();
+			setDrag({ ...drag, saved: true });
+		}
+		if (drag.kind === "end") {
+			const [toX, toY] = clampPoint(...at);
+			editor.replace((f) => updateItem(f, drag.index, { toX, toY }));
+			return;
+		}
+		// Always from where it was picked up: adding up small movements would lose them to rounding.
+		const { index, origin, from } = drag;
+		editor.replace((f) =>
+			moveItem(updateItem(f, index, origin), index, at[0] - from[0], at[1] - from[1]),
+		);
 	};
 
 	const onUp = () => {
@@ -114,6 +145,8 @@ export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
 			const long = Math.hypot(drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]) > 1;
 			if (long) {
 				editor.edit((f) => addItem(f, newArrow(drag.tool, drag.from, drag.to)));
+				// Back to the cursor, so what was just drawn can be moved.
+				editor.setTool("SELECT");
 				editor.setSelected(frame.items.length);
 			}
 		}
@@ -143,18 +176,20 @@ export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
 
 	const hint = tool === "SELECT" ? "SELECT" : isArrowTool(tool) ? "ARROW" : "PLACE";
 	const preview = drag?.kind === "new-arrow" ? newArrow(drag.tool, drag.from, drag.to) : null;
+	// Zones under everything and arrows under the players, as they are painted, so what shows is what is picked.
+	const layer = (item: DiagramItem) => (item.kind === "ZONE" ? 0 : item.kind === "ARROW" ? 1 : 2);
+	const handles = frame.items
+		.map((item, index) => ({ item, index }))
+		.sort((a, b) => layer(a.item) - layer(b.item));
 	const selectedItem = selected != null ? frame.items[selected] : undefined;
 
 	return (
 		<div className="flex flex-col gap-4">
-			<p className="text-sm text-on-surface-variant md:hidden">
-				{t("coach.moves.editor.toolHint.PLACE")}
-			</p>
-			<div className="flex flex-col gap-4 md:flex-row">
+			<div className="flex flex-col gap-3">
 				<div
 					role="toolbar"
 					aria-label={t("coach.moves.editor.tools")}
-					className="hidden shrink-0 grid-cols-2 gap-1 rounded-lg bg-navy-panel p-2 md:grid md:w-48"
+					className="grid grid-cols-4 gap-1 rounded-lg bg-navy-panel p-1.5 sm:grid-cols-6 2xl:grid-cols-12"
 				>
 					{TOOLS.map((option) => {
 						const on = option === tool;
@@ -164,7 +199,7 @@ export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
 								type="button"
 								aria-pressed={on}
 								onClick={() => editor.setTool(option)}
-								className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-md px-1 text-xs font-semibold ${
+								className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md px-0.5 text-xs font-semibold ${
 									on ? "bg-primary text-white" : "text-white/80 hover:bg-navy-light"
 								}`}
 							>
@@ -175,7 +210,7 @@ export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
 					})}
 				</div>
 
-				<div className="min-w-0 flex-1">
+				<div className="min-w-0">
 					<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
 						<fieldset className="inline-flex rounded-lg bg-surface-container-high p-1">
 							<legend className="sr-only">{t("coach.moves.editor.view")}</legend>
@@ -195,7 +230,15 @@ export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
 								</button>
 							))}
 						</fieldset>
-						<div className="flex gap-1">
+						<div className="flex flex-wrap gap-1">
+							<MoveMedia
+								title={title}
+								frames={editor.steps}
+								frame={frame}
+								playing={playing}
+								onPlay={(play) => setPlayed(play ? { steps: editor.steps, now } : null)}
+								onError={onError}
+							/>
 							<IconButton
 								label={t("coach.moves.editor.undo")}
 								disabled={!editor.canUndo}
@@ -224,44 +267,50 @@ export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
 						</div>
 					</div>
 
-					<CourtDiagram
-						frame={frame}
-						svgRef={svg}
-						label={t("coach.moves.editor.court", { step: editor.current + 1 })}
-						svgProps={{
-							role: "application",
-							focusable: "true",
-							tabIndex: 0,
-							onPointerDown: onCourtDown,
-							onPointerMove: onMove,
-							onPointerUp: onUp,
-							onPointerCancel: onUp,
-							onKeyDown: onKey,
-						}}
-						className={`touch-none rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary ${
-							tool === "SELECT" ? "cursor-default" : "cursor-crosshair"
-						}`}
-					>
-						<rect x={-3} y={-3} width={46} height={26} fill="transparent" pointerEvents="all" />
-						{frame.items.map((item, index) => (
-							<ItemHandle
-								// biome-ignore lint/suspicious/noArrayIndexKey: items have no id; the index is their identity in a step
-								key={index}
-								item={item}
-								active={index === selected}
-								onDown={(event, end) => onItemDown(event, index, end)}
-							/>
-						))}
-						{preview ? <DrawOps ops={arrowOps(preview, PALETTES.screen.ink)} /> : null}
-					</CourtDiagram>
-					<p className="mt-2 text-sm text-on-surface-variant">
-						{t(`coach.moves.editor.toolHint.${hint}`)}
-						{frame.items.length >= 40 ? ` ${t("coach.moves.editor.full")}` : ""}
-					</p>
+					{playing ? (
+						<MovePlayer frames={editor.steps} />
+					) : (
+						<>
+							<CourtDiagram
+								frame={frame}
+								svgRef={svg}
+								label={t("coach.moves.editor.court", { step: editor.current + 1 })}
+								svgProps={{
+									role: "application",
+									focusable: "true",
+									tabIndex: 0,
+									onPointerDown: onCourtDown,
+									onPointerMove: onMove,
+									onPointerUp: onUp,
+									onPointerCancel: onUp,
+									onKeyDown: onKey,
+								}}
+								className={`touch-none rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary ${
+									tool === "SELECT" ? "cursor-default" : "cursor-crosshair"
+								}`}
+							>
+								<rect x={-3} y={-3} width={46} height={26} fill="transparent" pointerEvents="all" />
+								{handles.map(({ item, index }) => (
+									<ItemHandle
+										key={index}
+										item={item}
+										active={index === selected}
+										movable={!isArrowTool(tool)}
+										onDown={(event, end) => onItemDown(event, index, end)}
+									/>
+								))}
+								{preview ? <DrawOps ops={arrowOps(preview, PALETTES.screen.ink)} /> : null}
+							</CourtDiagram>
+							<p className="mt-2 text-sm text-on-surface-variant">
+								{t(`coach.moves.editor.toolHint.${hint}`)}
+								{frame.items.length >= MAX_ITEMS ? ` ${t("coach.moves.editor.full")}` : ""}
+							</p>
+						</>
+					)}
 				</div>
 			</div>
 
-			{selectedItem && selected != null ? (
+			{selectedItem && selected != null && !playing ? (
 				<SelectedItemFields
 					item={selectedItem}
 					onChange={(patch) =>
@@ -282,69 +331,61 @@ export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
 function ItemHandle({
 	item,
 	active,
+	movable,
 	onDown,
 }: {
 	readonly item: DiagramItem;
 	readonly active: boolean;
+	/** False while an arrow is in hand: pressing an item then starts the arrow on it. */
+	readonly movable: boolean;
 	readonly onDown: (event: PointerEvent, end?: boolean) => void;
 }) {
-	const ring = active ? "#ff9245" : "transparent";
-	if (item.kind === "ARROW") {
-		const toX = item.toX ?? item.x;
-		const toY = item.toY ?? item.y;
-		return (
-			<g>
-				<line
-					x1={item.x}
-					y1={item.y}
-					x2={toX}
-					y2={toY}
-					stroke={active ? "rgba(255,146,69,0.35)" : "transparent"}
-					strokeWidth={1.2}
-					strokeLinecap="round"
-					onPointerDown={(e) => onDown(e)}
-				/>
-				{active ? (
-					<circle
-						cx={toX}
-						cy={toY}
-						r={0.7}
-						fill="#ff9245"
-						stroke="#22293c"
-						strokeWidth={0.1}
-						onPointerDown={(e) => onDown(e, true)}
+	const className = movable ? "cursor-move" : undefined;
+	const ring = {
+		fill: "transparent",
+		stroke: active ? "#ff9245" : "transparent",
+		strokeWidth: 0.15,
+		strokeDasharray: "0.5 0.35",
+		className,
+		onPointerDown: (e: PointerEvent) => onDown(e),
+	};
+	switch (item.kind) {
+		case "ARROW":
+			return (
+				<g className={className}>
+					<polyline
+						points={arrowCurve(item)
+							.map(([x, y]) => `${x},${y}`)
+							.join(" ")}
+						fill="none"
+						pointerEvents="stroke"
+						stroke={active ? "rgba(255,146,69,0.35)" : "transparent"}
+						strokeWidth={1.2}
+						strokeLinecap="round"
+						onPointerDown={(e) => onDown(e)}
 					/>
-				) : null}
-			</g>
-		);
+					{active ? (
+						<circle
+							cx={item.toX ?? item.x}
+							cy={item.toY ?? item.y}
+							r={0.7}
+							fill="#ff9245"
+							stroke="#22293c"
+							strokeWidth={0.1}
+							onPointerDown={(e) => onDown(e, true)}
+						/>
+					) : null}
+				</g>
+			);
+		case "ZONE":
+			return <rect x={item.x} y={item.y} width={item.w ?? 4} height={item.h ?? 4} {...ring} />;
+		case "TEXT": {
+			const width = Math.max(2, (item.text ?? "").length * 0.55);
+			return <rect x={item.x - width / 2} y={item.y - 0.8} width={width} height={1.6} {...ring} />;
+		}
+		default:
+			return <circle cx={item.x} cy={item.y} r={PLAYER_RADIUS + 0.45} {...ring} />;
 	}
-	if (item.kind === "ZONE") {
-		return (
-			<rect
-				x={item.x}
-				y={item.y}
-				width={item.w ?? 4}
-				height={item.h ?? 4}
-				fill="transparent"
-				stroke={ring}
-				strokeWidth={0.15}
-				strokeDasharray="0.5 0.35"
-				onPointerDown={(e) => onDown(e)}
-			/>
-		);
-	}
-	return (
-		<circle
-			cx={item.x}
-			cy={item.y}
-			r={PLAYER_RADIUS + 0.45}
-			fill="transparent"
-			stroke={ring}
-			strokeWidth={0.15}
-			strokeDasharray="0.5 0.35"
-			onPointerDown={(e) => onDown(e)}
-		/>
-	);
 }
 
 function IconButton({

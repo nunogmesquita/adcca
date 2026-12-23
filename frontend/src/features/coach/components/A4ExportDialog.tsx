@@ -42,6 +42,8 @@ export interface A4SheetChoice {
 
 interface A4ExportDialogProps {
 	readonly sheets: readonly A4SheetChoice[];
+	/** The sheet picked at first, such as the view the coach is on; the first one when absent. */
+	readonly initial?: string;
 	readonly onClose: () => void;
 }
 
@@ -50,8 +52,8 @@ const OPTION_LABEL = {
 } as const;
 
 /** Picks a planning sheet, its week or month and what goes on it, then downloads or prints the PDF. */
-export function A4ExportDialog({ sheets, onClose }: A4ExportDialogProps) {
-	const [id, setId] = useState(sheets[0]?.id);
+export function A4ExportDialog({ sheets, initial, onClose }: A4ExportDialogProps) {
+	const [id, setId] = useState(initial ?? sheets[0]?.id);
 	const [options, setOptions] = useState<SheetOptions>({
 		diagrams: true,
 	});

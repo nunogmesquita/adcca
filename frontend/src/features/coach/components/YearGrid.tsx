@@ -75,7 +75,7 @@ export function YearGrid({
 		const off = blackoutOn(blackouts, day);
 		const onDay = byDay.get(day) ?? [];
 		const kind = mainKind(onDay);
-		// A training day is green once its unit is done and yellow while it is still a draft.
+		// A training day is green once its plan is saved and white until then.
 		const tone =
 			kind === "TRAINING"
 				? eventClasses(onDay.find((e) => e.type === "TRAINING") ?? { type: "TRAINING" })

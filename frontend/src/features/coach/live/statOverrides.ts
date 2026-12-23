@@ -44,7 +44,7 @@ function sideWith(stats: TeamStats, team: Team, overrides: StatOverrides): TeamS
 		next[FIELD[stat]] = value;
 	}
 	next.onTargetPct = pct(next.onTarget, next.shots);
-	next.conversionPct = pct(next.goals, next.onTarget);
+	next.conversionPct = pct(next.goals, next.shots);
 	return next;
 }
 

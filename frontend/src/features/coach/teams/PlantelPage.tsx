@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { type AttendanceSummary, fetchAttendanceSummary } from "@/api/coachAttendance";
+import { fetchPhysicalOverview, type PhysicalAthlete } from "@/api/coachPhysical";
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
 import { Alert, EmptyState, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { hasJerseyNumbers } from "@/utils/sportRules";
 import { SquadList } from "../components/SquadList";
+import { TeamPhysicalSection } from "../components/TeamPhysicalSection";
 import { AthleteDetailModal } from "./AthleteDetailModal";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
@@ -16,6 +18,7 @@ const AVAILABLE_LAST = 99;
 const availabilityRank = (athlete: SquadAthlete) =>
 	athlete.injury ? (athlete.injury.stage ?? -1) : AVAILABLE_LAST;
 
+/** The squad, each player's details in a dialog, and the team's physical report under it. */
 export function PlantelPage() {
 	const { teamId, teamName, sport, level } = useTeamContext();
 	const features = useTeamFeatures();
@@ -26,6 +29,7 @@ export function PlantelPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [sortBy, setSortBy] = useState<SortField>(showJersey ? "jersey" : "name");
 	const [attendance, setAttendance] = useState<Map<string, AttendanceSummary>>(new Map());
+	const [physical, setPhysical] = useState<Map<string, PhysicalAthlete>>(new Map());
 	// The open player lives in the address (?atleta=), so coming back from their injuries page
 	// opens their dialog again.
 	const [params, setParams] = useSearchParams();
@@ -76,6 +80,21 @@ export function PlantelPage() {
 		};
 	}, [teamId]);
 
+	useEffect(() => {
+		let cancelled = false;
+		setPhysical(new Map());
+		if (!features.physical) return;
+		// Like attendance, the load only adds to the list.
+		fetchPhysicalOverview(teamId)
+			.then((athletes) => {
+				if (!cancelled) setPhysical(new Map(athletes.map((a) => [a.athleteId, a])));
+			})
+			.catch(() => undefined);
+		return () => {
+			cancelled = true;
+		};
+	}, [teamId, features.physical]);
+
 	const sortedSquad = useMemo(() => sortSquad(squad, sortBy), [squad, sortBy]);
 
 	return (
@@ -117,10 +136,13 @@ export function PlantelPage() {
 					athletes={sortedSquad}
 					onSelect={setSelectedAthlete}
 					attendance={attendance}
+					physical={physical}
 					showPositions={showPositions}
 					showJersey={showJersey}
 				/>
 			)}
+
+			{!loading && !error && features.physical && <TeamPhysicalSection teamId={teamId} />}
 
 			{selectedAthlete && (
 				<AthleteDetailModal

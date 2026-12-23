@@ -25,9 +25,7 @@ type TabKey =
 	| "games"
 	| "stats"
 	| "plantel"
-	| "physical"
 	| "staff"
-	| "functions"
 	| "warmup"
 	| "playbook"
 	| "gallery";
@@ -38,9 +36,7 @@ const TABS: { path: string; key: TabKey; shows: (features: TeamFeatures) => bool
 	{ path: "jogos", key: "games", shows: (f) => f.games },
 	{ path: "estatisticas", key: "stats", shows: (f) => f.games },
 	{ path: "plantel", key: "plantel", shows: () => true },
-	{ path: "fisico", key: "physical", shows: (f) => f.physical },
 	{ path: "equipa-tecnica", key: "staff", shows: (f) => f.full },
-	{ path: "funcoes", key: "functions", shows: (f) => f.full },
 	{ path: "aquecimento", key: "warmup", shows: (f) => f.warmup },
 	{ path: "caderno", key: "playbook", shows: (f) => f.playbook },
 	{ path: "galeria", key: "gallery", shows: () => true },

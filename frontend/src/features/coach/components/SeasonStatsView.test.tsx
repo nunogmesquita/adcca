@@ -37,7 +37,7 @@ describe("SeasonStatsView", () => {
 		expect(screen.getByText("Golos sofridos").previousElementSibling).toHaveTextContent("12");
 	});
 
-	it("compares the team with what its opponents did, with the conversion rate", () => {
+	it("compares the team with what its opponents did, with the goals per shot", () => {
 		show();
 		const row = (label: string) =>
 			within(screen.getByRole("rowheader", { name: label }).closest("tr") as HTMLElement)
@@ -45,7 +45,7 @@ describe("SeasonStatsView", () => {
 				.map((c) => c.textContent);
 		expect(row("Remates")).toEqual(["80", "50"]);
 		expect(row("Faltas")).toEqual(["30", "33"]);
-		expect(row("% conversão")).toEqual(["50%", "50%"]);
+		expect(row("Eficácia de remate (golos/remates)")).toEqual(["25%", "24%"]);
 	});
 
 	it("lists the players with their games, minutes and goals, and calls an unknown one a guest", () => {

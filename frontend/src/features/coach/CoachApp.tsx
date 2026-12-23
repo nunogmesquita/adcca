@@ -23,7 +23,6 @@ import { CoachResourcesPage } from "@/features/coach/resources/CoachResourcesPag
 import { AssessmentPage } from "@/features/coach/teams/AssessmentPage";
 import { AttendancePage } from "@/features/coach/teams/AttendancePage";
 import { ExerciseLibraryPage } from "@/features/coach/teams/ExerciseLibraryPage";
-import { FunctionsPage } from "@/features/coach/teams/FunctionsPage";
 import { GameCallUpPage } from "@/features/coach/teams/GameCallUpPage";
 import { GameLayout } from "@/features/coach/teams/GameLayout";
 import { GameStatsPage } from "@/features/coach/teams/GameStatsPage";
@@ -31,7 +30,6 @@ import { GamesPage } from "@/features/coach/teams/GamesPage";
 import { GameVideoPage } from "@/features/coach/teams/GameVideoPage";
 import { LiveGamePage } from "@/features/coach/teams/LiveGamePage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
-import { PhysicalPage } from "@/features/coach/teams/PhysicalPage";
 import { PlansIndex, PlansLayout } from "@/features/coach/teams/PlansLayout";
 import { PlantelPage } from "@/features/coach/teams/PlantelPage";
 import { MacrocicloPage, MesocicloPage, MicrocicloPage } from "@/features/coach/teams/PlanViews";
@@ -87,7 +85,8 @@ export function CoachApp() {
 							<Route path="ut" element={<TrainingUnitsPage />} />
 							<Route path="treinos/:eventId" element={<TrainingPlanPage />} />
 							<Route path="equipa-tecnica" element={<StaffPage />} />
-							<Route path="funcoes" element={<FunctionsPage />} />
+							{/* Funções is part of Equipa técnica now; its old address opens it. */}
+							<Route path="funcoes" element={<Navigate to="../equipa-tecnica" replace />} />
 						</Route>
 						<Route element={<FeatureGate need={(f) => f.games} />}>
 							<Route path="jogos" element={<GamesPage />} />
@@ -112,7 +111,8 @@ export function CoachApp() {
 							</Route>
 						</Route>
 						<Route element={<FeatureGate need={(f) => f.physical} />}>
-							<Route path="fisico" element={<PhysicalPage />} />
+							{/* Físico is part of Plantel now; its old address opens it. */}
+							<Route path="fisico" element={<Navigate to="../plantel" replace />} />
 							<Route path="fisico/avaliacoes/:assessmentId" element={<AssessmentPage />} />
 						</Route>
 						<Route element={<FeatureGate need={(f) => f.warmup} />}>

@@ -44,8 +44,8 @@ data class TeamEventResponse(
     val game: GameDetailsResponse? = null,
     /** Shared by the events of a weekly series; null for a one-off. */
     val seriesId: UUID? = null,
-    /** For trainings: whether anyone has saved its attendance, so the unit counts as done. */
-    val attendanceTaken: Boolean = false,
+    /** For trainings: whether its plan has been saved, so the unit counts as complete. */
+    val planSaved: Boolean = false,
 )
 
 data class TeamEventRequest(

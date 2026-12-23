@@ -136,7 +136,7 @@ export function statsOf(events: readonly LiveEvent[]): GameStats {
 	}
 	for (const t of [teams.US, teams.THEM]) {
 		t.onTargetPct = pct(t.onTarget, t.shots);
-		t.conversionPct = pct(t.goals, t.onTarget);
+		t.conversionPct = pct(t.goals, t.shots);
 	}
 	return { us: teams.US, them: teams.THEM, byHalf };
 }

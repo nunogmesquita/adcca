@@ -197,19 +197,6 @@ class AttendanceIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `the calendar marks a training done once its attendance is saved`() {
-        val calendar = "/api/v1/admin/coaches/my-teams/${team.id}/calendar?from=2026-10-12&to=2026-10-18"
-        val ofTraining = "$.events[?(@.id=='${training.id}')].attendanceTaken"
-        mvc.get(calendar) { with(coachJwt) }.andExpect {
-            jsonPath(ofTraining) { value(org.hamcrest.Matchers.contains(false)) }
-        }
-        save(training, """{"rows":[{"athleteId":"${ana.id}","status":"PRESENT"}]}""").andExpect { status { isOk() } }
-        mvc.get(calendar) { with(coachJwt) }.andExpect {
-            jsonPath(ofTraining) { value(org.hamcrest.Matchers.contains(true)) }
-        }
-    }
-
-    @Test
     fun `only trainings have attendance`() {
         mvc.get(sheet(game)) { with(coachJwt) }.andExpect { status { isBadRequest() } }
     }

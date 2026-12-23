@@ -115,25 +115,41 @@ export function moveItem(frame: DiagramFrame, index: number, dx: number, dy: num
 	return updateItem(frame, index, { x, y, toX, toY });
 }
 
+/** How close to a player or the ball an arrow has to start to be theirs, in metres. */
+const REACH = 1.6;
+
+/**
+ * The arrow an item follows: a player its run or dribble, the ball its pass, dribble or shot. With two
+ * players close together, an arrow belongs to the nearest one. The last one drawn wins.
+ */
+export function arrowOf(frame: DiagramFrame, item: DiagramItem): DiagramItem | undefined {
+	if (item.kind !== "PLAYER" && item.kind !== "BALL") return undefined;
+	const follows = (arrow: DiagramItem) =>
+		item.kind === "BALL"
+			? arrow.style !== "RUN"
+			: arrow.style === "RUN" || arrow.style === "DRIBBLE";
+	const away = (from: DiagramItem, arrow: DiagramItem) =>
+		Math.hypot(arrow.x - from.x, arrow.y - from.y);
+	const rivals = frame.items.filter((other) => other.kind === item.kind && other !== item);
+	return frame.items.findLast(
+		(arrow) =>
+			arrow.kind === "ARROW" &&
+			follows(arrow) &&
+			away(item, arrow) < REACH &&
+			rivals.every((other) => away(item, arrow) <= away(other, arrow)),
+	);
+}
+
 /**
  * The step after `frame`: everyone stands where their run ended, the ball sits where the last pass,
  * dribble or shot went, and the arrows are cleared for the next movement.
  */
 export function nextStep(frame: DiagramFrame): DiagramFrame {
-	const arrows = frame.items.filter((i) => i.kind === "ARROW");
-	const near = (item: DiagramItem, arrow: DiagramItem) =>
-		Math.hypot(arrow.x - item.x, arrow.y - item.y) < 1.6;
 	const items = frame.items
-		.filter((i) => i.kind !== "ARROW")
+		.filter((item) => item.kind !== "ARROW")
 		.map((item) => {
-			const moves = arrows.filter(
-				(a) =>
-					near(item, a) &&
-					((item.kind === "PLAYER" && (a.style === "RUN" || a.style === "DRIBBLE")) ||
-						(item.kind === "BALL" && a.style !== "RUN")),
-			);
-			const last = moves[moves.length - 1];
-			return last ? { ...item, x: last.toX ?? item.x, y: last.toY ?? item.y } : item;
+			const arrow = arrowOf(frame, item);
+			return arrow ? { ...item, x: arrow.toX ?? item.x, y: arrow.toY ?? item.y } : item;
 		});
 	return { view: frame.view, note: null, items };
 }

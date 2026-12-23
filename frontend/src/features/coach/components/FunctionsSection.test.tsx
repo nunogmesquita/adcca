@@ -2,8 +2,8 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FunctionDoc } from "@/api/coachTeams";
-import { FunctionsPage } from "./FunctionsPage";
-import { TeamProvider } from "./TeamContext";
+import { TeamProvider } from "../teams/TeamContext";
+import { FunctionsSection } from "./FunctionsSection";
 
 const api = vi.hoisted(() => ({
 	fetchFunctionDoc: vi.fn(),
@@ -33,15 +33,14 @@ const doc = (overrides: Partial<FunctionDoc> = {}): FunctionDoc => ({
 	...overrides,
 });
 
-function show() {
-	render(
-		<TeamProvider
-			value={{ teamId: "t1", teamName: "Iniciados A", sport: "Futsal", level: "Iniciados" }}
-		>
-			<FunctionsPage />
-		</TeamProvider>,
-	);
-}
+const section = (staffKey = "") => (
+	<TeamProvider
+		value={{ teamId: "t1", teamName: "Iniciados A", sport: "Futsal", level: "Iniciados" }}
+	>
+		<FunctionsSection staffKey={staffKey} />
+	</TeamProvider>
+);
+const show = () => render(section());
 
 beforeEach(() => {
 	for (const fn of Object.values(api)) fn.mockReset();
@@ -58,12 +57,23 @@ async function addTask(text: string) {
 	await userEvent.type(within(card).getByRole("textbox", { name: /Tarefa 1/ }), text);
 }
 
-describe("FunctionsPage", () => {
+describe("FunctionsSection", () => {
 	it("opens the game document with its moments and people", async () => {
 		show();
 		expect(await screen.findByRole("region", { name: "Pré-jogo" })).toBeInTheDocument();
 		expect(api.fetchFunctionDoc).toHaveBeenCalledWith("t1", "game");
 		expect(screen.getByRole("radio", { name: "Funções de jogo" })).toBeChecked();
+	});
+
+	it("loads again when the staff changes, unless something is still to save", async () => {
+		const { rerender } = show();
+		await screen.findByRole("region", { name: "Pré-jogo" });
+		rerender(section("c1,c2"));
+		await waitFor(() => expect(api.fetchFunctionDoc).toHaveBeenCalledTimes(2));
+		await addTask("Levar bolas");
+		rerender(section("c1"));
+		expect(screen.getByDisplayValue("Levar bolas")).toBeInTheDocument();
+		expect(api.fetchFunctionDoc).toHaveBeenCalledTimes(2);
 	});
 
 	it("only offers to save once something changed, then saves with the version", async () => {

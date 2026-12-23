@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiagramFrame } from "@/api/coachMoves";
 import { useDiagramEditor } from "../useDiagramEditor";
 import { CourtBoardEditor } from "./CourtBoardEditor";
@@ -19,6 +19,30 @@ function Harness({ start }: { readonly start: DiagramFrame[] }) {
 
 const court = () => screen.getByRole("application");
 
+/** jsdom has no layout: one metre of court is one pixel of the pointer. */
+beforeEach(() => {
+	const identity = { inverse: () => identity };
+	Object.assign(SVGElement.prototype, { getScreenCTM: () => identity });
+	vi.stubGlobal(
+		"DOMPoint",
+		class {
+			constructor(
+				readonly x: number,
+				readonly y: number,
+			) {}
+			matrixTransform() {
+				return this;
+			}
+		},
+	);
+});
+afterEach(() => {
+	Reflect.deleteProperty(SVGElement.prototype, "getScreenCTM");
+	vi.unstubAllGlobals();
+});
+
+const at = (x: number, y: number) => ({ button: 0, pointerId: 1, clientX: x, clientY: y });
+
 describe("CourtBoardEditor", () => {
 	it("places a player with the tool in hand, nudges it with the keys and undoes", async () => {
 		render(<Harness start={[{ view: "FULL", note: null, items: [] }]} />);
@@ -33,6 +57,51 @@ describe("CourtBoardEditor", () => {
 
 		await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
 		expect(latest[0]?.items).toHaveLength(1);
+	});
+
+	it("moves what is on the court with the cursor, even with a placing tool in hand", async () => {
+		const { container } = render(
+			<Harness
+				start={[
+					{
+						view: "FULL",
+						note: null,
+						items: [{ kind: "PLAYER", x: 10, y: 10, side: "OURS", label: "FX" }],
+					},
+				]}
+			/>,
+		);
+		await userEvent.click(screen.getByRole("button", { name: /Bola/ }));
+		const handle = container.querySelector("circle.cursor-move") as SVGCircleElement;
+		fireEvent.pointerDown(handle, at(10, 10));
+		// Many movements smaller than the rounding still add up.
+		for (let i = 1; i <= 100; i++) fireEvent.pointerMove(court(), at(10 + i * 0.03, 10));
+		fireEvent.pointerUp(court(), at(13, 10));
+		expect(latest[0]?.items).toEqual([{ kind: "PLAYER", x: 13, y: 10, side: "OURS", label: "FX" }]);
+
+		await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+		expect(latest[0]?.items[0]).toMatchObject({ x: 10 });
+	});
+
+	it("starts an arrow on a player, then goes back to the cursor", async () => {
+		const { container } = render(
+			<Harness
+				start={[
+					{
+						view: "FULL",
+						note: null,
+						items: [{ kind: "PLAYER", x: 10, y: 10, side: "OURS", label: "FX" }],
+					},
+				]}
+			/>,
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Desmarcação" }));
+		expect(container.querySelector(".cursor-move")).toBeNull();
+		fireEvent.pointerDown(court(), at(10, 10));
+		fireEvent.pointerMove(court(), at(20, 12));
+		fireEvent.pointerUp(court(), at(20, 12));
+		expect(latest[0]?.items[1]).toMatchObject({ kind: "ARROW", style: "RUN", toX: 20, toY: 12 });
+		expect(screen.getByRole("button", { name: "Mover" })).toHaveAttribute("aria-pressed", "true");
 	});
 
 	it("adds a step that starts where the last one ended, and shows the same view on every step", async () => {
@@ -59,5 +128,15 @@ describe("CourtBoardEditor", () => {
 
 		await userEvent.click(screen.getByRole("button", { name: "Meio-campo ataque" }));
 		expect(latest.map((f) => f.view)).toEqual(["HALF_ATTACK", "HALF_ATTACK"]);
+	});
+
+	it("plays the move in place of the drawing, until a tool or step is picked", async () => {
+		const empty: DiagramFrame = { view: "FULL", note: null, items: [] };
+		render(<Harness start={[empty, { ...empty, note: "Remate" }]} />);
+		await userEvent.click(screen.getByRole("button", { name: "Ver animação" }));
+		expect(screen.getByRole("img", { name: "Animação da jogada" })).toBeInTheDocument();
+		expect(screen.queryByRole("application")).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: "Bola" }));
+		expect(court()).toBeInTheDocument();
 	});
 });

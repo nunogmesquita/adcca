@@ -164,12 +164,12 @@ describe("WeekGrid", () => {
 		expect(screen.queryAllByRole("button", { name: /Novo evento/ })).toHaveLength(0);
 	});
 
-	it("paints a done training green and one still a draft yellow", () => {
+	it("paints a training with its plan saved green and one without white", () => {
 		show(true, [
-			{ ...training("t1", "2026-11-03", 14), attendanceTaken: true },
+			{ ...training("t1", "2026-11-03", 14), planSaved: true },
 			training("t2", "2026-11-05", 15),
 		]);
 		expect(screen.getByRole("link", { name: /UT 14/ })).toHaveClass("bg-status-success-bg");
-		expect(screen.getByRole("link", { name: /UT 15/ })).toHaveClass("bg-status-warning-bg");
+		expect(screen.getByRole("link", { name: /UT 15/ })).toHaveClass("bg-surface");
 	});
 });
