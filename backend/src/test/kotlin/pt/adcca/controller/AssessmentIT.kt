@@ -331,7 +331,7 @@ class AssessmentIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `two sessions compare each player against the noise, and a retest tightens it`() {
+    fun `a season follows each player against the noise, and a retest tightens it`() {
         val activity = team.activity
         val squad = listOf(ana) + listOf("Bia", "Caio", "Dani").map { enrol(it, activity) }
         squad.drop(1).forEach { team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, it.id!!), team, it)) }
@@ -342,29 +342,38 @@ class AssessmentIT : IntegrationTestBase() {
             return idOf(save("""{"assessedOn":"$date","window":"$window"$link,"values":${values(*rows)}}"""))
         }
         val from = session("2026-09-01", "PRE_SEASON", null, "30", "31", "32", "33")
-        val to = session("2026-12-15", "MID_SEASON", null, "32", "31.1", "32", "33")
-        val url = "${base()}/fitness/compare?from=$from&to=$to"
+        session("2026-12-15", "MID_SEASON", null, "32", "31.1", "32", "33")
+        val url = "${base()}/fitness/evolution"
 
         mvc.get(url) { with(coachJwt) }.andExpect {
             status { isOk() }
-            jsonPath("$.metrics[0].typicalError") { value(org.hamcrest.Matchers.nullValue()) }
-            jsonPath("$.metrics[0].players[?(@.name == 'Ana')].verdict") { value("IMPROVED") }
-            jsonPath("$.metrics[0].players[?(@.name == 'Bia')].verdict") { value("NOISE") }
+            jsonPath("$[0].typicalError") { value(org.hamcrest.Matchers.nullValue()) }
+            jsonPath("$[0].players[?(@.name == 'Ana')].verdict") { value("IMPROVED") }
+            jsonPath("$[0].players[?(@.name == 'Bia')].verdict") { value("NOISE") }
+            jsonPath("$[0].players[?(@.name == 'Ana')].points.length()") { value(2) }
+            jsonPath("$[0].players[?(@.name == 'Ana')].change") { value(2.0) }
+            jsonPath("$[0].averages[0].value") { value(31.5) }
+            jsonPath("$[0].averages[1].date") { value("2026-12-15") }
         }
 
         session("2026-09-04", "PRE_SEASON", from, "33", "28", "35", "33")
         mvc.get(url) { with(coachJwt) }.andExpect {
-            jsonPath("$.metrics[0].typicalError") { isNumber() }
-            jsonPath("$.metrics[0].players[?(@.name == 'Ana')].verdict") { value("NOISE") }
+            jsonPath("$[0].typicalError") { isNumber() }
+            jsonPath("$[0].players[?(@.name == 'Ana')].verdict") { value("NOISE") }
         }
     }
 
     @Test
-    fun `a comparison is closed to other teams`() {
-        val from = idOf(save("""{"assessedOn":"2026-09-01","values":${values(Triple(ana, cmj, "30"))}}"""))
-        val to = idOf(save("""{"assessedOn":"2026-12-01","values":${values(Triple(ana, cmj, "31"))}}"""))
-        mvc.get("${base(foreign)}/fitness/compare?from=$from&to=$to") { with(coachJwt) }
-            .andExpect { status { is4xxClientError() } }
+    fun `a player with one result has no change yet, and a team without sessions no evolution`() {
+        mvc.get("${base()}/fitness/evolution") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(0) }
+        }
+        save("""{"assessedOn":"2026-09-01","values":${values(Triple(ana, cmj, "30"))}}""")
+        mvc.get("${base()}/fitness/evolution") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].players[0].change") { value(org.hamcrest.Matchers.nullValue()) }
+            jsonPath("$[0].players[0].points[0].value") { value(30.0) }
+        }
     }
 
     private fun growthOf(athlete: Athlete) = mvc.get("/api/v1/coach/athletes/${athlete.id}/growth") { with(coachJwt) }

@@ -52,4 +52,25 @@ describe("SortableTable", () => {
 		await userEvent.click(screen.getByRole("button", { name: /Jogador/ }));
 		expect(names()).toEqual(["Álvaro", "Bia", "Rui"]);
 	});
+
+	it("marks the chosen row, and a column with nothing to sort by has no button", () => {
+		render(
+			<SortableTable<Row>
+				label="Evolução"
+				rows={rows}
+				rowKey={(r) => r.name}
+				sortBy="name"
+				selected="Bia"
+				columns={[
+					{ key: "name", label: "Jogador", value: (r) => r.name },
+					{ key: "line", label: "Época", render: () => "~" },
+				]}
+			/>,
+		);
+		expect(screen.getAllByRole("rowheader")[0]).toHaveTextContent("Álvaro");
+		expect(screen.getByRole("rowheader", { name: "Bia" }).closest("tr")).toHaveClass(
+			"bg-surface-container",
+		);
+		expect(screen.queryByRole("button", { name: "Época" })).not.toBeInTheDocument();
+	});
 });

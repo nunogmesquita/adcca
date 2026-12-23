@@ -409,47 +409,46 @@ export async function deleteAssessment(teamId: string, id: string): Promise<void
 	await authFetch(`${team(teamId)}/assessments/${id}`, { method: "DELETE" });
 }
 
-// --- Two sessions compared ---
+// --- The season's results, test by test ---
 
 export type FitnessVerdict = "IMPROVED" | "DECLINED" | "NOISE";
 
-export interface FitnessPlayerChange {
+export interface FitnessPoint {
+	date: string;
+	value: number;
+}
+
+export interface FitnessPlayerEvolution {
 	athleteId: string;
 	name: string;
-	before: number | null;
-	after: number | null;
+	photoUrl: string | null;
+	/** Oldest first. */
+	points: FitnessPoint[];
+	/** From the first result to the last; null with only one. */
 	change: number | null;
-	/** Null without both results, or with too few players to know what is noise. */
+	/** Null without two results, or with too few players to know what is noise. */
 	verdict: FitnessVerdict | null;
-	/** Against the club's results of this escalão and season. */
+	/** The last result against the club's of this escalão and season. */
 	percentile: number | null;
 }
 
-export interface FitnessMetricComparison {
+export interface FitnessMetricEvolution {
 	metricId: string;
+	code: string;
 	name: string;
 	unit: string | null;
 	higherIsBetter: boolean;
-	smallestWorthwhileChange: number | null;
 	/** Null until the team has repeated this test in a retest. */
 	typicalError: number | null;
-	players: FitnessPlayerChange[];
-}
-
-export interface FitnessComparison {
-	fromDate: string;
-	toDate: string;
-	/** The two sessions were run differently, so they may not be comparable. */
+	/** Its sessions were not all run the same way, so they may not be comparable. */
 	protocolChanged: boolean;
-	metrics: FitnessMetricComparison[];
+	/** The team's average in each session that recorded it. */
+	averages: FitnessPoint[];
+	players: FitnessPlayerEvolution[];
 }
 
-export async function fetchFitnessComparison(
-	teamId: string,
-	from: string,
-	to: string,
-): Promise<FitnessComparison> {
-	const response = await authFetch(`${team(teamId)}/fitness/compare?from=${from}&to=${to}`);
+export async function fetchFitnessEvolution(teamId: string): Promise<FitnessMetricEvolution[]> {
+	const response = await authFetch(`${team(teamId)}/fitness/evolution`);
 	return response.json();
 }
 

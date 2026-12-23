@@ -1,12 +1,7 @@
-import type {
-	AssessmentProtocol,
-	AssessmentSummary,
-	FitnessVerdict,
-	Metric,
-	TestWindow,
-} from "@/api/coachPhysical";
+import type { AssessmentProtocol, FitnessVerdict, Metric, TestWindow } from "@/api/coachPhysical";
 import type { TeamFeatures } from "@/api/teams";
 import { t } from "@/i18n";
+import { formatNumber } from "./physical";
 
 export const TEST_WINDOWS: readonly TestWindow[] = ["PRE_SEASON", "MID_SEASON", "END_SEASON"];
 
@@ -34,11 +29,26 @@ export function verdictLabel(verdict: FitnessVerdict | null): string {
 	}
 }
 
-/** A retest only measures noise: what a coach compares are the sessions of the season, oldest first. */
-export function comparableSessions(assessments: readonly AssessmentSummary[]): AssessmentSummary[] {
-	return assessments
-		.filter((a) => a.retestOf == null)
-		.sort((a, b) => a.assessedOn.localeCompare(b.assessedOn));
+const MAX_DECIMALS = 2;
+
+/** A column of times keeps its decimals: 2,00 beside 1,98, not 2. */
+export function decimalsIn(values: readonly number[]): number {
+	const longest = Math.max(0, ...values.map((v) => String(v).split(".")[1]?.length ?? 0));
+	return Math.min(longest, MAX_DECIMALS);
+}
+
+export function resultText(value: number | null, decimals: number): string {
+	if (value == null) return "—";
+	return value.toLocaleString("pt-PT", {
+		minimumFractionDigits: decimals,
+		maximumFractionDigits: decimals,
+	});
+}
+
+/** A change with its sign, "-0,07"; "" with nothing to compare. */
+export function changeText(change: number | null): string {
+	if (change == null) return "";
+	return `${change > 0 ? "+" : ""}${formatNumber(change)}`;
 }
 
 /** A test only a goalkeeper does. */

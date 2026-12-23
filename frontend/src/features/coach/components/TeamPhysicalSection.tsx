@@ -3,13 +3,18 @@ import { type AssessmentSummary, fetchAssessments } from "@/api/coachPhysical";
 import { Alert, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { AssessmentList } from "./AssessmentList";
-import { FitnessComparisonPanel } from "./FitnessComparisonPanel";
+import { FitnessEvolutionPanel } from "./FitnessEvolutionPanel";
 
 /**
- * The team's part of the physical report, under the squad: two testing sessions compared, and the
- * sessions themselves. Each player's own report opens from their dialog.
+ * The team's part of the physical report, under the squad: the season's results test by test, and
+ * the testing sessions themselves. Each player's own report opens from their dialog.
  */
-export function TeamPhysicalSection({ teamId }: { readonly teamId: string }) {
+interface TeamPhysicalSectionProps {
+	readonly teamId: string;
+	readonly teamName: string;
+}
+
+export function TeamPhysicalSection({ teamId, teamName }: TeamPhysicalSectionProps) {
 	const [assessments, setAssessments] = useState<AssessmentSummary[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
@@ -39,7 +44,7 @@ export function TeamPhysicalSection({ teamId }: { readonly teamId: string }) {
 			{!error && assessments === null && <LoadingState />}
 			{assessments && (
 				<>
-					<FitnessComparisonPanel teamId={teamId} assessments={assessments} />
+					<FitnessEvolutionPanel teamId={teamId} teamName={teamName} />
 					<AssessmentList
 						assessments={assessments}
 						newHref={`/treinador/equipas/${teamId}/fisico/avaliacoes/nova`}

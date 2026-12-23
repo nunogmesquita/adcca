@@ -142,7 +142,9 @@ export function PlantelPage() {
 				/>
 			)}
 
-			{!loading && !error && features.physical && <TeamPhysicalSection teamId={teamId} />}
+			{!loading && !error && features.physical && (
+				<TeamPhysicalSection teamId={teamId} teamName={teamName} />
+			)}
 
 			{selectedAthlete && (
 				<AthleteDetailModal
