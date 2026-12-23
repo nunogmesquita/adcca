@@ -25,8 +25,6 @@ import { usePlan } from "../plan/usePlan";
 import { planSheets } from "../print/planSheets";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
-const LEAN_EVENT_TYPES = ["TRAINING", "MEETING_PARENTS", "OTHER"] as const;
-
 type ViewKey = "macro" | "meso" | "micro";
 
 /** Year, month, week: the three cycles of a season, in the club's words. */
@@ -70,7 +68,7 @@ export function usePlanOutlet(): PlanOutlet {
 }
 
 /**
- * The Planos tab, where a team's calendar and plan are one: Macrociclo (the season), Mesociclo (a
+ * The Planos tab of a Futsal or Voleibol team, where a team's calendar and plan are one: Macrociclo (the season), Mesociclo (a
  * month) and Microciclo (a week). The trainings are there from the start, created from the team's
  * schedule. It adds and changes events, and holds what the three views share. Teams that plan see the plan in each
  * view; the others see the calendar alone.
@@ -85,7 +83,6 @@ export function PlansLayout() {
 		reloadCompetitions,
 	} = useTeamContext();
 	const features = useTeamFeatures();
-	const lean = !features.full;
 	const plans = features.planning !== "NONE";
 	const {
 		calendar,
@@ -129,7 +126,6 @@ export function PlansLayout() {
 		// A game's result or competition moves a table.
 		if (input.type === "GAME") void reloadCompetitions?.();
 	};
-	const views = lean ? VIEWS.filter((v) => v.key !== "macro") : VIEWS;
 
 	const outlet: PlansOutlet = {
 		plan,
@@ -153,7 +149,7 @@ export function PlansLayout() {
 				<NavTabs
 					variant="segmented"
 					label={t("coach.plans.views")}
-					tabs={views.map((view) => ({ to: view.path, label: t(`coach.plans.view.${view.key}`) }))}
+					tabs={VIEWS.map((view) => ({ to: view.path, label: t(`coach.plans.view.${view.key}`) }))}
 				/>
 				{/* On a phone the row fills the width, so the "+" keeps to the right as on other pages. */}
 				<div className="flex flex-1 flex-wrap items-center gap-2 sm:flex-none">
@@ -208,13 +204,12 @@ export function PlansLayout() {
 					}
 					onClose={() => setEditing(null)}
 					attendanceHref={editing.event ? `../presencas/${editing.event.id}` : undefined}
-					planHref={editing.event && !lean ? `../treinos/${editing.event.id}` : undefined}
+					planHref={editing.event ? `../treinos/${editing.event.id}` : undefined}
 					liveHref={
 						editing.event && features.liveGame && features.games
 							? `/treinador/equipas/${teamId}/jogos/${editing.event.id}/ao-vivo`
 							: undefined
 					}
-					eventTypes={lean ? LEAN_EVENT_TYPES : undefined}
 				/>
 			)}
 			{seasonOpen && plan && (

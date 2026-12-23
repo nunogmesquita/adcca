@@ -263,36 +263,4 @@ describe("PlansLayout", () => {
 			expect(picked[0]?.textContent).toMatch(name);
 		});
 	});
-
-	describe("for a sport without planning", () => {
-		it("offers the month and the week, but no season view or notes, and never fetches a plan", async () => {
-			show({ sport: "Xadrez" });
-			await screen.findByText("UT 1");
-			const nav = screen.getByRole("navigation", { name: "Vista dos planos" });
-			expect(
-				within(nav)
-					.getAllByRole("link")
-					.map((link) => link.textContent),
-			).toEqual(["Mesociclo", "Microciclo"]);
-			await userEvent.click(screen.getByRole("link", { name: "Mesociclo" }));
-			expect(screen.queryByRole("textbox", { name: /Objetivos/ })).toBeNull();
-			expect(planApi.fetchSeasonPlan).not.toHaveBeenCalled();
-		});
-
-		it("opens a training to its attendance, with no plan link and no game among the kinds", async () => {
-			show({ sport: "Xadrez" });
-			await userEvent.click(await screen.findByRole("button", { name: /UT 1/ }));
-			const dialog = screen.getByRole("dialog");
-			expect(within(dialog).getByRole("link", { name: "Presenças" })).toBeInTheDocument();
-			expect(within(dialog).queryByRole("link", { name: /Abrir plano|plano/i })).toBeNull();
-			expect(within(dialog).queryByRole("option", { name: "Jogo" })).toBeNull();
-			expect(within(dialog).getByRole("option", { name: "Treino" })).toBeInTheDocument();
-		});
-
-		it("sends the macrociclo address to the week", async () => {
-			show({ sport: "Xadrez", path: "/planos/macrociclo" });
-			expect(await screen.findByText("UT 1")).toBeInTheDocument();
-			expect(screen.getByRole("heading", { name: /Semana 42/ })).toBeInTheDocument();
-		});
-	});
 });

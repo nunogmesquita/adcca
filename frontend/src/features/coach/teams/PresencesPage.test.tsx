@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AttendanceRow } from "@/api/coachAttendance";
-import type { TeamEvent } from "@/api/coachCalendar";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
+import { trainingOn as training } from "../attendance/trainingFixture";
 import { PresencesPage } from "./PresencesPage";
 import { TeamProvider } from "./TeamContext";
 
@@ -33,21 +33,9 @@ vi.mock("@/utils/dateUtils", async (original) => ({
 	todayIso: () => "2026-12-18",
 }));
 
-const training = (id: string, day: string, count?: TeamEvent["attendance"]): TeamEvent => ({
-	id,
-	type: "TRAINING",
-	title: null,
-	startsAt: `${day}T17:15:00Z`,
-	endsAt: `${day}T18:15:00Z`,
-	location: "Ginásio Pequeno",
-	notes: null,
-	version: 0,
-	utNumber: null,
-	attendance: count,
-});
 const settings = { trainingStart: "2026-09-01", trainingEnd: "2027-07-31", configured: true };
 const trainings = [
-	training("done", "2026-12-11", { present: 1, total: 2 }),
+	training("done", "2026-12-11", { attendance: { present: 1, total: 2 } }),
 	training("today", "2026-12-18"),
 	training("next", "2027-01-08"),
 ];

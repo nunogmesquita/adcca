@@ -21,6 +21,7 @@ import { featuresOfSport } from "./teamFeatures";
 /** Each tab shows when the team has what it needs; the sports without the whole portal have three. */
 type TabKey =
 	| "presences"
+	| "trainings"
 	| "plans"
 	| "units"
 	| "games"
@@ -33,7 +34,8 @@ type TabKey =
 
 const TABS: { path: string; key: TabKey; shows: (features: TeamFeatures) => boolean }[] = [
 	{ path: "presencas", key: "presences", shows: (f) => !f.full },
-	{ path: "planos", key: "plans", shows: () => true },
+	{ path: "treinos", key: "trainings", shows: (f) => !f.full },
+	{ path: "planos", key: "plans", shows: (f) => f.full },
 	{ path: "ut", key: "units", shows: (f) => f.full },
 	{ path: "jogos", key: "games", shows: (f) => f.games },
 	{ path: "estatisticas", key: "stats", shows: (f) => f.games },

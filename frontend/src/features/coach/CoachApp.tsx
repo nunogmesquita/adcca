@@ -45,7 +45,13 @@ import {
 	TeamHomeRedirect,
 } from "@/features/coach/teams/TeamFeatureGate";
 import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
+import { PlansToTrainings, TrainingsLayout } from "@/features/coach/teams/TrainingsLayout";
 import { TrainingUnitsPage } from "@/features/coach/teams/TrainingUnitsPage";
+import {
+	TrainingsMonthPage,
+	TrainingsWeekPage,
+	TrainingsYearPage,
+} from "@/features/coach/teams/TrainingViews";
 import { WarmupPage } from "@/features/coach/teams/WarmupPage";
 import { CoachAlbumPage, CoachGalleryPage } from "@/features/gallery/TeamGalleryRoutes";
 import { ClubsManager } from "@/features/games/components/ClubsManager";
@@ -70,7 +76,10 @@ export function CoachApp() {
 					<Route path="equipas" element={<MinhasEquipasPage />} />
 					<Route path="equipas/:teamId" element={<TeamDetailLayout />}>
 						<Route index element={<TeamHomeRedirect />} />
-						<Route path="planos" element={<PlansLayout />}>
+						<Route
+							path="planos"
+							element={<ByTeamKind full={<PlansLayout />} simple={<PlansToTrainings />} />}
+						>
 							<Route index element={<PlansIndex />} />
 							<Route path="macrociclo" element={<MacrocicloPage />} />
 							<Route path="mesociclo" element={<MesocicloPage />} />
@@ -95,6 +104,15 @@ export function CoachApp() {
 						/>
 						<Route path="galeria" element={<CoachGalleryPage />} />
 						<Route path="galeria/:albumId" element={<CoachAlbumPage />} />
+						{/* Treinos, where the sports without the whole portal have their calendar. */}
+						<Route element={<FeatureGate need={(f) => !f.full} />}>
+							<Route path="treinos" element={<TrainingsLayout />}>
+								<Route index element={<Navigate to="mes" replace />} />
+								<Route path="semana" element={<TrainingsWeekPage />} />
+								<Route path="mes" element={<TrainingsMonthPage />} />
+								<Route path="ano" element={<TrainingsYearPage />} />
+							</Route>
+						</Route>
 						{/* The rest depends on the team's features; a team without one lands on its first tab. */}
 						<Route element={<FeatureGate need={(f) => f.full} />}>
 							<Route path="ut" element={<TrainingUnitsPage />} />

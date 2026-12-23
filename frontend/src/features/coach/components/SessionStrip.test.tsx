@@ -1,23 +1,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
-import type { TeamEvent } from "@/api/coachCalendar";
+import { trainingOn as training } from "../attendance/trainingFixture";
 import { SessionStrip } from "./SessionStrip";
 
 afterEach(cleanup);
-
-const training = (id: string, day: string, attendance?: TeamEvent["attendance"]): TeamEvent => ({
-	id,
-	type: "TRAINING",
-	title: null,
-	startsAt: `${day}T17:15:00Z`,
-	endsAt: `${day}T18:15:00Z`,
-	location: null,
-	notes: null,
-	version: 0,
-	utNumber: null,
-	attendance,
-});
 
 describe("SessionStrip", () => {
 	it("gives each day its count, what is missing or that it is still to come, and marks the open one", () => {
@@ -25,7 +12,7 @@ describe("SessionStrip", () => {
 			<MemoryRouter>
 				<SessionStrip
 					trainings={[
-						training("a", "2026-12-11", { present: 9, total: 12 }),
+						training("a", "2026-12-11", { attendance: { present: 9, total: 12 } }),
 						training("b", "2026-12-18"),
 						training("c", "2027-01-08"),
 					]}
