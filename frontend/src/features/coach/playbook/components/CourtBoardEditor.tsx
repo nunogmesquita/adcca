@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import type { CourtView, DiagramFrame, DiagramItem } from "@/api/coachMoves";
-import { MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
+import { DRAWN_MATERIALS, MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
 import { ICONS } from "@/components/ui";
 import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
@@ -20,7 +20,7 @@ import {
 	zoneBetween,
 	zoneCorner,
 } from "../diagramEdits";
-import { arrowCurve, arrowOps, PALETTES, PLAYER_RADIUS } from "../diagramGeometry";
+import { arrowCurve, arrowOps, OBJECT_SIZE, PALETTES, PLAYER_RADIUS } from "../diagramGeometry";
 import type { DiagramEditor } from "../useDiagramEditor";
 import { CourtDiagram, DrawOps } from "./CourtDiagram";
 import { MoveMedia } from "./MoveMedia";
@@ -60,6 +60,8 @@ interface CourtBoardEditorProps {
 	/** Names the files downloaded from here. */
 	readonly title?: string;
 	readonly onError?: (message: string) => void;
+	/** An exercise: a single picture, with training material to put on the court. */
+	readonly exercise?: boolean;
 }
 
 /**
@@ -72,6 +74,7 @@ export function CourtBoardEditor({
 	editor,
 	title = "",
 	onError = () => {},
+	exercise = false,
 }: CourtBoardEditorProps) {
 	const { frame, selected, selection, tool } = editor;
 	const svg = useRef<SVGSVGElement>(null);
@@ -228,7 +231,8 @@ export function CourtBoardEditor({
 		tool === "SELECT" ? "SELECT" : isArrowTool(tool) ? "ARROW" : tool === "ZONE" ? "ZONE" : "PLACE";
 	const preview = drag?.kind === "new-arrow" ? newArrow(drag.tool, drag.from, drag.to) : null;
 	// Zones under everything and arrows under the players, as they are painted, so what shows is what is picked.
-	const layer = (item: DiagramItem) => (item.kind === "ZONE" ? 0 : item.kind === "ARROW" ? 1 : 2);
+	const layer = (item: DiagramItem) =>
+		item.kind === "ZONE" ? 0 : item.kind === "OBJECT" ? 1 : item.kind === "ARROW" ? 2 : 3;
 	const handles = frame.items
 		.map((item, index) => ({ item, index }))
 		.sort((a, b) => layer(a.item) - layer(b.item));
@@ -237,29 +241,22 @@ export function CourtBoardEditor({
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-3">
-				<div
-					role="toolbar"
-					aria-label={t("coach.moves.editor.tools")}
-					className="grid grid-cols-4 gap-1 rounded-lg bg-navy-panel p-1.5 sm:grid-cols-6 2xl:grid-cols-12"
-				>
-					{TOOLS.map((option) => {
-						const on = option === tool;
-						return (
-							<button
-								key={option}
-								type="button"
-								aria-pressed={on}
-								onClick={() => editor.setTool(option)}
-								className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md px-0.5 text-xs font-semibold ${
-									on ? "bg-primary text-white" : "text-white/80 hover:bg-navy-light"
-								}`}
-							>
-								<ToolGlyph tool={option} />
-								{t(`coach.moves.editor.tool.${option}`)}
-							</button>
-						);
-					})}
-				</div>
+				<Toolbar
+					label={t("coach.moves.editor.tools")}
+					tools={TOOLS}
+					columns="2xl:grid-cols-12"
+					tool={tool}
+					onPick={editor.setTool}
+				/>
+				{exercise ? (
+					<Toolbar
+						label={t("coach.moves.editor.material")}
+						tools={DRAWN_MATERIALS}
+						columns="2xl:grid-cols-9"
+						tool={tool}
+						onPick={editor.setTool}
+					/>
+				) : null}
 
 				<div className="min-w-0">
 					<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -413,7 +410,46 @@ export function CourtBoardEditor({
 				/>
 			) : null}
 
-			<StepStrip editor={editor} max={MAX_FRAMES} />
+			{exercise ? null : <StepStrip editor={editor} max={MAX_FRAMES} />}
+		</div>
+	);
+}
+
+/** A row of drawing tools, each with its picture and name. */
+function Toolbar({
+	label,
+	tools,
+	columns,
+	tool,
+	onPick,
+}: {
+	readonly label: string;
+	readonly tools: readonly DiagramTool[];
+	/** How many fit in one row on a wide screen. */
+	readonly columns: string;
+	readonly tool: DiagramTool;
+	readonly onPick: (tool: DiagramTool) => void;
+}) {
+	return (
+		<div
+			role="toolbar"
+			aria-label={label}
+			className={`grid grid-cols-4 gap-1 rounded-lg bg-navy-panel p-1.5 sm:grid-cols-6 ${columns}`}
+		>
+			{tools.map((option) => (
+				<button
+					key={option}
+					type="button"
+					aria-pressed={option === tool}
+					onClick={() => onPick(option)}
+					className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md px-0.5 text-xs font-semibold ${
+						option === tool ? "bg-primary text-white" : "text-white/80 hover:bg-navy-light"
+					}`}
+				>
+					<ToolGlyph tool={option} />
+					{t(`coach.moves.editor.tool.${option}`)}
+				</button>
+			))}
 		</div>
 	);
 }
@@ -470,6 +506,22 @@ function ItemHandle({
 			);
 		case "ZONE":
 			return <rect x={item.x} y={item.y} width={item.w ?? 4} height={item.h ?? 4} {...ring} />;
+		case "OBJECT": {
+			const [w, h] = OBJECT_SIZE[item.material ?? "CONES"].map((side) => side + 0.5) as [
+				number,
+				number,
+			];
+			return (
+				<rect
+					x={item.x - w / 2}
+					y={item.y - h / 2}
+					width={w}
+					height={h}
+					transform={`rotate(${item.angle ?? 0} ${item.x} ${item.y})`}
+					{...ring}
+				/>
+			);
+		}
 		case "TEXT": {
 			const width = Math.max(2, (item.text ?? "").length * 0.55);
 			return <rect x={item.x - width / 2} y={item.y - 0.8} width={width} height={1.6} {...ring} />;

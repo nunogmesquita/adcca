@@ -29,6 +29,8 @@ interface ExerciseFieldsProps {
 	 * asked: it is the section of the UT the exercise was added to.
 	 */
 	readonly inTraining?: boolean;
+	/** False where the diagram is drawn or chosen beside the fields. */
+	readonly diagram?: boolean;
 }
 
 /** Everything that describes an exercise, as the library and the training plan both edit it. */
@@ -39,6 +41,7 @@ export function ExerciseFields({
 	disabled,
 	futsal = true,
 	inTraining = false,
+	diagram: withDiagram = true,
 }: ExerciseFieldsProps) {
 	const set = <K extends keyof ExerciseForm>(key: K, value: ExerciseForm[K]) =>
 		onChange({ ...form, [key]: value });
@@ -156,23 +159,27 @@ export function ExerciseFields({
 				maxLength={4000}
 				onChange={(v) => set("feedback", v)}
 			/>
-			<DiagramField
-				value={
-					form.diagramDocumentId
-						? { documentId: form.diagramDocumentId, url: form.diagramUrl }
-						: null
-				}
-				exerciseName={form.name}
-				onUpload={upload}
-				disabled={disabled}
-				onChange={(diagram) =>
-					onChange({
-						...form,
-						diagramDocumentId: diagram?.documentId ?? null,
-						diagramUrl: diagram?.url ?? null,
-					})
-				}
-			/>
+			{withDiagram && (
+				<DiagramField
+					value={
+						form.diagramDocumentId
+							? { documentId: form.diagramDocumentId, url: form.diagramUrl }
+							: null
+					}
+					exerciseName={form.name}
+					onUpload={upload}
+					disabled={disabled}
+					onChange={(diagram) =>
+						onChange({
+							...form,
+							diagramDocumentId: diagram?.documentId ?? null,
+							diagramUrl: diagram?.url ?? null,
+							// Another image takes the place of what was drawn.
+							drawing: null,
+						})
+					}
+				/>
+			)}
 		</div>
 	);
 }

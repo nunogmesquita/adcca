@@ -1,5 +1,5 @@
-import type { DiagramFrame, DiagramItem } from "@/api/coachMoves";
-import { MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
+import type { DiagramFrame, DiagramItem, DrawnMaterial } from "@/api/coachMoves";
+import { DRAWN_MATERIALS, MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
 import { COURT_LENGTH, COURT_WIDTH } from "./diagramGeometry";
 
 /** What a tap on the court adds. "SELECT" picks and drags what is there instead. */
@@ -15,13 +15,17 @@ export type DiagramTool =
 	| "SHOT"
 	| "BLOCK"
 	| "ZONE"
-	| "TEXT";
+	| "TEXT"
+	| DrawnMaterial;
 
 export const ARROW_TOOLS = ["PASS", "RUN", "DRIBBLE", "SHOT"] as const;
 export type ArrowTool = (typeof ARROW_TOOLS)[number];
 
 export const isArrowTool = (tool: DiagramTool): tool is ArrowTool =>
 	(ARROW_TOOLS as readonly string[]).includes(tool);
+
+export const isMaterial = (tool: DiagramTool): tool is DrawnMaterial =>
+	(DRAWN_MATERIALS as readonly string[]).includes(tool);
 
 /** Our outfield players in the order a coach usually places them; then letters run out and it is "J". */
 const OUR_LABELS = ["FX", "AD", "AE", "PV"];
@@ -73,7 +77,7 @@ export function newItem(
 		case "TEXT":
 			return { kind: "TEXT", x: px, y: py, text: "Texto" };
 		default:
-			return null;
+			return isMaterial(tool) ? { kind: "OBJECT", x: px, y: py, material: tool, angle: 0 } : null;
 	}
 }
 

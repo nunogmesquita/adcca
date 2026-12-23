@@ -1,6 +1,7 @@
 import type { Ref } from "react";
 import type { ArrowStyle, DiagramItem, PlayerSide } from "@/api/coachMoves";
 import { t } from "@/i18n";
+import { TURNABLE } from "../diagramGeometry";
 
 interface SelectedItemFieldsProps {
 	readonly item: DiagramItem;
@@ -95,6 +96,21 @@ export function SelectedItemFields({ item, onChange, textRef }: SelectedItemFiel
 						</label>
 					</>
 				);
+			case "OBJECT":
+				return item.material && TURNABLE.includes(item.material) ? (
+					<label className={`${label} min-w-48 flex-1`}>
+						{t("coach.moves.editor.angle")}
+						<input
+							type="range"
+							min={-180}
+							max={180}
+							step={15}
+							value={item.angle ?? 0}
+							onChange={(e) => onChange({ angle: Number(e.target.value) })}
+							className="min-h-11 accent-primary"
+						/>
+					</label>
+				) : null;
 			case "BLOCK":
 				return (
 					<label className={`${label} min-w-48 flex-1`}>

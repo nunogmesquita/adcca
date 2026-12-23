@@ -48,6 +48,7 @@ describe("exercise form", () => {
 			repetitions: 3,
 			restSeconds: 60,
 			diagramDocumentId: "d1",
+			drawing: null,
 			details: NO_DETAILS,
 			materials: [],
 		});

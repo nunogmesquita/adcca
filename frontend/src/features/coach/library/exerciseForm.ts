@@ -6,6 +6,7 @@ import {
 	NO_DETAILS,
 	type UtPart,
 } from "@/api/coachLibrary";
+import type { DiagramFrame } from "@/api/coachMoves";
 import { durationText, parseDuration } from "@/utils/duration";
 
 /**
@@ -29,6 +30,8 @@ export interface ExerciseForm {
 	restSeconds: string;
 	diagramDocumentId: string | null;
 	diagramUrl: string | null;
+	/** The diagram as drawn in the app, when it was. */
+	drawing: DiagramFrame | null;
 	details: ExerciseDetails;
 	/** The quantity stays text while it is typed. */
 	materials: { item: MaterialItem; quantity: string }[];
@@ -51,6 +54,7 @@ export function emptyExerciseForm(part: UtPart = "MAIN"): ExerciseForm {
 		restSeconds: "",
 		diagramDocumentId: null,
 		diagramUrl: null,
+		drawing: null,
 		details: NO_DETAILS,
 		materials: [],
 	};
@@ -77,6 +81,7 @@ export function toExerciseForm(content: ExerciseContent): ExerciseForm {
 		restSeconds: num(content.restSeconds),
 		diagramDocumentId: content.diagramDocumentId,
 		diagramUrl: content.diagramUrl,
+		drawing: content.drawing ?? null,
 		details,
 		materials: (content.materials ?? []).map((m) => ({
 			item: m.item,
@@ -104,6 +109,7 @@ export function toExerciseInput(form: ExerciseForm): ExerciseInput {
 		repetitions: intOrNull(form.repetitions),
 		restSeconds: intOrNull(form.restSeconds),
 		diagramDocumentId: form.diagramDocumentId,
+		drawing: form.drawing,
 		details: form.details,
 		materials: form.materials.map((m) => ({ item: m.item, quantity: Number(m.quantity) })),
 	};

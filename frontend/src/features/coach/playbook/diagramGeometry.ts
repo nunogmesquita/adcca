@@ -1,4 +1,4 @@
-import type { CourtView, DiagramFrame, DiagramItem } from "@/api/coachMoves";
+import type { CourtView, DiagramFrame, DiagramItem, DrawnMaterial } from "@/api/coachMoves";
 
 /**
  * Turns a step of a move into plain shapes, in metres on the 40×20 court, so the screen (SVG) and the
@@ -45,6 +45,8 @@ export interface Palette {
 	ink: string;
 	zone: string;
 	zoneAlpha: number;
+	/** Cones, barriers and the like, apart from both teams' colours. */
+	object: string;
 }
 
 /** Screen courts are navy like the live game; printed ones pale, to save ink. Red and orange differ in lightness too. */
@@ -62,6 +64,7 @@ export const PALETTES: Record<DiagramTheme, Palette> = {
 		ink: "#ffffff",
 		zone: "#ff9245",
 		zoneAlpha: 0.3,
+		object: "#ffd93b",
 	},
 	print: {
 		floor: "#eef1f6",
@@ -76,6 +79,7 @@ export const PALETTES: Record<DiagramTheme, Palette> = {
 		ink: "#22293c",
 		zone: "#ffd8bb",
 		zoneAlpha: 1,
+		object: "#7a5c00",
 	},
 };
 
@@ -164,7 +168,15 @@ export function arc(cx: number, cy: number, r: number, from: number, to: number)
 
 /** Everything drawn on top of the court for one step, in the order it is painted. */
 export function frameOps(frame: DiagramFrame, palette: Palette): DrawOp[] {
-	const order: DiagramItem["kind"][] = ["ZONE", "ARROW", "BLOCK", "PLAYER", "BALL", "TEXT"];
+	const order: DiagramItem["kind"][] = [
+		"ZONE",
+		"OBJECT",
+		"ARROW",
+		"BLOCK",
+		"PLAYER",
+		"BALL",
+		"TEXT",
+	];
 	return order.flatMap((kind) =>
 		frame.items.filter((item) => item.kind === kind).flatMap((item) => itemOps(item, palette)),
 	);
@@ -192,6 +204,8 @@ export function itemOps(item: DiagramItem, palette: Palette): DrawOp[] {
 			return playerOps(item, palette);
 		case "BALL":
 			return ballOps(item.x, item.y, BALL_RADIUS);
+		case "OBJECT":
+			return item.material ? objectOps(item, item.material, palette) : [];
 		case "TEXT":
 			return [
 				{
@@ -203,6 +217,161 @@ export function itemOps(item: DiagramItem, palette: Palette): DrawOp[] {
 					fill: palette.ink,
 					bold: true,
 				},
+			];
+	}
+}
+
+/** The room each object takes, in metres along and across, before it is turned. */
+export const OBJECT_SIZE: Record<DrawnMaterial, readonly [number, number]> = {
+	BALIZAS: [1.2, 3],
+	MINI_BALIZAS: [0.8, 1.5],
+	BARREIRAS: [0.7, 1.5],
+	ESCADA_COORDENACAO: [4, 0.8],
+	SINALIZADORES: [0.8, 0.8],
+	CONES: [1.1, 1.3],
+	ESTACAS: [0.8, 1.8],
+	ARCOS: [1.3, 1.3],
+	BANCO: [2.6, 0.7],
+};
+
+/** The objects that look different when turned. */
+export const TURNABLE: readonly DrawnMaterial[] = [
+	"BALIZAS",
+	"MINI_BALIZAS",
+	"BARREIRAS",
+	"ESCADA_COORDENACAO",
+	"BANCO",
+];
+
+/** A piece of training material, drawn around its middle and turned by the item's angle. */
+function objectOps(item: DiagramItem, material: DrawnMaterial, palette: Palette): DrawOp[] {
+	const a = ((item.angle ?? 0) * Math.PI) / 180;
+	const on = ([x, y]: Point): Point => [
+		item.x + x * Math.cos(a) - y * Math.sin(a),
+		item.y + x * Math.sin(a) + y * Math.cos(a),
+	];
+	const line = (points: Point[], stroke: string, width = 0.12, closed = false): DrawOp => ({
+		op: "path",
+		points: points.map(on),
+		stroke,
+		width,
+		closed,
+	});
+	const fill = (points: Point[], colour: string): DrawOp => ({
+		op: "polygon",
+		points: points.map(on),
+		fill: colour,
+	});
+	const [w, h] = OBJECT_SIZE[material];
+	const [x, y] = [w / 2, h / 2];
+	const { ink, object, floor } = palette;
+	switch (material) {
+		case "BALIZAS":
+		case "MINI_BALIZAS": {
+			// Seen from above, open to the right: the net narrows towards the back.
+			const back = y * 0.8;
+			const net = [-0.5, 0, 0.5].map((at) =>
+				line(
+					[
+						[-x, at * 2 * back * 0.6],
+						[x, at * 2 * y * 0.6],
+					],
+					ink,
+					0.05,
+				),
+			);
+			const across = line(
+				[
+					[0, -(y + back) / 2],
+					[0, (y + back) / 2],
+				],
+				ink,
+				0.05,
+			);
+			const frame: Point[] = [
+				[x, -y],
+				[-x, -back],
+				[-x, back],
+				[x, y],
+			];
+			return [
+				...net,
+				across,
+				line(frame, ink, 0.12),
+				line([[x, -y] as const, [x, y] as const], ink, 0.24),
+			];
+		}
+		case "BARREIRAS":
+			return [
+				line([[0, -y] as const, [0, y] as const], object, 0.22),
+				line([[-x, -y] as const, [x, -y] as const], object),
+				line([[-x, y] as const, [x, y] as const], object),
+			];
+		case "ESCADA_COORDENACAO":
+			return [
+				line([[-x, -y] as const, [x, -y] as const], object),
+				line([[-x, y] as const, [x, y] as const], object),
+				...Array.from({ length: 9 }, (_, i) => {
+					const at = -x + (w * i) / 8;
+					return line([[at, -y] as const, [at, y] as const], object, 0.08);
+				}),
+			];
+		case "SINALIZADORES":
+			return [
+				{ op: "circle", cx: item.x, cy: item.y, r: x, fill: object },
+				{ op: "circle", cx: item.x, cy: item.y, r: x * 0.35, fill: floor },
+			];
+		case "CONES":
+			return [
+				fill(
+					[
+						[0.1, -y],
+						[0.38, 0.4],
+						[-0.38, 0.4],
+						[-0.1, -y],
+					],
+					object,
+				),
+				fill(
+					[
+						[x, 0.4],
+						[x, y],
+						[-x, y],
+						[-x, 0.4],
+					],
+					object,
+				),
+			];
+		case "ESTACAS":
+			return [
+				line([[0, -y] as const, [0, y - 0.3] as const], object),
+				fill(
+					[
+						[0.12, y - 0.45],
+						[x, y],
+						[-x, y],
+						[-0.12, y - 0.45],
+					],
+					object,
+				),
+			];
+		case "ARCOS":
+			return [line(arc(0, 0, x - 0.06, 0, 360), object, 0.14, true)];
+		case "BANCO":
+			return [
+				fill(
+					[
+						[-x, -y],
+						[x, -y],
+						[x, y],
+						[-x, y],
+					],
+					object,
+				),
+				line([[-x, 0] as const, [x, 0] as const], floor, 0.08),
+				...[-0.6, 0.6].map((at) =>
+					line([[at * x, -y] as const, [at * x, y] as const], floor, 0.08),
+				),
 			];
 	}
 }

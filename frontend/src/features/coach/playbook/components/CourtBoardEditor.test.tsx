@@ -10,11 +10,17 @@ afterEach(cleanup);
 
 let latest: DiagramFrame[] = [];
 
-function Harness({ start }: { readonly start: DiagramFrame[] }) {
+function Harness({
+	start,
+	exercise,
+}: {
+	readonly start: DiagramFrame[];
+	readonly exercise?: boolean;
+}) {
 	const [frames, setFrames] = useState(start);
 	latest = frames;
 	const editor = useDiagramEditor(frames, setFrames);
-	return <CourtBoardEditor editor={editor} />;
+	return <CourtBoardEditor editor={editor} exercise={exercise} />;
 }
 
 const court = () => screen.getByRole("application");
@@ -139,6 +145,22 @@ describe("CourtBoardEditor", () => {
 		expect(latest[0]?.items).toEqual([]);
 		await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
 		expect(latest[0]?.items).toHaveLength(1);
+	});
+
+	it("puts training material on an exercise's court only, and turns it", async () => {
+		const empty: DiagramFrame[] = [{ view: "FULL", note: null, items: [] }];
+		const { unmount } = render(<Harness start={empty} />);
+		expect(screen.queryByRole("button", { name: "Barreira" })).toBeNull();
+		unmount();
+		render(<Harness start={empty} exercise />);
+		expect(screen.queryByRole("button", { name: "Adicionar passo" })).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: "Barreira" }));
+		fireEvent.pointerDown(court(), at(10, 10));
+		fireEvent.pointerUp(court(), at(10, 10));
+		fireEvent.change(screen.getByRole("slider"), { target: { value: "90" } });
+		expect(latest[0]?.items).toEqual([
+			{ kind: "OBJECT", x: 10, y: 10, material: "BARREIRAS", angle: 90 },
+		]);
 	});
 
 	it("resizes a zone by dragging a corner", async () => {

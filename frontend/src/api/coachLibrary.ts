@@ -1,5 +1,6 @@
 import { t } from "@/i18n";
 import { authFetch } from "./authFetch";
+import type { DiagramFrame } from "./coachMoves";
 import { API_BASE_URL } from "./http";
 import { type UploadedFile, uploadThroughPresignedUrl } from "./presignedUpload";
 
@@ -94,6 +95,8 @@ export interface ExerciseInput {
 	repetitions: number | null;
 	restSeconds: number | null;
 	diagramDocumentId: string | null;
+	/** The diagram as drawn in the app; the document is then its picture. */
+	drawing?: DiagramFrame | null;
 	details: ExerciseDetails;
 	/** The library it goes in, on create (futsal when left out); it never changes afterwards. */
 	sport?: string;
@@ -177,6 +180,20 @@ export async function updateExercise(id: string, input: ExerciseInput): Promise<
 
 export async function deleteExercise(id: string): Promise<void> {
 	await authFetch(`${BASE}/${id}`, { method: "DELETE" });
+}
+
+/** Deletes several exercises at once. */
+export async function deleteExercises(ids: readonly string[]): Promise<void> {
+	await authFetch(`${BASE}/delete`, { method: "POST", body: JSON.stringify({ ids }) });
+}
+
+/** Everything about several exercises, in the order asked for. */
+export async function fetchExerciseDetails(ids: readonly string[]): Promise<Exercise[]> {
+	const response = await authFetch(`${BASE}/details`, {
+		method: "POST",
+		body: JSON.stringify({ ids }),
+	});
+	return response.json();
 }
 
 /** Uploads a diagram; the exercise then points at its document. */

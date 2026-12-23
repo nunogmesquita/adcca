@@ -5753,7 +5753,17 @@ export const pt = {
 					BLOCK: "Bloqueio",
 					ZONE: "Zona",
 					TEXT: "Texto",
+					BALIZAS: "Baliza",
+					MINI_BALIZAS: "Mini-baliza",
+					BARREIRAS: "Barreira",
+					ESCADA_COORDENACAO: "Escada",
+					SINALIZADORES: "Sinalizador",
+					CONES: "Cone",
+					ESTACAS: "Estaca",
+					ARCOS: "Arco",
+					BANCO: "Banco",
 				},
+				material: "Material para pôr no campo",
 				toolHint: {
 					SELECT:
 						"Arraste qualquer elemento para o mover, ou toque nele para o escolher. Com um jogador ou texto escolhido, escreva para mudar as letras. Com Cmd ou Ctrl escolhe vários.",

@@ -1,9 +1,25 @@
-import type { DiagramTool } from "../diagramEdits";
-import { ballOps } from "../diagramGeometry";
+import type { DrawnMaterial } from "@/api/coachMoves";
+import { type DiagramTool, isMaterial } from "../diagramEdits";
+import { ballOps, itemOps, OBJECT_SIZE, PALETTES } from "../diagramGeometry";
 import { DrawOps } from "./CourtDiagram";
 
 /** The small picture on each drawing tool, matching how the court and the print legend draw it. */
 export function ToolGlyph({ tool }: { readonly tool: DiagramTool }) {
+	if (isMaterial(tool)) {
+		// The object itself, as it goes on the court, with a little air around it.
+		const [w, h] = OBJECT_SIZE[tool].map((side) => side + 0.3) as [number, number];
+		return (
+			<svg
+				viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`}
+				width="26"
+				height="18"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<DrawOps ops={itemOps({ kind: "OBJECT", x: 0, y: 0, material: tool }, PALETTES.screen)} />
+			</svg>
+		);
+	}
 	return (
 		<svg viewBox="0 0 26 18" width="26" height="18" aria-hidden="true" focusable="false">
 			{glyph(tool)}
@@ -11,7 +27,7 @@ export function ToolGlyph({ tool }: { readonly tool: DiagramTool }) {
 	);
 }
 
-function glyph(tool: DiagramTool) {
+function glyph(tool: Exclude<DiagramTool, DrawnMaterial>) {
 	const stroke = { stroke: "currentColor", strokeWidth: 2, fill: "none" } as const;
 	switch (tool) {
 		case "SELECT":
