@@ -132,7 +132,7 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 			backLabel={t("admin.news.backToNews")}
 			onBack={handleCancel}
 			onSubmit={handleSubmit}
-			submitLabel={t("admin.news.createLabel")}
+			submitLabel={t("admin.news.submitLabel")}
 			loading={loading}
 			error={error}
 		>

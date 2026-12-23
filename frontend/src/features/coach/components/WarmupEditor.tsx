@@ -11,6 +11,7 @@ import {
 	type WarmupTrack,
 } from "@/api/coachWarmup";
 import { Alert, Button, LoadingState, showSuccess } from "@/components/ui";
+import { CreateButton } from "@/components/ui/CreateButton";
 import { TrackTimeline } from "@/components/ui/TrackTimeline";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
@@ -128,9 +129,11 @@ export function WarmupEditor({ teamId, eventId, game }: WarmupEditorProps) {
 								{t("coach.importTeam.open")}
 							</Button>
 						)}
-						<Button variant="outline" onClick={() => setOpen({ track: "field", index: null })}>
-							{t("coach.warmup.addBlock")}
-						</Button>
+						<CreateButton
+							inSection
+							label={t("coach.warmup.addBlock")}
+							onClick={() => setOpen({ track: "field", index: null })}
+						/>
 						<Button
 							disabled={busy || !dirty}
 							onClick={() => run(() => saveWarmup(teamId, content, saved.version, eventId))}

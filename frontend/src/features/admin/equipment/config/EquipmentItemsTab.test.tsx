@@ -124,10 +124,10 @@ describe("EquipmentItemsTab", () => {
 		render(<EquipmentItemsTab />);
 
 		await waitFor(() => {
-			expect(screen.getByText("+ Novo artigo")).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: "Novo artigo" })).toBeInTheDocument();
 		});
 
-		await user.click(screen.getByText("+ Novo artigo"));
+		await user.click(screen.getByRole("button", { name: "Novo artigo" }));
 
 		expect(screen.getByLabelText("Nome")).toBeInTheDocument();
 		expect(screen.getByLabelText("Preço")).toBeInTheDocument();
@@ -191,10 +191,10 @@ describe("EquipmentItemsTab", () => {
 		render(<EquipmentItemsTab />);
 
 		await waitFor(() => {
-			expect(screen.getByText("+ Novo artigo")).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: "Novo artigo" })).toBeInTheDocument();
 		});
 
-		await user.click(screen.getByText("+ Novo artigo"));
+		await user.click(screen.getByRole("button", { name: "Novo artigo" }));
 		await user.type(screen.getByLabelText("Nome"), "Novo artigo");
 		await user.type(screen.getByLabelText("Preço"), "15");
 
@@ -226,7 +226,7 @@ describe("EquipmentItemsTab", () => {
 		const user = userEvent.setup();
 
 		render(<EquipmentItemsTab />);
-		await user.click(await screen.findByText("+ Novo artigo"));
+		await user.click(await screen.findByRole("button", { name: "Novo artigo" }));
 		await user.type(screen.getByLabelText("Nome"), "Mochila");
 		await user.type(screen.getByLabelText("Preço"), "25");
 		const file = new File(["img"], "mochila.png", { type: "image/png" });
@@ -243,7 +243,7 @@ describe("EquipmentItemsTab", () => {
 			expect.not.objectContaining({ imageUrl: expect.anything() }),
 		);
 		expect(mockUploadImage).toHaveBeenCalledWith("new-item", file);
-		expect(await screen.findByText("+ Novo artigo")).toBeInTheDocument();
+		expect(await screen.findByRole("button", { name: "Novo artigo" })).toBeInTheDocument();
 	});
 
 	it("retries a failed image upload against the created item instead of creating it again", async () => {
@@ -258,7 +258,7 @@ describe("EquipmentItemsTab", () => {
 		const user = userEvent.setup();
 
 		render(<EquipmentItemsTab />);
-		await user.click(await screen.findByText("+ Novo artigo"));
+		await user.click(await screen.findByRole("button", { name: "Novo artigo" }));
 		await user.type(screen.getByLabelText("Nome"), "Mochila");
 		await user.type(screen.getByLabelText("Preço"), "25");
 		await user.upload(

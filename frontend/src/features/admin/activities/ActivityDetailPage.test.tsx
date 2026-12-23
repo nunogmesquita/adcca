@@ -191,7 +191,7 @@ describe("ActivityDetailPage", () => {
 		const user = userEvent.setup();
 		api.updateActivity.mockResolvedValue(futureActivity);
 		const { dialog } = await startEditing(user);
-		await user.click(within(dialog).getByRole("button", { name: "+ Adicionar" }));
+		await user.click(within(dialog).getByRole("button", { name: "Adicionar horário" }));
 
 		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
 		await user.click(await screen.findByRole("button", { name: "Guardar mesmo assim" }));
@@ -203,7 +203,7 @@ describe("ActivityDetailPage", () => {
 	it("keeps the dialog open when the overlap question is declined", async () => {
 		const user = userEvent.setup();
 		const { dialog } = await startEditing(user);
-		await user.click(within(dialog).getByRole("button", { name: "+ Adicionar" }));
+		await user.click(within(dialog).getByRole("button", { name: "Adicionar horário" }));
 
 		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
 		const question = await screen.findByRole("button", { name: "Guardar mesmo assim" });

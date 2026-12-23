@@ -325,7 +325,7 @@ describe("AdminTeams", () => {
 		await user.click(screen.getByRole("button", { name: "Nova equipa" }));
 
 		await waitFor(() => {
-			expect(screen.getByText("Criar equipa")).toBeInTheDocument();
+			expect(screen.getByRole("dialog", { name: "Nova equipa" })).toBeInTheDocument();
 		});
 	});
 

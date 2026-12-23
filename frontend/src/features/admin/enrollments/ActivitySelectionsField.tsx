@@ -1,5 +1,6 @@
 import { SelectField } from "@/components/form";
 import { ICONS } from "@/components/ui";
+import { CreateButton } from "@/components/ui/CreateButton";
 import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
 import type { SelectionEntry } from "./useSelections";
@@ -65,13 +66,7 @@ export function ActivitySelectionsField({
 					)}
 				</div>
 			))}
-			<button
-				type="button"
-				onClick={onAdd}
-				className="rounded border border-border px-3 py-1.5 text-xs font-medium text-text hover:bg-bg-light cursor-pointer"
-			>
-				{t("admin.enrollments.form.addActivity")}
-			</button>
+			<CreateButton inSection label={t("admin.enrollments.form.addActivity")} onClick={onAdd} />
 		</div>
 	);
 }

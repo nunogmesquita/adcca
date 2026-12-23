@@ -45,10 +45,10 @@ const LINK_SIZES: Record<ButtonSize, string> = {
 	icon: "h-11 w-11 shrink-0 p-0",
 };
 
-// md and lg keep a 44 px minimum height so they are comfortable touch targets; sm stays compact
-// for a mouse and grows to 44 px on touch screens.
+// Every button is at least 44 px high, as tall as a field; sm only takes less room to the sides.
+// The public site keeps its compact sm.
 const SIZES: Record<ButtonSize, string> = {
-	sm: "px-3 py-1.5 text-xs pointer-coarse:min-h-11",
+	sm: "min-h-11 px-3.5 text-sm in-[.public-site]:min-h-0 in-[.public-site]:px-3 in-[.public-site]:py-1.5 in-[.public-site]:text-xs in-[.public-site]:pointer-coarse:min-h-11",
 	md: "min-h-11 px-5 py-2.5 text-sm",
 	lg: "min-h-12 px-7 py-3.5 text-base",
 	// Square, the height of a form field.

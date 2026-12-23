@@ -164,7 +164,9 @@ describe("AdminAthletes", () => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
 		});
 
-		const searchInputs = container.querySelectorAll("input[placeholder='Pesquisar por nome do atleta ou EE']");
+		const searchInputs = container.querySelectorAll(
+			"input[placeholder='Pesquisar por nome do atleta ou EE']",
+		);
 		await user.type(searchInputs[0] as HTMLInputElement, "Inês");
 
 		await waitFor(() => {

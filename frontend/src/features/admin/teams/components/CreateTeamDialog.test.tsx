@@ -86,7 +86,7 @@ describe("CreateTeamDialog", () => {
 	it("should render form with name, sport, activity, and coach fields", () => {
 		const { dialog } = renderDialog();
 
-		expect(within(dialog).getByText("Criar equipa")).toBeInTheDocument();
+		expect(within(dialog).getByText("Nova equipa")).toBeInTheDocument();
 		expect(within(dialog).getByText("Nome da equipa")).toBeInTheDocument();
 		expect(within(dialog).getByLabelText("Modalidade")).toBeInTheDocument();
 		expect(within(dialog).getByLabelText("Escalão / Atividade")).toBeInTheDocument();

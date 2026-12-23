@@ -119,7 +119,7 @@ describe("SuspensionSection", () => {
 		});
 
 		await user.click(screen.getByText("Suspender"));
-		expect(screen.getByText("Criar suspensão")).toBeInTheDocument();
+		expect(screen.getByText("Nova suspensão")).toBeInTheDocument();
 
 		// Fill reason
 		const reasonInput = screen.getByLabelText("Motivo");

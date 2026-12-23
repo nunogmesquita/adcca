@@ -35,6 +35,7 @@ export function ScheduleSlotEditor({ schedule, onChange }: Readonly<ScheduleSlot
 					{t("admin.activities.form.scheduleLabel")}
 				</span>
 				<Button onClick={add} variant="link" size="sm">
+					<Icon name="add" size={18} />
 					{t("admin.activities.form.scheduleAdd")}
 				</Button>
 			</div>

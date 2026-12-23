@@ -115,7 +115,7 @@ describe("EquipmentKitsTab", () => {
 
 		render(<EquipmentKitsTab />);
 
-		await user.click(await screen.findByText("+ Novo kit"));
+		await user.click(await screen.findByRole("button", { name: "Novo kit" }));
 
 		expect(screen.getByLabelText("Nome do kit")).toBeInTheDocument();
 		expect(screen.getByLabelText("Preço do kit")).toBeInTheDocument();
@@ -226,7 +226,7 @@ describe("EquipmentKitsTab", () => {
 
 		render(<EquipmentKitsTab />);
 
-		await user.click(await screen.findByText("+ Novo kit"));
+		await user.click(await screen.findByRole("button", { name: "Novo kit" }));
 		await user.type(screen.getByLabelText("Nome do kit"), "Dança");
 		await user.click(screen.getByText("Mochila"));
 		await user.clear(screen.getByLabelText("Preço do kit"));

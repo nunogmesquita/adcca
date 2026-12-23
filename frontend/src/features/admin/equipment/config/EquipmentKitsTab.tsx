@@ -9,6 +9,7 @@ import {
 	updateKitGroup,
 } from "@/api/equipment";
 import { Button, ConfirmDialog, LoadError, LoadingState } from "@/components/ui";
+import { CreateButton } from "@/components/ui/CreateButton";
 import { t } from "@/i18n";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
@@ -121,9 +122,11 @@ export function EquipmentKitsTab() {
 				<span className="text-sm text-text-light">
 					{t("admin.equipment.config.kitCount", { count: String(kits.length) })}
 				</span>
-				<Button size="sm" onClick={() => setShowForm(true)}>
-					+ {t("admin.equipment.config.newKit")}
-				</Button>
+				<CreateButton
+					inSection
+					label={t("admin.equipment.config.newKit")}
+					onClick={() => setShowForm(true)}
+				/>
 			</div>
 
 			{/* Kits list */}

@@ -1,5 +1,5 @@
 import type { Metric } from "@/api/coachPhysical";
-import { Button } from "@/components/ui/Button";
+import { CreateButton } from "@/components/ui/CreateButton";
 import { Icon } from "@/components/ui/Icon";
 import { t } from "@/i18n";
 import { splitBattery } from "../physical/fitness";
@@ -88,9 +88,9 @@ export function MetricChooser({
 					{groups(split.others)}
 				</details>
 			)}
-			<Button type="button" variant="outline" onClick={onAdd} className="mt-3">
-				{t("coach.physical.assessment.addMetric")}
-			</Button>
+			<div className="mt-3">
+				<CreateButton inSection label={t("coach.physical.assessment.addMetric")} onClick={onAdd} />
+			</div>
 		</fieldset>
 	);
 }

@@ -140,7 +140,8 @@ export function FeriasDesportivasAdminPage() {
 						)
 					}
 				>
-					+ {t("admin.feriasDesportivas.createEdition")}
+					<Icon name="add" size={20} />
+					{t("admin.feriasDesportivas.createEdition")}
 				</Button>
 			</div>
 		);

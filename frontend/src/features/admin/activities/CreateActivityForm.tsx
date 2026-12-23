@@ -162,7 +162,7 @@ export function CreateActivityForm({
 				backLabel={t("admin.activities.backToActivities")}
 				onBack={onCancel}
 				onSubmit={handleSubmit}
-				submitLabel={t("admin.activities.createLabel")}
+				submitLabel={t("admin.activities.submitLabel")}
 				loading={loading}
 				error={error}
 			>

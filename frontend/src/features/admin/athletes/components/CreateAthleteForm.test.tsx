@@ -135,7 +135,7 @@ describe("CreateAthleteForm", () => {
 		await userEvent.click(screen.getByRole("radio", { name: "Associar existente" }));
 		expect(screen.queryByLabelText(PARENT_CC)).toBeNull();
 
-		await userEvent.click(screen.getByRole("radio", { name: "Criar novo" }));
+		await userEvent.click(screen.getByRole("radio", { name: "Novo EE" }));
 		expect(screen.queryByText("cc.pdf")).toBeNull();
 	});
 
