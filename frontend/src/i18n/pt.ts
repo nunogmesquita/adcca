@@ -5755,7 +5755,8 @@ export const pt = {
 					TEXT: "Texto",
 				},
 				toolHint: {
-					SELECT: "Arraste qualquer elemento para o mover, ou toque nele para o escolher.",
+					SELECT:
+						"Arraste qualquer elemento para o mover, ou toque nele para o escolher. Com um jogador ou texto escolhido, escreva para mudar as letras.",
 					ARROW:
 						"Arraste no campo do início ao fim. Comece em cima do jogador ou da bola que faz o movimento.",
 					PLACE: "Toque no campo para pôr. Arraste o que já lá está para o mover.",

@@ -67,6 +67,7 @@ export function CourtBoardEditor({
 }: CourtBoardEditorProps) {
 	const { frame, selected, tool } = editor;
 	const svg = useRef<SVGSVGElement>(null);
+	const textField = useRef<HTMLInputElement>(null);
 	const [drag, setDrag] = useState<Drag | null>(null);
 	// What is playing: any change to the drawing, or to the tool or step, goes back to drawing.
 	const now = `${tool}|${editor.current}`;
@@ -84,6 +85,7 @@ export function CourtBoardEditor({
 
 	const onCourtDown = (event: PointerEvent<SVGSVGElement>) => {
 		if (event.button !== 0) return;
+		svg.current?.focus({ preventScroll: true });
 		const at = toMetres(event);
 		if (isArrowTool(tool)) {
 			event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -109,6 +111,8 @@ export function CourtBoardEditor({
 		// A zone is ground to place things on, unless it is the one being moved.
 		if (item.kind === "ZONE" && tool !== "SELECT" && index !== selected) return;
 		event.stopPropagation();
+		// The keyboard is then for the picked item: arrows, Delete, or its letters.
+		svg.current?.focus({ preventScroll: true });
 		svg.current?.setPointerCapture?.(event.pointerId);
 		editor.setSelected(index);
 		setDrag(
@@ -157,6 +161,14 @@ export function CourtBoardEditor({
 
 	const onKey = (event: KeyboardEvent<SVGSVGElement>) => {
 		if (selected == null) return;
+		// Writing with a player or a text picked replaces its letters. The field takes the key itself,
+		// so accents made of two keys work as in any other field.
+		const writes = (event.key.length === 1 && event.key !== " ") || event.key === "Dead";
+		if (writes && !event.metaKey && !event.ctrlKey && textField.current) {
+			textField.current.focus();
+			textField.current.select();
+			return;
+		}
 		const moves: Record<string, [number, number]> = {
 			ArrowLeft: [-NUDGE, 0],
 			ArrowRight: [NUDGE, 0],
@@ -322,6 +334,7 @@ export function CourtBoardEditor({
 			{selectedItem && selected != null && !playing ? (
 				<SelectedItemFields
 					item={selectedItem}
+					textRef={textField}
 					onChange={(patch) =>
 						editor.edit((f) => ({
 							...f,

@@ -83,6 +83,26 @@ describe("CourtBoardEditor", () => {
 		expect(latest[0]?.items[0]).toMatchObject({ x: 10 });
 	});
 
+	it("writes on the picked player straight from the keyboard", async () => {
+		const { container } = render(
+			<Harness
+				start={[
+					{
+						view: "FULL",
+						note: null,
+						items: [{ kind: "PLAYER", x: 10, y: 10, side: "OURS", label: "FX" }],
+					},
+				]}
+			/>,
+		);
+		const handle = container.querySelector("circle.cursor-move") as SVGCircleElement;
+		fireEvent.pointerDown(handle, at(10, 10));
+		fireEvent.pointerUp(court(), at(10, 10));
+		expect(court()).toHaveFocus();
+		await userEvent.keyboard("pv");
+		expect(latest[0]?.items[0]?.label).toBe("PV");
+	});
+
 	it("starts an arrow on a player, then goes back to the cursor", async () => {
 		const { container } = render(
 			<Harness

@@ -1,9 +1,12 @@
+import type { Ref } from "react";
 import type { ArrowStyle, DiagramItem, PlayerSide } from "@/api/coachMoves";
 import { t } from "@/i18n";
 
 interface SelectedItemFieldsProps {
 	readonly item: DiagramItem;
 	readonly onChange: (patch: Partial<DiagramItem>) => void;
+	/** The field with the item's own text, so typing on the court can go straight into it. */
+	readonly textRef?: Ref<HTMLInputElement>;
 }
 
 const STYLES: ArrowStyle[] = ["PASS", "RUN", "DRIBBLE", "SHOT"];
@@ -16,7 +19,7 @@ const within = (min: number, max: number) => (typed: string) =>
 	Math.min(max, Math.max(min, Math.round(Number(typed))));
 
 /** The few things to set on the picked item that dragging cannot: letters, number, kind of arrow, curve. */
-export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) {
+export function SelectedItemFields({ item, onChange, textRef }: SelectedItemFieldsProps) {
 	const fields = (() => {
 		switch (item.kind) {
 			case "PLAYER":
@@ -25,6 +28,7 @@ export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) 
 						<label className={label}>
 							{t("coach.moves.editor.label")}
 							<input
+								ref={textRef}
 								className={`${input} w-24`}
 								maxLength={3}
 								value={item.label ?? ""}
@@ -138,6 +142,7 @@ export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) 
 					<label className={`${label} flex-1`}>
 						{t("coach.moves.editor.text")}
 						<input
+							ref={textRef}
 							className={input}
 							maxLength={60}
 							value={item.text ?? ""}
