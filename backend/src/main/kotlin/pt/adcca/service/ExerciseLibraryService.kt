@@ -88,6 +88,13 @@ class ExerciseLibraryService(
     @Transactional(readOnly = true)
     fun get(id: UUID): ExerciseResponse = toResponse(find(id))
 
+    /** Several exercises in full, in the order asked for; one that no longer exists is left out. */
+    @Transactional(readOnly = true)
+    fun details(ids: List<UUID>): List<ExerciseResponse> {
+        val found = exerciseRepository.findAllById(ids).associateBy { it.id }
+        return toResponses(ids.distinct().mapNotNull { found[it] })
+    }
+
     @Transactional
     fun create(coachId: UUID, request: ExerciseRequest): ExerciseResponse {
         val sport = sports.require(request.sport)
@@ -115,13 +122,9 @@ class ExerciseLibraryService(
         return content
     }
 
-    /** Only whoever created an exercise can delete it; plans that used it keep their copy. */
+    /** Any coach can delete any exercise, with its versions; plans that used it keep their copy. */
     @Transactional
-    fun delete(coachId: UUID, id: UUID) {
-        val exercise = find(id)
-        if (exercise.createdBy != coachId) throw ForbiddenException(Messages.EXERCISE_ONLY_AUTHOR_DELETES)
-        exerciseRepository.delete(exercise)
-    }
+    fun delete(ids: List<UUID>) = exerciseRepository.deleteAll(exerciseRepository.findAllById(ids))
 
     fun requestDiagramUpload(coachId: UUID, request: RequestDiagramUploadRequest): UploadUrlResponse =
         documentService.requestUpload(
@@ -160,9 +163,16 @@ class ExerciseLibraryService(
     private fun find(id: UUID): Exercise =
         exerciseRepository.findById(id).orElseThrow { NotFoundException(Messages.EXERCISE_NOT_FOUND) }
 
-    private fun toResponse(exercise: Exercise): ExerciseResponse {
-        val names = authorNames(listOfNotNull(exercise.createdBy, exercise.updatedBy))
-        return ExerciseResponse(
+    private fun toResponse(exercise: Exercise): ExerciseResponse = toResponses(listOf(exercise)).single()
+
+    private fun toResponses(exercises: List<Exercise>): List<ExerciseResponse> {
+        val names = authorNames(exercises.flatMap { listOfNotNull(it.createdBy, it.updatedBy) })
+        val urls = documentService.getDownloadUrls(exercises.mapNotNull { it.diagramDocumentId })
+        return exercises.map { response(it, names, urls) }
+    }
+
+    private fun response(exercise: Exercise, names: Map<UUID, String>, urls: Map<UUID, String>) =
+        ExerciseResponse(
             id = exercise.id!!,
             name = exercise.name,
             part = exercise.part.name,
@@ -178,7 +188,7 @@ class ExerciseLibraryService(
             repetitions = exercise.repetitions,
             restSeconds = exercise.restSeconds,
             diagramDocumentId = exercise.diagramDocumentId,
-            diagramUrl = exercise.diagramDocumentId?.let { documentService.getDownloadUrls(listOf(it))[it] },
+            diagramUrl = exercise.diagramDocumentId?.let { urls[it] },
             details = exercise.details,
             currentVersion = exercise.currentVersion,
             authorName = exercise.createdBy?.let { names[it] },
@@ -189,7 +199,6 @@ class ExerciseLibraryService(
             materials = exercise.materials,
             drawing = exercise.drawing,
         )
-    }
 
     private fun authorNames(ids: Collection<UUID>): Map<UUID, String> =
         coachRepository.findAllById(ids.toSet()).associate { it.id!! to coachName(it) }

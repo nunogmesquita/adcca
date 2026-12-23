@@ -83,6 +83,12 @@ data class ExerciseResponse(
     val drawing: DiagramFrame? = null,
 )
 
+/** Exercises picked in the library, to delete or to export together. */
+data class ExerciseIdsRequest(
+    @field:Size(min = 1, max = 2000)
+    val ids: List<UUID> = emptyList(),
+)
+
 data class RequestDiagramUploadRequest(
     @field:NotBlank
     @field:Size(max = 255)

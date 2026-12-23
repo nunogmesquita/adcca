@@ -359,16 +359,37 @@ class ExerciseLibraryIT : IntegrationTestBase() {
             .andExpect { status { isForbidden() } }
     }
 
-    @Test
-    fun `only the author deletes an exercise`() {
-        val mine = createdId("""{"name":"Meu","part":"MAIN"}""")
-        mvc.delete("/api/v1/coach/exercises/$mine") { with(coachJwt) }.andExpect { status { isNoContent() } }
-        assertEquals(0, exerciseRepository.count())
+    private fun ofIds(path: String, vararg ids: Any): ResultActionsDsl = mvc.post("/api/v1/coach/exercises/$path") {
+        with(coachJwt)
+        contentType = MediaType.APPLICATION_JSON
+        content = ids.joinToString(",", """{"ids":[""", "]}") { "\"$it\"" }
+    }
 
-        val theirs = exerciseRepository.save(
-            pt.adcca.model.Exercise("Deles", pt.adcca.model.enums.UtPart.MAIN, createdBy = other.id, updatedBy = other.id),
-        )
-        mvc.delete("/api/v1/coach/exercises/${theirs.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
+    private fun theirs(name: String): Exercise =
+        exerciseRepository.save(Exercise(name, UtPart.MAIN, createdBy = other.id, updatedBy = other.id))
+
+    @Test
+    fun `any coach deletes an exercise, one or several at once`() {
+        val mine = createdId("""{"name":"Meu","part":"MAIN"}""")
+        mvc.delete("/api/v1/coach/exercises/${theirs("Deles").id}") { with(coachJwt) }
+            .andExpect { status { isNoContent() } }
+        val another = theirs("Outro")
+        theirs("Fica")
+        ofIds("delete", mine, another.id!!, UUID.randomUUID()).andExpect { status { isNoContent() } }
+        assertEquals(listOf("Fica"), exerciseRepository.findAll().map { it.name })
+        ofIds("delete").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `several exercises are read in full, in the order asked`() {
+        val first = createdId("""{"name":"Primeiro","part":"MAIN","space":"20x20"}""")
+        val second = theirs("Segundo")
+        ofIds("details", second.id!!, UUID.randomUUID(), first).andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(2) }
+            jsonPath("$[0].authorName") { value("Library Other") }
+            jsonPath("$[1].space") { value("20x20") }
+        }
     }
 
     @Test
