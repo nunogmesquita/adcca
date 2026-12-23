@@ -185,7 +185,7 @@ export function MediaUploadDialog({
 										<button
 											type="button"
 											onClick={() => queue.remove(entry.id)}
-											className="shrink-0 cursor-pointer rounded p-1 text-text-light hover:text-status-danger-text"
+											className="shrink-0 cursor-pointer p-1 text-text-light hover:text-status-danger-text"
 											aria-label={t("gallery.upload.removeFile", { name: entry.file.name })}
 										>
 											<Icon name="close" size={18} />

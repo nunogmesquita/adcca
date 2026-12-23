@@ -57,10 +57,10 @@ export function AddAthleteModal({
 				{filtered.map((athlete) => (
 					<label
 						key={athlete.id}
-						className={`flex items-center gap-3 rounded-lg border px-3 py-2 cursor-pointer transition ${
+						className={`flex min-h-11 items-center gap-3 border px-3 py-2 cursor-pointer transition ${
 							selected.has(athlete.id)
-								? "border-primary bg-primary/5"
-								: "border-border hover:border-primary/30"
+								? "border-navy-fill bg-surface-container"
+								: "border-outline hover:bg-surface-dim"
 						}`}
 					>
 						<input

@@ -162,7 +162,7 @@ function PlayerList({
 									: t("coach.callUp.add", { name: player.name })
 							}
 							title={player.injured ? t("coach.callUp.injuredBlocked") : undefined}
-							className={`flex min-h-12 w-full items-center gap-3 rounded-lg border border-border bg-surface px-3 text-start transition ${
+							className={`flex min-h-12 w-full items-center gap-3 border border-border bg-surface px-3 text-start transition ${
 								readOnly
 									? "cursor-default"
 									: "cursor-pointer hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-60"

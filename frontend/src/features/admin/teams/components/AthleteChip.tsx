@@ -125,7 +125,7 @@ export function AthleteChip({
 				<button
 					type="button"
 					onClick={() => setEditingJersey(true)}
-					className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary/10 text-xs font-bold text-primary cursor-pointer hover:bg-primary/20 pointer-coarse:h-11 pointer-coarse:w-11"
+					className="flex h-6 w-6 shrink-0 items-center justify-center bg-primary/10 text-xs font-bold text-primary cursor-pointer hover:bg-primary/20 pointer-coarse:h-11 pointer-coarse:w-11"
 					title={t("admin.teams.editNumber")}
 					aria-label={t("admin.teams.editNumber")}
 				>
@@ -172,7 +172,7 @@ export function AthleteChip({
 					type="button"
 					onClick={handleDownloadModelo2}
 					disabled={downloadingPdf}
-					className="rounded p-0.5 text-text-light opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:p-2 pointer-coarse:opacity-100 cursor-pointer disabled:opacity-50"
+					className="p-0.5 text-text-light opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:p-2 pointer-coarse:opacity-100 cursor-pointer disabled:opacity-50"
 					aria-label={t("admin.teams.downloadModelo2")}
 					title={t("admin.teams.downloadModelo2")}
 				>
@@ -186,7 +186,7 @@ export function AthleteChip({
 					type="button"
 					onClick={handleDownloadExameMedicoClick}
 					disabled={downloadingExameMedico}
-					className="rounded p-0.5 text-text-light opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:p-2 pointer-coarse:opacity-100 cursor-pointer disabled:opacity-50"
+					className="p-0.5 text-text-light opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:p-2 pointer-coarse:opacity-100 cursor-pointer disabled:opacity-50"
 					aria-label={t("admin.teams.downloadExameMedico")}
 					title={t("admin.teams.downloadExameMedico")}
 				>
@@ -198,7 +198,7 @@ export function AthleteChip({
 			<button
 				type="button"
 				onClick={() => onRemove(teamId, athlete.id)}
-				className="rounded p-0.5 text-text-light opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:p-2 pointer-coarse:opacity-100 cursor-pointer"
+				className="p-0.5 text-text-light opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:p-2 pointer-coarse:opacity-100 cursor-pointer"
 				aria-label={t("admin.teams.removeFromTeam")}
 				title={t("admin.teams.removeFromTeam")}
 			>

@@ -24,7 +24,7 @@ interface PlanExerciseCardProps {
 }
 
 const BUTTON =
-	"flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-text-light transition hover:bg-surface-dim hover:text-on-surface disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent";
+	"flex h-11 w-11 cursor-pointer items-center justify-center text-text-light transition hover:bg-surface-dim hover:text-on-surface disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent";
 
 /** One exercise of a training plan: what it is, how long it takes and where it sits in the session. */
 export function PlanExerciseCard({

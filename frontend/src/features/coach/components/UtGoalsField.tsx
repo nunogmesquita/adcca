@@ -49,7 +49,7 @@ export function UtGoalsField({ goals, onChange }: UtGoalsFieldProps) {
 						type="button"
 						onClick={() => onChange(rows.filter((_, i) => i !== index))}
 						aria-label={t("coach.plan.removeGoal", { number: String(index + 1) })}
-						className="row-start-1 col-start-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center self-end rounded text-text-muted transition hover:text-status-danger-text sm:col-start-3"
+						className="row-start-1 col-start-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center self-end text-text-muted transition hover:text-status-danger-text sm:col-start-3"
 					>
 						<Icon name="close" size={18} />
 					</button>

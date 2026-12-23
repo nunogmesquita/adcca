@@ -24,7 +24,7 @@ export function PlaybookIndex({ chapters, current, onPick, children }: PlaybookI
 								type="button"
 								aria-current={on ? "true" : undefined}
 								onClick={() => onPick(chapter.id)}
-								className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-left ${
+								className={`flex w-full items-center gap-2.5 px-2.5 py-2.5 text-left ${
 									on ? "bg-plan-training-bg" : "hover:bg-surface-container"
 								}`}
 							>

@@ -141,7 +141,7 @@ export function GamePlanPage() {
 											type="button"
 											aria-label={t("coach.gamePlan.remove", { name: entry.move.title })}
 											onClick={() => setMoves(moves.filter((_, i) => i !== index))}
-											className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container"
+											className="inline-flex size-11 shrink-0 items-center justify-center text-on-surface-variant hover:bg-surface-container"
 										>
 											<Icon name={ICONS.close} size={18} />
 										</button>

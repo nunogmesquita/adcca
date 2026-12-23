@@ -261,7 +261,7 @@ export function BirthdaysPage() {
 							<Link
 								key={e.id}
 								to={e.linkTo}
-								className="inline-flex items-center gap-1.5 rounded-full bg-status-warning-bg px-3 py-1 text-sm font-medium text-status-warning-text hover:brightness-95 transition"
+								className="inline-flex items-center gap-1.5 bg-status-warning-bg px-3 py-1 text-sm font-medium text-status-warning-text hover:brightness-95 transition"
 							>
 								<span
 									className={`inline-flex h-4 w-4 items-center justify-center rounded text-[9px] font-bold leading-none ${typeBadgeClass(e.type)}`}
@@ -284,7 +284,7 @@ export function BirthdaysPage() {
 							<button
 								type="button"
 								onClick={prevMonth}
-								className="flex h-11 w-11 cursor-pointer items-center justify-center rounded text-text-light hover:bg-bg-light md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11"
+								className="flex h-11 w-11 cursor-pointer items-center justify-center text-text-light hover:bg-bg-light md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11"
 								aria-label={t("admin.birthdays.prevMonth")}
 							>
 								<Icon name={ICONS.previous} />
@@ -297,7 +297,7 @@ export function BirthdaysPage() {
 									<button
 										type="button"
 										onClick={goToToday}
-										className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/20 cursor-pointer pointer-coarse:min-h-11 pointer-coarse:px-3"
+										className="bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/20 cursor-pointer pointer-coarse:min-h-11 pointer-coarse:px-3"
 									>
 										{t("admin.birthdays.todayBtn")}
 									</button>
@@ -306,7 +306,7 @@ export function BirthdaysPage() {
 							<button
 								type="button"
 								onClick={nextMonth}
-								className="flex h-11 w-11 cursor-pointer items-center justify-center rounded text-text-light hover:bg-bg-light md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11"
+								className="flex h-11 w-11 cursor-pointer items-center justify-center text-text-light hover:bg-bg-light md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11"
 								aria-label={t("admin.birthdays.nextMonth")}
 							>
 								<Icon name={ICONS.next} />
@@ -378,7 +378,7 @@ export function BirthdaysPage() {
 												<Link
 													key={e.id}
 													to={e.linkTo}
-													className="flex items-center gap-3 rounded px-2 py-1.5 text-sm hover:bg-bg-light"
+													className="flex items-center gap-3 px-2 py-1.5 text-sm hover:bg-bg-light"
 												>
 													<span className="w-6 text-center font-semibold text-status-warning-text">
 														{day}

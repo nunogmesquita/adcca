@@ -219,7 +219,7 @@ function DataRow<K extends string, R extends { id: string }>({
 			onKeyDown={interactive ? (e) => e.key === "Enter" && activate() : undefined}
 			className={`flex select-none items-center gap-3 px-4 py-2.5 transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary [-webkit-touch-callout:none] ${
 				interactive ? "cursor-pointer active:bg-bg-light" : ""
-			} ${selected ? "bg-primary/5 shadow-[inset_3px_0_0_var(--color-primary)]" : ""}`}
+			} ${selected ? "bg-surface-container shadow-[inset_3px_0_0_var(--color-navy-fill)]" : ""}`}
 		>
 			{showCheck && (
 				<input

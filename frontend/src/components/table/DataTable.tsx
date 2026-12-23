@@ -521,7 +521,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 							{rows.slice(0, visibleCount).map((row) => (
 								<tr
 									key={row.id}
-									className={`group cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-primary/5" : ""}`}
+									className={`group cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-surface-container" : ""}`}
 									onClick={rowHref?.(row) ? undefined : () => onRowClick?.(row)}
 									onKeyDown={(e) => e.key === "Enter" && openRow(row)}
 									onMouseEnter={() => setHoveredId(row.id)}

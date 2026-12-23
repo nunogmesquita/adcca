@@ -57,7 +57,7 @@ export function BulletListField({
 						type="button"
 						onClick={() => onChange(value.filter((_, i) => i !== index))}
 						aria-label={`${t("coach.functions.removeTask")}: ${item || index + 1}`}
-						className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-status-danger-text"
+						className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center text-text-muted transition hover:text-status-danger-text"
 					>
 						<Icon name="close" size={18} />
 					</button>
@@ -67,7 +67,7 @@ export function BulletListField({
 				<button
 					type="button"
 					onClick={() => onChange([...value, ""])}
-					className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded px-2 text-sm font-medium text-primary transition hover:bg-primary/10"
+					className="inline-flex min-h-10 cursor-pointer items-center gap-1 px-2 text-sm font-medium text-primary transition hover:bg-primary/10"
 				>
 					<Icon name="add" size={18} />
 					{addLabel}

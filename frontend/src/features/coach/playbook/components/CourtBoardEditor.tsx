@@ -3,6 +3,7 @@ import type { CourtView, DiagramFrame, DiagramItem } from "@/api/coachMoves";
 import { DRAWN_MATERIALS, MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
 import { ICONS } from "@/components/ui";
 import { IconButton } from "@/components/ui/IconButton";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { t } from "@/i18n";
 import {
 	type ArrowTool,
@@ -260,24 +261,17 @@ export function CourtBoardEditor({
 
 				<div className="min-w-0">
 					<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-						<fieldset className="inline-flex rounded-lg bg-surface-container-high p-1">
-							<legend className="sr-only">{t("coach.moves.editor.view")}</legend>
-							{VIEWS.map((view) => (
-								<button
-									key={view}
-									type="button"
-									aria-pressed={frame.view === view}
-									onClick={() => editor.setView(view)}
-									className={`min-h-10 pointer-coarse:min-h-11 rounded-md px-3 text-sm ${
-										frame.view === view
-											? "bg-surface font-semibold text-on-surface"
-											: "text-on-surface-variant"
-									}`}
-								>
-									{t(`coach.moves.editor.views.${view}`)}
-								</button>
-							))}
-						</fieldset>
+						<SegmentedControl
+							legend={t("coach.moves.editor.view")}
+							name="board-view"
+							options={VIEWS.map((view) => ({
+								value: view,
+								label: t(`coach.moves.editor.views.${view}`),
+							}))}
+							value={frame.view}
+							onChange={editor.setView}
+							fill={false}
+						/>
 						<div className="flex flex-wrap gap-1">
 							<MoveMedia
 								title={title}

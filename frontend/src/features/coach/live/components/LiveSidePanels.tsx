@@ -11,7 +11,7 @@ import { PlayerPickerSheet } from "./PickerSheets";
 import { PlayerFace } from "./PlayerFace";
 
 const TILE =
-	"flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-start text-base font-medium text-on-surface transition hover:bg-surface-dim active:scale-[0.98]";
+	"flex min-h-14 cursor-pointer items-center gap-3 border border-border bg-surface px-3 py-2 text-start text-base font-medium text-on-surface transition hover:bg-surface-dim active:scale-[0.98]";
 
 interface LineupSetupProps {
 	readonly players: readonly LivePlayer[];

@@ -62,7 +62,7 @@ export function AttendanceStatusPicker({
 				type="button"
 				onClick={() => setOpen(true)}
 				aria-label={`${legend}: ${t(`coach.attendance.status.${value}`)}`}
-				className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1 rounded-full pl-3 pr-2 text-sm font-semibold ${TONE_CLASSES[TONE[value]]}`}
+				className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1 pl-3 pr-2 text-sm font-semibold ${TONE_CLASSES[TONE[value]]}`}
 			>
 				{t(`coach.attendance.statusShort.${value}`)}
 				<Icon name="expand_more" size={18} />
@@ -78,7 +78,7 @@ export function AttendanceStatusPicker({
 									onChange(status);
 									setOpen(false);
 								}}
-								className={`flex min-h-12 w-full cursor-pointer items-center justify-between rounded-lg border px-4 text-left font-semibold ${
+								className={`flex min-h-12 w-full cursor-pointer items-center justify-between border px-4 text-left font-semibold ${
 									status === value
 										? `border-transparent ${TONE_CLASSES[TONE[status]]}`
 										: "border-border text-on-surface"

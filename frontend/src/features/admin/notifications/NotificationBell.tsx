@@ -83,7 +83,7 @@ export function NotificationBell() {
 			<button
 				type="button"
 				onClick={() => setOpen((o) => !o)}
-				className="relative flex h-11 w-11 items-center justify-center rounded-full text-text-light hover:text-primary transition cursor-pointer md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11"
+				className="relative flex h-11 w-11 items-center justify-center text-text-light hover:text-primary transition cursor-pointer md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11"
 				aria-label={t("admin.notifications.title")}
 				aria-expanded={open}
 			>

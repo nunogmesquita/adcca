@@ -133,7 +133,7 @@ export function PanelShell({
 						type="button"
 						onClick={() => setMenuOpen(true)}
 						aria-label={t("common.panel.menuOpen")}
-						className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-text hover:bg-bg-light md:hidden"
+						className="flex h-11 w-11 cursor-pointer items-center justify-center text-text hover:bg-bg-light md:hidden"
 					>
 						<Icon name="menu" size={24} />
 					</button>

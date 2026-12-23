@@ -142,7 +142,7 @@ export function TeamCard({
 				<button
 					type="button"
 					onClick={() => onAddAthleteClick(team.id)}
-					className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-border py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer pointer-coarse:min-h-11"
+					className="flex flex-1 items-center justify-center gap-1 border border-dashed border-border py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer pointer-coarse:min-h-11"
 				>
 					<Icon name={ICONS.add} size={16} />
 					{t("admin.teams.addAthlete")}
@@ -151,7 +151,7 @@ export function TeamCard({
 					<button
 						type="button"
 						onClick={() => setShowModelo2Dialog(true)}
-						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-surface px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer pointer-coarse:min-h-11"
+						className="flex items-center gap-1 border border-dashed border-border bg-surface px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer pointer-coarse:min-h-11"
 						title={t("admin.teams.generateModelo2")}
 					>
 						<Icon name={ICONS.download} size={16} />
@@ -162,7 +162,7 @@ export function TeamCard({
 					<button
 						type="button"
 						onClick={() => setShowExameMedicoDialog(true)}
-						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-surface px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer pointer-coarse:min-h-11"
+						className="flex items-center gap-1 border border-dashed border-border bg-surface px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer pointer-coarse:min-h-11"
 						title={t("admin.teams.generateExameMedico")}
 					>
 						<Icon name={ICONS.download} size={16} />

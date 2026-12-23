@@ -130,7 +130,7 @@ export function SiblingsSection({
 										setSiblingConfirm({ action: "link", siblingId: a.id, siblingName: a.name })
 									}
 									disabled={linkingId === a.id}
-									className="w-full text-start rounded px-3 py-2 text-sm hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+									className="w-full text-start px-3 py-2 text-sm hover:bg-bg-light disabled:opacity-50 cursor-pointer"
 								>
 									<span className="font-medium">{a.name}</span>
 									<span className="ml-2 text-xs text-text-light">

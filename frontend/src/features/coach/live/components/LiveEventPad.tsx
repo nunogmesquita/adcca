@@ -115,7 +115,7 @@ export function LiveEventPad({
 			aria-pressed={team === value}
 			onClick={() => setTeam(value)}
 			disabled={!enabled}
-			className={`min-h-14 flex-1 cursor-pointer rounded-lg border-2 px-3 text-sm font-bold uppercase tracking-wide transition disabled:cursor-not-allowed disabled:opacity-50 ${
+			className={`min-h-14 flex-1 cursor-pointer border-2 px-3 text-sm font-bold uppercase tracking-wide transition disabled:cursor-not-allowed disabled:opacity-50 ${
 				team === value
 					? value === "US"
 						? "border-status-success-text bg-status-success-bg text-status-success-text"
@@ -143,7 +143,7 @@ export function LiveEventPad({
 						type="button"
 						onClick={() => tap(type)}
 						disabled={!enabled || (type === "TIMEOUT" && !timeoutOpen)}
-						className="flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-border bg-surface px-2 text-sm font-medium text-on-surface transition hover:bg-surface-dim active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+						className="flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 border border-border bg-surface px-2 text-sm font-medium text-on-surface transition hover:bg-surface-dim active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						{EVENT_ICONS[type] && (
 							<Icon

@@ -55,7 +55,7 @@ interface BancoBarProps {
 }
 
 const BUTTON =
-	"flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border px-2 text-sm font-semibold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+	"flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 border px-2 text-sm font-semibold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 const PLAIN = "border-border bg-surface text-on-surface";
 /** The fouls button warns one short of the limit and turns red at it. */
 const FOUL_COLOURS = {

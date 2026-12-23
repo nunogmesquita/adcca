@@ -116,7 +116,7 @@ function RowButton({
 			title={label}
 			disabled={disabled}
 			onClick={onClick}
-			className="inline-flex size-11 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container disabled:opacity-30"
+			className="inline-flex size-11 items-center justify-center text-on-surface-variant hover:bg-surface-container disabled:opacity-30"
 		>
 			{children}
 		</button>

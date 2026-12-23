@@ -55,7 +55,7 @@ export function FunctionsEditor({ doc, onChange }: FunctionsEditorProps) {
 							maxLength={NAME_MAX}
 							onChange={(e) => onChange(renameMoment(doc, moment.id, e.target.value))}
 							aria-label={t("coach.functions.momentName")}
-							className="min-h-10 min-w-0 flex-1 rounded border border-transparent bg-transparent px-2 text-base font-semibold text-on-surface hover:border-border focus:border-on-surface focus:outline-none"
+							className="min-h-10 min-w-0 flex-1 border border-transparent bg-transparent px-2 text-base font-semibold text-on-surface hover:border-border focus:border-on-surface focus:outline-none"
 						/>
 						<IconButton
 							size="md"

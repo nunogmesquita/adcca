@@ -137,7 +137,7 @@ export function CoachDashboard() {
 									<li key={team.id}>
 										<Link
 											to={`/treinador/equipas/${team.id}`}
-											className="flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm transition hover:border-primary"
+											className="flex min-h-11 items-center gap-2 border border-border bg-surface px-4 py-2 text-sm transition hover:border-primary"
 										>
 											<strong className="font-semibold text-on-surface">{team.name}</strong>
 											<span className="text-text-light">
