@@ -99,6 +99,9 @@ class ActivityServiceTest {
     private lateinit var feeSuspensionService: FeeSuspensionService
 
     @Mock
+    private lateinit var automaticTrainings: AutomaticTrainingsService
+
+    @Mock
     private lateinit var coachRepository: CoachRepository
 
     @Mock

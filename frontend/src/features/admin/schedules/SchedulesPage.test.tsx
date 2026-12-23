@@ -84,6 +84,21 @@ describe("AdminSchedules", () => {
 		});
 	});
 
+	it("starts on the pavilion for admins and on every place for coaches", async () => {
+		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
+		mockFetchAdminActivities.mockResolvedValue([
+			makeActivity({ sport: "Dança Criativa", location: "Ginásio Pequeno" }),
+		]);
+
+		const { unmount } = render(<AdminSchedulesPage />);
+		await screen.findByLabelText("Selecionar época");
+		expect(screen.queryByText("Dança Criativa")).not.toBeInTheDocument();
+		unmount();
+
+		render(<AdminSchedulesPage initialLocations={[]} />);
+		expect(await screen.findByText("Dança Criativa")).toBeInTheDocument();
+	});
+
 	it("should render weekday headers", async () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([makeActivity()]);

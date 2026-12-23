@@ -57,6 +57,7 @@ import { AthleteDocumentsDialog } from "./components/AthleteDocumentsDialog";
 import { AthleteGuardianFields, AthletePersonalFields } from "./components/AthleteForm";
 import { AthleteHistorySection } from "./components/AthleteHistorySection";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
+import { AttendanceSection } from "./components/AttendanceSection";
 import { ChangeGuardianDialog } from "./components/ChangeGuardianDialog";
 import { CoGuardianSection } from "./components/CoGuardianSection";
 import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
@@ -712,6 +713,12 @@ export function AthleteDetailPage() {
 						/>
 					</DetailSection>
 				</>
+			)}
+
+			{!isArchived && athleteTeams.some((team) => team.sessions > 0) && (
+				<DetailSection title={t("admin.athletes.sections.attendance")}>
+					<AttendanceSection teams={athleteTeams} />
+				</DetailSection>
 			)}
 
 			{/* This season's paperwork, for athletes on teams that ask for it. */}

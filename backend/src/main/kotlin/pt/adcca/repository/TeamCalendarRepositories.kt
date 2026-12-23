@@ -3,8 +3,10 @@ package pt.adcca.repository
 import java.time.Instant
 import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.PeriodNote
 import pt.adcca.model.TeamEvent
+import pt.adcca.model.SkippedTraining
 import pt.adcca.model.TeamSeason
 import pt.adcca.model.enums.PeriodNoteKind
 import pt.adcca.model.enums.TeamEventType
@@ -34,7 +36,28 @@ interface TeamEventRepository : JpaRepository<TeamEvent, UUID> {
 
     fun findBySeriesIdAndStartsAtGreaterThanEqualOrderByStartsAt(seriesId: UUID, from: Instant): List<TeamEvent>
 
-    fun existsByTeamIdAndTypeAndStartsAt(teamId: UUID, type: TeamEventType, startsAt: Instant): Boolean
+    /**
+     * The team's trainings after [now] that nobody touched: created from the schedule, never edited,
+     * and with no plan, attendance, document or video.
+     */
+    @Query(
+        value = """
+            SELECT e.* FROM team_events e
+            WHERE e.team_id = :teamId AND e.type = 'TRAINING' AND e.automatic AND e.starts_at > :now
+              AND NOT EXISTS (SELECT 1 FROM ut_plans p WHERE p.event_id = e.id)
+              AND NOT EXISTS (SELECT 1 FROM session_attendance s WHERE s.event_id = e.id)
+              AND NOT EXISTS (SELECT 1 FROM function_docs d WHERE d.event_id = e.id)
+              AND NOT EXISTS (SELECT 1 FROM media_links m WHERE m.event_id = e.id)
+            ORDER BY e.starts_at
+        """,
+        nativeQuery = true,
+    )
+    fun findUntouchedTrainings(teamId: UUID, now: Instant): List<TeamEvent>
+}
+
+interface SkippedTrainingRepository : JpaRepository<SkippedTraining, UUID> {
+    fun findByTeamId(teamId: UUID): List<SkippedTraining>
+    fun existsByTeamIdAndScheduledStart(teamId: UUID, scheduledStart: Instant): Boolean
 }
 
 interface PeriodNoteRepository : JpaRepository<PeriodNote, UUID> {

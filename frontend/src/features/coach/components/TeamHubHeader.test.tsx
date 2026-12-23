@@ -54,6 +54,18 @@ describe("TeamHubHeader", () => {
 		expect(screen.getByText("NM")).toBeInTheDocument();
 	});
 
+	it("in its compact form keeps the name, the sport and the way back, without the staff", () => {
+		render(
+			<MemoryRouter>
+				<TeamHubHeader name="Iniciação" subtitle="Dança Criativa" staff={staff(2)} compact />
+			</MemoryRouter>,
+		);
+		expect(screen.getByRole("heading", { name: "Iniciação" })).toBeInTheDocument();
+		expect(screen.getByText("Dança Criativa")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Minhas Equipas" })).toBeInTheDocument();
+		expect(screen.queryByRole("list")).not.toBeInTheDocument();
+	});
+
 	it("shows no staff row when nobody is listed", () => {
 		show(0);
 		expect(screen.queryByRole("list")).not.toBeInTheDocument();

@@ -78,14 +78,15 @@ test("volleyball positions are offered from the Infantis, and not to the Minis",
 	await expect(page.getByRole("combobox", { name: /Posição/ })).toHaveCount(0);
 });
 
-test("a team of a sport without the whole portal has only its plans and roster", async ({
+test("a team of a sport without the whole portal has only its attendance, trainings and gallery", async ({
 	page,
 }) => {
 	const team = seedCoachTeam("Iniciação", 1, "Xadrez");
 	await signInAsCoach(page);
 	await page.goto(`${team.teamUrl}/fisico`);
-	await expect(page).toHaveURL(new RegExp(`${team.teamUrl}/planos$`));
-	await expect(tab(page, "Plantel")).toBeVisible();
+	await expect(page).toHaveURL(new RegExp(`${team.teamUrl}/presencas$`));
+	await expect(tab(page, "Treinos")).toBeVisible();
+	await expect(tab(page, "Plantel")).toHaveCount(0);
 	await expect(tab(page, "Jogos")).toHaveCount(0);
 	await expect(tab(page, "Físico")).toHaveCount(0);
 });

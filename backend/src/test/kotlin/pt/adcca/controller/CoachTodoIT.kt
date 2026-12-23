@@ -128,6 +128,13 @@ class CoachTodoIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a team with nobody in it is not asked for attendance`() {
+        val empty = teamOf("Iniciados B", team.activity, me)
+        at(-1, empty, TeamEventType.TRAINING)
+        todos().andExpect { jsonPath("$[?(@.type=='ATTENDANCE_MISSING')]") { isEmpty() } }
+    }
+
+    @Test
     fun `old and future trainings are not asked for`() {
         at(-90, team, TeamEventType.TRAINING)
         at(2, team, TeamEventType.TRAINING)

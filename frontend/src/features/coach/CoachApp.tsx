@@ -34,16 +34,24 @@ import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
 import { PlansIndex, PlansLayout } from "@/features/coach/teams/PlansLayout";
 import { PlantelPage } from "@/features/coach/teams/PlantelPage";
 import { MacrocicloPage, MesocicloPage, MicrocicloPage } from "@/features/coach/teams/PlanViews";
+import { PresencesPage } from "@/features/coach/teams/PresencesPage";
 import { SeasonStatsPage } from "@/features/coach/teams/SeasonStatsPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
 import {
+	ByTeamKind,
 	FeatureGate,
 	FullCoachGate,
 	TeamHomeRedirect,
 } from "@/features/coach/teams/TeamFeatureGate";
 import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
+import { PlansToTrainings, TrainingsLayout } from "@/features/coach/teams/TrainingsLayout";
 import { TrainingUnitsPage } from "@/features/coach/teams/TrainingUnitsPage";
+import {
+	TrainingsMonthPage,
+	TrainingsWeekPage,
+	TrainingsYearPage,
+} from "@/features/coach/teams/TrainingViews";
 import { WarmupPage } from "@/features/coach/teams/WarmupPage";
 import { CoachAlbumPage, CoachGalleryPage } from "@/features/gallery/TeamGalleryRoutes";
 import { ClubsManager } from "@/features/games/components/ClubsManager";
@@ -68,7 +76,10 @@ export function CoachApp() {
 					<Route path="equipas" element={<MinhasEquipasPage />} />
 					<Route path="equipas/:teamId" element={<TeamDetailLayout />}>
 						<Route index element={<TeamHomeRedirect />} />
-						<Route path="planos" element={<PlansLayout />}>
+						<Route
+							path="planos"
+							element={<ByTeamKind full={<PlansLayout />} simple={<PlansToTrainings />} />}
+						>
 							<Route index element={<PlansIndex />} />
 							<Route path="macrociclo" element={<MacrocicloPage />} />
 							<Route path="mesociclo" element={<MesocicloPage />} />
@@ -77,11 +88,32 @@ export function CoachApp() {
 						{/* The calendar and the plan were two tabs; their old addresses open Planos. */}
 						<Route path="calendario" element={<Navigate to="../planos" replace />} />
 						<Route path="plano" element={<Navigate to="../planos" replace />} />
-						<Route path="presencas/:eventId" element={<AttendancePage />} />
-						<Route path="plantel" element={<PlantelPage />} />
+						{/* Futsal and Voleibol open a sheet from its UT; the other sports have it as a tab. */}
+						<Route
+							path="presencas/:eventId?"
+							element={<ByTeamKind full={<AttendancePage />} simple={<PresencesPage />} />}
+						/>
+						<Route
+							path="plantel"
+							element={
+								<ByTeamKind
+									full={<PlantelPage />}
+									simple={<Navigate to="../presencas" replace />}
+								/>
+							}
+						/>
 						<Route path="galeria" element={<CoachGalleryPage />} />
 						<Route path="galeria/:albumId" element={<CoachAlbumPage />} />
-						{/* The rest depends on the team's features; a team without one lands on its plans. */}
+						{/* Treinos, where the sports without the whole portal have their calendar. */}
+						<Route element={<FeatureGate need={(f) => !f.full} />}>
+							<Route path="treinos" element={<TrainingsLayout />}>
+								<Route index element={<Navigate to="mes" replace />} />
+								<Route path="semana" element={<TrainingsWeekPage />} />
+								<Route path="mes" element={<TrainingsMonthPage />} />
+								<Route path="ano" element={<TrainingsYearPage />} />
+							</Route>
+						</Route>
+						{/* The rest depends on the team's features; a team without one lands on its first tab. */}
 						<Route element={<FeatureGate need={(f) => f.full} />}>
 							<Route path="ut" element={<TrainingUnitsPage />} />
 							<Route path="treinos/:eventId" element={<TrainingPlanPage />} />
@@ -132,7 +164,7 @@ export function CoachApp() {
 						<Route path="biblioteca/jogadas/:moveId" element={<MoveEditorPage />} />
 						<Route path="documentacao" element={<CoachResourcesPage />} />
 					</Route>
-					<Route path="horarios" element={<AdminSchedulesPage />} />
+					<Route path="horarios" element={<AdminSchedulesPage initialLocations={[]} />} />
 					<Route path="perfil" element={<CoachProfilePage />} />
 					<Route path="boas-vindas" element={<WelcomePage />} />
 				</Route>

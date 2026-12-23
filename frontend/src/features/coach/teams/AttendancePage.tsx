@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 import {
 	ATTENDANCE_STATUSES,
 	type AttendanceRow,
@@ -13,6 +13,7 @@ import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGa
 import { Alert, Button, LoadingState, ToggleSwitch } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { readDraft, writeDraft } from "../attendance/attendanceDraft";
 import {
 	addGuest,
 	addTrial,
@@ -33,32 +34,13 @@ import { MediaLinksPanel } from "../components/MediaLinksPanel";
 import { TrainingTabs } from "../components/TrainingTabs";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
-const draftKey = (eventId: string) => `adcca-attendance-draft-${eventId}`;
-
-function readDraft(eventId: string): AttendanceRow[] | null {
-	try {
-		const raw = sessionStorage.getItem(draftKey(eventId));
-		return raw ? (JSON.parse(raw) as AttendanceRow[]) : null;
-	} catch {
-		return null;
-	}
-}
-
-function writeDraft(eventId: string, rows: AttendanceRow[] | null) {
-	try {
-		if (rows) sessionStorage.setItem(draftKey(eventId), JSON.stringify(rows));
-		else sessionStorage.removeItem(draftKey(eventId));
-	} catch {
-		// Private windows can refuse storage; the sheet still works, it just isn't remembered.
-	}
-}
-
-/** Who came to one training: status, effort and (if the team uses it) wellness, per athlete. */
+/**
+ * Who came to one training of a Futsal or Voleibol team: status, effort and (if the team uses it)
+ * wellness, per athlete. The other sports have the simple sheet of PresencesPage.
+ */
 export function AttendancePage() {
 	const { teamId } = useTeamContext();
 	const features = useTeamFeatures();
-	// Sports without effort, shirts or video get just who came, and a note.
-	const lean = !features.full;
 	const { eventId = "" } = useParams<{ eventId: string }>();
 	const [sheet, setSheet] = useState<AttendanceSheet | null>(null);
 	const [rows, setRows] = useState<AttendanceRow[]>([]);
@@ -72,6 +54,7 @@ export function AttendancePage() {
 	const readOnly = useReadOnly();
 
 	useEffect(() => {
+		if (!eventId) return;
 		let cancelled = false;
 		setLoading(true);
 		setError(null);
@@ -94,12 +77,12 @@ export function AttendancePage() {
 	}, [teamId, eventId]);
 
 	useEffect(() => {
-		if (lean) return;
+		if (!eventId) return;
 		// Video links are an extra: the attendance sheet works without them.
 		fetchMedia(teamId, eventId)
 			.then(setMedia)
 			.catch(() => undefined);
-	}, [teamId, eventId, lean]);
+	}, [teamId, eventId]);
 
 	const search = useCallback((query: string) => fetchGuestCandidates(teamId, query), [teamId]);
 
@@ -143,6 +126,7 @@ export function AttendancePage() {
 		}
 	};
 
+	if (!eventId) return <Navigate to="../planos" replace />;
 	if (loading) return <LoadingState />;
 	if (!sheet) return <Alert>{error ?? t("coach.attendance.errorLoad")}</Alert>;
 
@@ -155,8 +139,7 @@ export function AttendancePage() {
 	let status = "";
 	if (dirty) status = t("coach.attendance.unsaved");
 	else if (justSaved) status = t("coach.attendance.saved");
-	else if (!sheet.recorded)
-		status = t(lean ? "coach.attendance.notRecordedSession" : "coach.attendance.notRecorded");
+	else if (!sheet.recorded) status = t("coach.attendance.notRecorded");
 
 	return (
 		<div className="space-y-5">
@@ -165,8 +148,7 @@ export function AttendancePage() {
 			<header>
 				<h2 className="text-lg font-semibold text-on-surface">
 					{t("coach.attendance.title")}
-					{!lean &&
-						sheet.utNumber != null &&
+					{sheet.utNumber != null &&
 						` · ${t("coach.calendar.utLabel", { number: String(sheet.utNumber) })}`}
 				</h2>
 				<p className="mt-1 text-sm text-text-light first-letter:uppercase">
@@ -182,7 +164,7 @@ export function AttendancePage() {
 						present: String(presentCount(rows)),
 						total: String(rows.length),
 					})}
-					{!lean && sheet.wellnessEnabled && load > 0 && (
+					{sheet.wellnessEnabled && load > 0 && (
 						<span className="inline-flex items-center gap-1">
 							{` · ${t("coach.attendance.totalLoad", { load: String(load) })}`}
 							<LoadInfoTip />
@@ -191,27 +173,25 @@ export function AttendancePage() {
 				</p>
 			</header>
 
-			{!lean && <TrainingTabs eventId={eventId} />}
+			<TrainingTabs eventId={eventId} />
 
 			{error && <Alert>{error}</Alert>}
 
-			{!lean && (
-				<div className="flex items-start justify-between gap-4 border border-border bg-surface p-3">
-					<div>
-						<p className="text-sm font-medium text-on-surface">{askLabel}</p>
-						<p className="text-xs text-text-light">
-							{t(features.wellness ? "coach.attendance.askHint" : "coach.attendance.askEffortHint")}
-						</p>
-					</div>
-					<ToggleSwitch
-						size="md"
-						aria-label={askLabel}
-						checked={sheet.wellnessEnabled}
-						disabled={asking || readOnly}
-						onChange={askWellness}
-					/>
+			<div className="flex items-start justify-between gap-4 border border-border bg-surface p-3">
+				<div>
+					<p className="text-sm font-medium text-on-surface">{askLabel}</p>
+					<p className="text-xs text-text-light">
+						{t(features.wellness ? "coach.attendance.askHint" : "coach.attendance.askEffortHint")}
+					</p>
 				</div>
-			)}
+				<ToggleSwitch
+					size="md"
+					aria-label={askLabel}
+					checked={sheet.wellnessEnabled}
+					disabled={asking || readOnly}
+					onChange={askWellness}
+				/>
+			</div>
 
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="text-sm text-text-light">{countsLine(rows)}</p>
@@ -237,7 +217,6 @@ export function AttendancePage() {
 							minutes={sheet.durationMinutes}
 							effortEnabled={sheet.wellnessEnabled}
 							wellnessEnabled={sheet.wellnessEnabled && features.wellness}
-							lean={lean}
 							onChange={(next) => change(rows.map((r, i) => (i === index ? next : r)))}
 							onRemove={
 								!readOnly && (row.guest || row.trial)
@@ -257,19 +236,17 @@ export function AttendancePage() {
 				</div>
 			)}
 
-			{!lean && (
-				<MediaLinksPanel
-					links={media}
-					onAdd={async (input) => {
-						const created = await addMedia(teamId, eventId, input);
-						setMedia((list) => [...list, created]);
-					}}
-					onRemove={async (id) => {
-						await removeMedia(teamId, eventId, id);
-						setMedia((list) => list.filter((l) => l.id !== id));
-					}}
-				/>
-			)}
+			<MediaLinksPanel
+				links={media}
+				onAdd={async (input) => {
+					const created = await addMedia(teamId, eventId, input);
+					setMedia((list) => [...list, created]);
+				}}
+				onRemove={async (id) => {
+					await removeMedia(teamId, eventId, id);
+					setMedia((list) => list.filter((l) => l.id !== id));
+				}}
+			/>
 
 			{!readOnly && (
 				<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">

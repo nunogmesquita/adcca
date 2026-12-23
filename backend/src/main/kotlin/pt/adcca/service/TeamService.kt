@@ -50,6 +50,7 @@ class TeamService(
     private val coachStaffRoleRepository: CoachStaffRoleRepository,
     private val galleryAlbumRepository: GalleryAlbumRepository,
     private val galleryService: GalleryService,
+    private val automaticTrainings: AutomaticTrainingsService,
 ) {
 
     fun getTeamsBySeasonAndSport(season: String?, sport: String, level: String? = null): List<Team> {
@@ -126,7 +127,7 @@ class TeamService(
             coaches = coaches.toMutableSet(),
             schedule = schedule?.map { it.toScheduleSlot() },
         )
-        return giveNewStaffAFunction(teamRepository.save(team))
+        return giveNewStaffAFunction(teamRepository.save(team)).also(automaticTrainings::sync)
     }
 
     @Transactional
@@ -152,8 +153,11 @@ class TeamService(
 
         team.name = name
         syncCoaches(team, coaches)
-        team.schedule = schedule?.map { it.toScheduleSlot() }
+        val newSchedule = schedule?.map { it.toScheduleSlot() }
+        val rescheduled = newSchedule != team.schedule
+        team.schedule = newSchedule
         return giveNewStaffAFunction(teamRepository.save(team))
+            .also { if (rescheduled) automaticTrainings.sync(it) }
     }
 
     @Transactional
@@ -328,7 +332,7 @@ class TeamService(
             coaches = listOfNotNull(activity.coach).toMutableSet(),
             schedule = null, // null = inherits activity schedule
         )
-        return teamRepository.save(team)
+        return teamRepository.save(team).also(automaticTrainings::sync)
     }
 
     /**

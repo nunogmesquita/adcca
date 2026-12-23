@@ -103,4 +103,25 @@ class CalendarRulesTest {
         assertEquals(mapOf(second.id to 1, third.id to 2), CalendarRules.utNumbers(listOf(third, second)))
         assertEquals(ZoneOffset.UTC, ZoneOffset.UTC)
     }
+
+    @Test
+    fun `a taken start uses up that day's training, at its own time or the closest`() {
+        val twiceAMonday = listOf(
+            ScheduleSlot(Weekday.MONDAY, "10:00", "11:00"),
+            ScheduleSlot(Weekday.MONDAY, "18:00", "19:00"),
+        )
+        val planned = CalendarRules.plannedTrainings(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 9), twiceAMonday) {
+            false
+        }
+        fun starts(vararg taken: String) =
+            CalendarRules.withoutTaken(planned, taken.map(Instant::parse)).map { it.startsAt.toString() }
+
+        assertEquals(4, starts().size)
+        // Exactly the evening one of the 2nd; then a time the schedule no longer has, closest to it.
+        val rest = listOf("2026-11-02T10:00:00Z", "2026-11-09T10:00:00Z", "2026-11-09T18:00:00Z")
+        assertEquals(rest, starts("2026-11-02T18:00:00Z"))
+        assertEquals(rest, starts("2026-11-02T17:15:00Z"))
+        // Another day's never counts.
+        assertEquals(4, starts("2026-11-03T18:00:00Z").size)
+    }
 }

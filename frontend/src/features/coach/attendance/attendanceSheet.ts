@@ -1,4 +1,5 @@
 import {
+	type AbsenceReason,
 	type AttendanceRow,
 	type AttendanceRowInput,
 	type AttendanceStatus,
@@ -14,6 +15,29 @@ export function withStatus(
 	if (status === "PRESENT") return withEffort({ ...row, status, minutes: null }, row.rpe, session);
 	if (trained(status)) return { ...row, status };
 	return { ...row, status, rpe: null, minutes: null, loadAu: null, wellness: null };
+}
+
+/** What was written for "Outro" is the reason itself, so it goes when the reason does. */
+const noteWithoutReason = (row: AttendanceRow) => (row.absenceReason === "OTHER" ? null : row.note);
+
+/** On the simple sheet: they came, whatever was marked before. */
+export function markPresent(row: AttendanceRow): AttendanceRow {
+	return { ...row, status: "PRESENT", absenceReason: null, note: noteWithoutReason(row) };
+}
+
+/** On the simple sheet: they did not come, and nobody has said why yet. */
+export function markMissed(row: AttendanceRow): AttendanceRow {
+	return trained(row.status) ? { ...row, status: "ABSENT", minutes: null } : row;
+}
+
+/** Why they did not come, which decides whether the absence counts as justified. */
+export function withReason(row: AttendanceRow, reason: AbsenceReason): AttendanceRow {
+	return {
+		...row,
+		absenceReason: reason,
+		status: reason === "NO_NOTICE" ? "ABSENT" : "EXCUSED",
+		note: reason === "OTHER" ? row.note : noteWithoutReason(row),
+	};
 }
 
 /** Marks everyone present, for the common class where nearly all came; absences are then set one by one. */
@@ -41,6 +65,7 @@ export function toInputs(rows: readonly AttendanceRow[]): AttendanceRowInput[] {
 		minutes: row.status === "LATE" ? row.minutes : null,
 		wellness:
 			trained(row.status) && row.wellness && hasAllAnswers(row.wellness) ? row.wellness : null,
+		absenceReason: trained(row.status) ? null : (row.absenceReason ?? null),
 	}));
 }
 

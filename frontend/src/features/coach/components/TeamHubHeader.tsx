@@ -20,6 +20,8 @@ interface TeamHubHeaderProps {
 	/** Sport and level, e.g. "Futsal · Iniciados". */
 	readonly subtitle: ReactNode;
 	readonly staff: readonly HeaderPerson[];
+	/** One slim row with the name, so the page under it starts higher up on a phone. */
+	readonly compact?: boolean;
 }
 
 /**
@@ -27,7 +29,27 @@ interface TeamHubHeaderProps {
  * face and the people who work with it. It is the one bold element of the coach panel; the tabs
  * and pages under it stay quiet.
  */
-export function TeamHubHeader({ name, subtitle, staff }: TeamHubHeaderProps) {
+export function TeamHubHeader({ name, subtitle, staff, compact = false }: TeamHubHeaderProps) {
+	if (compact) {
+		return (
+			<header className="flex items-center gap-1 rounded-xl border border-white/10 bg-navy py-2 pl-1 pr-4 text-white">
+				<Link
+					to="/treinador/equipas"
+					aria-label={t("coach.team.backToTeams")}
+					className="flex h-11 w-11 shrink-0 items-center justify-center text-white/80 transition hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+				>
+					<Icon name="arrow_back" size={22} />
+				</Link>
+				<div className="min-w-0">
+					<h1 className="font-display text-[1.75rem] uppercase leading-none tracking-wide sm:text-4xl">
+						{name}
+					</h1>
+					<p className="mt-1 text-sm text-white/80">{subtitle}</p>
+				</div>
+			</header>
+		);
+	}
+
 	const shown = staff.slice(0, MAX_AVATARS);
 	const more = staff.length - shown.length;
 

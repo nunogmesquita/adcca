@@ -3,6 +3,18 @@ import { API_BASE_URL } from "./http";
 
 export const ATTENDANCE_STATUSES = ["PRESENT", "ABSENT", "EXCUSED", "LATE", "INJURED"] as const;
 
+/** Why an athlete missed a training; NO_NOTICE is a plain absence, the others justify it. */
+export const ABSENCE_REASONS = [
+	"ILLNESS",
+	"SCHOOL",
+	"FAMILY",
+	"HOLIDAYS",
+	"NO_NOTICE",
+	"OTHER",
+] as const;
+
+export type AbsenceReason = (typeof ABSENCE_REASONS)[number];
+
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
 
 /** Whether the athlete trained, so an effort score makes sense. */
@@ -38,6 +50,8 @@ export interface AttendanceRow {
 	wellness: Wellness | null;
 	/** The athlete's photo; none for a trial child. */
 	photoUrl?: string | null;
+	/** Why they did not come; with OTHER, the note says it. */
+	absenceReason?: AbsenceReason | null;
 }
 
 export interface AttendanceSheet {
@@ -84,6 +98,7 @@ export interface AttendanceRowInput {
 	rpe: number | null;
 	minutes: number | null;
 	wellness: Wellness | null;
+	absenceReason: AbsenceReason | null;
 }
 
 export async function saveAttendance(

@@ -4,7 +4,6 @@ import {
 	createEvent,
 	deleteEvent,
 	fetchAtStake,
-	generateTrainings,
 	type TeamCalendar,
 	type TeamEvent,
 	type TeamEventInput,
@@ -20,14 +19,11 @@ import { competitionLabel, defaultCompetitionId } from "../competitions";
 import { A4ExportDialog } from "../components/A4ExportDialog";
 import { EventDialog } from "../components/EventDialog";
 import { SeasonPlanDialog } from "../components/SeasonPlanDialog";
-import { TrainingSetup } from "../components/TrainingSetup";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { seasonLabel } from "../plan/seasonPlan";
 import { usePlan } from "../plan/usePlan";
 import { planSheets } from "../print/planSheets";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
-
-const LEAN_EVENT_TYPES = ["TRAINING", "MEETING_PARENTS", "OTHER"] as const;
 
 type ViewKey = "macro" | "meso" | "micro";
 
@@ -72,9 +68,9 @@ export function usePlanOutlet(): PlanOutlet {
 }
 
 /**
- * The Planos tab, where a team's calendar and plan are one: Macrociclo (the season), Mesociclo (a
- * month) and Microciclo (a week). It sets the trainings up the first time, adds and changes events,
- * keeps the days off, and holds what the three views share. Teams that plan see the plan in each
+ * The Planos tab of a Futsal or Voleibol team, where a team's calendar and plan are one: Macrociclo (the season), Mesociclo (a
+ * month) and Microciclo (a week). The trainings are there from the start, created from the team's
+ * schedule. It adds and changes events, and holds what the three views share. Teams that plan see the plan in each
  * view; the others see the calendar alone.
  */
 export function PlansLayout() {
@@ -87,7 +83,6 @@ export function PlansLayout() {
 		reloadCompetitions,
 	} = useTeamContext();
 	const features = useTeamFeatures();
-	const lean = !features.full;
 	const plans = features.planning !== "NONE";
 	const {
 		calendar,
@@ -99,7 +94,6 @@ export function PlansLayout() {
 	const today = useMemo(() => todayIso(), []);
 	const [focus, setFocus] = useState(today);
 	const [editing, setEditing] = useState<{ event: TeamEvent | null; date: string } | null>(null);
-	const [notice, setNotice] = useState<string | null>(null);
 	const [exporting, setExporting] = useState(false);
 	const [seasonOpen, setSeasonOpen] = useState(false);
 	const readOnly = useReadOnly();
@@ -117,35 +111,7 @@ export function PlansLayout() {
 		await Promise.all([reloadCalendar(), reloadPlan()]);
 	};
 
-	const generate = async () => {
-		const created = await generateTrainings(teamId);
-		setNotice(
-			created > 0
-				? t("coach.calendar.generated", { count: String(created) })
-				: t("coach.calendar.generatedNone"),
-		);
-		await reload();
-	};
-
-	if (!settings.configured) {
-		return (
-			<section className="max-w-xl space-y-4 rounded-xl border border-border bg-surface p-5">
-				<h2 className="text-lg font-semibold text-on-surface">{t("coach.calendar.setupTitle")}</h2>
-				{!readOnly && <p className="text-sm text-text-light">{t("coach.calendar.setupBody")}</p>}
-				{readOnly ? (
-					<Alert tone="info">{t("coach.calendar.notSetUp")}</Alert>
-				) : schedule && schedule.length === 0 ? (
-					<Alert tone="warning">{t("coach.calendar.setupNoSchedule")}</Alert>
-				) : (
-					<TrainingSetup
-						start={settings.trainingStart}
-						end={settings.trainingEnd}
-						onGenerate={generate}
-					/>
-				)}
-			</section>
-		);
-	}
+	const unscheduled = schedule?.length === 0 && !events.some((e) => e.type === "TRAINING");
 
 	const trainingLocation =
 		events.find((e) => e.type === "TRAINING" && e.location)?.location ?? null;
@@ -160,7 +126,6 @@ export function PlansLayout() {
 		// A game's result or competition moves a table.
 		if (input.type === "GAME") void reloadCompetitions?.();
 	};
-	const views = lean ? VIEWS.filter((v) => v.key !== "macro") : VIEWS;
 
 	const outlet: PlansOutlet = {
 		plan,
@@ -184,7 +149,7 @@ export function PlansLayout() {
 				<NavTabs
 					variant="segmented"
 					label={t("coach.plans.views")}
-					tabs={views.map((view) => ({ to: view.path, label: t(`coach.plans.view.${view.key}`) }))}
+					tabs={VIEWS.map((view) => ({ to: view.path, label: t(`coach.plans.view.${view.key}`) }))}
 				/>
 				{/* On a phone the row fills the width, so the "+" keeps to the right as on other pages. */}
 				<div className="flex flex-1 flex-wrap items-center gap-2 sm:flex-none">
@@ -209,7 +174,7 @@ export function PlansLayout() {
 				</div>
 			</div>
 
-			{notice && <Alert tone="success">{notice}</Alert>}
+			{unscheduled && <Alert tone="warning">{t("coach.calendar.noSchedule")}</Alert>}
 
 			<Outlet context={outlet} />
 
@@ -239,13 +204,12 @@ export function PlansLayout() {
 					}
 					onClose={() => setEditing(null)}
 					attendanceHref={editing.event ? `../presencas/${editing.event.id}` : undefined}
-					planHref={editing.event && !lean ? `../treinos/${editing.event.id}` : undefined}
+					planHref={editing.event ? `../treinos/${editing.event.id}` : undefined}
 					liveHref={
 						editing.event && features.liveGame && features.games
 							? `/treinador/equipas/${teamId}/jogos/${editing.event.id}/ao-vivo`
 							: undefined
 					}
-					eventTypes={lean ? LEAN_EVENT_TYPES : undefined}
 				/>
 			)}
 			{seasonOpen && plan && (

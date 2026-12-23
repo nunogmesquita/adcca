@@ -39,8 +39,6 @@ interface AttendanceRowCardProps {
 	readonly onChange: (row: AttendanceRow) => void;
 	/** Only guests and trial children can be taken off the sheet. */
 	readonly onRemove?: () => void;
-	/** For sports with no shirts, effort or injuries: just who came, and a note. */
-	readonly lean?: boolean;
 	/** Unique on the page, so the radio groups don't share a name. */
 	readonly index: number;
 }
@@ -56,7 +54,6 @@ export function AttendanceRowCard({
 	wellnessEnabled,
 	onChange,
 	onRemove,
-	lean = false,
 	index,
 }: AttendanceRowCardProps) {
 	const minutesId = useId();
@@ -71,19 +68,14 @@ export function AttendanceRowCard({
 		soreness: null,
 	};
 
-	const statuses = ATTENDANCE_STATUSES.filter(
-		(value) => !lean || value !== "INJURED" || row.status === "INJURED",
-	);
-	const showDetails = !lean && didTrain && !row.trial && (row.status === "LATE" || effortEnabled);
+	const showDetails = didTrain && !row.trial && (row.status === "LATE" || effortEnabled);
 
 	return (
 		<li className="px-3 py-2.5 md:px-4">
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-				{!lean && (
-					<span className="w-7 shrink-0 text-center font-display text-xl leading-none text-primary">
-						{row.jerseyNumber ?? "–"}
-					</span>
-				)}
+				<span className="w-7 shrink-0 text-center font-display text-xl leading-none text-primary">
+					{row.jerseyNumber ?? "–"}
+				</span>
 				{!row.trial && (
 					<Avatar initial={initials(row.name)} photoUrl={row.photoUrl} alt="" size="xs" />
 				)}
@@ -106,7 +98,7 @@ export function AttendanceRowCard({
 					)}
 					{row.guest && <Badge variant="blue">{t("coach.attendance.guest")}</Badge>}
 					{row.trial && <Badge variant="navy">{t("coach.attendance.trial")}</Badge>}
-					{row.injured && !lean && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
+					{row.injured && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
 					{row.birthYear != null && row.guest && (
 						<span className="text-xs text-text-light">{row.birthYear}</span>
 					)}
@@ -115,7 +107,7 @@ export function AttendanceRowCard({
 					<AttendanceStatusPicker
 						name={row.name}
 						group={`status-${index}`}
-						options={statuses}
+						options={ATTENDANCE_STATUSES}
 						value={row.status}
 						onChange={(status) => onChange(withStatus(row, status, minutes))}
 					/>

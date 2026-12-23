@@ -40,6 +40,7 @@ class ActivityService(
     private val waitlistPromotionService: WaitlistPromotionService,
     private val feeSuspensionService: FeeSuspensionService,
     private val deletionImpact: ActivityDeletionImpactService,
+    private val automaticTrainings: AutomaticTrainingsService,
     private val clock: Clock,
 ) {
 
@@ -186,7 +187,7 @@ class ActivityService(
         )
         val saved = activityRepository.save(activity)
 
-        // Auto-create default team named after the level
+        // Auto-create default team named after the level, with its trainings of the season
         teamService.getOrCreateDefaultTeam(saved.id!!)
 
         return saved
@@ -225,6 +226,9 @@ class ActivityService(
 
         val capacityIncreased = isCapacityIncreased(old = activity.maxAthletes, new = extras.maxAthletes)
 
+        val rescheduled = schedule != activity.schedule || location != activity.location ||
+            startDate != activity.startDate
+
         activity.level = level
         activity.schedule = schedule
         activity.coach = resolveCoach(coachId, activity.sport, assignedId = activity.coach?.id)
@@ -244,6 +248,7 @@ class ActivityService(
         activity.waitlistEnabled = extras.waitlistEnabled
 
         val saved = activityRepository.save(activity)
+        if (rescheduled) automaticTrainings.syncActivity(saved.id!!)
 
         // Raising the cap (or removing it) may free spots for waitlisted athletes.
         if (capacityIncreased) {

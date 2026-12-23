@@ -147,8 +147,9 @@ class CoachTodoService(
         return listOf(CoachTodoResponse(TodoType.PLAN_MISSING.name, team.id, team.name, date = today))
     }
 
-    /** Trainings of the last two months that ended without attendance. */
+    /** Trainings of the last two months that ended without attendance; none for a team with nobody in it. */
     private fun attendanceTodos(team: Team, events: List<TeamEvent>, now: Instant): List<CoachTodoResponse> {
+        if (squadService.activeSquad(team).isEmpty()) return emptyList()
         val recent = now.minus(RECENT_DAYS, ChronoUnit.DAYS)
         val trainings = events.filter { it.type == TeamEventType.TRAINING && it.endsAt < now && it.startsAt >= recent }
         val recorded = attendanceRepository.findByEventIdIn(trainings.map { it.id!! }).map { it.eventId }.toSet()

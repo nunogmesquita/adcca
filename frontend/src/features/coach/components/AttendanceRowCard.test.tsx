@@ -191,20 +191,4 @@ describe("AttendanceRowCard", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Falta justificada" }));
 		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ status: "EXCUSED" }));
 	});
-
-	it("in a lean sheet shows no shirt, effort or injured choice, only who came", () => {
-		show({ rpe: 6 }, { lean: true, wellnessEnabled: true });
-		expect(screen.queryByText("7")).toBeNull();
-		expect(screen.queryByText("Como chegou")).toBeNull();
-		expect(screen.queryByRole("radio", { name: "Lesionado" })).toBeNull();
-		for (const label of ["Presente", "Falta", "Justificada", "Tarde"]) {
-			expect(screen.getByRole("radio", { name: label })).toBeInTheDocument();
-		}
-		expect(screen.getByRole("button", { name: /Nota de/ })).toBeInTheDocument();
-	});
-
-	it("in a lean sheet still shows an injured choice that was already saved", () => {
-		show({ status: "INJURED" }, { lean: true });
-		expect(screen.getByRole("radio", { name: "Lesionado" })).toBeChecked();
-	});
 });

@@ -84,6 +84,17 @@ interface TeamRepository : JpaRepository<Team, UUID> {
     @Query("SELECT t.id FROM Team t WHERE t.activity.id IN :activityIds")
     fun findIdsByActivityIdIn(activityIds: Collection<UUID>): List<UUID>
 
+    /** The teams of [seasons] that have no training at all and never had any created. */
+    @Query(
+        """
+        SELECT t.id FROM Team t
+        WHERE t.activity.season IN :seasons
+          AND NOT EXISTS (SELECT 1 FROM TeamSeason s WHERE s.teamId = t.id AND s.generatedAt IS NOT NULL)
+          AND NOT EXISTS (SELECT 1 FROM TeamEvent e WHERE e.teamId = t.id AND e.type = pt.adcca.model.enums.TeamEventType.TRAINING)
+        """,
+    )
+    fun findIdsWithoutTrainings(seasons: Collection<String>): List<UUID>
+
     /** Every team of [sport], of any season. */
     @Query("SELECT t.id FROM Team t WHERE t.activity.sport = :sport")
     fun findIdsBySport(sport: String): List<UUID>

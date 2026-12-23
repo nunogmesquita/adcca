@@ -53,12 +53,24 @@ const LOCATION_COLORS: Record<string, { bg: string; border: string; text: string
 	},
 };
 
-export function AdminSchedulesPage() {
+const PAVILION: readonly string[] = ["Pavilhão"];
+
+interface AdminSchedulesPageProps {
+	/**
+	 * The places picked when the page opens; none shows them all. Admins start on the pavilion, as
+	 * every activity at once is unreadable; a coach only has their own teams, wherever they train.
+	 */
+	readonly initialLocations?: readonly string[];
+}
+
+export function AdminSchedulesPage({ initialLocations = PAVILION }: AdminSchedulesPageProps) {
 	const [activities, setActivities] = useState<AdminActivity[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [filterSports, setFilterSports] = useState<Set<string>>(new Set());
-	const [filterLocations, setFilterLocations] = useState<Set<string>>(new Set(["Pavilhão"]));
+	const [filterLocations, setFilterLocations] = useState<Set<string>>(
+		() => new Set(initialLocations),
+	);
 	// Phones show one day at a time, starting with today on a weekday.
 	const isPhone = useIsPhone();
 	const [phoneDay, setPhoneDay] = useState<string>(

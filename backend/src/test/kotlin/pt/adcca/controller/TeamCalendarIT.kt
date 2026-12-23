@@ -81,62 +81,8 @@ class TeamCalendarIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `generating creates the trainings of the schedule, skipping blackouts, and is repeatable`() {
-        put("${base(team)}/settings", """{"trainingStart":"2026-12-14","trainingEnd":"2027-01-08"}""")
-        // Christmas week off for this team only; 25 Dec and 1 Jan are national holidays.
-        post("${base(team)}/blackouts", """{"name":"Natal","startDate":"2026-12-21","endDate":"2026-12-24"}""")
-            .andExpect { status { isCreated() } }
-
-        post("${base(team)}/generate", "").andExpect {
-            status { isOk() }
-            // Tue/Thu 15,17 Dec; 22,24 off (team); 29,31 Dec; 5,7 Jan; nothing on 1 Jan (Friday anyway).
-            jsonPath("$.created") { value(6) }
-        }
-        post("${base(team)}/generate", "").andExpect { jsonPath("$.created") { value(0) } }
-
-        mvc.get("${base(team)}?from=2026-12-01&to=2027-01-31") { with(coachJwt) }.andExpect {
-            status { isOk() }
-            jsonPath("$.events.length()") { value(6) }
-            jsonPath("$.events[0].utNumber") { value(1) }
-            jsonPath("$.events[5].utNumber") { value(6) }
-            jsonPath("$.events[0].location") { value("Pavilhão") }
-            jsonPath("$.events[0].startsAt") { value("2026-12-15T18:00:00Z") }
-            jsonPath("$.blackouts[?(@.name=='Natal' && @.teamId)]") { isNotEmpty() }
-            jsonPath("$.settings.generatedAt") { isNotEmpty() }
-        }
-    }
-
-    @Test
-    fun `an activity's start date is the first training and the season ends on 31 July`() {
-        val activity = team.activity
-        activity.startDate = LocalDate.of(2026, 10, 13)
-        activityRepository.saveAndFlush(activity)
-
-        mvc.get("${base(team)}/settings") { with(coachJwt) }.andExpect {
-            jsonPath("$.configured") { value(false) }
-            jsonPath("$.trainingStart") { value("2026-10-13") }
-            jsonPath("$.trainingEnd") { value("2027-07-31") }
-        }
-
-        // Generating without the coach choosing any dates.
-        post("${base(team)}/generate", "").andExpect { status { isOk() } }
-
-        mvc.get("${base(team)}?from=2026-09-01&to=2026-10-18") { with(coachJwt) }.andExpect {
-            // Tuesday 13 and Thursday 15 October; nothing in September.
-            jsonPath("$.events.length()") { value(2) }
-            jsonPath("$.events[0].startsAt") { value("2026-10-13T17:00:00Z") }
-        }
-    }
-
-    @Test
-    fun `national holidays show on the calendar and keep their trainings for the coach to decide`() {
+    fun `national holidays show on the calendar`() {
         put("${base(team)}/settings", """{"trainingStart":"2026-11-30","trainingEnd":"2026-12-11"}""")
-
-        post("${base(team)}/generate", "").andExpect {
-            status { isOk() }
-            // Tue/Thu: 1 and 8 Dec are holidays but still get their trainings, with 3 and 10 Dec.
-            jsonPath("$.created") { value(4) }
-        }
 
         mvc.get("${base(team)}?from=2026-12-01&to=2026-12-31") { with(coachJwt) }.andExpect {
             status { isOk() }
@@ -147,22 +93,6 @@ class TeamCalendarIT : IntegrationTestBase() {
             jsonPath("$.blackouts[2].startDate") { value("2026-12-25") }
             jsonPath("$.blackouts[2].teamId") { value(null) }
         }
-    }
-
-    @Test
-    fun `a later schedule change never rewrites the calendar`() {
-        put("${base(team)}/settings", """{"trainingStart":"2026-10-12","trainingEnd":"2026-10-18"}""")
-        post("${base(team)}/generate", "").andExpect { jsonPath("$.created") { value(2) } }
-
-        val activity = team.activity
-        activity.schedule = listOf(ScheduleSlot(Weekday.MONDAY, "17:00", "18:00"))
-        activityRepository.saveAndFlush(activity)
-
-        mvc.get("${base(team)}?from=2026-10-12&to=2026-10-18") { with(coachJwt) }.andExpect {
-            jsonPath("$.events.length()") { value(2) }
-        }
-        // Asking for the missing ones adds the Monday slot but keeps what is there.
-        post("${base(team)}/generate", "").andExpect { jsonPath("$.created") { value(1) } }
     }
 
     @Test
@@ -362,11 +292,14 @@ class TeamCalendarIT : IntegrationTestBase() {
         val me = coachRepository.findAll().first { it.cognitoSub == "team-calendar-sub" }
         val chess = teamOf("Xadrez Iniciação", me, sport = "Xadrez")
         put("${base(chess)}/settings", """{"trainingStart":"2026-12-14","trainingEnd":"2026-12-20"}""")
-        post("${base(chess)}/generate", "").andExpect { status { isOk() } }
+        post(
+            "${base(chess)}/events",
+            """{"type":"TRAINING","startsAt":"2026-12-15T18:00:00Z","endsAt":"2026-12-15T19:00:00Z"}""",
+        ).andExpect { status { isCreated() } }
 
         mvc.get("${base(chess)}?from=2026-12-01&to=2026-12-31") { with(coachJwt) }.andExpect {
             status { isOk() }
-            jsonPath("$.events.length()") { value(2) }
+            jsonPath("$.events.length()") { value(1) }
             jsonPath("$.events[0].utNumber") { doesNotExist() }
         }
     }
@@ -416,7 +349,10 @@ class TeamCalendarIT : IntegrationTestBase() {
     fun `another coach's calendar of the same sport is read, never changed`() {
         mvc.get("${base(foreign)}?from=2026-10-01&to=2026-10-31") { with(coachJwt) }
             .andExpect { status { isOk() } }
-        post("${base(foreign)}/generate", "").andExpect { status { isForbidden() } }
+        post(
+            "${base(foreign)}/events",
+            """{"type":"OTHER","startsAt":"2026-10-10T17:00:00Z","endsAt":"2026-10-10T18:00:00Z"}""",
+        ).andExpect { status { isForbidden() } }
     }
 
     @Test

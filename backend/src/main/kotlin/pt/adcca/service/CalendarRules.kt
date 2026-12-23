@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -78,6 +79,23 @@ object CalendarRules {
                 }
             }
             .toList()
+    }
+
+    /**
+     * [planned] less one training for each of the [taken] starts on the same day: the one at that
+     * very time, else the closest. So a training a coach moved or deleted on a Friday still counts
+     * as that Friday's after the schedule moves to another hour.
+     */
+    fun withoutTaken(planned: List<PlannedTraining>, taken: Collection<Instant>): List<PlannedTraining> {
+        val takenByDay = taken.groupBy { LocalDate.ofInstant(it, LISBON) }
+        return planned.groupBy { LocalDate.ofInstant(it.startsAt, LISBON) }.flatMap { (day, slots) ->
+            val (exact, others) = takenByDay[day].orEmpty().partition { start -> slots.any { it.startsAt == start } }
+            val left = slots.filterTo(mutableListOf()) { it.startsAt !in exact }
+            others.forEach { start ->
+                left.minByOrNull { Duration.between(it.startsAt, start).abs() }?.let(left::remove)
+            }
+            left
+        }
     }
 
     /** UT numbers: 1, 2, 3... in date order among the given training events. */

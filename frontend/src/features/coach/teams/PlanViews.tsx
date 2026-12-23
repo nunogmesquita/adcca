@@ -1,15 +1,12 @@
-import { Navigate } from "react-router";
 import { CalendarMonthView, CalendarSeasonView, CalendarWeekView } from "./CalendarViews";
 import { PlanMonthPage } from "./PlanMonthPage";
 import { PlanSeasonPage } from "./PlanSeasonPage";
 import { PlanWeekPage } from "./PlanWeekPage";
 import { useTeamFeatures } from "./TeamContext";
 
-/** Macrociclo: the season. Teams that plan see the annual plan; a team with only a calendar, none. */
+/** Macrociclo: the season. Teams that plan see the annual plan, the others their calendar. */
 export function MacrocicloPage() {
-	const features = useTeamFeatures();
-	if (features.planning !== "NONE") return <PlanSeasonPage />;
-	return features.full ? <CalendarSeasonView /> : <Navigate to="../microciclo" replace />;
+	return useTeamFeatures().planning !== "NONE" ? <PlanSeasonPage /> : <CalendarSeasonView />;
 }
 
 /** Mesociclo: a month. */

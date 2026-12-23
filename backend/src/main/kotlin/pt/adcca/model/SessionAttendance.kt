@@ -6,6 +6,7 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
 import java.util.UUID
+import pt.adcca.model.enums.AbsenceReason
 import pt.adcca.model.enums.AttendanceStatus
 
 /** One athlete's (or trial child's) attendance of one training session. */
@@ -33,6 +34,11 @@ class SessionAttendance(
 
     @Column(length = 500)
     var note: String? = null,
+
+    /** Why they did not come, for the sports that ask it. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "absence_reason", length = 20)
+    var absenceReason: AbsenceReason? = null,
 
     /** Perceived effort 0-10 (Borg CR-10), for those who trained. */
     @Column
