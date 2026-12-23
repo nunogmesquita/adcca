@@ -41,14 +41,13 @@ export function TrainingMonth({ month, today, trainings, blackouts, hrefOf }: Tr
 							{Number(day.slice(8))}
 						</span>
 					);
-					const cell =
-						"flex min-h-12 items-center justify-center font-display text-xl font-extrabold md:min-h-16";
+					const cell = "flex items-center justify-center font-display text-xl font-extrabold";
 					if (!training) {
 						return (
 							<div
 								key={day}
 								title={off || undefined}
-								className={`${cell} ${off ? "bg-surface-container-high" : "bg-surface"} text-text-light`}
+								className={`${cell} min-h-14 md:min-h-18 ${off ? "bg-surface-container-high" : "bg-surface"} text-text-light`}
 							>
 								{number}
 							</div>
@@ -56,7 +55,7 @@ export function TrainingMonth({ month, today, trainings, blackouts, hrefOf }: Tr
 					}
 					const state = trainingState(training, today);
 					return (
-						<div key={day} className="bg-surface p-1">
+						<div key={day} className="min-h-14 bg-surface p-1 md:min-h-18">
 							<Link
 								to={hrefOf(training)}
 								aria-label={`${dayTitle(day)}: ${t(`coach.trainings.state.${state}`)}`}

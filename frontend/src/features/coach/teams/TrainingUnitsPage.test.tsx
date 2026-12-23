@@ -232,7 +232,9 @@ describe("TrainingUnitsPage", () => {
 		api.fetchCalendar.mockResolvedValue(calendar([]));
 		show();
 
-		expect(await screen.findByText("Ainda não há treinos. São criados a partir do horário da equipa.")).toBeInTheDocument();
+		expect(
+			await screen.findByText("Ainda não há treinos. São criados a partir do horário da equipa."),
+		).toBeInTheDocument();
 	});
 
 	it("puts the ones done and the next ones side by side, a few at a time", async () => {
