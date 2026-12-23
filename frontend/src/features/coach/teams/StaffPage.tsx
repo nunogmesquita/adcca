@@ -13,12 +13,13 @@ import { Alert, ConfirmDialog, CreateButton, EmptyState, LoadingState } from "@/
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { AddStaffDialog } from "../components/AddStaffDialog";
+import { FunctionsSection } from "../components/FunctionsSection";
 import { StaffFunctionsDialog } from "../components/StaffFunctionsDialog";
 import { StaffMemberCard } from "../components/StaffMemberCard";
 import { useCoachProfile } from "../profile/CoachProfileContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
-/** The team's technical staff: who is on it and what each person does. */
+/** The team's technical staff: who is on it, and under them who does what at each moment. */
 export function StaffPage() {
 	const { teamId, onStaffChange } = useTeamContext();
 	const features = useTeamFeatures();
@@ -60,6 +61,8 @@ export function StaffPage() {
 	}, [staff, loading, error, onStaffChange]);
 
 	const search = useCallback((query: string) => fetchStaffCandidates(teamId, query), [teamId]);
+
+	const staffKey = JSON.stringify(staff.map((m) => [m.coachId, m.name, m.functions]));
 
 	const confirmRemove = async () => {
 		if (!removing) return;
@@ -104,6 +107,8 @@ export function StaffPage() {
 					))}
 				</ul>
 			)}
+
+			{!loading && <FunctionsSection staffKey={staffKey} />}
 
 			{adding && (
 				<AddStaffDialog

@@ -23,7 +23,6 @@ import { CoachResourcesPage } from "@/features/coach/resources/CoachResourcesPag
 import { AssessmentPage } from "@/features/coach/teams/AssessmentPage";
 import { AttendancePage } from "@/features/coach/teams/AttendancePage";
 import { ExerciseLibraryPage } from "@/features/coach/teams/ExerciseLibraryPage";
-import { FunctionsPage } from "@/features/coach/teams/FunctionsPage";
 import { GameCallUpPage } from "@/features/coach/teams/GameCallUpPage";
 import { GameLayout } from "@/features/coach/teams/GameLayout";
 import { GameStatsPage } from "@/features/coach/teams/GameStatsPage";
@@ -86,7 +85,8 @@ export function CoachApp() {
 							<Route path="ut" element={<TrainingUnitsPage />} />
 							<Route path="treinos/:eventId" element={<TrainingPlanPage />} />
 							<Route path="equipa-tecnica" element={<StaffPage />} />
-							<Route path="funcoes" element={<FunctionsPage />} />
+							{/* Funções is part of Equipa técnica now; its old address opens it. */}
+							<Route path="funcoes" element={<Navigate to="../equipa-tecnica" replace />} />
 						</Route>
 						<Route element={<FeatureGate need={(f) => f.games} />}>
 							<Route path="jogos" element={<GamesPage />} />

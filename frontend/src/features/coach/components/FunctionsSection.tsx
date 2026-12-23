@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	copyFunctionDoc,
 	type FunctionDoc,
@@ -11,16 +11,21 @@ import { Alert, Button, ConfirmDialog, LoadingState, showSuccess } from "@/compo
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
-import { FunctionsEditor } from "../components/FunctionsEditor";
-import { FunctionsPoster } from "../components/FunctionsPoster";
-import { ImportFromTeamDialog } from "../components/ImportFromTeamDialog";
 import { saveProblem, toSaveRequest } from "../functions/functionDoc";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext } from "../teams/TeamContext";
+import { FunctionsEditor } from "./FunctionsEditor";
+import { FunctionsPoster } from "./FunctionsPoster";
+import { ImportFromTeamDialog } from "./ImportFromTeamDialog";
 
 const KINDS: FunctionDocKind[] = ["game", "training"];
 
-/** "Funções de jogo" and "Funções de treino": who does what at each moment, for this team. */
-export function FunctionsPage() {
+interface FunctionsSectionProps {
+	/** Changes when the team's staff does: the document's columns are its people, so it loads again. */
+	readonly staffKey?: string;
+}
+
+/** "Funções de jogo" and "Funções de treino": who does what at each moment, for this team, under its staff. */
+export function FunctionsSection({ staffKey = "" }: FunctionsSectionProps) {
 	const { teamId, teamName, sport, level } = useTeamContext();
 	const [kind, setKind] = useState<FunctionDocKind>("game");
 	const [saved, setSaved] = useState<FunctionDoc | null>(null);
@@ -32,7 +37,17 @@ export function FunctionsPage() {
 	const [copying, setCopying] = useState(false);
 	const readOnly = useReadOnly();
 
+	const dirty = draft !== null && saved !== null && JSON.stringify(draft) !== JSON.stringify(saved);
+	const unsaved = useRef(false);
+	unsaved.current = dirty;
+	const shown = useRef("");
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: staffKey only says when to load again
 	useEffect(() => {
+		// A change of staff never throws away what is being written: saving brings the new columns.
+		const doc = `${teamId}|${kind}`;
+		if (shown.current === doc && unsaved.current) return;
+		shown.current = doc;
 		let cancelled = false;
 		setLoading(true);
 		setError(null);
@@ -55,9 +70,8 @@ export function FunctionsPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [teamId, kind]);
+	}, [teamId, kind, staffKey]);
 
-	const dirty = draft !== null && saved !== null && JSON.stringify(draft) !== JSON.stringify(saved);
 	const problem = draft ? saveProblem(draft) : null;
 
 	const [pendingKind, setPendingKind] = useState<FunctionDocKind | null>(null);
@@ -86,9 +100,11 @@ export function FunctionsPage() {
 	const loadSources = useCallback(() => fetchFunctionDocSources(teamId, kind), [teamId, kind]);
 
 	return (
-		<div className="space-y-6">
+		<section aria-labelledby="team-functions" className="space-y-6">
 			<div>
-				<h2 className="text-lg font-semibold text-on-surface">{t("coach.functions.title")}</h2>
+				<h2 id="team-functions" className="text-lg font-semibold text-on-surface">
+					{t("coach.functions.title")}
+				</h2>
 				<p className="mt-1 max-w-xl text-sm text-text-light">{t("coach.functions.subtitle")}</p>
 			</div>
 
@@ -189,6 +205,6 @@ export function FunctionsPage() {
 				}}
 				onCancel={() => setPendingKind(null)}
 			/>
-		</div>
+		</section>
 	);
 }

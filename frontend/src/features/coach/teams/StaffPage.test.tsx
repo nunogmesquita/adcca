@@ -29,6 +29,9 @@ vi.mock("@/api/coachTeams", async (actual) => ({
 	...api,
 	teamStaffFunctions: (await actual<typeof import("@/api/coachTeams")>()).teamStaffFunctions,
 }));
+vi.mock("../components/FunctionsSection", () => ({
+	FunctionsSection: () => <p>Funções da equipa</p>,
+}));
 vi.mock("../profile/CoachProfileContext", () => ({
 	useCoachProfile: () => ({ profile: { id: "me" } }),
 }));
@@ -84,6 +87,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("StaffPage", () => {
+	it("holds the team's functions under its people", async () => {
+		show();
+		const person = await screen.findByText("Rita Gomes");
+		const functions = screen.getByText("Funções da equipa");
+		expect(person.compareDocumentPosition(functions)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	});
+
 	it("holds only the people, with no level or tactics to set", async () => {
 		show({
 			nivel: "INTERMEDIARIO",

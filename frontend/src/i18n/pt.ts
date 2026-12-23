@@ -4674,7 +4674,6 @@ export const pt = {
 		team: {
 			plantel: "Plantel",
 			staff: "Equipa técnica",
-			functions: "Funções",
 			plans: "Planos",
 			units: "UT",
 			warmup: "Aquecimento",
@@ -5412,7 +5411,6 @@ export const pt = {
 			done: "Importado de {{team}}.",
 		},
 		functions: {
-			tab: "Funções",
 			title: "Funções",
 			subtitle: "Quem faz o quê em cada momento. Fica guardado por equipa e por época.",
 			kindGame: "Funções de jogo",
