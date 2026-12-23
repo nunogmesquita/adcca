@@ -147,7 +147,7 @@ export function GameStatsView({
 							<h3 className="mb-2 text-sm font-semibold text-on-surface">
 								{t("coach.stats.players")}
 							</h3>
-							<div className="overflow-x-auto rounded-lg border border-border">
+							<div className="overflow-x-auto rounded-lg border border-border bg-surface">
 								<table className="w-full text-start text-sm">
 									<thead className="bg-surface-container text-xs text-text-light">
 										<tr>
@@ -239,7 +239,7 @@ function StatTable({
 	opponent: string;
 }>) {
 	return (
-		<div className="overflow-x-auto rounded-lg border border-border">
+		<div className="overflow-x-auto rounded-lg border border-border bg-surface">
 			<table className="w-full text-sm">
 				<thead className="bg-surface-container text-xs">
 					<tr>
@@ -289,7 +289,7 @@ function Intervals({
 		<section aria-label={t("coach.stats.intervals")} className="space-y-3">
 			<h3 className="text-sm font-semibold text-on-surface">{t("coach.stats.intervals")}</h3>
 			{([1, 2] as const).map((h) => (
-				<div key={h} className="overflow-x-auto rounded-lg border border-border">
+				<div key={h} className="overflow-x-auto rounded-lg border border-border bg-surface">
 					<table className="w-full text-xs">
 						<caption className="bg-surface-container px-3 py-1.5 text-start font-semibold">
 							{t(h === 1 ? "coach.live.half1Short" : "coach.live.half2Short")}

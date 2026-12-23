@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ev } from "../live/liveFixtures";
 import { SeasonStatsPage } from "./SeasonStatsPage";
 import { TeamProvider } from "./TeamContext";
+import { featuresOfSport } from "./teamFeatures";
 
 const extras = vi.hoisted(() => ({ fetchSeasonLogs: vi.fn(), fetchSeasonResults: vi.fn() }));
 const teams = vi.hoisted(() => ({
@@ -11,13 +12,24 @@ const teams = vi.hoisted(() => ({
 }));
 vi.mock("@/api/coachGameExtras", () => extras);
 vi.mock("@/api/coachTeams", () => teams);
+vi.mock("../live/components/TrainedPlayedView", () => ({
+	TrainedPlayedView: () => <p>Onde sofremos golos?</p>,
+}));
 
 const goal = (team: "US" | "THEM", athleteId: string | null = null) =>
 	ev({ type: "GOAL", team, outcome: "JOGADA", athleteId, second: 60 });
 
-function show(sport = "Futsal") {
+function show(sport = "Futsal", tagging = false) {
 	render(
-		<TeamProvider value={{ teamId: "t1", teamName: "Iniciados A", sport, level: "Iniciados" }}>
+		<TeamProvider
+			value={{
+				teamId: "t1",
+				teamName: "Iniciados A",
+				sport,
+				level: "Iniciados",
+				features: { ...featuresOfSport(sport), tagging },
+			}}
+		>
 			<SeasonStatsPage />
 		</TeamProvider>,
 	);
@@ -53,6 +65,22 @@ describe("SeasonStatsPage", () => {
 		expect(await screen.findByText("Estatísticas da época")).toBeInTheDocument();
 		expect(screen.getByText("1-0-0")).toBeInTheDocument();
 		expect(await screen.findByRole("rowheader", { name: "7 Ana Reis" })).toBeInTheDocument();
+	});
+
+	it("shows the season and the analysis of goals conceded on one page, with no view to pick", async () => {
+		extras.fetchSeasonLogs.mockResolvedValue([
+			{
+				eventId: "g1",
+				startsAt: "2026-10-03T09:00:00Z",
+				opponent: "A",
+				halfMinutes: 25,
+				events: [goal("THEM")],
+			},
+		]);
+		show("Futsal", true);
+		expect(await screen.findByText("0-0-1")).toBeInTheDocument();
+		expect(screen.getByText("Onde sofremos golos?")).toBeInTheDocument();
+		expect(screen.queryByRole("radio", { name: "Análise" })).toBeNull();
 	});
 
 	it("says what to expect before any game was recorded", async () => {

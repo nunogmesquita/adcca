@@ -30,7 +30,7 @@ describe("withOverrides", () => {
 		const fixed = withOverrides(stats, { "US.SHOTS": 10, "US.ON_TARGET": 5, "THEM.FOULS": 4 });
 		expect(fixed.us.shots).toBe(10);
 		expect(fixed.us.onTargetPct).toBe(50);
-		expect(fixed.us.conversionPct).toBe(20);
+		expect(fixed.us.conversionPct).toBe(10);
 		expect(fixed.them.fouls).toBe(4);
 		expect(fixed.us.goals).toBe(stats.us.goals);
 	});

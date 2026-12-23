@@ -14,6 +14,12 @@ interface SeasonStatsViewProps {
 
 const minutes = (seconds: number) => (seconds === 0 ? "" : String(Math.round(seconds / 60)));
 
+/** Goals per shot as "25%", or a dash with no shots. */
+const rate = (goals: number, shots: number) => {
+	const value = percent(goals, shots);
+	return value == null ? "–" : `${value}%`;
+};
+
 /** The season so far: results, the team's totals against what it conceded, and each player. */
 export function SeasonStatsView({
 	totals,
@@ -33,8 +39,8 @@ export function SeasonStatsView({
 		[t("coach.live.statReds"), totals.us.reds, totals.them.reds],
 		[
 			t("coach.live.statConversionPct"),
-			`${percent(totals.goalsFor, totals.us.onTarget) ?? "–"}${percent(totals.goalsFor, totals.us.onTarget) == null ? "" : "%"}`,
-			`${percent(totals.goalsAgainst, totals.them.onTarget) ?? "–"}${percent(totals.goalsAgainst, totals.them.onTarget) == null ? "" : "%"}`,
+			rate(totals.goalsFor, totals.us.shots),
+			rate(totals.goalsAgainst, totals.them.shots),
 		],
 	];
 
@@ -54,7 +60,7 @@ export function SeasonStatsView({
 
 			<section aria-label={t("coach.season.team")}>
 				<h3 className="mb-2 text-sm font-semibold text-on-surface">{t("coach.season.team")}</h3>
-				<div className="overflow-x-auto rounded-lg border border-border">
+				<div className="overflow-x-auto rounded-lg border border-border bg-surface">
 					<table className="w-full text-sm">
 						<thead className="bg-surface-container text-xs">
 							<tr>
@@ -93,7 +99,7 @@ export function SeasonStatsView({
 					<h3 className="mb-2 text-sm font-semibold text-on-surface">
 						{t("coach.season.players")}
 					</h3>
-					<div className="overflow-x-auto rounded-lg border border-border">
+					<div className="overflow-x-auto rounded-lg border border-border bg-surface">
 						<table className="w-full text-start text-sm">
 							<thead className="bg-surface-container text-xs text-text-light">
 								<tr>

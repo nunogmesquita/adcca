@@ -4527,8 +4527,6 @@ export const pt = {
 			errorSave: "Não foi possível guardar o aquecimento.",
 		},
 		analysis: {
-			view: "Vista",
-			viewName: { season: "Época", trained: "Análise" },
 			title: "Onde sofremos golos?",
 			basis: "{{games}} jogos e {{sessions}} treinos",
 			period: "Período",
@@ -5133,7 +5131,7 @@ export const pt = {
 			statTimeouts: "Timeouts",
 			statTransitions: "Transições",
 			statOnTargetPct: "% enquadrados",
-			statConversionPct: "% conversão",
+			statConversionPct: "Eficácia de remate (golos/remates)",
 			half1Short: "1.ª parte",
 			half2Short: "2.ª parte",
 			gameTotal: "Jogo",
