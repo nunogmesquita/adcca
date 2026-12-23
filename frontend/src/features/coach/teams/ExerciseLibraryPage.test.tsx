@@ -16,6 +16,8 @@ vi.mock("@/api/coachLibrary", async (actual) => ({
 	...(await actual<typeof import("@/api/coachLibrary")>()),
 	...api,
 }));
+const pdf = vi.hoisted(() => ({ exportExercises: vi.fn() }));
+vi.mock("../library/exportExercises", () => pdf);
 const profile = vi.hoisted(() => ({
 	current: { id: "c1", sports: [] as string[], teamSports: [] as string[] },
 }));
@@ -118,6 +120,20 @@ describe("ExerciseLibraryPage", () => {
 		await userEvent.click(menu);
 		await userEvent.click(screen.getByRole("button", { name: "Duplicar" }));
 		expect(screen.getByText("?copia=e1")).toBeInTheDocument();
+	});
+
+	it("exports one or several to PDF, and says when it could not", async () => {
+		const other = { ...summary, id: "e2", name: "Jogo 5x5" };
+		api.fetchExercises.mockResolvedValue([summary, other]);
+		pdf.exportExercises.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("Falhou"));
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
+		await userEvent.click(await screen.findByRole("button", { name: "Ações de Jogo 5x5" }));
+		await userEvent.click(screen.getByRole("button", { name: "Descarregar PDF" }));
+		expect(pdf.exportExercises).toHaveBeenLastCalledWith(["e2"], null);
+		await userEvent.click(screen.getByRole("button", { name: "Escolher todos" }));
+		await userEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
+		expect(pdf.exportExercises).toHaveBeenLastCalledWith(["e1", "e2"], null);
+		expect(await screen.findByText("Falhou")).toBeInTheDocument();
 	});
 
 	it("deletes several at once, only those still in sight", async () => {

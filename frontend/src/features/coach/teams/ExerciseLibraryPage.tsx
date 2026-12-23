@@ -23,8 +23,10 @@ import { t } from "@/i18n";
 import { coachSports, FUTSAL } from "@/utils/sportRules";
 import { ExerciseCard } from "../components/ExerciseCard";
 import { ExerciseFilters } from "../components/ExerciseFilters";
+import { exportExercises } from "../library/exportExercises";
 import { fromSearch, toSearch } from "../library/libraryFilters";
 import { useCoachProfile } from "../profile/CoachProfileContext";
+import { useReferencial } from "../referencial/useReferencial";
 import { librarySports } from "./teamFeatures";
 
 const PAGE = "/treinador/biblioteca/exercicios";
@@ -51,6 +53,8 @@ export function ExerciseLibraryPage() {
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [deleting, setDeleting] = useState<readonly ExerciseSummary[]>([]);
 	const [busy, setBusy] = useState(false);
+	const [exporting, setExporting] = useState(false);
+	const referencial = useReferencial();
 	const authors = useRef(new Map<string, string>());
 
 	const load = useCallback(async (sport: string, current: Filters) => {
@@ -112,6 +116,18 @@ export function ExerciseLibraryPage() {
 		} finally {
 			setDeleting([]);
 			setBusy(false);
+		}
+	};
+
+	const exportPdf = async (ids: readonly string[]) => {
+		setExporting(true);
+		setError(null);
+		try {
+			await exportExercises(ids, referencial);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.library.pdf.error"));
+		} finally {
+			setExporting(false);
 		}
 	};
 
@@ -195,6 +211,15 @@ export function ExerciseLibraryPage() {
 							<Button variant="outline" onClick={() => setSelected(new Set())}>
 								{t("common.cancel")}
 							</Button>
+							<Button
+								variant="outline"
+								loading={exporting}
+								loadingText={t("coach.library.pdf.preparing")}
+								disabled={exporting}
+								onClick={() => void exportPdf(picked.map((e) => e.id))}
+							>
+								{t("coach.library.pdf.downloadSelected")}
+							</Button>
 							<Button variant="destructive" onClick={() => setDeleting(picked)}>
 								{t("coach.library.deleteSelected", { count: String(picked.length) })}
 							</Button>
@@ -219,6 +244,13 @@ export function ExerciseLibraryPage() {
 								label: t("coach.library.duplicate"),
 								icon: ICONS.duplicate,
 								onSelect: () => navigate(`${PAGE}/novo?copia=${exercise.id}`),
+							},
+							{
+								key: "pdf",
+								label: t("coach.library.pdf.download"),
+								icon: ICONS.download,
+								disabled: exporting,
+								onSelect: () => void exportPdf([exercise.id]),
 							},
 							{
 								key: "delete",
