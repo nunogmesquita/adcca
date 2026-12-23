@@ -5990,6 +5990,7 @@ export const pt = {
 					ESCADA_COORDENACAO: "Escada de coordenação",
 					ELASTICOS: "Elásticos/bandas",
 					BOLAS_MEDICINAIS: "Bolas medicinais",
+					BANCO: "Banco",
 				},
 			},
 			newTitle: "Novo exercício",

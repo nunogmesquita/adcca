@@ -32,6 +32,7 @@ export const MATERIAL_ITEMS = [
 	"ESCADA_COORDENACAO",
 	"ELASTICOS",
 	"BOLAS_MEDICINAIS",
+	"BANCO",
 ] as const;
 export type MaterialItem = (typeof MATERIAL_ITEMS)[number];
 

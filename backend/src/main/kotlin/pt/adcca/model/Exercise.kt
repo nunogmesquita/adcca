@@ -19,7 +19,7 @@ enum class TaskType { GAME_BASED, ISOLATED }
 /** The club's training material an exercise can ask for. */
 enum class MaterialItem {
     BOLAS, CONES, SINALIZADORES, COLETES, MINI_BALIZAS, BALIZAS, ESTACAS, ARCOS, BARREIRAS,
-    ESCADA_COORDENACAO, ELASTICOS, BOLAS_MEDICINAIS,
+    ESCADA_COORDENACAO, ELASTICOS, BOLAS_MEDICINAIS, BANCO,
 }
 
 /** How many of one item an exercise needs. */
