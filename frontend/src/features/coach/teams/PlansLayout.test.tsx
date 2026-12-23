@@ -263,6 +263,21 @@ describe("PlansLayout", () => {
 			}
 			expect(within(dialog).queryByText("Aquecimento")).toBeNull();
 		});
+
+		it.each([
+			["macrociclo", /^Macrociclo/],
+			["mesociclo", /^Mesociclo/],
+			["microciclo", /^Microciclo/],
+		])("picks the view in sight first on an export from %s", async (path, name) => {
+			show({ planning: true, path: `/planos/${path}` });
+			await userEvent.click(await screen.findByRole("button", { name: /Exportar|Imprimir/ }));
+			const dialog = await screen.findByRole("dialog");
+			const picked = within(dialog)
+				.getAllByRole("button")
+				.filter((b) => b.getAttribute("aria-pressed") === "true");
+			expect(picked).toHaveLength(1);
+			expect(picked[0]?.textContent).toMatch(name);
+		});
 	});
 
 	describe("for a sport without planning", () => {

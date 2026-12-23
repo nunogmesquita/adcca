@@ -152,14 +152,14 @@ describe("A4 sheets", () => {
 		expect(sheet.written).not.toContain("Notas à mão");
 	});
 
-	it("keeps staff notes off the week", () => {
+	it("prints everything the Microciclo asks: objectives, both notes and the week's game", () => {
 		const data = {
 			...common,
 			sport: "Futsal",
 			number: 9,
 			monday: "2026-11-02",
 			events,
-			week,
+			week: { ...week, opponentNotes: "Defesa em Y" },
 			suggest: true,
 			lastGame: "V 4-2, CD Monte",
 		};
@@ -167,7 +167,34 @@ describe("A4 sheets", () => {
 		weekSheet(sheet, data);
 		expect(sheet.written).toEqual(expect.arrayContaining(["J-4", "UT 17", "Rondo"]));
 		expect(sheet.written.join(" ")).not.toContain("540 UA");
-		expect(sheet.written.join(" ")).not.toContain("Falhas de cobertura");
+		expect(sheet.written).toEqual(
+			expect.arrayContaining([
+				"Cobertura em cada 1x1",
+				"V 4-2, CD Monte",
+				"Falhas de cobertura",
+				"Adversário",
+				"GD Vilar x ADCCA",
+				"Defesa em Y",
+			]),
+		);
+		expect(sheet.pages).toBe(1);
+	});
+
+	it("gives long week notes a page of their own rather than cutting them", () => {
+		const sheet = testSheet(true);
+		const lines = Array.from({ length: 30 }, (_, i) => `Linha ${i + 1}`);
+		weekSheet(sheet, {
+			...common,
+			sport: "Futsal",
+			number: 9,
+			monday: "2026-11-02",
+			events,
+			week: { ...week, objectives: lines },
+			suggest: false,
+			lastGame: null,
+		});
+		expect(sheet.pages).toBe(2);
+		expect(sheet.written).toEqual(expect.arrayContaining(["Linha 1", "Linha 30"]));
 	});
 
 	it("keeps a training on a holiday in the week, with Feriado over it", () => {

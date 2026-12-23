@@ -2,10 +2,22 @@ import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import type { WeekPlan } from "@/api/coachPlan";
 import { t } from "@/i18n";
 import { addDays, lisbonParts } from "../calendar/calendarDates";
-import { eventLabel, gameTitle } from "../calendar/eventStyle";
+import { eventLabel, gameDetails, gameTitle } from "../calendar/eventStyle";
+import { dayTitle } from "../components/CalendarAgenda";
 import { daysToGame, matchDayLabel, suggestedEmphasis } from "../plan/matchDay";
 import { blackoutOn, eventsAround, eventsByDay, sessionEvent } from "../plan/seasonPlan";
-import { type A4Sheet, DARK_RED, NAVY, PALE, paragraph, RED, SOFT, TINT, WHITE } from "./a4Sheet";
+import {
+	type A4Sheet,
+	DARK_RED,
+	lineHeight,
+	NAVY,
+	PALE,
+	paragraph,
+	RED,
+	SOFT,
+	TINT,
+	WHITE,
+} from "./a4Sheet";
 import { EMPTY_COLOR, HOLIDAY_COLOR, KIND_COLORS, PAUSE_COLOR } from "./dayColors";
 
 /** The height of a holiday's band over a training still on it. */
@@ -39,7 +51,7 @@ export interface WeekSheetData {
 	readonly lastGame: string | null;
 }
 
-/** A week on a landscape sheet: J-n, each session part by part, the load and the objectives. */
+/** A week on a landscape sheet: J-n, each session part by part, the objectives and the notes on both games. */
 export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 	const { team, sport, season, number, monday, events, week, suggest, lastGame } = data;
 	const blackouts = data.blackouts ?? [];
@@ -195,7 +207,10 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 	});
 
 	const lower = (after > 0 ? afterRow + after : partsEnd) + 2.5;
-	notes(sheet, lower, week, lastGame);
+	const games = days
+		.flatMap((day) => byDay.get(day) ?? [])
+		.filter((e) => e.type === "GAME" && e.game);
+	notes(sheet, lower, noteColumns(week, lastGame, games));
 	sheet.finish(`ADCCA, ${team}, época ${season}`);
 }
 
@@ -226,18 +241,89 @@ function otherEvents(
 	});
 }
 
-function notes(sheet: A4Sheet, y: number, week: WeekPlan, lastGame: string | null) {
+interface NoteColumn {
+	readonly title: string;
+	readonly paragraphs: readonly { readonly text: string; readonly bold?: boolean }[];
+}
+
+const NOTE_SIZE = 9.5;
+const NOTE_HEAD = 5;
+const NOTE_GAP = 0.8;
+/** Where a page's notes must stop, above the footer. */
+const FOOT = 10;
+
+/** What the three boxes under the week say on screen: objectives, last game and opponent. */
+function noteColumns(
+	week: WeekPlan,
+	lastGame: string | null,
+	games: readonly TeamEvent[],
+): NoteColumn[] {
+	const written = (text: string | null | undefined) =>
+		text?.trim() ? [{ text: text.trim() }] : [];
+	return [
+		{
+			title: t("coach.yearPlan.weekObjectives"),
+			paragraphs: week.objectives.flatMap(written),
+		},
+		{
+			title: t("coach.yearPlan.lastGame"),
+			paragraphs: [
+				...(lastGame ? [{ text: lastGame, bold: true }] : []),
+				...written(week.lastGameNotes),
+			],
+		},
+		{
+			title: t("coach.yearPlan.opponent"),
+			paragraphs: [
+				...games.flatMap((event) => {
+					if (!event.game) return [];
+					const { date, time } = lisbonParts(event.startsAt);
+					const hour = event.timeTbd ? t("coach.yearPlan.hint.timeTbd") : when(time);
+					const place = event.game.venue ?? event.location;
+					return [
+						{ text: gameTitle(event.game), bold: true },
+						{ text: [`${dayTitle(date)}, ${hour}`, ...gameDetails(event.game)].join(" · ") },
+						...written(place),
+					];
+				}),
+				...written(week.opponentNotes),
+			],
+		},
+	];
+}
+
+/** The notes in three columns under the grid, or on a page of their own when they need more room. */
+function notes(sheet: A4Sheet, y: number, columns: readonly NoteColumn[]) {
 	const left = sheet.margin;
 	const third = (sheet.width - 2 * left - 10) / 3;
-	sheet.text(t("coach.yearPlan.weekObjectives"), left, y, { font: "bold", size: 10 });
-	let row = y + 5;
-	for (const objective of week.objectives) {
-		row = paragraph(sheet, objective, left, row, third, { size: 9.5 }, 2) + 0.5;
+	const styleOf = (bold?: boolean) => ({ size: NOTE_SIZE, font: bold ? "bold" : "body" }) as const;
+	const laid = columns.map((column) =>
+		column.paragraphs.map(({ text, bold }) => ({
+			style: styleOf(bold),
+			rows: sheet.lines(text, third, styleOf(bold)),
+		})),
+	);
+	const heights = laid.map((column) =>
+		column.reduce((sum, p) => sum + p.rows.length * lineHeight(NOTE_SIZE) + NOTE_GAP, NOTE_HEAD),
+	);
+	const bottom = sheet.height - FOOT;
+	let top = y;
+	if (top + Math.max(...heights) > bottom) {
+		sheet.addPage();
+		top = sheet.margin;
 	}
-	const second = left + third + 5;
-	sheet.text(t("coach.yearPlan.lastGame"), second, y, { font: "bold", size: 10 });
-	let middle = y + 5;
-	if (lastGame) middle = paragraph(sheet, lastGame, second, middle, third, { size: 9.5 }, 1);
+	columns.forEach((column, index) => {
+		const x = left + index * (third + 5);
+		sheet.text(column.title, x, top, { font: "bold", size: 10 });
+		let row = top + NOTE_HEAD;
+		for (const { style, rows } of laid[index] ?? []) {
+			for (const line of rows) {
+				sheet.text(line, x, row, style);
+				row += lineHeight(NOTE_SIZE);
+			}
+			row += NOTE_GAP;
+		}
+	});
 }
 
 /** "Feriado" in a dark band across the top of a day that still has something on. */
