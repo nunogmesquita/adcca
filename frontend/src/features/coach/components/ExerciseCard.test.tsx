@@ -44,16 +44,20 @@ describe("ExerciseCard", () => {
 		expect(onAction).toHaveBeenCalledWith(exercise);
 	});
 
-	it("shows the diagram when there is one", () => {
+	it("opens the diagram large on a click, without doing the action", async () => {
+		const onAction = vi.fn();
 		const { container } = render(
 			<ul>
 				<ExerciseCard
 					exercise={{ ...exercise, diagramUrl: "https://s3/d" }}
 					actionLabel="Abrir"
-					onAction={() => {}}
+					onAction={onAction}
 				/>
 			</ul>,
 		);
 		expect(container.querySelector("img")).toHaveAttribute("src", "https://s3/d");
+		await userEvent.click(screen.getByRole("button", { name: "Ver Rondo 4x2" }));
+		expect(await screen.findByRole("dialog")).toBeInTheDocument();
+		expect(onAction).not.toHaveBeenCalled();
 	});
 });

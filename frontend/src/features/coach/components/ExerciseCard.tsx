@@ -1,6 +1,7 @@
 import type { ExerciseSummary } from "@/api/coachLibrary";
 import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
+import { ZoomableImage } from "@/components/ui/ZoomableImage";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
 import { playersText } from "../library/exerciseForm";
@@ -12,31 +13,33 @@ interface ExerciseCardProps {
 	readonly onAction: (exercise: ExerciseSummary) => void;
 }
 
-/** One exercise of the library: its diagram, what it works on and who last changed it. */
+/** One exercise of the library: its diagram, which opens large on a click, and what it works on. */
 export function ExerciseCard({ exercise, actionLabel, onAction }: ExerciseCardProps) {
 	return (
-		<li>
+		<li className="relative flex h-full gap-3 rounded-xl border border-border bg-surface p-3 transition hover:border-primary/40 hover:bg-surface-dim">
+			{exercise.diagramUrl ? (
+				// Above the button's stretched area, so the picture opens large and the rest does the action.
+				<span className="relative z-10 shrink-0 self-start">
+					<ZoomableImage
+						src={exercise.diagramUrl}
+						alt={exercise.name}
+						className="h-20 w-20 rounded-lg border border-border bg-white object-contain"
+					/>
+				</span>
+			) : (
+				<span
+					aria-hidden="true"
+					className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-surface-dim text-text-light"
+				>
+					<Icon name="sports_soccer" size={24} />
+				</span>
+			)}
 			<button
 				type="button"
 				onClick={() => onAction(exercise)}
 				aria-label={`${actionLabel}: ${exercise.name}`}
-				className="flex h-full w-full cursor-pointer gap-3 rounded-xl border border-border bg-surface p-3 text-start transition hover:border-primary/40 hover:bg-surface-dim"
+				className="flex min-w-0 flex-1 cursor-pointer items-start text-start after:absolute after:inset-0 after:rounded-xl"
 			>
-				{exercise.diagramUrl ? (
-					<img
-						src={exercise.diagramUrl}
-						alt=""
-						loading="lazy"
-						className="h-20 w-20 shrink-0 rounded-lg border border-border bg-white object-contain"
-					/>
-				) : (
-					<span
-						aria-hidden="true"
-						className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-surface-dim text-text-light"
-					>
-						<Icon name="sports_soccer" size={24} />
-					</span>
-				)}
 				<span className="min-w-0 flex-1">
 					<span className="block truncate font-medium text-on-surface">{exercise.name}</span>
 					<span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-text-light">
