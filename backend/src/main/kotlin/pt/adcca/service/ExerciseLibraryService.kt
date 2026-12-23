@@ -55,7 +55,7 @@ class ExerciseLibraryService(
                 (needle == null || matches(e, needle)) &&
                 (principle == null || principle in e.details.principles) &&
                 (goalkeeper == null || e.details.goalkeeper == goalkeeper)
-        }.sortedByDescending { it.updatedAt }.take(MAX_LISTED)
+        }.sortedByDescending { it.updatedAt }
         val names = authorNames(found.mapNotNull { it.createdBy })
         val urls = documentService.getDownloadUrls(found.mapNotNull { it.diagramDocumentId })
         return found.map { summary(it, names, urls) }
@@ -194,8 +194,4 @@ class ExerciseLibraryService(
         coachRepository.findAllById(ids.toSet()).associate { it.id!! to coachName(it) }
 
     private fun coachName(coach: Coach): String = coach.name
-
-    private companion object {
-        const val MAX_LISTED = 300
-    }
 }
