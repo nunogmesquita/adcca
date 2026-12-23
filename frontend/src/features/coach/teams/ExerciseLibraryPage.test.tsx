@@ -1,6 +1,6 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExerciseSummary } from "@/api/coachLibrary";
 import { ExerciseLibraryPage } from "./ExerciseLibraryPage";
@@ -11,7 +11,7 @@ vi.mock("@/api/coachReferencial", async (original) => ({
 	fetchReferencial: vi.fn().mockRejectedValue(new Error("not under test")),
 }));
 
-const api = vi.hoisted(() => ({ fetchExercises: vi.fn() }));
+const api = vi.hoisted(() => ({ fetchExercises: vi.fn(), deleteExercises: vi.fn() }));
 vi.mock("@/api/coachLibrary", async (actual) => ({
 	...(await actual<typeof import("@/api/coachLibrary")>()),
 	...api,
@@ -22,6 +22,8 @@ const profile = vi.hoisted(() => ({
 vi.mock("../profile/CoachProfileContext", () => ({
 	useCoachProfile: () => ({ profile: profile.current }),
 }));
+
+const Address = () => <p>{useLocation().search}</p>;
 
 const summary: ExerciseSummary = {
 	id: "e1",
@@ -83,6 +85,52 @@ describe("ExerciseLibraryPage", () => {
 		);
 		await userEvent.click(open);
 		expect(screen.getByText("O exercício")).toBeInTheDocument();
+	});
+
+	it("says how many there are, and how many of them the filters leave", async () => {
+		const other = { ...summary, id: "e2", name: "Jogo 5x5" };
+		api.fetchExercises.mockImplementation(async (filters: { q?: string }) =>
+			filters.q ? [summary] : [summary, other],
+		);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
+		expect(await screen.findByText("2 exercícios")).toBeInTheDocument();
+		await userEvent.type(screen.getByLabelText("Pesquisar"), "rondo");
+		expect(await screen.findByText("1 de 2 exercícios")).toBeInTheDocument();
+	});
+
+	it("duplicates from the card's menu, and deletes one after confirming", async () => {
+		render(
+			<MemoryRouter initialEntries={["/treinador/biblioteca"]}>
+				<Routes>
+					<Route path="/treinador/biblioteca" element={<ExerciseLibraryPage />} />
+					<Route path="/treinador/biblioteca/exercicios/novo" element={<Address />} />
+				</Routes>
+			</MemoryRouter>,
+		);
+		const menu = await screen.findByRole("button", { name: "Ações de Rondo 4x2" });
+		await userEvent.click(menu);
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar exercício" }));
+		expect(api.deleteExercises).not.toHaveBeenCalled();
+		const dialog = await screen.findByRole("dialog");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Eliminar exercício" }));
+		await waitFor(() => expect(api.deleteExercises).toHaveBeenCalledWith(["e1"]));
+
+		await userEvent.click(menu);
+		await userEvent.click(screen.getByRole("button", { name: "Duplicar" }));
+		expect(screen.getByText("?copia=e1")).toBeInTheDocument();
+	});
+
+	it("deletes several at once, only those still in sight", async () => {
+		const other = { ...summary, id: "e2", name: "Jogo 5x5" };
+		api.fetchExercises.mockResolvedValue([summary, other]);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
+		await userEvent.click(await screen.findByRole("button", { name: "Escolher todos" }));
+		expect(screen.getByText("2 escolhidos")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("checkbox", { name: "Escolher Rondo 4x2" }));
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar 1" }));
+		const dialog = await screen.findByRole("dialog");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Eliminar exercício" }));
+		await waitFor(() => expect(api.deleteExercises).toHaveBeenCalledWith(["e2"]));
 	});
 
 	it("shows why the list could not load", async () => {
