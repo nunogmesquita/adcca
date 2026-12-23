@@ -18,8 +18,9 @@ import { liveStore } from "../live/liveQueue";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
 import { featuresOfSport } from "./teamFeatures";
 
-/** Each tab shows when the team has what it needs; every team has its plans and the roster. */
+/** Each tab shows when the team has what it needs; the sports without the whole portal have three. */
 type TabKey =
+	| "presences"
 	| "plans"
 	| "units"
 	| "games"
@@ -31,11 +32,12 @@ type TabKey =
 	| "gallery";
 
 const TABS: { path: string; key: TabKey; shows: (features: TeamFeatures) => boolean }[] = [
+	{ path: "presencas", key: "presences", shows: (f) => !f.full },
 	{ path: "planos", key: "plans", shows: () => true },
 	{ path: "ut", key: "units", shows: (f) => f.full },
 	{ path: "jogos", key: "games", shows: (f) => f.games },
 	{ path: "estatisticas", key: "stats", shows: (f) => f.games },
-	{ path: "plantel", key: "plantel", shows: () => true },
+	{ path: "plantel", key: "plantel", shows: (f) => f.full },
 	{ path: "equipa-tecnica", key: "staff", shows: (f) => f.full },
 	{ path: "aquecimento", key: "warmup", shows: (f) => f.warmup },
 	{ path: "caderno", key: "playbook", shows: (f) => f.playbook },
@@ -162,6 +164,7 @@ export function TeamDetailLayout() {
 						</>
 					}
 					staff={staff}
+					compact={!features.full}
 				/>
 
 				<NavTabs

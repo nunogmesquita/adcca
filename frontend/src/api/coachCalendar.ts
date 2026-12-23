@@ -94,6 +94,8 @@ export interface TeamEvent {
 	seriesId?: string | null;
 	/** For trainings: whether its plan has been saved, so the unit counts as complete. */
 	planSaved?: boolean;
+	/** For trainings: how many came, once attendance is taken. */
+	attendance?: { present: number; total: number } | null;
 }
 
 /** Which events of a weekly series a change or a removal reaches. */

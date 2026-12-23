@@ -34,10 +34,12 @@ import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
 import { PlansIndex, PlansLayout } from "@/features/coach/teams/PlansLayout";
 import { PlantelPage } from "@/features/coach/teams/PlantelPage";
 import { MacrocicloPage, MesocicloPage, MicrocicloPage } from "@/features/coach/teams/PlanViews";
+import { PresencesPage } from "@/features/coach/teams/PresencesPage";
 import { SeasonStatsPage } from "@/features/coach/teams/SeasonStatsPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
 import {
+	ByTeamKind,
 	FeatureGate,
 	FullCoachGate,
 	TeamHomeRedirect,
@@ -77,11 +79,23 @@ export function CoachApp() {
 						{/* The calendar and the plan were two tabs; their old addresses open Planos. */}
 						<Route path="calendario" element={<Navigate to="../planos" replace />} />
 						<Route path="plano" element={<Navigate to="../planos" replace />} />
-						<Route path="presencas/:eventId" element={<AttendancePage />} />
-						<Route path="plantel" element={<PlantelPage />} />
+						{/* Futsal and Voleibol open a sheet from its UT; the other sports have it as a tab. */}
+						<Route
+							path="presencas/:eventId?"
+							element={<ByTeamKind full={<AttendancePage />} simple={<PresencesPage />} />}
+						/>
+						<Route
+							path="plantel"
+							element={
+								<ByTeamKind
+									full={<PlantelPage />}
+									simple={<Navigate to="../presencas" replace />}
+								/>
+							}
+						/>
 						<Route path="galeria" element={<CoachGalleryPage />} />
 						<Route path="galeria/:albumId" element={<CoachAlbumPage />} />
-						{/* The rest depends on the team's features; a team without one lands on its plans. */}
+						{/* The rest depends on the team's features; a team without one lands on its first tab. */}
 						<Route element={<FeatureGate need={(f) => f.full} />}>
 							<Route path="ut" element={<TrainingUnitsPage />} />
 							<Route path="treinos/:eventId" element={<TrainingPlanPage />} />

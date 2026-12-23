@@ -3,7 +3,7 @@ import { MemoryRouter, Outlet, Route, Routes, useOutletContext } from "react-rou
 import { afterEach, describe, expect, it } from "vitest";
 import { PanelBaseProvider } from "@/contexts/ReadOnlyContext";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
-import { FeatureGate, TeamHomeRedirect } from "./TeamFeatureGate";
+import { ByTeamKind, FeatureGate, TeamHomeRedirect } from "./TeamFeatureGate";
 import { featuresOfSport } from "./teamFeatures";
 
 afterEach(cleanup);
@@ -30,7 +30,13 @@ function show(sport: string, path: string, features?: TeamContextValue["features
 							<Route index element={<TeamHomeRedirect />} />
 							<Route path="planos" element={<p>Planos</p>} />
 							<Route path="planos/microciclo" element={<p>Microciclo</p>} />
-							<Route path="plantel" element={<p>Plantel</p>} />
+							<Route path="presencas" element={<p>Presenças</p>} />
+							<Route
+								path="dupla"
+								element={
+									<ByTeamKind full={<p>Página completa</p>} simple={<p>Página simples</p>} />
+								}
+							/>
 							<Route element={<FeatureGate need={(f) => f.physical} />}>
 								<Route path="fisico" element={<p>Físico</p>} />
 							</Route>
@@ -53,9 +59,23 @@ function show(sport: string, path: string, features?: TeamContextValue["features
 }
 
 describe("TeamHomeRedirect", () => {
-	it.each(["Futsal", "Xadrez"])("opens the microciclo of a %s team", (sport) => {
+	it.each([
+		["Futsal", "Microciclo"],
+		["Voleibol", "Microciclo"],
+		["Xadrez", "Presenças"],
+	])("opens a %s team on %s", (sport, page) => {
 		show(sport, "/treinador/equipas/t1");
-		expect(screen.getByText("Microciclo")).toBeInTheDocument();
+		expect(screen.getByText(page)).toBeInTheDocument();
+	});
+});
+
+describe("ByTeamKind", () => {
+	it.each([
+		["Futsal", "Página completa"],
+		["Dança Criativa", "Página simples"],
+	])("gives a %s team the %s", (sport, page) => {
+		show(sport, "/treinador/equipas/t1/dupla");
+		expect(screen.getByText(page)).toBeInTheDocument();
 	});
 });
 
@@ -70,9 +90,9 @@ describe("FeatureGate", () => {
 		expect(screen.getByText("Físico")).toBeInTheDocument();
 	});
 
-	it("sends a team of a simple sport back to its plans", () => {
+	it("sends a team of a simple sport back to its attendance", () => {
 		show("Ginástica", "/treinador/equipas/t1/fisico");
-		expect(screen.getByText("Planos")).toBeInTheDocument();
+		expect(screen.getByText("Presenças")).toBeInTheDocument();
 		expect(screen.queryByText("Físico")).toBeNull();
 	});
 
