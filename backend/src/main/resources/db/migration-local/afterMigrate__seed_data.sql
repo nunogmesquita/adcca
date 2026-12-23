@@ -723,17 +723,18 @@ INSERT INTO ferias_desportivas_enrollments (id, edition_id, athlete_id, parent_i
 
 -- =============================================
 -- CHRISTMAS Férias Desportivas edition (upcoming, open)
+-- Next week's Friday to the Tuesday after it, counted from the day the database is seeded: the e2e
+-- sign-up books its days, and with fixed dates it failed once they had passed.
 -- =============================================
 INSERT INTO ferias_desportivas_editions (id, name, type, start_date, end_date, season, observations, max_capacity, is_open, price_per_day_athlete, price_per_day_non_athlete, price_per_week_athlete, price_per_week_non_athlete, created_at, updated_at) VALUES
-('fd000000-0000-0000-0000-000000000002', 'Férias Desportivas - Natal 2026', 'CHRISTMAS', '2026-12-18', '2026-12-22', '2026/2027', 'Atividades de Natal com torneios e jogos temáticos.', 25, TRUE, 15.00, 20.00, 55.00, 70.00, '2026-10-01 10:00:00+00', '2026-10-01 10:00:00+00');
+('fd000000-0000-0000-0000-000000000002', 'Férias Desportivas - Natal 2026', 'CHRISTMAS', date_trunc('week', CURRENT_DATE)::date + 11, date_trunc('week', CURRENT_DATE)::date + 15, '2026/2027', 'Atividades de Natal com torneios e jogos temáticos.', 25, TRUE, 15.00, 20.00, 55.00, 70.00, '2026-10-01 10:00:00+00', '2026-10-01 10:00:00+00');
 
--- Daily programs for Christmas edition (Thu 18 Dec - Tue 22 Dec 2026)
--- Note: 20-21 Dec are Sat-Sun (weekend), only weekdays get programs
+-- Daily programs for Christmas edition: Friday, Saturday (no program), Monday and Tuesday
 INSERT INTO ferias_desportivas_daily_programs (id, edition_id, date, program_name) VALUES
-('fd300000-0000-0000-0000-000000000006', 'fd000000-0000-0000-0000-000000000002', '2026-12-18', 'Torneio de Natal'),
-('fd300000-0000-0000-0000-000000000007', 'fd000000-0000-0000-0000-000000000002', '2026-12-19', NULL),
-('fd300000-0000-0000-0000-000000000008', 'fd000000-0000-0000-0000-000000000002', '2026-12-21', 'Oficina de Natal'),
-('fd300000-0000-0000-0000-000000000009', 'fd000000-0000-0000-0000-000000000002', '2026-12-22', 'Festa de encerramento');
+('fd300000-0000-0000-0000-000000000006', 'fd000000-0000-0000-0000-000000000002', date_trunc('week', CURRENT_DATE)::date + 11, 'Torneio de Natal'),
+('fd300000-0000-0000-0000-000000000007', 'fd000000-0000-0000-0000-000000000002', date_trunc('week', CURRENT_DATE)::date + 12, NULL),
+('fd300000-0000-0000-0000-000000000008', 'fd000000-0000-0000-0000-000000000002', date_trunc('week', CURRENT_DATE)::date + 14, 'Oficina de Natal'),
+('fd300000-0000-0000-0000-000000000009', 'fd000000-0000-0000-0000-000000000002', date_trunc('week', CURRENT_DATE)::date + 15, 'Festa de encerramento');
 
 
 -- =============================================
