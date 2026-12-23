@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { GuestCandidate } from "@/api/coachAttendance";
 import { Field } from "@/components/form/Field";
+import { SearchField } from "@/components/form/SearchField";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
@@ -90,8 +91,9 @@ export function GuestDialog({
 				{mode === "club" ? (
 					<div>
 						<p className="mb-3 text-xs text-text-light">{t("coach.attendance.guestHint")}</p>
-						<Field
+						<SearchField
 							label={t("coach.attendance.guestSearch")}
+							showLabel
 							value={query}
 							onChange={(v) => {
 								setQuery(v);

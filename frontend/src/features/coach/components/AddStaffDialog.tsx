@@ -8,6 +8,7 @@ import {
 	teamStaffFunctions,
 } from "@/api/coachTeams";
 import { Field } from "@/components/form/Field";
+import { SearchField } from "@/components/form/SearchField";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { EmptyState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
@@ -126,8 +127,9 @@ export function AddStaffDialog({
 
 				{mode === "existing" ? (
 					<div>
-						<Field
+						<SearchField
 							label={t("coach.staff.search")}
+							showLabel
 							value={query}
 							onChange={(v) => {
 								setQuery(v);

@@ -58,7 +58,7 @@ export function StepStrip({
 				<label className="flex min-w-64 flex-1 flex-col gap-1 text-sm font-semibold">
 					{t("coach.moves.editor.note", { step: current + 1 })}
 					<input
-						className="min-h-11 rounded-lg border border-outline bg-surface px-3 text-base font-normal"
+						className="form-input"
 						maxLength={200}
 						value={frame?.note ?? ""}
 						onFocus={editor.checkpoint}

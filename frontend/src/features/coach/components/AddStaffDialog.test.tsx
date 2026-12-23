@@ -48,7 +48,7 @@ describe("AddStaffDialog", () => {
 	it("searches by what is typed", async () => {
 		const { search } = show();
 		await screen.findByText("Marta Reis");
-		await userEvent.type(screen.getByRole("textbox", { name: "Pesquisar por nome" }), "mar");
+		await userEvent.type(screen.getByRole("searchbox", { name: "Pesquisar" }), "mar");
 		await waitFor(() => expect(search).toHaveBeenLastCalledWith("mar"));
 	});
 

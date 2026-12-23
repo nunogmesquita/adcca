@@ -193,7 +193,7 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 							value={externalLink}
 							onChange={(event) => setExternalLink(event.target.value)}
 							placeholder={t("admin.news.form.externalLinkPlaceholder")}
-							className="w-full rounded border border-outline bg-surface px-3 py-2.5 text-sm text-on-surface focus:border-on-surface focus:outline-none"
+							className="form-input"
 						/>
 					</label>
 				</div>

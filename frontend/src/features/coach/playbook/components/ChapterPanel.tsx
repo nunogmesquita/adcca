@@ -12,7 +12,7 @@ interface ChapterPanelProps {
 	readonly disabled?: boolean;
 }
 
-const input = "min-h-11 w-full rounded-lg border border-outline bg-surface px-3 text-base";
+const input = "form-input";
 
 /** A chapter's heading, princípios and text, read as it prints, with an inline form to change them. */
 export function ChapterPanel({ chapter, number, onSave, disabled }: ChapterPanelProps) {

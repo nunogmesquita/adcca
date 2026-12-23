@@ -16,6 +16,6 @@ describe("MultiSelectFilter", () => {
 			/>,
 		);
 
-		expect(screen.getByRole("button")).toHaveClass("min-h-11", "md:h-9", "md:min-h-0");
+		expect(screen.getByRole("button")).toHaveClass("form-input");
 	});
 });

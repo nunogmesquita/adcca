@@ -81,14 +81,16 @@ export function SelectField({
 					{label}
 					{required && <span className="text-primary ml-0.5">*</span>}
 				</span>
-				<div className={`relative mt-1${action ? " flex items-center gap-2" : ""}`}>
+				<div
+					className={`relative in-[.public-site]:mt-1${action ? " flex items-center gap-2" : ""}`}
+				>
 					<div className="relative flex-1">
 						<select
 							value={value}
 							onChange={(e) => onChange(e.target.value)}
 							required={required}
 							disabled={disabled}
-							className={`w-full appearance-none border border-outline px-3 py-2.5 pr-10 text-sm text-on-surface transition focus:border-on-surface focus:outline-none ${disabled ? "bg-surface-variant cursor-not-allowed" : "bg-surface"}`}
+							className={`form-input appearance-none pr-10 in-[.public-site]:min-h-0 in-[.public-site]:px-3 in-[.public-site]:pr-10 in-[.public-site]:text-sm ${disabled ? "cursor-not-allowed bg-surface-variant" : ""}`}
 						>
 							{(nullable || placeholder) && (
 								<option value="">{nullLabel ?? placeholder ?? "\u2014"}</option>

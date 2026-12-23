@@ -147,7 +147,7 @@ describe("AdminCoaches", () => {
 		const user = userEvent.setup();
 		await renderAndWait();
 
-		const searchInputs = screen.getAllByPlaceholderText("Nome ou email...");
+		const searchInputs = screen.getAllByPlaceholderText("Pesquisar por nome ou email");
 		await user.type(searchInputs[0] as HTMLInputElement, "Filipa");
 
 		await waitFor(() => {
@@ -160,7 +160,7 @@ describe("AdminCoaches", () => {
 		const user = userEvent.setup();
 		await renderAndWait();
 
-		await user.type(screen.getByPlaceholderText("Nome ou email..."), "simao");
+		await user.type(screen.getByPlaceholderText("Pesquisar por nome ou email"), "simao");
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Bruno Carvalho").length).toBeGreaterThanOrEqual(1);
@@ -195,7 +195,7 @@ describe("AdminCoaches", () => {
 		const user = userEvent.setup();
 		await renderAndWait();
 
-		const searchInputs = screen.getAllByPlaceholderText("Nome ou email...");
+		const searchInputs = screen.getAllByPlaceholderText("Pesquisar por nome ou email");
 		await user.type(searchInputs[0] as HTMLInputElement, "ZZZZZ");
 
 		await waitFor(() => {

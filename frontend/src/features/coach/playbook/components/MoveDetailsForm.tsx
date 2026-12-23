@@ -12,7 +12,7 @@ interface MoveDetailsFormProps {
 	readonly referencial: Referencial | null;
 }
 
-const input = "min-h-11 w-full rounded-lg border border-outline bg-surface px-3 text-base";
+const input = "form-input";
 const labelClass = "flex flex-col gap-1.5 text-sm font-semibold text-on-surface";
 
 /** What a move is about, beside its drawing: name, momento, system and key points. */

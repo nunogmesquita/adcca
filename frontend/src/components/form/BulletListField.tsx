@@ -51,7 +51,7 @@ export function BulletListField({
 						maxLength={TASK_MAX}
 						onChange={(e) => setAt(index, e.target.value)}
 						aria-label={`${label}: ${itemLabel} ${index + 1}`}
-						className="min-h-10 min-w-0 flex-1 rounded border border-border bg-surface px-2 text-sm text-on-surface focus:border-on-surface focus:outline-none"
+						className="form-input min-w-0 flex-1"
 					/>
 					<button
 						type="button"

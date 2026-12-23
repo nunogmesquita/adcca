@@ -12,7 +12,7 @@ interface SelectedItemFieldsProps {
 
 const STYLES: ArrowStyle[] = ["PASS", "RUN", "DRIBBLE", "SHOT"];
 const SIDES: PlayerSide[] = ["OURS", "THEIRS"];
-const input = "min-h-11 rounded-lg border border-outline bg-surface px-3 text-base";
+const input = "form-input";
 const label = "flex flex-col gap-1 text-sm font-semibold";
 
 /** What was typed, as a whole number the server takes. */

@@ -75,7 +75,7 @@ export function buildEntriesConfig(
 		],
 		defaultSortField: "date",
 		defaultSortDir: "desc",
-		searchPlaceholder: `${t("admin.financial.entries.description")}...`,
+		searchPlaceholder: t("admin.financial.entries.searchPlaceholder"),
 		filters: [
 			{
 				key: "type",

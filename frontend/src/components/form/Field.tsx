@@ -143,7 +143,8 @@ export function Field({
 					step={step}
 					placeholder={zipCode ? ZIP_CODE_PLACEHOLDER : placeholder}
 					required={required}
-					className={`mt-1 w-full border bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:outline-none ${showError ? "border-status-danger-text" : "border-outline focus:border-on-surface"}`}
+					aria-invalid={showError || undefined}
+					className="form-input"
 				/>
 			</label>
 			{showError && errorMessage && (

@@ -156,7 +156,7 @@ export function EquipmentOrderDetailPage() {
 							value={order.status}
 							onChange={(e) => handleStatusChange(e.target.value)}
 							disabled={updating}
-							className="min-h-11 min-w-0 flex-1 rounded border border-border bg-surface px-2 py-1 font-medium text-base sm:flex-none md:min-h-9 md:text-sm"
+							className="form-input min-w-0 flex-1 sm:flex-none"
 							aria-label={t("admin.equipment.orderLabel")}
 						>
 							{(["PENDING", "AWAITING", "PARTIALLY_DELIVERED", "COMPLETED", "CANCELLED"] as const)
@@ -643,7 +643,7 @@ function ItemsSection({
 															)
 														}
 														aria-label={t("admin.equipment.colSize")}
-														className="min-h-8 rounded border border-border bg-surface px-2 py-1 pointer-coarse:min-h-11 text-base md:text-xs"
+														className="form-input w-auto"
 													>
 														<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
 														{sizes.map((s) => (
@@ -693,7 +693,7 @@ function ItemsSection({
 								value={addItemId}
 								onChange={(e) => setAddItemId(e.target.value)}
 								aria-label={t("admin.equipment.addItemPlaceholder")}
-								className="min-h-8 rounded border border-border bg-surface px-2 py-1 text-xs pointer-coarse:min-h-11"
+								className="form-input w-auto"
 							>
 								<option value="">{t("admin.equipment.addItemPlaceholder")}</option>
 								{availableItems.map((item) => (

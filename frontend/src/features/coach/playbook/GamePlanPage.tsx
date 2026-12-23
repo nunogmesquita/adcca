@@ -98,7 +98,7 @@ export function GamePlanPage() {
 			<label className="flex flex-col gap-1.5 text-base font-semibold text-navy-ink">
 				{t("coach.gamePlan.opponent")}
 				<textarea
-					className="min-h-24 rounded-lg border border-outline bg-surface px-3 py-2 text-base font-normal text-on-surface"
+					className="form-input min-h-24"
 					maxLength={1000}
 					disabled={readOnly}
 					value={opponentNote}
@@ -150,7 +150,7 @@ export function GamePlanPage() {
 								<label className="mt-2 flex flex-col gap-1 text-sm text-on-surface-variant">
 									{t("coach.gamePlan.note")}
 									<input
-										className="min-h-11 rounded-lg border border-outline bg-surface px-3 text-base text-on-surface"
+										className="form-input"
 										maxLength={160}
 										disabled={readOnly}
 										value={entry.note ?? ""}

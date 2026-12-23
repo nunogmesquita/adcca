@@ -206,7 +206,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 							type="number"
 							step="0.01"
 							min="0"
-							className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-on-surface focus:outline-none"
+							className="form-input mt-1"
 							value={form.amount}
 							onChange={(e) => setForm({ ...form, amount: e.target.value })}
 							placeholder={t("admin.coaches.payments.amountPlaceholder")}

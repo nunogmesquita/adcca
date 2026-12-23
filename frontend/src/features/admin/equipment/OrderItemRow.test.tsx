@@ -34,7 +34,7 @@ describe("OrderItemRow", () => {
 	it("renders the size select at full width of its cell", () => {
 		show();
 
-		expect(screen.getByLabelText("Tamanho para Calções de jogo azuis")).toHaveClass("w-full");
+		expect(screen.getByLabelText("Tamanho para Calções de jogo azuis")).toHaveClass("form-input");
 	});
 
 	it("keeps the quantity in its own column for items without sizes", () => {

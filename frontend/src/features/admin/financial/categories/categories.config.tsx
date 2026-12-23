@@ -13,7 +13,7 @@ export const categoriesConfig: AdminListConfig<FinancialCategory, CategorySortFi
 		{ key: "type", card: "badge", label: t("admin.financial.categories.type") },
 	],
 	defaultSortField: "name",
-	searchPlaceholder: `${t("admin.financial.categories.name")}...`,
+	searchPlaceholder: t("common.searchPlaceholder"),
 	filters: [
 		{
 			key: "type",

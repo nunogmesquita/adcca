@@ -1,5 +1,6 @@
 import type { ExerciseFilters as Filters } from "@/api/coachLibrary";
 import { Field } from "@/components/form/Field";
+import { SearchField } from "@/components/form/SearchField";
 import { SelectField } from "@/components/form/SelectField";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
@@ -31,8 +32,9 @@ export function ExerciseFilters({
 	const forWho = filters.goalkeeper == null ? "" : filters.goalkeeper ? "goalkeeper" : "field";
 	return (
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-			<Field
+			<SearchField
 				label={t("coach.library.search")}
+				showLabel
 				value={filters.q ?? ""}
 				placeholder={t("coach.library.searchPlaceholder")}
 				onChange={(q) => onChange({ ...filters, q: q || undefined })}
