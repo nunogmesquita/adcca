@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -112,6 +112,32 @@ describe("AssessmentPage", () => {
 					title: "Início",
 					values: [{ athleteId: "a1", metricId: "m1", value: 31.5 }],
 				}),
+			),
+		);
+	});
+
+	it("asks only for the hour, keeping what an older session said of how it was run", async () => {
+		const old = {
+			id: "s1",
+			assessedOn: "2026-10-10",
+			title: null,
+			version: 3,
+			values: [],
+			protocol: { device: "My Jump", timeOfDay: "18:30" },
+		};
+		api.fetchAssessment.mockResolvedValue(old);
+		api.updateAssessment.mockResolvedValue({ ...old, version: 4 });
+		show("s1");
+		const hour = await screen.findByLabelText("Hora");
+		expect(hour).toHaveValue("18:30");
+		expect(screen.queryByText("Protocolo")).toBeNull();
+		fireEvent.change(hour, { target: { value: "19:00" } });
+		await userEvent.click(screen.getByRole("button", { name: "Guardar avaliação" }));
+		await waitFor(() =>
+			expect(api.updateAssessment).toHaveBeenCalledWith(
+				"t1",
+				"s1",
+				expect.objectContaining({ protocol: { device: "My Jump", timeOfDay: "19:00" } }),
 			),
 		);
 	});

@@ -24,13 +24,14 @@ import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
 import { seasonOfDate } from "@/utils/seasonBounds";
+import { lisbonParts } from "../calendar/calendarDates";
 import { AssessmentGrid } from "../components/AssessmentGrid";
 import { MetricChooser } from "../components/MetricChooser";
 import { MetricDialog } from "../components/MetricDialog";
-import { ProtocolFields } from "../components/ProtocolFields";
 import { TestInfoPanel } from "../components/TestInfoPanel";
 import {
 	cleanProtocol,
+	clockOnly,
 	goalkeeperOnly,
 	offeredMetrics,
 	TEST_WINDOWS,
@@ -59,7 +60,10 @@ export function AssessmentPage() {
 	const [title, setTitle] = useState("");
 	const [window, setWindow] = useState<TestWindow | null>(null);
 	const [retestOf, setRetestOf] = useState<string | null>(null);
-	const [protocol, setProtocol] = useState<AssessmentProtocol>({});
+	// Only the hour is asked; what older sessions wrote about how they were run is sent back as it was.
+	const [protocol, setProtocol] = useState<AssessmentProtocol>(() =>
+		isNew ? { timeOfDay: lisbonParts(new Date().toISOString()).time } : {},
+	);
 	const [earlier, setEarlier] = useState<AssessmentSummary[]>([]);
 	const [selected, setSelected] = useState<string[]>([]);
 	const [grid, setGrid] = useState<ResultGrid>({});
@@ -222,7 +226,7 @@ export function AssessmentPage() {
 			{error && <Alert>{error}</Alert>}
 
 			<fieldset disabled={readOnly} className="min-w-0 space-y-5">
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<div className="grid grid-cols-2 gap-4 sm:grid-cols-[1fr_1fr_2fr]">
 					<Field
 						label={t("coach.physical.assessment.date")}
 						type="date"
@@ -234,15 +238,26 @@ export function AssessmentPage() {
 						}}
 					/>
 					<Field
-						label={t("coach.physical.assessment.titleField")}
-						value={title}
-						maxLength={120}
-						placeholder={t("coach.physical.assessment.titlePlaceholder")}
+						label={t("coach.physical.assessment.time")}
+						type="time"
+						value={clockOnly(protocol.timeOfDay)}
 						onChange={(v) => {
-							setTitle(v);
+							setProtocol((now) => ({ ...now, timeOfDay: v }));
 							touch();
 						}}
 					/>
+					<div className="col-span-2 sm:col-span-1">
+						<Field
+							label={t("coach.physical.assessment.titleField")}
+							value={title}
+							maxLength={120}
+							placeholder={t("coach.physical.assessment.titlePlaceholder")}
+							onChange={(v) => {
+								setTitle(v);
+								touch();
+							}}
+						/>
+					</div>
 				</div>
 
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -275,14 +290,6 @@ export function AssessmentPage() {
 				<p className="text-xs text-text-light">
 					{t("coach.physical.assessment.timing")} {t("coach.physical.assessment.retestHint")}
 				</p>
-
-				<ProtocolFields
-					value={protocol}
-					onChange={(next) => {
-						setProtocol(next);
-						touch();
-					}}
-				/>
 
 				<MetricChooser
 					metrics={offeredMetrics(metrics, features, selected)}

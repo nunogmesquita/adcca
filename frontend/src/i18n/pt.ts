@@ -6297,17 +6297,6 @@ export const pt = {
 				MID_SEASON: "Meio da época",
 				END_SEASON: "Fim da época",
 			},
-			protocol: {
-				title: "Protocolo",
-				hint: "Regista como o teste foi feito. Sem isto, dois resultados podem não ser comparáveis.",
-				testVersion: "Versão do teste",
-				startType: "Tipo de partida",
-				device: "Aparelho",
-				frameRate: "Imagens por segundo",
-				surface: "Piso",
-				footwear: "Calçado",
-				timeOfDay: "Hora do dia",
-			},
 			fitness: {
 				title: "Evolução nos testes",
 				empty: "A evolução aparece quando a equipa tiver a primeira avaliação com resultados.",
@@ -6328,8 +6317,6 @@ export const pt = {
 				club: "No clube",
 				percentile: "P{{value}}",
 				clubEmpty: "—",
-				protocolChanged:
-					"As avaliações deste teste têm protocolos diferentes: confirme se os resultados são comparáveis.",
 				noteSwc:
 					"Compara cada atleta consigo próprio. A equipa ainda não repetiu este teste num reteste, por isso a evolução usa só a menor mudança relevante.",
 				noteTe:
@@ -6490,6 +6477,7 @@ export const pt = {
 				back: "Voltar ao físico",
 				errorLoad: "Não foi possível carregar a avaliação.",
 				date: "Data",
+				time: "Hora",
 				titleField: "Título",
 				titlePlaceholder: "Ex.: Início de época",
 				timing: "Evite testar nas 72 horas antes de um jogo.",

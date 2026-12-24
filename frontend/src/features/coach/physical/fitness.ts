@@ -82,6 +82,11 @@ export function splitBattery(
 	};
 }
 
+/** The hour for a time field; older sessions could have written it in words, which it can't show. */
+export function clockOnly(time: string | null | undefined): string {
+	return time && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : "";
+}
+
 /** Null when nothing was filled in, so an empty form does not read as a protocol. */
 export function cleanProtocol(protocol: AssessmentProtocol): AssessmentProtocol | null {
 	const entries = Object.entries(protocol).filter(([, value]) => value != null && value !== "");
