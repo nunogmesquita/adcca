@@ -6,6 +6,7 @@ import { Footer } from "./Footer";
 vi.mock("@/hooks/useActiveSeason", () => ({
 	useActiveSeason: () => ({ season: "2027/2028", endDate: null, loading: false }),
 }));
+vi.mock("@/features/shop/useShopOpen", () => ({ useShopOpen: () => false }));
 
 afterEach(cleanup);
 

@@ -18,8 +18,11 @@ export function isNavGroup(entry: NavEntry): entry is NavGroup {
 	return "items" in entry;
 }
 
-/** The public site's navigation, shared by the header, the mobile menu and the footer. */
-export function mainNavigation(season: string): readonly NavEntry[] {
+/**
+ * The public site's navigation, shared by the header, the mobile menu and the footer.
+ * [shopOpen]: the Loja has something on sale; without it, its tab is left out.
+ */
+export function mainNavigation(season: string, shopOpen: boolean): readonly NavEntry[] {
 	return [
 		{ to: "/", label: t("navigation.home"), end: true },
 		{ to: "/quem-somos", label: t("navigation.about") },
@@ -55,6 +58,7 @@ export function mainNavigation(season: string): readonly NavEntry[] {
 				{ to: "/inscricoes/equipamentos", label: t("navigation.enrollmentsEquipamentos") },
 			],
 		},
+		...(shopOpen ? [{ to: "/loja", label: t("navigation.shop") }] : []),
 		{ to: "/contactos", label: t("navigation.contacts") },
 	];
 }

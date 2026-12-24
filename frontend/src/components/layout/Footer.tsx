@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { FaFacebook, FaInstagram, FaYoutube } from "react-icons/fa";
 import { Link } from "react-router";
 import { Crest, Icon } from "@/components/ui";
+import { useShopOpen } from "@/features/shop/useShopOpen";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { pt, t } from "@/i18n";
 import { telUrl, whatsAppUrl } from "@/utils/contactLinks";
@@ -19,7 +20,7 @@ const SOCIAL_LINKS = [
 
 export function Footer() {
 	const { season } = useActiveSeason();
-	const navigation = mainNavigation(season ?? "");
+	const navigation = mainNavigation(season ?? "", useShopOpen());
 	const clubLinks = navigation.filter((entry): entry is NavItem => !isNavGroup(entry));
 	const groups = navigation.filter(isNavGroup);
 	const { activityAddress, email, phone1 } = pt.pages.contacts;

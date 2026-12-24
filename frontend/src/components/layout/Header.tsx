@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { ButtonLink, Crest, Icon } from "@/components/ui";
+import { useShopOpen } from "@/features/shop/useShopOpen";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 import { isNavGroup, mainNavigation, type NavGroup, type NavItem } from "./navigation";
@@ -9,7 +10,7 @@ export function Header() {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const { pathname } = useLocation();
 	const { season } = useActiveSeason();
-	const navigation = mainNavigation(season ?? "");
+	const navigation = mainNavigation(season ?? "", useShopOpen());
 	const enrollLabel = t("navigation.enrollCta", { season: season ?? "" }).trim();
 	const overlayRef = useRef<HTMLDivElement>(null);
 
