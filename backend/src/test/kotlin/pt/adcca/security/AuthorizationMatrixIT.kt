@@ -189,7 +189,11 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             "GET /api/v1/seasons/active",
             "GET /api/v1/agenda",
             "GET /api/v1/webhooks/ifthenpay",
-            // The payment page: the unguessable token in the address is what gives access.
+            // The Loja and the payment page: the unguessable token in the address is what gives access.
+            "GET /api/v1/shop/articles",
+            "GET /api/v1/shop/articles/{id}",
+            "GET /api/v1/shop/orders/{token}",
+            "POST /api/v1/shop/orders",
             "GET /api/v1/pay/{token}",
             "POST /api/v1/pay/{token}/mbway",
             "POST /api/v1/pay/{token}/multibanco",
