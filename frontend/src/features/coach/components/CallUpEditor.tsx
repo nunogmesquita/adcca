@@ -161,9 +161,7 @@ function PlayerList({
 									: t("coach.callUp.add", { name: player.name })
 							}
 							className={`flex min-h-12 w-full items-center gap-3 border border-border bg-surface px-3 text-start transition ${
-								readOnly
-									? "cursor-default"
-									: "cursor-pointer hover:bg-surface-dim"
+								readOnly ? "cursor-default" : "cursor-pointer hover:bg-surface-dim"
 							}`}
 						>
 							<span className="w-8 shrink-0 text-center font-display text-xl text-primary">

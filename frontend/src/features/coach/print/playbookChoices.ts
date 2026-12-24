@@ -4,15 +4,8 @@ import type { Referencial } from "@/api/coachReferencial";
 import { t } from "@/i18n";
 import type { A4SheetChoice } from "../components/A4ExportDialog";
 import { imageAsPng } from "./a4Assets";
+import { slug } from "./a4Output";
 import { type BenchSheetData, benchSheet, type MoveImages, playbookSheet } from "./playbookSheets";
-
-const slug = (value: string) =>
-	value
-		.normalize("NFD")
-		.replace(/[̀-ͯ]/g, "")
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-|-$/g, "");
 
 /** Names for the momentos and princípios, by code. */
 export function referencialNames(referencial: Referencial | null): Map<string, string> {

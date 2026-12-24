@@ -1,3 +1,4 @@
+import type { TeamEvent } from "@/api/coachCalendar";
 import type { CallUp, CallUpInput, CallUpPlayer } from "@/api/coachGames";
 import { lisbonParts } from "../calendar/calendarDates";
 
@@ -20,6 +21,9 @@ const MEETING_BEFORE_MS = 60 * 60_000;
 export function meetingTime(startsAt: string): string {
 	return lisbonParts(new Date(Date.parse(startsAt) - MEETING_BEFORE_MS).toISOString()).time;
 }
+
+/** Where a game is played: its pavilion, else the place written on the event. */
+export const gameVenue = (event: TeamEvent) => event.game?.venue ?? event.location;
 
 export function toDraft(callUp: CallUp, lisbonTime: (instant: string) => string): CallUpDraft {
 	return {

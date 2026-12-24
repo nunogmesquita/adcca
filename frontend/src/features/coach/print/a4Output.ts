@@ -1,3 +1,12 @@
+/** A name as part of a file name: "Infantis A" becomes "infantis-a". */
+export const slug = (value: string) =>
+	value
+		.normalize("NFD")
+		.replace(/[̀-ͯ]/g, "")
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "");
+
 export function downloadPdf(blob: Blob, name: string) {
 	const url = URL.createObjectURL(blob);
 	const link = document.createElement("a");

@@ -30,6 +30,9 @@ vi.mock("@/api/coachCalendar", async (original) => ({
 vi.mock("@/api/coachGames", () => games);
 vi.mock("@/api/coachAttendance", () => att);
 vi.mock("@/api/coachTeams", () => teams);
+const pdf = vi.hoisted(() => ({ callUpPdf: vi.fn(), printPdf: vi.fn(), downloadPdf: vi.fn() }));
+vi.mock("../print/callUpSheet", () => ({ callUpPdf: pdf.callUpPdf }));
+vi.mock("../print/a4Output", () => ({ printPdf: pdf.printPdf, downloadPdf: pdf.downloadPdf }));
 vi.mock("@/api/opponentClubs", () => ({
 	fetchClubs: vi.fn().mockResolvedValue([]),
 	createClub: vi.fn(),
@@ -157,11 +160,12 @@ function show(path: string, tactics?: string[]) {
 }
 
 beforeEach(() => {
-	for (const group of [cal, games, att, teams])
+	for (const group of [cal, games, att, teams, pdf])
 		for (const fn of Object.values(group)) fn.mockReset();
 	cal.fetchSeasonSettings.mockResolvedValue(calendar.settings);
 	cal.fetchCalendar.mockImplementation(() => Promise.resolve(calendar));
 	games.fetchCallUp.mockResolvedValue(callUp());
+	pdf.callUpPdf.mockResolvedValue(new File(["pdf"], "convocatoria.pdf"));
 	att.fetchGuestCandidates.mockResolvedValue([]);
 	teams.fetchFunctionDoc.mockResolvedValue(doc());
 });
@@ -171,7 +175,6 @@ describe("GameLayout", () => {
 	it("heads the game with the opponent, the day, the score and the two tabs", async () => {
 		show("/jogos/g1/convocatoria");
 		expect(await screen.findByRole("heading", { name: "ADCCA vs Académico" })).toBeInTheDocument();
-		// The same line is also on the printable call-up, outside the page.
 		expect(screen.getAllByText(/sábado, 17 de outubro · 10:00 · Pavilhão/).length).toBeGreaterThan(
 			0,
 		);
@@ -278,14 +281,13 @@ describe("GameCallUpPage", () => {
 	});
 
 	it("prints only after the call-up is saved", async () => {
-		const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
 		show("/jogos/g1/convocatoria");
-		const button = await screen.findByRole("button", { name: "Imprimir convocatória" });
+		const button = await screen.findByRole("button", { name: "Imprimir" });
 		await userEvent.click(button);
-		expect(print).toHaveBeenCalled();
+		await waitFor(() => expect(pdf.printPdf).toHaveBeenCalled());
+		expect(pdf.callUpPdf.mock.lastCall?.[0]).toMatchObject({ teamName: "Iniciados A" });
 		await userEvent.click(screen.getByRole("button", { name: "Convocar Ana Reis" }));
-		expect(screen.getByRole("button", { name: "Imprimir convocatória" })).toBeDisabled();
-		print.mockRestore();
+		expect(screen.getByRole("button", { name: "Imprimir" })).toBeDisabled();
 	});
 
 	it("shows why saving failed and keeps the choices", async () => {

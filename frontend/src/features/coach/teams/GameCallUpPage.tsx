@@ -3,12 +3,12 @@ import { fetchGuestCandidates } from "@/api/coachAttendance";
 import { type CallUp, fetchCallUp, saveCallUp } from "@/api/coachGames";
 import { Alert, Button, LoadingState } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
-import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { type CallUpDraft, copyFrom, isDirty, toDraft, toInput } from "../attendance/callUpDraft";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
 import { CallUpEditor } from "../components/CallUpEditor";
-import { CallUpSheet } from "../components/CallUpSheet";
+import { printPdf } from "../print/a4Output";
+import { callUpPdf } from "../print/callUpSheet";
 import { useGame } from "./GameContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
@@ -16,7 +16,7 @@ const clock = (instant: string) => lisbonParts(instant).time;
 
 /** The call-up of a game: pick the squad, set the meeting, save, print. */
 export function GameCallUpPage() {
-	const { teamId } = useTeamContext();
+	const { teamId, teamName } = useTeamContext();
 	const features = useTeamFeatures();
 	const { event, sameDayGames = [] } = useGame();
 	const readOnly = useReadOnly();
@@ -27,6 +27,7 @@ export function GameCallUpPage() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
+	const [printing, setPrinting] = useState(false);
 	const [justSaved, setJustSaved] = useState(false);
 
 	useEffect(() => {
@@ -84,6 +85,18 @@ export function GameCallUpPage() {
 		}
 	};
 
+	const print = async () => {
+		setPrinting(true);
+		setError(null);
+		try {
+			printPdf(await callUpPdf({ teamName, event, callUp }));
+		} catch {
+			setError(t("coach.print.error"));
+		} finally {
+			setPrinting(false);
+		}
+	};
+
 	let status = "";
 	if (dirty) status = t("coach.callUp.unsaved");
 	else if (justSaved) status = t("coach.callUp.saved");
@@ -137,7 +150,13 @@ export function GameCallUpPage() {
 					{status}
 				</p>
 				<div className="flex gap-2">
-					<Button variant="outline" onClick={() => window.print()} disabled={dirty}>
+					<Button
+						variant="outline"
+						onClick={print}
+						loading={printing}
+						loadingText={t("coach.print.making")}
+						disabled={dirty}
+					>
 						{t("coach.callUp.print")}
 					</Button>
 					{!readOnly && (
@@ -152,8 +171,6 @@ export function GameCallUpPage() {
 					)}
 				</div>
 			</div>
-
-			<CallUpSheet teamName={CLUB_NAME} event={event} callUp={callUp} />
 		</div>
 	);
 }
