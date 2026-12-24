@@ -16,7 +16,8 @@ interface TodaySessionsProps {
 /**
  * Everything the coach has on across their teams, today first: each training one tap from its
  * attendance sheet, each game from its page (or its call-up while it has none), and the rest from
- * the week's plan. A big row per event so it works with a thumb in a gym.
+ * the week's plan. A card per day, titled inside so it starts level with the alerts beside it, with
+ * a big row per event so it works with a thumb in a gym.
  */
 export function TodaySessions({ sessions, error, today }: TodaySessionsProps) {
 	if (error) return <Alert>{error}</Alert>;
@@ -34,14 +35,18 @@ export function TodaySessions({ sessions, error, today }: TodaySessionsProps) {
 	return (
 		<div className="space-y-5">
 			{[...days].map(([day, list]) => (
-				<section key={day} aria-labelledby={`sessions-${day}`}>
+				<section
+					key={day}
+					aria-labelledby={`sessions-${day}`}
+					className="overflow-hidden rounded-xl border border-border bg-surface"
+				>
 					<h3
 						id={`sessions-${day}`}
-						className="mb-2 text-sm font-semibold text-on-surface first-letter:uppercase"
+						className="border-b border-border bg-surface-dim px-3 py-2 text-sm font-semibold text-on-surface first-letter:uppercase"
 					>
 						{day === today ? t("coach.dashboard.sessionsToday") : dayTitle(day)}
 					</h3>
-					<ul className="space-y-2">
+					<ul className="divide-y divide-border">
 						{list.map((session) => (
 							<li key={session.eventId}>
 								<SessionRow session={session} past={day < today} />
@@ -99,7 +104,7 @@ function SessionRow({ session, past }: Readonly<{ session: CoachSession; past: b
 	return (
 		<Link
 			to={to}
-			className="flex min-h-16 items-center gap-3 rounded-xl border border-border bg-surface p-3 transition hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+			className="flex min-h-16 items-center gap-3 p-3 transition hover:bg-surface-dim focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
 		>
 			<span className="w-14 shrink-0 text-center font-display text-lg leading-tight text-primary">
 				{start}
