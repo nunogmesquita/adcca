@@ -14,6 +14,9 @@ import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { t } from "@/i18n";
 import { nextSeason } from "../nextSeason";
 
+/** The two titles share a line on a wide card, so they share a style too. */
+const TITLE = "mb-4 text-sm font-semibold text-on-surface-variant";
+
 export function SeasonsSection() {
 	const [seasons, setSeasons] = useState<Season[]>([]);
 	const [activities, setActivities] = useState<{ id: string; sport: string; level: string }[]>([]);
@@ -123,9 +126,6 @@ export function SeasonsSection() {
 
 	return (
 		<section className="flex h-full flex-col rounded-xl border border-border bg-surface p-6 shadow-sm">
-			<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
-				{t("admin.settings.seasons.title")}
-			</h2>
 			{msg && (
 				<div className="mb-4">
 					<Alert tone={msg.ok ? "success" : "danger"}>{msg.text}</Alert>
@@ -135,8 +135,9 @@ export function SeasonsSection() {
 			{/* On a wide card the seasons sit beside the form that adds one; on a narrow one they stack. */}
 			<div className="@container">
 				<div className={`grid gap-6 ${seasons.length > 0 ? "@2xl:grid-cols-2 @2xl:gap-10" : ""}`}>
-					{seasons.length > 0 && (
-						<div className="space-y-2 self-start">
+					<div className="self-start">
+						<h2 className={TITLE}>{t("admin.settings.seasons.title")}</h2>
+						<div className="space-y-2">
 							{seasons.map((s) => (
 								<div
 									key={s.id}
@@ -168,12 +169,10 @@ export function SeasonsSection() {
 								</div>
 							))}
 						</div>
-					)}
+					</div>
 
 					<div>
-						<h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-text-light">
-							{t("admin.settings.seasons.createTitle")}
-						</h3>
+						<h2 className={TITLE}>{t("admin.settings.seasons.createTitle")}</h2>
 						<div className="space-y-4">
 							{next.previous && (
 								<div>
