@@ -70,7 +70,8 @@ export function ExerciseFields({
 	);
 
 	return (
-		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+		// The rows keep their own height: beside the tall drawing they would stretch to match it.
+		<div className="grid grid-cols-1 content-start gap-4 sm:grid-cols-2">
 			{futsal && (
 				<ExerciseForWho details={form.details} onChange={(details) => set("details", details)} />
 			)}
