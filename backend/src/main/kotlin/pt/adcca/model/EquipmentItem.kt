@@ -42,6 +42,23 @@ class EquipmentItem(
 
     @Column(nullable = false)
     var active: Boolean = true,
+
+    /** Also sold to the public in the Loja. */
+    @Column(name = "in_shop", nullable = false)
+    var inShop: Boolean = false,
+
+    /** Shown on the article's page in the Loja. */
+    @Column(length = 500)
+    var description: String? = null,
+
+    /** "Esgotado" in the Loja only: families and coaches can still order it. */
+    @Column(name = "shop_sold_out", nullable = false)
+    var shopSoldOut: Boolean = false,
+
+    /** The sizes sold out in the Loja, out of [availableSizes]. */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "shop_sold_out_sizes", columnDefinition = "varchar[]", nullable = false)
+    var shopSoldOutSizes: List<String> = emptyList(),
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

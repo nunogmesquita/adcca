@@ -49,6 +49,9 @@ class FinancialReportServiceTest {
     @Mock
     private lateinit var categoryRepository: FinancialCategoryRepository
 
+    @Mock
+    private lateinit var shopSales: ShopSales
+
     @BeforeEach
     fun noCreditsByDefault() {
         lenient().`when`(invoiceRepository.getTotalCreditAppliedBetween(any(), any())).thenReturn(BigDecimal.ZERO)
@@ -171,6 +174,32 @@ class FinancialReportServiceTest {
         assertEquals(BigDecimal("300.00"), result.totalCustomRevenue)
         assertEquals(BigDecimal("500.00"), result.totalCustomCosts)
         assertEquals(BigDecimal("800.00"), result.netProfitLoss) // 1000 + 300 - 500
+    }
+
+    @Test
+    fun `the Loja has its own line and counts in every total`() {
+        val day = LocalDate.of(TestClock.TODAY.year, 3, 10)
+        whenever(shopSales.between(any(), any())).thenReturn(
+            listOf(
+                ShopMovement(day, "L-0001", BigDecimal("30.00")),
+                ShopMovement(day.plusDays(1), "L-0001", BigDecimal("-10.00")),
+            ),
+        )
+        whenever(invoiceRepository.getTotalRevenueBetween(any(), any())).thenReturn(BigDecimal("100.00"))
+        whenever(entryRepository.sumAmountByTypeAndDateBetween(any(), any(), any())).thenReturn(BigDecimal.ZERO)
+
+        val result = service.getUnifiedMetrics(FinancialPeriod.THIS_YEAR, null, null)
+
+        assertEquals(BigDecimal("20.00"), result.totalShopRevenue)
+        assertEquals(BigDecimal("120.00"), result.netProfitLoss)
+        assertEquals(listOf("Loja" to BigDecimal("20.00")), result.revenueByCategoryBreakdown.map { it.category to it.amount })
+        assertEquals(BigDecimal("20.00"), result.profitLossPerMonth.single().revenue)
+        assertEquals(BigDecimal("20.00"), result.yearOverYear.currentYearData[2].revenue)
+        assertEquals(
+            listOf("Encomenda L-0001", "Devolução da encomenda L-0001"),
+            service.getExportData(FinancialPeriod.THIS_YEAR, null, null, FinancialCategoryType.REVENUE)
+                .map { it.description },
+        )
     }
 
     @Test

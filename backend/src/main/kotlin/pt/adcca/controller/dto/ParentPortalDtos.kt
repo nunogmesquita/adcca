@@ -202,6 +202,8 @@ data class PortalInvoiceDetail(
     /** Payable instruments; only for invoices waiting for payment. */
     val multibanco: PortalMultibanco?,
     val mbway: PortalMbway?,
+    /** Opens our payment page, which then takes the place of both instruments. */
+    val paymentToken: String?,
     val hasPaymentNote: Boolean,
 )
 

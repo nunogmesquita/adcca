@@ -348,4 +348,13 @@ describe("normalizePhone", () => {
 		expect(normalizePhone("00351912345678")).toBe("912345678");
 		expect(normalizePhone("912 345 678")).toBe("912345678");
 	});
+
+	it("gets there too when it is typed one key at a time", async () => {
+		const { normalizePhone } = await import("./validation");
+		const type = (keys: string) =>
+			[...keys].reduce((field, key) => normalizePhone(field + key), "");
+		expect(type("+351 912 345 678")).toBe("912345678");
+		expect(type("00351912345678")).toBe("912345678");
+		expect(type("912345678")).toBe("912345678");
+	});
 });

@@ -19,6 +19,8 @@ import pt.adcca.controller.dto.DiscountClaimNotification
 import pt.adcca.controller.dto.CampRefundNotification
 import pt.adcca.controller.dto.KitAbovePriceNotification
 import pt.adcca.controller.dto.NotificationSection
+import pt.adcca.controller.dto.ShopOrderNotification
+import pt.adcca.controller.dto.ShopRefundNotification
 import pt.adcca.controller.dto.TeamCcExpiryNotification
 import pt.adcca.controller.dto.ParentArchivedNotification
 import pt.adcca.controller.dto.ParentReactivatedNotification
@@ -27,12 +29,16 @@ import pt.adcca.controller.dto.WaitlistNotification
 import pt.adcca.model.AdminNotificationKind
 import pt.adcca.model.ArchivedReason
 import pt.adcca.model.DuplicateMatchType
+import pt.adcca.model.EquipmentOrderStatus
+import pt.adcca.model.ShopPaymentStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.ShopOrderRepository
 import pt.adcca.service.AdminGamesService
 import pt.adcca.service.CancelledEnrollmentSettlementService
+import pt.adcca.service.ShopRefundService
 import pt.adcca.service.cc.CcExpiry
 import pt.adcca.service.cc.CcExpiryService
 import pt.adcca.service.cc.GuardianCcExpiry
@@ -63,6 +69,8 @@ class AdminNotificationService(
     private val feriasSiblingService: pt.adcca.service.FeriasSiblingService,
     private val campRefundService: pt.adcca.service.CampRefundService,
     private val coloniasBillingGaps: pt.adcca.service.ColoniasBillingGaps,
+    private val shopOrders: ShopOrderRepository,
+    private val shopRefunds: ShopRefundService,
     private val preferences: AdminNotificationPreferenceService,
 ) {
 
@@ -159,6 +167,8 @@ class AdminNotificationService(
                 amount = it.refund.amount,
             )
         }
+        val shopOrderItems = shopOrderItems()
+        val shopRefundItems = shopRefundItems()
 
         val badge = mapOf(
             AdminNotificationKind.DUPLICATES to duplicates.size,
@@ -178,10 +188,14 @@ class AdminNotificationService(
             AdminNotificationKind.FERIAS_SIBLING_CLAIMS to feriasSiblingClaims.size,
             AdminNotificationKind.FERIAS_EDUCATOR_CLAIMS to feriasEducatorClaims.size,
             AdminNotificationKind.CAMP_BILLING_GAPS to campBillingGaps.size,
+            AdminNotificationKind.SHOP_ORDERS to shopOrderItems.size,
+            AdminNotificationKind.SHOP_REFUNDS to shopRefundItems.size,
         )
 
         val response = AdminNotificationsResponse(
             badgeCount = badge.values.sum(),
+            shopOrders = NotificationSection(shopOrderItems.size, shopOrderItems.cappedAt(MAX_SHOP_ORDERS, capped)),
+            shopRefunds = NotificationSection(shopRefundItems.size, shopRefundItems),
             campBillingGaps = NotificationSection(campBillingGaps.size, campBillingGaps),
             feriasEducatorClaims = NotificationSection(feriasEducatorClaims.size, feriasEducatorClaims),
             campRefunds = NotificationSection(campRefunds.size, campRefunds),
@@ -210,6 +224,21 @@ class AdminNotificationService(
             ccExpiry = athleteCcSection(ccExpiry, capped),
         )
         return Built(response, badge)
+    }
+
+    /** Loja orders paid and still Registada, the one waiting longest first. */
+    private fun shopOrderItems(): List<ShopOrderNotification> = shopOrders
+        .findByPaymentStatusAndStatusOrderByPaidAtAsc(ShopPaymentStatus.PAID, EquipmentOrderStatus.PENDING)
+        .map { ShopOrderNotification(it.id.toString(), it.orderNumber, it.buyerName, it.totalAmount) }
+
+    private fun shopRefundItems(): List<ShopRefundNotification> = shopRefunds.pending().map {
+        ShopRefundNotification(
+            refundId = it.id.toString(),
+            orderId = it.order.id.toString(),
+            orderNumber = it.order.orderNumber,
+            buyerName = it.order.buyerName,
+            amount = it.amount,
+        )
     }
 
     private fun teamCcSection(expiring: List<TeamCcExpiry>) = NotificationSection(
@@ -375,6 +404,8 @@ class AdminNotificationService(
         const val MAX_PARENT_CHANGES = 20
 
         const val MAX_MISSING = 20
+
+        const val MAX_SHOP_ORDERS = 20
 
         /** The rest are reachable through the athletes list's CC filter. */
         const val MAX_CC_ITEMS = 10

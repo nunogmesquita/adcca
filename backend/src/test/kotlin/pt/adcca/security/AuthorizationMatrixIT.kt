@@ -189,6 +189,16 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             "GET /api/v1/seasons/active",
             "GET /api/v1/agenda",
             "GET /api/v1/webhooks/ifthenpay",
+            // The Loja and the payment page: the unguessable token in the address is what gives access.
+            "GET /api/v1/shop/articles",
+            "GET /api/v1/shop/articles/{id}",
+            "GET /api/v1/shop/orders/{token}",
+            "POST /api/v1/shop/orders",
+            "GET /api/v1/pay/{token}",
+            "POST /api/v1/pay/{token}/mbway",
+            "POST /api/v1/pay/{token}/multibanco",
+            // Signed by ifthenpay, which the controller checks.
+            "POST /api/v1/webhooks/ifthenpay/mbway/{orderId}",
             "POST /api/v1/client-errors",
             "POST /api/v1/csp-reports",
             "POST /api/v1/colonias/enrollments",

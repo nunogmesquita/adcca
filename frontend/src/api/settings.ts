@@ -20,6 +20,8 @@ export interface AssociationSettings {
 	paymentGraceDays: number;
 	/** Days between reminders once an invoice is overdue. */
 	paymentReminderIntervalDays: number;
+	/** Invoices are paid on our own page (/pagar) instead of the ifthenpay link. */
+	invoicesOnPaymentPage: boolean;
 	birthdayEmailEnabled: boolean;
 	schedulesInfoItems: string[];
 	/** Who signs a new ofício unless its template or the document says otherwise. */
@@ -59,7 +61,9 @@ export type AdminNotificationKind =
 	| "CAMP_BILLING_GAPS"
 	| "CAMP_REFUNDS"
 	| "FERIAS_SIBLING_CLAIMS"
-	| "FERIAS_EDUCATOR_CLAIMS";
+	| "FERIAS_EDUCATOR_CLAIMS"
+	| "SHOP_ORDERS"
+	| "SHOP_REFUNDS";
 
 /** Whether the bell (and the dashboard) shows a kind, and whether the club is emailed about it. */
 export interface AdminNotificationPreference {

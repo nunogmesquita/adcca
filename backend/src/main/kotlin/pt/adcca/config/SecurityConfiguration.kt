@@ -122,6 +122,14 @@ class SecurityConfiguration(
             .requestMatchers(HttpMethod.DELETE, "/api/v1/documents/*").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/documents/*/public-download-url").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/webhooks/**").permitAll()
+            // ifthenpay's result of an MB WAY request, signed; checked in MbwayPaymentService.
+            .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/ifthenpay/mbway/*").permitAll()
+            // The payment page and the Loja: the unguessable token in the address is the gate.
+            .requestMatchers(HttpMethod.GET, "/api/v1/pay/*").permitAll()
+            .requestMatchers(HttpMethod.POST, "/api/v1/pay/*/mbway", "/api/v1/pay/*/multibanco").permitAll()
+            .requestMatchers(HttpMethod.GET, "/api/v1/shop/articles", "/api/v1/shop/articles/*").permitAll()
+            .requestMatchers(HttpMethod.POST, "/api/v1/shop/orders").permitAll()
+            .requestMatchers(HttpMethod.GET, "/api/v1/shop/orders/*").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/ferias-desportivas/**").permitAll()
             // Only the public enrollment endpoint is open; admin routes live under /admin/**.
             .requestMatchers(HttpMethod.POST, "/api/v1/ferias-desportivas/enrollments").permitAll()

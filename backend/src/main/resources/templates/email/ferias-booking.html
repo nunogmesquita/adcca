@@ -58,6 +58,11 @@
     <th:block th:each="payment : ${payments}">
         <h3 th:text="${payments.size() > 1} ? |Pagamento — ${payment.childName}| : 'Pagamento'">Pagamento</h3>
         <p th:if="${payment.dueDate != null}">Pague até <strong th:text="${payment.dueDate}">21/12/2026</strong>.</p>
+        <th:block th:if="${payment.ownPage and not #strings.isEmpty(payment.payLink)}">
+            <p>Valor a pagar: <strong th:text="${payment.amount}">150,00 €</strong></p>
+            <th:block th:replace="~{email/fragments :: payButton(${payment.payLink})}"></th:block>
+            <p th:if="${payment.mbReference != null}">Ou com esta referência:</p>
+        </th:block>
         <table th:if="${payment.mbReference != null}" role="presentation" cellpadding="0" cellspacing="0" border="0"
                style="margin:12px 0;border:1px solid #d9d9d9;border-radius:6px;">
             <tr>
@@ -80,8 +85,8 @@
                 <td style="padding:6px 14px;" th:text="${payment.mbValidUntil}">20/01/2027</td>
             </tr>
         </table>
-        <p th:if="${payment.mbReference == null}">Valor a pagar: <strong th:text="${payment.amount}">150,00 €</strong></p>
-        <p th:if="${not #strings.isEmpty(payment.payLink)}">
+        <p th:if="${payment.mbReference == null and !payment.ownPage}">Valor a pagar: <strong th:text="${payment.amount}">150,00 €</strong></p>
+        <p th:if="${!payment.ownPage and not #strings.isEmpty(payment.payLink)}">
             Ou pague por <strong>MB WAY</strong>:<br>
             <a th:href="${payment.payLink}" href="#"
                style="display:inline-block;margin-top:6px;padding:10px 20px;background-color:#b30909;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Pagar com MB WAY</a>

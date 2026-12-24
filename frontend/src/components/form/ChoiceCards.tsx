@@ -14,6 +14,8 @@ export interface ChoiceCardOption<T extends string> {
 interface ChoiceCardsProps<T extends string> {
 	/** Question the cards answer. */
 	readonly legend?: string;
+	/** Read by screen readers only, when a heading above already asks the question. */
+	readonly hideLegend?: boolean;
 	/** Radio group name, unique on the page. */
 	readonly name: string;
 	readonly options: readonly ChoiceCardOption<T>[];
@@ -33,6 +35,7 @@ interface ChoiceCardsProps<T extends string> {
  */
 export function ChoiceCards<T extends string>({
 	legend,
+	hideLegend = false,
 	name,
 	options,
 	value,
@@ -46,7 +49,13 @@ export function ChoiceCards<T extends string>({
 
 	return (
 		<fieldset className={`min-w-0 ${className}`} aria-describedby={errorId}>
-			<legend className={`text-label mb-3 text-on-surface ${required ? REQUIRED_MARK : ""}`}>
+			<legend
+				className={
+					hideLegend
+						? "sr-only"
+						: `text-label mb-3 text-on-surface ${required ? REQUIRED_MARK : ""}`
+				}
+			>
 				{legend}
 			</legend>
 			<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3">

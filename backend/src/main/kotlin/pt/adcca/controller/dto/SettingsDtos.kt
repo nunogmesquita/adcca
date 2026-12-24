@@ -27,6 +27,7 @@ data class SettingsResponse(
     val paymentDueDays: Int,
     val paymentGraceDays: Int,
     val paymentReminderIntervalDays: Int,
+    val invoicesOnPaymentPage: Boolean,
     val birthdayEmailEnabled: Boolean,
     val schedulesInfoItems: List<String>,
 )
@@ -87,6 +88,9 @@ data class UpdateSettingsRequest(
     @field:Min(1)
     @field:Max(MAX_PAYMENT_DAYS)
     var paymentReminderIntervalDays: Int,
+
+    /** Optional, as the educator-child fields are. */
+    var invoicesOnPaymentPage: Boolean? = null,
 
     @field:NotNull
     var birthdayEmailEnabled: Boolean,

@@ -50,11 +50,12 @@ export function validatePhone(phone: string): boolean {
 
 /**
  * A phone as typed or autofilled ("+351 912 345 678", "00351912345678", "912 345 678") reduced to
- * the nine national digits the club stores.
+ * the nine national digits the club stores. Also right after each key while it is being typed: no
+ * national number starts with 351, so the prefix goes as soon as the 9 after it is there.
  */
 export function normalizePhone(input: string): string {
 	const digits = input.replace(/\D/g, "");
-	const national = digits.replace(/^(00351|351)(?=9\d{8}$)/, "");
+	const national = digits.replace(/^(00351|351)(?=9)/, "");
 	return national.slice(0, 9);
 }
 

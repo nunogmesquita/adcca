@@ -25,7 +25,7 @@ class IfthenpayServiceTest {
     private val settlementService: PaymentSettlementService = mock()
 
     private fun service(enabled: Boolean = true) =
-        IfthenpayService(IfthenpayProperties(enabled = enabled, antiPhishingKey = "the-key"), settlementService)
+        IfthenpayService(IfthenpayProperties(enabled = enabled, antiPhishingKey = "the-key"), settlementService, mock())
 
     private val result = SettlementResult(
         Invoice(

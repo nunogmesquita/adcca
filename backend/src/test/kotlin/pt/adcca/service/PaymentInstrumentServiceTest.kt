@@ -134,6 +134,39 @@ class PaymentInstrumentServiceTest {
     }
 
     @Test
+    fun `with invoices on our page it leads there and makes no MB WAY link`() {
+        whenever(settingsService.getSettings())
+            .thenReturn(AssociationSettings(paymentGraceDays = 30, invoicesOnPaymentPage = true))
+
+        val pair = service().ensureLivePair(invoice)
+
+        val page = "http://localhost:5173/pagar/${invoice.paymentToken}"
+        assertNotNull(pair.multibanco)
+        assertNull(pair.mbwayLink)
+        assertEquals(page, pair.pageUrl)
+        assertEquals(page, pair.payUrl)
+        assertEquals(page, invoice.payLinkUrl)
+        verify(client, never()).createMbwayPayByLink(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `with invoices on our page a link already sent stays payable while its amount is right`() {
+        whenever(settingsService.getSettings())
+            .thenReturn(AssociationSettings(paymentGraceDays = 30, invoicesOnPaymentPage = true))
+        val sent = pending(PaymentMethod.MBWAY_LINK)
+        val otherAmount = pending(PaymentMethod.MBWAY_LINK, amount = "40.00")
+        val request = pending(PaymentMethod.MBWAY_DIRECT, amount = "40.00")
+        whenever(repository.findAllByInvoiceIdAndStatus(invoice.id!!, TransactionStatus.PENDING))
+            .thenReturn(listOf(sent, otherAmount, request))
+
+        service().ensureLivePair(invoice)
+
+        assertEquals(TransactionStatus.PENDING, sent.status)
+        assertEquals(TransactionStatus.SUPERSEDED, otherAmount.status)
+        assertEquals(TransactionStatus.PENDING, request.status)
+    }
+
+    @Test
     fun `an ifthenpay failure on one method does not stop the other`() {
         whenever(client.createMultibancoReference(any(), any(), any(), any())).thenThrow(IfthenpayException("down"))
 

@@ -10,4 +10,7 @@ interface EquipmentItemRepository : JpaRepository<EquipmentItem, UUID> {
 
     /** Every item on sale: whatever the kits hold, any athlete can buy one on its own. */
     fun findByActiveTrueOrderBySortOrderAsc(): List<EquipmentItem>
+
+    /** The articles the public Loja shows. */
+    fun findByInShopTrueAndActiveTrueOrderBySortOrderAsc(): List<EquipmentItem>
 }

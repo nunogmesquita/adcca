@@ -4,13 +4,11 @@ import {
 	bulkDeleteEquipmentOrders,
 	bulkUpdateEquipmentOrders,
 	type EquipmentOrderResponse,
-	type PickupEmailResult,
 	sendEquipmentPickupEmailsBulk,
 } from "@/api/equipment";
-import { apiErrorMessage } from "@/api/http";
 import { DataTable } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";
-import { Alert, Button, EmptyState, Icon, LoadingState, type MenuAction } from "@/components/ui";
+import { Button, EmptyState, LoadingState } from "@/components/ui";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { statusLabel } from "@/components/ui/status";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
@@ -22,15 +20,16 @@ import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelecti
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { BulkStatusDialog } from "./BulkStatusDialog";
 import { CreateEquipmentOrderForm } from "./CreateEquipmentOrderForm";
 import { EquipmentConfigDialog } from "./EquipmentConfigDialog";
 import { EquipmentExportDialog } from "./EquipmentExportDialog";
+import { EquipmentTabs } from "./EquipmentTabs";
 import {
 	type EquipmentOrderSortField,
 	equipmentOrdersConfig,
 	renderEquipmentOrderCell,
 } from "./equipmentOrders.config";
+import { useOrderBulkActions } from "./useOrderBulkActions";
 
 export function EquipmentOrdersPage() {
 	const navigate = useNavigate();
@@ -95,74 +94,11 @@ export function EquipmentOrdersPage() {
 		});
 	}, [list.sorted]);
 
-	// The bulk status sheet acts on the selection it was opened with.
-	const [statusTarget, setStatusTarget] = useState<{
-		ids: Set<string>;
-		clear: () => void;
-	} | null>(null);
-	const [bulkFeedback, setBulkFeedback] = useState<{
-		tone: "success" | "danger";
-		message: string;
-	} | null>(null);
-
-	async function applyBulkStatus(status: string) {
-		if (!statusTarget) return;
-		try {
-			await bulkUpdateEquipmentOrders({ ids: [...statusTarget.ids], status });
-			setBulkFeedback({
-				tone: "success",
-				message: t("admin.equipment.bulkStatusDone", { count: String(statusTarget.ids.size) }),
-			});
-			statusTarget.clear();
-			setStatusTarget(null);
-			list.refresh();
-		} catch (err) {
-			setBulkFeedback({
-				tone: "danger",
-				message: apiErrorMessage(err, t("admin.equipment.bulkStatusFailed")),
-			});
-			setStatusTarget(null);
-		}
-	}
-
-	async function sendPickupEmails(ids: Set<string>, clearSelection: () => void) {
-		setBulkFeedback(null);
-		try {
-			const result: PickupEmailResult = await sendEquipmentPickupEmailsBulk([...ids]);
-			setBulkFeedback({
-				tone: result.failed > 0 ? "danger" : "success",
-				message: t("admin.equipment.pickup.summary", {
-					sent: String(result.sent),
-					skipped: String(result.skipped),
-					failed: String(result.failed),
-				}),
-			});
-			clearSelection();
-			list.refresh();
-		} catch (err) {
-			setBulkFeedback({
-				tone: "danger",
-				message: apiErrorMessage(err, t("admin.equipment.pickup.bulkFailed")),
-			});
-		}
-	}
-
-	function bulkActions(selectedIds: Set<string>, clearSelection: () => void): MenuAction[] {
-		return [
-			{
-				key: "status",
-				label: t("admin.equipment.bulkStatusLabel"),
-				icon: "sync_alt",
-				onSelect: () => setStatusTarget({ ids: new Set(selectedIds), clear: clearSelection }),
-			},
-			{
-				key: "pickup",
-				label: t("admin.equipment.pickup.bulkSend"),
-				icon: "mail",
-				onSelect: () => sendPickupEmails(new Set(selectedIds), clearSelection),
-			},
-		];
-	}
+	const orderActions = useOrderBulkActions({
+		updateStatus: (ids, status) => bulkUpdateEquipmentOrders({ ids, status }),
+		sendPickupEmails: sendEquipmentPickupEmailsBulk,
+		refresh: list.refresh,
+	});
 
 	if (showCreateForm) {
 		return (
@@ -201,24 +137,7 @@ export function EquipmentOrdersPage() {
 					resultCount={list.filtered.length}
 				/>
 
-				{bulkFeedback && (
-					<Alert
-						tone={bulkFeedback.tone}
-						className="mb-3"
-						action={
-							<button
-								type="button"
-								onClick={() => setBulkFeedback(null)}
-								aria-label={t("common.close")}
-								className="-m-2 flex h-11 w-11 cursor-pointer items-center justify-center"
-							>
-								<Icon name="close" />
-							</button>
-						}
-					>
-						{bulkFeedback.message}
-					</Alert>
-				)}
+				{orderActions.feedback}
 
 				<DataTable
 					columns={equipmentOrdersConfig.columns}
@@ -234,16 +153,11 @@ export function EquipmentOrdersPage() {
 					exportData={detailedExportData}
 					entityLabel={t("admin.equipment.entityLabel")}
 					totalCount={list.items.length}
-					bulkActions={bulkActions}
+					bulkActions={orderActions.bulkActions}
 					onBulkDelete={bulk.onBulkDelete}
 				/>
 				{bulk.resultDialog}
-				<BulkStatusDialog
-					open={statusTarget !== null}
-					count={statusTarget?.ids.size ?? 0}
-					onClose={() => setStatusTarget(null)}
-					onApply={applyBulkStatus}
-				/>
+				{orderActions.dialog}
 			</div>
 		);
 	}
@@ -282,6 +196,7 @@ export function EquipmentOrdersPage() {
 				</>
 			}
 		>
+			<EquipmentTabs />
 			{content}
 			<EquipmentExportDialog
 				open={showExportDialog}

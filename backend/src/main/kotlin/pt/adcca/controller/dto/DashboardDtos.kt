@@ -42,6 +42,8 @@ data class DebtorResponse(
 
 data class UnifiedFinancialMetrics(
     val totalInvoiceRevenue: BigDecimal,
+    /** The public Loja: orders by payment date, less refunds. */
+    val totalShopRevenue: BigDecimal,
     val totalCustomRevenue: BigDecimal,
     val totalCustomCosts: BigDecimal,
     val netProfitLoss: BigDecimal,
@@ -90,6 +92,8 @@ data class FinancialReportData(
     val toDate: String,
     val generatedAt: String,
     val totalInvoiceRevenue: BigDecimal,
+    /** The public Loja: orders by payment date, less refunds. */
+    val totalShopRevenue: BigDecimal,
     val totalCustomRevenue: BigDecimal,
     val totalCustomCosts: BigDecimal,
     val netProfitLoss: BigDecimal,

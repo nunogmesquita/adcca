@@ -140,6 +140,24 @@ export function formatLongDate(date: string): string {
 	return LONG_DATE.format(new Date(`${date.slice(0, 10)}T12:00:00`));
 }
 
+const LISBON_DAY_MONTH = new Intl.DateTimeFormat("pt-PT", {
+	timeZone: "Europe/Lisbon",
+	day: "numeric",
+	month: "long",
+});
+
+/** "8 de janeiro", for a date near enough not to need its year. An instant is the club's day. */
+export function formatDayMonth(value: string): string {
+	return LISBON_DAY_MONTH.format(
+		INSTANT.test(value) ? new Date(value) : new Date(`${value.slice(0, 10)}T12:00:00Z`),
+	);
+}
+
+/** The last day something can still be used, when it ends at midnight ("2026-12-28T00:00:00Z"). */
+export function lastDayBefore(end: string): string {
+	return new Date(new Date(end).getTime() - 1).toISOString();
+}
+
 /**
  * Returns all weekdays (Mon-Fri) between startDate and endDate inclusive.
  */

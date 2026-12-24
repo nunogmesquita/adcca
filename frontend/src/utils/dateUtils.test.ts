@@ -3,10 +3,12 @@ import {
 	ageAt,
 	formatDate,
 	formatDateTime,
+	formatDayMonth,
 	formatLongDate,
 	formatMonth,
 	getISOWeekNumber,
 	getWeekdaysInRange,
+	lastDayBefore,
 	parseLocalDate,
 	todayIso,
 	toIsoDate,
@@ -95,6 +97,17 @@ describe("formatMonth", () => {
 	it("names a month short for lists and long for sentences", () => {
 		expect(formatMonth("2026-11")).toBe("Nov 2026");
 		expect(formatMonth("2026-03", "long")).toBe("março");
+	});
+});
+
+describe("formatDayMonth", () => {
+	it("leaves the year out, and shows an instant as the club's day", () => {
+		expect(formatDayMonth("2027-01-08")).toBe("8 de janeiro");
+		expect(formatDayMonth("2027-07-07T23:30:00Z")).toBe("8 de julho");
+	});
+
+	it("names the last day of something that ends at midnight", () => {
+		expect(formatDayMonth(lastDayBefore("2026-12-28T00:00:00Z"))).toBe("27 de dezembro");
 	});
 });
 

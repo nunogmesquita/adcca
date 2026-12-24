@@ -3,7 +3,7 @@ package pt.adcca.service
 import java.time.LocalDate
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
-import pt.adcca.model.EquipmentOrder
+import pt.adcca.model.DeliverableOrder
 import pt.adcca.model.EquipmentOrderStatus
 import pt.adcca.model.OrderItem
 
@@ -14,10 +14,10 @@ import pt.adcca.model.OrderItem
  */
 object EquipmentDelivery {
 
-    fun hasDeliveries(order: EquipmentOrder): Boolean = order.items.any { it.delivered }
+    fun hasDeliveries(order: DeliverableOrder): Boolean = order.items.any { it.delivered }
 
     /** Ticks or unticks the lines at [indexes] and recomputes the status. */
-    fun setDelivered(order: EquipmentOrder, indexes: Collection<Int>, delivered: Boolean, today: LocalDate) {
+    fun setDelivered(order: DeliverableOrder, indexes: Collection<Int>, delivered: Boolean, today: LocalDate) {
         if (order.status == EquipmentOrderStatus.CANCELLED) {
             throw BadRequestException(Messages.EQUIPMENT_DELIVERY_CANCELLED)
         }
@@ -38,7 +38,7 @@ object EquipmentDelivery {
      * Applies a status the admin picked by hand. COMPLETED ticks every remaining line; a derived
      * status can't be picked; and an order with a delivered line can't go back or be cancelled.
      */
-    fun applyManualStatus(order: EquipmentOrder, status: EquipmentOrderStatus, today: LocalDate) {
+    fun applyManualStatus(order: DeliverableOrder, status: EquipmentOrderStatus, today: LocalDate) {
         if (status == EquipmentOrderStatus.PARTIALLY_DELIVERED) {
             throw BadRequestException(Messages.EQUIPMENT_DELIVERY_STATUS_DERIVED)
         }
@@ -50,7 +50,7 @@ object EquipmentDelivery {
         order.status = status
     }
 
-    fun requireNoDeliveries(order: EquipmentOrder) {
+    fun requireNoDeliveries(order: DeliverableOrder) {
         if (hasDeliveries(order)) throw BadRequestException(Messages.EQUIPMENT_DELIVERY_DELETE)
     }
 
@@ -73,7 +73,7 @@ object EquipmentDelivery {
     }
 
     /** The status that follows an edit of the lines (only once something has been delivered). */
-    fun statusAfterTicks(order: EquipmentOrder): EquipmentOrderStatus = when {
+    fun statusAfterTicks(order: DeliverableOrder): EquipmentOrderStatus = when {
         order.items.isNotEmpty() && order.items.all { it.delivered } -> EquipmentOrderStatus.COMPLETED
         order.items.any { it.delivered } -> EquipmentOrderStatus.PARTIALLY_DELIVERED
         order.status == EquipmentOrderStatus.PENDING -> EquipmentOrderStatus.PENDING

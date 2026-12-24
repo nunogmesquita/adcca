@@ -5,6 +5,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import org.apache.pdfbox.Loader
+import org.apache.pdfbox.pdmodel.interactive.action.PDActionURI
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import org.apache.pdfbox.text.PDFTextStripper
 import org.apache.pdfbox.text.TextPosition
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -89,6 +91,23 @@ class PaymentNotePdfServiceTest {
         assertTrue(text.contains("Válido até 16/12/2026"), text)
         assertTrue(text.contains("não serve de recibo"), text)
         assertFalse(text.contains("EM ATRASO"), text)
+    }
+
+    @Test
+    fun `with invoices on our page the code leads there and the reference stays`() {
+        val invoice = invoice()
+        val instruments = instruments(invoice).copy(mbwayLink = null, pageUrl = "https://adcca.pt/pagar/abc")
+
+        val pdf = service.generate(invoice, instruments)
+
+        val text = textOf(pdf)
+        assertTrue(text.contains("MB WAY") && text.contains("abra a página de pagamento"), text)
+        assertTrue(text.contains("598 026 190"), text)
+        val links = Loader.loadPDF(pdf).use { doc ->
+            doc.pages.flatMap { it.annotations }.filterIsInstance<PDAnnotationLink>()
+                .mapNotNull { (it.action as? PDActionURI)?.uri }
+        }
+        assertEquals(listOf("https://adcca.pt/pagar/abc"), links)
     }
 
     @Test

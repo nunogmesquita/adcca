@@ -163,7 +163,11 @@ class EquipmentService(
         sport?.let { item.sport = it }
         level?.let { item.level = it }
         price?.let { item.price = it }
-        availableSizes?.let { item.availableSizes = it }
+        if (item.inShop) ShopArticles.requirePrice(item)
+        availableSizes?.let {
+            item.availableSizes = it
+            item.shopSoldOutSizes = item.shopSoldOutSizes.filter { size -> size in it }
+        }
         sortOrder?.let { item.sortOrder = it }
         updateImage(item, imageDocumentId, removeImage)
 

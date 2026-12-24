@@ -44,6 +44,7 @@ class SettingsController(
         s.paymentDueDays = request.paymentDueDays
         s.paymentGraceDays = request.paymentGraceDays
         s.paymentReminderIntervalDays = request.paymentReminderIntervalDays
+        request.invoicesOnPaymentPage?.let { s.invoicesOnPaymentPage = it }
         s.birthdayEmailEnabled = request.birthdayEmailEnabled
         s.schedulesInfoItems = request.schedulesInfoItems
             .map { it.trim() }
@@ -78,6 +79,7 @@ private fun AssociationSettings.toResponse() = SettingsResponse(
     paymentDueDays = paymentDueDays,
     paymentGraceDays = paymentGraceDays,
     paymentReminderIntervalDays = paymentReminderIntervalDays,
+    invoicesOnPaymentPage = invoicesOnPaymentPage,
     birthdayEmailEnabled = birthdayEmailEnabled,
     schedulesInfoItems = schedulesInfoItems,
 )

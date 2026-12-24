@@ -58,6 +58,14 @@ const EquipmentOrdersPage = lazyPage(
 	() => import("@/features/admin/equipment/EquipmentOrdersPage"),
 	"EquipmentOrdersPage",
 );
+const ShopOrderDetailPage = lazyPage(
+	() => import("@/features/admin/equipment/shop/ShopOrderDetailPage"),
+	"ShopOrderDetailPage",
+);
+const ShopOrdersPage = lazyPage(
+	() => import("@/features/admin/equipment/shop/ShopOrdersPage"),
+	"ShopOrdersPage",
+);
 const CreateFeriasEnrollmentForm = lazyPage(
 	() => import("@/features/admin/ferias-desportivas"),
 	"CreateFeriasEnrollmentForm",
@@ -180,6 +188,8 @@ export function AdminApp() {
 				<Route path="financeiro/categorias" element={<FinancialCategoriesPage />} />
 				<Route path="financeiro/registos" element={<FinancialEntriesPage />} />
 				<Route path="equipamentos" element={<EquipmentOrdersPage />} />
+				<Route path="equipamentos/loja" element={<ShopOrdersPage />} />
+				<Route path="equipamentos/loja/:id" element={<ShopOrderDetailPage />} />
 				<Route path="equipamentos/:id" element={<EquipmentOrderDetailPage />} />
 				<Route path="ferias-desportivas" element={<FeriasDesportivasAdminPage />} />
 				<Route path="ferias-desportivas/new" element={<CreateFeriasEnrollmentForm />} />

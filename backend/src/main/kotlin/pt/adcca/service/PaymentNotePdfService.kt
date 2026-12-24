@@ -80,7 +80,7 @@ class PaymentNotePdfService(
 
     private fun paymentOptions(instruments: PaymentInstruments): String {
         val multibanco = instruments.multibanco?.let { multibancoCell(it) }
-        val mbway = instruments.mbwayLink?.let { mbwayCell(it) }
+        val mbway = instruments.pageUrl?.let { pageCell(it) } ?: instruments.mbwayLink?.let { mbwayCell(it) }
         if (multibanco == null && mbway == null) {
             return "<table class=\"pay\"><tr><td class=\"pay-title\">Op&#231;&#245;es de pagamento</td></tr>" +
                 "<tr><td>Os dados de pagamento n&#227;o est&#227;o dispon&#237;veis neste momento. " +
@@ -106,6 +106,13 @@ class PaymentNotePdfService(
             "<img class=\"qr\" src=\"${qrCodeService.pngDataUri(link)}\" alt=\"QR MB WAY\"/>" +
             "<div class=\"small\">Leia o c&#243;digo ou abra ${esc(link)}</div>${validUntil(instrument)}</td>"
     }
+
+    /** Our page's address is too long to type: the code, or a click on the text. */
+    private fun pageCell(url: String): String =
+        "<td><div class=\"method\">MB WAY</div>" +
+            "<img class=\"qr\" src=\"${qrCodeService.pngDataUri(url)}\" alt=\"QR\"/>" +
+            "<div class=\"small\">Leia o c&#243;digo ou <a href=\"${esc(url)}\">abra a p&#225;gina de pagamento</a>" +
+            "</div></td>"
 
     /** [expiresAt][IfthenpayTransaction.expiresAt] is the start of the day after the last payable day. */
     private fun validUntil(instrument: IfthenpayTransaction): String {

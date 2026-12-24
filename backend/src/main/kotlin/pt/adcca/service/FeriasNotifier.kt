@@ -37,6 +37,8 @@ data class FeriasEmailPayment(
     val mbReference: String?,
     val mbValidUntil: String?,
     val payLink: String?,
+    /** [payLink] is our own page, which takes both methods. */
+    val ownPage: Boolean = false,
     val noteNumber: String?,
 )
 
@@ -123,7 +125,8 @@ class FeriasNotifier(
             mbEntity = multibanco?.entity,
             mbReference = multibanco?.reference?.let(PaymentDisplay::reference),
             mbValidUntil = multibanco?.let(PaymentDisplay::lastPayableDate)?.format(DATE),
-            payLink = outcome.notice?.instruments?.mbwayLink?.payLinkUrl,
+            payLink = outcome.notice?.instruments?.payUrl,
+            ownPage = outcome.notice?.instruments?.pageUrl != null,
             noteNumber = outcome.notice?.noteNumber,
         )
     }

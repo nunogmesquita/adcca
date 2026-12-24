@@ -24,6 +24,9 @@ data class EquipmentEmailLines(val kits: List<EquipmentEmailKit>, val extras: Li
             return EquipmentEmailLines(kits, ordered.filter { it.kitGroup !in kitGroups }.map(::lineOf))
         }
 
+        /** Loose articles only, for an order that has no kits. */
+        fun ofItems(lines: List<OrderItem>) = EquipmentEmailLines(emptyList(), lines.map(::lineOf))
+
         private fun lineOf(item: OrderItem) = EquipmentEmailLine(item.name, item.size, item.quantity)
     }
 }

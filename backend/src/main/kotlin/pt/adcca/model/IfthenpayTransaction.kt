@@ -16,8 +16,8 @@ import java.time.Instant
 class IfthenpayTransaction(
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "invoice_id", nullable = false)
-    var invoice: Invoice,
+    @JoinColumn(name = "invoice_id")
+    var invoice: Invoice? = null,
 
     @Column(name = "order_id", nullable = false, length = 100)
     var orderId: String,
@@ -64,11 +64,25 @@ class IfthenpayTransaction(
     @Column(nullable = false, length = 20)
     var status: TransactionStatus = TransactionStatus.PENDING,
 
+    /** The Loja order it pays, when it does not pay an [invoice]: exactly one of the two is set. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "shop_order_id")
+    var shopOrder: ShopOrder? = null,
+
+    /** Direct MB WAY only: the last digits of the number the request went to. */
+    @Column(name = "payer_phone_end", length = 3)
+    var payerPhoneEnd: String? = null,
+
 ) : BaseEntity()
 
 enum class PaymentMethod {
     MULTIBANCO,
+
+    /** An ifthenpay link that ends in an MB WAY payment. */
     MBWAY_LINK,
+
+    /** A request sent to the payer's phone from our own payment page, with minutes to accept it. */
+    MBWAY_DIRECT,
 }
 
 enum class TransactionStatus {
@@ -77,9 +91,15 @@ enum class TransactionStatus {
     EXPIRED,
     FAILED,
 
+    /** MB WAY only: the payer said no. */
+    REFUSED,
+
     /** Replaced by a newer instrument (amount changed, or it expired and was reissued). */
     SUPERSEDED,
 
-    /** Paid, but the invoice could not take it (already paid or cancelled); the amount went to the parent's credit. */
+    /**
+     * Paid, but the invoice or Loja order could not take it (already paid or cancelled): the amount went
+     * to the parent's credit, or is owed back to the buyer.
+     */
     CREDITED,
 }

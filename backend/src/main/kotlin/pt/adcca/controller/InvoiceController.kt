@@ -18,10 +18,9 @@ import pt.adcca.controller.dto.GenerateInvoiceRequest
 import pt.adcca.controller.dto.InvoiceDetailResponse
 import pt.adcca.controller.dto.InvoiceLineItemResponse
 import pt.adcca.controller.dto.InvoiceResponse
-import pt.adcca.controller.dto.PaymentInstrumentResponse
+import pt.adcca.controller.dto.toResponse
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.enums.EntityType
@@ -186,17 +185,6 @@ class InvoiceController(
         payments = transactionRepository.findAllByInvoiceId(id!!)
             .sortedByDescending { it.createdAt }
             .map { it.toResponse() },
-    )
-
-    private fun IfthenpayTransaction.toResponse() = PaymentInstrumentResponse(
-        orderId = orderId,
-        method = method.name,
-        status = status.name,
-        amount = amount,
-        entity = entity,
-        reference = reference,
-        payLinkUrl = payLinkUrl,
-        expiresAt = expiresAt?.toString(),
-        paidAt = paidAt?.toString(),
+        paymentToken = paymentToken.takeIf { status == InvoiceStatus.SENT || status == InvoiceStatus.OVERDUE },
     )
 }

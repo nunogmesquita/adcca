@@ -30,6 +30,24 @@ data class EquipmentItemResponse(
     val imageDocumentId: String?,
     val availableSizes: List<String>?,
     val active: Boolean,
+    /** The article's part in the public Loja; only the admin's list fills it. */
+    val shop: ShopArticleSettingsResponse? = null,
+)
+
+data class ShopArticleSettingsResponse(
+    val inShop: Boolean,
+    val description: String?,
+    val soldOut: Boolean,
+    val soldOutSizes: List<String>,
+)
+
+/** What the admin sets on an article for the Loja. */
+data class ShopArticleSettingsRequest(
+    val inShop: Boolean,
+    @field:Size(max = 500, message = Messages.SHOP_ARTICLE_DESCRIPTION_LONG)
+    val description: String? = null,
+    val soldOut: Boolean = false,
+    val soldOutSizes: List<String>? = null,
 )
 
 data class UpdateEquipmentPriceRequest(

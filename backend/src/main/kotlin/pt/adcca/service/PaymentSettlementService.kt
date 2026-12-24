@@ -16,29 +16,40 @@ import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.PaymentMethod
+import pt.adcca.model.ShopOrder
 import pt.adcca.model.TransactionStatus
 import pt.adcca.repository.CampRefundRepository
 import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceRepository
+import pt.adcca.repository.ShopOrderRepository
 
 enum class SettlementOutcome {
-    /** The invoice was marked PAID by this payment. */
+    /** The invoice or Loja order was marked paid by this payment. */
     PAID,
 
-    /** The payment could not settle the invoice, so the amount went to the parent's credit. */
+    /** The payment could not settle it: the amount went to the parent's credit, or is owed back. */
     CREDITED,
 
     /** Nothing to do: a replay of a payment already handled, or a refund notice. */
     IGNORED,
 }
 
-data class SettlementResult(val invoice: Invoice, val outcome: SettlementOutcome) {
+/** What a payment did, and to which [invoice] or [shopOrder]; both null when it was none of ours. */
+data class SettlementResult(
+    val invoice: Invoice?,
+    val outcome: SettlementOutcome,
+    val shopOrder: ShopOrder? = null,
+) {
+    /** What was paid, as the logs name it. */
+    val target: String
+        get() = shopOrder?.let { "Loja order ${it.orderNumber}" } ?: "invoice ${invoice?.id}"
+
     val newlyPaid: Boolean get() = outcome == SettlementOutcome.PAID
 }
 
 /**
- * Applies a confirmed ifthenpay payment to the invoice it was issued for. Shared by the callback
- * webhook and the reconciliation job, so both settle payments identically.
+ * Applies a confirmed ifthenpay payment to the invoice or Loja order it was issued for
+ * ([ShopOrderSettlement]). Shared by every way we learn of a payment, so all settle it identically.
  *
  * The invoice row is locked first, so concurrent payments for one invoice run one at a time, and
  * the instrument is re-read under that lock. A payment settles the invoice when the invoice is
@@ -58,6 +69,8 @@ class PaymentSettlementService(
     private val entityManager: EntityManager,
     private val feriasRefundRepository: CampRefundRepository,
     private val clock: Clock,
+    private val shopOrderRepository: ShopOrderRepository,
+    private val shopOrderSettlement: ShopOrderSettlement,
 ) {
 
     private val log = LoggerFactory.getLogger(PaymentSettlementService::class.java)
@@ -77,7 +90,7 @@ class PaymentSettlementService(
         if (reportedAmount.signum() < 0) {
             // A refund notice. We refund by hand in the ifthenpay backoffice and keep our records as they are.
             log.warn("ifthenpay refund notice for orderId={} amount={}; no action taken", orderId, reportedAmount)
-            return SettlementResult(instrument.invoice, SettlementOutcome.IGNORED)
+            return SettlementResult(instrument.invoice, SettlementOutcome.IGNORED, instrument.shopOrder)
         }
         if (reportedAmount.compareTo(instrument.amount) != 0) {
             log.error(
@@ -101,19 +114,28 @@ class PaymentSettlementService(
             throw BadRequestException(INVALID_CALLBACK)
         }
 
-        val invoice = invoiceRepository.findByIdForUpdate(instrument.invoice.id!!)
-            ?: throw BadRequestException(INVALID_CALLBACK)
+        val shopOrder = instrument.shopOrder?.let { shopOrderRepository.findByIdForUpdate(it.id!!) }
+        val invoice = instrument.invoice?.let { invoiceRepository.findByIdForUpdate(it.id!!) }
+        if (invoice == null && shopOrder == null) throw BadRequestException(INVALID_CALLBACK)
         // Another callback may have settled this instrument while we waited for the lock.
         entityManager.refresh(instrument)
 
         if (instrument.status == TransactionStatus.PAID || instrument.status == TransactionStatus.CREDITED) {
             log.info("Payment replay ignored for already-settled orderId={}", orderId)
-            return SettlementResult(invoice, SettlementOutcome.IGNORED)
+            return SettlementResult(invoice, SettlementOutcome.IGNORED, shopOrder)
         }
 
         instrument.paidAt = paidAt ?: clock.instant()
         instrument.requestId = requestId ?: instrument.requestId
 
+        return if (shopOrder != null) {
+            SettlementResult(null, shopOrderSettlement.apply(shopOrder, instrument), shopOrder)
+        } else {
+            settleInvoice(invoice!!, instrument)
+        }
+    }
+
+    private fun settleInvoice(invoice: Invoice, instrument: IfthenpayTransaction): SettlementResult {
         val problem = whyInvoiceCannotTakeIt(invoice, instrument)
         return if (problem == null) {
             markPaid(invoice, instrument)
@@ -125,10 +147,11 @@ class PaymentSettlementService(
     /**
      * A Multibanco reference carries the request id ifthenpay returned when it was created, and the
      * callback echoes it. Requiring it means the anti-phishing key alone (which travels in the
-     * callback URL) is not enough to mark a reference paid. MB WAY links have no request id.
+     * callback URL) is not enough to mark a reference paid; the same goes for a direct MB WAY request.
+     * MB WAY links have no request id.
      */
     private fun requestIdMatches(instrument: IfthenpayTransaction, requestId: String?): Boolean =
-        instrument.method != PaymentMethod.MULTIBANCO || instrument.requestId == null ||
+        instrument.method == PaymentMethod.MBWAY_LINK || instrument.requestId == null ||
             instrument.requestId == requestId
 
     private fun whyInvoiceCannotTakeIt(invoice: Invoice, instrument: IfthenpayTransaction): String? = when {

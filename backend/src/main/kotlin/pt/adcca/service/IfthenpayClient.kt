@@ -6,6 +6,9 @@ import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -21,12 +24,20 @@ import org.springframework.web.client.RestClientResponseException
 import org.springframework.web.client.body
 import pt.adcca.config.IfthenpayProperties
 
-/** The ifthenpay call failed or answered with an error status; the message is safe to log. */
-class IfthenpayException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
+/**
+ * The ifthenpay call failed or answered with an error status; the message is safe to log.
+ * [outcomeUnknown] when ifthenpay may have acted on it all the same (it took too long to answer, say).
+ */
+class IfthenpayException(
+    message: String,
+    cause: Throwable? = null,
+    val outcomeUnknown: Boolean = false,
+) : RuntimeException(message, cause)
 
 /**
- * Thin client for the two ifthenpay calls we make:
+ * Thin client for the ifthenpay calls we make:
  *  - Multibanco dynamic reference (`/multibanco/reference/init`), printed in the email and PDF;
+ *  - MB WAY request to the payer's phone, and its status (`/spg/payment/mbway`);
  *  - Pay By Link (`/gateway/pinpay/{gatewayKey}`), restricted to MB WAY.
  *
  * Request and response shapes were confirmed against the live API; see the contract tests.
@@ -71,6 +82,53 @@ class IfthenpayClient(
             )
         }
         return MultibancoReference(entity = entity, reference = reference, requestId = response.requestId)
+    }
+
+    /**
+     * Asks [phone] (9 digits, Portuguese) to pay [amount] in the MB WAY app, and returns ifthenpay's
+     * id of the request. ifthenpay posts the final result to [notificationUrl], when given.
+     */
+    fun requestMbway(
+        orderId: String,
+        amount: BigDecimal,
+        phone: String,
+        description: String,
+        notificationUrl: String?,
+    ): String {
+        val body = listOfNotNull(
+            "mbWayKey" to properties.mbwayKey,
+            "orderId" to orderId,
+            "amount" to formatAmount(amount),
+            "mobileNumber" to "$PT_PREFIX#$phone",
+            "description" to description.take(MAX_MB_DESCRIPTION),
+            notificationUrl?.let { "notificationUrl" to it },
+        ).toMap()
+        val response = call("MB WAY request") {
+            restClient.post()
+                .uri("${properties.apiBaseUrl}/spg/payment/mbway")
+                .body(body)
+                .retrieve()
+                .body<MbwayResponse>()
+        }
+        val requestId = response.requestId
+        if (response.status != MBWAY_SUCCESS || requestId.isNullOrBlank()) {
+            throw IfthenpayException("MB WAY request rejected: status=${response.status} message=${response.message}")
+        }
+        return requestId
+    }
+
+    /** How the MB WAY request [requestId] stands now. */
+    fun mbwayStatus(requestId: String): MbwayStatus {
+        val response = call("MB WAY status") {
+            restClient.get()
+                .uri(
+                    "${properties.apiBaseUrl}/spg/payment/mbway/status?mbWayKey={key}&requestId={requestId}",
+                    mapOf("key" to properties.mbwayKey, "requestId" to requestId),
+                )
+                .retrieve()
+                .body<MbwayResponse>()
+        }
+        return MbwayStatus.of(response.status)
     }
 
     /** Creates a Pay By Link for [amount] restricted to MB WAY, payable until [validUntil]. */
@@ -152,14 +210,29 @@ class IfthenpayClient(
     @Suppress("SwallowedException")
     private fun <T : Any> call(what: String, block: () -> T?): T =
         try {
-            block() ?: throw IfthenpayException("$what: empty response")
+            block() ?: throw IfthenpayException("$what: empty response", outcomeUnknown = true)
         } catch (e: RestClientException) {
             // No cause: an I/O error's message holds the request URL, which carries the gateway or
             // backoffice key, and the log alert would email it. The kinds and status are enough.
             val status = (e as? RestClientResponseException)?.let { ", HTTP ${it.statusCode.value()}${hint(it)}" } ?: ""
             val kind = e.mostSpecificCause.javaClass.simpleName
-            throw IfthenpayException("$what: ifthenpay call failed (${e.javaClass.simpleName}: $kind$status)")
+            throw IfthenpayException(
+                "$what: ifthenpay call failed (${e.javaClass.simpleName}: $kind$status)",
+                outcomeUnknown = mayHaveReached(e),
+            )
         }
+
+    /** Whether ifthenpay may have acted on a call that failed: not when it refused it or was never reached. */
+    private fun mayHaveReached(e: RestClientException): Boolean {
+        val cause = e.mostSpecificCause
+        return when {
+            e is RestClientResponseException -> e.statusCode.is5xxServerError
+            cause is ConnectException || cause is UnknownHostException -> false
+            // Java reports a connection that never opened as the same exception as a slow answer.
+            cause is SocketTimeoutException -> cause.message?.startsWith("Connect") != true
+            else -> true
+        }
+    }
 
     /**
      * Who answered an error and how it starts, so a refusal tells a firewall (Cloudflare, say) from
@@ -188,6 +261,8 @@ class IfthenpayClient(
         val LIST_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")
         val JSON = jacksonObjectMapper()
         const val SUCCESS_STATUS = "0"
+        const val MBWAY_SUCCESS = "000"
+        const val PT_PREFIX = "351"
         const val MBWAY_METHOD = "2"
         const val MAX_MB_DESCRIPTION = 100
         const val MAX_LINK_DESCRIPTION = 200
@@ -201,6 +276,29 @@ class IfthenpayClient(
 
 data class MultibancoReference(val entity: String, val reference: String, val requestId: String?)
 
+/** How an MB WAY request stands, from ifthenpay's status codes. */
+enum class MbwayStatus {
+    WAITING,
+    PAID,
+    REFUSED,
+    EXPIRED,
+
+    /** The bank or MB WAY turned it down, not the payer. */
+    FAILED,
+    ;
+
+    companion object {
+        /** An unknown code counts as still waiting: the request then ends by itself or is settled later. */
+        fun of(code: String?): MbwayStatus = when (code?.trim()) {
+            "000" -> PAID
+            "020" -> REFUSED
+            "101" -> EXPIRED
+            "122", "999" -> FAILED
+            else -> WAITING
+        }
+    }
+}
+
 data class MbwayPayByLink(val url: String, val pinCode: String?)
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -209,6 +307,14 @@ data class MultibancoReferenceResponse(
     @JsonProperty("Message") val message: String? = null,
     @JsonProperty("Entity") val entity: String? = null,
     @JsonProperty("Reference") val reference: String? = null,
+    @JsonProperty("RequestId") val requestId: String? = null,
+)
+
+/** Answers both the MB WAY request and its status. */
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class MbwayResponse(
+    @JsonProperty("Status") val status: String? = null,
+    @JsonProperty("Message") val message: String? = null,
     @JsonProperty("RequestId") val requestId: String? = null,
 )
 

@@ -32,11 +32,11 @@ export interface InvoiceLineItem {
 	type: string;
 }
 
-/** A Multibanco reference or MB WAY link issued for an invoice. */
+/** A Multibanco reference, MB WAY link or MB WAY request issued for an invoice. */
 export interface PaymentInstrument {
 	orderId: string;
-	method: "MULTIBANCO" | "MBWAY_LINK";
-	status: "PENDING" | "PAID" | "EXPIRED" | "SUPERSEDED" | "CREDITED" | "FAILED";
+	method: "MULTIBANCO" | "MBWAY_LINK" | "MBWAY_DIRECT";
+	status: "PENDING" | "PAID" | "EXPIRED" | "SUPERSEDED" | "CREDITED" | "FAILED" | "REFUSED";
 	amount: number;
 	entity: string | null;
 	reference: string | null;
@@ -48,6 +48,8 @@ export interface PaymentInstrument {
 export interface InvoiceDetail extends InvoiceListItem {
 	lineItems: InvoiceLineItem[];
 	payments: PaymentInstrument[];
+	/** Opens our payment page (/pagar/<token>); null when the invoice can't be paid. */
+	paymentToken: string | null;
 }
 
 /** Every invoice, for the financial records table. */

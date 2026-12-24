@@ -8,8 +8,12 @@ vi.mock("@/hooks/useActiveSeason", () => ({
 	useActiveSeason: () => ({ season: "2027/2028", endDate: null, loading: false }),
 }));
 
+const shop = vi.hoisted(() => ({ open: false }));
+vi.mock("@/features/shop/useShopOpen", () => ({ useShopOpen: () => shop.open }));
+
 afterEach(() => {
 	cleanup();
+	shop.open = false;
 });
 
 function renderHeader(path = "/") {
@@ -21,6 +25,16 @@ function renderHeader(path = "/") {
 }
 
 describe("Header", () => {
+	it("has the Loja only while something is on sale there", () => {
+		renderHeader();
+		expect(screen.queryByRole("link", { name: "Loja" })).not.toBeInTheDocument();
+		cleanup();
+
+		shop.open = true;
+		renderHeader("/loja/carrinho");
+		expect(screen.getAllByRole("link", { name: "Loja" })[0]).toHaveAttribute("href", "/loja");
+	});
+
 	it("offers staff access in the top-right corner and enrolments in the menu", () => {
 		renderHeader();
 

@@ -5,9 +5,16 @@ import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 
-/** How to pay an open invoice: the MB WAY link and the Multibanco reference, with copy buttons. */
+/** How to pay an open invoice: our payment page or, while invoices don't use it, the MB WAY link and the reference. */
 export function PaymentInstructions({ detail }: Readonly<{ detail: PortalInvoiceDetail }>) {
-	const { multibanco, mbway } = detail;
+	const { multibanco, mbway, paymentToken } = detail;
+	if (paymentToken) {
+		return (
+			<ButtonLink to={`/pagar/${paymentToken}`} size="lg" className="w-full">
+				{t("parent.invoice.pay")}
+			</ButtonLink>
+		);
+	}
 	if (!multibanco && !mbway) {
 		return <EmptyState variant="section" message={t("parent.invoice.noInstruments")} />;
 	}

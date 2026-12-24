@@ -36,6 +36,7 @@ class FinancialReportService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val entryRepository: FinancialEntryRepository,
     private val categoryRepository: FinancialCategoryRepository,
+    private val shopSales: ShopSales,
     private val clock: Clock,
 ) {
 
@@ -77,6 +78,7 @@ class FinancialReportService(
             toDate = dateTo.format(DATE_FORMAT),
             generatedAt = LocalDate.now(clock).format(DATE_FORMAT),
             totalInvoiceRevenue = metrics.totalInvoiceRevenue,
+            totalShopRevenue = metrics.totalShopRevenue,
             totalCustomRevenue = metrics.totalCustomRevenue,
             totalCustomCosts = metrics.totalCustomCosts,
             netProfitLoss = metrics.netProfitLoss,
@@ -124,10 +126,13 @@ class FinancialReportService(
             dateFrom,
             dateTo,
         )
-        val netProfitLoss = totalInvoiceRevenue.add(totalCustomRevenue).subtract(totalCustomCosts)
+        val totalShopRevenue = shopSales.between(dateFrom, dateTo).sumOf { it.amount }
+        val netProfitLoss = totalInvoiceRevenue.add(totalShopRevenue).add(totalCustomRevenue)
+            .subtract(totalCustomCosts)
 
         return UnifiedFinancialMetrics(
             totalInvoiceRevenue = totalInvoiceRevenue,
+            totalShopRevenue = totalShopRevenue,
             totalCustomRevenue = totalCustomRevenue,
             totalCustomCosts = totalCustomCosts,
             netProfitLoss = netProfitLoss,
@@ -193,21 +198,23 @@ class FinancialReportService(
             entryRepository.sumAmountPerMonthAndType(dateFrom, dateTo),
         )
 
+        val shopMap = shopRevenuePerMonth(dateFrom, dateTo)
+
         // Merge all months
-        val allMonths = (invoiceRevenueMap.keys + revenueMap.keys + costMap.keys)
+        val allMonths = (invoiceRevenueMap.keys + shopMap.keys + revenueMap.keys + costMap.keys)
             .filter { it in monthFrom..monthTo }
             .distinct()
             .sorted()
 
         return allMonths.map { month ->
             val invoiceRev = invoiceRevenueMap[month] ?: BigDecimal.ZERO
-            val customRev = revenueMap[month] ?: BigDecimal.ZERO
+            val otherRev = (revenueMap[month] ?: BigDecimal.ZERO).add(shopMap[month] ?: BigDecimal.ZERO)
             val costs = costMap[month] ?: BigDecimal.ZERO
             MonthlyProfitLossResponse(
                 month = month,
-                revenue = invoiceRev.add(customRev),
+                revenue = invoiceRev.add(otherRev),
                 costs = costs,
-                netProfitLoss = invoiceRev.add(customRev).subtract(costs),
+                netProfitLoss = invoiceRev.add(otherRev).subtract(costs),
             )
         }
     }
@@ -235,6 +242,9 @@ class FinancialReportService(
         if (credits.signum() != 0) {
             result.add(CategoryBreakdownResponse(category = CREDITS_APPLIED_LABEL, amount = credits))
         }
+
+        val shop = shopSales.between(dateFrom, dateTo).sumOf { it.amount }
+        if (shop.signum() != 0) result.add(CategoryBreakdownResponse(category = SHOP_LABEL, amount = shop))
 
         // Custom revenue entries by category
         val customBreakdown = entryRepository.sumAmountByCategoryAndDateBetween(
@@ -284,14 +294,16 @@ class FinancialReportService(
             entryRepository.sumAmountPerMonthAndType(yearStart, yearEnd),
         )
 
+        val shopMap = shopRevenuePerMonth(yearStart, yearEnd)
+
         return (1..DECEMBER).map { monthNum ->
             val month = YearMonth.of(year, monthNum).format(MONTH_FORMAT)
             val invoiceRev = invoiceRevenueMap[month] ?: BigDecimal.ZERO
-            val customRev = revenueMap[month] ?: BigDecimal.ZERO
+            val otherRev = (revenueMap[month] ?: BigDecimal.ZERO).add(shopMap[month] ?: BigDecimal.ZERO)
             val costs = costMap[month] ?: BigDecimal.ZERO
             YearOverYearMonthResponse(
                 month = month,
-                revenue = invoiceRev.add(customRev),
+                revenue = invoiceRev.add(otherRev),
                 costs = costs,
             )
         }
@@ -318,6 +330,7 @@ class FinancialReportService(
             for (invoice in paidInvoices) {
                 rows.addAll(invoiceRows(invoice, names))
             }
+            rows.addAll(shopSales.between(dateFrom, dateTo).map(::shopRow))
         }
 
         // Custom entries
@@ -363,6 +376,24 @@ class FinancialReportService(
         val credits = (byType[LineItemType.CREDIT] ?: BigDecimal.ZERO).subtract(invoice.creditApplied)
         return if (credits.signum() == 0) rows else rows + row(CREDITS_APPLIED_LABEL, credits)
     }
+
+    private fun shopRow(movement: ShopMovement) = FinancialExportRow(
+        date = movement.date.toString(),
+        source = SHOP_LABEL,
+        category = SHOP_LABEL,
+        description = if (movement.amount.signum() < 0) {
+            "Devolução da encomenda ${movement.orderNumber}"
+        } else {
+            "Encomenda ${movement.orderNumber}"
+        },
+        type = "REVENUE",
+        amount = movement.amount,
+    )
+
+    private fun shopRevenuePerMonth(from: LocalDate, to: LocalDate): Map<String, BigDecimal> =
+        shopSales.between(from, to)
+            .groupBy { it.date.format(MONTH_FORMAT) }
+            .mapValues { (_, movements) -> movements.sumOf { it.amount } }
 
     private fun invoiceCategoryNames(): Map<FinancialSystemKey, String> {
         val stored = categoryRepository.findAll().mapNotNull { c -> c.systemKey?.let { it to c.name } }.toMap()
@@ -412,6 +443,7 @@ class FinancialReportService(
         private const val DECEMBER = 12
         private const val LAST_DAY_DEC = 31
         private const val SOURCE_INVOICE = "Fatura"
+        private const val SHOP_LABEL = "Loja"
         private const val SOURCE_MANUAL = "Entrada manual"
         private const val CREDITS_APPLIED_LABEL = "Créditos aplicados"
         private const val TOP_DEBTORS_LIMIT = 10

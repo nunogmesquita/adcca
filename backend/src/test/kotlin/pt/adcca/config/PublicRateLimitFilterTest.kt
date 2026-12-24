@@ -40,6 +40,13 @@ class PublicRateLimitFilterTest {
     }
 
     @Test
+    fun `payment requests are counted together, whatever the link`() {
+        repeat(30) { assertEquals(200, call("/api/v1/pay/token-$it/mbway")) }
+        assertEquals(429, call("/api/v1/pay/another/mbway"))
+        assertEquals(200, call("/api/v1/pay/another/multibanco"))
+    }
+
+    @Test
     fun `the budget resets after the window`() {
         repeat(5) { call("/api/v1/enrollments/verify/request") }
         now = now.plus(Duration.ofMinutes(11))

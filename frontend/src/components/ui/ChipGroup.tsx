@@ -2,6 +2,8 @@ import { Icon } from "./Icon";
 export interface ChipOption<T extends string> {
 	readonly value: T;
 	readonly label: string;
+	/** Shown but can't be picked (a size that sold out). Say why in the label. */
+	readonly disabled?: boolean;
 }
 
 interface ChipGroupProps<T extends string> {
@@ -70,11 +72,12 @@ export function ChipGroup<T extends string>({
 							checked={value === option.value}
 							onChange={() => onChange(option.value)}
 							required={required}
+							disabled={option.disabled}
 							aria-invalid={error ? true : undefined}
 							className="peer sr-only"
 						/>
 						<span
-							className={`text-body-md flex min-h-11 min-w-14 cursor-pointer items-center justify-center border border-outline bg-surface px-4 font-semibold tabular-nums text-on-surface transition hover:bg-surface-dim peer-checked:border-navy-fill peer-checked:bg-navy-fill peer-checked:text-on-navy-fill in-[.public-site]:hover:border-primary in-[.public-site]:peer-checked:border-primary in-[.public-site]:peer-checked:bg-primary in-[.public-site]:peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${fill ? "h-full text-center" : ""}`}
+							className={`text-body-md flex min-h-11 min-w-14 cursor-pointer items-center justify-center border border-outline bg-surface px-4 font-semibold tabular-nums text-on-surface transition hover:bg-surface-dim peer-disabled:cursor-not-allowed peer-disabled:border-outline peer-disabled:bg-surface-dim peer-disabled:text-text-muted peer-checked:border-navy-fill peer-checked:bg-navy-fill peer-checked:text-on-navy-fill in-[.public-site]:hover:border-primary in-[.public-site]:peer-disabled:border-outline in-[.public-site]:peer-checked:border-primary in-[.public-site]:peer-checked:bg-primary in-[.public-site]:peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${fill ? "h-full text-center" : ""}`}
 						>
 							{option.label}
 						</span>

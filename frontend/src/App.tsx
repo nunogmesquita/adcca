@@ -86,8 +86,23 @@ const FeriasDesportivasPage = lazy(() =>
 const HoopiPage = lazy(() =>
 	import("./pages/sports/HoopiPage").then((m) => ({ default: m.HoopiPage })),
 );
+const PaymentPage = lazy(() =>
+	import("./features/payment/PaymentPage").then((m) => ({ default: m.PaymentPage })),
+);
 const RentalPage = lazy(() =>
 	import("./pages/sports/RentalPage").then((m) => ({ default: m.RentalPage })),
+);
+const ShopPage = lazy(() =>
+	import("./features/shop/ShopPage").then((m) => ({ default: m.ShopPage })),
+);
+const ShopArticlePage = lazy(() =>
+	import("./features/shop/ShopArticlePage").then((m) => ({ default: m.ShopArticlePage })),
+);
+const CartPage = lazy(() =>
+	import("./features/shop/CartPage").then((m) => ({ default: m.CartPage })),
+);
+const ShopOrderPage = lazy(() =>
+	import("./features/shop/ShopOrderPage").then((m) => ({ default: m.ShopOrderPage })),
 );
 // Everything that signs in with Cognito sits behind AuthShell, so the public pages never load it.
 const AuthShell = lazy(() => import("./auth/AuthShell").then((m) => ({ default: m.AuthShell })));
@@ -150,6 +165,10 @@ function AppRoutes() {
 				<Route path="colonias" element={<ColoniasPage />} />
 				<Route path="festas-de-aniversario" element={<BirthdaysPage />} />
 				<Route path="aluguer-do-pavilhao" element={<RentalPage />} />
+				<Route path="loja" element={<ShopPage />} />
+				<Route path="loja/carrinho" element={<CartPage />} />
+				<Route path="loja/encomenda/:token" element={<ShopOrderPage />} />
+				<Route path="loja/:id" element={<ShopArticlePage />} />
 				<Route path="contactos" element={<ContactsPage />} />
 				<Route path="trabalhar-connosco" element={<RecruitmentPage />} />
 				<Route path="pagamento/sucesso" element={<PaymentResultPage variant="success" />} />
@@ -157,6 +176,16 @@ function AppRoutes() {
 				<Route path="pagamento/cancelado" element={<PaymentResultPage variant="cancelled" />} />
 				<Route path="*" element={<NotFoundPage />} />
 			</Route>
+
+			{/* Paying, for everything: no site menu, so nothing distracts */}
+			<Route
+				path="pagar/:token"
+				element={
+					<Suspense fallback={<PageLoading />}>
+						<PaymentPage />
+					</Suspense>
+				}
+			/>
 
 			{/* Sign-in pages and the admin and coach panels (each panel its own chunk) */}
 			<Route

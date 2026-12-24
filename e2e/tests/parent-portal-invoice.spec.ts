@@ -2,9 +2,11 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { readOtp, sql } from "../fixtures/backend";
 import { seedCoachTeam } from "../fixtures/coach";
+import { answerMbway, freshPhone } from "../fixtures/ifthenpay";
 
-test("a parent signs in with a code, opens the month's invoice, and sees it under paid once settled", async ({
+test("a parent signs in with a code, opens the month's invoice, pays it, and sees it under paid", async ({
 	page,
+	request,
 }) => {
 	const team = seedCoachTeam("Traquinas", 1);
 	const athleteId = team.athletes[0]?.id;
@@ -45,15 +47,39 @@ test("a parent signs in with a code, opens the month's invoice, and sees it unde
 	await expect(page.getByRole("heading", { name: /^Fatura de/ })).toBeVisible();
 	await expect(page.getByText("Mensalidade Futsal")).toBeVisible();
 	await expect(page.getByText("27,00 €").first()).toBeVisible();
-	// ifthenpay is off in the e2e stack: no reference is issued, and the page says to use the emailed one.
-	await expect(
-		page.getByText(/referências de pagamento ainda não estão disponíveis/),
-	).toBeVisible();
+	await expect(page.getByRole("link", { name: "Pagar com MB WAY" })).toBeVisible();
+	await expect(page.getByText("Referência", { exact: true })).toBeVisible();
 
-	// Settled as ifthenpay's callback would (it is refused while the integration is off).
-	sql(`
-		UPDATE invoices SET status = 'PAID', paid_at = NOW() WHERE id = '${invoiceId}';
-	`);
+	// With the club's own page on, one button takes the place of both. The setting is everyone's, but
+	// no other spec looks at how an invoice is paid.
+	const onOurPage = (on: boolean) =>
+		sql(`UPDATE association_settings SET invoices_on_payment_page = ${on}`);
+	onOurPage(true);
+	try {
+		await page.reload();
+		await page.getByRole("link", { name: "Pagar", exact: true }).click();
+	} finally {
+		onOurPage(false);
+	}
+	await expect(page).toHaveURL(/\/pagar\/[\w-]+$/);
+	const token = page.url().split("/").pop() as string;
+
+	// Refused on the phone, asked again, and accepted.
+	await page.getByLabel("Número MB WAY").fill(freshPhone());
+	await page.getByRole("button", { name: "Pagar 27,00 €" }).click();
+	await expect(page.getByRole("heading", { name: "Aceite na app MB WAY" })).toBeVisible();
+	await answerMbway(request, token, "REFUSED");
+	await expect(page.getByRole("heading", { name: "O pagamento não foi feito" })).toBeVisible({
+		timeout: 15_000,
+	});
+	await page.getByRole("button", { name: "Pedir outra vez" }).click();
+	await expect(page.getByRole("heading", { name: "Aceite na app MB WAY" })).toBeVisible();
+	await answerMbway(request, token, "ACCEPTED");
+	await expect(page.getByRole("heading", { name: "Está pago. Obrigado!" })).toBeVisible({
+		timeout: 15_000,
+	});
+
+	await page.getByRole("link", { name: "Ir para o portal" }).click();
 	await page.getByRole("link", { name: "Pagamentos" }).first().click();
 	const paid = page
 		.locator("section")

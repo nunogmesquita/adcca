@@ -40,6 +40,7 @@ class PaymentSettlementServiceTest {
     private val service = PaymentSettlementService(
         transactionRepository, invoiceRepository, failureRecorder, receiptNumberService,
         parentCreditService, emailService, entityManager, feriasRefundRepository, TestClock(),
+        shopOrderRepository = mock(), shopOrderSettlement = mock(),
     )
 
     private val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)

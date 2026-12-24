@@ -40,6 +40,28 @@ data class AdminNotificationsResponse(
     val feriasSiblingClaims: NotificationSection<FeriasSiblingClaimNotification> = NotificationSection(0, emptyList()),
     /** Férias "child of an educator" answers given on the form, for the admin to check. */
     val feriasEducatorClaims: NotificationSection<FeriasSiblingClaimNotification> = NotificationSection(0, emptyList()),
+    /** Loja orders paid and not started on yet. */
+    val shopOrders: NotificationSection<ShopOrderNotification> = NotificationSection(0, emptyList()),
+    /** Money owed back to Loja buyers, to pay by hand. */
+    val shopRefunds: NotificationSection<ShopRefundNotification> = NotificationSection(0, emptyList()),
+)
+
+/** A paid Loja order; it clears once the admin moves it on from Registada. */
+data class ShopOrderNotification(
+    val orderId: String,
+    val orderNumber: String,
+    /** Null once the buyer's data was erased. */
+    val buyerName: String?,
+    val amount: java.math.BigDecimal,
+)
+
+/** A Loja refund the club still has to make; it clears once marked as done. */
+data class ShopRefundNotification(
+    val refundId: String,
+    val orderId: String,
+    val orderNumber: String,
+    val buyerName: String?,
+    val amount: java.math.BigDecimal,
 )
 
 data class FeriasSiblingClaimNotification(

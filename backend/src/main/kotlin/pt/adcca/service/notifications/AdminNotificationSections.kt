@@ -21,6 +21,8 @@ import pt.adcca.model.AdminNotificationKind.KITS_ABOVE_PRICE
 import pt.adcca.model.AdminNotificationKind.PARENT_ARCHIVED
 import pt.adcca.model.AdminNotificationKind.PARENT_CHANGES
 import pt.adcca.model.AdminNotificationKind.PARENT_REACTIVATED
+import pt.adcca.model.AdminNotificationKind.SHOP_ORDERS
+import pt.adcca.model.AdminNotificationKind.SHOP_REFUNDS
 import pt.adcca.model.AdminNotificationKind.SIBLING_CLAIMS
 import pt.adcca.model.AdminNotificationKind.TEAM_CC_EXPIRY
 import pt.adcca.model.AdminNotificationKind.UNPLACED
@@ -61,6 +63,8 @@ fun AdminNotificationsResponse.without(kind: AdminNotificationKind): AdminNotifi
     CAMP_REFUNDS -> copy(campRefunds = empty())
     FERIAS_SIBLING_CLAIMS -> copy(feriasSiblingClaims = empty())
     FERIAS_EDUCATOR_CLAIMS -> copy(feriasEducatorClaims = empty())
+    SHOP_ORDERS -> copy(shopOrders = empty())
+    SHOP_REFUNDS -> copy(shopRefunds = empty())
 }
 
 /** [kind]'s items as the notification email lists them, each with the admin page that settles it. */
@@ -184,6 +188,21 @@ fun AdminNotificationsResponse.lines(kind: AdminNotificationKind): List<Notifica
             "/admin/ferias-desportivas/${it.enrollmentId}",
         )
     }
+    SHOP_ORDERS -> shopOrders.items.map {
+        NotificationLine(
+            it.orderId,
+            listOfNotNull(it.orderNumber, it.buyerName).joinToString(", ") + ": ${it.amount.toPlainString()} €",
+            shopOrderPath(it.orderId),
+        )
+    }
+    SHOP_REFUNDS -> shopRefunds.items.map {
+        NotificationLine(
+            it.refundId,
+            listOfNotNull(it.orderNumber, it.buyerName).joinToString(", ") +
+                ": devolver ${it.amount.toPlainString()} €",
+            shopOrderPath(it.orderId),
+        )
+    }
 }
 
 private fun claimLine(claim: pt.adcca.controller.dto.DiscountClaimNotification) =
@@ -192,6 +211,8 @@ private fun claimLine(claim: pt.adcca.controller.dto.DiscountClaimNotification) 
         "${claim.athleteName} (EE ${claim.parentName})",
         "/admin/atletas/${claim.athleteId}",
     )
+
+private fun shopOrderPath(orderId: String) = "/admin/equipamentos/loja/$orderId"
 
 private fun campPath(kind: String, enrollmentId: String) =
     if (kind == "COLONIAS") "/admin/colonias/$enrollmentId" else "/admin/ferias-desportivas/$enrollmentId"

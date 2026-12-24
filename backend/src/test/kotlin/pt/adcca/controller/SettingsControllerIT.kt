@@ -88,6 +88,27 @@ class SettingsControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should put invoices on the payment page only when asked, and keep it when a page without it saves`() {
+        val base = """
+            "siblingDiscount": 10.00, "multiActivityDiscount": 10.00, "coachChildDiscount": 10.00,
+            "siblingMultiActivityCumulative": false, "siblingCoachChildCumulative": false,
+            "multiActivityCoachChildCumulative": false, "paymentDayOfMonth": 8, "paymentDueDays": 8,
+            "paymentGraceDays": 30, "paymentReminderIntervalDays": 15, "birthdayEmailEnabled": false,
+            "schedulesInfoItems": []
+        """.trimIndent()
+        mockMvc.get("/api/v1/admin/settings").andExpect { jsonPath("$.invoicesOnPaymentPage") { value(false) } }
+        listOf("{ $base, \"invoicesOnPaymentPage\": true }", "{ $base }").forEach { body ->
+            mockMvc.put("/api/v1/admin/settings") {
+                contentType = MediaType.APPLICATION_JSON
+                content = body
+            }.andExpect {
+                status { isOk() }
+                jsonPath("$.invoicesOnPaymentPage") { value(true) }
+            }
+        }
+    }
+
+    @Test
     fun `Should trim and drop blank schedules info items and preserve order`() {
         mockMvc.put("/api/v1/admin/settings") {
             contentType = MediaType.APPLICATION_JSON

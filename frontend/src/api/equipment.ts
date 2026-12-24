@@ -17,7 +17,24 @@ export interface EquipmentItem {
 	imageDocumentId: string | null;
 	availableSizes: string[] | null;
 	active: boolean;
+	/** How the article shows in the public Loja; only in the admin's list. */
+	shop?: ShopArticleSettings | null;
 }
+
+/** What the admin sets on an article for the public Loja. */
+export interface ShopArticleSettings {
+	inShop: boolean;
+	description: string | null;
+	soldOut: boolean;
+	soldOutSizes: string[];
+}
+
+export const NOT_IN_SHOP: ShopArticleSettings = {
+	inShop: false,
+	description: null,
+	soldOut: false,
+	soldOutSizes: [],
+};
 
 export interface OrderItemDto {
 	itemId: string;
@@ -346,6 +363,18 @@ export async function updateEquipmentItem(
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/items/${id}`, {
 		method: "PUT",
 		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+/** Puts an article in the public Loja or takes it out, and says what is sold out there (admin). */
+export async function updateEquipmentShopSettings(
+	id: string,
+	settings: ShopArticleSettings,
+): Promise<EquipmentItem> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/items/${id}/shop`, {
+		method: "PUT",
+		body: JSON.stringify(settings),
 	});
 	return response.json();
 }

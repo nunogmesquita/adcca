@@ -142,11 +142,11 @@ class PaymentReconciliationService(
             val result = settlementService.settle(payment.orderId, payment.amount, payment.paidAt, instrument.requestId)
             if (result.newlyPaid) {
                 log.warn(
-                    "Reconciliation settled invoice {} (orderId={}); the callback never arrived",
-                    result.invoice.id,
+                    "Reconciliation settled {} (orderId={}); the callback never arrived",
+                    result.target,
                     payment.orderId,
                 )
-                invoiceDeliveryService.sendReceipt(result.invoice)
+                result.invoice?.let(invoiceDeliveryService::sendReceipt)
             }
             result.outcome
         }
@@ -156,7 +156,7 @@ class PaymentReconciliationService(
         return when (instrument.method) {
             PaymentMethod.MULTIBANCO ->
                 payment.entity == MB && payment.reference?.filter { it.isDigit() } == instrument.reference
-            PaymentMethod.MBWAY_LINK -> payment.entity == MBWAY
+            PaymentMethod.MBWAY_LINK, PaymentMethod.MBWAY_DIRECT -> payment.entity == MBWAY
         }
     }
 

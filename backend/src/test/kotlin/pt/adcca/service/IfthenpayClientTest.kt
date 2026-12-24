@@ -15,6 +15,7 @@ import org.springframework.test.web.client.match.MockRestRequestMatchers.headerD
 import org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath
 import org.springframework.test.web.client.match.MockRestRequestMatchers.method
 import org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo
+import org.springframework.test.web.client.response.MockRestResponseCreators.withException
 import org.springframework.test.web.client.response.MockRestResponseCreators.withStatus
 import org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess
 import pt.adcca.config.IfthenpayConfiguration
@@ -70,6 +71,70 @@ class IfthenpayClientTest {
             client.createMultibancoReference("100001", BigDecimal("10"), "x", 5)
         }
     }
+
+    @Test
+    fun `asks a phone to pay by MB WAY`() {
+        server.expect(requestTo("https://api.test/spg/payment/mbway"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(jsonPath("$.mbWayKey").value("MBWAY-KEY"))
+            .andExpect(jsonPath("$.orderId").value("100003"))
+            .andExpect(jsonPath("$.amount").value("22.00"))
+            .andExpect(jsonPath("$.mobileNumber").value("351#912345678"))
+            .andExpect(jsonPath("$.notificationUrl").value("https://api/result"))
+            .andRespond(
+                withSuccess(
+                    """{"Amount":"22.00","Message":"Pending","OrderId":"100003","RequestId":"i2szvoUfPYBMWdSxqO3n",
+                        "Status":"000"}""",
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        assertEquals("i2szvoUfPYBMWdSxqO3n", askMbway("https://api/result"))
+        server.verify()
+    }
+
+    @Test
+    fun `an MB WAY request says whether it may have reached the phone`() {
+        listOf(
+            withSuccess("""{"Status":"122","RequestId":"x"}""", MediaType.APPLICATION_JSON) to false,
+            withStatus(HttpStatus.BAD_REQUEST) to false,
+            withStatus(HttpStatus.BAD_GATEWAY) to true,
+            withException(java.net.SocketTimeoutException("Read timed out")) to true,
+            withException(java.net.SocketTimeoutException("Connect timed out")) to false,
+            withException(java.net.ConnectException("Connection refused")) to false,
+        ).forEach { (answer, unknown) ->
+            server.reset()
+            server.expect(requestTo("https://api.test/spg/payment/mbway")).andRespond(answer)
+            assertEquals(unknown, assertThrows(IfthenpayException::class.java) { askMbway(null) }.outcomeUnknown)
+        }
+    }
+
+    @Test
+    fun `reads how an MB WAY request stands`() {
+        mapOf(
+            "000" to MbwayStatus.PAID,
+            "020" to MbwayStatus.REFUSED,
+            "101" to MbwayStatus.EXPIRED,
+            "122" to MbwayStatus.FAILED,
+            "123" to MbwayStatus.WAITING,
+        ).forEach { (code, status) ->
+            server.reset()
+            server.expect(requestTo("https://api.test/spg/payment/mbway/status?mbWayKey=MBWAY-KEY&requestId=req-1"))
+                .andRespond(withSuccess("""{"Status":"$code","RequestId":"req-1"}""", MediaType.APPLICATION_JSON))
+            assertEquals(status, client.mbwayStatus("req-1"))
+        }
+    }
+
+    @Test
+    fun `signs a result as ifthenpay's documentation does`() {
+        assertEquals(
+            "d7d2fd272233f0102e6dd0e50969025481cdfe3abb87cc3f135f74cfb47b2561",
+            MbwayPaymentService.sign("order_4567811.5536jvlEhUYeknQ8PHKprR", "AAA-000000"),
+        )
+    }
+
+    private fun askMbway(notificationUrl: String?) =
+        client.requestMbway("100003", BigDecimal("22"), "912345678", "ADCCA - Loja L-0001", notificationUrl)
 
     @Test
     fun `creates an MB WAY Pay By Link restricted to the MB WAY account`() {

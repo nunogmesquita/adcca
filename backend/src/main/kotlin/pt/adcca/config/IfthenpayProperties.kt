@@ -20,7 +20,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties
  *
  * ## Keys
  * Multibanco references use [mbKey] directly. MB WAY goes through Pay By Link: the dynamic
- * [gatewayKey] creates the link and [mbwayKey] is the account it is restricted to.
+ * [gatewayKey] creates the link and [mbwayKey] is the account it is restricted to. Our own payment
+ * page asks the phone directly with [mbwayKey], which also signs the result ifthenpay sends back.
  */
 @ConfigurationProperties(prefix = "app.ifthenpay")
 data class IfthenpayProperties(
@@ -47,6 +48,15 @@ data class IfthenpayProperties(
 
     /** URL where user is redirected on cancel */
     val cancelUrl: String = "http://localhost:5173/pagamento/cancelado",
+
+    /**
+     * Public address of this API, where ifthenpay sends the signed result of an MB WAY request. Blank
+     * leaves it out: the status checks then find the result on their own.
+     */
+    val notificationBaseUrl: String = "",
+
+    /** Public address of our site, whose /pagar page takes the payments. */
+    val siteBaseUrl: String = "http://localhost:5173",
 
     /** Base URL for the ifthenpay API. Use http://localhost:8089 for WireMock local testing */
     val apiBaseUrl: String = "https://api.ifthenpay.com",

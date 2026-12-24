@@ -74,6 +74,7 @@ class ParentPortalInvoiceService(
                 PortalMultibanco(it.entity, it.reference, it.amount, it.expiresAt)
             },
             mbway = instruments.mbwayLink?.payLinkUrl?.let { PortalMbway(it, instruments.mbwayLink.expiresAt) },
+            paymentToken = invoice.paymentToken.takeIf { instruments.pageUrl != null },
             hasPaymentNote = lines == null && invoice.hasPaymentNote(),
         )
     }

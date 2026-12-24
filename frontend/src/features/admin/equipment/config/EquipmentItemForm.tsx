@@ -1,9 +1,10 @@
 import type React from "react";
 import { useEffect, useState } from "react";
-import type { EquipmentItem } from "@/api/equipment";
+import { type EquipmentItem, NOT_IN_SHOP, type ShopArticleSettings } from "@/api/equipment";
 import { FileField } from "@/components/form";
 import { Button, MultiSelectChips } from "@/components/ui";
 import { t } from "@/i18n";
+import { ShopArticleFields } from "./ShopArticleFields";
 
 export interface ItemFormData {
 	name: string;
@@ -14,6 +15,7 @@ export interface ItemFormData {
 	/** Picked file, uploaded once the item is saved. */
 	imageFile: File | null;
 	removeImage: boolean;
+	shop: ShopArticleSettings;
 }
 
 interface EquipmentItemFormProps {
@@ -40,6 +42,7 @@ export function EquipmentItemForm({
 	const [imageFile, setImageFile] = useState<File | null>(null);
 	const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null);
 	const [removeImage, setRemoveImage] = useState(false);
+	const [shop, setShop] = useState<ShopArticleSettings>(item?.shop ?? NOT_IN_SHOP);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
@@ -76,6 +79,11 @@ export function EquipmentItemForm({
 				availableSizes: selectedSizes,
 				imageFile,
 				removeImage: removeImage && imageFile === null,
+				shop: {
+					...shop,
+					description: shop.description?.trim() || null,
+					soldOutSizes: shop.soldOutSizes.filter((s) => selectedSizes.includes(s)),
+				},
 			});
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("admin.equipment.config.saveError"));
@@ -171,6 +179,8 @@ export function EquipmentItemForm({
 				onChange={setSelectedSizes}
 				label={t("admin.equipment.config.sizesLabel")}
 			/>
+
+			<ShopArticleFields value={shop} sizes={selectedSizes} onChange={setShop} disabled={saving} />
 
 			{error && (
 				<p role="alert" className="text-xs text-status-danger-text">

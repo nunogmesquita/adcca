@@ -10,6 +10,7 @@ import org.hibernate.type.SqlTypes
 
 @Entity
 @Table(name = "association_settings")
+@Suppress("LongParameterList") // one column each
 class AssociationSettings(
 
     @Id
@@ -64,6 +65,13 @@ class AssociationSettings(
     /** Days between payment reminders for an overdue invoice. */
     @Column(name = "payment_reminder_interval_days", nullable = false)
     var paymentReminderIntervalDays: Int = 15,
+
+    /**
+     * Invoices are paid on our own page: emails, the PDF and the portal lead there, and no new
+     * ifthenpay MB WAY links are made. The links already sent keep working until they end.
+     */
+    @Column(name = "invoices_on_payment_page", nullable = false)
+    var invoicesOnPaymentPage: Boolean = false,
 
     /** First receipt number allocated the first time a given calendar year is used. */
     @Column(name = "receipt_number_start", nullable = false)
