@@ -90,6 +90,14 @@ const AdminGamesPage = lazyPage(
 	() => import("@/features/admin/games/AdminGamesPage"),
 	"AdminGamesPage",
 );
+const AttendancePage = lazyPage(
+	() => import("@/features/admin/attendance/AttendancePage"),
+	"AttendancePage",
+);
+const TrainingAttendancePage = lazyPage(
+	() => import("@/features/admin/attendance/TrainingAttendancePage"),
+	"TrainingAttendancePage",
+);
 const AdminDashboard = lazyPage(
 	() => import("@/features/admin/layout/AdminDashboard"),
 	"AdminDashboard",
@@ -163,6 +171,8 @@ export function AdminApp() {
 				<Route path="equipas" element={<TeamsPage />} />
 				<Route path="equipas/:teamId/galeria" element={<AdminGalleryPage />} />
 				<Route path="equipas/:teamId/galeria/:albumId" element={<AdminAlbumPage />} />
+				<Route path="presencas" element={<AttendancePage />} />
+				<Route path="presencas/:teamId/:eventId" element={<TrainingAttendancePage />} />
 				<Route path="jogos" element={<AdminGamesPage />} />
 				<Route path="formacao" element={<ClubViewPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />

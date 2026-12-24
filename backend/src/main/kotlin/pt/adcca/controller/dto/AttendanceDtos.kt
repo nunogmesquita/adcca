@@ -77,3 +77,16 @@ data class AttendanceSummaryResponse(
     /** Whole percent, or null with no recorded sessions. */
     val percent: Int?,
 )
+
+/** A training of any team, on the admin's Presenças page. */
+data class AdminTrainingResponse(
+    val eventId: UUID,
+    val teamId: UUID,
+    val teamName: String,
+    val sport: String,
+    val startsAt: Instant,
+    val endsAt: Instant,
+    val location: String?,
+    /** How many came; null while nobody marked it. */
+    val attendance: AttendanceCount?,
+)

@@ -1,9 +1,9 @@
-import { Link } from "react-router";
 import type { CoachSession } from "@/api/coachSessions";
-import { Alert, Badge, EmptyState, Icon, LoadingState } from "@/components/ui";
+import { Alert, Badge, EmptyState, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "./CalendarAgenda";
+import { DayCard, SessionLink } from "./DayCard";
 
 interface TodaySessionsProps {
 	/** Earliest first; null while they load. */
@@ -35,25 +35,22 @@ export function TodaySessions({ sessions, error, today }: TodaySessionsProps) {
 	return (
 		<div className="space-y-5">
 			{[...days].map(([day, list]) => (
-				<section
+				<DayCard
 					key={day}
-					aria-labelledby={`sessions-${day}`}
-					className="overflow-hidden rounded-xl border border-border bg-surface"
+					id={`sessions-${day}`}
+					title={day === today ? t("coach.dashboard.sessionsToday") : dayTitle(day)}
 				>
-					<h3
-						id={`sessions-${day}`}
-						className="border-b border-border bg-surface-dim px-3 py-2 text-sm font-semibold text-on-surface first-letter:uppercase"
-					>
-						{day === today ? t("coach.dashboard.sessionsToday") : dayTitle(day)}
-					</h3>
-					<ul className="divide-y divide-border">
-						{list.map((session) => (
-							<li key={session.eventId}>
-								<SessionRow session={session} past={day < today} />
-							</li>
-						))}
-					</ul>
-				</section>
+					{list.map((session) => (
+						<li key={session.eventId}>
+							<SessionLink
+								startsAt={session.startsAt}
+								endsAt={session.endsAt}
+								title={session.teamName}
+								{...rowParts(session, day < today)}
+							/>
+						</li>
+					))}
+				</DayCard>
 			))}
 		</div>
 	);
@@ -95,31 +92,4 @@ function rowParts(session: CoachSession, past: boolean) {
 		detail: [session.title, session.location],
 		badge: <Badge variant="gray">{t(`coach.calendar.type.${session.type}`)}</Badge>,
 	};
-}
-
-function SessionRow({ session, past }: Readonly<{ session: CoachSession; past: boolean }>) {
-	const start = lisbonParts(session.startsAt).time;
-	const end = lisbonParts(session.endsAt).time;
-	const { to, detail, badge } = rowParts(session, past);
-	return (
-		<Link
-			to={to}
-			className="flex min-h-16 items-center gap-3 p-3 transition hover:bg-surface-dim focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
-		>
-			<span className="w-14 shrink-0 text-center font-display text-lg leading-tight text-primary">
-				{start}
-				<span className="block text-xs text-text-light">{end}</span>
-			</span>
-			<span className="min-w-0 flex-1">
-				<span className="block truncate text-sm font-semibold text-on-surface">
-					{session.teamName}
-				</span>
-				<span className="block truncate text-xs text-text-light">
-					{detail.filter(Boolean).join(" · ")}
-				</span>
-			</span>
-			{badge}
-			<Icon name="chevron_right" className="text-text-light" />
-		</Link>
-	);
 }

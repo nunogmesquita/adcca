@@ -51,6 +51,11 @@ class AttendanceService(
         return toSheet(team, trainingOf(teamId, eventId))
     }
 
+    /** The sheet as the admin sees it, who coaches no team. */
+    @Transactional(readOnly = true)
+    fun sheetAsAdmin(teamId: UUID, eventId: UUID): AttendanceSheetResponse =
+        toSheet(team(teamId), trainingOf(teamId, eventId))
+
     /** Asks this training's players the wellness questions, or stops asking. */
     @Transactional
     fun setWellness(teamId: UUID, eventId: UUID, coachId: UUID, enabled: Boolean): AttendanceSheetResponse {
@@ -67,7 +72,26 @@ class AttendanceService(
     fun save(teamId: UUID, eventId: UUID, coachId: UUID, request: SaveAttendanceRequest): AttendanceSheetResponse {
         val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
         val event = trainingOf(teamId, eventId)
-        requireOpen(team, event)
+        if (!TeamFeatures.of(team).full) requireOpen(event)
+        return replaceRows(team, event, coachId, request)
+    }
+
+    /** The admin fills in or corrects any team's sheet, from the day of the training on. */
+    @Transactional
+    fun saveAsAdmin(teamId: UUID, eventId: UUID, request: SaveAttendanceRequest): AttendanceSheetResponse {
+        val team = team(teamId)
+        val event = trainingOf(teamId, eventId)
+        requireOpen(event)
+        return replaceRows(team, event, null, request)
+    }
+
+    /** [coachId] is who saved it; null for the admin. */
+    private fun replaceRows(
+        team: Team,
+        event: TeamEvent,
+        coachId: UUID?,
+        request: SaveAttendanceRequest,
+    ): AttendanceSheetResponse {
         val rows = request.rows.orEmpty()
         if (rows.size > MAX_ROWS) throw BadRequestException(Messages.ATTENDANCE_TOO_MANY)
 
@@ -94,8 +118,14 @@ class AttendanceService(
 
     /** Club athletes of the team's sport who could join this training as guests. */
     @Transactional(readOnly = true)
-    fun guestCandidates(teamId: UUID, coachId: UUID, query: String?): List<GuestCandidateResponse> {
-        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
+    fun guestCandidates(teamId: UUID, coachId: UUID, query: String?): List<GuestCandidateResponse> =
+        candidatesFor(accessibleTeam(teamId, coachId, TeamAccess.WRITE), query)
+
+    @Transactional(readOnly = true)
+    fun guestCandidatesAsAdmin(teamId: UUID, query: String?): List<GuestCandidateResponse> =
+        candidatesFor(team(teamId), query)
+
+    private fun candidatesFor(team: Team, query: String?): List<GuestCandidateResponse> {
         val squadIds = squadService.activeSquad(team).map { it.athlete.id!! }.toSet()
         val q = query?.trim().orEmpty().lowercase()
         return enrollmentRepository.findActiveBySeasonAndSport(team.activity.season, team.activity.sport)
@@ -131,7 +161,7 @@ class AttendanceService(
         known: Set<UUID>,
         wellnessOn: Boolean,
         sessionMinutes: Int,
-        coachId: UUID,
+        coachId: UUID?,
     ): SessionAttendance {
         val sent = row.status ?: throw BadRequestException(Messages.ATTENDANCE_ROW_INVALID)
         // Someone who came has nothing to explain; otherwise the reason says how the absence counts.
@@ -273,9 +303,9 @@ class AttendanceService(
     }
 
     /** The simple sheet starts with everyone present, so it opens on the day itself, not before. */
-    private fun requireOpen(team: Team, event: TeamEvent) {
+    private fun requireOpen(event: TeamEvent) {
         val day = LocalDate.ofInstant(event.startsAt, CalendarRules.LISBON)
-        if (!TeamFeatures.of(team).full && day.isAfter(LocalDate.now(clock))) {
+        if (day.isAfter(LocalDate.now(clock))) {
             throw BadRequestException(Messages.ATTENDANCE_NOT_YET)
         }
     }
@@ -288,11 +318,13 @@ class AttendanceService(
     }
 
     private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        val team = team(teamId)
         coachTeamAccess.require(team, coachId, access)
         return team
     }
+
+    private fun team(teamId: UUID): Team = teamRepository.findByIdWithDetails(teamId)
+        ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
     private companion object {
         const val MAX_ROWS = 80

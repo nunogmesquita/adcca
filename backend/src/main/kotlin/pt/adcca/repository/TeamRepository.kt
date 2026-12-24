@@ -12,6 +12,10 @@ import pt.adcca.model.Team
  */
 interface TeamRepository : JpaRepository<Team, UUID> {
 
+    /** Every team of [season], of any sport, without its athletes. */
+    @Query("SELECT t FROM Team t JOIN FETCH t.activity a WHERE a.season = :season")
+    fun findBySeason(season: String): List<Team>
+
     @Query(
         """
         SELECT DISTINCT t FROM Team t

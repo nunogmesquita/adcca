@@ -1342,6 +1342,22 @@ export const pt = {
 	},
 
 	admin: {
+		attendance: {
+			title: "Presenças",
+			subtitle:
+				"Quem veio aos treinos de todas as equipas. Abra um treino para marcar ou corrigir.",
+			show: "Mostrar",
+			week: "Semana",
+			unmarked: "Por marcar",
+			unmarkedCount: "Por marcar ({{count}})",
+			allSports: "Todas",
+			today: "Hoje, {{day}}",
+			weekEmpty: "Sem treinos nesta semana.",
+			weekEmptySport: "Sem treinos desta modalidade nesta semana.",
+			unmarkedEmpty: "Nenhum treino por marcar.",
+			unmarkedEmptySport: "Nenhum treino por marcar nesta modalidade.",
+			notYetHint: "As presenças abrem no próprio dia.",
+		},
 		campBillingGap: {
 			message: "A faturação desta inscrição falhou: falta acertar {{amount}}.",
 			billAgain: "Faturar novamente",

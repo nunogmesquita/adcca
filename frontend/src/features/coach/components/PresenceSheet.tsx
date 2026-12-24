@@ -21,12 +21,23 @@ import {
 import { GuestDialog } from "./GuestDialog";
 import { PresenceRow } from "./PresenceRow";
 
+/** Where the sheet reads from and saves to: a coach's own teams, or any team for the admin. */
+export interface PresenceApi {
+	readonly fetchAttendance: typeof fetchAttendance;
+	readonly saveAttendance: typeof saveAttendance;
+	readonly fetchGuestCandidates: typeof fetchGuestCandidates;
+}
+
+const COACH_API: PresenceApi = { fetchAttendance, saveAttendance, fetchGuestCandidates };
+
 interface PresenceSheetProps {
 	readonly teamId: string;
 	/** The training; give the sheet a key with it, so another day starts afresh. */
 	readonly eventId: string;
 	/** Attendance was saved: the day's count changed. */
 	readonly onSaved: () => void;
+	/** The coach's own endpoints by default. Keep it the same object between renders. */
+	readonly api?: PresenceApi;
 }
 
 const rowKey = (row: AttendanceRow, index: number) => row.athleteId ?? `trial-${row.name}-${index}`;
@@ -49,7 +60,7 @@ function countLine(rows: readonly AttendanceRow[]): string {
  * The simple attendance sheet: everyone starts present, the coach taps who missed it and why, and
  * saves once. Marks not saved yet stay on the device.
  */
-export function PresenceSheet({ teamId, eventId, onSaved }: PresenceSheetProps) {
+export function PresenceSheet({ teamId, eventId, onSaved, api = COACH_API }: PresenceSheetProps) {
 	const readOnly = useReadOnly();
 	const [sheet, setSheet] = useState<AttendanceSheet | null>(null);
 	const [rows, setRows] = useState<AttendanceRow[]>([]);
@@ -60,7 +71,8 @@ export function PresenceSheet({ teamId, eventId, onSaved }: PresenceSheetProps) 
 
 	useEffect(() => {
 		let cancelled = false;
-		fetchAttendance(teamId, eventId)
+		api
+			.fetchAttendance(teamId, eventId)
 			.then((loaded) => {
 				if (cancelled) return;
 				const draft = readDraft(eventId);
@@ -81,9 +93,12 @@ export function PresenceSheet({ teamId, eventId, onSaved }: PresenceSheetProps) 
 		return () => {
 			cancelled = true;
 		};
-	}, [teamId, eventId]);
+	}, [api, teamId, eventId]);
 
-	const search = useCallback((query: string) => fetchGuestCandidates(teamId, query), [teamId]);
+	const search = useCallback(
+		(query: string) => api.fetchGuestCandidates(teamId, query),
+		[api, teamId],
+	);
 
 	if (!sheet) return error ? <Alert>{error}</Alert> : <LoadingState />;
 
@@ -104,7 +119,7 @@ export function PresenceSheet({ teamId, eventId, onSaved }: PresenceSheetProps) 
 		setSaving(true);
 		setError(null);
 		try {
-			const stored = await saveAttendance(teamId, eventId, toInputs(rows));
+			const stored = await api.saveAttendance(teamId, eventId, toInputs(rows));
 			setSheet(stored);
 			setRows(stored.rows);
 			setAsking(new Set());
