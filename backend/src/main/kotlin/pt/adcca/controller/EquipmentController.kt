@@ -32,6 +32,8 @@ import pt.adcca.controller.dto.OrderItemDto
 import pt.adcca.controller.dto.OrderItemResponseDto
 import pt.adcca.controller.dto.PickupEmailRequest
 import pt.adcca.controller.dto.SetOrderLinesDeliveredRequest
+import pt.adcca.controller.dto.ShopArticleSettingsRequest
+import pt.adcca.controller.dto.ShopArticleSettingsResponse
 import pt.adcca.controller.dto.OrderKitDto
 import pt.adcca.controller.dto.OrderKitResponse
 import pt.adcca.controller.dto.OverrideEquipmentOrderAmountRequest
@@ -51,6 +53,8 @@ import pt.adcca.service.BulkDeleter
 import pt.adcca.service.EquipmentOrderService
 import pt.adcca.service.EquipmentService
 import pt.adcca.service.SeasonService
+import pt.adcca.service.ShopArticleSettings
+import pt.adcca.service.ShopArticles
 
 @RestController
 @RequestMapping("/api/v1/admin/equipment")
@@ -62,6 +66,7 @@ class EquipmentController(
     private val equipmentOrderService: EquipmentOrderService,
     private val seasonService: SeasonService,
     private val bulkDeleter: BulkDeleter,
+    private val shopArticles: ShopArticles,
 ) {
 
     private fun buildImageUrlMap(orders: List<EquipmentOrder>): Map<String, String?> {
@@ -134,6 +139,17 @@ class EquipmentController(
             removeImage = request.removeImage == true,
         ).toResponse()
     }
+
+    /** Puts the article in the public Loja or takes it out, with what the Loja shows about it. */
+    @PutMapping("/items/{id}/shop")
+    @Transactional
+    fun updateShopSettings(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: ShopArticleSettingsRequest,
+    ): EquipmentItemResponse = shopArticles.update(
+        id,
+        ShopArticleSettings(request.inShop, request.description, request.soldOut, request.soldOutSizes.orEmpty()),
+    ).toResponse()
 
     @DeleteMapping("/items/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -337,6 +353,7 @@ class EquipmentController(
         imageDocumentId = imageDocumentId?.toString(),
         availableSizes = availableSizes,
         active = active,
+        shop = ShopArticleSettingsResponse(inShop, description, shopSoldOut, shopSoldOutSizes),
     )
 }
 

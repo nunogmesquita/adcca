@@ -268,6 +268,7 @@ object Messages {
     const val EQUIPMENT_KIT_EMPTY = "O kit %s não tem artigos ativos"
     const val EQUIPMENT_ORDER_NOT_FOUND = "Encomenda não encontrada: %s"
     const val EQUIPMENT_SIZE_REQUIRED = "Tamanho obrigatório para: %s"
+    const val EQUIPMENT_SIZE_CHOICE_REQUIRED = "Escolha um tamanho"
     const val EQUIPMENT_SIZE_INVALID = "Tamanho inválido '%s' para: %s"
     const val EQUIPMENT_STATUS_INVALID = "Estado inválido: %s"
     const val EQUIPMENT_SELECT_MINIMUM_QUANTITY = "Deve selecionar pelo menos um artigo"
@@ -623,4 +624,24 @@ object Messages {
     const val GALLERY_THUMB_TOO_LARGE = "A miniatura tem de ter até 2 MB."
     const val GALLERY_COVER_NOT_PHOTO = "A capa tem de ser uma foto deste álbum."
     const val GALLERY_STAFF_ONLY = "Só a equipa técnica e os administradores alteram a galeria."
+
+    // Loja
+    const val SHOP_ARTICLE_GONE = "Este artigo já não está à venda na Loja."
+    const val SHOP_ARTICLE_UNAVAILABLE = "%s já não está disponível. Retire do carrinho para continuar."
+    const val SHOP_ARTICLE_PRICE = "O artigo \"%s\" precisa de um preço para estar na Loja."
+    const val SHOP_ARTICLE_DESCRIPTION_LONG = "A descrição tem de ter até 500 caracteres."
+    const val SHOP_QUANTITY_MAX = "Pode comprar até 10 unidades de cada artigo."
+    const val SHOP_TOTAL_CHANGED = "Os preços mudaram. O novo total é %s."
+    const val SHOP_TOO_MANY_UNPAID =
+        "Já tem várias encomendas por pagar com este email. Pague uma delas ou tente de novo daqui a uns dias."
+    const val SHOP_EMAIL_REQUIRED = "Email é obrigatório"
+    const val SHOP_PHONE_INVALID = "Indique um telemóvel português com 9 algarismos."
+    const val SHOP_ORDER_NOT_FOUND = "Encomenda não encontrada."
+    const val SHOP_ORDER_NOT_PAID = "Esta encomenda ainda não foi paga."
+    const val SHOP_ORDER_CANCELLED = "Esta encomenda foi cancelada e já não pode ser alterada."
+    const val SHOP_ORDER_ERASED = "Os dados desta encomenda foram apagados."
+    const val SHOP_ERASE_OPEN = "Entregue ou cancele a encomenda, e faça as devoluções, antes de apagar os dados."
+    const val SHOP_REFUND_NOT_FOUND = "Devolução não encontrada."
+    const val SHOP_REFUND_TOO_MUCH = "Só pode devolver até %s desta encomenda."
+    const val SHOP_REFUND_REASON = "Indique o motivo."
 }
