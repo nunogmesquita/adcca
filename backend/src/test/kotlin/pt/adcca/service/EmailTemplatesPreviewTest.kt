@@ -33,7 +33,27 @@ class EmailTemplatesPreviewTest {
         "mbValidUntil" to "16/12/2026",
     )
 
+    private val shopVars = mapOf(
+        "buyerName" to "Ana Costa",
+        "orderNumber" to "L-0012",
+        "orderPath" to "/loja/encomenda/abc",
+        "extras" to listOf(EquipmentEmailLine("Cachecol", null, 2), EquipmentEmailLine("Gorro", "M", 1)),
+        "total" to "32,00 €",
+        "contactEmail" to "info@adcca.pt",
+    )
+
     private val fixtures: Map<String, Map<String, Any?>> = mapOf(
+        EmailService.TEMPLATE_SHOP_ORDER_PAID to shopVars,
+        EmailService.TEMPLATE_SHOP_ORDER_REFERENCE to shopVars + mapOf(
+            "mbEntity" to "12537",
+            "mbReference" to "598 026 190",
+            "mbValidUntil" to "27/12/2026",
+        ),
+        EmailService.TEMPLATE_SHOP_ORDER_CANCELLED to shopVars + mapOf("owed" to "32,00 €"),
+        EmailService.TEMPLATE_SHOP_PAYMENT_OWED_BACK to shopVars + mapOf(
+            "owed" to "32,00 €",
+            "reason" to "a encomenda já estava paga",
+        ),
         EmailService.TEMPLATE_PAYMENT_NOTIFICATION to invoiceVars,
         EmailService.TEMPLATE_PAYMENT_REMINDER to invoiceVars,
         EmailService.TEMPLATE_EMAIL_CHANGE_RESULT to mapOf(

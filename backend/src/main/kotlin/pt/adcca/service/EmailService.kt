@@ -21,7 +21,9 @@ import pt.adcca.controller.dto.ContactRequest
 import pt.adcca.model.Athlete
 import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
+import pt.adcca.model.OrderItem
 import pt.adcca.model.Parent
+import pt.adcca.model.ShopOrder
 import software.amazon.awssdk.core.SdkBytes
 import software.amazon.awssdk.services.sesv2.SesV2Client
 import software.amazon.awssdk.services.sesv2.model.Body
@@ -641,6 +643,54 @@ class EmailService(
         return true
     }
 
+    /** The same pick-up email, for a Loja order; false when it was not dispatched. */
+    fun sendShopOrderPickupReady(order: ShopOrder, lines: List<OrderItem>): Boolean = sendToBuyer(
+        TEMPLATE_EQUIPMENT_PICKUP_READY,
+        order,
+        mapOf("recipientName" to order.buyerName, "extras" to EquipmentEmailLines.ofItems(lines).extras),
+    )
+
+    /** The Multibanco reference of a Loja order, so closing the page doesn't lose it. */
+    fun sendShopOrderReference(order: ShopOrder, multibanco: IfthenpayTransaction): Boolean =
+        sendToBuyer(TEMPLATE_SHOP_ORDER_REFERENCE, order, multibancoVariables(multibanco))
+
+    /** The Loja order is paid and confirmed. */
+    fun sendShopOrderPaid(order: ShopOrder): Boolean = sendToBuyer(TEMPLATE_SHOP_ORDER_PAID, order, emptyMap())
+
+    /** The club cancelled the Loja order; [owed] is what the buyer gets back, zero when it was never paid. */
+    fun sendShopOrderCancelled(order: ShopOrder, owed: BigDecimal): Boolean = sendToBuyer(
+        TEMPLATE_SHOP_ORDER_CANCELLED,
+        order,
+        mapOf("owed" to owed.takeIf { it.signum() > 0 }?.let(FeriasNotifier::money)),
+    )
+
+    /** A payment that the Loja order could not take will be given back. */
+    fun sendShopPaymentOwedBack(order: ShopOrder, amount: BigDecimal, reason: String): Boolean = sendToBuyer(
+        TEMPLATE_SHOP_PAYMENT_OWED_BACK,
+        order,
+        mapOf("owed" to FeriasNotifier.money(amount), "reason" to reason),
+    )
+
+    private fun sendToBuyer(template: String, order: ShopOrder, variables: Map<String, Any?>): Boolean {
+        val to = order.buyerEmail
+        if (!enabled || to == null) {
+            log.debug("Email disabled or no address, skipping {} for Loja order {}", template, order.orderNumber)
+            return false
+        }
+        val common = mapOf(
+            "buyerName" to EmailRenderer.firstAndLastName(order.buyerName.orEmpty()),
+            "orderNumber" to order.orderNumber,
+            "orderPath" to "/loja/encomenda/${order.accessToken}",
+            "extras" to EquipmentEmailLines.ofItems(order.items).extras,
+            "total" to FeriasNotifier.money(order.totalAmount),
+            "contactEmail" to contactRecipient,
+        )
+        val email = emailRenderer.render(template, common + variables) ?: return false
+        sendEmail(to, email.subject, email.html, replyTo = contactRecipient)
+        log.info("Email {} sent to {} for Loja order {}", template, maskEmail(to), order.orderNumber)
+        return true
+    }
+
     /** Where the bell's notifications are emailed, or null when this environment sends no email. */
     fun notificationAddress(): String? = notificationRecipient.takeIf { enabled }
 
@@ -829,6 +879,10 @@ class EmailService(
         const val TEMPLATE_FERIAS_BOOKING = "ferias-booking"
         const val TEMPLATE_EQUIPMENT_CONFIRMATION = "equipment-confirmation"
         const val TEMPLATE_EQUIPMENT_PICKUP_READY = "equipment-pickup-ready"
+        const val TEMPLATE_SHOP_ORDER_REFERENCE = "shop-order-reference"
+        const val TEMPLATE_SHOP_ORDER_PAID = "shop-order-paid"
+        const val TEMPLATE_SHOP_ORDER_CANCELLED = "shop-order-cancelled"
+        const val TEMPLATE_SHOP_PAYMENT_OWED_BACK = "shop-payment-owed-back"
         const val TEMPLATE_OTP_VERIFICATION = "otp-verification"
         const val TEMPLATE_BIRTHDAY_CONGRATULATIONS = "birthday-congratulations"
         const val TEMPLATE_WAITLIST_OPENING = "waitlist-opening"

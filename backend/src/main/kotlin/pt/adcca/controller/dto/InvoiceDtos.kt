@@ -1,6 +1,7 @@
 package pt.adcca.controller.dto
 
 import java.math.BigDecimal
+import pt.adcca.model.IfthenpayTransaction
 
 data class InvoiceResponse(
     val id: String,
@@ -68,6 +69,18 @@ data class PaymentInstrumentResponse(
     val payLinkUrl: String?,
     val expiresAt: String?,
     val paidAt: String?,
+)
+
+fun IfthenpayTransaction.toResponse() = PaymentInstrumentResponse(
+    orderId = orderId,
+    method = method.name,
+    status = status.name,
+    amount = amount,
+    entity = entity,
+    reference = reference,
+    payLinkUrl = payLinkUrl,
+    expiresAt = expiresAt?.toString(),
+    paidAt = paidAt?.toString(),
 )
 
 /** Result of a manual invoice pass: [ran] is false before the month's payment day. */

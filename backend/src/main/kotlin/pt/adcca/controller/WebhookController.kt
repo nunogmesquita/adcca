@@ -57,9 +57,9 @@ class WebhookController(
         )
 
         when (result.outcome) {
-            SettlementOutcome.PAID -> invoiceDeliveryService.sendReceipt(result.invoice)
-            SettlementOutcome.CREDITED -> log.warn("Payment for invoice {} became parent credit", result.invoice.id)
-            SettlementOutcome.IGNORED -> log.info("Callback for invoice {} needed no action", result.invoice.id)
+            SettlementOutcome.PAID -> result.invoice?.let(invoiceDeliveryService::sendReceipt)
+            SettlementOutcome.CREDITED -> log.warn("Payment for {} could not settle it", result.target)
+            SettlementOutcome.IGNORED -> log.info("Callback for {} needed no action", result.target)
         }
         return ResponseEntity.ok("ok")
     }

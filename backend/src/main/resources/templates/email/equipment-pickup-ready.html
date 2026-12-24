@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
 <head>
-    <title th:text="'ADCCA - A sua encomenda de equipamentos está disponível para levantamento'">ADCCA - A sua encomenda de equipamentos está disponível para levantamento</title>
+    <title th:text="${orderNumber != null} ? |ADCCA - A sua encomenda ${orderNumber} está disponível para levantamento| : 'ADCCA - A sua encomenda de equipamentos está disponível para levantamento'">ADCCA - A sua encomenda de equipamentos está disponível para levantamento</title>
 </head>
 <body>
 <th:block th:fragment="content">
     <h2>Olá <span th:text="${recipientName}">Maria</span>,</h2>
-    <p>A sua encomenda de equipamentos está pronta e disponível para levantamento no pavilhão do Colégio das Caldinhas</p>
+    <p>A sua encomenda <th:block th:if="${orderNumber != null}" th:text="|${orderNumber} |"></th:block><th:block th:if="${orderNumber == null}">de equipamentos </th:block>está pronta e disponível para levantamento no pavilhão do Colégio das Caldinhas</p>
     <h3>Artigos:</h3>
     <th:block th:replace="~{email/fragments :: equipmentLines(${kits}, ${extras})}"></th:block>
     <p>Pode levantar a encomenda durante o horário de funcionamento.</p>

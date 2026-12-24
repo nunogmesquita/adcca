@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="|ADCCA - Encomenda ${orderNumber} cancelada|">ADCCA</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${buyerName}">Maria Silva</span>,</h2>
+    <p>A encomenda <strong th:text="${orderNumber}">L-0001</strong> foi cancelada.</p>
+    <p th:if="${owed != null}">Vamos devolver-lhe <strong th:text="${owed}">22,00 €</strong>, por MB WAY ou transferência bancária. Se precisarmos do seu IBAN, contactamos por este email.</p>
+    <p th:if="${owed == null}">Não chegou a ser paga, por isso não há nada a devolver. Se tiver uma referência Multibanco desta encomenda, não a pague.</p>
+    <h3>Artigos:</h3>
+    <th:block th:replace="~{email/fragments :: equipmentLines(${null}, ${extras})}"></th:block>
+    <p>Total: <strong th:text="${total}">22,00 €</strong></p>
+    <p>Em caso de dúvida, responda a este email.</p>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

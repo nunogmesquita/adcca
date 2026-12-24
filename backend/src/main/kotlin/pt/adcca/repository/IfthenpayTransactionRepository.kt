@@ -26,6 +26,10 @@ interface IfthenpayTransactionRepository : JpaRepository<IfthenpayTransaction, U
 
     fun findAllByInvoiceIdAndStatus(invoiceId: UUID, status: TransactionStatus): List<IfthenpayTransaction>
 
+    fun findAllByShopOrderId(shopOrderId: UUID): List<IfthenpayTransaction>
+
+    fun findAllByShopOrderIdAndStatus(shopOrderId: UUID, status: TransactionStatus): List<IfthenpayTransaction>
+
     /** Allocates the next numeric order id for a new instrument. */
     @Query(value = "SELECT nextval('ifthenpay_order_seq')", nativeQuery = true)
     fun nextOrderId(): Long

@@ -16,8 +16,8 @@ import java.time.Instant
 class IfthenpayTransaction(
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "invoice_id", nullable = false)
-    var invoice: Invoice,
+    @JoinColumn(name = "invoice_id")
+    var invoice: Invoice? = null,
 
     @Column(name = "order_id", nullable = false, length = 100)
     var orderId: String,
@@ -64,6 +64,11 @@ class IfthenpayTransaction(
     @Column(nullable = false, length = 20)
     var status: TransactionStatus = TransactionStatus.PENDING,
 
+    /** The Loja order it pays, when it does not pay an [invoice]: exactly one of the two is set. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "shop_order_id")
+    var shopOrder: ShopOrder? = null,
+
 ) : BaseEntity()
 
 enum class PaymentMethod {
@@ -80,6 +85,9 @@ enum class TransactionStatus {
     /** Replaced by a newer instrument (amount changed, or it expired and was reissued). */
     SUPERSEDED,
 
-    /** Paid, but the invoice could not take it (already paid or cancelled); the amount went to the parent's credit. */
+    /**
+     * Paid, but the invoice or Loja order could not take it (already paid or cancelled): the amount went
+     * to the parent's credit, or is owed back to the buyer.
+     */
     CREDITED,
 }
