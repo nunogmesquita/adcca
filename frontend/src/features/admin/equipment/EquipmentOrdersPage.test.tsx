@@ -20,6 +20,8 @@ vi.mock("./EquipmentConfigDialog", () => ({
 
 vi.mock("@/api/equipment", () => ({
 	bulkDeleteEquipmentOrders: vi.fn(),
+	bulkUpdateEquipmentOrders: vi.fn(),
+	sendEquipmentPickupEmailsBulk: vi.fn(),
 	fetchAllEquipmentOrders: vi.fn().mockResolvedValue([
 		{
 			id: "ord-1",

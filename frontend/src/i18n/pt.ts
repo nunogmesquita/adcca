@@ -275,6 +275,7 @@ export const pt = {
 			EXPIRED: "Expirado",
 			SUPERSEDED: "Substituído",
 			FAILED: "Falhou",
+			REFUSED: "Recusado",
 		},
 		availability: {
 			AVAILABLE: "Disponível",
@@ -2188,6 +2189,7 @@ export const pt = {
 				method: {
 					MULTIBANCO: "Multibanco",
 					MBWAY_LINK: "MB WAY",
+					MBWAY_DIRECT: "MB WAY",
 				},
 				resendEmail: "Reenviar email",
 				emailResent: "Email reenviado",

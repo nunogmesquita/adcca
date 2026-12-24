@@ -51,6 +51,8 @@ export const STATUS_TONES = {
 		EXPIRED: "neutral",
 		SUPERSEDED: "neutral",
 		FAILED: "danger",
+		/** The person said no to the MB WAY request on the phone. */
+		REFUSED: "neutral",
 	},
 	/** Whether a coach can count on an athlete: injured athletes go amber while recovering. */
 	availability: {

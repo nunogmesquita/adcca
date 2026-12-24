@@ -32,11 +32,11 @@ export interface InvoiceLineItem {
 	type: string;
 }
 
-/** A Multibanco reference or MB WAY link issued for an invoice. */
+/** A Multibanco reference, MB WAY link or MB WAY request issued for an invoice. */
 export interface PaymentInstrument {
 	orderId: string;
-	method: "MULTIBANCO" | "MBWAY_LINK";
-	status: "PENDING" | "PAID" | "EXPIRED" | "SUPERSEDED" | "CREDITED" | "FAILED";
+	method: "MULTIBANCO" | "MBWAY_LINK" | "MBWAY_DIRECT";
+	status: "PENDING" | "PAID" | "EXPIRED" | "SUPERSEDED" | "CREDITED" | "FAILED" | "REFUSED";
 	amount: number;
 	entity: string | null;
 	reference: string | null;

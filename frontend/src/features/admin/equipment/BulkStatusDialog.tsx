@@ -4,12 +4,14 @@ import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 
 const STATUSES = ["PENDING", "AWAITING", "COMPLETED", "CANCELLED"] as const;
-type BulkStatus = (typeof STATUSES)[number];
+export type BulkStatus = (typeof STATUSES)[number];
 
 interface BulkStatusDialogProps {
 	open: boolean;
 	/** How many orders the change applies to. */
 	count: number;
+	/** The statuses on offer; every one an admin can set by hand unless given. */
+	statuses?: readonly BulkStatus[];
 	onClose: () => void;
 	onApply: (status: BulkStatus) => Promise<void>;
 }
@@ -18,6 +20,7 @@ interface BulkStatusDialogProps {
 export function BulkStatusDialog({
 	open,
 	count,
+	statuses = STATUSES,
 	onClose,
 	onApply,
 }: Readonly<BulkStatusDialogProps>) {
@@ -50,7 +53,7 @@ export function BulkStatusDialog({
 			<fieldset>
 				<legend className="sr-only">{t("admin.equipment.bulkStatusLabel")}</legend>
 				<div className="-mx-2">
-					{STATUSES.map((s) => (
+					{statuses.map((s) => (
 						<label
 							key={s}
 							className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 text-base text-on-surface hover:bg-bg-light"

@@ -30,7 +30,6 @@ import {
 	useSectionEdit,
 } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { statusLabel } from "@/components/ui/status";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
 import { formatDateTime, formatMonth } from "@/utils/dateUtils";
@@ -47,7 +46,8 @@ import {
 	toKitDtos,
 } from "./kitLines";
 import { LineDeliveryToggle } from "./LineDeliveryToggle";
-import { type PickupLine, PickupLinesDialog } from "./PickupLinesDialog";
+import { OrderStatusSelect } from "./OrderStatusSelect";
+import { PickupEmailControl } from "./PickupEmailControl";
 
 export function EquipmentOrderDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -148,42 +148,24 @@ export function EquipmentOrderDetailPage() {
 			<DetailSection title={t("admin.equipment.sectionStatus")}>
 				{/* Phones stack the three rows; from tablet up they share one line. */}
 				<div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-					<div className="flex min-w-0 items-center gap-2">
-						<span className="shrink-0 text-sm text-text-light">
-							{t("admin.equipment.orderLabel")}
-						</span>
-						<select
-							value={order.status}
-							onChange={(e) => handleStatusChange(e.target.value)}
-							disabled={updating}
-							className="form-input min-w-0 flex-1 sm:w-auto sm:flex-none"
-							aria-label={t("admin.equipment.orderLabel")}
-						>
-							{(["PENDING", "AWAITING", "PARTIALLY_DELIVERED", "COMPLETED", "CANCELLED"] as const)
-								.map((value) => [value, statusLabel("equipmentOrder", value)] as const)
-								.map(([value, label]) => (
-									<option
-										key={value}
-										value={value}
-										// Partly delivered follows the ticked lines; going back needs unticking first.
-										disabled={
-											value === "PARTIALLY_DELIVERED" || (hasDeliveries && value !== "COMPLETED")
-										}
-									>
-										{label}
-									</option>
-								))}
-						</select>
-						{/* The select already says it on a phone, where there is no room for both. */}
-						<span className="hidden shrink-0 sm:inline">
-							<StatusBadge kind="equipmentOrder" status={order.status} />
-						</span>
-					</div>
+					<OrderStatusSelect
+						status={order.status}
+						hasDeliveries={hasDeliveries}
+						disabled={updating}
+						onChange={handleStatusChange}
+					/>
 					<div className="flex items-center gap-2">
 						<span className="text-sm text-text-light">{t("admin.equipment.paymentLabel")}</span>
 						<StatusBadge kind="equipmentPayment" status={order.paymentStatus ?? "NOT_INVOICED"} />
 					</div>
-					<PickupEmailControl order={order} onUpdate={setOrder} />
+					<PickupEmailControl
+						lines={order.items}
+						// Only athlete orders (with a parent) and coach orders can receive an email.
+						emailable={Boolean(order.parentId || order.coachId)}
+						sentAt={order.pickupEmailSentAt}
+						send={(lineIndexes) => sendEquipmentPickupEmail(order.id, lineIndexes)}
+						onSent={async () => setOrder(await fetchEquipmentOrderById(order.id))}
+					/>
 				</div>
 				{hasDeliveries && order.status !== "COMPLETED" && (
 					<p className="mt-2 text-xs text-text-light">{t("admin.equipment.delivery.lockedHint")}</p>
@@ -252,93 +234,6 @@ export function EquipmentOrderDetailPage() {
 			<ItemsSection order={order} onUpdate={setOrder} />
 			<OverrideSection order={order} onUpdate={setOrder} />
 		</AdminDetailPage>
-	);
-}
-
-function PickupEmailControl({
-	order,
-	onUpdate,
-}: Readonly<{
-	order: EquipmentOrderResponse;
-	onUpdate: (o: EquipmentOrderResponse) => void;
-}>) {
-	const [sending, setSending] = useState(false);
-	const [note, setNote] = useState<string | null>(null);
-	const [choosing, setChoosing] = useState<PickupLine[] | null>(null);
-
-	// Only athlete orders (with a parent) and coach orders can receive an email.
-	const emailable = Boolean(order.parentId || order.coachId);
-
-	// The lines still to hand over; with more than one, the admin picks which have arrived.
-	const pending: PickupLine[] = order.items.flatMap((item, index) =>
-		item.delivered
-			? []
-			: [
-					{
-						index,
-						label: `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.size ? `, ${item.size}` : ""}`,
-					},
-				],
-	);
-
-	function handleClick() {
-		if (pending.length > 1) setChoosing(pending);
-		else void handleSend();
-	}
-
-	async function handleSend(lineIndexes?: number[]) {
-		if (!order.id) return;
-		setSending(true);
-		setNote(null);
-		try {
-			const result = await sendEquipmentPickupEmail(order.id, lineIndexes);
-			if (result.sent > 0) {
-				const refreshed = await fetchEquipmentOrderById(order.id);
-				onUpdate(refreshed);
-				setNote(t("admin.equipment.pickup.sent"));
-			} else if (result.skipped > 0) {
-				setNote(t("admin.equipment.pickup.noEmail"));
-			} else {
-				setNote(t("admin.equipment.pickup.failed"));
-			}
-		} catch (err) {
-			setNote(apiErrorMessage(err, t("admin.equipment.pickup.failed")));
-		} finally {
-			setSending(false);
-			setChoosing(null);
-		}
-	}
-
-	return (
-		<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-			<PickupLinesDialog
-				open={choosing !== null}
-				lines={choosing ?? []}
-				loading={sending}
-				onConfirm={(indexes) => void handleSend(indexes)}
-				onCancel={() => setChoosing(null)}
-			/>
-			{emailable ? (
-				<Button
-					size="sm"
-					variant="outline"
-					onClick={handleClick}
-					disabled={sending || pending.length === 0}
-				>
-					{sending ? t("common.processing") : t("admin.equipment.pickup.send")}
-				</Button>
-			) : (
-				<span className="text-xs text-text-light">{t("admin.equipment.pickup.noEmail")}</span>
-			)}
-			{order.pickupEmailSentAt && (
-				<span className="text-xs text-text-light">
-					{t("admin.equipment.pickup.notifiedOn", {
-						date: formatDateTime(order.pickupEmailSentAt, "—"),
-					})}
-				</span>
-			)}
-			{note && <span className="text-xs text-text-light">{note}</span>}
-		</div>
 	);
 }
 
