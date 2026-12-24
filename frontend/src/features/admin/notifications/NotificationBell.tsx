@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import type { CcExpiryNotification, TeamCcExpiryNotification } from "@/api/adminNotifications";
+import type {
+	CcExpiryNotification,
+	ShopOrderNotification,
+	TeamCcExpiryNotification,
+} from "@/api/adminNotifications";
 import type { CcExpiryStatus } from "@/api/athletes";
 import { campEnrollmentPath } from "@/api/campRefunds";
 import { Icon } from "@/components/ui";
@@ -54,6 +58,8 @@ export function NotificationBell() {
 		campBillingGaps = NO_ITEMS,
 		feriasSiblingClaims = NO_ITEMS,
 		feriasEducatorClaims = NO_ITEMS,
+		shopOrders = NO_ITEMS,
+		shopRefunds = NO_ITEMS,
 	} = notifications;
 	const isEmpty =
 		duplicates.total === 0 &&
@@ -74,7 +80,9 @@ export function NotificationBell() {
 		campRefunds.total === 0 &&
 		campBillingGaps.total === 0 &&
 		feriasSiblingClaims.total === 0 &&
-		feriasEducatorClaims.total === 0;
+		feriasEducatorClaims.total === 0 &&
+		shopOrders.total === 0 &&
+		shopRefunds.total === 0;
 	const close = () => setOpen(false);
 	useEscapeKey(open, close);
 
@@ -128,6 +136,46 @@ export function NotificationBell() {
 												onNavigate={close}
 												onSettled={refresh}
 											/>
+										</ul>
+									</section>
+								)}
+								{shopOrders.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.shopOrdersTitle")}
+											total={shopOrders.total}
+										/>
+										<ul className="divide-y divide-border">
+											{shopOrders.items.map((order) => (
+												<ShopItem
+													key={order.orderId}
+													item={order}
+													line={t("admin.notifications.shopOrderLine", {
+														amount: money(order.amount),
+													})}
+													onNavigate={close}
+												/>
+											))}
+										</ul>
+									</section>
+								)}
+								{shopRefunds.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.shopRefundsTitle")}
+											total={shopRefunds.total}
+										/>
+										<ul className="divide-y divide-border">
+											{shopRefunds.items.map((refund) => (
+												<ShopItem
+													key={refund.refundId}
+													item={refund}
+													line={t("admin.notifications.shopRefundLine", {
+														amount: money(refund.amount),
+													})}
+													onNavigate={close}
+												/>
+											))}
 										</ul>
 									</section>
 								)}
@@ -529,6 +577,30 @@ function SectionHeader({ title, total }: { title: string; total: number }) {
 			<h3 className="text-sm font-semibold text-on-surface">{title}</h3>
 			<span className="text-xs text-text-light">{total}</span>
 		</div>
+	);
+}
+
+/** A Loja order, by its number and buyer, opening the order. */
+function ShopItem({
+	item,
+	line,
+	onNavigate,
+}: {
+	item: ShopOrderNotification;
+	line: string;
+	onNavigate: () => void;
+}) {
+	return (
+		<li className="px-4 py-3 text-sm">
+			<Link
+				to={`/admin/equipamentos/loja/${item.orderId}`}
+				className="font-medium text-primary hover:underline"
+				onClick={onNavigate}
+			>
+				{item.buyerName ? `${item.orderNumber}, ${item.buyerName}` : item.orderNumber}
+			</Link>
+			<p className="text-xs text-text-light">{line}</p>
+		</li>
 	);
 }
 

@@ -11,7 +11,7 @@ import { ADMIN_NOTIFICATIONS_CHANGED } from "@/hooks/useAdminNotifications";
 import { t } from "@/i18n";
 import { CollapsibleSection } from "./CollapsibleSection";
 
-type Group = "people" | "discounts" | "money" | "sport" | "camps";
+type Group = "people" | "discounts" | "money" | "sport" | "camps" | "shop";
 
 /** The bell's kinds, grouped so the list reads by subject. */
 const GROUPS: ReadonlyArray<readonly [Group, readonly AdminNotificationKind[]]> = [
@@ -35,6 +35,7 @@ const GROUPS: ReadonlyArray<readonly [Group, readonly AdminNotificationKind[]]> 
 		"camps",
 		["CAMP_BILLING_GAPS", "CAMP_REFUNDS", "FERIAS_SIBLING_CLAIMS", "FERIAS_EDUCATOR_CLAIMS"],
 	],
+	["shop", ["SHOP_ORDERS", "SHOP_REFUNDS"]],
 ];
 
 /** Shown in the bell and on the dashboard, but never counted in the badge. */

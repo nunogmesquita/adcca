@@ -447,6 +447,39 @@ describe("NotificationBell", () => {
 		);
 	});
 
+	it("lists Loja orders to prepare and refunds to make, opening the order", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue({
+			...withDuplicates([]),
+			badgeCount: 2,
+			shopOrders: {
+				total: 1,
+				items: [{ orderId: "o1", orderNumber: "L-0001", buyerName: "Ana Costa", amount: 20 }],
+			},
+			shopRefunds: {
+				total: 1,
+				items: [
+					{ refundId: "r1", orderId: "o2", orderNumber: "L-0002", buyerName: null, amount: 10 },
+				],
+			},
+		});
+		render(
+			<MemoryRouter>
+				<NotificationBell />
+			</MemoryRouter>,
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Notificações" }));
+
+		expect(await screen.findByRole("link", { name: "L-0001, Ana Costa" })).toHaveAttribute(
+			"href",
+			"/admin/equipamentos/loja/o1",
+		);
+		expect(screen.getByRole("link", { name: "L-0002" })).toHaveAttribute(
+			"href",
+			"/admin/equipamentos/loja/o2",
+		);
+		expect(screen.getByText(/^Devolver 10,00/)).toBeInTheDocument();
+	});
+
 	it("lists archived EEs brought back by a new sign-up, linking to them", async () => {
 		vi.mocked(fetchAdminNotifications).mockResolvedValue({
 			...withDuplicates([]),

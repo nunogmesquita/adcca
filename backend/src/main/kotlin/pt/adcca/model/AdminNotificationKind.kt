@@ -26,4 +26,6 @@ enum class AdminNotificationKind(val label: String, val inBadge: Boolean = true)
     CAMP_REFUNDS("Devoluções pendentes"),
     FERIAS_SIBLING_CLAIMS("Irmãos nas Férias por confirmar"),
     FERIAS_EDUCATOR_CLAIMS("Filhos de educadores nas Férias por confirmar"),
+    SHOP_ORDERS("Encomendas da Loja por tratar"),
+    SHOP_REFUNDS("Devoluções da Loja por fazer"),
 }

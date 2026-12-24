@@ -1411,6 +1411,10 @@ export const pt = {
 			feriasSiblingClaimLine:
 				"{{parent}} indicou um irmão inscrito em {{edition}}. Ligue os irmãos ou retire o desconto.",
 			campRefundLine: "Devolver {{amount}} · {{edition}}",
+			shopOrdersTitle: "Encomendas da Loja por tratar",
+			shopOrderLine: "{{amount}}, paga",
+			shopRefundsTitle: "Devoluções da Loja por fazer",
+			shopRefundLine: "Devolver {{amount}}",
 			campBillingGapsTitle: "Faturação por acertar",
 			campBillingGapLine: "{{parent}} · {{edition}}. A faturação falhou: fature novamente.",
 			gamesMissingResultLine: "Contra {{opponent}}, {{date}}. Registe o resultado.",
@@ -3455,6 +3459,7 @@ export const pt = {
 					money: "Pagamentos e equipamentos",
 					sport: "Equipas e jogos",
 					camps: "Férias e Colónias",
+					shop: "Loja",
 				},
 				kinds: {
 					DUPLICATES: "Possíveis atletas duplicados",
@@ -3477,6 +3482,8 @@ export const pt = {
 					CAMP_REFUNDS: "Devoluções pendentes",
 					FERIAS_SIBLING_CLAIMS: "Irmãos nas Férias por confirmar",
 					FERIAS_EDUCATOR_CLAIMS: "Filhos de educadores nas Férias por confirmar",
+					SHOP_ORDERS: "Encomendas da Loja por tratar",
+					SHOP_REFUNDS: "Devoluções da Loja por fazer",
 				},
 			},
 			activityLinks: {

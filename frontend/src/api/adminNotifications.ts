@@ -120,6 +120,22 @@ export interface AdminNotifications {
 	feriasSiblingClaims?: NotificationSection<FeriasSiblingClaimNotification>;
 	/** Férias "child of an educator" answers from the form, to confirm or turn down. */
 	feriasEducatorClaims?: NotificationSection<FeriasSiblingClaimNotification>;
+	/** Loja orders paid and not started on yet. */
+	shopOrders?: NotificationSection<ShopOrderNotification>;
+	/** Money owed back to Loja buyers, to pay by hand. */
+	shopRefunds?: NotificationSection<ShopRefundNotification>;
+}
+
+export interface ShopOrderNotification {
+	orderId: string;
+	orderNumber: string;
+	/** Null once the buyer's data was erased. */
+	buyerName: string | null;
+	amount: number;
+}
+
+export interface ShopRefundNotification extends ShopOrderNotification {
+	refundId: string;
 }
 
 export interface FeriasSiblingClaimNotification {
