@@ -76,7 +76,7 @@ export function TrainingsWeekPage() {
 export function TrainingsMonthPage() {
 	const { teamId } = useTeamContext();
 	const readOnly = useReadOnly();
-	const { calendar, trainings, today, focus, setFocus, reload, hrefOf, openOther } =
+	const { calendar, trainings, today, focus, setFocus, reload, hrefOf, addTraining, openOther } =
 		useTrainingsOutlet();
 	// Null while not choosing; the choice stays from month to month, to delete a longer break.
 	const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
@@ -141,6 +141,8 @@ export function TrainingsMonthPage() {
 						trainings={ofMonth}
 						blackouts={calendar.blackouts}
 						hrefOf={hrefOf}
+						// While choosing what to delete, a stray tap must not open another dialog.
+						onAdd={selected ? undefined : addTraining}
 					/>
 					<TrainingLegend />
 					{off.length > 0 && (
