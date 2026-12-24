@@ -583,6 +583,27 @@ layer(base);
 		}
 	}
 
+	/* The sport's surface in a team's header (SportSurface): each line draws itself once. */
+	@keyframes surface-draw {
+		from {
+			stroke-dashoffset: 1;
+		}
+	}
+	@keyframes surface-fade {
+		from {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.surface-draw {
+			stroke-dasharray: 1;
+			animation: surface-draw 1.1s ease-out;
+		}
+		.surface-fade {
+			animation: surface-fade 1.1s ease-out;
+		}
+	}
+
 	/* Conquistas: the banners drop onto the rail once, same rule as the chant. */
 	@keyframes banner-drop {
 		from {

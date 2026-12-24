@@ -148,6 +148,7 @@ export function TeamDetailLayout() {
 			<div>
 				<TeamHubHeader
 					name={teamContext.teamName}
+					sport={teamContext.sport}
 					subtitle={
 						<>
 							{[teamContext.sport, teamContext.level].filter(Boolean).join(" · ")}
