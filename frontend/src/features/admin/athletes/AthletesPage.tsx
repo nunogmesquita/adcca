@@ -333,7 +333,8 @@ export function AthletesPage() {
 		</>
 	);
 
-	const filters = athletesConfig.filters ?? [];
+	// An educator's child gets a discount, which coaches are not shown.
+	const filters = (athletesConfig.filters ?? []).filter((f) => !readOnly || f.key !== "educator");
 
 	// Shown while the list loads too, so the page does not jump when the rows arrive.
 	const filterBar = (

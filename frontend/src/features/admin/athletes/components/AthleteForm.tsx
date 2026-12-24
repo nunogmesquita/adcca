@@ -44,8 +44,8 @@ interface AthleteFieldsProps {
 	form: UpdateAthleteRequest;
 	editing: boolean;
 	onChange: (form: UpdateAthleteRequest) => void;
-	/** Leaves out NIF and CC, which coaches are not shown, instead of listing them as blank. */
-	hideIdentity?: boolean;
+	/** Leaves out what coaches are not shown, instead of listing it as blank: NIF, CC and discounts. */
+	forCoach?: boolean;
 	/** Two columns at most, for the narrower edit dialog. */
 	inDialog?: boolean;
 	/** The document on file: an unchanged CC is not held to the check digit. */
@@ -78,7 +78,7 @@ export function AthletePersonalFields({
 	form,
 	editing,
 	onChange,
-	hideIdentity = false,
+	forCoach = false,
 	inDialog,
 	documentOnFile,
 }: Readonly<AthleteFieldsProps>) {
@@ -134,7 +134,7 @@ export function AthletePersonalFields({
 				validate={validatePhone}
 				errorMessage={msg.invalidPhone}
 			/>
-			{!hideIdentity && (
+			{!forCoach && (
 				<>
 					<Field
 						label={t("admin.shared.fieldLabels.nif")}
@@ -209,12 +209,15 @@ export function AthletePersonalFields({
 				editing={editing}
 				onChange={(v) => set({ isCaldinhasStudent: v })}
 			/>
-			<CheckboxField
-				label={t(`gendered.${genderKey(form.gender)}.educatorChild`)}
-				checked={form.isEducatorChild === true}
-				editing={editing}
-				onChange={(v) => set({ isEducatorChild: v })}
-			/>
+			{/* It only matters for a discount, which coaches are not shown. */}
+			{!forCoach && (
+				<CheckboxField
+					label={t(`gendered.${genderKey(form.gender)}.educatorChild`)}
+					checked={form.isEducatorChild === true}
+					editing={editing}
+					onChange={(v) => set({ isEducatorChild: v })}
+				/>
+			)}
 			{form.imageConsent !== undefined && (
 				<CheckboxField
 					label={t("admin.athletes.form.imageConsent")}
@@ -232,7 +235,7 @@ export function AthleteGuardianFields({
 	form,
 	editing,
 	onChange,
-	hideIdentity = false,
+	forCoach = false,
 	inDialog,
 	documentOnFile,
 }: Readonly<AthleteFieldsProps>) {
@@ -269,7 +272,7 @@ export function AthleteGuardianFields({
 				validate={validatePhone}
 				errorMessage={msg.invalidPhone}
 			/>
-			{!hideIdentity && (
+			{!forCoach && (
 				<>
 					<Field
 						label={t("admin.shared.fieldLabels.nif")}

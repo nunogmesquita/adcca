@@ -40,10 +40,11 @@ describe("ParentForm coach-child discount", () => {
 });
 
 describe("ParentForm for a coach", () => {
-	it("leaves out NIF and CC instead of listing them as blank", () => {
-		render(<ParentForm form={form} editing={false} onChange={vi.fn()} hideIdentity />);
+	it("leaves out NIF, CC and the discount instead of listing them as blank", () => {
+		render(<ParentForm form={form} editing={false} onChange={vi.fn()} forCoach />);
 		expect(screen.queryByText("NIF")).not.toBeInTheDocument();
 		expect(screen.queryByText("CC")).not.toBeInTheDocument();
+		expect(screen.queryByText("Desconto filho de treinador")).not.toBeInTheDocument();
 		expect(screen.getByText("Rui Silva")).toBeInTheDocument();
 	});
 });
