@@ -31,11 +31,14 @@ export async function keepStorage(): Promise<void> {
 	await navigator.storage?.persist?.().catch(() => undefined);
 }
 
-/** On an iPad or iPhone in the browser, where Safari clears saved data unless it is on the home screen. */
-export function shouldAddToHomeScreen(): boolean {
+/** An iPhone or an iPad. */
+export function isAppleMobile(): boolean {
 	const { userAgent, maxTouchPoints } = navigator;
 	// iPadOS calls itself a Mac: the touch screen gives it away.
-	const apple =
-		/iPad|iPhone/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
-	return apple && !window.matchMedia("(display-mode: standalone)").matches;
+	return /iPad|iPhone/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+}
+
+/** On an iPad or iPhone in the browser, where Safari clears saved data unless it is on the home screen. */
+export function shouldAddToHomeScreen(): boolean {
+	return isAppleMobile() && !window.matchMedia("(display-mode: standalone)").matches;
 }

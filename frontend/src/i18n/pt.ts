@@ -5255,6 +5255,33 @@ export const pt = {
 			notes: "Notas",
 			print: "Imprimir",
 			timeTbd: "Hora por confirmar",
+			send: "Enviar por WhatsApp",
+			sendTitle: "Enviar convocatória",
+			sendShare:
+				"Escolha o WhatsApp e depois o grupo {{team}}. A mensagem também fica copiada: se não aparecer, cole-a no grupo.",
+			sendDownload:
+				"O WhatsApp não deixa o site anexar ficheiros. O PDF é descarregado e a mensagem copiada: no grupo, cole a mensagem e anexe o PDF.",
+			sendMessage: "Mensagem",
+			sendInjured: "Convocados com lesão em aberto: {{names}}. Pode enviar na mesma.",
+			sendNoGroup:
+				"Falta o link do grupo {{team}}. O administrador pode adicioná-lo em Equipas. Pode enviar na mesma.",
+			share: "Partilhar",
+			openGroup: "Abrir só o grupo",
+			copyDownloadOpen: "Copiar, descarregar e abrir grupo",
+			copyDownload: "Copiar e descarregar",
+			sendDone: "Mensagem copiada e PDF descarregado. No grupo, cole a mensagem e anexe o PDF.",
+			sendNotCopied:
+				"PDF descarregado, mas não foi possível copiar a mensagem. Copie-a do campo acima.",
+			errorShare: "Não foi possível partilhar. Tente de novo.",
+			message: {
+				title: "*Convocatória {{team}}*",
+				day: "{{day}}, às {{time}}",
+				dayTbd: "{{day}}, hora por confirmar",
+				map: "Localização: {{link}}",
+				meeting: "Encontro às {{time}}",
+				list: "A lista dos convocados segue em PDF.",
+				thanks: "Obrigado e boa semana!",
+			},
 			noPlayers: "Ninguém convocado ainda.",
 			posterTitle: "Convocatória",
 			posterPlayers: "Convocados",
