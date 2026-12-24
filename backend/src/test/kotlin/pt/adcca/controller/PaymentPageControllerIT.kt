@@ -113,6 +113,7 @@ class PaymentPageControllerIT : ShopTestSupport() {
             jsonPath("$.subject") { value(order.orderNumber) }
             jsonPath("$.state") { value("OPEN") }
             jsonPath("$.lines[0].quantity") { value(2) }
+            jsonPath("$.lines[0].price") { exists() }
         }
 
         askMbway(order.accessToken, "20.00", "912345678").andExpect {

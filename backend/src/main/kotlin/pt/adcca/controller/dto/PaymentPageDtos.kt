@@ -36,7 +36,8 @@ data class PaymentPageResponse(
     val multibanco: MultibancoResponse?,
 )
 
-data class PaymentLineResponse(val name: String, val size: String?, val quantity: Int)
+/** [price] is for one unit. */
+data class PaymentLineResponse(val name: String, val size: String?, val quantity: Int, val price: BigDecimal)
 
 enum class MbwayAttemptState { WAITING, REFUSED, EXPIRED, FAILED }
 

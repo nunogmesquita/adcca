@@ -86,6 +86,9 @@ const FeriasDesportivasPage = lazy(() =>
 const HoopiPage = lazy(() =>
 	import("./pages/sports/HoopiPage").then((m) => ({ default: m.HoopiPage })),
 );
+const PaymentPage = lazy(() =>
+	import("./features/payment/PaymentPage").then((m) => ({ default: m.PaymentPage })),
+);
 const RentalPage = lazy(() =>
 	import("./pages/sports/RentalPage").then((m) => ({ default: m.RentalPage })),
 );
@@ -157,6 +160,16 @@ function AppRoutes() {
 				<Route path="pagamento/cancelado" element={<PaymentResultPage variant="cancelled" />} />
 				<Route path="*" element={<NotFoundPage />} />
 			</Route>
+
+			{/* Paying, for everything: no site menu, so nothing distracts */}
+			<Route
+				path="pagar/:token"
+				element={
+					<Suspense fallback={<PageLoading />}>
+						<PaymentPage />
+					</Suspense>
+				}
+			/>
 
 			{/* Sign-in pages and the admin and coach panels (each panel its own chunk) */}
 			<Route

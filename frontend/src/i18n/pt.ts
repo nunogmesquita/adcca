@@ -236,6 +236,82 @@ export const pt = {
 		pavilionRental: "Aluguer do pavilhão",
 	},
 
+	payment: {
+		pageTitle: "Pagamento",
+		summary: "O que está a pagar",
+		subject: { invoice: "Mensalidade de {{month}}", shop: "Encomenda {{number}}" },
+		dueUntil: "Pagar até {{date}}",
+		dueBefore: "Era para pagar até {{date}}",
+		backToShop: "Voltar à Loja",
+		contactClub: "Falar com o clube",
+		unavailable:
+			"Os pagamentos não estão disponíveis neste momento. Nada foi cobrado; tente de novo daqui a pouco.",
+		failedToAsk: "Não foi possível fazer o pedido. Tente de novo.",
+		choose: {
+			title: "Como quer pagar?",
+			mbway: "Aceita o pedido no telemóvel.",
+			multibanco: "Paga com uma referência.",
+			phone: "Número MB WAY",
+			phoneInvalid: "Indique um telemóvel português com 9 algarismos.",
+			pay: "Pagar {{amount}}",
+			seeReference: "Ver referência",
+			asking: "A enviar o pedido…",
+			creating: "A criar a referência…",
+		},
+		waiting: {
+			title: "Aceite na app MB WAY",
+			sentTo: "Enviámos o pedido para {{phone}}. Tem 4 minutos para aceitar.",
+			sentToEnd:
+				"Há um pedido à espera no telemóvel que termina em {{end}}. Tem 4 minutos para aceitar.",
+			timeLeft: "Tempo que falta",
+			onItsOwn: "Esta página muda sozinha quando o pagamento entrar.",
+			accepted: "Já aceitei",
+			checking: "A confirmar…",
+			notYet: "Ainda não recebemos a confirmação. Pode demorar uns segundos.",
+			multibanco: "Pagar antes por Multibanco",
+			wrongNumber: "Enganou-se no número? Quando o tempo acabar, pode pedir outra vez.",
+		},
+		confirming: {
+			title: "Estamos a confirmar",
+			text: "O tempo para aceitar acabou e estamos a ver se o pagamento entrou. Não pague outra vez: esta página muda sozinha.",
+		},
+		failed: {
+			title: "O pagamento não foi feito",
+			text: "O pedido foi recusado ou o tempo acabou. Não lhe foi cobrado nada.",
+			again: "Pedir outra vez",
+			multibanco: "Pagar por Multibanco",
+		},
+		reference: {
+			title: "Pague com esta referência",
+			entity: "Entidade",
+			reference: "Referência",
+			amount: "Valor",
+			validUntil: "Válida até {{date}}, às 23h59.",
+			sameAsEmail: "É a mesma que está no email e no PDF.",
+			sentTo: "Enviámos estes dados para {{email}}.",
+			sentByEmail: "Enviámos estes dados por email.",
+			mbway: "Pagar antes por MB WAY",
+		},
+		paid: {
+			title: "Está pago. Obrigado!",
+			receipt: "Enviamos o recibo por email.",
+			portal: "Ir para o portal",
+			confirmation: "Enviámos a confirmação por email. Avisamos quando puder levantar a encomenda.",
+			confirmationTo:
+				"Enviámos a confirmação para {{email}}. Avisamos quando puder levantar a encomenda.",
+			order: "Ver a encomenda",
+		},
+		closed: {
+			title: "Já não é possível pagar aqui",
+			shop: "O prazo acabou ou o clube anulou a encomenda. Se ainda a quiser, faça-a de novo na Loja.",
+			invoice: "O clube anulou ou alterou este pagamento. Não precisa de fazer nada.",
+		},
+		notFound: {
+			title: "Este link não abre nenhum pagamento",
+			text: "Confirme se o link está completo. Se veio de um email do clube, abra-o outra vez a partir daí.",
+		},
+	},
+
 	club: {
 		facts: {
 			title: "O clube em números",
@@ -4370,6 +4446,7 @@ export const pt = {
 		childType: {
 			choose: "Escolher",
 		},
+		copyList: { copy: "Copiar", copied: "Copiado", copyLabel: "Copiar {{what}}" },
 		quantityStepper: {
 			decrease: "Diminuir {{name}}",
 			increase: "Aumentar {{name}}",

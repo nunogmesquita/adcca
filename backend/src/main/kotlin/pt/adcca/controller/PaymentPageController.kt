@@ -77,7 +77,7 @@ class PaymentPageController(
             state = state,
             dueDate = invoice?.dueDate,
             paidAt = order?.paidAt ?: invoice?.paidAt,
-            lines = order?.items.orEmpty().map { PaymentLineResponse(it.name, it.size, it.quantity) },
+            lines = order?.items.orEmpty().map { PaymentLineResponse(it.name, it.size, it.quantity, it.price) },
             available = properties.enabled,
             now = now,
             mbway = if (open) lastAttempt(instruments) else null,
