@@ -59,9 +59,9 @@ describe("callUpDraft", () => {
 		expect(calledCount(toggle(on, "a"))).toBe(0);
 	});
 
-	it("never calls up an injured athlete", () => {
+	it("calls up an injured athlete when the coach picks them", () => {
 		const draft = toDraft(callUp([player("a", { injured: true })]), clock);
-		expect(calledCount(toggle(draft, "a"))).toBe(0);
+		expect(calledCount(toggle(draft, "a"))).toBe(1);
 	});
 
 	it("calls up the whole squad at once, leaving the injured off", () => {

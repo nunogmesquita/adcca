@@ -18,7 +18,7 @@ data class CallUpPlayerResponse(
     val birthDate: LocalDate,
     val guest: Boolean,
     val called: Boolean,
-    /** Held back by an injury: cannot be called up. */
+    /** Not cleared to play after an injury: a warning, never a block. */
     val injured: Boolean,
     /** A warning, never a block. Null for sports without age rules. */
     val emd: EmdStatus?,
@@ -38,6 +38,8 @@ data class CallUpResponse(
     val kit: String?,
     val notes: String?,
     val players: List<CallUpPlayerResponse>,
+    /** The team's WhatsApp group; null without one, or for a coach who only reads the team. */
+    val whatsappGroupLink: String? = null,
 )
 
 data class CallUpPlayerRequest(val athleteId: UUID? = null, val guest: Boolean? = null)

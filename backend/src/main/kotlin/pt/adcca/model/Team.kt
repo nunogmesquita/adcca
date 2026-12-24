@@ -62,4 +62,13 @@ class Team(
     @Column(nullable = false, columnDefinition = "jsonb")
     var tactics: List<String> = listOf("GR+3x1", "GR+4x0"),
 
-) : BaseEntity()
+    /** The team's own WhatsApp group; null follows the activity's, see [effectiveWhatsappGroupLink]. */
+    @Column(name = "whatsapp_group_link", length = 500)
+    var whatsappGroupLink: String? = null,
+
+) : BaseEntity() {
+
+    /** The group the team uses: its own, else its activity's. */
+    val effectiveWhatsappGroupLink: String?
+        get() = whatsappGroupLink ?: activity.whatsappGroupLink
+}

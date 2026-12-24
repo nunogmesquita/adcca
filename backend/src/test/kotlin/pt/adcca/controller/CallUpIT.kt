@@ -115,10 +115,16 @@ class CallUpIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `an injured athlete cannot be called up`() {
+    fun `an injured athlete, squad or guest, can be called up and stays flagged`() {
         injuryRepository.saveAndFlush(AthleteInjury(athleteId = rui.id!!, startedOn = LocalDate.now()))
         mvc.get(url(game)) { with(coachJwt) }.andExpect { jsonPath("$.players[?(@.name=='Rui')].injured") { value(true) } }
-        save(game, """{"players":[{"athleteId":"${rui.id}"}]}""").andExpect { status { isBadRequest() } }
+        injuryRepository.saveAndFlush(AthleteInjury(athleteId = visitor.id!!, startedOn = LocalDate.now()))
+        save(game, """{"players":[{"athleteId":"${rui.id}"},{"athleteId":"${visitor.id}","guest":true}]}""").andExpect {
+            status { isOk() }
+            jsonPath("$.players[?(@.called==true && @.injured==true)].name") {
+                value(org.hamcrest.Matchers.containsInAnyOrder("Rui", "Visitante"))
+            }
+        }
     }
 
     @Test
@@ -136,6 +142,32 @@ class CallUpIT : IntegrationTestBase() {
             .andExpect { status { isOk() } }
         save(game, """{"maxPlayers":0,"players":[]}""").andExpect { status { isBadRequest() } }
         save(game, """{"maxPlayers":31,"players":[]}""").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `the WhatsApp group is the team's own, else its activity's`() {
+        mvc.get(url(game)) { with(coachJwt) }.andExpect { jsonPath("$.whatsappGroupLink") { value(null) } }
+        val activity = activityRepository.findById(team.activity.id!!).orElseThrow()
+        activity.whatsappGroupLink = "https://chat.whatsapp.com/activity"
+        activityRepository.saveAndFlush(activity)
+        mvc.get(url(game)) { with(coachJwt) }
+            .andExpect { jsonPath("$.whatsappGroupLink") { value("https://chat.whatsapp.com/activity") } }
+        team.whatsappGroupLink = "https://chat.whatsapp.com/team"
+        teamRepository.saveAndFlush(team)
+        mvc.get(url(game)) { with(coachJwt) }
+            .andExpect { jsonPath("$.whatsappGroupLink") { value("https://chat.whatsapp.com/team") } }
+    }
+
+    @Test
+    fun `a coach who only reads the team does not get its WhatsApp group`() {
+        foreign.whatsappGroupLink = "https://chat.whatsapp.com/foreign"
+        teamRepository.saveAndFlush(foreign)
+        val theirs = event(foreign, TeamEventType.GAME, "2026-10-21T09:00:00Z", "2026-10-21T10:30:00Z")
+        mvc.get("/api/v1/admin/coaches/my-teams/${foreign.id}/calendar/events/${theirs.id}/call-up") { with(coachJwt) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.whatsappGroupLink") { value(null) }
+            }
     }
 
     @Test

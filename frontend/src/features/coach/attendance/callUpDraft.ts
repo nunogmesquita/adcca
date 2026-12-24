@@ -1,3 +1,4 @@
+import type { TeamEvent } from "@/api/coachCalendar";
 import type { CallUp, CallUpInput, CallUpPlayer } from "@/api/coachGames";
 import { lisbonParts } from "../calendar/calendarDates";
 
@@ -21,6 +22,9 @@ export function meetingTime(startsAt: string): string {
 	return lisbonParts(new Date(Date.parse(startsAt) - MEETING_BEFORE_MS).toISOString()).time;
 }
 
+/** Where a game is played: its pavilion, else the place written on the event. */
+export const gameVenue = (event: TeamEvent) => event.game?.venue ?? event.location;
+
 export function toDraft(callUp: CallUp, lisbonTime: (instant: string) => string): CallUpDraft {
 	return {
 		maxPlayers: String(callUp.maxPlayers),
@@ -39,13 +43,12 @@ export const maxOf = (draft: CallUpDraft): number | null => {
 	return Number.isInteger(n) && n >= 1 && n <= 30 ? n : null;
 };
 
-/** Calls an athlete up or takes them off; injured athletes are never called up. */
+/** Calls an athlete up or takes them off. An injured one can be called too: the coach decides. */
 export function toggle(draft: CallUpDraft, athleteId: string): CallUpDraft {
 	return {
 		...draft,
 		players: draft.players.flatMap((p) => {
 			if (p.athleteId !== athleteId) return [p];
-			if (p.injured) return [p];
 			// A guest who is taken off the call-up leaves the list altogether.
 			if (p.guest && p.called) return [];
 			return [{ ...p, called: !p.called }];
@@ -53,7 +56,7 @@ export function toggle(draft: CallUpDraft, athleteId: string): CallUpDraft {
 	};
 }
 
-/** Calls up the whole squad at once; injured athletes stay off. Guests are already called. */
+/** Calls up the whole squad at once; injured athletes stay off, to be picked one by one. Guests are already called. */
 export function callAll(draft: CallUpDraft): CallUpDraft {
 	return {
 		...draft,

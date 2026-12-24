@@ -111,6 +111,7 @@ class TeamService(
         name: String,
         coachIds: List<UUID>?,
         schedule: List<ScheduleSlotRequest>? = null,
+        whatsappGroupLink: String? = null,
     ): Team {
         val activity = activityRepository.findByIdWithLevel(activityId)
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(activityId))
@@ -126,6 +127,7 @@ class TeamService(
             activity = activity,
             coaches = coaches.toMutableSet(),
             schedule = schedule?.map { it.toScheduleSlot() },
+            whatsappGroupLink = HttpsLinks.optionalWhatsAppGroup(whatsappGroupLink),
         )
         return giveNewStaffAFunction(teamRepository.save(team)).also(automaticTrainings::sync)
     }
@@ -136,6 +138,7 @@ class TeamService(
         name: String,
         coachIds: List<UUID>?,
         schedule: List<ScheduleSlotRequest>? = null,
+        whatsappGroupLink: String? = null,
     ): Team {
         val team = teamRepository.findByIdWithDetails(id)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(id))
@@ -152,6 +155,7 @@ class TeamService(
         val coaches = resolveCoaches(coachIds)
 
         team.name = name
+        team.whatsappGroupLink = HttpsLinks.optionalWhatsAppGroup(whatsappGroupLink)
         syncCoaches(team, coaches)
         val newSchedule = schedule?.map { it.toScheduleSlot() }
         val rescheduled = newSchedule != team.schedule

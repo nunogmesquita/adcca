@@ -12,8 +12,6 @@ interface AvatarProps {
 	alt?: string;
 	size?: AvatarSize;
 	className?: string;
-	/** Load the photo at once, e.g. on a sheet that is printed while hidden on screen. */
-	eager?: boolean;
 	/** A click on the photo opens it full screen. */
 	expandable?: boolean;
 }
@@ -37,7 +35,6 @@ export function Avatar({
 	alt,
 	size = "lg",
 	className = "",
-	eager = false,
 	expandable = false,
 }: Readonly<AvatarProps>) {
 	const [open, setOpen] = useState(false);
@@ -56,7 +53,6 @@ export function Avatar({
 						alt={alt}
 						size={size}
 						className={className}
-						eager={eager}
 					/>
 				</button>
 				<ImageLightbox
@@ -73,7 +69,7 @@ export function Avatar({
 			<img
 				src={photoUrl}
 				alt={alt ?? initial}
-				loading={eager ? "eager" : "lazy"}
+				loading="lazy"
 				className={`shrink-0 rounded-full object-cover ${sizeClasses[size]} ${className}`}
 			/>
 		);

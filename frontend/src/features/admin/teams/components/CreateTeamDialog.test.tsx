@@ -136,7 +136,7 @@ describe("CreateTeamDialog", () => {
 		await user.click(coachCheckboxes[0]); // Ricardo Pinto
 		await user.click(within(dialog).getByRole("button", { name: "Criar" }));
 
-		expect(onConfirm).toHaveBeenCalledWith("Equipa C", "act-1", ["c1"], undefined);
+		expect(onConfirm).toHaveBeenCalledWith("Equipa C", "act-1", ["c1"], undefined, null);
 	});
 
 	it("should call onConfirm without coachIds when none selected", async () => {
@@ -147,7 +147,31 @@ describe("CreateTeamDialog", () => {
 		await user.selectOptions(within(dialog).getByLabelText("Escalão / Atividade"), "act-1");
 		await user.click(within(dialog).getByRole("button", { name: "Criar" }));
 
-		expect(onConfirm).toHaveBeenCalledWith("Equipa D", "act-1", undefined, undefined);
+		expect(onConfirm).toHaveBeenCalledWith("Equipa D", "act-1", undefined, undefined, null);
+	});
+
+	it("sends the team's own WhatsApp group, and null once it is cleared", async () => {
+		const user = userEvent.setup();
+		const { dialog, onConfirm } = renderDialog({
+			initialName: "Equipa A",
+			initialActivityId: "act-1",
+			initialWhatsappGroupLink: "https://chat.whatsapp.com/abc",
+			editMode: true,
+		});
+		const link = within(dialog).getByLabelText("Link WhatsApp (opcional)");
+		expect(link).toHaveValue("https://chat.whatsapp.com/abc");
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+		expect(onConfirm.mock.lastCall?.[4]).toBe("https://chat.whatsapp.com/abc");
+		await user.clear(link);
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+		expect(onConfirm.mock.lastCall?.[4]).toBeNull();
+	});
+
+	it("does not take a link that is not a WhatsApp group", async () => {
+		const { dialog } = renderDialog();
+		const link = within(dialog).getByLabelText("Link WhatsApp (opcional)");
+		await userEvent.type(link, "https://exemplo.pt/grupo");
+		expect(link).toBeInvalid();
 	});
 
 	it("should call onCancel when cancel is clicked", async () => {

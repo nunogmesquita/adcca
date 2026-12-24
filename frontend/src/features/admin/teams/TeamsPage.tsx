@@ -213,9 +213,16 @@ export function TeamsPage() {
 		activityId: string,
 		coachIds: string[] | undefined,
 		schedule: ScheduleSlotRequest[] | undefined,
+		whatsappGroupLink: string | null,
 	) => {
 		try {
-			const created = await createTeam({ activityId, name, coachIds, schedule });
+			const created = await createTeam({
+				activityId,
+				name,
+				coachIds,
+				schedule,
+				whatsappGroupLink,
+			});
 			setTeams((prev) => [...prev, created]);
 			setShowCreateDialog(false);
 		} catch (err) {
@@ -232,6 +239,7 @@ export function TeamsPage() {
 		_activityId: string,
 		coachIds: string[] | undefined,
 		schedule: ScheduleSlotRequest[] | undefined,
+		whatsappGroupLink: string | null,
 	) => {
 		if (!editingTeam) return;
 		try {
@@ -239,6 +247,7 @@ export function TeamsPage() {
 				name,
 				coachIds,
 				schedule,
+				whatsappGroupLink,
 			});
 			setTeams((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
 			setEditingTeam(null);
@@ -450,6 +459,7 @@ export function TeamsPage() {
 						startTime: s.startTime,
 						endTime: s.endTime,
 					}))}
+					initialWhatsappGroupLink={editingTeam.whatsappGroupLink}
 					title={t("admin.teams.editTitle")}
 					editMode
 				/>

@@ -3,6 +3,7 @@ package pt.adcca.controller.dto
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Size
 import java.util.UUID
 import pt.adcca.model.enums.Nivel
 import pt.adcca.model.enums.PlayerPosition
@@ -36,6 +37,8 @@ data class TeamResponse(
     /** What the coach portal shows and records for this team. */
     val features: TeamFeatures = TeamFeatures.of(sport, level),
     val tactics: List<String> = emptyList(),
+    /** The team's own WhatsApp group; null when it follows the activity's. */
+    val whatsappGroupLink: String? = null,
 )
 
 data class TeamCoachResponse(
@@ -70,6 +73,10 @@ data class CreateTeamRequest(
 
     /** Optional schedule slots assigned to this team (subset of activity's schedule) */
     val schedule: List<ScheduleSlotRequest>? = null,
+
+    /** The team's own WhatsApp group; blank or null follows the activity's. */
+    @field:Size(max = 500)
+    val whatsappGroupLink: String? = null,
 )
 
 data class UpdateTeamRequest(
@@ -80,6 +87,10 @@ data class UpdateTeamRequest(
 
     /** Optional schedule slots — null means inherit from activity */
     val schedule: List<ScheduleSlotRequest>? = null,
+
+    /** The team's own WhatsApp group; blank or null follows the activity's. */
+    @field:Size(max = 500)
+    val whatsappGroupLink: String? = null,
 )
 
 /** Moves [athleteId] from [fromTeamId] to the team in the path, in one transaction. */
@@ -135,6 +146,7 @@ fun Team.toResponse(isSuspended: ((TeamAthlete) -> Boolean)? = null): TeamRespon
         ageRules = AgeRules.of(this),
         features = TeamFeatures.of(this),
         tactics = this.tactics,
+        whatsappGroupLink = this.whatsappGroupLink,
     )
 }
 

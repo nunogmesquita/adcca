@@ -30,6 +30,11 @@ vi.mock("@/api/coachCalendar", async (original) => ({
 vi.mock("@/api/coachGames", () => games);
 vi.mock("@/api/coachAttendance", () => att);
 vi.mock("@/api/coachTeams", () => teams);
+const pdf = vi.hoisted(() => ({ callUpPdf: vi.fn(), printPdf: vi.fn(), downloadPdf: vi.fn() }));
+vi.mock("../print/callUpSheet", () => ({ callUpPdf: pdf.callUpPdf }));
+vi.mock("../print/a4Output", () => ({ printPdf: pdf.printPdf, downloadPdf: pdf.downloadPdf }));
+// Saving a coming game for offline fetches more, and has its own tests.
+vi.mock("../live/useGameSnapshot", () => ({ useGameSnapshot: () => ({ wanted: false }) }));
 vi.mock("@/api/opponentClubs", () => ({
 	fetchClubs: vi.fn().mockResolvedValue([]),
 	createClub: vi.fn(),
@@ -157,11 +162,12 @@ function show(path: string, tactics?: string[]) {
 }
 
 beforeEach(() => {
-	for (const group of [cal, games, att, teams])
+	for (const group of [cal, games, att, teams, pdf])
 		for (const fn of Object.values(group)) fn.mockReset();
 	cal.fetchSeasonSettings.mockResolvedValue(calendar.settings);
 	cal.fetchCalendar.mockImplementation(() => Promise.resolve(calendar));
 	games.fetchCallUp.mockResolvedValue(callUp());
+	pdf.callUpPdf.mockResolvedValue(new File(["pdf"], "convocatoria.pdf"));
 	att.fetchGuestCandidates.mockResolvedValue([]);
 	teams.fetchFunctionDoc.mockResolvedValue(doc());
 });
@@ -171,7 +177,6 @@ describe("GameLayout", () => {
 	it("heads the game with the opponent, the day, the score and the two tabs", async () => {
 		show("/jogos/g1/convocatoria");
 		expect(await screen.findByRole("heading", { name: "ADCCA vs Académico" })).toBeInTheDocument();
-		// The same line is also on the printable call-up, outside the page.
 		expect(screen.getAllByText(/sábado, 17 de outubro · 10:00 · Pavilhão/).length).toBeGreaterThan(
 			0,
 		);
@@ -278,14 +283,98 @@ describe("GameCallUpPage", () => {
 	});
 
 	it("prints only after the call-up is saved", async () => {
-		const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
 		show("/jogos/g1/convocatoria");
-		const button = await screen.findByRole("button", { name: "Imprimir convocatória" });
+		const button = await screen.findByRole("button", { name: "Imprimir" });
 		await userEvent.click(button);
-		expect(print).toHaveBeenCalled();
+		await waitFor(() => expect(pdf.printPdf).toHaveBeenCalled());
+		expect(pdf.callUpPdf.mock.lastCall?.[0]).toMatchObject({ teamName: "Iniciados A" });
 		await userEvent.click(screen.getByRole("button", { name: "Convocar Ana Reis" }));
-		expect(screen.getByRole("button", { name: "Imprimir convocatória" })).toBeDisabled();
-		print.mockRestore();
+		expect(screen.getByRole("button", { name: "Imprimir" })).toBeDisabled();
+	});
+
+	describe("sending to WhatsApp", () => {
+		const calledUp = (overrides: Partial<CallUp> = {}) =>
+			callUp({
+				version: 0,
+				players: callUp().players.map((p) => ({ ...p, called: true })),
+				...overrides,
+			});
+		const upcoming = (status: "SCHEDULED" | "CANCELLED" = "SCHEDULED"): TeamCalendar => ({
+			...calendar,
+			events: [
+				{
+					...event,
+					startsAt: "2099-10-17T09:00:00Z",
+					endsAt: "2099-10-17T10:30:00Z",
+					game: event.game && { ...event.game, status },
+				},
+			],
+		});
+		const sendButton = () => screen.findByRole("button", { name: "Enviar por WhatsApp" });
+
+		beforeEach(() => {
+			cal.fetchCalendar.mockImplementation(() => Promise.resolve(upcoming()));
+			games.fetchCallUp.mockResolvedValue(
+				calledUp({ whatsappGroupLink: "https://chat.whatsapp.com/abc" }),
+			);
+		});
+
+		it("on a computer copies the message, downloads the PDF and opens the group", async () => {
+			const user = userEvent.setup();
+			const open = vi.spyOn(window, "open").mockReturnValue(null);
+			show("/jogos/g1/convocatoria");
+			await user.click(await sendButton());
+			const dialog = await screen.findByRole("dialog");
+			const message = within(dialog).getByLabelText("Mensagem");
+			expect(message).toHaveDisplayValue(/\*Convocatória Iniciados A\*/);
+			await user.type(message, " Tragam água.");
+			await user.click(
+				await within(dialog).findByRole("button", { name: "Copiar, descarregar e abrir grupo" }),
+			);
+			expect(await within(dialog).findByText(/Mensagem copiada e PDF descarregado/)).toBeVisible();
+			expect(await navigator.clipboard.readText()).toMatch(/Tragam água\.$/);
+			expect(pdf.downloadPdf).toHaveBeenCalled();
+			expect(open.mock.lastCall?.[0]).toBe("https://chat.whatsapp.com/abc");
+			open.mockRestore();
+		});
+
+		it("names the injured and says when the group is missing, and still sends", async () => {
+			games.fetchCallUp.mockResolvedValue(
+				calledUp({
+					players: callUp().players.map((p) => ({
+						...p,
+						called: true,
+						injured: p.athleteId === "a",
+					})),
+				}),
+			);
+			show("/jogos/g1/convocatoria");
+			await userEvent.click(await sendButton());
+			const dialog = await screen.findByRole("dialog");
+			expect(within(dialog).getByText(/lesão em aberto: Ana Reis\./)).toBeInTheDocument();
+			expect(within(dialog).getByText(/Falta o link do grupo Iniciados A/)).toBeInTheDocument();
+			await waitFor(() =>
+				expect(within(dialog).getByRole("button", { name: "Copiar e descarregar" })).toBeEnabled(),
+			);
+		});
+
+		it("waits for the call-up to be saved and to have someone in it", async () => {
+			show("/jogos/g1/convocatoria");
+			expect(await sendButton()).toBeEnabled();
+			await userEvent.click(screen.getByRole("button", { name: "Tirar Ana Reis da convocatória" }));
+			expect(await sendButton()).toBeDisabled();
+			cleanup();
+			games.fetchCallUp.mockResolvedValue(callUp());
+			show("/jogos/g1/convocatoria");
+			expect(await sendButton()).toBeDisabled();
+		});
+
+		it("is not offered for a cancelled game", async () => {
+			cal.fetchCalendar.mockImplementation(() => Promise.resolve(upcoming("CANCELLED")));
+			show("/jogos/g1/convocatoria");
+			await screen.findByRole("button", { name: "Imprimir" });
+			expect(screen.queryByRole("button", { name: "Enviar por WhatsApp" })).toBeNull();
+		});
 	});
 
 	it("shows why saving failed and keeps the choices", async () => {

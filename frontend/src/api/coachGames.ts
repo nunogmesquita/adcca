@@ -14,7 +14,7 @@ export interface CallUpPlayer {
 	/** Trains with the team but is not in its squad. */
 	guest: boolean;
 	called: boolean;
-	/** Held back by an injury: cannot be called up. */
+	/** Not cleared to play after an injury: a warning, never a block. */
 	injured: boolean;
 	/** A warning, never a block. Null for sports without age rules. */
 	emd?: EmdStatus | null;
@@ -33,6 +33,8 @@ export interface CallUp {
 	kit: string | null;
 	notes: string | null;
 	players: CallUpPlayer[];
+	/** The team's WhatsApp group; none for a coach who only reads the team. */
+	whatsappGroupLink?: string | null;
 }
 
 export interface CallUpInput {

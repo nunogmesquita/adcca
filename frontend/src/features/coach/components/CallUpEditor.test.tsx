@@ -71,9 +71,10 @@ describe("CallUpEditor", () => {
 		expect(screen.getByRole("button", { name: /Rui/ })).toBeEnabled();
 	});
 
-	it("blocks an injured athlete", () => {
+	it("flags an injured athlete, who can still be called up", async () => {
 		render(<Harness initial={base([player("Ana", { injured: true })])} />);
-		expect(screen.getByRole("button", { name: "Convocar Ana" })).toBeDisabled();
+		await userEvent.click(screen.getByRole("button", { name: "Convocar Ana" }));
+		expect(screen.getByText("1 de 14 convocados")).toBeInTheDocument();
 		expect(screen.getByText("Lesão em aberto")).toBeInTheDocument();
 	});
 

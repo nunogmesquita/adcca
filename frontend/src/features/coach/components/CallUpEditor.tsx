@@ -154,17 +154,14 @@ function PlayerList({
 						<button
 							type="button"
 							onClick={() => onToggle(player.athleteId)}
-							disabled={player.injured || readOnly}
+							disabled={readOnly}
 							aria-label={
 								player.called
 									? t("coach.callUp.remove", { name: player.name })
 									: t("coach.callUp.add", { name: player.name })
 							}
-							title={player.injured ? t("coach.callUp.injuredBlocked") : undefined}
 							className={`flex min-h-12 w-full items-center gap-3 border border-border bg-surface px-3 text-start transition ${
-								readOnly
-									? "cursor-default"
-									: "cursor-pointer hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-60"
+								readOnly ? "cursor-default" : "cursor-pointer hover:bg-surface-dim"
 							}`}
 						>
 							<span className="w-8 shrink-0 text-center font-display text-xl text-primary">
