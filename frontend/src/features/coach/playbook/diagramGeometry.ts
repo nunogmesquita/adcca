@@ -1,4 +1,11 @@
-import type { CourtView, DiagramFrame, DiagramItem, DrawnMaterial } from "@/api/coachMoves";
+import {
+	type CourtView,
+	type DiagramFrame,
+	type DiagramItem,
+	type DrawnMaterial,
+	PLAYER_SIDES,
+	type PlayerSide,
+} from "@/api/coachMoves";
 
 /**
  * Turns a step of a move into plain shapes, in metres on the 40×20 court, so the screen (SVG) and the
@@ -28,7 +35,17 @@ export type DrawOp =
 			alpha?: number;
 	  }
 	| { op: "polygon"; points: Point[]; fill: string }
-	| { op: "text"; x: number; y: number; text: string; size: number; fill: string; bold: boolean };
+	| {
+			op: "text";
+			x: number;
+			y: number;
+			text: string;
+			size: number;
+			fill: string;
+			bold: boolean;
+			/** Starts at x instead of being centred on it. */
+			start?: boolean;
+	  };
 
 export type DiagramTheme = "screen" | "print";
 
@@ -36,10 +53,8 @@ export interface Palette {
 	floor: string;
 	line: string;
 	lineAlpha: number;
-	ours: string;
-	oursInk: string;
-	theirs: string;
-	theirsInk: string;
+	/** Each side's colour, and what is written on it. */
+	sides: Record<PlayerSide, { fill: string; ink: string }>;
 	goalkeeper: string;
 	goalkeeperInk: string;
 	ink: string;
@@ -49,16 +64,24 @@ export interface Palette {
 	object: string;
 }
 
+/** The colours beyond ours and theirs. They differ in lightness too, and none is the material's yellow. */
+const MORE_SIDES = {
+	BLUE: { fill: "#5ab4ff", ink: "#22293c" },
+	GREEN: { fill: "#3fae6a", ink: "#22293c" },
+	PINK: { fill: "#f7b6e6", ink: "#22293c" },
+};
+
 /** Screen courts are navy like the live game; printed ones pale, to save ink. Red and orange differ in lightness too. */
 export const PALETTES: Record<DiagramTheme, Palette> = {
 	screen: {
 		floor: "#22293c",
 		line: "#ffffff",
 		lineAlpha: 0.78,
-		ours: "#d42020",
-		oursInk: "#ffffff",
-		theirs: "#ff9245",
-		theirsInk: "#22293c",
+		sides: {
+			OURS: { fill: "#d42020", ink: "#ffffff" },
+			THEIRS: { fill: "#ff9245", ink: "#22293c" },
+			...MORE_SIDES,
+		},
 		goalkeeper: "#ffffff",
 		goalkeeperInk: "#22293c",
 		ink: "#ffffff",
@@ -70,10 +93,11 @@ export const PALETTES: Record<DiagramTheme, Palette> = {
 		floor: "#eef1f6",
 		line: "#22293c",
 		lineAlpha: 1,
-		ours: "#b30909",
-		oursInk: "#ffffff",
-		theirs: "#ff9245",
-		theirsInk: "#22293c",
+		sides: {
+			OURS: { fill: "#b30909", ink: "#ffffff" },
+			THEIRS: { fill: "#ff9245", ink: "#22293c" },
+			...MORE_SIDES,
+		},
 		goalkeeper: "#ffffff",
 		goalkeeperInk: "#22293c",
 		ink: "#22293c",
@@ -92,6 +116,70 @@ export function viewBox(view: CourtView): { x: number; y: number; w: number; h: 
 	if (view === "HALF_ATTACK") return { x: 20, y: -pad, w: 20 + pad, h: COURT_WIDTH + 2 * pad };
 	if (view === "HALF_DEFENCE") return { x: -pad, y: -pad, w: 20 + pad, h: COURT_WIDTH + 2 * pad };
 	return { x: -pad, y: -pad, w: COURT_LENGTH + 2 * pad, h: COURT_WIDTH + 2 * pad };
+}
+
+const LEGEND_SIZE = 0.9;
+const LEGEND_ROW = 1.7;
+
+/** Our goalkeeper, drawn white: a player of ours with the letters GR. */
+export const isKeeper = (item: DiagramItem) =>
+	item.kind === "PLAYER" && item.side === "OURS" && item.label?.toUpperCase() === "GR";
+
+/** The colours with players on the court, in the order they are offered; the goalkeeper is apart. */
+export const sidesOn = (frame: DiagramFrame): PlayerSide[] =>
+	PLAYER_SIDES.filter((side) =>
+		frame.items.some((item) => item.kind === "PLAYER" && item.side === side && !isKeeper(item)),
+	);
+
+/** Where each named colour goes under the court, in as many rows as they need. */
+function legend(frame: DiagramFrame) {
+	const box = viewBox(frame.view);
+	let [x, row] = [0, 0];
+	const entries = sidesOn(frame).flatMap((side) => {
+		const name = frame.teamNames?.[side]?.trim();
+		if (!name) return [];
+		// Text cannot be measured here, so each letter is given ample room.
+		const width = 1.4 + name.length * LEGEND_SIZE * 0.62;
+		if (x > 0 && x + width > box.w - 1) [x, row] = [0, row + 1];
+		const entry = {
+			side,
+			name,
+			x: box.x + 0.5 + x,
+			y: box.y + box.h + (row + 0.5) * LEGEND_ROW,
+		};
+		x += width + 0.8;
+		return [entry];
+	});
+	return { entries, height: entries.length > 0 ? (row + 1) * LEGEND_ROW : 0 };
+}
+
+/** The view, with room under it for the names of the colours when they have any. */
+export function frameBox(frame: DiagramFrame): ReturnType<typeof viewBox> {
+	const box = viewBox(frame.view);
+	return { ...box, h: box.h + legend(frame).height };
+}
+
+/** The names of the colours, on a strip under the court. */
+export function legendOps(frame: DiagramFrame, palette: Palette): DrawOp[] {
+	const { entries, height } = legend(frame);
+	if (entries.length === 0) return [];
+	const box = viewBox(frame.view);
+	return [
+		{ op: "rect", x: box.x, y: box.y + box.h, w: box.w, h: height, fill: palette.floor },
+		...entries.flatMap(({ side, name, x, y }): DrawOp[] => [
+			{ op: "circle", cx: x + 0.5, cy: y, r: 0.5, fill: palette.sides[side].fill },
+			{
+				op: "text",
+				x: x + 1.3,
+				y,
+				text: name,
+				size: LEGEND_SIZE,
+				fill: palette.ink,
+				bold: true,
+				start: true,
+			},
+		]),
+	];
 }
 
 export const PLAYER_RADIUS = 0.85;
@@ -407,13 +495,10 @@ export function ballOps(cx: number, cy: number, r: number): DrawOp[] {
 
 function playerOps(item: DiagramItem, palette: Palette): DrawOp[] {
 	const label = item.label ?? "";
-	const keeper = item.side === "OURS" && label.toUpperCase() === "GR";
-	const fill = keeper ? palette.goalkeeper : item.side === "THEIRS" ? palette.theirs : palette.ours;
-	const ink = keeper
-		? palette.goalkeeperInk
-		: item.side === "THEIRS"
-			? palette.theirsInk
-			: palette.oursInk;
+	const keeper = isKeeper(item);
+	const { fill, ink } = keeper
+		? { fill: palette.goalkeeper, ink: palette.goalkeeperInk }
+		: palette.sides[item.side ?? "OURS"];
 	const ops: DrawOp[] = [
 		{
 			op: "circle",

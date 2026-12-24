@@ -30,7 +30,7 @@ class MoveContentValidator(
             moment = moment(request.moment),
             tactic = text(request.tactic, MAX_TACTIC, "sistema"),
             keyPoints = keyPoints(request.keyPoints.orEmpty()),
-            frames = frames.map { diagrams.validate(it, objects = false, invalid = ::refuse) },
+            frames = frames.map { diagrams.validate(it, exercise = false, invalid = ::refuse) },
             principles = principles(request.principles.orEmpty()),
             exerciseIds = exercises(request.exerciseIds.orEmpty()),
             imageDocumentId = request.imageDocumentId,

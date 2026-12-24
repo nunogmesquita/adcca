@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -230,5 +230,42 @@ describe("CourtBoardEditor", () => {
 		expect(screen.queryByRole("application")).toBeNull();
 		await userEvent.click(screen.getByRole("button", { name: "Bola" }));
 		expect(court()).toBeInTheDocument();
+	});
+
+	it("gives an exercise more colours, named under the court, and recolours several players", async () => {
+		render(<Harness start={[{ view: "FULL", note: null, items: [] }]} exercise />);
+		await userEvent.click(screen.getByRole("button", { name: "Rosa" }));
+		fireEvent.pointerDown(court(), at(5, 5));
+		fireEvent.pointerUp(court(), at(5, 5));
+		expect(latest[0]?.items[0]).toMatchObject({ side: "PINK", label: "1" });
+
+		fireEvent.change(screen.getByRole("textbox", { name: "Nome da cor Rosa" }), {
+			target: { value: "Joker" },
+		});
+		expect(latest[0]?.items[0]).toMatchObject({ label: "J" });
+		await userEvent.click(screen.getByRole("button", { name: "Joker" }));
+		fireEvent.pointerDown(court(), at(15, 5));
+		fireEvent.pointerUp(court(), at(15, 5));
+		expect(latest[0]?.items[1]).toMatchObject({ side: "PINK", label: "J" });
+		expect(court().textContent).toContain("Joker");
+
+		// The strip with the names is not a place to put players.
+		fireEvent.pointerDown(court(), at(15, 22));
+		expect(latest[0]?.items).toHaveLength(2);
+
+		await userEvent.click(screen.getByRole("button", { name: "Mover" }));
+		const handles = court().querySelectorAll("circle.cursor-move");
+		fireEvent.pointerDown(handles[0] as Element, at(5, 5));
+		fireEvent.pointerUp(court(), at(5, 5));
+		fireEvent.pointerDown(handles[1] as Element, { ...at(15, 5), metaKey: true });
+		const picker = screen.getByRole("group", { name: "Cor" });
+		await userEvent.click(within(picker).getByRole("button", { name: "Azul" }));
+		expect(latest[0]?.items.map((i) => i.side)).toEqual(["BLUE", "BLUE"]);
+	});
+
+	it("keeps a move to ours and theirs", () => {
+		render(<Harness start={[{ view: "FULL", note: null, items: [] }]} />);
+		expect(screen.getByRole("button", { name: "Nosso" })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Azul" })).toBeNull();
 	});
 });

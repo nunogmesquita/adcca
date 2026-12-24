@@ -6,6 +6,7 @@ import pt.adcca.model.DiagramFrame
 import pt.adcca.model.DiagramItem
 import pt.adcca.model.DiagramItemKind
 import pt.adcca.model.MaterialItem
+import pt.adcca.model.PlayerSide
 
 /**
  * Checks a drawing on the court, of a move or an exercise. Coordinates are metres on a 40x20 court, with a
@@ -15,11 +16,11 @@ import pt.adcca.model.MaterialItem
 @Component
 class DiagramValidator {
 
-    /** [objects] is whether training material can be on the court. */
-    fun validate(frame: DiagramFrame, objects: Boolean, invalid: (String) -> Nothing): DiagramFrame =
-        Check(objects, invalid).frame(frame)
+    /** [exercise] is whether training material, more than two teams and their names can be on the court. */
+    fun validate(frame: DiagramFrame, exercise: Boolean, invalid: (String) -> Nothing): DiagramFrame =
+        Check(exercise, invalid).frame(frame)
 
-    private class Check(private val objects: Boolean, private val invalid: (String) -> Nothing) {
+    private class Check(private val exercise: Boolean, private val invalid: (String) -> Nothing) {
 
         fun frame(frame: DiagramFrame): DiagramFrame {
             if (frame.items.size > MAX_ITEMS) invalid("elementos do passo")
@@ -27,7 +28,19 @@ class DiagramValidator {
             if (note != null && note.length > MAX_NOTE) invalid("nota do passo")
             // A text left empty says nothing, so it is not kept.
             val items = frame.items.filterNot { it.kind == DiagramItemKind.TEXT && it.text.isNullOrBlank() }
-            return frame.copy(note = note, items = items.map(::item))
+            return frame.copy(note = note, items = items.map(::item), teamNames = teamNames(frame))
+        }
+
+        /** The names given to colours that are on the court; the others say nothing, so they are not kept. */
+        private fun teamNames(frame: DiagramFrame): Map<PlayerSide, String>? {
+            if (!exercise) return null
+            val playing = frame.items.mapNotNull { it.side }.toSet()
+            val names = frame.teamNames.orEmpty()
+                .filterKeys { it in playing }
+                .mapValues { (_, name) -> name?.trim().orEmpty() }
+                .filterValues { it.isNotEmpty() }
+            if (names.values.any { it.length > MAX_TEAM_NAME }) invalid("nome da equipa")
+            return names.ifEmpty { null }
         }
 
         private fun item(item: DiagramItem): DiagramItem {
@@ -46,6 +59,7 @@ class DiagramValidator {
         private fun player(item: DiagramItem): DiagramItem {
             val label = item.label?.trim().orEmpty()
             if (item.side == null || label.length > MAX_LABEL) invalidItem()
+            if (!exercise && item.side !in MOVE_SIDES) invalidItem()
             if (item.number != null && item.number !in 1..MAX_SHIRT) invalidItem()
             return DiagramItem(item.kind, item.x, item.y, side = item.side, label = label, number = item.number)
         }
@@ -64,7 +78,7 @@ class DiagramValidator {
         }
 
         private fun material(item: DiagramItem): DiagramItem {
-            if (!objects || item.material !in DRAWN) invalidItem()
+            if (!exercise || item.material !in DRAWN) invalidItem()
             return DiagramItem(item.kind, item.x, item.y, angle = angle(item), material = item.material)
         }
 
@@ -95,6 +109,10 @@ class DiagramValidator {
             MaterialItem.ESTACAS, MaterialItem.ARCOS, MaterialItem.BARREIRAS, MaterialItem.ESCADA_COORDENACAO,
             MaterialItem.BANCO,
         )
+
+        /** A move is ours against theirs. */
+        val MOVE_SIDES = setOf(PlayerSide.OURS, PlayerSide.THEIRS)
+        const val MAX_TEAM_NAME = 20
         const val MAX_ITEMS = 40
         const val MAX_NOTE = 200
         const val MAX_LABEL = 3

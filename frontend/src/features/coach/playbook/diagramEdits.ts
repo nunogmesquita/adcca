@@ -1,12 +1,11 @@
-import type { DiagramFrame, DiagramItem, DrawnMaterial } from "@/api/coachMoves";
-import { DRAWN_MATERIALS, MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
-import { COURT_LENGTH, COURT_WIDTH } from "./diagramGeometry";
+import type { DiagramFrame, DiagramItem, DrawnMaterial, PlayerSide } from "@/api/coachMoves";
+import { DRAWN_MATERIALS, MAX_FRAMES, MAX_ITEMS, PLAYER_SIDES } from "@/api/coachMoves";
+import { COURT_LENGTH, COURT_WIDTH, isKeeper } from "./diagramGeometry";
 
 /** What a tap on the court adds. "SELECT" picks and drags what is there instead. */
 export type DiagramTool =
 	| "SELECT"
-	| "OURS"
-	| "THEIRS"
+	| PlayerSide
 	| "KEEPER"
 	| "BALL"
 	| "PASS"
@@ -27,6 +26,16 @@ export const isArrowTool = (tool: DiagramTool): tool is ArrowTool =>
 export const isMaterial = (tool: DiagramTool): tool is DrawnMaterial =>
 	(DRAWN_MATERIALS as readonly string[]).includes(tool);
 
+/** The colours a player can have in an exercise; the goalkeeper is white. */
+export const PLAYER_COLOURS = [...PLAYER_SIDES, "KEEPER"] as const;
+export type PlayerColour = (typeof PLAYER_COLOURS)[number];
+
+export const isSide = (tool: DiagramTool): tool is PlayerSide =>
+	(PLAYER_SIDES as readonly string[]).includes(tool);
+
+export const colourOf = (item: DiagramItem): PlayerColour =>
+	isKeeper(item) ? "KEEPER" : (item.side ?? "OURS");
+
 /** Our outfield players in the order a coach usually places them; then letters run out and it is "J". */
 const OUR_LABELS = ["FX", "AD", "AE", "PV"];
 const MARGIN = 3;
@@ -42,12 +51,22 @@ export function clampPoint(x: number, y: number): [number, number] {
 	];
 }
 
-/** The next free label for a player on that side: FX, AD, AE, PV for ours; 1 to 5, then GR, for theirs. */
-export function nextLabel(frame: DiagramFrame, tool: "OURS" | "THEIRS"): string {
-	const side = tool === "OURS" ? "OURS" : "THEIRS";
+const isJoker = (name?: string) => /joker|jóquer/i.test(name ?? "");
+
+/**
+ * The next free label for a player on that side: FX, AD, AE, PV for ours; 1 to 5, then GR, for theirs;
+ * 1, 2, 3… for the other colours. Jokers are all J.
+ */
+export function nextLabel(frame: DiagramFrame, side: PlayerSide): string {
+	if (isJoker(frame.teamNames?.[side])) return "J";
 	const used = new Set(
 		frame.items.filter((i) => i.kind === "PLAYER" && i.side === side).map((i) => i.label ?? ""),
 	);
+	if (side !== "OURS" && side !== "THEIRS") {
+		let next = 1;
+		while (used.has(String(next))) next++;
+		return String(next);
+	}
 	const options = side === "OURS" ? OUR_LABELS : ["1", "2", "3", "4", "5", "GR"];
 	return options.find((label) => !used.has(label)) ?? (side === "OURS" ? "J" : "X");
 }
@@ -60,10 +79,10 @@ export function newItem(
 	y: number,
 ): DiagramItem | null {
 	const [px, py] = clampPoint(x, y);
+	if (isSide(tool)) {
+		return { kind: "PLAYER", x: px, y: py, side: tool, label: nextLabel(frame, tool) };
+	}
 	switch (tool) {
-		case "OURS":
-		case "THEIRS":
-			return { kind: "PLAYER", x: px, y: py, side: tool, label: nextLabel(frame, tool) };
 		case "KEEPER":
 			return { kind: "PLAYER", x: px, y: py, side: "OURS", label: "GR" };
 		case "BALL":
@@ -105,6 +124,42 @@ export function updateItem(
 		...frame,
 		items: frame.items.map((item, i) => (i === index ? { ...item, ...patch } : item)),
 	};
+}
+
+/**
+ * Says who the players of a colour are. Once they are jokers, those already on the court trade the
+ * number they were given for a J.
+ */
+export function nameTeam(frame: DiagramFrame, side: PlayerSide, name: string): DiagramFrame {
+	const jokers = isJoker(name) && !isJoker(frame.teamNames?.[side]);
+	return {
+		...frame,
+		teamNames: { ...frame.teamNames, [side]: name },
+		items: frame.items.map((item) =>
+			jokers && item.kind === "PLAYER" && item.side === side && /^\d+$/.test(item.label ?? "")
+				? { ...item, label: "J" }
+				: item,
+		),
+	};
+}
+
+/**
+ * Gives the players among the picked items another colour. They keep their letters, but for the
+ * goalkeeper, who is told by them.
+ */
+export function recolour(
+	frame: DiagramFrame,
+	indexes: readonly number[],
+	colour: PlayerColour,
+): DiagramFrame {
+	return indexes.reduce((now, index) => {
+		const item = now.items[index];
+		if (item?.kind !== "PLAYER" || colourOf(item) === colour) return now;
+		if (colour === "KEEPER") return updateItem(now, index, { side: "OURS", label: "GR" });
+		const wasGr = colour === "OURS" && item.label?.toUpperCase() === "GR";
+		const label = wasGr ? nextLabel(now, colour) : item.label;
+		return updateItem(now, index, { side: colour, label });
+	}, frame);
 }
 
 export function removeItems(frame: DiagramFrame, indexes: readonly number[]): DiagramFrame {

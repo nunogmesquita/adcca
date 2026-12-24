@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import type { ArrowStyle, DiagramItem, PlayerSide } from "@/api/coachMoves";
 import { t } from "@/i18n";
 import { TURNABLE } from "../diagramGeometry";
@@ -6,6 +6,8 @@ import { TURNABLE } from "../diagramGeometry";
 interface SelectedItemFieldsProps {
 	readonly item: DiagramItem;
 	readonly onChange: (patch: Partial<DiagramItem>) => void;
+	/** What picks a player's colour in an exercise, in place of ours or theirs. */
+	readonly colours?: ReactNode;
 	/** The field with the item's own text, so typing on the court can go straight into it. */
 	readonly textRef?: Ref<HTMLInputElement>;
 }
@@ -20,7 +22,7 @@ const within = (min: number, max: number) => (typed: string) =>
 	Math.min(max, Math.max(min, Math.round(Number(typed))));
 
 /** The few things to set on the picked item that dragging cannot: letters, number, kind of arrow, curve. */
-export function SelectedItemFields({ item, onChange, textRef }: SelectedItemFieldsProps) {
+export function SelectedItemFields({ item, onChange, colours, textRef }: SelectedItemFieldsProps) {
 	const fields = (() => {
 		switch (item.kind) {
 			case "PLAYER":
@@ -49,20 +51,26 @@ export function SelectedItemFields({ item, onChange, textRef }: SelectedItemFiel
 								}
 							/>
 						</label>
-						<label className={label}>
-							{t("coach.moves.editor.side")}
-							<select
-								className={input}
-								value={item.side ?? "OURS"}
-								onChange={(e) => onChange({ side: e.target.value as PlayerSide })}
-							>
-								{SIDES.map((side) => (
-									<option key={side} value={side}>
-										{t(`coach.moves.editor.sides.${side}`)}
-									</option>
-								))}
-							</select>
-						</label>
+						{colours ?? (
+							<label className={label}>
+								{t("coach.moves.editor.side")}
+								<select
+									className={input}
+									value={item.side ?? "OURS"}
+									onChange={(e) => onChange({ side: e.target.value as PlayerSide })}
+								>
+									{SIDES.map((side) => (
+										<option key={side} value={side}>
+											{t(
+												side === "OURS"
+													? "coach.moves.editor.sides.OURS"
+													: "coach.moves.editor.sides.THEIRS",
+											)}
+										</option>
+									))}
+								</select>
+							</label>
+						)}
 					</>
 				);
 			case "ARROW":

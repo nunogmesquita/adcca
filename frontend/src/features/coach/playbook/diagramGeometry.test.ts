@@ -5,8 +5,10 @@ import {
 	arrowHead,
 	arrowOps,
 	courtOps,
+	frameBox,
 	frameOps,
 	itemOps,
+	legendOps,
 	length,
 	PALETTES,
 	viewBox,
@@ -106,5 +108,28 @@ describe("diagramGeometry", () => {
 		expect(circles[0].op === "circle" && circles[0].fill).toBe("#ffffff");
 		expect(circles[1].op === "circle" && circles[1].fill).toBe("#ff9245");
 		expect(ops.some((o) => o.op === "text" && o.text === "7")).toBe(true);
+	});
+
+	it("makes room under the court for the names of the colours that are on it", () => {
+		const frame: DiagramFrame = {
+			view: "HALF_ATTACK",
+			note: null,
+			items: [
+				{ kind: "PLAYER", x: 25, y: 5, side: "OURS", label: "FX" },
+				{ kind: "PLAYER", x: 30, y: 5, side: "PINK", label: "J" },
+			],
+		};
+		expect(frameBox(frame)).toEqual(viewBox("HALF_ATTACK"));
+		expect(legendOps(frame, PALETTES.screen)).toEqual([]);
+
+		const teamNames = { OURS: "a".repeat(20), PINK: "b".repeat(20), BLUE: "Ninguém" };
+		const names = legendOps({ ...frame, teamNames }, PALETTES.screen).filter(
+			(o) => o.op === "text",
+		);
+		expect(names).toHaveLength(2);
+		// Too long for one row: the second goes under the first, inside the picture.
+		const box = frameBox({ ...frame, teamNames });
+		expect(names[1]?.y).toBeGreaterThan(names[0]?.y ?? 0);
+		expect(names[1]?.y).toBeLessThan(box.y + box.h);
 	});
 });

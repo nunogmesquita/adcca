@@ -57,7 +57,7 @@ class ExerciseContentValidator(
     /** A drawing comes with its picture, which is what lists, plans and PDFs show. */
     private fun drawing(request: ExerciseRequest): DiagramFrame? {
         if (request.drawing == null || request.diagramDocumentId == null) return null
-        return diagrams.validate(request.drawing, objects = true) { throw BadRequestException(invalid(it)) }
+        return diagrams.validate(request.drawing, exercise = true) { throw BadRequestException(invalid(it)) }
     }
 
     /** Each item once, in a sensible amount. */
