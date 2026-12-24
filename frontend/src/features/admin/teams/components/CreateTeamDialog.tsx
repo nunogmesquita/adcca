@@ -2,6 +2,7 @@ import type React from "react";
 import { useMemo, useState } from "react";
 import type { AdminActivity, Coach } from "@/api/admin.ts";
 import type { ScheduleSlotRequest } from "@/api/teams.ts";
+import { TextField } from "@/components/form/TextField";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
 
@@ -14,6 +15,8 @@ interface CreateTeamDialogProps {
 		activityId: string,
 		coachIds: string[] | undefined,
 		schedule: ScheduleSlotRequest[] | undefined,
+		/** Null follows the activity's group. */
+		whatsappGroupLink: string | null,
 	) => void;
 	onCancel: () => void;
 	/** If provided, pre-fills the form for editing */
@@ -21,6 +24,7 @@ interface CreateTeamDialogProps {
 	initialCoachIds?: string[];
 	initialActivityId?: string;
 	initialSchedule?: ScheduleSlotRequest[];
+	initialWhatsappGroupLink?: string | null;
 	title?: string;
 	/** When editing, hide sport/activity selection */
 	editMode?: boolean;
@@ -50,6 +54,7 @@ export function CreateTeamDialog({
 	initialCoachIds = [],
 	initialActivityId = "",
 	initialSchedule,
+	initialWhatsappGroupLink,
 	title = t("admin.teams.createTeam"),
 	editMode = false,
 }: Readonly<CreateTeamDialogProps>) {
@@ -60,6 +65,7 @@ export function CreateTeamDialog({
 	const [selectedSport, setSelectedSport] = useState(
 		() => activities.find((a) => a.id === initialActivityId)?.sport ?? sports[0] ?? "",
 	);
+	const [whatsappGroupLink, setWhatsappGroupLink] = useState(initialWhatsappGroupLink ?? "");
 	const [activityId, setActivityId] = useState(initialActivityId);
 
 	// Schedule slot selection — tracks which slots are selected by their key
@@ -122,6 +128,7 @@ export function CreateTeamDialog({
 			targetActivity || initialActivityId,
 			selectedCoachIds.size > 0 ? [...selectedCoachIds] : undefined,
 			schedule,
+			whatsappGroupLink.trim() || null,
 		);
 	};
 
@@ -243,6 +250,24 @@ export function CreateTeamDialog({
 								<p className="text-xs text-text-light italic">{t("common.noCoach")}</p>
 							)}
 						</div>
+					</div>
+
+					<div>
+						<TextField
+							label={t("admin.teams.whatsappLabel")}
+							type="url"
+							value={whatsappGroupLink}
+							onChange={setWhatsappGroupLink}
+							placeholder="https://chat.whatsapp.com/..."
+							pattern="\s*https://chat\.whatsapp\.com/.+"
+							title={t("admin.teams.whatsappInvalid")}
+							maxLength={500}
+						/>
+						<p className="mt-1 text-xs text-text-light">
+							{selectedActivity && !selectedActivity.whatsappGroupLink
+								? t("admin.teams.whatsappHintNone", { level: selectedActivity.level })
+								: t("admin.teams.whatsappHint")}
+						</p>
 					</div>
 
 					{/* Schedule slot selection */}

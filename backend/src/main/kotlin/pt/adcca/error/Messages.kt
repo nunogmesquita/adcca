@@ -195,6 +195,7 @@ object Messages {
     const val LIVE_NOT_STARTED = "O jogo ainda não começou."
     const val GAME_ONLY = "Isto só existe para jogos."
     const val MEDIA_URL_INVALID = "Indique um link https válido."
+    const val WHATSAPP_GROUP_LINK_INVALID = "O link do grupo tem de começar por https://chat.whatsapp.com/."
     const val MEDIA_OFFSET_INVALID = "O início do jogo no vídeo não pode ser negativo."
     const val MEDIA_NOT_FOUND = "Ligação não encontrada."
     const val EVENT_NOT_FOUND = "Evento não encontrado"

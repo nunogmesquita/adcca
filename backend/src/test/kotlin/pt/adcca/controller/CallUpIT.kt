@@ -139,6 +139,32 @@ class CallUpIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the WhatsApp group is the team's own, else its activity's`() {
+        mvc.get(url(game)) { with(coachJwt) }.andExpect { jsonPath("$.whatsappGroupLink") { value(null) } }
+        val activity = activityRepository.findById(team.activity.id!!).orElseThrow()
+        activity.whatsappGroupLink = "https://chat.whatsapp.com/activity"
+        activityRepository.saveAndFlush(activity)
+        mvc.get(url(game)) { with(coachJwt) }
+            .andExpect { jsonPath("$.whatsappGroupLink") { value("https://chat.whatsapp.com/activity") } }
+        team.whatsappGroupLink = "https://chat.whatsapp.com/team"
+        teamRepository.saveAndFlush(team)
+        mvc.get(url(game)) { with(coachJwt) }
+            .andExpect { jsonPath("$.whatsappGroupLink") { value("https://chat.whatsapp.com/team") } }
+    }
+
+    @Test
+    fun `a coach who only reads the team does not get its WhatsApp group`() {
+        foreign.whatsappGroupLink = "https://chat.whatsapp.com/foreign"
+        teamRepository.saveAndFlush(foreign)
+        val theirs = event(foreign, TeamEventType.GAME, "2026-10-21T09:00:00Z", "2026-10-21T10:30:00Z")
+        mvc.get("/api/v1/admin/coaches/my-teams/${foreign.id}/calendar/events/${theirs.id}/call-up") { with(coachJwt) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.whatsappGroupLink") { value(null) }
+            }
+    }
+
+    @Test
     fun `duplicates are refused`() {
         save(game, """{"players":[{"athleteId":"${ana.id}"},{"athleteId":"${ana.id}"}]}""")
             .andExpect { status { isBadRequest() } }

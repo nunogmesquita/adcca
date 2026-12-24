@@ -38,6 +38,8 @@ data class CallUpResponse(
     val kit: String?,
     val notes: String?,
     val players: List<CallUpPlayerResponse>,
+    /** The team's WhatsApp group; null without one, or for a coach who only reads the team. */
+    val whatsappGroupLink: String? = null,
 )
 
 data class CallUpPlayerRequest(val athleteId: UUID? = null, val guest: Boolean? = null)

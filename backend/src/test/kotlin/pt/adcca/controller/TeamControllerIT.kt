@@ -288,6 +288,27 @@ class TeamControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should keep the team's own WhatsApp group, clear it, and refuse any other link`() {
+        val team = teamRepository.save(Team(name = "Equipa W", activity = activity))
+        fun update(link: String?) = mockMvc.put("/api/v1/admin/teams/${team.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("name" to "Equipa W", "whatsappGroupLink" to link))
+        }
+
+        update(" https://chat.whatsapp.com/AbC ").andExpect {
+            status { isOk() }
+            jsonPath("$.whatsappGroupLink") { value("https://chat.whatsapp.com/AbC") }
+        }
+        listOf("https://exemplo.pt/grupo", "http://chat.whatsapp.com/AbC", "javascript:alert(1)").forEach { link ->
+            update(link).andExpect { status { isBadRequest() } }
+        }
+        update("").andExpect {
+            status { isOk() }
+            jsonPath("$.whatsappGroupLink") { value(null) }
+        }
+    }
+
+    @Test
     fun `Should delete a team`() {
         // Given
         val team = teamRepository.save(Team(name = "To Delete", activity = activity))

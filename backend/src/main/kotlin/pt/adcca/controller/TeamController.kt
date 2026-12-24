@@ -89,6 +89,7 @@ class TeamController(
             name = request.name,
             coachIds = request.coachIds,
             schedule = request.schedule,
+            whatsappGroupLink = request.whatsappGroupLink,
         )
         return teamService.getTeamById(team.id!!).toResponse(suspensionChecker())
     }
@@ -105,6 +106,7 @@ class TeamController(
             name = request.name,
             coachIds = request.coachIds,
             schedule = request.schedule,
+            whatsappGroupLink = request.whatsappGroupLink,
         )
         return teamService.getTeamById(id).toResponse(suspensionChecker())
     }

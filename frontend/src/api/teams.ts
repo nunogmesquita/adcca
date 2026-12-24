@@ -86,6 +86,8 @@ export interface Team {
 	ageRules: AgeRules | null;
 	features: TeamFeatures;
 	tactics: string[];
+	/** The team's own WhatsApp group; null or missing when it follows the activity's. */
+	whatsappGroupLink?: string | null;
 }
 
 export interface ScheduleSlotRequest {
@@ -99,12 +101,16 @@ export interface CreateTeamRequest {
 	name: string;
 	coachIds?: string[];
 	schedule?: ScheduleSlotRequest[];
+	/** Null follows the activity's group. */
+	whatsappGroupLink?: string | null;
 }
 
 export interface UpdateTeamRequest {
 	name: string;
 	coachIds?: string[];
 	schedule?: ScheduleSlotRequest[];
+	/** Null follows the activity's group. */
+	whatsappGroupLink?: string | null;
 }
 
 export interface AddAthletesRequest {

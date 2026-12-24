@@ -22,4 +22,16 @@ object HttpsLinks {
 
     /** Null for a blank link, otherwise as [required]. */
     fun optional(url: String?): String? = url?.trim()?.ifBlank { null }?.let(::required)
+
+    /** Null for a blank link, otherwise a WhatsApp group invite. */
+    fun optionalWhatsAppGroup(url: String?): String? {
+        val link = url?.trim()?.ifBlank { null } ?: return null
+        val uri = runCatching { URI(link) }.getOrNull()
+        if (uri?.scheme != "https" || uri.host != WHATSAPP_GROUP_HOST) {
+            throw BadRequestException(Messages.WHATSAPP_GROUP_LINK_INVALID)
+        }
+        return link
+    }
+
+    private const val WHATSAPP_GROUP_HOST = "chat.whatsapp.com"
 }

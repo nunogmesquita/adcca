@@ -33,6 +33,8 @@ export interface CallUp {
 	kit: string | null;
 	notes: string | null;
 	players: CallUpPlayer[];
+	/** The team's WhatsApp group; none for a coach who only reads the team. */
+	whatsappGroupLink?: string | null;
 }
 
 export interface CallUpInput {

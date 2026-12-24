@@ -43,7 +43,7 @@ class CallUpService(
     fun get(teamId: UUID, eventId: UUID, coachId: UUID): CallUpResponse {
         val team = accessibleTeam(teamId, coachId, TeamAccess.READ)
         val event = gameOf(teamId, eventId)
-        return toResponse(team, event, callUpRepository.findByEventId(event.id!!))
+        return toResponse(team, event, callUpRepository.findByEventId(event.id!!), coachId)
     }
 
     @Transactional
@@ -66,7 +66,7 @@ class CallUpService(
         callUp.players.clear()
         callUp.players.addAll(players)
         try {
-            return toResponse(team, event, callUpRepository.saveAndFlush(callUp))
+            return toResponse(team, event, callUpRepository.saveAndFlush(callUp), coachId)
         } catch (e: OptimisticLockingFailureException) {
             throw ConflictException(Messages.CALL_UP_STALE_ANON).apply { initCause(e) }
         }
@@ -103,7 +103,7 @@ class CallUpService(
     private fun injuredIds(team: Team): Set<UUID> =
         injuryService.blockedFromGames(squadService.activeSquad(team).map { it.athlete.id!! })
 
-    private fun toResponse(team: Team, event: TeamEvent, callUp: CallUp?): CallUpResponse {
+    private fun toResponse(team: Team, event: TeamEvent, callUp: CallUp?, coachId: UUID): CallUpResponse {
         val called = callUp?.players.orEmpty().associateBy { it.athleteId }
         val injured = injuredIds(team)
         val everyone = squadService.activeSquad(team).map { it.athlete.id!! } + called.keys
@@ -157,6 +157,7 @@ class CallUpService(
             kit = callUp?.kit,
             notes = callUp?.notes,
             players = squad + guests,
+            whatsappGroupLink = team.effectiveWhatsappGroupLink.takeIf { coachTeamAccess.canWrite(team, coachId) },
         )
     }
 

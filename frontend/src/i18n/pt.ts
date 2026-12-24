@@ -3172,6 +3172,11 @@ export const pt = {
 			teamName: "Nome da equipa",
 			teamNamePlaceholder: "Ex: Equipa A",
 			coachOptional: "Treinador (opcional)",
+			whatsappLabel: "Link WhatsApp (opcional)",
+			whatsappHint: "Vazio: usa o grupo do escalão, definido em Configurações.",
+			whatsappHintNone:
+				"Vazio: usa o grupo do escalão, definido em Configurações. {{level}} ainda não tem.",
+			whatsappInvalid: "O link do grupo começa por https://chat.whatsapp.com/",
 			scheduleLabel: "Horários (selecione os desta equipa)",
 			scheduleHint: "Se nenhum for selecionado, herda todos os horários da atividade",
 			selectPlaceholder: "Selecionar...",
