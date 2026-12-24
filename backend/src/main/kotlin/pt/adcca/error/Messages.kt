@@ -181,7 +181,6 @@ object Messages {
     const val GAME_SETS_NOT_USED = "Os resultados por sets são só para equipas de voleibol."
     const val CALL_UP_ONLY_GAME = "A convocatória só existe para jogos."
     const val CALL_UP_MAX = "O número máximo de convocados vai de 1 a 30."
-    const val CALL_UP_INJURED = "%s ainda não está na etapa 7 do regresso e não pode ser convocado."
     const val CALL_UP_NOT_IN_SQUAD = "O atleta não pertence ao plantel. Adicione-o como convidado."
     const val CALL_UP_DUPLICATE = "Há atletas repetidos na convocatória."
     const val CALL_UP_STALE = "A convocatória foi alterada por %s. Recarregue para ver a versão mais recente."

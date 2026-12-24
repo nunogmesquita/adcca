@@ -225,23 +225,23 @@ class InjuryIT : IntegrationTestBase() {
         }
     }
 
-    private fun blockedFromGames() = injuryService.blockedFromGames(listOf(ana.id!!)).isNotEmpty()
+    private fun notReadyForGames() = injuryService.notReadyForGames(listOf(ana.id!!)).isNotEmpty()
 
     @Test
     fun `the stages are moved either way, with their history, and only stage 7 allows a call-up`() {
         val id = idOf(start("""{"kind":"ENTORSE","bodyPart":"TORNOZELO","mechanism":"NON_CONTACT"}"""))
-        assertTrue(blockedFromGames())
+        assertTrue(notReadyForGames())
         moveTo(id, 6).andExpect { jsonPath("$.stage") { value(6) } }
-        assertTrue(blockedFromGames())
+        assertTrue(notReadyForGames())
         moveTo(id, 7).andExpect { status { isOk() } }
-        assertFalse(blockedFromGames())
+        assertFalse(notReadyForGames())
         moveTo(id, 5).andExpect {
             jsonPath("$.history.length()") { value(4) }
             jsonPath("$.history[3].stage") { value(5) }
             jsonPath("$.history[3].changedBy") { value("Injury Me") }
             jsonPath("$.bodyPart") { value("TORNOZELO") }
         }
-        assertTrue(blockedFromGames())
+        assertTrue(notReadyForGames())
         moveTo(id, 8).andExpect { status { isBadRequest() } }
     }
 
@@ -291,7 +291,7 @@ class InjuryIT : IntegrationTestBase() {
             jsonPath("$.clearance.fileUrl") { isString() }
         }
         moveTo(id, 7).andExpect { status { isOk() } }
-        assertFalse(blockedFromGames())
+        assertFalse(notReadyForGames())
     }
 
     @Test
@@ -309,7 +309,7 @@ class InjuryIT : IntegrationTestBase() {
             contentType = MediaType.APPLICATION_JSON
             content = "{}"
         }.andExpect { status { isBadRequest() } }
-        assertTrue(blockedFromGames())
+        assertTrue(notReadyForGames())
     }
 
     @Test
@@ -324,7 +324,7 @@ class InjuryIT : IntegrationTestBase() {
             jsonPath("$.stage") { value(3) }
             jsonPath("$.needsClearance") { value(true) }
         }
-        assertTrue(blockedFromGames())
+        assertTrue(notReadyForGames())
     }
 
     @Test

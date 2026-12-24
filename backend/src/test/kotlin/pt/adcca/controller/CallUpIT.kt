@@ -115,10 +115,16 @@ class CallUpIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `an injured athlete cannot be called up`() {
+    fun `an injured athlete, squad or guest, can be called up and stays flagged`() {
         injuryRepository.saveAndFlush(AthleteInjury(athleteId = rui.id!!, startedOn = LocalDate.now()))
         mvc.get(url(game)) { with(coachJwt) }.andExpect { jsonPath("$.players[?(@.name=='Rui')].injured") { value(true) } }
-        save(game, """{"players":[{"athleteId":"${rui.id}"}]}""").andExpect { status { isBadRequest() } }
+        injuryRepository.saveAndFlush(AthleteInjury(athleteId = visitor.id!!, startedOn = LocalDate.now()))
+        save(game, """{"players":[{"athleteId":"${rui.id}"},{"athleteId":"${visitor.id}","guest":true}]}""").andExpect {
+            status { isOk() }
+            jsonPath("$.players[?(@.called==true && @.injured==true)].name") {
+                value(org.hamcrest.Matchers.containsInAnyOrder("Rui", "Visitante"))
+            }
+        }
     }
 
     @Test

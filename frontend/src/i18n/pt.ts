@@ -5242,7 +5242,6 @@ export const pt = {
 				"Passou o máximo de {{max}}. Pode continuar, mas a ficha de jogo costuma ter {{max}}.",
 			max: "Máximo de convocados",
 			tooFew: "Escolha pelo menos 5 jogadores para o jogo ao vivo.",
-			injuredBlocked: "Indisponível: não pode ser convocado",
 			guest: "Convidado",
 			addGuest: "Adicionar convidado",
 			selectAll: "Selecionar todos",

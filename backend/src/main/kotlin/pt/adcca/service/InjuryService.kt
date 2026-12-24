@@ -42,9 +42,9 @@ class InjuryService(
             injuryRepository.findByAthleteIdInAndEndedOnIsNull(athleteIds).associateBy { it.athleteId }
         }
 
-    /** Those who can't be called up. */
+    /** Those not cleared to play: flagged on a call-up, never kept off it. */
     @Transactional(readOnly = true)
-    fun blockedFromGames(athleteIds: Collection<UUID>): Set<UUID> =
+    fun notReadyForGames(athleteIds: Collection<UUID>): Set<UUID> =
         open(athleteIds).filterValues { !it.matchReady }.keys
 
     /** Those not yet back with the group: they start a session as injured. */

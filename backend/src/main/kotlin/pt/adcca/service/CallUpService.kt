@@ -80,33 +80,17 @@ class CallUpService(
         if (rows.map { it.first }.toSet().size != rows.size) throw BadRequestException(Messages.CALL_UP_DUPLICATE)
         val squadIds = squadService.activeSquad(team).map { it.athlete.id!! }.toSet()
         val athletes = athleteRepository.findAllById(rows.map { it.first }).associateBy { it.id!! }
-        val injured = injuryService.blockedFromGames(squadIds + rows.map { it.first })
         return rows.map { (athleteId, guest) ->
-            val athlete = athletes[athleteId] ?: throw NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId))
-            checkCanBeCalled(athlete.name, athleteId, guest, squadIds, injured)
+            if (athleteId !in athletes) throw NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId))
+            if (!guest && athleteId !in squadIds) throw BadRequestException(Messages.CALL_UP_NOT_IN_SQUAD)
             CalledUpPlayer(athleteId, guest)
         }
     }
 
-    /** A squad member, or a guest, not held back by an injury. */
-    private fun checkCanBeCalled(
-        name: String,
-        athleteId: UUID,
-        guest: Boolean,
-        squadIds: Set<UUID>,
-        injured: Set<UUID>,
-    ) {
-        if (!guest && athleteId !in squadIds) throw BadRequestException(Messages.CALL_UP_NOT_IN_SQUAD)
-        if (athleteId in injured) throw BadRequestException(Messages.CALL_UP_INJURED.format(name))
-    }
-
-    private fun injuredIds(team: Team): Set<UUID> =
-        injuryService.blockedFromGames(squadService.activeSquad(team).map { it.athlete.id!! })
-
     private fun toResponse(team: Team, event: TeamEvent, callUp: CallUp?, coachId: UUID): CallUpResponse {
         val called = callUp?.players.orEmpty().associateBy { it.athleteId }
-        val injured = injuredIds(team)
         val everyone = squadService.activeSquad(team).map { it.athlete.id!! } + called.keys
+        val injured = injuryService.notReadyForGames(everyone.toSet())
         val emd = if (TeamFeatures.of(team).emd) emdService.statuses(everyone.toSet()) else emptyMap()
         val modelo2 = if (SportRules.needsModelo2(team.activity.sport)) {
             modelo2Service.statuses(everyone.toSet())

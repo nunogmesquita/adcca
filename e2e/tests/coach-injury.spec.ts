@@ -24,5 +24,8 @@ test("a concussion keeps a player out until a clearance allows it", async ({ pag
 	await expect(way.getByRole("button", { name: "Passar a Pronto para jogo" })).toBeDisabled();
 
 	await page.goto(`${team.teamUrl}/jogos/${game}/convocatoria`);
-	await expect(page.getByRole("button", { name: new RegExp(player.name) })).toBeDisabled();
+	// Not cleared to play: flagged, but the coach may still call them up.
+	const call = page.getByRole("button", { name: `Convocar ${player.name}` });
+	await expect(call).toContainText("Lesão em aberto");
+	await expect(call).toBeEnabled();
 });

@@ -14,7 +14,7 @@ export interface CallUpPlayer {
 	/** Trains with the team but is not in its squad. */
 	guest: boolean;
 	called: boolean;
-	/** Held back by an injury: cannot be called up. */
+	/** Not cleared to play after an injury: a warning, never a block. */
 	injured: boolean;
 	/** A warning, never a block. Null for sports without age rules. */
 	emd?: EmdStatus | null;
