@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { SelectField } from "@/components/form/SelectField";
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
@@ -10,12 +11,24 @@ import { type LivePlayer, playerLabel } from "../livePlayers";
 interface GoalDetailSheetProps {
 	readonly goal: LiveEvent;
 	readonly players: readonly LivePlayer[];
+	/** Which goal it is, where the game is no longer in front of whoever fills it in. */
+	readonly description?: string;
+	readonly saving?: boolean;
+	readonly error?: string | null;
 	readonly onSave: (goal: LiveEvent) => void;
 	readonly onCancel: () => void;
 }
 
 /** What a one-tap goal left for later: scorer, assist and origin, or the princípio that failed. */
-export function GoalDetailSheet({ goal, players, onSave, onCancel }: GoalDetailSheetProps) {
+export function GoalDetailSheet({
+	goal,
+	players,
+	description,
+	saving,
+	error,
+	onSave,
+	onCancel,
+}: GoalDetailSheetProps) {
 	const ours = goal.team === "US";
 	const referencial = useReferencial();
 	const [origin, setOrigin] = useState(goal.outcome ?? "");
@@ -41,6 +54,8 @@ export function GoalDetailSheet({ goal, players, onSave, onCancel }: GoalDetailS
 	return (
 		<Dialog open onClose={onCancel} title={t("coach.live.completeGoal")} maxWidth="max-w-md">
 			<div className="space-y-3">
+				{description && <p className="text-sm text-on-surface-variant">{description}</p>}
+				{error && <Alert>{error}</Alert>}
 				<SelectField
 					label={t("coach.live.origin")}
 					value={origin}
@@ -52,7 +67,7 @@ export function GoalDetailSheet({ goal, players, onSave, onCancel }: GoalDetailS
 					}))}
 					onChange={setOrigin}
 				/>
-				{ours && !ownGoal && (
+				{ours && !ownGoal && players.length > 0 && (
 					<>
 						<SelectField
 							label={t("coach.live.scorer")}
@@ -89,7 +104,9 @@ export function GoalDetailSheet({ goal, players, onSave, onCancel }: GoalDetailS
 				<Button variant="outline" onClick={onCancel}>
 					{t("coach.live.cancel")}
 				</Button>
-				<Button onClick={save}>{t("coach.live.saveGoal")}</Button>
+				<Button onClick={save} loading={saving} loadingText={t("common.saving")}>
+					{t("coach.live.saveGoal")}
+				</Button>
 			</DialogFooter>
 		</Dialog>
 	);

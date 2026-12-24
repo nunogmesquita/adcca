@@ -10,14 +10,17 @@ import { fetchLive } from "@/api/coachLive";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { Alert, LoadingState } from "@/components/ui";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
+import { GoalCompletion } from "../components/GoalCompletion";
 import { GoalsEditor } from "../components/GoalsEditor";
 import { ResultChoiceDialog, typedDiffers } from "../components/ResultChoiceDialog";
 import { StatTotalsEditor } from "../components/StatTotalsEditor";
 import { GameEventLog } from "../live/components/GameEventLog";
 import { GameReport } from "../live/components/GameReport";
 import { GameStatsView } from "../live/components/GameStatsView";
+import { goalText } from "../live/goalText";
 import { clockOf, type LiveEvent, scoreOf } from "../live/liveGame";
 import { type LivePlayer, toLivePlayers } from "../live/livePlayers";
 import {
@@ -29,6 +32,7 @@ import {
 	queueChange,
 } from "../live/liveQueue";
 import { playersOf, statsOf } from "../live/liveStats";
+import { goalsWithoutOrigin } from "../live/matchReport";
 import { handResultToLive } from "../live/resultChoice";
 import type { StatOverrides } from "../live/statOverrides";
 import { deviceId, liveSender } from "../live/useLiveGame";
@@ -55,6 +59,8 @@ export function GameStatsPage() {
 	const [queuedNote, setQueuedNote] = useState(false);
 	const [askResult, setAskResult] = useState(false);
 	const [choosing, setChoosing] = useState(false);
+	const [completing, setCompleting] = useState<LiveEvent[]>([]);
+	const readOnly = useReadOnly();
 
 	const load = useCallback(async () => {
 		const store = liveStore();
@@ -163,6 +169,7 @@ export function GameStatsPage() {
 				players={players}
 				startingTactic={tactics?.[0] ?? null}
 				competitive={features.competitiveStats}
+				onCompleteGoals={readOnly ? undefined : () => setCompleting(goalsWithoutOrigin(events))}
 			/>
 			<ResultChoiceDialog
 				open={askResult}
@@ -196,8 +203,20 @@ export function GameStatsPage() {
 				halfMinutes={halfMinutes}
 				recordPlayers={game.recordPlayers}
 				onAdd={(line) => change({ kind: "correct", line })}
+				onEdit={(goal) => setCompleting([goal])}
 				onDelete={(id) => change({ kind: "delete", id })}
 			/>
+			{completing.length > 0 && (
+				<GoalCompletion
+					goals={completing}
+					players={game.recordPlayers ? players : []}
+					describe={(goal) =>
+						goalText(goal, { players, teamName: CLUB_NAME, opponent: game.opponent })
+					}
+					onSave={(line) => change({ kind: "correct", line })}
+					onClose={() => setCompleting([])}
+				/>
+			)}
 			<Disclosure summary={t("coach.stats.eventsOneByOne")}>
 				<GameEventLog
 					videoKickoff={

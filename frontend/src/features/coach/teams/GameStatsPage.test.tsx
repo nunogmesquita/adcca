@@ -164,6 +164,31 @@ describe("GameStatsPage", () => {
 		await waitFor(() => expect(live.fetchLive.mock.calls.length).toBeGreaterThan(1));
 	});
 
+	it("completes the goals with no origin from the origins table", async () => {
+		live.correctEvent.mockResolvedValue(undefined);
+		live.fetchLive.mockResolvedValue({
+			events: [kickoff, { ...goal, outcome: null }, end1],
+			lock,
+		});
+		show();
+		await userEvent.click(await screen.findByRole("button", { name: /^Por registar/ }));
+		const dialog = within(screen.getByRole("dialog"));
+		await userEvent.selectOptions(
+			dialog.getAllByRole("combobox")[0] as HTMLElement,
+			"CONTRA_ATAQUE",
+		);
+		await userEvent.click(dialog.getByRole("button", { name: "Guardar golo" }));
+		await waitFor(() =>
+			expect(live.correctEvent).toHaveBeenCalledWith(
+				"t1",
+				"g1",
+				expect.any(String),
+				expect.objectContaining({ id: goal.id, outcome: "CONTRA_ATAQUE", athleteId: "a" }),
+			),
+		);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	});
+
 	it("removes a line after confirming, and the statistics follow", async () => {
 		live.deleteEvent.mockResolvedValue(undefined);
 		live.fetchLive

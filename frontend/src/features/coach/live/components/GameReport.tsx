@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/Badge";
+import { Icon } from "@/components/ui/Icon";
 import { t } from "@/i18n";
 import { useReferencial } from "../../referencial/useReferencial";
 import { firstHalfSeconds, formatClock, type LiveEvent, sortEvents } from "../liveGame";
@@ -20,6 +21,8 @@ interface GameReportProps {
 	readonly startingTactic: string | null;
 	/** False for the youngest: only who played, and for how long. */
 	readonly competitive: boolean;
+	/** Fills in the goals with no origin; left out when the game can only be read. */
+	readonly onCompleteGoals?: () => void;
 }
 
 function Panel({
@@ -81,6 +84,7 @@ export function GameReport({
 	players,
 	startingTactic,
 	competitive,
+	onCompleteGoals,
 }: GameReportProps) {
 	const referencial = useReferencial();
 	const splits = matchSplits(events, halfMinutes, startingTactic);
@@ -117,7 +121,18 @@ export function GameReport({
 								{origins.map((row) => (
 									<tr key={row.origin}>
 										<th scope="row" className="py-1 text-left font-medium text-on-surface">
-											{t(`coach.report.originGroup.${row.origin}`)}
+											{row.origin === "UNKNOWN" && onCompleteGoals ? (
+												<button
+													type="button"
+													onClick={onCompleteGoals}
+													className="inline-flex min-h-11 cursor-pointer items-center gap-1 font-semibold text-primary underline underline-offset-2"
+												>
+													{t("coach.report.originGroup.UNKNOWN")}
+													<Icon name="edit" size={16} />
+												</button>
+											) : (
+												t(`coach.report.originGroup.${row.origin}`)
+											)}
 										</th>
 										<td className="px-2 py-1 text-right tabular-nums">{row.us}</td>
 										<td className="py-1 text-right tabular-nums">{row.them}</td>

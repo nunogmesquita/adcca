@@ -49,6 +49,13 @@ export function goalsByOrigin(events: readonly LiveEvent[]): OriginRow[] {
 	return order.flatMap((origin) => rows.get(origin) ?? []);
 }
 
+/** The goals of either team whose origin was never said, in the order they came. */
+export function goalsWithoutOrigin(events: readonly LiveEvent[]): LiveEvent[] {
+	return sortEvents(events).filter(
+		(e) => e.type === "GOAL" && e.team && !(e.outcome && ORIGIN_GROUPS[e.outcome]),
+	);
+}
+
 /** The princípios marked as failing on goals against, most often first. */
 export function failedPrinciples(events: readonly LiveEvent[]): { code: string; count: number }[] {
 	const counts = new Map<string, number>();

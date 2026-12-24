@@ -4941,6 +4941,8 @@ export const pt = {
 			addGoal: "Adicionar golo",
 			saveGoal: "Guardar golo",
 			removeGoal: "Retirar o golo {{goal}}",
+			editGoal: "Editar o golo {{goal}}",
+			goalOf: "{{index}} de {{total}}",
 			goalTeam: "De quem é o golo",
 			noScorer: "Sem marcador",
 			eventsOneByOne: "Editar eventos um a um",
