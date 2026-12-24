@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AttendanceRow } from "@/api/coachAttendance";
 import {
-	addGuest,
-	addTrial,
+	addVisitors,
 	isDirty,
 	markAllPresent,
 	presentCount,
@@ -97,7 +96,7 @@ describe("attendanceSheet", () => {
 		const saved = [row("Ana")];
 		expect(isDirty([row("Ana", { note: " " })], saved)).toBe(false);
 		expect(isDirty([row("Ana", { status: "ABSENT" })], saved)).toBe(true);
-		expect(isDirty([...saved, ...addTrial([], "Miguel")], saved)).toBe(true);
+		expect(isDirty([...saved, ...addVisitors([], [], ["Miguel"])], saved)).toBe(true);
 	});
 
 	it("counts who trained and the total load", () => {
@@ -113,11 +112,11 @@ describe("attendanceSheet", () => {
 
 	it("adds a guest once, and a trial child by name", () => {
 		const guest = { athleteId: "g1", name: "Visitante", birthYear: 2012 };
-		const once = addGuest([row("Ana")], guest);
+		const once = addVisitors([row("Ana")], [guest], []);
 		expect(once).toHaveLength(2);
 		expect(once[1]).toMatchObject({ guest: true, status: "PRESENT", saved: false });
-		expect(addGuest(once, guest)).toHaveLength(2);
-		expect(addTrial([], "  Miguel ")[0]).toMatchObject({
+		expect(addVisitors(once, [guest], [])).toHaveLength(2);
+		expect(addVisitors([], [], ["  Miguel "])[0]).toMatchObject({
 			trial: true,
 			name: "Miguel",
 			athleteId: null,
@@ -125,7 +124,7 @@ describe("attendanceSheet", () => {
 	});
 
 	it("only lets guests and trial children be removed", () => {
-		const rows = [row("Ana"), ...addTrial([], "Miguel")];
+		const rows = [row("Ana"), ...addVisitors([], [], ["Miguel"])];
 		expect(removeVisitor(rows, 0)).toHaveLength(2);
 		expect(removeVisitor(rows, 1)).toHaveLength(1);
 	});

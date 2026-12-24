@@ -5320,8 +5320,10 @@ export const pt = {
 			guestHint:
 				"Só para casos excecionais: o atleta treina com a equipa mas não faz parte do plantel.",
 			trialName: "Nome de quem experimenta",
+			trialNameNext: "Outro nome",
 			trialHint: "Fica só o nome, apenas nesta presença.",
 			addConfirm: "Adicionar",
+			addConfirmMany: "Adicionar {{count}}",
 			removeRow: "Remover {{name}}",
 			percent: "{{percent}}% de presenças",
 			percentNone: "Sem treinos registados",

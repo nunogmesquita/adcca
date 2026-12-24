@@ -87,7 +87,7 @@ export function totalLoad(rows: readonly AttendanceRow[]): number {
 	return rows.reduce((sum, r) => sum + (r.loadAu ?? 0), 0);
 }
 
-export function addGuest(
+function addGuest(
 	rows: readonly AttendanceRow[],
 	guest: { athleteId: string; name: string; birthYear: number },
 ): AttendanceRow[] {
@@ -113,7 +113,7 @@ export function addGuest(
 	];
 }
 
-export function addTrial(rows: readonly AttendanceRow[], name: string): AttendanceRow[] {
+function addTrial(rows: readonly AttendanceRow[], name: string): AttendanceRow[] {
 	return [
 		...rows,
 		{
@@ -133,6 +133,15 @@ export function addTrial(rows: readonly AttendanceRow[], name: string): Attendan
 			wellness: null,
 		},
 	];
+}
+
+/** Puts everyone chosen in the dialog on the sheet, as present. */
+export function addVisitors(
+	rows: readonly AttendanceRow[],
+	guests: readonly { athleteId: string; name: string; birthYear: number }[],
+	trialNames: readonly string[],
+): AttendanceRow[] {
+	return trialNames.reduce(addTrial, guests.reduce(addGuest, [...rows]));
 }
 
 /** Guests and trial children can be taken off the sheet; the squad cannot. */

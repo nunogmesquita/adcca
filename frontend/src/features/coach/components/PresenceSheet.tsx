@@ -12,8 +12,7 @@ import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { readDraft, writeDraft } from "../attendance/attendanceDraft";
 import {
-	addGuest,
-	addTrial,
+	addVisitors,
 	isDirty,
 	presentCount,
 	removeVisitor,
@@ -189,8 +188,7 @@ export function PresenceSheet({ teamId, eventId, onSaved }: PresenceSheetProps) 
 			{adding && (
 				<GuestDialog
 					search={search}
-					onAddGuest={(guest) => change(addGuest(rows, guest))}
-					onAddTrial={(name) => change(addTrial(rows, name))}
+					onAdd={(guests, trialNames) => change(addVisitors(rows, guests, trialNames))}
 					onClose={() => setAdding(false)}
 				/>
 			)}

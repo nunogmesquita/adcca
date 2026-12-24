@@ -17,26 +17,23 @@ type Mode = "club" | "trial";
 interface GuestDialogProps {
 	/** Club athletes of this sport who are not in the squad, matching the typed name. */
 	readonly search: (query: string) => Promise<GuestCandidate[]>;
-	readonly onAddGuest: (guest: GuestCandidate) => void;
-	readonly onAddTrial: (name: string) => void;
+	/** Everyone chosen, at once: the club athletes ticked and the names of children on trial. */
+	readonly onAdd: (guests: readonly GuestCandidate[], trialNames: readonly string[]) => void;
 	readonly onClose: () => void;
 	/** Children on trial are only for training attendance, so a call-up hides that choice. */
 	readonly allowTrial?: boolean;
 }
 
-/** Adds someone to this training who is not in the squad: a club athlete, or a child on trial. */
-export function GuestDialog({
-	search,
-	onAddGuest,
-	onAddTrial,
-	onClose,
-	allowTrial = true,
-}: GuestDialogProps) {
+/**
+ * Adds people to this training who are not in the squad, as many as needed at once: club athletes,
+ * who stay ticked from one search to the next, and children on trial.
+ */
+export function GuestDialog({ search, onAdd, onClose, allowTrial = true }: GuestDialogProps) {
 	const [mode, setMode] = useState<Mode>("club");
 	const [query, setQuery] = useState("");
 	const [found, setFound] = useState<GuestCandidate[] | null>(null);
-	const [picked, setPicked] = useState<GuestCandidate | null>(null);
-	const [trialName, setTrialName] = useState("");
+	const [picked, setPicked] = useState<readonly GuestCandidate[]>([]);
+	const [names, setNames] = useState<readonly string[]>([]);
 	const [error, setError] = useState<string | null>(null);
 
 	const debouncedQuery = useDebouncedValue(query);
@@ -60,13 +57,25 @@ export function GuestDialog({
 		};
 	}, [mode, debouncedQuery, search]);
 
-	const canAdd = mode === "club" ? picked !== null : trialName.trim() !== "";
+	const trialNames = names.map((name) => name.trim()).filter(Boolean);
+	const count = picked.length + trialNames.length;
+	const isPicked = (id: string) => picked.some((p) => p.athleteId === id);
+	const toggle = (candidate: GuestCandidate) =>
+		setPicked(
+			isPicked(candidate.athleteId)
+				? picked.filter((p) => p.athleteId !== candidate.athleteId)
+				: [...picked, candidate],
+		);
+	// Those already ticked stay on the list when the search no longer finds them.
+	const listed = [
+		...picked.filter((p) => !found?.some((f) => f.athleteId === p.athleteId)),
+		...(found ?? []),
+	];
 
 	const submit = (e: React.SyntheticEvent) => {
 		e.preventDefault();
-		if (!canAdd) return;
-		if (mode === "club" && picked) onAddGuest(picked);
-		else onAddTrial(trialName);
+		if (count === 0) return;
+		onAdd(picked, trialNames);
 		onClose();
 	};
 
@@ -95,32 +104,28 @@ export function GuestDialog({
 							label={t("coach.attendance.guestSearch")}
 							showLabel
 							value={query}
-							onChange={(v) => {
-								setQuery(v);
-								setPicked(null);
-							}}
+							onChange={setQuery}
 							placeholder={t("coach.attendance.guestSearchPlaceholder")}
 						/>
 						{found?.length === 0 && !error && (
 							<p className="mt-3 text-sm text-text-light">{t("coach.attendance.guestNone")}</p>
 						)}
-						{found && found.length > 0 && (
+						{listed.length > 0 && (
 							<ul className="mt-3 max-h-56 divide-y divide-border overflow-y-auto border border-outline">
-								{found.map((candidate) => (
+								{listed.map((candidate) => (
 									<li key={candidate.athleteId}>
-										<button
-											type="button"
-											aria-pressed={picked?.athleteId === candidate.athleteId}
-											onClick={() => setPicked(candidate)}
-											className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-start text-sm transition ${
-												picked?.athleteId === candidate.athleteId
-													? "bg-navy-fill font-medium text-on-navy-fill"
-													: "text-on-surface hover:bg-surface-dim"
-											}`}
-										>
-											<span className="truncate">{shortName(candidate.name)}</span>
-											<span className="shrink-0 text-xs opacity-80">{candidate.birthYear}</span>
-										</button>
+										<label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm text-on-surface transition hover:bg-surface-dim">
+											<input
+												type="checkbox"
+												checked={isPicked(candidate.athleteId)}
+												onChange={() => toggle(candidate)}
+												className="checkbox-primary h-5 w-5 shrink-0 cursor-pointer"
+											/>
+											<span className="min-w-0 flex-1 truncate">{shortName(candidate.name)}</span>
+											<span className="shrink-0 text-xs text-text-light">
+												{candidate.birthYear}
+											</span>
+										</label>
 									</li>
 								))}
 							</ul>
@@ -129,12 +134,21 @@ export function GuestDialog({
 				) : (
 					<div className="space-y-2">
 						<p className="text-xs text-text-light">{t("coach.attendance.trialHint")}</p>
-						<Field
-							label={t("coach.attendance.trialName")}
-							value={trialName}
-							onChange={setTrialName}
-							maxLength={NAME_MAX}
-						/>
+						{/* Always one empty field at the end, for the next name. */}
+						{[...names, ""].map((name, i) => (
+							<Field
+								// biome-ignore lint/suspicious/noArrayIndexKey: a name has nothing else to tell it by.
+								key={i}
+								label={t(i === 0 ? "coach.attendance.trialName" : "coach.attendance.trialNameNext")}
+								value={name}
+								onChange={(v) =>
+									setNames(
+										i < names.length ? names.map((n, j) => (j === i ? v : n)) : [...names, v],
+									)
+								}
+								maxLength={NAME_MAX}
+							/>
+						))}
 					</div>
 				)}
 
@@ -142,8 +156,10 @@ export function GuestDialog({
 					<Button type="button" variant="outline" onClick={onClose}>
 						{t("common.cancel")}
 					</Button>
-					<Button type="submit" disabled={!canAdd}>
-						{t("coach.attendance.addConfirm")}
+					<Button type="submit" disabled={count === 0}>
+						{count > 1
+							? t("coach.attendance.addConfirmMany", { count: String(count) })
+							: t("coach.attendance.addConfirm")}
 					</Button>
 				</DialogFooter>
 			</form>
