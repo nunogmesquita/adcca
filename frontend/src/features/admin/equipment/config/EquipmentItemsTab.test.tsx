@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -7,11 +7,14 @@ import {
 	fetchAvailableSizes,
 	fetchEquipmentItems,
 	updateEquipmentItem,
+	updateEquipmentShopSettings,
 	uploadEquipmentImage,
 } from "@/api/equipment";
 import { EquipmentItemsTab } from "./EquipmentItemsTab";
 
 vi.mock("@/api/equipment", () => ({
+	NOT_IN_SHOP: { inShop: false, description: null, soldOut: false, soldOutSizes: [] },
+	updateEquipmentShopSettings: vi.fn(),
 	fetchEquipmentItems: vi.fn(),
 	fetchAvailableSizes: vi.fn(),
 	createEquipmentItem: vi.fn(),
@@ -359,5 +362,51 @@ describe("EquipmentItemsTab when loading fails", () => {
 		await userEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
 
 		expect(await screen.findByText("T-shirt de jogo")).toBeInTheDocument();
+	});
+
+	it("puts an article in the Loja from its row", async () => {
+		mockFetchItems.mockResolvedValue(mockItems);
+		mockFetchSizes.mockResolvedValue(mockSizes);
+		vi.mocked(updateEquipmentShopSettings).mockResolvedValue({
+			...mockItems[1],
+			shop: { inShop: true, description: null, soldOut: true, soldOutSizes: [] },
+		});
+		render(<EquipmentItemsTab />);
+
+		await userEvent.click(await screen.findByRole("switch", { name: "Na Loja: Mochila grande" }));
+
+		expect(updateEquipmentShopSettings).toHaveBeenCalledWith("item-2", {
+			inShop: true,
+			description: null,
+			soldOut: false,
+			soldOutSizes: [],
+		});
+		expect(await screen.findByText(/\(esgotado\)/)).toBeInTheDocument();
+	});
+
+	it("saves the description and the sizes sold out in the Loja", async () => {
+		mockFetchItems.mockResolvedValue(mockItems);
+		mockFetchSizes.mockResolvedValue(mockSizes);
+		mockUpdateItem.mockResolvedValue(mockItems[0]);
+		vi.mocked(updateEquipmentShopSettings).mockResolvedValue(mockItems[0]);
+		const user = userEvent.setup();
+		render(<EquipmentItemsTab />);
+		await screen.findByText("T-shirt de jogo");
+
+		await user.click(screen.getAllByText("Editar")[0]);
+		await user.click(screen.getByRole("switch", { name: "Na Loja" }));
+		await user.type(screen.getByLabelText("Descrição na Loja (opcional)"), "Algodão");
+		const soldOut = screen.getByRole("group", { name: "Tamanhos esgotados na Loja" });
+		await user.click(within(soldOut).getByRole("button", { name: "M" }));
+		await user.click(screen.getByRole("button", { name: "Guardar" }));
+
+		await waitFor(() =>
+			expect(updateEquipmentShopSettings).toHaveBeenCalledWith("item-1", {
+				inShop: true,
+				description: "Algodão",
+				soldOut: false,
+				soldOutSizes: ["M"],
+			}),
+		);
 	});
 });

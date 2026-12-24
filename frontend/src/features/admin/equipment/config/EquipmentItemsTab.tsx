@@ -5,11 +5,15 @@ import {
 	type EquipmentItem,
 	fetchAvailableSizes,
 	fetchEquipmentItems,
+	NOT_IN_SHOP,
+	type ShopArticleSettings,
 	updateEquipmentItem,
+	updateEquipmentShopSettings,
 	uploadEquipmentImage,
 } from "@/api/equipment";
-import { Button, ConfirmDialog, LoadError, LoadingState } from "@/components/ui";
+import { Button, ConfirmDialog, LoadError, LoadingState, ToggleSwitch } from "@/components/ui";
 import { CreateButton } from "@/components/ui/CreateButton";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { EquipmentItemForm, type ItemFormData } from "./EquipmentItemForm";
@@ -47,7 +51,7 @@ export function EquipmentItemsTab() {
 		const imageDocumentId = data.imageFile
 			? (await uploadEquipmentImage(itemId, data.imageFile)).id
 			: undefined;
-		return updateEquipmentItem(itemId, {
+		const saved = await updateEquipmentItem(itemId, {
 			name: data.name,
 			category: data.category,
 			sport: data.sport || null,
@@ -56,6 +60,24 @@ export function EquipmentItemsTab() {
 			imageDocumentId,
 			removeImage: data.removeImage || undefined,
 		});
+		return saveShop(saved, data.shop);
+	}
+
+	/** Sent only when something changed, since most articles are never in the Loja. */
+	async function saveShop(item: EquipmentItem, shop: ShopArticleSettings): Promise<EquipmentItem> {
+		const same = JSON.stringify(item.shop ?? NOT_IN_SHOP) === JSON.stringify(shop);
+		return same ? item : updateEquipmentShopSettings(item.id, shop);
+	}
+
+	async function toggleInShop(item: EquipmentItem, inShop: boolean) {
+		setSaving(true);
+		try {
+			replaceItem(await saveShop(item, { ...(item.shop ?? NOT_IN_SHOP), inShop }));
+		} catch (err) {
+			reportRequestFailure(err);
+		} finally {
+			setSaving(false);
+		}
 	}
 
 	async function handleCreate(data: ItemFormData) {
@@ -69,7 +91,7 @@ export function EquipmentItemsTab() {
 				availableSizes: data.availableSizes.length > 0 ? data.availableSizes : null,
 			});
 			setItems((prev) => [...prev, newItem]);
-			if (!data.imageFile) {
+			if (!data.imageFile && !data.shop.inShop) {
 				setShowForm(false);
 				return;
 			}
@@ -151,6 +173,8 @@ export function EquipmentItemsTab() {
 					<ItemRow
 						key={item.id}
 						item={item}
+						saving={saving}
+						onToggleShop={(inShop) => void toggleInShop(item, inShop)}
 						onEdit={() => setEditingItem(item)}
 						onDelete={() => setDeletingItem(item)}
 					/>
@@ -199,12 +223,23 @@ export function EquipmentItemsTab() {
 	);
 }
 
+/** What the row says after "Na Loja": "(esgotado)" or "(esgotado: M, L)". */
+function soldOutText(shop: ShopArticleSettings): string {
+	if (shop.soldOut) return t("admin.equipment.config.shop.allSoldOut");
+	if (shop.soldOutSizes.length === 0) return "";
+	return t("admin.equipment.config.shop.sizesSoldOut", { sizes: shop.soldOutSizes.join(", ") });
+}
+
 function ItemRow({
 	item,
+	saving,
+	onToggleShop,
 	onEdit,
 	onDelete,
 }: Readonly<{
 	item: EquipmentItem;
+	saving: boolean;
+	onToggleShop: (inShop: boolean) => void;
 	onEdit: () => void;
 	onDelete: () => void;
 }>) {
@@ -228,6 +263,17 @@ function ItemRow({
 					)}
 					{item.sport && <span className="ml-2">• {item.sport}</span>}
 				</p>
+				<div className="mt-1 flex items-center gap-2 text-xs text-text-light">
+					<ToggleSwitch
+						checked={item.shop?.inShop ?? false}
+						onChange={onToggleShop}
+						disabled={saving}
+						aria-label={t("admin.equipment.config.shop.toggle", { name: item.name })}
+					/>
+					<span>
+						{t("admin.equipment.config.shop.inShop")} {item.shop?.inShop && soldOutText(item.shop)}
+					</span>
+				</div>
 			</div>
 			<div className="flex gap-1">
 				<Button size="sm" variant="ghost" onClick={onEdit}>
