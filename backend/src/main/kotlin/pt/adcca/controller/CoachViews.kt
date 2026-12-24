@@ -12,8 +12,8 @@ import pt.adcca.service.CoachScope
 
 /*
  * Coach-facing views of admin read models. Coaches see contact and sporting data for their own
- * athletes, but never the NIF, documents, fees, whether a family gets the coach-child discount, or
- * whether a family's fees are suspended. The one government id they get is a guardian's identity
+ * athletes, but never the NIF, documents, fees, whether a discount applies (coach's child, educator's
+ * child), or whether a family's fees are suspended. The one government id they get is a guardian's identity
  * document number, and only in the guardians list (for a match sheet); detail pages leave it out.
  */
 
@@ -23,6 +23,7 @@ internal fun AthleteListResponse.forCoach() = copy(
     cc = null,
     ccValidity = null,
     parentNif = null,
+    isEducatorChild = false,
     documentTypes = emptyList(),
 )
 
@@ -30,6 +31,7 @@ internal fun AthleteDetailResponse.forCoach(scope: CoachScope) = copy(
     nif = null,
     cc = null,
     ccValidity = null,
+    isEducatorChild = false,
     parent = parent.copy(nif = null, cc = null, ccValidity = null),
     siblings = siblings.filter { UUID.fromString(it.id) in scope.athleteIds },
     enrollmentHistory = enrollmentHistory.map { it.copy(isCoachChild = false) },

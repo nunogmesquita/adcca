@@ -22,6 +22,27 @@ const goal = {
 } as LiveEvent;
 
 describe("GoalsEditor", () => {
+	it("says each goal's origin, and opens the goal to change it", () => {
+		const onEdit = vi.fn();
+		const unknown = { ...goal, id: "g2", second: 400, outcome: null } as LiveEvent;
+		render(
+			<GoalsEditor
+				events={[goal, unknown]}
+				players={[ana]}
+				teamName="ADCCA"
+				opponent="Rivais"
+				halfMinutes={25}
+				recordPlayers
+				onAdd={vi.fn()}
+				onEdit={onEdit}
+				onDelete={vi.fn()}
+			/>,
+		);
+		expect(screen.getAllByRole("button", { name: /^Editar o golo/ })).toHaveLength(2);
+		fireEvent.click(screen.getByRole("button", { name: /^Editar o golo.*Por registar/ }));
+		expect(onEdit).toHaveBeenCalledWith(unknown);
+	});
+
 	it("lists the goals to take one off, and puts one in with half and minute", async () => {
 		const onAdd = vi.fn().mockResolvedValue(undefined);
 		const onDelete = vi.fn().mockResolvedValue(undefined);
@@ -34,6 +55,7 @@ describe("GoalsEditor", () => {
 				halfMinutes={25}
 				recordPlayers
 				onAdd={onAdd}
+				onEdit={vi.fn()}
 				onDelete={onDelete}
 			/>,
 		);

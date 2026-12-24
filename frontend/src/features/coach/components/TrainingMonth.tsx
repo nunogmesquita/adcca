@@ -14,10 +14,22 @@ interface TrainingMonthProps {
 	readonly trainings: readonly TeamEvent[];
 	readonly blackouts: readonly Blackout[];
 	readonly hrefOf: (training: TeamEvent) => string;
+	/** Adds a training on a day with none; left out where they can only be read. */
+	readonly onAdd?: (day: string) => void;
 }
 
-/** A month in weeks, each training day in the colour of its attendance and a tap away from it. */
-export function TrainingMonth({ month, today, trainings, blackouts, hrefOf }: TrainingMonthProps) {
+/**
+ * A month in weeks, each training day in the colour of its attendance and a tap away from it, and
+ * each day with none a tap away from a new one.
+ */
+export function TrainingMonth({
+	month,
+	today,
+	trainings,
+	blackouts,
+	hrefOf,
+	onAdd,
+}: TrainingMonthProps) {
 	return (
 		<div className="grid grid-cols-7 gap-px border border-border bg-border text-center">
 			{WEEKDAYS_SHORT.map((name) => (
@@ -43,12 +55,22 @@ export function TrainingMonth({ month, today, trainings, blackouts, hrefOf }: Tr
 					);
 					const cell = "flex items-center justify-center font-display text-xl font-extrabold";
 					if (!training) {
-						return (
-							<div
+						const empty = `${cell} min-h-14 md:min-h-18 ${off ? "bg-surface-container-high" : "bg-surface"} text-text-light`;
+						return onAdd ? (
+							<button
+								type="button"
 								key={day}
 								title={off || undefined}
-								className={`${cell} min-h-14 md:min-h-18 ${off ? "bg-surface-container-high" : "bg-surface"} text-text-light`}
+								aria-label={t("coach.trainings.addOn", {
+									day: off ? `${dayTitle(day)}, ${off}` : dayTitle(day),
+								})}
+								onClick={() => onAdd(day)}
+								className={`${empty} cursor-pointer transition hover:bg-surface-dim hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary`}
 							>
+								{number}
+							</button>
+						) : (
+							<div key={day} title={off || undefined} className={empty}>
 								{number}
 							</div>
 						);

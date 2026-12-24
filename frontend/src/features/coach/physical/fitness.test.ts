@@ -3,6 +3,7 @@ import type { Metric } from "@/api/coachPhysical";
 import {
 	changeText,
 	cleanProtocol,
+	clockOnly,
 	decimalsIn,
 	offeredMetrics,
 	resultText,
@@ -47,6 +48,14 @@ describe("splitBattery", () => {
 		const { battery, others } = splitBattery([metric("A")], undefined);
 		expect(battery).toHaveLength(1);
 		expect(others).toHaveLength(0);
+	});
+});
+
+describe("clockOnly", () => {
+	it("reads an hour, and leaves words out", () => {
+		expect(clockOnly("18:30")).toBe("18:30");
+		expect(clockOnly("fim da tarde")).toBe("");
+		expect(clockOnly(null)).toBe("");
 	});
 });
 

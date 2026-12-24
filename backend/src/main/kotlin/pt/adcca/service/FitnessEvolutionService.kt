@@ -98,7 +98,6 @@ class FitnessEvolutionService(
             unit = metric.unit,
             higherIsBetter = metric.higherIsBetter,
             typicalError = typicalError,
-            protocolChanged = sessions.mapNotNull { it.first.protocol }.distinct().size > 1,
             averages = sessions.map { (session, values) -> FitnessPoint(session.assessedOn, average(values)) },
             players = players.sortedBy { it.name },
         )

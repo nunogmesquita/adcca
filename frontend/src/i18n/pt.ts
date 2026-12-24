@@ -1342,6 +1342,22 @@ export const pt = {
 	},
 
 	admin: {
+		attendance: {
+			title: "Presenças",
+			subtitle:
+				"Quem veio aos treinos de todas as equipas. Abra um treino para marcar ou corrigir.",
+			show: "Mostrar",
+			week: "Semana",
+			unmarked: "Por marcar",
+			unmarkedCount: "Por marcar ({{count}})",
+			allSports: "Todas",
+			today: "Hoje, {{day}}",
+			weekEmpty: "Sem treinos nesta semana.",
+			weekEmptySport: "Sem treinos desta modalidade nesta semana.",
+			unmarkedEmpty: "Nenhum treino por marcar.",
+			unmarkedEmptySport: "Nenhum treino por marcar nesta modalidade.",
+			notYetHint: "As presenças abrem no próprio dia.",
+		},
 		campBillingGap: {
 			message: "A faturação desta inscrição falhou: falta acertar {{amount}}.",
 			billAgain: "Faturar novamente",
@@ -1619,9 +1635,9 @@ export const pt = {
 			filterSchoolYearAll: "Todos",
 			filterCaldinhas: "Aluno CC",
 			filterCaldinhasAll: "Todos",
-			filterEducator: "Filho/a de educador/a",
+			filterEducator: "Educador/a",
 			filterEducatorAll: "Todos",
-			filterCc: "Validade do documento",
+			filterCc: "Documento",
 			filterCcAll: "Todos",
 			filterCcAlert: "Documento a expirar",
 			columns: {
@@ -4941,6 +4957,8 @@ export const pt = {
 			addGoal: "Adicionar golo",
 			saveGoal: "Guardar golo",
 			removeGoal: "Retirar o golo {{goal}}",
+			editGoal: "Editar o golo {{goal}}",
+			goalOf: "{{index}} de {{total}}",
 			goalTeam: "De quem é o golo",
 			noScorer: "Sem marcador",
 			eventsOneByOne: "Editar eventos um a um",
@@ -5318,8 +5336,10 @@ export const pt = {
 			guestHint:
 				"Só para casos excecionais: o atleta treina com a equipa mas não faz parte do plantel.",
 			trialName: "Nome de quem experimenta",
+			trialNameNext: "Outro nome",
 			trialHint: "Fica só o nome, apenas nesta presença.",
 			addConfirm: "Adicionar",
+			addConfirmMany: "Adicionar {{count}}",
 			removeRow: "Remover {{name}}",
 			percent: "{{percent}}% de presenças",
 			percentNone: "Sem treinos registados",
@@ -6297,17 +6317,6 @@ export const pt = {
 				MID_SEASON: "Meio da época",
 				END_SEASON: "Fim da época",
 			},
-			protocol: {
-				title: "Protocolo",
-				hint: "Regista como o teste foi feito. Sem isto, dois resultados podem não ser comparáveis.",
-				testVersion: "Versão do teste",
-				startType: "Tipo de partida",
-				device: "Aparelho",
-				frameRate: "Imagens por segundo",
-				surface: "Piso",
-				footwear: "Calçado",
-				timeOfDay: "Hora do dia",
-			},
 			fitness: {
 				title: "Evolução nos testes",
 				empty: "A evolução aparece quando a equipa tiver a primeira avaliação com resultados.",
@@ -6328,8 +6337,6 @@ export const pt = {
 				club: "No clube",
 				percentile: "P{{value}}",
 				clubEmpty: "—",
-				protocolChanged:
-					"As avaliações deste teste têm protocolos diferentes: confirme se os resultados são comparáveis.",
 				noteSwc:
 					"Compara cada atleta consigo próprio. A equipa ainda não repetiu este teste num reteste, por isso a evolução usa só a menor mudança relevante.",
 				noteTe:
@@ -6490,6 +6497,7 @@ export const pt = {
 				back: "Voltar ao físico",
 				errorLoad: "Não foi possível carregar a avaliação.",
 				date: "Data",
+				time: "Hora",
 				titleField: "Título",
 				titlePlaceholder: "Ex.: Início de época",
 				timing: "Evite testar nas 72 horas antes de um jogo.",

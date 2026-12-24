@@ -14,7 +14,6 @@ const sprint: FitnessMetricEvolution = {
 	unit: "s",
 	higherIsBetter: false,
 	typicalError: null,
-	protocolChanged: false,
 	averages: [
 		{ date: "2026-09-12", value: 1.96 },
 		{ date: "2026-12-16", value: 1.93 },
@@ -50,7 +49,6 @@ const jump: FitnessMetricEvolution = {
 	name: "Salto horizontal",
 	unit: "cm",
 	higherIsBetter: true,
-	protocolChanged: true,
 };
 
 const show = () => render(<FitnessEvolutionPanel teamId="t1" teamName="Iniciados A" />);
@@ -81,11 +79,10 @@ describe("FitnessEvolutionPanel", () => {
 		expect(screen.getByRole("heading", { name: "Ana Reis, Sprint 10 m" })).toBeInTheDocument();
 	});
 
-	it("changes test, warning when its sessions were run differently", async () => {
+	it("changes test", async () => {
 		show();
 		await userEvent.click(await screen.findByRole("radio", { name: "Salto horizontal" }));
 		expect(screen.getByText("Em cm, mais é melhor")).toBeInTheDocument();
-		expect(screen.getByText(/protocolos diferentes/)).toBeInTheDocument();
 	});
 
 	it("says when there is nothing yet, and why it could not load", async () => {

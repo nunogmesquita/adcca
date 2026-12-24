@@ -30,6 +30,7 @@ export function AdminLayout() {
 			icon: ICONS.activities,
 			children: [
 				{ to: "/admin/equipas", label: t("admin.layout.teams") },
+				{ to: "/admin/presencas", label: t("admin.attendance.title") },
 				{ to: "/admin/jogos", label: t("games.admin.nav") },
 				{ to: "/admin/equipa-tecnica", label: t("admin.layout.coaches") },
 				{ to: "/admin/horarios", label: t("common.panel.schedules") },

@@ -22,8 +22,8 @@ interface ParentFormProps {
 	onChange: (form: UpdateParentRequest) => void;
 	/** Whether the coach-child discount applies, which only the coach match or link decides. */
 	coachChild?: boolean;
-	/** Leaves out NIF and CC, which coaches are not shown, instead of listing them as blank. */
-	hideIdentity?: boolean;
+	/** Leaves out what coaches are not shown, instead of listing it as blank: NIF, CC and discounts. */
+	forCoach?: boolean;
 	/** Two columns at most, for the narrower edit dialog. */
 	inDialog?: boolean;
 	/** The document on file: an unchanged CC is not held to the check digit. */
@@ -36,7 +36,7 @@ export function ParentFields({
 	editing,
 	onChange,
 	coachChild = false,
-	hideIdentity = false,
+	forCoach = false,
 	inDialog = false,
 	documentOnFile,
 }: Readonly<ParentFormProps>) {
@@ -79,7 +79,7 @@ export function ParentFields({
 				validate={validatePhone}
 				errorMessage={msg.invalidPhone}
 			/>
-			{!hideIdentity && (
+			{!forCoach && (
 				<>
 					<Field
 						label={t("admin.parents.form.nifLabel")}
@@ -128,16 +128,18 @@ export function ParentFields({
 				editing={editing}
 				onChange={(v) => set({ whatsAppConsent: v })}
 			/>
-			<CheckboxField
-				label={t("admin.parents.form.coachChildDiscount")}
-				checked={coachChild}
-				editing={false}
-				onChange={() => {}}
-				info={{
-					title: t("admin.parents.form.coachChildDiscount"),
-					text: t("admin.parents.form.coachChildRule"),
-				}}
-			/>
+			{!forCoach && (
+				<CheckboxField
+					label={t("admin.parents.form.coachChildDiscount")}
+					checked={coachChild}
+					editing={false}
+					onChange={() => {}}
+					info={{
+						title: t("admin.parents.form.coachChildDiscount"),
+						text: t("admin.parents.form.coachChildRule"),
+					}}
+				/>
+			)}
 		</div>
 	);
 }

@@ -345,6 +345,15 @@ export function LiveGamePage() {
 						</Button>
 					)}
 				</div>
+				{/* Hangs from the bar, over the page: in the page it would move the buttons under a tap. */}
+				{toast && (
+					<p
+						role="status"
+						className="pointer-events-none absolute inset-x-4 top-full mx-auto mt-1 w-fit rounded-lg border border-white/20 bg-navy-panel px-3 py-1.5 text-center text-sm text-white shadow-lg"
+					>
+						{toast}
+					</p>
+				)}
 			</header>
 			{showPlan ? (
 				<PlaybookDrawer teamId={teamId} gameId={event.id} onClose={() => setShowPlan(false)} />
@@ -410,15 +419,6 @@ export function LiveGamePage() {
 					onExport={(archive) => exportArchive(archive, players, CLUB_NAME, game.opponent)}
 					onDelete={(id) => void live.deleteArchive(id)}
 				/>
-				{toast && (
-					<p
-						role="status"
-						className="rounded-lg bg-navy-panel px-3 py-2 text-center text-sm text-white"
-					>
-						{toast}
-					</p>
-				)}
-
 				<LiveScoreboard
 					teamName={CLUB_NAME}
 					opponent={game.opponent}

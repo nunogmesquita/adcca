@@ -13,11 +13,11 @@ interface RotationMapProps {
 
 const TICK_SECONDS = 5 * 60;
 
-/** A game second as the coach reads it: the half and the clock in it. An end on the break is the first half's. */
+/** A game second as its half's clock; the graph's headings say which half. An end on the break is the first half's. */
 export function halfClock(second: number, halfTime: number, end = false): string {
 	return second < halfTime || (end && second === halfTime)
-		? t("coach.report.atHalf", { half: "1", time: formatClock(second) })
-		: t("coach.report.atHalf", { half: "2", time: formatClock(second - halfTime) });
+		? formatClock(second)
+		: formatClock(second - halfTime);
 }
 
 /** The 5-minute marks of each half, as game seconds with the clock they show. */

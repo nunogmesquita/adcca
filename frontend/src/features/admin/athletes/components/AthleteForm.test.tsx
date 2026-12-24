@@ -40,21 +40,11 @@ const form = {
 	},
 } as unknown as UpdateAthleteRequest;
 
-function Both({ hideIdentity = false }: Readonly<{ hideIdentity?: boolean }>) {
+function Both({ forCoach = false }: Readonly<{ forCoach?: boolean }>) {
 	return (
 		<>
-			<AthletePersonalFields
-				form={form}
-				editing={false}
-				onChange={vi.fn()}
-				hideIdentity={hideIdentity}
-			/>
-			<AthleteGuardianFields
-				form={form}
-				editing={false}
-				onChange={vi.fn()}
-				hideIdentity={hideIdentity}
-			/>
+			<AthletePersonalFields form={form} editing={false} onChange={vi.fn()} forCoach={forCoach} />
+			<AthleteGuardianFields form={form} editing={false} onChange={vi.fn()} forCoach={forCoach} />
 		</>
 	);
 }
@@ -63,12 +53,13 @@ describe("AthleteForm", () => {
 	it("leaves out the athlete's and the guardian's NIF and CC for a coach", () => {
 		render(
 			<MemoryRouter>
-				<Both hideIdentity />
+				<Both forCoach />
 			</MemoryRouter>,
 		);
 		expect(screen.getByText("Rua das Flores 12")).toBeInTheDocument();
 		expect(screen.queryByText("NIF")).not.toBeInTheDocument();
 		expect(screen.queryByText("Validade CC")).not.toBeInTheDocument();
+		expect(screen.queryByText(/educador/)).not.toBeInTheDocument();
 	});
 
 	it("shows them to the admin", () => {

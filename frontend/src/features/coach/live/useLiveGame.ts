@@ -530,7 +530,12 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 	const record = useCallback(
 		async (lines: NewLine[]) => {
 			const now = Date.now();
-			const running = clockOf(mergeLog(server, await store.load(gameId), changes));
+			const queued = await store.load(gameId);
+			const inQueue = new Set(queued.map((e) => e.id));
+			// A line just sent has left the queue, and is only back with the server's next log: without
+			// the ones on screen, what follows a kickoff would be written in the half before it.
+			const onTheWay = pending.filter((e) => !inQueue.has(e.id));
+			const running = clockOf(mergeLog(server, [...queued, ...onTheWay], changes));
 			const current = secondsAt(running, now);
 			const half = running.half;
 			const made = withTimeoutPause(lines, running.phase, { type: "PAUSE" }).map<LiveEvent>(
@@ -554,7 +559,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 			void flush();
 			return made;
 		},
-		[server, changes, store, gameId, flush],
+		[server, pending, changes, store, gameId, flush],
 	);
 
 	/** Takes the last thing that happened off the log (clock lines stay). False when there is nothing to undo. */

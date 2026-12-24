@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedCoachTeam, seedTraining, signInAsCoach } from "../fixtures/coach";
+import { seedCoachTeam, seedTraining, signInAsAdmin, signInAsCoach } from "../fixtures/coach";
 
 test("a coach records attendance with effort, and it comes back after a reload", async ({
 	page,
@@ -63,4 +63,24 @@ test("a coach of another sport marks who missed the training and why, on a phone
 	await page.reload();
 	await expect(page.getByText("Faltou: doença")).toBeVisible();
 	await expect(page.getByText("2 presentes, 1 falta")).toBeVisible();
+});
+
+test("the admin marks a training its coach left unmarked", async ({ page }) => {
+	const team = seedCoachTeam("Iniciação", 2, "Karaté");
+	const training = await seedTraining(team);
+	await signInAsAdmin(page);
+	await page.goto("/admin/presencas?vista=por-marcar&modalidade=Karat%C3%A9");
+
+	await page.locator(`a[href$="${training}"]`).click();
+	await expect(page.getByText("2 presentes, 0 faltas")).toBeVisible();
+	await page
+		.getByRole("button", { name: /: Faltou$/ })
+		.first()
+		.click();
+	await page.getByText("Doença", { exact: true }).click();
+	await page.getByRole("button", { name: "Guardar", exact: true }).click();
+	await expect(page.getByText("Presenças guardadas")).toBeVisible();
+
+	await page.getByRole("main").getByRole("link", { name: "Presenças" }).click();
+	await expect(page.locator(`a[href$="${training}"]`)).toHaveCount(0);
 });

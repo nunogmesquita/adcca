@@ -34,6 +34,22 @@ interface TeamEventRepository : JpaRepository<TeamEvent, UUID> {
         to: Instant,
     ): List<TeamEvent>
 
+    /**
+     * The trainings of [teamIds] before [before] with no attendance saved, latest first. A team with
+     * no athletes has nobody to mark, so its trainings are left out.
+     */
+    @Query(
+        """
+        SELECT e FROM TeamEvent e
+        WHERE e.type = pt.adcca.model.enums.TeamEventType.TRAINING
+          AND e.teamId IN :teamIds AND e.startsAt < :before
+          AND NOT EXISTS (SELECT 1 FROM SessionAttendance s WHERE s.eventId = e.id)
+          AND EXISTS (SELECT 1 FROM TeamAthlete ta WHERE ta.team.id = e.teamId)
+        ORDER BY e.startsAt DESC
+        """,
+    )
+    fun findTrainingsWithoutAttendance(teamIds: Collection<UUID>, before: Instant): List<TeamEvent>
+
     fun findBySeriesIdAndStartsAtGreaterThanEqualOrderByStartsAt(seriesId: UUID, from: Instant): List<TeamEvent>
 
     /**

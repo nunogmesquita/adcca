@@ -115,8 +115,7 @@ export function CallUpEditor({
 				<GuestDialog
 					search={searchGuests}
 					allowTrial={false}
-					onAddGuest={(guest) => onChange(addGuest(draft, guest))}
-					onAddTrial={() => undefined}
+					onAdd={(guests) => onChange(guests.reduce(addGuest, draft))}
 					onClose={() => setAdding(false)}
 				/>
 			)}

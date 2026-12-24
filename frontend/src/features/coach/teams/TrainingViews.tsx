@@ -11,9 +11,9 @@ import {
 	monthEnd,
 	monthKey,
 	monthStart,
-	weekDays,
 	weekKey,
 } from "../calendar/calendarDates";
+import { weekTitle } from "../calendar/weekTitle";
 import { PeriodStepper } from "../components/PeriodStepper";
 import { TrainingLegend } from "../components/TrainingLegend";
 import { TrainingMonth } from "../components/TrainingMonth";
@@ -24,28 +24,11 @@ import { useTeamContext } from "./TeamContext";
 import { useTrainingsOutlet } from "./TrainingsLayout";
 
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
-const dayMonth = new Intl.DateTimeFormat("pt-PT", {
-	day: "numeric",
-	month: "long",
-	timeZone: "UTC",
-});
 const monthYear = new Intl.DateTimeFormat("pt-PT", {
 	month: "long",
 	year: "numeric",
 	timeZone: "UTC",
 });
-
-/** "14 a 20 de dezembro", or "28 de dezembro a 3 de janeiro" across two months. */
-function weekTitle(date: string): string {
-	const days = weekDays(date);
-	const first = days[0] ?? date;
-	const last = days[6] ?? date;
-	const from =
-		monthKey(first) === monthKey(last)
-			? String(Number(first.slice(8)))
-			: dayMonth.format(asDate(first));
-	return `${from} a ${dayMonth.format(asDate(last))}`;
-}
 
 export function TrainingsWeekPage() {
 	const { calendar, today, focus, setFocus, hrefOf, addTraining, openOther } = useTrainingsOutlet();
@@ -76,7 +59,7 @@ export function TrainingsWeekPage() {
 export function TrainingsMonthPage() {
 	const { teamId } = useTeamContext();
 	const readOnly = useReadOnly();
-	const { calendar, trainings, today, focus, setFocus, reload, hrefOf, openOther } =
+	const { calendar, trainings, today, focus, setFocus, reload, hrefOf, addTraining, openOther } =
 		useTrainingsOutlet();
 	// Null while not choosing; the choice stays from month to month, to delete a longer break.
 	const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
@@ -141,6 +124,8 @@ export function TrainingsMonthPage() {
 						trainings={ofMonth}
 						blackouts={calendar.blackouts}
 						hrefOf={hrefOf}
+						// While choosing what to delete, a stray tap must not open another dialog.
+						onAdd={selected ? undefined : addTraining}
 					/>
 					<TrainingLegend />
 					{off.length > 0 && (

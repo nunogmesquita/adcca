@@ -592,12 +592,7 @@ export function AthleteDetailPage() {
 				title={t("admin.athletes.form.personalData")}
 				onEdit={isArchived ? undefined : personal.open}
 			>
-				<AthletePersonalFields
-					form={form}
-					editing={false}
-					onChange={setForm}
-					hideIdentity={readOnly}
-				/>
+				<AthletePersonalFields form={form} editing={false} onChange={setForm} forCoach={readOnly} />
 			</DetailSection>
 
 			<DetailSection
@@ -609,12 +604,7 @@ export function AthleteDetailPage() {
 						{t("admin.athletes.form.openParent")}
 					</EntityLink>
 				</p>
-				<AthleteGuardianFields
-					form={form}
-					editing={false}
-					onChange={setForm}
-					hideIdentity={readOnly}
-				/>
+				<AthleteGuardianFields form={form} editing={false} onChange={setForm} forCoach={readOnly} />
 			</DetailSection>
 
 			<EditDialog

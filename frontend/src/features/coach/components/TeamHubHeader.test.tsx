@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
+import { SportSurface } from "./SportSurface";
 import { TeamHubHeader } from "./TeamHubHeader";
 
 afterEach(cleanup);
@@ -11,7 +12,12 @@ const staff = (n: number) =>
 function show(count: number) {
 	render(
 		<MemoryRouter>
-			<TeamHubHeader name="Iniciados A" subtitle="Futsal · Iniciados" staff={staff(count)} />
+			<TeamHubHeader
+				name="Iniciados A"
+				sport="Futsal"
+				subtitle="Futsal · Iniciados"
+				staff={staff(count)}
+			/>
 		</MemoryRouter>,
 	);
 }
@@ -38,6 +44,7 @@ describe("TeamHubHeader", () => {
 			<MemoryRouter>
 				<TeamHubHeader
 					name="Iniciados A"
+					sport="Futsal"
 					subtitle="Futsal"
 					staff={[
 						{ id: "a", name: "Bruno Vaz", photoUrl: "https://img.example/bruno.jpg" },
@@ -57,13 +64,31 @@ describe("TeamHubHeader", () => {
 	it("in its compact form keeps the name, the sport and the way back, without the staff", () => {
 		render(
 			<MemoryRouter>
-				<TeamHubHeader name="Iniciação" subtitle="Dança Criativa" staff={staff(2)} compact />
+				<TeamHubHeader
+					name="Iniciação"
+					sport="Dança Criativa"
+					subtitle="Dança Criativa"
+					staff={staff(2)}
+					compact
+				/>
 			</MemoryRouter>,
 		);
 		expect(screen.getByRole("heading", { name: "Iniciação" })).toBeInTheDocument();
 		expect(screen.getByText("Dança Criativa")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Minhas Equipas" })).toBeInTheDocument();
 		expect(screen.queryByRole("list")).not.toBeInTheDocument();
+	});
+
+	it.each([false, true])("draws the team's sport (compact: %s)", (compact) => {
+		const { container } = render(
+			<MemoryRouter>
+				<TeamHubHeader name="Sub-15" sport="Voleibol" subtitle="" staff={[]} compact={compact} />
+			</MemoryRouter>,
+		);
+		const { container: court } = render(<SportSurface sport="Voleibol" />);
+		expect(container.querySelector('svg[viewBox="0 -12 400 224"]')?.innerHTML).toBe(
+			court.querySelector("svg")?.innerHTML,
+		);
 	});
 
 	it("shows no staff row when nobody is listed", () => {

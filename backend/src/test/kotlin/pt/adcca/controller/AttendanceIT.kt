@@ -68,6 +68,7 @@ class AttendanceIT : IntegrationTestBase() {
     private lateinit var game: TeamEvent
 
     private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
+    private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
 
     @BeforeEach
     fun seed() {
@@ -319,6 +320,105 @@ class AttendanceIT : IntegrationTestBase() {
             .andExpect { status { isBadRequest() } }
     }
 
+    @Test
+    fun `the admin sees every team's trainings between two days, and who came`() {
+        save(training, """{"rows":[{"athleteId":"${ana.id}","status":"PRESENT"},{"athleteId":"${rui.id}","status":"ABSENT"}]}""")
+        event(foreign, TeamEventType.TRAINING, "2026-10-14T17:00:00Z", "2026-10-14T18:00:00Z")
+        event(foreign, TeamEventType.TRAINING, "2026-10-20T17:00:00Z", "2026-10-20T18:00:00Z")
+        // At the same hour, the teams follow by name.
+        event(foreign, TeamEventType.TRAINING, "2026-10-13T17:00:00Z", "2026-10-13T18:00:00Z")
+
+        mvc.get("$ADMIN/trainings?from=2026-10-12&to=2026-10-18") { with(adminJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$[*].teamName") { value(org.hamcrest.Matchers.contains("Iniciados A", "Juvenis", "Juvenis")) }
+            jsonPath("$[0].sport") { value("Futsal") }
+            jsonPath("$[0].attendance.present") { value(1) }
+            jsonPath("$[0].attendance.total") { value(2) }
+            jsonPath("$[1].attendance") { value(null as Any?) }
+        }
+        mvc.get("$ADMIN/trainings?from=2026-10-12&to=2027-10-18") { with(adminJwt) }
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `the trainings nobody marked come latest first, without future ones or teams with no athletes`() {
+        val now = Instant.now()
+        val day = java.time.Duration.ofDays(1)
+        eventRepository.delete(training)
+        val old = event(team, TeamEventType.TRAINING, now.minus(day.multipliedBy(9)))
+        val recent = event(team, TeamEventType.TRAINING, now.minus(day.multipliedBy(2)))
+        val marked = event(team, TeamEventType.TRAINING, now.minus(day.multipliedBy(4)))
+        save(marked, """{"rows":[{"athleteId":"${ana.id}","status":"PRESENT"}]}""")
+        event(team, TeamEventType.TRAINING, now.plus(day.multipliedBy(2)))
+        event(foreign, TeamEventType.TRAINING, now.minus(day)) // nobody in the squad to mark
+
+        mvc.get("$ADMIN/trainings/missing") { with(adminJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(2) }
+            jsonPath("$[0].eventId") { value(recent.id.toString()) }
+            jsonPath("$[1].eventId") { value(old.id.toString()) }
+        }
+    }
+
+    @Test
+    fun `the admin corrects a sheet and keeps what the coach wrote on it`() {
+        val past = event(team, TeamEventType.TRAINING, Instant.now().minus(java.time.Duration.ofDays(1)))
+        save(past, """{"rows":[{"athleteId":"${ana.id}","status":"LATE","rpe":6,"minutes":30},{"athleteId":"${rui.id}","status":"PRESENT"}]}""")
+
+        mvc.get(adminSheet(past)) { with(adminJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.rows[?(@.name=='Ana')].minutes") { value(30) }
+        }
+        adminSave(past, """{"rows":[{"athleteId":"${ana.id}","status":"LATE","rpe":6,"minutes":30},{"athleteId":"${rui.id}","status":"ABSENT","absenceReason":"SCHOOL"}]}""")
+            .andExpect { status { isOk() } }
+        mvc.get(sheet(past)) { with(coachJwt) }.andExpect {
+            jsonPath("$.rows[?(@.name=='Ana')].rpe") { value(6) }
+            jsonPath("$.rows[?(@.name=='Rui')].status") { value("EXCUSED") }
+        }
+    }
+
+    @Test
+    fun `not even the admin marks a training before its day`() {
+        val later = event(team, TeamEventType.TRAINING, Instant.now().plus(java.time.Duration.ofDays(2)))
+        adminSave(later, """{"rows":[{"athleteId":"${ana.id}","status":"PRESENT"}]}""")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `the admin opens one training and finds who may join it, on the right team only`() {
+        mvc.get("$ADMIN/teams/${team.id}/trainings/${training.id}") { with(adminJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.teamName") { value("Iniciados A") }
+        }
+        mvc.get("$ADMIN/teams/${foreign.id}/trainings/${training.id}") { with(adminJwt) }
+            .andExpect { status { isNotFound() } }
+        mvc.get("$ADMIN/teams/${team.id}/trainings/${game.id}") { with(adminJwt) }.andExpect { status { isNotFound() } }
+        mvc.get("$ADMIN/teams/${team.id}/guest-candidates?q=visit") { with(adminJwt) }
+            .andExpect { jsonPath("$[0].name") { value("Visitante") } }
+    }
+
+    @Test
+    fun `a coach cannot use the admin's attendance pages`() {
+        mvc.get("$ADMIN/trainings/missing") { with(coachJwt) }.andExpect { status { isForbidden() } }
+        mvc.get(adminSheet(training)) { with(coachJwt) }.andExpect { status { isForbidden() } }
+        mvc.put(adminSheet(training)) {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"rows":[]}"""
+        }.andExpect { status { isForbidden() } }
+    }
+
+    private fun adminSheet(of: TeamEvent) = "$ADMIN/teams/${team.id}/trainings/${of.id}/sheet"
+
+    private fun adminSave(of: TeamEvent, body: String): ResultActionsDsl = mvc.put(adminSheet(of)) {
+        with(adminJwt)
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun event(of: Team, type: TeamEventType, start: Instant): TeamEvent =
+        event(of, type, start.toString(), start.plusSeconds(5400).toString())
+
     private fun sheet(of: TeamEvent) = "/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${of.id}/attendance"
 
     private fun save(of: TeamEvent, body: String): ResultActionsDsl = mvc.put(sheet(of)) {
@@ -363,5 +463,6 @@ class AttendanceIT : IntegrationTestBase() {
 
     private companion object {
         const val SEASON = "2026/2027"
+        const val ADMIN = "/api/v1/admin/attendance"
     }
 }

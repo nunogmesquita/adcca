@@ -30,8 +30,6 @@ data class FitnessMetricEvolution(
     val higherIsBetter: Boolean,
     /** Null until the team has repeated this test in a retest. */
     val typicalError: Double?,
-    /** The sessions that recorded it were not all run the same way, so they may not be comparable. */
-    val protocolChanged: Boolean,
     /** The team's average in each session that recorded it, oldest first. */
     val averages: List<FitnessPoint>,
     val players: List<FitnessPlayerEvolution>,

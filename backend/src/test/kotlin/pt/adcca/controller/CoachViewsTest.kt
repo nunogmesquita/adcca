@@ -45,7 +45,7 @@ class CoachViewsTest {
             isCaldinhasStudent = false, parentName = "Ana", parentEmail = "ana@test.com", enrollmentCount = 1,
             activeSports = listOf("Futsal"), siblingCount = 0, futsalLevel = null, totalMonthlyFee = BigDecimal("30.00"),
             status = "ACTIVE", nif = "123456789", cc = "12345678", ccValidity = "2030-01-01",
-            parentNif = "234567899", documentTypes = listOf("CITIZEN_CARD"), city = "Famalicão",
+            parentNif = "234567899", isEducatorChild = true, documentTypes = listOf("CITIZEN_CARD"), city = "Famalicão",
         )
 
         val view = row.forCoach()
@@ -54,6 +54,7 @@ class CoachViewsTest {
         assertEquals(null, view.cc)
         assertEquals(null, view.ccValidity)
         assertEquals(null, view.parentNif)
+        assertFalse(view.isEducatorChild)
         assertEquals(emptyList<String>(), view.documentTypes)
         assertEquals(null, view.totalMonthlyFee)
         assertEquals("Famalicão", view.city)

@@ -332,7 +332,7 @@ export interface AssessmentCell {
 
 export type TestWindow = "PRE_SEASON" | "MID_SEASON" | "END_SEASON";
 
-/** How a session was run: without it two results can't be compared. */
+/** The hour a session was done; the rest was asked until December 2026 and is only kept. */
 export interface AssessmentProtocol {
 	testVersion?: string | null;
 	startType?: string | null;
@@ -441,7 +441,6 @@ export interface FitnessMetricEvolution {
 	/** Null until the team has repeated this test in a retest. */
 	typicalError: number | null;
 	/** Its sessions were not all run the same way, so they may not be comparable. */
-	protocolChanged: boolean;
 	/** The team's average in each session that recorded it. */
 	averages: FitnessPoint[];
 	players: FitnessPlayerEvolution[];

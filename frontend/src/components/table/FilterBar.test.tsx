@@ -52,7 +52,7 @@ describe("FilterBar", () => {
 		// Then
 		expect(screen.getByRole("searchbox")).toHaveClass("form-input");
 		expect(screen.getByLabelText("Modalidade")).toHaveClass("form-input");
-		expect(screen.getByRole("button", { name: t("filter.clearFilters") })).toHaveClass("min-h-11");
+		expect(screen.getByRole("button", { name: t("filter.clearFilters") })).toHaveClass("h-11");
 	});
 
 	it("opens the filters in a sheet on phones", async () => {
@@ -72,6 +72,22 @@ describe("FilterBar", () => {
 			screen.getByRole("button", { name: t("filter.showResultsCount", { count: "12" }) }),
 		);
 		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("keeps to one line on wider screens too, folding filters that don't fit", async () => {
+		// Given a bar with less room than the search and the filter need
+		const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
+		const content = vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(120);
+
+		// When
+		renderBar(true, 1);
+
+		// Then
+		expect(screen.queryByLabelText("Modalidade")).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: /Filtros/ }));
+		expect(screen.getByLabelText("Modalidade")).toBeVisible();
+		width.mockRestore();
+		content.mockRestore();
 	});
 
 	it("counts the active filters on the phone toggle", () => {

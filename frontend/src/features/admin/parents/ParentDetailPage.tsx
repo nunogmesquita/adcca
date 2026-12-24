@@ -298,7 +298,7 @@ export function ParentDetailPage() {
 						editing={false}
 						onChange={setForm}
 						coachChild={detail.isCoachChild}
-						hideIdentity={readOnly}
+						forCoach={readOnly}
 					/>
 				</DetailSection>
 			)}

@@ -7,7 +7,8 @@ import { ChipGroup } from "@/components/ui/ChipGroup";
 import { IconButton } from "@/components/ui/IconButton";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
-import { formatClock, type LiveEvent, sortEvents, type Team } from "../live/liveGame";
+import { goalText } from "../live/goalText";
+import { type GOAL_TYPES, type LiveEvent, sortEvents, type Team } from "../live/liveGame";
 import { type LivePlayer, playerLabel } from "../live/livePlayers";
 
 interface GoalsEditorProps {
@@ -19,10 +20,12 @@ interface GoalsEditorProps {
 	/** Whether goals name who scored. */
 	readonly recordPlayers: boolean;
 	readonly onAdd: (goal: LiveEvent) => Promise<void>;
+	/** Opens a goal to say its origin and who made it. */
+	readonly onEdit: (goal: LiveEvent) => void;
 	readonly onDelete: (id: string) => Promise<void>;
 }
 
-/** After the game: the goals, one by one, to take one off or put one in with who scored it. */
+/** After the game: the goals, one by one, to complete, take off or put in with who scored. */
 export function GoalsEditor({
 	events,
 	players,
@@ -31,6 +34,7 @@ export function GoalsEditor({
 	halfMinutes,
 	recordPlayers,
 	onAdd,
+	onEdit,
 	onDelete,
 }: GoalsEditorProps) {
 	const readOnly = useReadOnly();
@@ -41,7 +45,6 @@ export function GoalsEditor({
 	const [minute, setMinute] = useState(0);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const byId = new Map(players.map((p) => [p.id, p]));
 	const goals = sortEvents(events).filter((e) => e.type === "GOAL");
 
 	const run = async (work: () => Promise<void>) => {
@@ -87,20 +90,35 @@ export function GoalsEditor({
 			{goals.length === 0 && <p className="text-sm text-text-light">{t("coach.stats.noGoals")}</p>}
 			<ul className="divide-y divide-border rounded-lg border border-border bg-surface">
 				{goals.map((goal) => {
-					const who = goal.athleteId ? byId.get(goal.athleteId) : undefined;
-					const text = [
-						t("coach.report.atHalf", { half: String(goal.half), time: formatClock(goal.second) }),
-						goal.team === "US" ? teamName : opponent,
-						who && playerLabel(who),
-					]
-						.filter(Boolean)
-						.join(" · ");
+					const text = goalText(goal, { players, teamName, opponent });
+					const origin = goal.outcome
+						? t(`coach.live.outcome.${goal.outcome as (typeof GOAL_TYPES)[number]}`)
+						: t("coach.report.originGroup.UNKNOWN");
 					return (
 						<li
 							key={goal.id}
 							className="flex min-h-11 items-center justify-between gap-2 px-3 text-sm"
 						>
-							<span className="text-on-surface">{text}</span>
+							{readOnly ? (
+								<span className="py-2">
+									<span className="block text-on-surface">{text}</span>
+									<span className="block text-xs text-text-light">{origin}</span>
+								</span>
+							) : (
+								<button
+									type="button"
+									aria-label={t("coach.stats.editGoal", { goal: `${text}, ${origin}` })}
+									onClick={() => onEdit(goal)}
+									className="group min-h-11 min-w-0 flex-1 cursor-pointer py-2 text-start focus-visible:outline-2 focus-visible:outline-primary"
+								>
+									<span className="block text-on-surface group-hover:underline">{text}</span>
+									<span
+										className={`block text-xs ${goal.outcome ? "text-text-light" : "font-semibold text-status-warning-text"}`}
+									>
+										{origin}
+									</span>
+								</button>
+							)}
 							{!readOnly && (
 								<IconButton
 									icon="delete"

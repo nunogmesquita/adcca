@@ -151,6 +151,31 @@ describe("useLiveGame", () => {
 		expect(result.current.events.some((e) => e.type === "GOAL")).toBe(true);
 	});
 
+	it("records in the half being played while its kickoff is still on the way to the server", async () => {
+		const first = [
+			ev({ type: "KICKOFF", half: 1, recordedAt: "2026-10-17T09:00:00Z" }),
+			ev({ type: "END_HALF", half: 1, second: 1500, recordedAt: "2026-10-17T09:25:00Z" }),
+		];
+		api.fetchLive.mockResolvedValue({ events: first, lock: mine });
+		const { result, store } = setup();
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		await act(async () => {
+			await result.current.acquire();
+		});
+		// Sent and off the queue, but the log it comes back in has not arrived.
+		api.fetchLive.mockImplementation(() => new Promise(() => undefined));
+		await act(async () => {
+			await result.current.record([{ type: "KICKOFF", half: 2, second: 0 }]);
+		});
+		await waitFor(async () => expect(await store.load("g1")).toEqual([]));
+
+		await act(async () => {
+			await result.current.record([{ type: "FINISH" }]);
+		});
+		expect((await store.load("g1"))[0]).toMatchObject({ type: "FINISH", half: 2, second: 0 });
+		expect(result.current.clock.phase).toBe("finished");
+	});
+
 	it("numbers the lines in the order they were recorded", async () => {
 		const { result } = setup();
 		await waitFor(() => expect(result.current.loading).toBe(false));

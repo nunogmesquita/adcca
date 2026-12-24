@@ -22,7 +22,6 @@ const metric = (players: number): FitnessMetricEvolution => ({
 	unit: "s",
 	higherIsBetter: false,
 	typicalError: null,
-	protocolChanged: false,
 	averages: [
 		{ date: "2026-09-12", value: 1.96 },
 		{ date: "2026-12-16", value: 1.93 },
