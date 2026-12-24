@@ -1,4 +1,4 @@
-package pt.adcca.service
+package pt.adcca.model
 
 import java.security.SecureRandom
 import java.util.Base64

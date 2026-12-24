@@ -13,6 +13,9 @@ import pt.adcca.config.IfthenpayProperties
 import pt.adcca.config.SecurityEvent
 import pt.adcca.config.SecurityEventLog
 import pt.adcca.error.BadRequestException
+import pt.adcca.model.IfthenpayTransaction
+import pt.adcca.model.PaymentMethod
+import pt.adcca.repository.IfthenpayTransactionRepository
 
 /**
  * Entry point for ifthenpay payment callbacks: authenticates the call and parses its parameters,
@@ -20,12 +23,15 @@ import pt.adcca.error.BadRequestException
  *
  * A callback is acknowledged (HTTP 200) once the payment is handled, including replays and refund
  * notices, because anything else makes ifthenpay retry up to 13 times. It is rejected (HTTP 400)
- * for a wrong key, an unknown order id or an amount that differs from what was issued.
+ * for a wrong key, an unknown order id or an amount that differs from what was issued. The exception
+ * is MB WAY, whose callback may not say which request it is about: that one is acknowledged and left
+ * to [MbwayPaymentService].
  */
 @Service
 class IfthenpayService(
     private val properties: IfthenpayProperties,
     private val settlementService: PaymentSettlementService,
+    private val transactionRepository: IfthenpayTransactionRepository,
 ) {
 
     private val log = LoggerFactory.getLogger(IfthenpayService::class.java)
@@ -52,8 +58,29 @@ class IfthenpayService(
             requestId,
             paymentMethod,
         )
-        return settlementService.settle(orderId, reportedAmount, parseDatetime(paymentDatetime), requestId)
+        val paidAt = parseDatetime(paymentDatetime)
+        if (!paymentMethod.equals(MBWAY, ignoreCase = true)) {
+            return settlementService.settle(orderId, reportedAmount, paidAt, requestId)
+        }
+        val instrument = mbwayInstrument(orderId, requestId)
+        if (instrument == null || (instrument.method == PaymentMethod.MBWAY_DIRECT && requestId.isNullOrBlank())) {
+            log.info("MB WAY callback without a usable order or request id; its signed result settles it")
+            return SettlementResult(null, SettlementOutcome.IGNORED)
+        }
+        return settlementService.settle(instrument.orderId, reportedAmount, paidAt, requestId)
     }
+
+    /**
+     * The one MB WAY callback address serves the links and the direct requests, which fill in different
+     * placeholders; for a direct request the order id may come empty, so the request id finds it too.
+     */
+    private fun mbwayInstrument(orderId: String, requestId: String?): IfthenpayTransaction? =
+        transactionRepository.findByOrderId(orderId)
+            ?: requestId?.takeIf { it.isNotBlank() }
+                ?.let { transactionRepository.findFirstByRequestIdAndMethod(it, PaymentMethod.MBWAY_DIRECT) }
+
+    /** The signed result of an MB WAY request; [updatedAt] is in ifthenpay's Lisbon time format. */
+    fun paidAtOf(updatedAt: String?): Instant? = parseDatetime(updatedAt)
 
     /**
      * Rejects callbacks while the integration is disabled (there are no legitimate ones then, and
@@ -94,6 +121,7 @@ class IfthenpayService(
         }
 
     private companion object {
+        const val MBWAY = "MBWAY"
         val DATETIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")
     }
 }

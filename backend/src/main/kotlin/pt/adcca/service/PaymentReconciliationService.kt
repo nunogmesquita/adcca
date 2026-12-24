@@ -156,7 +156,7 @@ class PaymentReconciliationService(
         return when (instrument.method) {
             PaymentMethod.MULTIBANCO ->
                 payment.entity == MB && payment.reference?.filter { it.isDigit() } == instrument.reference
-            PaymentMethod.MBWAY_LINK -> payment.entity == MBWAY
+            PaymentMethod.MBWAY_LINK, PaymentMethod.MBWAY_DIRECT -> payment.entity == MBWAY
         }
     }
 

@@ -87,6 +87,10 @@ class Invoice(
     @Column(nullable = false)
     var version: Long = 0
 
+    /** Opens the invoice's payment page: whoever has it needs no sign-in. Never logged. */
+    @Column(name = "payment_token", nullable = false, updatable = false, length = 64)
+    var paymentToken: String = PrivateToken.next()
+
     /**
      * The Férias edition a Férias invoice is for (they bill nothing else), or null for any other
      * invoice. Emails, the payment note and the payment description name it in place of the month.

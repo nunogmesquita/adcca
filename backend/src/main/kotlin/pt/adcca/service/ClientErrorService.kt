@@ -34,7 +34,7 @@ class ClientErrorService {
 
     private fun cleanPath(path: String?): String {
         val route = path.orEmpty().substringBefore('?').substringBefore('#')
-        return clean(UUID.replace(route, ":id"), PATH_LIMIT).ifEmpty { "-" }
+        return clean(PRIVATE_LINK.replace(UUID.replace(route, ":id"), "$1:token"), PATH_LIMIT).ifEmpty { "-" }
     }
 
     private fun cleanStack(stack: String?): String =
@@ -60,6 +60,9 @@ class ClientErrorService {
 
         private val CONTROL_CHARACTERS = Regex("\\p{Cntrl}+")
         private val EMAIL = Regex("[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+")
+
+        /** The payment page and a Loja order's page: whoever has the address can open them. */
+        private val PRIVATE_LINK = Regex("^(/pagar/|/loja/encomenda/)[^/]+")
         private val UUID = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
     }
 }

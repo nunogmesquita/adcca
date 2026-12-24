@@ -49,6 +49,7 @@ class ProdSecretsGuard(
                     "error-url" to ifthenpayProperties.errorUrl,
                     "cancel-url" to ifthenpayProperties.cancelUrl,
                     "api-base-url" to ifthenpayProperties.apiBaseUrl,
+                    "notification-base-url" to ifthenpayProperties.notificationBaseUrl,
                 )
                 urls.filter { (_, value) -> "localhost" in value }
                     .forEach { (name, _) -> add("app.ifthenpay.$name points at localhost while ifthenpay is enabled") }

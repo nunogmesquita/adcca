@@ -69,11 +69,20 @@ class IfthenpayTransaction(
     @JoinColumn(name = "shop_order_id")
     var shopOrder: ShopOrder? = null,
 
+    /** Direct MB WAY only: the last digits of the number the request went to. */
+    @Column(name = "payer_phone_end", length = 3)
+    var payerPhoneEnd: String? = null,
+
 ) : BaseEntity()
 
 enum class PaymentMethod {
     MULTIBANCO,
+
+    /** An ifthenpay link that ends in an MB WAY payment. */
     MBWAY_LINK,
+
+    /** A request sent to the payer's phone from our own payment page, with minutes to accept it. */
+    MBWAY_DIRECT,
 }
 
 enum class TransactionStatus {
@@ -81,6 +90,9 @@ enum class TransactionStatus {
     PAID,
     EXPIRED,
     FAILED,
+
+    /** MB WAY only: the payer said no. */
+    REFUSED,
 
     /** Replaced by a newer instrument (amount changed, or it expired and was reissued). */
     SUPERSEDED,

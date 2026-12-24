@@ -48,8 +48,8 @@ class PublicRateLimitFilter(
 
     override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, chain: FilterChain) {
         val path = request.requestURI
-        val rule = ruleFor(path) ?: return chain.doFilter(request, response)
-        val key = "${clientOf(request)}|$path"
+        val (route, rule) = ruleFor(path) ?: return chain.doFilter(request, response)
+        val key = "${clientOf(request)}|$route"
         val now = clock.instant()
         evictExpired(now)
         val window = windows.compute(key) { _, current ->
@@ -60,14 +60,18 @@ class PublicRateLimitFilter(
             }
         }!!
         if (window.count > rule.maxRequests) {
-            SecurityEventLog.warn(SecurityEvent.RATE_LIMITED, "POST {} from {}", path, clientOf(request))
+            SecurityEventLog.warn(SecurityEvent.RATE_LIMITED, "POST {} from {}", route, clientOf(request))
             reject(response)
             return
         }
         chain.doFilter(request, response)
     }
 
-    private fun ruleFor(path: String): Rule? = RULES[path]
+    /** The rule for [path] with the route it counts under; a token in the address counts as one route. */
+    private fun ruleFor(path: String): Pair<String, Rule>? {
+        val route = PAYMENT_TOKEN.replace(path, "/api/v1/pay/*")
+        return RULES[route]?.let { route to it }
+    }
 
     private fun clientOf(request: HttpServletRequest): String = SecurityEventLog.clientIp(request)
 
@@ -85,6 +89,7 @@ class PublicRateLimitFilter(
 
     private companion object {
         const val EVICTION_THRESHOLD = 10_000
+        val PAYMENT_TOKEN = Regex("^/api/v1/pay/[^/]+")
         val LONGEST_WINDOW: Duration = Duration.ofHours(1)
         val RULES = mapOf(
             // Generous per address: parents enrolling on one Wi-Fi or behind a carrier's NAT share it.
@@ -101,6 +106,10 @@ class PublicRateLimitFilter(
             "/api/v1/equipment/orders" to Rule(30, LONGEST_WINDOW),
             "/api/v1/colonias/enrollments" to Rule(30, LONGEST_WINDOW),
             "/api/v1/ferias-desportivas/enrollments" to Rule(30, LONGEST_WINDOW),
+            "/api/v1/shop/orders" to Rule(20, LONGEST_WINDOW),
+            // Asking a phone to pay also has its own limit per number (MbwayPhoneLimit).
+            "/api/v1/pay/*/mbway" to Rule(30, Duration.ofMinutes(10)),
+            "/api/v1/pay/*/multibanco" to Rule(30, Duration.ofMinutes(10)),
             "/api/v1/documents/public-upload-url" to Rule(60, LONGEST_WINDOW),
             // The SPA sends at most a handful per page load, so this is generous even for a school's shared IP.
             "/api/v1/client-errors" to Rule(60, LONGEST_WINDOW),

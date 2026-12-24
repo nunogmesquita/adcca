@@ -147,10 +147,11 @@ class PaymentSettlementService(
     /**
      * A Multibanco reference carries the request id ifthenpay returned when it was created, and the
      * callback echoes it. Requiring it means the anti-phishing key alone (which travels in the
-     * callback URL) is not enough to mark a reference paid. MB WAY links have no request id.
+     * callback URL) is not enough to mark a reference paid; the same goes for a direct MB WAY request.
+     * MB WAY links have no request id.
      */
     private fun requestIdMatches(instrument: IfthenpayTransaction, requestId: String?): Boolean =
-        instrument.method != PaymentMethod.MULTIBANCO || instrument.requestId == null ||
+        instrument.method == PaymentMethod.MBWAY_LINK || instrument.requestId == null ||
             instrument.requestId == requestId
 
     private fun whyInvoiceCannotTakeIt(invoice: Invoice, instrument: IfthenpayTransaction): String? = when {

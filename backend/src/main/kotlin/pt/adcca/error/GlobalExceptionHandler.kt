@@ -106,6 +106,11 @@ class GlobalExceptionHandler {
         return response.body(problem)
     }
 
+    /** A service we depend on did not answer; nothing was done, so trying again later is safe. */
+    @ExceptionHandler(ServiceUnavailableException::class)
+    fun handleServiceUnavailable(ex: ServiceUnavailableException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.message ?: "Service unavailable")
+
     /**
      * Usually a malformed value reaching an enum or UUID parser. The raw message names internal
      * classes ("No enum constant pt.adcca..."), so it is logged, not returned.
@@ -157,6 +162,7 @@ class ConflictException(message: String, val code: String? = null) : RuntimeExce
 
 /** [code] is a stable, machine-readable reason the SPA can act on, returned as the problem's `code`. */
 class ForbiddenException(message: String, val code: String? = null) : RuntimeException(message)
+class ServiceUnavailableException(message: String) : RuntimeException(message)
 class UnauthorizedException(message: String) : RuntimeException(message)
 
 /** [retryAfterSeconds], when known, is sent as the Retry-After header. */

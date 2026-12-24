@@ -33,11 +33,12 @@ class AuthEntryPoint(
         val anonymous = request.getHeader(HttpHeaders.AUTHORIZATION).isNullOrBlank()
         val detail = "{} {} from {}: {}"
         val ip = SecurityEventLog.clientIp(request)
+        val path = SecurityEventLog.pathOf(request)
         val cause = authException.javaClass.simpleName
         if (anonymous) {
-            SecurityEventLog.info(SecurityEvent.AUTH_FAILED, detail, request.method, request.requestURI, ip, cause)
+            SecurityEventLog.info(SecurityEvent.AUTH_FAILED, detail, request.method, path, ip, cause)
         } else {
-            SecurityEventLog.warn(SecurityEvent.AUTH_FAILED, detail, request.method, request.requestURI, ip, cause)
+            SecurityEventLog.warn(SecurityEvent.AUTH_FAILED, detail, request.method, path, ip, cause)
         }
         writeResponse(
             response = response,
@@ -55,7 +56,7 @@ class AuthEntryPoint(
             SecurityEvent.ACCESS_DENIED,
             "{} {} from {} (user {})",
             request.method,
-            request.requestURI,
+            SecurityEventLog.pathOf(request),
             SecurityEventLog.clientIp(request),
             request.userPrincipal?.name ?: "-",
         )

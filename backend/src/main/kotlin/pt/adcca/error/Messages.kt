@@ -644,4 +644,16 @@ object Messages {
     const val SHOP_REFUND_NOT_FOUND = "Devolução não encontrada."
     const val SHOP_REFUND_TOO_MUCH = "Só pode devolver até %s desta encomenda."
     const val SHOP_REFUND_REASON = "Indique o motivo."
+
+    // Payment page
+    const val PAYMENT_NOT_FOUND = "Este link de pagamento não existe."
+    const val PAYMENT_NOT_OPEN = "Este pagamento já não está em aberto."
+    const val PAYMENT_AMOUNT_CHANGED = "O valor mudou para %s. Confirme antes de pagar."
+    const val PAYMENT_UNAVAILABLE =
+        "Os pagamentos não estão disponíveis neste momento. Nada foi cobrado; tente de novo daqui a pouco."
+    const val PAYMENT_MBWAY_FAILED =
+        "O MB WAY não aceitou o pedido. Nada foi cobrado; confirme o número ou pague por Multibanco."
+    const val PAYMENT_MBWAY_WAITING = "Já há um pedido MB WAY à espera de resposta."
+    const val PAYMENT_PHONE_LIMIT =
+        "Este número já recebeu vários pedidos. Espere meia hora ou pague por Multibanco."
 }

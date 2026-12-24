@@ -15,6 +15,10 @@ interface ShopOrderRepository : JpaRepository<ShopOrder, UUID> {
 
     fun findByAccessToken(accessToken: String): ShopOrder?
 
+    /** Only the id, so the row can then be locked and read fresh with [findByIdForUpdate]. */
+    @Query("select o.id from ShopOrder o where o.accessToken = :token")
+    fun findIdByAccessToken(@Param("token") token: String): UUID?
+
     fun findByClientRequestId(clientRequestId: UUID): ShopOrder?
 
     fun findAllByOrderByCreatedAtDesc(): List<ShopOrder>

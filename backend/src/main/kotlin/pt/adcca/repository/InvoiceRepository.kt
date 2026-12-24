@@ -24,6 +24,12 @@ interface InvoiceRepository : JpaRepository<Invoice, UUID> {
     @Query("select i from Invoice i where i.id = :id")
     fun findByIdForUpdate(@Param("id") id: UUID): Invoice?
 
+    fun findByPaymentToken(paymentToken: String): Invoice?
+
+    /** Only the id, so the row can then be locked and read fresh with [findByIdForUpdate]. */
+    @Query("select i.id from Invoice i where i.paymentToken = :token")
+    fun findIdByPaymentToken(@Param("token") token: String): UUID?
+
     /**
      * The parent's live regular (batch) invoice for the month; off-cycle catch-up invoices are
      * separate, and a cancelled one has been replaced (or may be).

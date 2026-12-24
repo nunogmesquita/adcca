@@ -14,6 +14,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.error.TooManyRequestsException
 import pt.adcca.model.EquipmentItem
 import pt.adcca.model.OrderItem
+import pt.adcca.model.PrivateToken
 import pt.adcca.model.ShopOrder
 import pt.adcca.repository.EquipmentItemRepository
 import pt.adcca.repository.ShopOrderRepository

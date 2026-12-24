@@ -12,6 +12,7 @@ enum class SecurityEvent {
     OTP_LOCKED,
     RATE_LIMITED,
     WEBHOOK_BAD_KEY,
+    WEBHOOK_BAD_SIGNATURE,
 }
 
 /**
@@ -37,6 +38,10 @@ object SecurityEventLog {
     fun clientIp(request: HttpServletRequest): String =
         request.getHeader(CLIENT_IP_HEADER)?.trim()?.takeIf { it.isNotEmpty() } ?: request.remoteAddr
 
+    /** The request's path as it may be logged: the private token of a payment or order link is left out. */
+    fun pathOf(request: HttpServletRequest): String = PRIVATE_LINK.replace(request.requestURI, "$1***")
+
     const val FIELD = "security_event"
     private const val CLIENT_IP_HEADER = "CF-Connecting-IP"
+    private val PRIVATE_LINK = Regex("(/api/v1/(?:pay|shop/orders)/)[^/]+")
 }
