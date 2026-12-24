@@ -34,7 +34,7 @@ class EquipmentOrder(
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "items", columnDefinition = "jsonb", nullable = false)
-    var items: List<OrderItem> = emptyList(),
+    override var items: List<OrderItem> = emptyList(),
 
     /** The complete kits in [items], each charged at its kit-group price instead of its items'. */
     @JdbcTypeCode(SqlTypes.JSON)
@@ -49,7 +49,7 @@ class EquipmentOrder(
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    var status: EquipmentOrderStatus = EquipmentOrderStatus.PENDING,
+    override var status: EquipmentOrderStatus = EquipmentOrderStatus.PENDING,
 
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_status", nullable = false, length = 20)
@@ -65,7 +65,13 @@ class EquipmentOrder(
     @Column(name = "pickup_email_sent_at")
     var pickupEmailSentAt: java.time.Instant? = null,
 
-) : BaseEntity()
+) : BaseEntity(), DeliverableOrder
+
+/** An order whose lines are handed over one by one: a club equipment order or a Loja order. */
+interface DeliverableOrder {
+    var items: List<OrderItem>
+    var status: EquipmentOrderStatus
+}
 
 data class OrderItem(
     val itemId: String,
