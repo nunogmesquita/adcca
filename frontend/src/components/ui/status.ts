@@ -84,6 +84,14 @@ export const STATUS_TONES = {
 		INVOICED: "warning",
 		PAID: "success",
 	},
+	/** A Loja order's money. LAPSED is unpaid and too late to pay. */
+	shopPayment: {
+		UNPAID: "warning",
+		LAPSED: "neutral",
+		PAID: "success",
+		REFUND_DUE: "danger",
+		REFUNDED: "neutral",
+	},
 	camp: {
 		PENDING: "warning",
 		INVOICED: "success",

@@ -23,6 +23,7 @@ import { money } from "@/utils/money";
 import { CreateEquipmentOrderForm } from "./CreateEquipmentOrderForm";
 import { EquipmentConfigDialog } from "./EquipmentConfigDialog";
 import { EquipmentExportDialog } from "./EquipmentExportDialog";
+import { EquipmentTabs } from "./EquipmentTabs";
 import {
 	type EquipmentOrderSortField,
 	equipmentOrdersConfig,
@@ -195,6 +196,7 @@ export function EquipmentOrdersPage() {
 				</>
 			}
 		>
+			<EquipmentTabs />
 			{content}
 			<EquipmentExportDialog
 				open={showExportDialog}
