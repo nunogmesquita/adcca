@@ -3231,6 +3231,7 @@ export const pt = {
 			costsByCategory: "Custos por categoria",
 			yearOverYear: "Comparação anual",
 			// Unified metrics
+			shopRevenue: "Loja",
 			customRevenue: "Receita extra",
 			customCosts: "Custos",
 			netProfitLoss: "Resultado líquido",

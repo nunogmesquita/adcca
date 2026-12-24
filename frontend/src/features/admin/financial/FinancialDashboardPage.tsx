@@ -194,11 +194,17 @@ export function FinancialDashboardPage() {
 
 			{/* Unified metric cards */}
 			{metrics && (
-				<div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+				<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
 					<MetricCard
 						label={t("admin.financial.totalRevenue")}
-						value={money(metrics.totalInvoiceRevenue + metrics.totalCustomRevenue)}
+						value={money(
+							metrics.totalInvoiceRevenue + metrics.totalShopRevenue + metrics.totalCustomRevenue,
+						)}
 						accent="green"
+					/>
+					<MetricCard
+						label={t("admin.financial.shopRevenue")}
+						value={money(metrics.totalShopRevenue)}
 					/>
 					<MetricCard
 						label={t("admin.financial.customRevenue")}

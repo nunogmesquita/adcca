@@ -29,6 +29,7 @@ const mockDashboard = {
 	topDebtors: [{ parentId: "p1", parentName: "João", amountOwed: 100 }],
 	unifiedMetrics: {
 		totalInvoiceRevenue: 1200,
+		totalShopRevenue: 40,
 		totalCustomRevenue: 300,
 		totalCustomCosts: 500,
 		netProfitLoss: 1000,

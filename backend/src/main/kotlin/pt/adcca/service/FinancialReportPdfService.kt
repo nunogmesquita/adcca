@@ -51,6 +51,7 @@ class FinancialReportPdfService {
             .replace("{{to_date}}", esc(data.toDate))
             .replace("{{generated_at}}", esc(data.generatedAt))
             .replace("{{total_invoice_revenue}}", money(data.totalInvoiceRevenue))
+            .replace("{{total_shop_revenue}}", money(data.totalShopRevenue))
             .replace("{{total_custom_revenue}}", money(data.totalCustomRevenue))
             .replace("{{total_custom_costs}}", money(data.totalCustomCosts))
             .replace("{{net_profit_loss}}", money(data.netProfitLoss))

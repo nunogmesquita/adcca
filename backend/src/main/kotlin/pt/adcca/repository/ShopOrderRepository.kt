@@ -23,6 +23,8 @@ interface ShopOrderRepository : JpaRepository<ShopOrder, UUID> {
 
     fun findAllByOrderByCreatedAtDesc(): List<ShopOrder>
 
+    fun findByPaidAtGreaterThanEqualAndPaidAtLessThan(from: Instant, to: Instant): List<ShopOrder>
+
     /** Holds the row until the transaction ends, so two payments for one order run one at a time. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from ShopOrder o where o.id = :id")

@@ -53,6 +53,8 @@ export interface YearOverYear {
 
 export interface UnifiedFinancialMetrics {
 	totalInvoiceRevenue: number;
+	/** The public Loja: orders by payment date, less refunds. */
+	totalShopRevenue: number;
 	totalCustomRevenue: number;
 	totalCustomCosts: number;
 	netProfitLoss: number;
