@@ -14,15 +14,24 @@ import pt.adcca.model.PaymentMethod
 import pt.adcca.model.TransactionStatus
 import pt.adcca.repository.IfthenpayTransactionRepository
 
-/** The payable instruments of an invoice; a method is null when it could not be issued (or ifthenpay is off). */
+/**
+ * How an invoice can be paid; a method is null when it could not be issued (or ifthenpay is off).
+ * With [pageUrl], our own payment page, there is no [mbwayLink]: the page asks the phone itself.
+ */
 data class PaymentInstruments(
     val multibanco: IfthenpayTransaction?,
     val mbwayLink: IfthenpayTransaction?,
-)
+    val pageUrl: String? = null,
+) {
+    /** Where the emails send the payer: our page or, while it is not used, ifthenpay's. */
+    val payUrl: String? get() = pageUrl ?: mbwayLink?.payLinkUrl
+}
 
 /**
  * Keeps an invoice supplied with a Multibanco reference and an MB WAY link that are valid and
- * charge the invoice's current amount.
+ * charge the invoice's current amount. When invoices are paid on our own page
+ * ([pt.adcca.model.AssociationSettings.invoicesOnPaymentPage]) the link is that page, and no MB WAY
+ * link is issued.
  *
  * Instruments stay valid until the invoice's Vencimento plus the configured grace period, so a
  * reminder reuses what the parent already has. A new one is issued only when the old one expired
@@ -48,11 +57,12 @@ class PaymentInstrumentService(
     fun ensureLivePair(invoice: Invoice): PaymentInstruments {
         if (!properties.enabled) return PaymentInstruments(null, null)
 
+        val settings = settingsService.getSettings()
         val today = LocalDate.now(clock)
         val validUntil = maxOf(
             invoice.dueDate ?: today,
             today,
-        ).plusDays(settingsService.getSettings().paymentGraceDays.toLong())
+        ).plusDays(settings.paymentGraceDays.toLong())
         val pending = transactionRepository.findAllByInvoiceIdAndStatus(invoice.id!!, TransactionStatus.PENDING)
 
         val multibanco = liveOrIssue(invoice, pending, PaymentMethod.MULTIBANCO) { orderId ->
@@ -67,6 +77,13 @@ class PaymentInstrumentService(
                 this.reference = reference.reference
                 requestId = reference.requestId
             }
+        }
+        if (settings.invoicesOnPaymentPage) {
+            // A link sent before may still be paid, unless it asks for another amount.
+            pending.filter { it.method == PaymentMethod.MBWAY_LINK && !it.isLiveFor(invoice) }.forEach(::retire)
+            val page = pageUrl(invoice)
+            invoice.payLinkUrl = page
+            return PaymentInstruments(multibanco, mbwayLink = null, pageUrl = page)
         }
         val mbwayLink = liveOrIssue(invoice, pending, PaymentMethod.MBWAY_LINK) { orderId ->
             val link = client.createMbwayPayByLink(
@@ -104,16 +121,9 @@ class PaymentInstrumentService(
         method: PaymentMethod,
         issue: (orderId: String) -> IfthenpayTransaction,
     ): IfthenpayTransaction? {
-        val now = clock.instant()
         val ofMethod = pending.filter { it.method == method }
-        ofMethod.firstOrNull { it.amount.compareTo(invoice.netAmount) == 0 && it.expiresAt?.isAfter(now) == true }
-            ?.let { return it }
-
-        ofMethod.forEach {
-            val stillPayable = it.expiresAt?.isAfter(now) == true
-            it.status = if (stillPayable) TransactionStatus.SUPERSEDED else TransactionStatus.EXPIRED
-            transactionRepository.save(it)
-        }
+        ofMethod.firstOrNull { it.isLiveFor(invoice) }?.let { return it }
+        ofMethod.forEach(::retire)
         return try {
             transactionRepository.save(issue(transactionRepository.nextOrderId().toString()))
         } catch (e: IfthenpayException) {
@@ -121,6 +131,18 @@ class PaymentInstrumentService(
             null
         }
     }
+
+    private fun IfthenpayTransaction.isLiveFor(invoice: Invoice) =
+        amount.compareTo(invoice.netAmount) == 0 && isPayable()
+
+    private fun IfthenpayTransaction.isPayable() = expiresAt?.isAfter(clock.instant()) == true
+
+    private fun retire(instrument: IfthenpayTransaction) {
+        instrument.status = if (instrument.isPayable()) TransactionStatus.SUPERSEDED else TransactionStatus.EXPIRED
+        transactionRepository.save(instrument)
+    }
+
+    private fun pageUrl(invoice: Invoice) = "${properties.siteBaseUrl.trimEnd('/')}/pagar/${invoice.paymentToken}"
 
     private fun newInstrument(invoice: Invoice, orderId: String, method: PaymentMethod, validUntil: LocalDate) =
         IfthenpayTransaction(

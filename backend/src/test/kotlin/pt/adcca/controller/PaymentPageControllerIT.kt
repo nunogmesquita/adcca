@@ -24,6 +24,7 @@ import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import pt.adcca.model.AssociationSettings
 import pt.adcca.model.EquipmentOrderStatus
 import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
@@ -34,6 +35,7 @@ import pt.adcca.model.ShopOrder
 import pt.adcca.model.ShopPaymentStatus
 import pt.adcca.model.TransactionStatus
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.IfthenpayClient
@@ -42,6 +44,7 @@ import pt.adcca.service.MbwayPaymentService
 import pt.adcca.service.MbwayStatus
 import pt.adcca.service.MbwayStatusScheduler
 import pt.adcca.service.MultibancoReference
+import pt.adcca.service.ParentVerificationTokenService
 
 /** The payment page from the outside, with ifthenpay played by a mock. */
 @TestPropertySource(properties = ["app.ifthenpay.notification-base-url=https://api.test/"])
@@ -58,6 +61,12 @@ class PaymentPageControllerIT : ShopTestSupport() {
 
     @Autowired
     private lateinit var scheduler: MbwayStatusScheduler
+
+    @Autowired
+    private lateinit var settings: AssociationSettingsRepository
+
+    @Autowired
+    private lateinit var parentTokens: ParentVerificationTokenService
 
     private var phone = 910_000_000 + (System.nanoTime() % 9_000_000).toInt()
 
@@ -136,6 +145,27 @@ class PaymentPageControllerIT : ShopTestSupport() {
         // Sent again, or followed by the usual callback: nothing more happens.
         result(request, "req-A", "000").andExpect { status { isOk() } }
         assertEquals(0, refundRepository.count())
+    }
+
+    @Test
+    fun `the portal sends an invoice to this page once the setting says so`() {
+        whenever(ifthenpay.createMultibancoReference(any(), any(), any(), any()))
+            .thenReturn(MultibancoReference("12537", "598026190", "req-P"))
+        settings.save(settings.findById(1L).orElseGet { AssociationSettings() }.apply { invoicesOnPaymentPage = true })
+        val invoice = invoice()
+
+        mockMvc.get("/api/v1/parent/invoices/${invoice.id}") {
+            header(ParentVerificationTokenService.HEADER, parentTokens.issue(invoice.parent.email))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.paymentToken") { value(invoice.paymentToken) }
+            jsonPath("$.mbway") { value(null as Any?) }
+        }
+        verify(ifthenpay, never()).createMbwayPayByLink(any(), any(), any(), any())
+        mockMvc.get("/api/v1/admin/invoices/${invoice.id}").andExpect {
+            jsonPath("$.paymentToken") { value(invoice.paymentToken) }
+        }
+        page(invoice.paymentToken).andExpect { jsonPath("$.multibanco.reference") { value("598026190") } }
     }
 
     @Test

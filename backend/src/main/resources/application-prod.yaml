@@ -103,6 +103,7 @@ app:
     cloudfront-secret-id: adcca/app-secrets
   ifthenpay:
     notification-base-url: ${APP_PUBLIC_API_URL:https://api.adcca.pt}
+    site-base-url: ${app.email.asset-base-url}
     success-url: ${app.email.asset-base-url}/pagamento/sucesso
     error-url: ${app.email.asset-base-url}/pagamento/erro
     cancel-url: ${app.email.asset-base-url}/pagamento/cancelado

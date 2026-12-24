@@ -44,6 +44,8 @@ data class InvoiceDetailResponse(
     val attachmentCount: Int = 0,
     val lineItems: List<InvoiceLineItemResponse>,
     val payments: List<PaymentInstrumentResponse>,
+    /** Opens our payment page; only while the invoice can be paid. */
+    val paymentToken: String?,
 )
 
 data class InvoiceLineItemResponse(

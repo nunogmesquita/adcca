@@ -187,6 +187,8 @@ export interface PortalInvoiceDetail {
 		expiresAt: string | null;
 	} | null;
 	mbway: { payLinkUrl: string; expiresAt: string | null } | null;
+	/** Opens our payment page, which then takes the place of both instruments. */
+	paymentToken?: string | null;
 	hasPaymentNote: boolean;
 }
 

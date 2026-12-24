@@ -185,5 +185,6 @@ class InvoiceController(
         payments = transactionRepository.findAllByInvoiceId(id!!)
             .sortedByDescending { it.createdAt }
             .map { it.toResponse() },
+        paymentToken = paymentToken.takeIf { status == InvoiceStatus.SENT || status == InvoiceStatus.OVERDUE },
     )
 }

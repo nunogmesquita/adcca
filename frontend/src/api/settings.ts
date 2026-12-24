@@ -20,6 +20,8 @@ export interface AssociationSettings {
 	paymentGraceDays: number;
 	/** Days between reminders once an invoice is overdue. */
 	paymentReminderIntervalDays: number;
+	/** Invoices are paid on our own page (/pagar) instead of the ifthenpay link. */
+	invoicesOnPaymentPage: boolean;
 	birthdayEmailEnabled: boolean;
 	schedulesInfoItems: string[];
 	/** Who signs a new ofício unless its template or the document says otherwise. */

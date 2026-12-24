@@ -30,6 +30,7 @@ export function InvoiceBreakdown({ detail }: Readonly<{ detail: InvoiceDetail }>
 				dueDate={detail.dueDate}
 				paymentNoteNumber={detail.paymentNoteNumber}
 				payments={detail.payments}
+				paymentToken={detail.paymentToken}
 			/>
 			{detail.paidAt && (
 				<p className="text-xs text-text-light">

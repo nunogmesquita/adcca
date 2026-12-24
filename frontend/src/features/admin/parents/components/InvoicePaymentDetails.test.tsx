@@ -44,6 +44,22 @@ describe("InvoicePaymentDetails", () => {
 		expect(screen.getByText(/válido até 16\/12\/2026/)).toBeInTheDocument();
 	});
 
+	it("links our payment page while the invoice can be paid", () => {
+		render(
+			<InvoicePaymentDetails
+				dueDate={null}
+				paymentNoteNumber={null}
+				payments={[]}
+				paymentToken="abc"
+			/>,
+		);
+
+		expect(screen.getByRole("link", { name: "Página de pagamento" })).toHaveAttribute(
+			"href",
+			"/pagar/abc",
+		);
+	});
+
 	it("links the MB WAY page and marks a duplicate payment that became credit", () => {
 		render(
 			<InvoicePaymentDetails

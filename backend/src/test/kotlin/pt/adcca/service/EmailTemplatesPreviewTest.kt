@@ -5,6 +5,7 @@ import java.math.BigDecimal
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -118,7 +119,11 @@ class EmailTemplatesPreviewTest {
             "payments" to listOf(
                 FeriasEmailPayment(
                     "Pedro Silva", "150,00 €", "21/12/2026", "12537", "598 026 190", "20/01/2027",
-                    "https://example.com/mbway", "2026/7",
+                    "https://example.com/mbway", noteNumber = "2026/7",
+                ),
+                FeriasEmailPayment(
+                    "Rita Silva", "120,00 €", "21/12/2026", "12537", "598 026 191", "20/01/2027",
+                    "https://example.com/pagar/abc", ownPage = true, noteNumber = "2026/8",
                 ),
             ),
             "refund" to null,
@@ -196,6 +201,17 @@ class EmailTemplatesPreviewTest {
             assertFalse(Regex("\\sth:[a-z]").containsMatchIn(email.html), "$template has an unprocessed th: attribute")
             assertFalse(email.html.contains("{{"), "$template still has a legacy {{placeholder}}")
         }
+    }
+
+    @Test
+    fun `an invoice paid on our page has one Pagar button before the reference`() {
+        val vars = invoiceVars + mapOf("payLink" to "https://example.com/pagar/abc", "ownPage" to true)
+
+        val html = renderer.render(EmailService.TEMPLATE_PAYMENT_NOTIFICATION, vars)!!.html
+
+        File("target/email-previews").apply { mkdirs() }.resolve("payment-notification-own-page.html").writeText(html)
+        assertFalse(html.contains("Pagar com MB WAY"), html)
+        assertTrue(html.indexOf(">Pagar</a>") in 0..html.indexOf("598 026 190"), html)
     }
 
     /** Stands in for InvoiceLineItem: the template only reads description and netAmount. */

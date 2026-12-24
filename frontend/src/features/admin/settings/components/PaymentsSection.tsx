@@ -1,7 +1,7 @@
 import type React from "react";
 import type { AssociationSettings } from "@/api/settings";
 import { NumberInput } from "@/components/form/NumberInput";
-import { Button } from "@/components/ui";
+import { Button, ToggleSwitch } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
 import { PaymentTermsFields } from "./PaymentTermsFields";
@@ -53,6 +53,21 @@ export function PaymentsSection({
 						</div>
 
 						<PaymentTermsFields values={form} onChange={setField} />
+					</div>
+					<div className="mt-5 flex items-start justify-between gap-4 border-t border-border pt-4">
+						<div>
+							<p className="text-sm font-medium text-on-surface">
+								{t("admin.settings.payments.ownPageLabel")}
+							</p>
+							<p className="mt-1 text-xs text-text-light">
+								{t("admin.settings.payments.ownPageHint")}
+							</p>
+						</div>
+						<ToggleSwitch
+							checked={form.invoicesOnPaymentPage}
+							onChange={(value) => setField("invoicesOnPaymentPage", value)}
+							aria-label={t("admin.settings.payments.ownPageLabel")}
+						/>
 					</div>
 				</div>
 

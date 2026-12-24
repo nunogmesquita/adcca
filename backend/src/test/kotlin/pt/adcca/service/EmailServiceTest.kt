@@ -94,6 +94,7 @@ class EmailServiceTest {
         mbwayLink: String?,
         pdf: ByteArray? = null,
         multibanco: Boolean = false,
+        pageUrl: String? = null,
     ): PaymentNotice {
         val invoice = createInvoice(createParent())
         return PaymentNotice(
@@ -109,6 +110,7 @@ class EmailServiceTest {
                         amount = invoice.netAmount, payLinkUrl = it,
                     )
                 },
+                pageUrl = pageUrl,
             ),
             noteNumber = "2026/7",
             pdf = pdf,
@@ -306,6 +308,23 @@ class EmailServiceTest {
         assertTrue(html.contains("16/11/2026"), html)
         assertTrue(html.contains("Pagar com MB WAY"), html)
         assertTrue(html.contains("2026/7"), html)
+    }
+
+    @Test
+    fun `with invoices on our page the payment email has one Pagar button, before the reference`() {
+        val sent = captureSent()
+        val parent = createParent()
+        val page = "https://adcca.pt/pagar/abc"
+
+        createService().sendPaymentEmail(
+            createInvoice(parent), parent, notice(mbwayLink = null, multibanco = true, pageUrl = page),
+        )
+
+        val html = sent.firstValue.html
+        assertTrue(html.contains("href=\"$page\""), html)
+        assertTrue(html.contains(">Pagar</a>"), html)
+        assertFalse(html.contains("Pagar com MB WAY"), html)
+        assertTrue(html.indexOf(page) < html.indexOf("598 026 190"), html)
     }
 
     @Test
@@ -692,7 +711,7 @@ class EmailServiceTest {
             editionName = "Natal 2026/2027",
             children = listOf(FeriasEmailChild("Pedro", listOf("Semana de 21 dez.: seg. 21"), emptyList(), false)),
             payments = listOf(
-                FeriasEmailPayment("Pedro", "150,00 €", "21/12/2026", "12537", "598 026 190", null, null, null),
+                FeriasEmailPayment("Pedro", "150,00 €", "21/12/2026", "12537", "598 026 190", null, null, noteNumber = null),
             ),
             refund = null,
             attachment = null,

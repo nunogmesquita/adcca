@@ -48,6 +48,8 @@ export interface PaymentInstrument {
 export interface InvoiceDetail extends InvoiceListItem {
 	lineItems: InvoiceLineItem[];
 	payments: PaymentInstrument[];
+	/** Opens our payment page (/pagar/<token>); null when the invoice can't be paid. */
+	paymentToken: string | null;
 }
 
 /** Every invoice, for the financial records table. */

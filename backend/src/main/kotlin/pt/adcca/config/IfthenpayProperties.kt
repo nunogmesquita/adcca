@@ -55,6 +55,9 @@ data class IfthenpayProperties(
      */
     val notificationBaseUrl: String = "",
 
+    /** Public address of our site, whose /pagar page takes the payments. */
+    val siteBaseUrl: String = "http://localhost:5173",
+
     /** Base URL for the ifthenpay API. Use http://localhost:8089 for WireMock local testing */
     val apiBaseUrl: String = "https://api.ifthenpay.com",
 

@@ -18,6 +18,7 @@ const form = {
 	paymentDueDays: 8,
 	paymentGraceDays: 30,
 	paymentReminderIntervalDays: 15,
+	invoicesOnPaymentPage: false,
 	birthdayEmailEnabled: false,
 	schedulesInfoItems: [],
 } as AssociationSettings;
@@ -82,6 +83,28 @@ describe("PaymentsSection", () => {
 
 		// Then
 		expect(onChange).toHaveBeenCalledWith({ ...form, paymentDayOfMonth: 5 });
+	});
+
+	it("puts the invoices on our payment page with a switch", () => {
+		// Given
+		const onChange = vi.fn();
+		render(
+			<PaymentsSection
+				form={form}
+				onChange={onChange}
+				onSave={vi.fn()}
+				loading={false}
+				message={null}
+			/>,
+		);
+
+		// When
+		fireEvent.click(
+			screen.getByRole("switch", { name: t("admin.settings.payments.ownPageLabel") }),
+		);
+
+		// Then
+		expect(onChange).toHaveBeenCalledWith({ ...form, invoicesOnPaymentPage: true });
 	});
 });
 

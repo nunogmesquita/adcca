@@ -2347,6 +2347,7 @@ export const pt = {
 				noInvoices: "Nenhuma fatura registada.",
 				creditApplied: "Crédito aplicado",
 				paymentLink: "Link MB WAY",
+				paymentPage: "Página de pagamento",
 				dueDate: "Vencimento",
 				paymentNote: "Nota de Pagamento",
 				entityReference: "Entidade {{entity}} · Ref. {{reference}}",
@@ -3612,6 +3613,9 @@ export const pt = {
 			payments: {
 				title: "Pagamentos",
 				paymentDayLabel: "Dia do mês para envio de pagamentos",
+				ownPageLabel: "Pagar faturas na página do clube",
+				ownPageHint:
+					"Os emails, a Nota de Pagamento e o portal abrem a página de pagamento do clube, em vez do link da ifthenpay. Os links já enviados continuam a funcionar.",
 			},
 			paymentTerms: {
 				dueDaysLabel: "Dias até ao vencimento",
@@ -4089,6 +4093,7 @@ export const pt = {
 				"Mostramos apenas as linhas do seu educando. A fatura inclui outras linhas: a referência paga o total de {{total}}.",
 			back: "Pagamentos",
 			title: "Fatura de {{month}}",
+			pay: "Pagar",
 			payWithMbway: "Pagar com MB WAY",
 			multibanco: "Multibanco",
 			entity: "Entidade",
