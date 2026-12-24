@@ -1619,9 +1619,9 @@ export const pt = {
 			filterSchoolYearAll: "Todos",
 			filterCaldinhas: "Aluno CC",
 			filterCaldinhasAll: "Todos",
-			filterEducator: "Filho/a de educador/a",
+			filterEducator: "Educador/a",
 			filterEducatorAll: "Todos",
-			filterCc: "Validade do documento",
+			filterCc: "Documento",
 			filterCcAll: "Todos",
 			filterCcAlert: "Documento a expirar",
 			columns: {
