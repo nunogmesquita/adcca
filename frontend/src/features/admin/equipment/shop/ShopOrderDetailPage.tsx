@@ -19,7 +19,7 @@ import {
 } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
-import { formatDateTime } from "@/utils/dateUtils";
+import { formatDate, formatDateTime, lastDayBefore } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { OrderStatusSelect } from "../OrderStatusSelect";
 import { PickupEmailControl } from "../PickupEmailControl";
@@ -192,7 +192,9 @@ function StatusNote({
 	if (order.status === "CANCELLED") note = t("admin.equipment.shopOrders.cancelledNote");
 	else if (order.lapsed) note = t("admin.equipment.shopOrders.lapsed");
 	else if (!order.paidAt) {
-		note = t("admin.equipment.shopOrders.payUntil", { date: formatDateTime(order.expiresAt) });
+		note = t("admin.equipment.shopOrders.payUntil", {
+			date: formatDate(lastDayBefore(order.expiresAt)),
+		});
 	} else if (hasDeliveries && order.status !== "COMPLETED") {
 		note = t("admin.equipment.shopOrders.lockedHint");
 	}

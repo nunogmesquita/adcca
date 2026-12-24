@@ -83,7 +83,7 @@ describe("ShopOrderDetailPage", () => {
 	it("can't be prepared while nobody has paid", async () => {
 		await show(detail({ paidAt: null, paymentStatus: "UNPAID" }));
 
-		expect(screen.getByText(/Ainda não foi paga/)).toBeInTheDocument();
+		expect(screen.getByText(/Ainda não foi paga.*até 27\/12\/2026\./)).toBeInTheDocument();
 		expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 		expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: /email de levantamento/ })).not.toBeInTheDocument();
