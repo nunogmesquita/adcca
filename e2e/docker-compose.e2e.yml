@@ -6,3 +6,25 @@ services:
       # Every request comes from one client IP, and a few local reruns would exhaust the per-IP
       # limits on OTP requests (5 per 10 min) and enrollments (30 per hour).
       APP_RATE_LIMIT_ENABLED: "false"
+      # Payments run against the fake below: no real reference, request or money.
+      APP_IFTHENPAY_ENABLED: "true"
+      APP_IFTHENPAY_APIBASEURL: http://ifthenpay:8089
+      APP_IFTHENPAY_PAYMENTSLISTBASEURL: http://ifthenpay:8089
+    depends_on:
+      ifthenpay:
+        condition: service_healthy
+
+  ifthenpay:
+    image: node:22-alpine
+    command: ["node", "/fake-ifthenpay.mjs"]
+    init: true
+    volumes:
+      # Relative to the first compose file's folder, backend/.
+      - ../e2e/fake-ifthenpay.mjs:/fake-ifthenpay.mjs:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8089/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    profiles:
+      - full
