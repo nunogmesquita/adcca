@@ -1,19 +1,55 @@
 import { describe, expect, it } from "vitest";
-import { agendaGame } from "./agendaFixtures";
+import { agenda, agendaGame } from "./agendaFixtures";
 import {
 	byDay,
 	clampWeek,
 	dayHeading,
+	homeList,
 	leftColumn,
 	overtimeLine,
+	scoreLine,
 	seasonWeeks,
 	setsLine,
+	shortDay,
 	sidesOf,
 	teamLabel,
 	weekRange,
 } from "./agendaView";
 
+describe("homeList", () => {
+	const game = agendaGame();
+	const older = agendaGame({ id: "r1", startsAt: "2026-11-07T10:00:00Z", state: "FINISHED" });
+	const newer = agendaGame({ id: "r2", startsAt: "2026-11-08T10:00:00Z", state: "FINISHED" });
+
+	it("lists the week's games, played or not", () => {
+		const data = agenda({ games: [newer, game], upcoming: [game], results: [older] });
+		expect(homeList(data, "2026-11-12")).toEqual({ kind: "week", games: [newer, game] });
+	});
+
+	it("falls back to the latest results, newest first, in a week without games", () => {
+		const data = agenda({ results: [older, newer], upcoming: [game] });
+		expect(homeList(data, "2026-11-12")).toEqual({ kind: "results", games: [newer, older] });
+	});
+
+	it("shows the next games before the season's first result", () => {
+		expect(homeList(agenda({ upcoming: [game] }), "2026-11-12").kind).toBe("upcoming");
+	});
+
+	it("does not call the season's first week this week in August", () => {
+		const data = agenda({ games: [game], upcoming: [game] });
+		expect(homeList(data, "2026-08-10").kind).toBe("upcoming");
+	});
+});
+
 describe("agendaView", () => {
+	it("writes the score with the home side first, and a day in short", () => {
+		const score = { goalsFor: 1, goalsAgainst: 5, sets: null };
+		expect(scoreLine(agendaGame({ score }))).toBe("1–5");
+		expect(scoreLine(agendaGame({ score, homeAway: "AWAY" }))).toBe("5–1");
+		expect(scoreLine(agendaGame())).toBeNull();
+		expect(shortDay("2026-11-14")).toEqual({ weekday: "sáb", day: "14 nov" });
+	});
+
 	it("puts the home side first, each with its own score", () => {
 		const away = agendaGame({
 			homeAway: "AWAY",

@@ -147,7 +147,7 @@ export function AgendaPage() {
 							<ul className="divide-y divide-border rounded-md border border-border bg-surface px-4 md:px-5">
 								{games.map((game) => (
 									<li key={game.id}>
-										<AgendaGameRow game={game} withSport={sport === ""} withMap />
+										<AgendaGameRow game={game} withSport={sport === ""} />
 									</li>
 								))}
 							</ul>

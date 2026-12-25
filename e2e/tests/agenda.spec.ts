@@ -3,13 +3,12 @@ import { expect, test } from "@playwright/test";
 // The local seed puts fictional games around the current week: results last weekend, games this
 // weekend (one postponed, one without a time) and one the week after.
 
-test("the home page shows the next game and last weekend's results", async ({ page }) => {
+test("the home page shows the next game beside this week's games", async ({ page }) => {
 	await page.goto("/");
-	const agenda = page.getByRole("region", { name: "Agenda" });
+	const agenda = page.getByRole("region", { name: "Esta semana" });
 	await expect(agenda.getByRole("article", { name: "Próximo jogo" })).toBeVisible();
-	await agenda.getByRole("tab", { name: /Resultados/ }).click();
-	await expect(agenda.getByText("CF Lamaçães")).toBeVisible();
-	await expect(agenda.getByText("Vitória").first()).toBeVisible();
+	await expect(agenda.getByText("Adiado")).toBeVisible();
+	await expect(agenda.getByRole("link", { name: "Agenda completa" })).toBeVisible();
 });
 
 test("the full agenda goes week by week and filters by sport", async ({ page }) => {
