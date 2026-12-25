@@ -30,4 +30,7 @@ enum class EntityType {
 
     /** The photos and videos of a team gallery album; the entity id is the album. */
     GALLERY_ALBUM,
+
+    /** The files frozen for the FPF certification; the entity id is the team, or the season for the club's. */
+    CERTIFICATION,
 }

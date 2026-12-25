@@ -32,6 +32,10 @@ class SeasonPlanService(
         return response(teamId)
     }
 
+    /** The same, for an admin, who has no coach record. */
+    @Transactional(readOnly = true)
+    fun planAsAdmin(teamId: UUID): SeasonPlanResponse = response(teamId)
+
     @Transactional
     fun save(teamId: UUID, coachId: UUID, request: SaveSeasonPlanRequest): SeasonPlanResponse {
         requireAccess(teamId, coachId, TeamAccess.WRITE)

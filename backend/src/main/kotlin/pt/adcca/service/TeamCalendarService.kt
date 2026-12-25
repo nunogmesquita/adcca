@@ -59,8 +59,19 @@ class TeamCalendarService(
 ) {
 
     @Transactional
-    fun calendar(teamId: UUID, coachId: UUID, from: LocalDate, to: LocalDate): TeamCalendarResponse {
-        val team = accessibleTeam(teamId, coachId, TeamAccess.READ)
+    fun calendar(teamId: UUID, coachId: UUID, from: LocalDate, to: LocalDate): TeamCalendarResponse =
+        calendar(accessibleTeam(teamId, coachId, TeamAccess.READ), from, to)
+
+    /** The team's whole season, for an admin, who has no coach record. */
+    @Transactional(readOnly = true)
+    fun seasonAsAdmin(teamId: UUID): TeamCalendarResponse {
+        val team = team(teamId)
+        val period = settings(team)
+        return calendar(team, period.trainingStart, period.trainingEnd)
+    }
+
+    private fun calendar(team: Team, from: LocalDate, to: LocalDate): TeamCalendarResponse {
+        val teamId = team.id!!
         if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) > MAX_RANGE_DAYS) {
             throw BadRequestException(Messages.CALENDAR_RANGE.format(MAX_RANGE_DAYS))
         }

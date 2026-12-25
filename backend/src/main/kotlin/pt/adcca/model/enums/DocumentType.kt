@@ -26,4 +26,16 @@ enum class DocumentType {
 
     /** The small JPEG a gallery grid shows for a photo or video. */
     GALLERY_THUMB,
+
+    /** A team's training dossier, frozen for the FPF certification. */
+    CERT_DOSSIER,
+
+    /** The season's injury register, frozen for the certification. */
+    CERT_INJURIES,
+
+    /** The weekly training map the app drew, with the medical names still blank. */
+    CERT_WEEK_MAP,
+
+    /** The same map completed by hand. */
+    CERT_WEEK_MAP_DONE,
 }

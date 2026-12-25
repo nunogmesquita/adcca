@@ -4,6 +4,7 @@ import java.util.UUID
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.PlanExerciseResponse
 import pt.adcca.controller.dto.PlanResponse
 import pt.adcca.controller.dto.SavePlanRequest
 import pt.adcca.error.BadRequestException
@@ -38,6 +39,14 @@ class UtPlanService(
         val event = training(teamId, eventId)
         return planRepository.findByEventId(event.id!!)?.let { toResponse(it) }
             ?: EMPTY.copy(splitGoalkeepers = planRepository.lastSplitGoalkeepers(teamId) ?: true)
+    }
+
+    /** The saved plans of these trainings, for an admin, who has no coach record. */
+    @Transactional(readOnly = true)
+    fun plansAsAdmin(eventIds: Collection<UUID>): Map<UUID, PlanResponse> {
+        val plans = planRepository.findByEventIdIn(eventIds)
+        val exercises = support.exercisesOf(plans.map { it.id!! })
+        return plans.associate { it.eventId!! to toResponse(it, exercises[it.id].orEmpty()) }
     }
 
     @Transactional
@@ -103,9 +112,11 @@ class UtPlanService(
         planRepository.findByEventId(event.id!!)?.let { planRepository.delete(it) }
     }
 
-    private fun toResponse(plan: UtPlan): PlanResponse {
-        val exercises = support.exercisesOf(listOf(plan.id!!))[plan.id].orEmpty()
-        return PlanResponse(
+    private fun toResponse(plan: UtPlan): PlanResponse =
+        toResponse(plan, support.exercisesOf(listOf(plan.id!!))[plan.id].orEmpty())
+
+    private fun toResponse(plan: UtPlan, exercises: List<PlanExerciseResponse>): PlanResponse =
+        PlanResponse(
             exists = true,
             version = plan.version,
             objectives = plan.objectives,
@@ -120,7 +131,6 @@ class UtPlanService(
             review = plan.review,
             splitGoalkeepers = plan.splitGoalkeepers,
         )
-    }
 
     private fun training(teamId: UUID, eventId: UUID): TeamEvent {
         val event = eventRepository.findById(eventId).orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }

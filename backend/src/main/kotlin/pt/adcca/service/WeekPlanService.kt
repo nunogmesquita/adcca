@@ -37,6 +37,10 @@ class WeekPlanService(
         return response(teamId, mondayOf(day))
     }
 
+    /** The same, for an admin, who has no coach record. */
+    @Transactional(readOnly = true)
+    fun weekAsAdmin(teamId: UUID, day: LocalDate): WeekPlanResponse = response(teamId, mondayOf(day))
+
     @Transactional
     fun save(teamId: UUID, coachId: UUID, day: LocalDate, request: SaveWeekPlanRequest): WeekPlanResponse {
         requireAccess(teamId, coachId, TeamAccess.WRITE)
