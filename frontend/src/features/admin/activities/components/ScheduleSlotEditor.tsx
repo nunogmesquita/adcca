@@ -1,15 +1,23 @@
+import { SelectField } from "@/components/form/SelectField";
 import { Icon } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { WEEKDAYS, weekdayShortLabel } from "@/data/constants";
 import { t } from "@/i18n";
+import { COURT_SHARES, courtShareLabel } from "../courtShare";
 import { newScheduleEntry, type ScheduleEntry } from "../scheduleEntries";
 
 interface ScheduleSlotEditorProps {
 	schedule: ScheduleEntry[];
 	onChange: (schedule: ScheduleEntry[]) => void;
+	/** Futsal says how much of the court each training has, for FPF's weekly map. */
+	withCourtShare?: boolean;
 }
 
-export function ScheduleSlotEditor({ schedule, onChange }: Readonly<ScheduleSlotEditorProps>) {
+export function ScheduleSlotEditor({
+	schedule,
+	onChange,
+	withCourtShare = false,
+}: Readonly<ScheduleSlotEditorProps>) {
 	function add() {
 		onChange([
 			...schedule,
@@ -21,7 +29,7 @@ export function ScheduleSlotEditor({ schedule, onChange }: Readonly<ScheduleSlot
 		onChange(schedule.filter((_, i) => i !== index));
 	}
 
-	function update(index: number, field: keyof ScheduleEntry, value: string) {
+	function update(index: number, field: keyof ScheduleEntry, value: string | null) {
 		const updated = [...schedule];
 		const current = updated[index];
 		if (current) updated[index] = { ...current, [field]: value };
@@ -102,6 +110,19 @@ export function ScheduleSlotEditor({ schedule, onChange }: Readonly<ScheduleSlot
 								</button>
 							)}
 						</div>
+						{withCourtShare && (
+							<SelectField
+								label={t("admin.activities.form.courtShare")}
+								value={slot.courtShare ?? ""}
+								options={COURT_SHARES.map((share) => ({
+									value: share,
+									label: courtShareLabel(share),
+								}))}
+								nullable
+								nullLabel={t("admin.activities.form.courtShareNone")}
+								onChange={(value) => update(i, "courtShare", value || null)}
+							/>
+						)}
 					</div>
 				))}
 			</div>

@@ -9,6 +9,7 @@ import { AddButton, Button, InfoTip } from "@/components/ui";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
+import { FUTSAL } from "@/utils/sportRules";
 import { parseBirthYears } from "../birthYears";
 import { eligibleCoaches } from "../eligibleCoaches";
 import type { ScheduleEntry } from "../scheduleEntries";
@@ -292,7 +293,11 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			/>
 
 			{/* Schedule */}
-			<ScheduleSlotEditor schedule={schedule} onChange={setSchedule} />
+			<ScheduleSlotEditor
+				schedule={schedule}
+				onChange={setSchedule}
+				withCourtShare={sport === FUTSAL}
+			/>
 
 			{/* Birth years */}
 			<div>

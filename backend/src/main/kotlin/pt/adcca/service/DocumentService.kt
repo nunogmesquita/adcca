@@ -341,10 +341,11 @@ class DocumentService(
 
     /**
      * News images pile up, exercise diagrams must outlive the exercise versions and plans that use
-     * them, and a coach can share many PDFs.
+     * them, and a coach can share many PDFs. A certification file is replaced only once the new one is in.
      */
     private fun keepsEveryUpload(entityType: EntityType, docType: DocumentType): Boolean =
         (entityType == EntityType.NEWS && docType == DocumentType.NEWS_IMAGE) ||
+            entityType == EntityType.CERTIFICATION ||
             docType == DocumentType.EXERCISE_DIAGRAM ||
             docType == DocumentType.COACH_RESOURCE ||
             docType == DocumentType.MEDICAL_CLEARANCE ||
@@ -377,6 +378,7 @@ class DocumentService(
         val limit = when (docType) {
             DocumentType.COACH_RESOURCE -> storageProperties.maxResourceFileSizeBytes
             DocumentType.GALLERY_MEDIA -> storageProperties.maxGalleryMediaSizeBytes
+            DocumentType.CERT_DOSSIER -> storageProperties.maxDossierSizeBytes
             else -> storageProperties.maxFileSizeBytes
         }
         if (fileSize > limit) {

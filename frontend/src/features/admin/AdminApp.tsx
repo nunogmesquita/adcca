@@ -24,6 +24,14 @@ const AdminBirthdaysPage = lazyPage(
 	() => import("@/features/admin/birthdays/BirthdaysPage"),
 	"BirthdaysPage",
 );
+const CertificationPage = lazyPage(
+	() => import("@/features/admin/certification/CertificationPage"),
+	"CertificationPage",
+);
+const EvaluationsPage = lazyPage(
+	() => import("@/features/admin/certification/EvaluationsPage"),
+	"EvaluationsPage",
+);
 const ClubViewPage = lazyPage(() => import("@/features/admin/club/ClubViewPage"), "ClubViewPage");
 const CoachDetailPage = lazyPage(
 	() => import("@/features/admin/coaches/CoachDetailPage"),
@@ -183,6 +191,8 @@ export function AdminApp() {
 				<Route path="presencas/:teamId/:eventId" element={<TrainingAttendancePage />} />
 				<Route path="jogos" element={<AdminGamesPage />} />
 				<Route path="formacao" element={<ClubViewPage />} />
+				<Route path="certificacao" element={<CertificationPage />} />
+				<Route path="certificacao/equipas/:teamId/avaliacao" element={<EvaluationsPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />
 				<Route path="financeiro" element={<FinancialDashboardPage />} />
 				<Route path="financeiro/categorias" element={<FinancialCategoriesPage />} />

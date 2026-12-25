@@ -37,6 +37,7 @@ import { formatBirthYears, parseBirthYears } from "./birthYears";
 import { CreateActivityForm } from "./CreateActivityForm";
 import { ActivityFormFields } from "./components/ActivityFormFields";
 import { ScheduleOverlapDialog } from "./components/ScheduleOverlapDialog";
+import { courtShareLabel } from "./courtShare";
 import { EmailParentsButton } from "./EmailParentsButton";
 import {
 	findOverlappingSlots,
@@ -294,7 +295,14 @@ export function ActivityDetailPage() {
 	const subtitle = [
 		t("admin.activities.seasonPrefix", { season: activity.season }),
 		activity.schedule
-			.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
+			.map((s) =>
+				[
+					`${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`,
+					s.courtShare && `(${courtShareLabel(s.courtShare).toLowerCase()})`,
+				]
+					.filter(Boolean)
+					.join(" "),
+			)
 			.join(", "),
 		activity.coach,
 	]
@@ -355,7 +363,14 @@ export function ActivityDetailPage() {
 							value={
 								activity.schedule.length > 0
 									? activity.schedule
-											.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
+											.map((s) =>
+												[
+													`${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`,
+													s.courtShare && `(${courtShareLabel(s.courtShare).toLowerCase()})`,
+												]
+													.filter(Boolean)
+													.join(" "),
+											)
 											.join(", ")
 									: t("admin.activities.detail.empty")
 							}

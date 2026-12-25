@@ -23,5 +23,7 @@ interface TrainingBlockRepository : JpaRepository<TrainingBlock, UUID> {
 }
 
 interface TeamWeekPlanRepository : JpaRepository<TeamWeekPlan, UUID> {
+    fun findByTeamId(teamId: UUID): List<TeamWeekPlan>
+
     fun findByTeamIdAndWeekStart(teamId: UUID, weekStart: LocalDate): TeamWeekPlan?
 }

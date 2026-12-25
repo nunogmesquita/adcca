@@ -656,4 +656,9 @@ object Messages {
     const val PAYMENT_MBWAY_WAITING = "Já há um pedido MB WAY à espera de resposta."
     const val PAYMENT_PHONE_LIMIT =
         "Este número já recebeu vários pedidos. Espere meia hora ou pague por Multibanco."
+
+    // Certification
+    const val CERTIFICATION_TEAM_REQUIRED = "Indique a equipa do dossier."
+    const val EVALUATION_ROUND_INVALID = "Há só duas avaliações por época."
+    const val EVALUATION_NOT_IN_SQUAD = "Só pode avaliar atletas do plantel desta equipa."
 }

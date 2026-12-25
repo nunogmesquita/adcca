@@ -58,6 +58,12 @@ class DocumentDtosTest {
     }
 
     @Test
+    fun `certification files only come through the certification page, not this general door`() {
+        assertTrue(validator.validate(request("CERTIFICATION", "PHOTO")).isNotEmpty())
+        assertTrue(validator.validate(request("ATHLETE", "CERT_DOSSIER")).isNotEmpty())
+    }
+
+    @Test
     fun `unknown types are rejected`() {
         assertEquals(2, validator.validate(request("INVOICE", "PASSPORT")).size)
     }
@@ -71,8 +77,13 @@ class DocumentDtosTest {
                 EntityType.INVOICE,
                 EntityType.OPPONENT_CLUB,
                 EntityType.GALLERY_ALBUM,
+                EntityType.CERTIFICATION,
             )
         val OWN_DOOR_DOCUMENT_TYPES = setOf(
+            DocumentType.CERT_DOSSIER,
+            DocumentType.CERT_INJURIES,
+            DocumentType.CERT_WEEK_MAP,
+            DocumentType.CERT_WEEK_MAP_DONE,
             DocumentType.MEDICAL_CLEARANCE,
             DocumentType.INVOICE_DOCUMENT,
             DocumentType.CLUB_CREST,

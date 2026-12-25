@@ -1,12 +1,23 @@
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
 
+/** How much of the regulation court a training has. */
+export type CourtShare = "FULL" | "HALF" | "THIRD" | "QUARTER";
+
+export interface ActivityScheduleSlot {
+	weekday: string;
+	startTime: string;
+	endTime: string;
+	/** Null while nobody said; asked by FPF's weekly map. */
+	courtShare?: CourtShare | null;
+}
+
 export interface AdminActivity {
 	id: string;
 	sport: string;
 	level: string;
 	season: string;
-	schedule: { weekday: string; startTime: string; endTime: string }[];
+	schedule: ActivityScheduleSlot[];
 	coach: string | null;
 	coachId: string | null;
 	/** Name of the equipment kit athletes of this activity buy. */
@@ -33,7 +44,7 @@ export interface CreateActivityRequest {
 	season: string;
 	sport: string;
 	level: string;
-	schedule: { weekday: string; startTime: string; endTime: string }[];
+	schedule: ActivityScheduleSlot[];
 	coachId?: string;
 	/** Name of the equipment kit athletes buy; leave out for none. */
 	kitName?: string;

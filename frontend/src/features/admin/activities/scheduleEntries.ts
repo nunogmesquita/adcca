@@ -1,3 +1,4 @@
+import type { CourtShare } from "@/api/activities";
 import { timeToMinutes } from "@/features/admin/schedules/schedule.utils";
 
 export interface ScheduleEntry {
@@ -6,6 +7,8 @@ export interface ScheduleEntry {
 	weekday: string;
 	startTime: string;
 	endTime: string;
+	/** How much of the court the training has; null or missing while nobody said. */
+	courtShare?: CourtShare | null;
 }
 
 export type ScheduleSlot = Omit<ScheduleEntry, "uid">;
@@ -15,7 +18,7 @@ export function newScheduleEntry(slot: ScheduleSlot): ScheduleEntry {
 }
 
 export function toScheduleRequest(schedule: ScheduleEntry[]): ScheduleSlot[] {
-	return schedule.map(({ weekday, startTime, endTime }) => ({ weekday, startTime, endTime }));
+	return schedule.map(({ uid: _uid, ...slot }) => slot);
 }
 
 export interface SlotOverlap {

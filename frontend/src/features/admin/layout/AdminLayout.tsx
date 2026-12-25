@@ -53,6 +53,11 @@ export function AdminLayout() {
 			],
 		},
 		{ to: "/admin/formacao", label: t("admin.layout.clubView"), icon: "monitoring" },
+		{
+			to: "/admin/certificacao",
+			label: t("admin.layout.certification"),
+			icon: "workspace_premium",
+		},
 		{ to: "/admin/aniversarios", label: t("admin.layout.birthdays"), icon: "cake" },
 		{ to: "/admin/noticias", label: t("admin.layout.news"), icon: "newspaper" },
 		{ to: "/admin/oficios", label: t("admin.layout.letters"), icon: "description" },

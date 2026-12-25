@@ -22,6 +22,7 @@ import pt.adcca.model.TeamStaffFunction
 import pt.adcca.model.TeamStaffFunctionId
 import pt.adcca.model.enums.PlayerPosition
 import pt.adcca.model.enums.StaffFunction
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.service.gallery.GalleryService
@@ -51,6 +52,7 @@ class TeamService(
     private val galleryAlbumRepository: GalleryAlbumRepository,
     private val galleryService: GalleryService,
     private val automaticTrainings: AutomaticTrainingsService,
+    private val documentService: DocumentService,
 ) {
 
     fun getTeamsBySeasonAndSport(season: String?, sport: String, level: String? = null): List<Team> {
@@ -177,6 +179,7 @@ class TeamService(
                 galleryAlbumRepository.save(album)
             }
         }
+        documentService.deleteAllOf(EntityType.CERTIFICATION, id)
         teamRepository.delete(team)
     }
 

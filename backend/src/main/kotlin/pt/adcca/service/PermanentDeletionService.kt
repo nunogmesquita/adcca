@@ -51,6 +51,7 @@ class PermanentDeletionService(
     private val athleteEventService: AthleteEventService,
     private val pendingPurchases: PendingPurchases,
     private val whatsNewReads: WhatsNewReadService,
+    private val certificationFiles: CertificationFileService,
 ) {
 
     @Transactional
@@ -107,6 +108,7 @@ class PermanentDeletionService(
         deleteDocuments(EntityType.ATHLETE, athleteId)
         jdbc.queryForList("SELECT id FROM athlete_injuries WHERE athlete_id = ?", UUID::class.java, athleteId)
             .forEach { deleteDocuments(EntityType.INJURY, it!!) }
+        certificationFiles.forgetAthlete(athleteId)
         jdbc.update("DELETE FROM coach_children WHERE athlete_id = ?", athleteId)
         jdbc.update("DELETE FROM athlete_co_guardians WHERE athlete_id = ?", athleteId)
         // The change log and the submission copies hold the child's data as it was typed.
@@ -266,6 +268,8 @@ class PermanentDeletionService(
             "assessment_values",
             "assessment_exemptions",
             "athlete_injuries",
+            // Not health, but as personal: how the club rated the child's behaviour.
+            "player_evaluations",
         )
     }
 }
