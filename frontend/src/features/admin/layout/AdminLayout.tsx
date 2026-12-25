@@ -9,7 +9,9 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { NotificationBell } from "@/features/admin/notifications/NotificationBell";
 import { NoActiveSeasonBanner } from "@/features/admin/shared/NoActiveSeason";
 import { WhatsNewButton } from "@/features/whats-new/WhatsNewButton";
+import { WhatsNewCard } from "@/features/whats-new/WhatsNewCard";
 import { WhatsNewProvider } from "@/features/whats-new/WhatsNewContext";
+import { PORTAL_HOME } from "@/features/whats-new/whatsNew";
 import { t } from "@/i18n";
 
 export function AdminLayout() {
@@ -98,6 +100,7 @@ export function AdminLayout() {
 							</Suspense>
 						</ReadOnlyProvider>
 					</PanelShell>
+					<WhatsNewCard home={PORTAL_HOME.ADMIN} />
 				</WhatsNewProvider>
 			</ActiveSeasonProvider>
 		</ThemeProvider>

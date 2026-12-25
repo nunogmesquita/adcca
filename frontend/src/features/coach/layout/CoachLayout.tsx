@@ -5,8 +5,9 @@ import { ICONS } from "@/components/ui";
 import { PanelBaseProvider, ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { WhatsNewButton } from "@/features/whats-new/WhatsNewButton";
+import { WhatsNewCard } from "@/features/whats-new/WhatsNewCard";
 import { WhatsNewProvider } from "@/features/whats-new/WhatsNewContext";
-import type { WhatsNewReader } from "@/features/whats-new/whatsNew";
+import { PORTAL_HOME, type WhatsNewReader } from "@/features/whats-new/whatsNew";
 import { t } from "@/i18n";
 import { coachIsSimple, coachSports } from "@/utils/sportRules";
 import { liveStore } from "../live/liveQueue";
@@ -107,6 +108,7 @@ function CoachShell() {
 						</ReadOnlyProvider>
 					</PanelBaseProvider>
 				</PanelShell>
+				<WhatsNewCard home={PORTAL_HOME.COACH} />
 			</WhatsNewProvider>
 		</ThemeProvider>
 	);

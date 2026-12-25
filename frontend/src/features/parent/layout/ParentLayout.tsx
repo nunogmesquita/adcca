@@ -5,7 +5,9 @@ import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
 import { ICONS, LoadError, LoadingState } from "@/components/ui";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { WhatsNewButton } from "@/features/whats-new/WhatsNewButton";
+import { WhatsNewCard } from "@/features/whats-new/WhatsNewCard";
 import { WhatsNewProvider } from "@/features/whats-new/WhatsNewContext";
+import { PORTAL_HOME } from "@/features/whats-new/whatsNew";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
 import { buysForFamily } from "../guardianRole";
@@ -112,6 +114,7 @@ function ParentShell() {
 				<ParentSessionGuard />
 				<Outlet />
 			</PanelShell>
+			<WhatsNewCard home={PORTAL_HOME.PARENT} />
 		</WhatsNewProvider>
 	);
 }
