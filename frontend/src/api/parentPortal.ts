@@ -377,6 +377,14 @@ export async function downloadPortalInvoicePdf(
 	URL.revokeObjectURL(url);
 }
 
+/** The number of the last Novidades entry the parent read; 0 when they never read any. */
+export const fetchPortalLastRead = async () =>
+	(await get<{ lastEntry: number }>("/whats-new/read")).lastEntry;
+
+export async function savePortalLastRead(lastEntry: number): Promise<void> {
+	await portalFetch("/whats-new/read", { method: "PUT", body: JSON.stringify({ lastEntry }) });
+}
+
 // --- Edits (each save sends the version it loaded; a change the club made meanwhile answers 409) ---
 
 export const PORTAL_STALE = "PORTAL_STALE";

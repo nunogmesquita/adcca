@@ -200,6 +200,10 @@ class PermanentDeletionIT : IntegrationTestBase() {
     fun `a parent and athletes nothing refers to are removed`() {
         val parent = parent()
         val athlete = athlete(parent)
+        jdbc.update(
+            "INSERT INTO whats_new_reads (account, portal, last_entry) VALUES (?, 'PARENT', 3)",
+            parent.id.toString(),
+        )
 
         mockMvc.delete("/api/v1/admin/parents/${parent.id}/permanent").andExpect {
             jsonPath("$.outcome") { value("HARD_DELETED") }
@@ -207,6 +211,12 @@ class PermanentDeletionIT : IntegrationTestBase() {
 
         assertFalse(parentRepository.existsById(parent.id!!))
         assertFalse(athleteRepository.existsById(athlete.id!!))
+        val reads = jdbc.queryForObject(
+            "SELECT count(*) FROM whats_new_reads WHERE account = ?",
+            Int::class.java,
+            parent.id.toString(),
+        )
+        assertEquals(0, reads)
     }
 
     @Test

@@ -209,6 +209,16 @@ export const pt = {
 		},
 	},
 
+	whatsNew: {
+		title: "Novidades",
+		buttonUnread: "Novidades, há novas por ler",
+		new: "Nova",
+		close: "Fechar novidades",
+		cardTitle: "Temos novidades!",
+		// A no-break space keeps the number from starting a line on its own.
+		cardMore: "{{title}} e mais\u00a0{{count}}",
+	},
+
 	navigation: {
 		home: "Início",
 		about: "Quem somos",
