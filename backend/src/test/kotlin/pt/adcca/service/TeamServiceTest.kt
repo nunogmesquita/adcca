@@ -70,6 +70,9 @@ class TeamServiceTest {
     private lateinit var automaticTrainings: AutomaticTrainingsService
 
     @Mock
+    private lateinit var documentService: DocumentService
+
+    @Mock
     private lateinit var coachRepository: CoachRepository
 
     @Mock
