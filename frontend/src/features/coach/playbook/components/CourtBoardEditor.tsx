@@ -11,9 +11,13 @@ import {
 	clampPoint,
 	type DiagramTool,
 	isArrowTool,
+	isSide,
 	moveItems,
+	nameTeam,
 	newArrow,
 	newItem,
+	PLAYER_COLOURS,
+	recolour,
 	removeItems,
 	updateItem,
 	ZONE_CORNERS,
@@ -21,11 +25,19 @@ import {
 	zoneBetween,
 	zoneCorner,
 } from "../diagramEdits";
-import { arrowCurve, arrowOps, OBJECT_SIZE, PALETTES, PLAYER_RADIUS } from "../diagramGeometry";
+import {
+	arrowCurve,
+	arrowOps,
+	OBJECT_SIZE,
+	PALETTES,
+	PLAYER_RADIUS,
+	viewBox,
+} from "../diagramGeometry";
 import type { DiagramEditor } from "../useDiagramEditor";
 import { CourtDiagram, DrawOps } from "./CourtDiagram";
 import { MoveMedia } from "./MoveMedia";
 import { MovePlayer } from "./MovePlayer";
+import { ColourPicker, TeamNames } from "./PlayerColours";
 import { SelectedItemFields } from "./SelectedItemFields";
 import { StepStrip } from "./StepStrip";
 import { ToolGlyph } from "./ToolGlyph";
@@ -44,6 +56,9 @@ const TOOLS: DiagramTool[] = [
 	"ZONE",
 	"TEXT",
 ];
+/** In an exercise the players have a row of their own, with more colours than ours and theirs. */
+const PLAYER_TOOLS: DiagramTool[] = ["SELECT", ...PLAYER_COLOURS];
+const OTHER_TOOLS = TOOLS.filter((tool) => !PLAYER_TOOLS.includes(tool));
 const VIEWS: CourtView[] = ["FULL", "HALF_ATTACK", "HALF_DEFENCE"];
 const NUDGE = 0.5;
 
@@ -61,7 +76,7 @@ interface CourtBoardEditorProps {
 	/** Names the files downloaded from here. */
 	readonly title?: string;
 	readonly onError?: (message: string) => void;
-	/** An exercise: a single picture, with training material to put on the court. */
+	/** An exercise: a single picture, with training material and players of several colours. */
 	readonly exercise?: boolean;
 }
 
@@ -99,6 +114,9 @@ export function CourtBoardEditor({
 		if (event.button !== 0) return;
 		svg.current?.focus({ preventScroll: true });
 		const at = toMetres(event);
+		// The strip with the names is not court.
+		const { y, h } = viewBox(frame.view);
+		if (at[1] > y + h) return;
 		if (isArrowTool(tool)) {
 			event.currentTarget.setPointerCapture?.(event.pointerId);
 			setDrag({ kind: "new-arrow", tool, from: at, to: at });
@@ -228,6 +246,20 @@ export function CourtBoardEditor({
 		}
 	};
 
+	/** What a tool is called: in an exercise a colour, or who the coach says its players are. */
+	const colourName = (option: DiagramTool) => {
+		if (!exercise || !isSide(option)) return t(`coach.moves.editor.tool.${option}`);
+		return frame.teamNames?.[option]?.trim() || t(`coach.moves.editor.colours.${option}`);
+	};
+	const colours = exercise ? (
+		<ColourPicker
+			frame={frame}
+			selection={selection}
+			onPick={(colour) => editor.edit((f) => recolour(f, selection, colour))}
+		/>
+	) : undefined;
+	const pickedPlayers = selection.some((index) => frame.items[index]?.kind === "PLAYER");
+
 	const hint =
 		tool === "SELECT" ? "SELECT" : isArrowTool(tool) ? "ARROW" : tool === "ZONE" ? "ZONE" : "PLACE";
 	const preview = drag?.kind === "new-arrow" ? newArrow(drag.tool, drag.from, drag.to) : null;
@@ -242,10 +274,20 @@ export function CourtBoardEditor({
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-3">
+				{exercise ? (
+					<Toolbar
+						label={t("coach.moves.editor.players")}
+						tools={PLAYER_TOOLS}
+						columns="sm:grid-cols-7"
+						tool={tool}
+						nameOf={colourName}
+						onPick={editor.setTool}
+					/>
+				) : null}
 				<Toolbar
 					label={t("coach.moves.editor.tools")}
-					tools={TOOLS}
-					columns="2xl:grid-cols-12"
+					tools={exercise ? OTHER_TOOLS : TOOLS}
+					columns={exercise ? "sm:grid-cols-8" : "sm:grid-cols-6 2xl:grid-cols-12"}
 					tool={tool}
 					onPick={editor.setTool}
 				/>
@@ -253,7 +295,7 @@ export function CourtBoardEditor({
 					<Toolbar
 						label={t("coach.moves.editor.material")}
 						tools={DRAWN_MATERIALS}
-						columns="2xl:grid-cols-9"
+						columns="sm:grid-cols-6 2xl:grid-cols-9"
 						tool={tool}
 						onPick={editor.setTool}
 					/>
@@ -395,12 +437,24 @@ export function CourtBoardEditor({
 				<SelectedItemFields
 					item={selectedItem}
 					textRef={textField}
+					colours={colours}
 					onChange={(patch) =>
 						editor.edit((f) => ({
 							...f,
 							items: f.items.map((item, i) => (i === selected ? { ...item, ...patch } : item)),
 						}))
 					}
+				/>
+			) : null}
+
+			{exercise && selection.length > 1 && pickedPlayers && !playing ? (
+				<div className="rounded-lg border border-outline-variant bg-surface p-4">{colours}</div>
+			) : null}
+
+			{exercise && !playing ? (
+				<TeamNames
+					frame={frame}
+					onChange={(side, name) => editor.edit((f) => nameTeam(f, side, name))}
 				/>
 			) : null}
 
@@ -415,20 +469,22 @@ function Toolbar({
 	tools,
 	columns,
 	tool,
+	nameOf = (option) => t(`coach.moves.editor.tool.${option}`),
 	onPick,
 }: {
 	readonly label: string;
 	readonly tools: readonly DiagramTool[];
-	/** How many fit in one row on a wide screen. */
+	/** How many fit in one row from a tablet up. */
 	readonly columns: string;
 	readonly tool: DiagramTool;
+	readonly nameOf?: (tool: DiagramTool) => string;
 	readonly onPick: (tool: DiagramTool) => void;
 }) {
 	return (
 		<div
 			role="toolbar"
 			aria-label={label}
-			className={`grid grid-cols-4 gap-1 rounded-lg bg-navy-panel p-1.5 sm:grid-cols-6 ${columns}`}
+			className={`grid grid-cols-4 gap-1 rounded-lg bg-navy-panel p-1.5 ${columns}`}
 		>
 			{tools.map((option) => (
 				<button
@@ -441,7 +497,7 @@ function Toolbar({
 					}`}
 				>
 					<ToolGlyph tool={option} />
-					{t(`coach.moves.editor.tool.${option}`)}
+					<span className="max-w-full truncate">{nameOf(option)}</span>
 				</button>
 			))}
 		</div>

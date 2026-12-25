@@ -3,7 +3,10 @@ import type { MaterialItem } from "./coachLibrary";
 import { API_BASE_URL } from "./http";
 
 export type CourtView = "FULL" | "HALF_ATTACK" | "HALF_DEFENCE";
-export type PlayerSide = "OURS" | "THEIRS";
+/** Whose a player is, which is also its colour: ours red, theirs orange. Only exercises have the others. */
+export const PLAYER_SIDES = ["OURS", "THEIRS", "BLUE", "GREEN", "PINK"] as const;
+export type PlayerSide = (typeof PLAYER_SIDES)[number];
+export const MAX_TEAM_NAME = 20;
 /** Pass is solid, run dashed, dribble wavy and shot a double line. */
 export type ArrowStyle = "PASS" | "RUN" | "DRIBBLE" | "SHOT";
 export type DiagramItemKind = "PLAYER" | "BALL" | "ARROW" | "BLOCK" | "ZONE" | "TEXT" | "OBJECT";
@@ -52,6 +55,8 @@ export interface DiagramFrame {
 	view: CourtView;
 	note: string | null;
 	items: DiagramItem[];
+	/** Who the players of a colour are, as "Joker"; only in exercises. */
+	teamNames?: Partial<Record<PlayerSide, string>> | null;
 }
 
 export const MAX_FRAMES = 4;

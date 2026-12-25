@@ -1,5 +1,13 @@
 import type { DiagramFrame } from "@/api/coachMoves";
-import { courtOps, type DrawOp, frameOps, PALETTES, type Point, viewBox } from "./diagramGeometry";
+import {
+	courtOps,
+	type DrawOp,
+	frameBox,
+	frameOps,
+	legendOps,
+	PALETTES,
+	type Point,
+} from "./diagramGeometry";
 
 const PNG_WIDTH = 1600;
 
@@ -14,7 +22,7 @@ export async function pictureOf(frame: DiagramFrame): Promise<Blob> {
 
 /** A canvas the shape of the step's view, `width` pixels wide. */
 export function court(frame: DiagramFrame, width: number) {
-	const box = viewBox(frame.view);
+	const box = frameBox(frame);
 	const canvas = document.createElement("canvas");
 	canvas.width = width;
 	canvas.height = Math.round((width * box.h) / box.w);
@@ -26,11 +34,12 @@ export function court(frame: DiagramFrame, width: number) {
 /** Paints a step over the whole canvas, from the same shapes the screen and the printed page use. */
 export function paint(context: CanvasRenderingContext2D, frame: DiagramFrame, width: number) {
 	const palette = PALETTES.screen;
-	const box = viewBox(frame.view);
+	const box = frameBox(frame);
 	const scale = width / box.w;
 	const at = ([x, y]: Point): Point => [(x - box.x) * scale, (y - box.y) * scale];
 	const family = getComputedStyle(document.documentElement).getPropertyValue("--font-body");
-	for (const op of [...courtOps(palette), ...frameOps(frame, palette)]) {
+	const ops = [...courtOps(palette), ...frameOps(frame, palette), ...legendOps(frame, palette)];
+	for (const op of ops) {
 		context.globalAlpha = "alpha" in op ? (op.alpha ?? 1) : 1;
 		paintOp(context, op, at, scale, family || "sans-serif");
 	}
@@ -71,7 +80,7 @@ function paintOp(
 			return;
 		case "text":
 			context.font = `${op.bold ? 700 : 500} ${op.size * scale}px ${family}`;
-			context.textAlign = "center";
+			context.textAlign = op.start ? "left" : "center";
 			context.textBaseline = "middle";
 			context.fillStyle = op.fill;
 			context.fillText(op.text, ...at([op.x, op.y]));

@@ -108,6 +108,8 @@ class TacticalMoveIT : IntegrationTestBase() {
         create(body(frames = "[$offCourt]")).andExpect { status { isBadRequest() } }
         val material = """{"view":"FULL","items":[{"kind":"OBJECT","x":5,"y":5,"material":"CONES"}]}"""
         create(body(frames = "[$material]")).andExpect { status { isBadRequest() } }
+        val joker = """{"view":"FULL","items":[{"kind":"PLAYER","x":5,"y":5,"side":"PINK","label":"J"}]}"""
+        create(body(frames = "[$joker]")).andExpect { status { isBadRequest() } }
         create(body(frames = "[$step,$step,$step,$step,$step]")).andExpect { status { isBadRequest() } }
     }
 

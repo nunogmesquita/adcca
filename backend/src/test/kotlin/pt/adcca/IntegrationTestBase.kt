@@ -87,5 +87,7 @@ abstract class IntegrationTestBase {
         jdbcTemplate.execute("DELETE FROM $DOCUMENTS_TABLE")
         // Metrics coaches added during a test go; the seeded ones stay.
         jdbcTemplate.execute("DELETE FROM metric_definitions WHERE builtin = FALSE")
+        // The settings row stays, but a test that turns the payment page on must not turn it on for the next.
+        jdbcTemplate.execute("UPDATE association_settings SET invoices_on_payment_page = FALSE")
     }
 }

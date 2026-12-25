@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DiagramFrame } from "@/api/coachMoves";
+import type { DiagramFrame, DiagramItem } from "@/api/coachMoves";
 import {
 	addItem,
 	addStep,
@@ -10,6 +10,7 @@ import {
 	newItem,
 	nextLabel,
 	nextStep,
+	recolour,
 	zoneBetween,
 	zoneCorner,
 } from "./diagramEdits";
@@ -68,5 +69,24 @@ describe("diagramEdits", () => {
 		let frames = [start];
 		for (let i = 0; i < 6; i++) frames = addStep(frames, frames.length - 1);
 		expect(frames).toHaveLength(4);
+	});
+
+	it("recolours players, telling the goalkeeper by the letters", () => {
+		const frame = {
+			...emptyFrame(),
+			items: [
+				{ kind: "PLAYER", x: 1, y: 1, side: "OURS", label: "GR" },
+				{ kind: "BALL", x: 2, y: 2 },
+				{ kind: "PLAYER", x: 3, y: 3, side: "THEIRS", label: "2" },
+			] satisfies DiagramItem[],
+		};
+		const labels = (f: DiagramFrame) => f.items.map((i) => [i.side, i.label]);
+		expect(labels(recolour(frame, [0, 1, 2], "OURS"))).toEqual([
+			["OURS", "FX"],
+			[undefined, undefined],
+			["OURS", "2"],
+		]);
+		expect(labels(recolour(frame, [2], "KEEPER"))[2]).toEqual(["OURS", "GR"]);
+		expect(labels(recolour(frame, [0], "GREEN"))[0]).toEqual(["GREEN", "GR"]);
 	});
 });

@@ -1,5 +1,5 @@
-import type { DrawnMaterial } from "@/api/coachMoves";
-import { type DiagramTool, isMaterial } from "../diagramEdits";
+import type { DrawnMaterial, PlayerSide } from "@/api/coachMoves";
+import { type DiagramTool, isMaterial, isSide } from "../diagramEdits";
 import { ballOps, itemOps, OBJECT_SIZE, PALETTES } from "../diagramGeometry";
 import { DrawOps } from "./CourtDiagram";
 
@@ -22,20 +22,20 @@ export function ToolGlyph({ tool }: { readonly tool: DiagramTool }) {
 	}
 	return (
 		<svg viewBox="0 0 26 18" width="26" height="18" aria-hidden="true" focusable="false">
-			{glyph(tool)}
+			{isSide(tool) ? (
+				<circle cx="13" cy="9" r="7" fill={PALETTES.screen.sides[tool].fill} />
+			) : (
+				glyph(tool)
+			)}
 		</svg>
 	);
 }
 
-function glyph(tool: Exclude<DiagramTool, DrawnMaterial>) {
+function glyph(tool: Exclude<DiagramTool, DrawnMaterial | PlayerSide>) {
 	const stroke = { stroke: "currentColor", strokeWidth: 2, fill: "none" } as const;
 	switch (tool) {
 		case "SELECT":
 			return <path d="M9 2l9 9-4 1 3 5-2 1-3-5-3 3z" fill="currentColor" />;
-		case "OURS":
-			return <circle cx="13" cy="9" r="7" fill="#d42020" />;
-		case "THEIRS":
-			return <circle cx="13" cy="9" r="7" fill="#ff9245" />;
 		case "KEEPER":
 			return <circle cx="13" cy="9" r="6.5" fill="#ffffff" stroke="#22293c" strokeWidth="1.5" />;
 		case "BALL":

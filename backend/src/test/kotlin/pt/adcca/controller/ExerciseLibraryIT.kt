@@ -347,6 +347,22 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an exercise can have more teams, each with a name`() {
+        val picture = diagram(me.id!!)
+        fun drawn(names: String) = """{"name":"x","part":"MAIN","diagramDocumentId":"${picture.id}",
+            "drawing":{"view":"FULL","teamNames":{$names},"items":[
+            {"kind":"PLAYER","x":10,"y":5,"side":"OURS","label":"FX"},
+            {"kind":"PLAYER","x":20,"y":5,"side":"PINK","label":"J"}]}}"""
+        val id = createdId(drawn(""""PINK":" Joker ","OURS":" ","BLUE":"Not playing""""))
+        mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }.andExpect {
+            jsonPath("$.drawing.items[1].side") { value("PINK") }
+            jsonPath("$.drawing.teamNames.length()") { value(1) }
+            jsonPath("$.drawing.teamNames.PINK") { value("Joker") }
+        }
+        create(drawn(""""PINK":"${"a".repeat(21)}"""")).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `diagram uploads must be images and only the uploader confirms`() {
         mvc.post("/api/v1/coach/exercises/diagrams/upload-url") {
             with(coachJwt)

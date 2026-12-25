@@ -4,10 +4,11 @@ import {
 	courtOps,
 	type DiagramTheme,
 	type DrawOp,
+	frameBox,
 	frameOps,
+	legendOps,
 	PALETTES,
 	type Point,
-	viewBox,
 } from "../diagramGeometry";
 
 interface CourtDiagramProps {
@@ -34,7 +35,7 @@ export function CourtDiagram({
 	svgProps,
 }: CourtDiagramProps) {
 	const palette = PALETTES[theme];
-	const box = viewBox(frame.view);
+	const box = frameBox(frame);
 	return (
 		<svg
 			ref={svgRef}
@@ -49,6 +50,7 @@ export function CourtDiagram({
 		>
 			<DrawOps ops={courtOps(palette)} />
 			<DrawOps ops={frameOps(frame, palette)} />
+			<DrawOps ops={legendOps(frame, palette)} />
 			{children}
 		</svg>
 	);
@@ -107,7 +109,7 @@ function shape(o: DrawOp, key: string): ReactNode {
 					fontSize={o.size}
 					fontWeight={o.bold ? 700 : 500}
 					fontFamily="var(--font-body)"
-					textAnchor="middle"
+					textAnchor={o.start ? "start" : "middle"}
 					dominantBaseline="central"
 				>
 					{o.text}

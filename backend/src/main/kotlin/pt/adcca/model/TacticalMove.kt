@@ -13,7 +13,11 @@ enum class CourtView { FULL, HALF_ATTACK, HALF_DEFENCE }
 /** What sits on a diagram. Each kind uses only some of [DiagramItem]'s fields. */
 enum class DiagramItemKind { PLAYER, BALL, ARROW, BLOCK, ZONE, TEXT, OBJECT }
 
-enum class PlayerSide { OURS, THEIRS }
+/**
+ * Whose a player is, which is also its colour: ours red and theirs orange. An exercise can have more teams, or
+ * jokers, told apart by the other colours.
+ */
+enum class PlayerSide { OURS, THEIRS, BLUE, GREEN, PINK }
 
 /** Pass is solid, run dashed, dribble wavy and shot a double line, as on the print legend. */
 enum class ArrowStyle { PASS, RUN, DRIBBLE, SHOT }
@@ -43,11 +47,15 @@ data class DiagramItem(
     val material: MaterialItem? = null,
 )
 
-/** One step of a move: a diagram and a line saying what happens in it. */
+/**
+ * One step of a move: a diagram and a line saying what happens in it. In an exercise, [teamNames] says who the
+ * players of a colour are, as "Joker".
+ */
 data class DiagramFrame(
     val view: CourtView = CourtView.FULL,
     val note: String? = null,
     val items: List<DiagramItem> = emptyList(),
+    val teamNames: Map<PlayerSide, String?>? = null,
 )
 
 /** What describes a move. It is a library move's current content and every saved version. */
