@@ -112,6 +112,21 @@ class AdminActivityControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should keep the share of the court of each training`() {
+        mockMvc.post("/api/v1/admin/activities") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"season":"2026/2027","sport":"Futsal","level":"IT Espaco","price":27,
+                "location":"Pavilhao","program":"Regular","waitlistEnabled":false,"birthYears":[2012],"schoolYears":[],
+                "schedule":[{"weekday":"MONDAY","startTime":"18:00","endTime":"19:00","courtShare":"HALF"},
+                    {"weekday":"FRIDAY","startTime":"18:00","endTime":"19:00"}]}"""
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.schedule[0].courtShare") { value("HALF") }
+            jsonPath("$.schedule[1].courtShare") { value(null) }
+        }
+    }
+
+    @Test
     fun `Should reject a Google Calendar link that is not https`() {
         mockMvc.post("/api/v1/admin/activities") {
             contentType = MediaType.APPLICATION_JSON

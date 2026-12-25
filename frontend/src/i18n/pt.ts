@@ -2547,6 +2547,14 @@ export const pt = {
 				scheduleStart: "Hora de início",
 				scheduleEnd: "Hora de fim",
 				scheduleRemove: "Remover horário",
+				courtShare: "Espaço do campo",
+				courtShareNone: "Por indicar",
+			},
+			courtShare: {
+				FULL: "Campo inteiro",
+				HALF: "1/2 campo",
+				THIRD: "1/3 de campo",
+				QUARTER: "1/4 de campo",
 			},
 			readView: {
 				activity: "Atividade",

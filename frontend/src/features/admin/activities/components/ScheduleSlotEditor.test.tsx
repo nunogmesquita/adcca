@@ -55,6 +55,21 @@ describe("ScheduleSlotEditor", () => {
 		expect(screen.getAllByRole("radiogroup")).toHaveLength(1);
 	});
 
+	it("asks for the share of the court only where it matters, and can clear it", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const slot = newScheduleEntry({ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" });
+		const { rerender } = render(<ScheduleSlotEditor schedule={[slot]} onChange={onChange} />);
+		expect(screen.queryByRole("combobox")).toBeNull();
+
+		rerender(<ScheduleSlotEditor schedule={[slot]} onChange={onChange} withCourtShare />);
+		await user.selectOptions(screen.getByRole("combobox"), "1/2 campo");
+		expect(onChange).toHaveBeenLastCalledWith([{ ...slot, courtShare: "HALF" }]);
+
+		await user.selectOptions(screen.getByRole("combobox"), "Por indicar");
+		expect(onChange).toHaveBeenLastCalledWith([{ ...slot, courtShare: null }]);
+	});
+
 	it("tells the admin a schedule is needed while there are no slots", () => {
 		render(<ScheduleSlotEditor schedule={[]} onChange={vi.fn()} />);
 

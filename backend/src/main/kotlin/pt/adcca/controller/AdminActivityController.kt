@@ -98,6 +98,7 @@ class AdminActivityController(
                     weekday = Weekday.valueOf(it.weekday),
                     startTime = it.startTime,
                     endTime = it.endTime,
+                    courtShare = it.courtShare,
                 )
             },
             coachId = request.coachId?.let { UUID.fromString(it) },
@@ -135,6 +136,7 @@ class AdminActivityController(
                     weekday = Weekday.valueOf(it.weekday),
                     startTime = it.startTime,
                     endTime = it.endTime,
+                    courtShare = it.courtShare,
                 )
             },
             coachId = request.coachId?.let { UUID.fromString(it) },

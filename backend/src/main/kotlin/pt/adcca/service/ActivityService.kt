@@ -102,10 +102,12 @@ class ActivityService(
         // Without a schedule yet (a freshly duplicated activity) nothing tells the two apart.
         if (schedule.isEmpty()) return
         val duplicate = activityRepository.findBySeasonAndSportAndLevel(season, sport, level).any {
-            it.id != selfId && it.location == location && it.schedule.toSet() == schedule.toSet()
+            it.id != selfId && it.location == location && it.schedule.times() == schedule.times()
         }
         if (duplicate) throw duplicateActivity(sport, level)
     }
+
+    private fun List<ScheduleSlot>.times() = map { it.withoutShare() }.toSet()
 
     private fun duplicateActivity(sport: String, level: String) =
         ConflictException(Messages.ACTIVITY_DUPLICATE.format(sport, level), CODE_ACTIVITY_DUPLICATE)
@@ -226,7 +228,8 @@ class ActivityService(
 
         val capacityIncreased = isCapacityIncreased(old = activity.maxAthletes, new = extras.maxAthletes)
 
-        val rescheduled = schedule != activity.schedule || location != activity.location ||
+        val rescheduled = schedule.map { it.withoutShare() } != activity.schedule.map { it.withoutShare() } ||
+            location != activity.location ||
             startDate != activity.startDate
 
         activity.level = level

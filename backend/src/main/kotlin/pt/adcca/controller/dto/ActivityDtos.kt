@@ -15,6 +15,7 @@ import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.error.Messages
 import pt.adcca.model.Activity
+import pt.adcca.model.enums.CourtShare
 import pt.adcca.model.enums.IdDocumentType
 import pt.adcca.model.enums.SchoolYear
 
@@ -126,6 +127,8 @@ data class ScheduleSlotRequest(
 
     @field:Pattern(regexp = TIME_PATTERN, message = Messages.ACTIVITY_SCHEDULE_TIME_INVALID)
     val endTime: String,
+
+    val courtShare: CourtShare? = null,
 )
 
 private const val TIME_PATTERN = "^([01]\\d|2[0-3]):[0-5]\\d$"
@@ -438,6 +441,7 @@ data class ScheduleSlotResponse(
     val weekday: String,
     val startTime: String,
     val endTime: String,
+    val courtShare: CourtShare? = null,
 )
 
 /** Admin view: includes the WhatsApp group invite and the enrollment counts. */
@@ -455,6 +459,7 @@ fun Activity.toAdminResponse(
             weekday = it.weekday.name,
             startTime = it.startTime,
             endTime = it.endTime,
+            courtShare = it.courtShare,
         )
     },
     coach = coach?.name,
