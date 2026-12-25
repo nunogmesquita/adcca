@@ -50,6 +50,7 @@ class PermanentDeletionService(
     private val athleteEventRepository: AthleteEventRepository,
     private val athleteEventService: AthleteEventService,
     private val pendingPurchases: PendingPurchases,
+    private val whatsNewReads: WhatsNewReadService,
 ) {
 
     @Transactional
@@ -85,6 +86,7 @@ class PermanentDeletionService(
         deleteDocuments(EntityType.PARENT, parentId)
         otpChallengeRepository.deleteByEmail(parent.email)
         jdbc.update("DELETE FROM parent_change_log WHERE parent_id = ?", parentId)
+        whatsNewReads.forgetParent(parentId)
         // An erased person follows no child any more; the children stay with their main guardian.
         jdbc.update("DELETE FROM athlete_co_guardians WHERE parent_id = ?", parentId)
         jdbc.update("UPDATE enrollment_submissions SET snapshot = NULL WHERE parent_id = ?", parentId)
