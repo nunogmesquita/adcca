@@ -8,6 +8,8 @@ import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { NotificationBell } from "@/features/admin/notifications/NotificationBell";
 import { NoActiveSeasonBanner } from "@/features/admin/shared/NoActiveSeason";
+import { WhatsNewButton } from "@/features/whats-new/WhatsNewButton";
+import { WhatsNewProvider } from "@/features/whats-new/WhatsNewContext";
 import { t } from "@/i18n";
 
 export function AdminLayout() {
@@ -61,33 +63,42 @@ export function AdminLayout() {
 	return (
 		<ThemeProvider>
 			<ActiveSeasonProvider>
-				<PanelShell
-					orgName={t("common.panel.orgName")}
-					roleLabel={t("admin.layout.roleLabel")}
-					userName={user?.name}
-					nav={nav}
-					tabs={tabs}
-					moreTab={{ label: t("common.panel.more") }}
-					footerLinks={[
-						{ to: "/admin/configuracoes", label: t("admin.layout.settings") },
-						{ to: "/admin/utilizadores", label: t("admin.layout.users") },
-						{ to: "/admin/perfil", label: t("common.panel.profile") },
-					]}
-					onLogout={() => logout()}
-					logoutLabel={t("common.panel.logout")}
-					switchPanel={
-						user?.isCoach ? { to: "/treinador", label: t("common.panel.switchToCoach") } : undefined
-					}
-					topBarActions={<NotificationBell />}
-					banner={<ActiveSeasonWarning />}
-				>
-					<ReadOnlyProvider readOnly={false}>
-						{/* Pages load on first visit (AdminApp): the panel stays put while one downloads. */}
-						<Suspense fallback={<LoadingState />}>
-							<Outlet />
-						</Suspense>
-					</ReadOnlyProvider>
-				</PanelShell>
+				<WhatsNewProvider reader={{ portal: "ADMIN" }}>
+					<PanelShell
+						orgName={t("common.panel.orgName")}
+						roleLabel={t("admin.layout.roleLabel")}
+						userName={user?.name}
+						nav={nav}
+						tabs={tabs}
+						moreTab={{ label: t("common.panel.more") }}
+						footerLinks={[
+							{ to: "/admin/configuracoes", label: t("admin.layout.settings") },
+							{ to: "/admin/utilizadores", label: t("admin.layout.users") },
+							{ to: "/admin/perfil", label: t("common.panel.profile") },
+						]}
+						onLogout={() => logout()}
+						logoutLabel={t("common.panel.logout")}
+						switchPanel={
+							user?.isCoach
+								? { to: "/treinador", label: t("common.panel.switchToCoach") }
+								: undefined
+						}
+						topBarActions={
+							<>
+								<WhatsNewButton />
+								<NotificationBell />
+							</>
+						}
+						banner={<ActiveSeasonWarning />}
+					>
+						<ReadOnlyProvider readOnly={false}>
+							{/* Pages load on first visit (AdminApp): the panel stays put while one downloads. */}
+							<Suspense fallback={<LoadingState />}>
+								<Outlet />
+							</Suspense>
+						</ReadOnlyProvider>
+					</PanelShell>
+				</WhatsNewProvider>
 			</ActiveSeasonProvider>
 		</ThemeProvider>
 	);

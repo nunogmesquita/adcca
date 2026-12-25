@@ -209,6 +209,13 @@ export const pt = {
 		},
 	},
 
+	whatsNew: {
+		title: "Novidades",
+		buttonUnread: "Novidades, há novas por ler",
+		new: "Nova",
+		close: "Fechar novidades",
+	},
+
 	navigation: {
 		home: "Início",
 		about: "Quem somos",

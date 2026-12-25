@@ -4,11 +4,17 @@ import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
 import { ICONS } from "@/components/ui";
 import { PanelBaseProvider, ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { WhatsNewButton } from "@/features/whats-new/WhatsNewButton";
+import { WhatsNewProvider } from "@/features/whats-new/WhatsNewContext";
+import type { WhatsNewReader } from "@/features/whats-new/whatsNew";
 import { t } from "@/i18n";
 import { coachIsSimple, coachSports } from "@/utils/sportRules";
 import { liveStore } from "../live/liveQueue";
 import { pruneSnapshots } from "../live/liveSnapshot";
 import { CoachProfileProvider, useCoachProfile } from "../profile/CoachProfileContext";
+
+/** The pages only coaches of sports with the whole portal have. */
+const FULL_PORTAL_PAGES = ["/treinador/biblioteca", "/treinador/documentacao"];
 
 /** The coach panel: the profile loads first, because what the menu offers depends on the sports. */
 export function CoachLayout() {
@@ -21,9 +27,15 @@ export function CoachLayout() {
 
 function CoachShell() {
 	const { user, logout } = useAuth();
-	const { profile: coachProfile } = useCoachProfile();
+	const { profile: coachProfile, status } = useCoachProfile();
 	// Coaches of sports without planning and games get no exercise library or documents.
-	const simple = coachIsSimple(coachSports(coachProfile));
+	const sports = coachSports(coachProfile);
+	const simple = coachIsSimple(sports);
+	// Until the sports are known, nothing: a chess coach must not see futsal's news come and go.
+	const reader: WhatsNewReader | null =
+		status === "ready" || status === "not-a-coach"
+			? { portal: "COACH", sports, closedPages: simple ? FULL_PORTAL_PAGES : [] }
+			: null;
 
 	const home: PanelNavItem = {
 		to: "/treinador",
@@ -68,31 +80,34 @@ function CoachShell() {
 
 	return (
 		<ThemeProvider>
-			<PanelShell
-				orgName={t("common.panel.orgName")}
-				roleLabel={t("coach.layout.roleLabel")}
-				userName={user?.name}
-				nav={nav}
-				tabs={[home, teams, athletes, profile]}
-				// The library, documents, activities, schedules and guardians sit behind Mais on a phone.
-				moreTab={{ label: t("common.panel.more") }}
-				footerLinks={[{ to: "/treinador/perfil", label: t("common.panel.profile") }]}
-				onLogout={() => {
-					// Signing out on a shared tablet leaves no names behind; lines still to send stay.
-					void pruneSnapshots(liveStore(), Date.now(), true);
-					logout();
-				}}
-				logoutLabel={t("common.panel.logout")}
-				switchPanel={
-					user?.isAdmin ? { to: "/admin", label: t("common.panel.switchToAdmin") } : undefined
-				}
-			>
-				<PanelBaseProvider base="/treinador">
-					<ReadOnlyProvider readOnly={true}>
-						<Outlet />
-					</ReadOnlyProvider>
-				</PanelBaseProvider>
-			</PanelShell>
+			<WhatsNewProvider reader={reader}>
+				<PanelShell
+					orgName={t("common.panel.orgName")}
+					roleLabel={t("coach.layout.roleLabel")}
+					userName={user?.name}
+					nav={nav}
+					tabs={[home, teams, athletes, profile]}
+					// The library, documents, activities, schedules and guardians sit behind Mais on a phone.
+					moreTab={{ label: t("common.panel.more") }}
+					footerLinks={[{ to: "/treinador/perfil", label: t("common.panel.profile") }]}
+					onLogout={() => {
+						// Signing out on a shared tablet leaves no names behind; lines still to send stay.
+						void pruneSnapshots(liveStore(), Date.now(), true);
+						logout();
+					}}
+					logoutLabel={t("common.panel.logout")}
+					topBarActions={<WhatsNewButton />}
+					switchPanel={
+						user?.isAdmin ? { to: "/admin", label: t("common.panel.switchToAdmin") } : undefined
+					}
+				>
+					<PanelBaseProvider base="/treinador">
+						<ReadOnlyProvider readOnly={true}>
+							<Outlet />
+						</ReadOnlyProvider>
+					</PanelBaseProvider>
+				</PanelShell>
+			</WhatsNewProvider>
 		</ThemeProvider>
 	);
 }
