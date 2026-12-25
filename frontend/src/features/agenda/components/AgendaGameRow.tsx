@@ -3,7 +3,7 @@ import { ClubCrest } from "@/features/games/components/ClubCrest";
 import { t } from "@/i18n";
 import { leftColumn, overtimeLine, setsLine, sidesOf, type Tone, teamLabel } from "../agendaView";
 
-const TONES: Record<Tone, string> = {
+export const TONES: Record<Tone, string> = {
 	neutral: "text-navy-ink",
 	win: "text-status-success-text",
 	draw: "text-text-light",
@@ -17,15 +17,13 @@ interface AgendaGameRowProps {
 	readonly game: AgendaGame;
 	/** On a page already filtered by sport, the label drops it. */
 	readonly withSport?: boolean;
-	/** Show the venue and its map link (the full agenda); the home list keeps it short. */
-	readonly withMap?: boolean;
 }
 
 /**
  * One game: the time (or "Final" and the outcome, or the live state), the team, the two clubs stacked
  * home first with their own score, and where it is played.
  */
-export function AgendaGameRow({ game, withSport = true, withMap = false }: AgendaGameRowProps) {
+export function AgendaGameRow({ game, withSport = true }: AgendaGameRowProps) {
 	const left = leftColumn(game);
 	const sets = setsLine(game);
 	const overtime = overtimeLine(game);
@@ -82,7 +80,7 @@ export function AgendaGameRow({ game, withSport = true, withMap = false }: Agend
 			</div>
 			<div className="col-start-2 row-start-3 flex flex-col gap-1 text-sm text-text-light md:col-start-3 md:row-start-2 md:text-right">
 				{game.venue && <span>{game.venue}</span>}
-				{withMap && game.mapsLink && game.status === "SCHEDULED" && (
+				{game.mapsLink && game.status === "SCHEDULED" && (
 					<a
 						href={game.mapsLink}
 						target="_blank"

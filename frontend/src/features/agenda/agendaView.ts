@@ -1,4 +1,4 @@
-import type { AgendaGame } from "@/api/agenda";
+import type { Agenda, AgendaGame } from "@/api/agenda";
 import { lisbonParts, startOfWeek } from "@/features/coach/calendar/calendarDates";
 import { t } from "@/i18n";
 import { seasonOfDate } from "@/utils/seasonBounds";
@@ -108,6 +108,29 @@ export function setsLine(game: AgendaGame): string | null {
 		.join(" ");
 }
 
+/** "3–1" with the home side first, saved or live; null while there is nothing to show. */
+export function scoreLine(game: AgendaGame): string | null {
+	const [home, away] = sidesOf(game);
+	return home.score == null || away.score == null ? null : `${home.score}–${away.score}`;
+}
+
+export type HomeListKind = "week" | "results" | "upcoming";
+
+/**
+ * The home page's one list: this week's games, played or not; in a week without any, the latest
+ * results, newest first; and before the first result, the next day with games. Outside the season
+ * the agenda opens on its first week, which is not this one.
+ */
+export function homeList(
+	agenda: Agenda,
+	today: string,
+): { kind: HomeListKind; games: AgendaGame[] } {
+	const isThisWeek = agenda.weekStart <= today && today <= agenda.weekEnd;
+	if (isThisWeek && agenda.games.length > 0) return { kind: "week", games: agenda.games };
+	if (agenda.results.length > 0) return { kind: "results", games: agenda.results.toReversed() };
+	return { kind: "upcoming", games: agenda.upcoming };
+}
+
 /** Games grouped by their Lisbon day, in order. */
 export function byDay(games: readonly AgendaGame[]): { date: string; games: AgendaGame[] }[] {
 	const days = new Map<string, AgendaGame[]>();
@@ -130,6 +153,17 @@ const monthName = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: "U
 export function dayHeading(date: string): string {
 	const text = longDay.format(new Date(`${date}T12:00:00Z`));
 	return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const shortWeekday = new Intl.DateTimeFormat("pt-PT", { weekday: "short", timeZone: "UTC" });
+
+/** "sáb" and "14 nov", for the date column of a list. */
+export function shortDay(date: string): { weekday: string; day: string } {
+	const d = new Date(`${date}T12:00:00Z`);
+	return {
+		weekday: shortWeekday.format(d).slice(0, 3),
+		day: `${d.getUTCDate()} ${shortMonth(d)}`,
+	};
 }
 
 const shortMonth = (d: Date) => monthName.format(d).slice(0, 3);
@@ -163,14 +197,4 @@ export function clampWeek(week: string, bounds: { first: string; last: string })
 	if (week < bounds.first) return bounds.first;
 	if (week > bounds.last) return bounds.last;
 	return week;
-}
-
-/** "9 a 15 de novembro" for headings. */
-export function weekRangeLong(from: string, to: string): string {
-	return t("agenda.weekOf", {
-		from: String(new Date(`${from}T12:00:00Z`).getUTCDate()),
-		to: new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "long", timeZone: "UTC" }).format(
-			new Date(`${to}T12:00:00Z`),
-		),
-	});
 }
