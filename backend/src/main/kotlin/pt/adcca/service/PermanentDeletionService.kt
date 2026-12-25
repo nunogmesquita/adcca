@@ -266,6 +266,8 @@ class PermanentDeletionService(
             "assessment_values",
             "assessment_exemptions",
             "athlete_injuries",
+            // Not health, but as personal: how the club rated the child's behaviour.
+            "player_evaluations",
         )
     }
 }

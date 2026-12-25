@@ -283,6 +283,7 @@ class AthleteMergeService(
             "team_athletes" to listOf("team_id"),
             "athlete_emd" to listOf("season"),
             "athlete_modelo2" to listOf("season"),
+            "player_evaluations" to listOf("season", "round"),
             "coach_children" to listOf("coach_id"),
             "athlete_co_guardians" to listOf("parent_id"),
             "session_attendance" to listOf("event_id"),
