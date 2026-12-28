@@ -1,6 +1,5 @@
 import type { TeamCalendar } from "@/api/coachCalendar";
 import { fetchWeekPlan, type SeasonPlan } from "@/api/coachPlan";
-import type { WarmupContent } from "@/api/coachWarmup";
 import { t } from "@/i18n";
 import { formatMonth } from "@/utils/dateUtils";
 
@@ -23,7 +22,6 @@ import type { A4SheetChoice } from "../components/A4ExportDialog";
 import { weekNumber } from "../plan/seasonPlan";
 import { monthSheet } from "./monthSheet";
 import { seasonSheet } from "./seasonSheet";
-import { warmupSheet } from "./warmupSheet";
 import { weekSheet } from "./weekSheet";
 
 interface PlanSheetsInput {
@@ -42,23 +40,6 @@ interface PlanSheetsInput {
 }
 
 const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-
-export function warmupChoice(
-	team: string,
-	season: string,
-	content: () => Promise<WarmupContent> | WarmupContent,
-	game?: Parameters<typeof warmupSheet>[1]["game"],
-): A4SheetChoice {
-	return {
-		id: "warmup",
-		label: t("coach.print.sheetWarmup"),
-		hint: t("coach.print.hintWarmup"),
-		landscape: false,
-		fileName: `aquecimento-${slug(team)}`,
-		options: [],
-		draw: async (sheet) => warmupSheet(sheet, { team, season, content: await content(), game }),
-	};
-}
 
 /** The week's sheet needs what happened before it: the last result. */
 function lastResult(events: TeamCalendar["events"], monday: string): string | null {
@@ -79,7 +60,7 @@ export function seasonMondays(start: string, end: string): string[] {
 
 /**
  * What the Plano tab can export: any week or month of the season (the one in view picked at
- * first), the year, and the warm-up.
+ * first) and the year.
  */
 export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 	const { teamId, team, sport, season, competitions, plan, calendar, focus, suggest } = input;

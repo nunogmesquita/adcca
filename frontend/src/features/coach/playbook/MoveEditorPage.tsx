@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import {
 	copyMove,
@@ -32,6 +32,7 @@ const blank = (): MoveInput => ({
 	principles: [],
 	exerciseIds: [],
 	imageDocumentId: null,
+	speed: 1,
 });
 
 const inputOf = (move: Move): MoveInput => ({
@@ -43,6 +44,7 @@ const inputOf = (move: Move): MoveInput => ({
 	principles: move.principles,
 	exerciseIds: move.exerciseIds,
 	imageDocumentId: move.imageDocumentId,
+	speed: move.speed,
 });
 
 /**
@@ -67,10 +69,13 @@ export function MoveEditorPage() {
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [playing, setPlaying] = useState(false);
 
+	/** The move already in hand: one just created or copied is not read again when its address opens. */
+	const inHand = useRef<string | null>(null);
+
 	const editor = useDiagramEditor(value.frames, (frames) => setValue((v) => ({ ...v, frames })));
 
 	useEffect(() => {
-		if (isNew || !moveId) return;
+		if (isNew || !moveId || inHand.current === moveId) return;
 		let cancelled = false;
 		fetchMove(moveId)
 			.then((found) => {
@@ -105,6 +110,13 @@ export function MoveEditorPage() {
 		}
 	};
 
+	/** Goes on editing a move that the server has just made. */
+	const open = (made: Move) => {
+		inHand.current = made.id;
+		setMove(made);
+		setValue(inputOf(made));
+	};
+
 	const save = () =>
 		run(async () => {
 			if (move) {
@@ -123,6 +135,8 @@ export function MoveEditorPage() {
 				navigate(`/treinador/equipas/${teamId}/caderno?capitulo=${chapterId}`);
 				return;
 			}
+			open(created);
+			setNotice(t("coach.moves.saved"));
 			navigate(`/treinador/biblioteca/jogadas/${created.id}`, { replace: true });
 		}, t("coach.moves.errorSave"));
 
@@ -130,6 +144,7 @@ export function MoveEditorPage() {
 		run(async () => {
 			if (!move) return;
 			const mine = await copyMove(move.id);
+			open(mine);
 			navigate(`/treinador/biblioteca/jogadas/${mine.id}${teamId ? `?equipa=${teamId}` : ""}`);
 		}, t("coach.moves.errorCopy"));
 
@@ -176,7 +191,13 @@ export function MoveEditorPage() {
 
 			{canEdit ? (
 				<div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-					<CourtBoardEditor editor={editor} title={value.title} onError={setError} />
+					<CourtBoardEditor
+						editor={editor}
+						title={value.title}
+						onError={setError}
+						speed={value.speed}
+						onSpeed={(speed) => setValue((v) => ({ ...v, speed }))}
+					/>
 					<MoveDetailsForm value={value} onChange={setValue} referencial={referencial} />
 				</div>
 			) : (
@@ -188,10 +209,11 @@ export function MoveEditorPage() {
 							frame={value.frames[0]}
 							playing={playing}
 							onPlay={setPlaying}
+							speed={value.speed}
 							onError={setError}
 						/>
 					) : null}
-					{playing ? <MovePlayer frames={value.frames} /> : null}
+					{playing ? <MovePlayer frames={value.frames} speed={value.speed} /> : null}
 					<ol className="grid grid-cols-1 gap-4 md:grid-cols-2">
 						{value.frames.map((frame, index) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: steps are an ordered list with no id

@@ -11,13 +11,13 @@ interface ExerciseForWhoProps {
 
 /**
  * Whether a futsal exercise is for field players or for the goalkeeper: the first thing said, as
- * the two train different things. Switching drops the tags, since none of them carry over.
+ * the two train different things.
  */
 export function ExerciseForWho({ details, onChange }: ExerciseForWhoProps) {
 	const choose = (value: ForWho) => {
 		const goalkeeper = value === "goalkeeper";
 		if (goalkeeper === details.goalkeeper) return;
-		onChange({ ...details, goalkeeper, principles: [], fundamentos: [], actions: [] });
+		onChange({ ...details, goalkeeper });
 	};
 
 	return (

@@ -67,8 +67,8 @@ class GameExtrasService(
     }
 
     /**
-     * Players hurt in this team's live games who have no injury started that day, and whom the coach
-     * did not waive: each stays an alert until one or the other.
+     * Players hurt in this team's live games who have no injury open on that day or since, and whom the
+     * coach did not waive: each stays an alert until one or the other.
      */
     @Transactional(readOnly = true)
     fun injuriesToRecord(teamId: UUID, coachId: UUID): List<InjuryToRecordResponse> {
@@ -86,14 +86,15 @@ class GameExtrasService(
         if (hurt.isEmpty()) return emptyList()
         val details = gameDetailsRepository.findByEventIdIn(games.keys).associateBy { it.eventId }
         val athleteIds = hurt.mapNotNull { it.athleteId }.toSet()
-        val startedOn = injuryRepository.findByAthleteIdIn(athleteIds).map { it.athleteId to it.startedOn }.toSet()
+        val injuries = injuryRepository.findByAthleteIdIn(athleteIds).groupBy { it.athleteId }
         val names = athleteRepository.findAllById(athleteIds).associate { it.id!! to it.name }
         return hurt.distinctBy { it.eventId to it.athleteId }.mapNotNull { line ->
             val game = games.getValue(line.eventId)
             val d = details[line.eventId] ?: return@mapNotNull null
             val athleteId = line.athleteId!!
             val day = game.startsAt.atZone(CalendarRules.LISBON).toLocalDate()
-            if (athleteId in d.injuriesWaived || (athleteId to day) in startedOn) return@mapNotNull null
+            val recorded = injuries[athleteId].orEmpty().any { it.endedOn?.isBefore(day) != true }
+            if (athleteId in d.injuriesWaived || recorded) return@mapNotNull null
             InjuryToRecordResponse(
                 game.id!!,
                 game.startsAt,

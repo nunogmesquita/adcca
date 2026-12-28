@@ -7,7 +7,6 @@ import { monthSheet } from "./monthSheet";
 import { seasonSheet } from "./seasonSheet";
 import { sessionSheet } from "./sessionSheet";
 import { testSheet } from "./testSheet";
-import { warmupSheet } from "./warmupSheet";
 import { weekSheet } from "./weekSheet";
 
 const everything = { diagrams: true };
@@ -72,7 +71,6 @@ const exercise = (key: string, over: Partial<ExerciseContent> = {}) => ({
 		constraints: null,
 		objectives: null,
 		description: null,
-		feedback: "Orientar o corpo",
 		durationSeconds: 240,
 		repetitions: 3,
 		restSeconds: 90,
@@ -261,12 +259,7 @@ describe("A4 sheets", () => {
 		const sheet = testSheet();
 		sessionSheet(sheet, session(), everything);
 		expect(sheet.written).toEqual(
-			expect.arrayContaining([
-				"J-4",
-				"N.º jogadores: 8–10",
-				"Aspetos a realçar: Orientar o corpo",
-				"Volume do exercício: 12 min",
-			]),
+			expect.arrayContaining(["J-4", "N.º jogadores: 8–10", "Tempo do exercício: 12 min"]),
 		);
 		expect(sheet.written.join(" ")).toContain("Espaço: 20x15");
 		expect(sheet.written).not.toContain("Para preencher no pavilhão");
@@ -315,21 +308,5 @@ describe("A4 sheets", () => {
 		const plain = testSheet();
 		sessionSheet(plain, session({ draft, diagrams }), nothing);
 		expect(plain.written).not.toContain("[image]");
-	});
-
-	it("says when a game's warm-up starts", () => {
-		const block = { text: null, sourceExerciseId: null, joined: false };
-		const sheet = testSheet();
-		warmupSheet(sheet, {
-			...common,
-			game,
-			content: {
-				field: [{ ...block, title: "Ativar", minutes: 24 }],
-				goalkeeper: [{ ...block, title: "Figuras", minutes: 20 }],
-			},
-		});
-		expect(sheet.written).toContain("GD Vilar");
-		expect(sheet.written.join(" ")).toContain("Começa às 10h30, 24 min");
-		expect(sheet.written.join(" ")).toContain("Ativar, 24 min");
 	});
 });

@@ -11,7 +11,7 @@ import pt.adcca.model.ExerciseContent
 import pt.adcca.model.UtPlanExercise
 import pt.adcca.repository.UtPlanExerciseRepository
 
-/** What plans and templates share: validating and storing their exercises, and showing them. */
+/** A plan's exercises: validating and storing them, and showing them. */
 @Component
 class UtPlanSupport(
     private val exerciseRepository: UtPlanExerciseRepository,
@@ -71,7 +71,6 @@ class UtPlanSupport(
         constraints = content.constraints,
         objectives = content.objectives,
         description = content.description,
-        feedback = content.feedback,
         durationSeconds = content.durationSeconds,
         repetitions = content.repetitions,
         restSeconds = content.restSeconds,

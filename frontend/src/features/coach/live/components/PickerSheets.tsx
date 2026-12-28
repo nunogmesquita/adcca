@@ -13,10 +13,21 @@ interface OutcomeSheetProps {
 	readonly onPick: (value: string) => void;
 	readonly onCancel: () => void;
 	readonly hint?: string;
+	/** Lets the coach carry on without an answer, with this label. */
+	readonly skipLabel?: string;
+	readonly onSkip?: () => void;
 }
 
 /** Big buttons for the outcome of an event: the kind of goal, where a shot went. */
-export function OutcomeSheet({ title, options, onPick, onCancel, hint }: OutcomeSheetProps) {
+export function OutcomeSheet({
+	title,
+	options,
+	onPick,
+	onCancel,
+	hint,
+	skipLabel,
+	onSkip,
+}: OutcomeSheetProps) {
 	return (
 		<Dialog open onClose={onCancel} title={title} maxWidth="max-w-md">
 			{hint && <p className="mb-3 text-xs text-text-light">{hint}</p>}
@@ -28,6 +39,11 @@ export function OutcomeSheet({ title, options, onPick, onCancel, hint }: Outcome
 				))}
 			</div>
 			<DialogFooter>
+				{onSkip && (
+					<Button variant="outline" onClick={onSkip} className="mr-auto">
+						{skipLabel}
+					</Button>
+				)}
 				<Button variant="outline" onClick={onCancel}>
 					{t("coach.live.cancel")}
 				</Button>

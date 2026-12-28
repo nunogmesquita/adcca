@@ -4,7 +4,7 @@ import { PanelBaseProvider, ReadOnlyProvider } from "@/contexts/ReadOnlyContext"
 import { SeasonPaperwork } from "./SeasonPaperwork";
 
 const api = vi.hoisted(() => ({
-	fetchPhysicalReport: vi.fn(),
+	fetchAvailability: vi.fn(),
 	fetchEmd: vi.fn(),
 	saveEmd: vi.fn(),
 	fetchModelo2: vi.fn(),
@@ -34,26 +34,26 @@ describe("SeasonPaperwork", () => {
 		show("/admin", false);
 		expect(await screen.findByRole("radio", { name: "Feito" })).toBeTruthy();
 		expect(await screen.findByRole("radio", { name: "Entregue" })).toBeTruthy();
-		expect(api.fetchPhysicalReport).not.toHaveBeenCalled();
+		expect(api.fetchAvailability).not.toHaveBeenCalled();
 	});
 
 	it("lets a coach of the athlete change them on the read-only record", async () => {
-		api.fetchPhysicalReport.mockResolvedValue({ allSeasons: true, canEdit: true });
+		api.fetchAvailability.mockResolvedValue({ allSeasons: true, canEdit: true });
 		show("/treinador", true);
 		expect(await screen.findByRole("radio", { name: "Feito" })).toBeTruthy();
 	});
 
 	it("only shows them to a coach who may see but not change them", async () => {
-		api.fetchPhysicalReport.mockResolvedValue({ allSeasons: true, canEdit: false });
+		api.fetchAvailability.mockResolvedValue({ allSeasons: true, canEdit: false });
 		show("/treinador", true);
 		expect(await screen.findByRole("region", { name: "Exame médico-desportivo" })).toBeTruthy();
 		expect(screen.queryByRole("radio")).toBeNull();
 	});
 
 	it("shows nothing to a coach without the athlete's history", async () => {
-		api.fetchPhysicalReport.mockResolvedValue({ allSeasons: false, canEdit: false });
+		api.fetchAvailability.mockResolvedValue({ allSeasons: false, canEdit: false });
 		show("/treinador", true);
-		await vi.waitFor(() => expect(api.fetchPhysicalReport).toHaveBeenCalled());
+		await vi.waitFor(() => expect(api.fetchAvailability).toHaveBeenCalled());
 		expect(screen.queryByRole("region")).toBeNull();
 		expect(api.fetchEmd).not.toHaveBeenCalled();
 	});

@@ -39,13 +39,15 @@ class ExerciseLibraryController(
 
     @GetMapping
     fun list(
+        @AuthenticationPrincipal jwt: Jwt?,
         @RequestParam(required = false) players: Int?,
         @RequestParam(required = false) authorId: UUID?,
         @RequestParam(required = false) q: String?,
-        @RequestParam(required = false) principle: String?,
         @RequestParam(required = false) sport: String?,
         @RequestParam(required = false) goalkeeper: Boolean?,
-    ): List<ExerciseSummaryResponse> = service.list(players, authorId, q, principle, sport, goalkeeper)
+        @RequestParam(defaultValue = "false") favourite: Boolean,
+    ): List<ExerciseSummaryResponse> =
+        service.list(players, authorId, q, sport, goalkeeper, coachAuthService.findCoach(jwt)?.id, favourite)
 
     @GetMapping("/{id}")
     fun get(@PathVariable id: UUID): ExerciseResponse = service.get(id)
@@ -65,6 +67,14 @@ class ExerciseLibraryController(
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(@PathVariable id: UUID) = service.delete(listOf(id))
+
+    @PutMapping("/{id}/favourite")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun star(@AuthenticationPrincipal jwt: Jwt?, @PathVariable id: UUID) = service.setFavourite(me(jwt), id, true)
+
+    @DeleteMapping("/{id}/favourite")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun unstar(@AuthenticationPrincipal jwt: Jwt?, @PathVariable id: UUID) = service.setFavourite(me(jwt), id, false)
 
     /** Several exercises at once; one deleted meanwhile is not a problem. */
     @PostMapping("/delete")

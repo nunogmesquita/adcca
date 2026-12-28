@@ -72,11 +72,11 @@ export function eventsAround(
 	};
 }
 
-/** Where an event of the plan opens. */
-export function eventHref(teamId: string, event: TeamEvent): string {
+/** The page of a training or a game; other events have none. */
+export function eventHref(teamId: string, event: TeamEvent): string | null {
 	const team = `/treinador/equipas/${teamId}`;
 	if (event.type === "TRAINING") return `${team}/treinos/${event.id}`;
-	return event.type === "GAME" ? `${team}/jogos/${event.id}` : `${team}/planos/microciclo`;
+	return event.type === "GAME" ? `${team}/jogos/${event.id}` : null;
 }
 
 /** Weeks count from the one the season starts in. */

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchMoves, type MoveSummary } from "@/api/coachMoves";
 import { SearchField } from "@/components/form/SearchField";
+import { SelectField } from "@/components/form/SelectField";
 import {
 	Alert,
 	ButtonLink,
@@ -20,6 +21,9 @@ export function MovesLibraryPage() {
 	const referencial = useReferencial();
 	const [moment, setMoment] = useState("");
 	const [query, setQuery] = useState("");
+	const [authorId, setAuthorId] = useState("");
+	/** Everyone who drew a move seen so far, so picking one does not empty the list of names. */
+	const authors = useRef(new Map<string, string>());
 	const [items, setItems] = useState<MoveSummary[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -28,9 +32,16 @@ export function MovesLibraryPage() {
 
 	useEffect(() => {
 		let cancelled = false;
-		fetchMoves({ moment: moment || undefined, q: debouncedQuery || undefined })
+		fetchMoves({
+			moment: moment || undefined,
+			q: debouncedQuery || undefined,
+			authorId: authorId || undefined,
+		})
 			.then((found) => {
 				if (cancelled) return;
+				for (const move of found) {
+					if (move.authorId && move.authorName) authors.current.set(move.authorId, move.authorName);
+				}
 				setItems(found);
 				setError(null);
 			})
@@ -42,7 +53,7 @@ export function MovesLibraryPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [moment, debouncedQuery]);
+	}, [moment, debouncedQuery, authorId]);
 
 	const moments = referencial?.moments ?? [];
 	const momentName = (code: string) => moments.find((m) => m.code === code)?.name ?? code;
@@ -62,14 +73,27 @@ export function MovesLibraryPage() {
 				}
 			/>
 
-			<div className="flex flex-wrap items-center gap-3">
+			<div className="flex flex-wrap items-end gap-3">
 				<SearchField
 					label={t("coach.moves.search")}
+					showLabel
 					value={query}
 					onChange={setQuery}
 					placeholder={t("coach.moves.searchPlaceholder")}
 					className="w-full sm:max-w-xs"
 				/>
+				<div className="w-full sm:w-56">
+					<SelectField
+						label={t("coach.library.author")}
+						value={authorId}
+						nullable
+						nullLabel={t("coach.library.allAuthors")}
+						options={[...authors.current]
+							.map(([value, label]) => ({ value, label }))
+							.sort((a, b) => a.label.localeCompare(b.label, "pt"))}
+						onChange={setAuthorId}
+					/>
+				</div>
 				<ChipGroup
 					legend={t("coach.moves.fields.moment")}
 					hideLegend
@@ -87,7 +111,9 @@ export function MovesLibraryPage() {
 			{loading && <LoadingState />}
 			{!loading && items.length === 0 && !error && (
 				<EmptyState
-					message={moment || query ? t("coach.moves.emptyFiltered") : t("coach.moves.empty")}
+					message={
+						moment || query || authorId ? t("coach.moves.emptyFiltered") : t("coach.moves.empty")
+					}
 				/>
 			)}
 			<ul className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">

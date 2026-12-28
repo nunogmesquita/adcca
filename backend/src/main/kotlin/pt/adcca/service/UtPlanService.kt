@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Instant
 import java.util.UUID
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.stereotype.Service
@@ -46,7 +47,7 @@ class UtPlanService(
     fun plansAsAdmin(eventIds: Collection<UUID>): Map<UUID, PlanResponse> {
         val plans = planRepository.findByEventIdIn(eventIds)
         val exercises = support.exercisesOf(plans.map { it.id!! })
-        return plans.associate { it.eventId!! to toResponse(it, exercises[it.id].orEmpty()) }
+        return plans.associate { it.eventId to toResponse(it, exercises[it.id].orEmpty()) }
     }
 
     @Transactional
@@ -57,7 +58,7 @@ class UtPlanService(
         val existing = planRepository.findByEventId(event.id!!)
         if (existing != null && existing.version != request.version) throw ConflictException(Messages.PLAN_STALE)
         val plan = existing ?: UtPlan(
-            eventId = event.id,
+            eventId = event.id!!,
             createdBy = coachId,
             splitGoalkeepers = planRepository.lastSplitGoalkeepers(teamId) ?: true,
         )
@@ -66,6 +67,8 @@ class UtPlanService(
         plan.observations = support.text(request.observations, "observações")
         plan.updatedBy = coachId
         applyForm(plan, request)
+        // A change of exercises only moves the version too, so another open page cannot save over it.
+        plan.updatedAt = Instant.now()
         try {
             planRepository.saveAndFlush(plan)
             support.replace(plan.id!!, exercises)
@@ -80,7 +83,9 @@ class UtPlanService(
     private fun applyForm(plan: UtPlan, request: SavePlanRequest) {
         request.goals?.let { plan.goals = checkedGoals(it) }
         request.splitGoalkeepers?.let { plan.splitGoalkeepers = it }
-        plan.actualMinutes = inRange(request.actualMinutes, 1..MAX_MINUTES) ?: plan.actualMinutes
+        // The page that sends goals sends the minutes too: none means they were cleared.
+        val minutes = inRange(request.actualMinutes, 1..MAX_MINUTES)
+        if (minutes != null || request.goals != null) plan.actualMinutes = minutes
         plan.physicalEmphasis = request.physicalEmphasis?.trim()?.take(MAX_EMPHASIS)?.ifEmpty { null }
             ?: plan.physicalEmphasis
         request.review?.let {

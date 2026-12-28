@@ -7,13 +7,12 @@ import { ExerciseTexts } from "./ExerciseTexts";
 afterEach(cleanup);
 
 describe("ExerciseTexts", () => {
-	it("asks for the four texts, the description first", () => {
+	it("asks for the three texts, the description first", () => {
 		render(<ExerciseTexts form={emptyExerciseForm()} onChange={vi.fn()} />);
 		expect(screen.getAllByRole("textbox").map((box) => box.getAttribute("placeholder"))).toEqual([
 			"Como se organiza e se joga o exercício",
 			"Ex.: Orientar o corpo antes de receber",
 			"Ex.: Máximo de 2 toques",
-			"Ex.: Olhar antes de receber e comunicar",
 		]);
 	});
 

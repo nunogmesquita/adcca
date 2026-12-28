@@ -5,7 +5,6 @@ import {
 	addExercise,
 	canMove,
 	type DraftExercise,
-	draftFromBase,
 	draftFromPlan,
 	dropInPart,
 	dropOnExercise,
@@ -13,7 +12,6 @@ import {
 	fitAgainst,
 	fromLibrary,
 	inOrder,
-	isDirty,
 	laneExercises,
 	laneMinutes,
 	laneOf,
@@ -23,9 +21,9 @@ import {
 	planMaterials,
 	removeExercise,
 	replaceExercise,
+	samePlan,
 	toggleNotDone,
 	toSaveInput,
-	toTemplateInput,
 	totalMinutes,
 	transitionMinutes,
 	volumes,
@@ -260,23 +258,6 @@ describe("training plan draft", () => {
 		expect(input.exercises[0]?.content.diagramDocumentId).toBe("d1");
 	});
 
-	it("starts from a template or another training, keeping what else this one says", () => {
-		const now = { ...emptyDraft(), observations: "Coletes", splitGoalkeepers: false };
-		const draft = draftFromBase(now, {
-			objectives: "Pressão",
-			material: "Cones",
-			exercises: [{ sourceExerciseId: "e1", sourceVersion: 2, content: content() }],
-		});
-		expect(draft).toMatchObject({
-			objectives: "Pressão",
-			material: "Cones",
-			observations: "Coletes",
-			splitGoalkeepers: false,
-		});
-		expect(draft.exercises[0]).toMatchObject({ sourceExerciseId: "e1", sourceVersion: 2 });
-		expect(toTemplateInput(draft, "  Treino de pressão ").name).toBe("Treino de pressão");
-	});
-
 	it("tells an edited plan from the saved one", () => {
 		const plan: UtPlan = {
 			exists: true,
@@ -289,8 +270,8 @@ describe("training plan draft", () => {
 			updatedAt: null,
 		};
 		const saved = draftFromPlan(plan);
-		expect(isDirty(saved, draftFromPlan(plan))).toBe(false);
-		expect(isDirty({ ...saved, objectives: "B", goals: [] }, saved)).toBe(true);
+		expect(samePlan(saved, draftFromPlan(plan))).toBe(true);
+		expect(samePlan({ ...saved, objectives: "B", goals: [] }, saved)).toBe(false);
 	});
 
 	it("turns objectives written as text into the first goal", () => {

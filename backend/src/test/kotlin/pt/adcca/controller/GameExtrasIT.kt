@@ -193,7 +193,7 @@ class GameExtrasIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a player hurt in a live game stays to record until an injury from that day, or a waiver`() {
+    fun `a player hurt in a live game stays to record until an injury since that day, or a waiver`() {
         gameDetailsRepository.saveAndFlush(
             pt.adcca.model.GameDetails(game.id!!, pt.adcca.model.enums.HomeAway.HOME, "Rival"),
         )
@@ -214,7 +214,11 @@ class GameExtrasIT : IntegrationTestBase() {
             jsonPath("$[0].half") { value(2) }
         }
 
-        injuryRepository.saveAndFlush(pt.adcca.model.AthleteInjury(ana.id!!, java.time.LocalDate.parse("2026-10-17")))
+        // One over before the game says nothing about it; one recorded days later does.
+        val day = java.time.LocalDate.parse("2026-10-17")
+        injuryRepository.saveAndFlush(pt.adcca.model.AthleteInjury(ana.id!!, day.minusDays(9), day.minusDays(1)))
+        mvc.get(toRecord) { with(coachJwt) }.andExpect { jsonPath("$.length()") { value(2) } }
+        injuryRepository.saveAndFlush(pt.adcca.model.AthleteInjury(ana.id!!, day.plusDays(2)))
         mvc.post("${base(game)}/injuries/${rui.id}/waive") { with(coachJwt) }
             .andExpect { status { isNoContent() } }
         mvc.get(toRecord) { with(coachJwt) }.andExpect { jsonPath("$.length()") { value(0) } }

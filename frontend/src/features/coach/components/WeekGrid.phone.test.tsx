@@ -31,7 +31,7 @@ function show() {
 	render(
 		<MemoryRouter>
 			<WeekGrid
-				teamId="t"
+				onSelectEvent={vi.fn()}
 				monday="2026-11-02"
 				events={events}
 				suggest={false}

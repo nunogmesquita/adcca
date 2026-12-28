@@ -5,6 +5,7 @@ import {
 	CORNER_SIDES,
 	FOULS_BEFORE_NO_WALL,
 	foulLevel,
+	GOAL_TYPES,
 	outcomesFor,
 	SET_PIECES,
 	type Team,
@@ -16,6 +17,7 @@ import { OutcomeSheet, PlayerPickerSheet } from "./PickerSheets";
 
 type Flow =
 	| { step: "goal-scorer" }
+	| { step: "goal-type"; goal: NewLine }
 	| { step: "shot-team" }
 	| { step: "shot-outcome"; team: Team }
 	| { step: "shot-player"; outcome: string }
@@ -65,8 +67,8 @@ const FOUL_COLOURS = {
 } as const;
 
 /**
- * Every event, beside the court. Our goal asks who scored (or an own goal), theirs is one tap; the
- * origin can wait. The rest asks only what it needs.
+ * Every event, beside the court. Our goal asks who scored (or an own goal); either team's then asks how
+ * it came, which can wait for later. The rest asks only what it needs.
  */
 export function BancoBar({
 	teamName,
@@ -130,10 +132,10 @@ export function BancoBar({
 			{button("sports_soccer", t("coach.live.goalUs"), () =>
 				onCourt.length > 0
 					? setFlow({ step: "goal-scorer" })
-					: record({ type: "GOAL", team: "US" }),
+					: setFlow({ step: "goal-type", goal: { type: "GOAL", team: "US" } }),
 			)}
 			{button("sports_score", t("coach.live.goalThem"), () =>
-				record({ type: "GOAL", team: "THEM" }),
+				setFlow({ step: "goal-type", goal: { type: "GOAL", team: "THEM" } }),
 			)}
 			{button("target", t("coach.live.event.SHOT"), () => setFlow({ step: "shot-team" }))}
 			{button("flag", t("coach.live.setPiece"), () => setFlow({ step: "piece-team" }))}
@@ -169,7 +171,9 @@ export function BancoBar({
 				<PlayerPickerSheet
 					title={t("coach.live.whoScored")}
 					players={onCourt}
-					onPick={(athleteId) => record({ type: "GOAL", team: "US", athleteId })}
+					onPick={(athleteId) =>
+						setFlow({ step: "goal-type", goal: { type: "GOAL", team: "US", athleteId } })
+					}
 					extras={[
 						{
 							label: t("coach.live.outcome.AUTOGOLO"),
@@ -177,7 +181,20 @@ export function BancoBar({
 						},
 					]}
 					skipLabel={t("coach.live.noScorer")}
-					onSkip={() => record({ type: "GOAL", team: "US" })}
+					onSkip={() => setFlow({ step: "goal-type", goal: { type: "GOAL", team: "US" } })}
+					onCancel={close}
+				/>
+			)}
+			{flow?.step === "goal-type" && (
+				<OutcomeSheet
+					title={t("coach.live.goalType")}
+					// A goal with a scorer of ours is not an own goal.
+					options={GOAL_TYPES.filter((v) => v !== "AUTOGOLO" || !flow.goal.athleteId).map(
+						(value) => ({ value, label: t(`coach.live.outcome.${value}`) }),
+					)}
+					onPick={(outcome) => record({ ...flow.goal, outcome })}
+					skipLabel={t("coach.live.goalTypeLater")}
+					onSkip={() => record(flow.goal)}
 					onCancel={close}
 				/>
 			)}

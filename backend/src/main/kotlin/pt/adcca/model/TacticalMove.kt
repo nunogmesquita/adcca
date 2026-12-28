@@ -19,8 +19,11 @@ enum class DiagramItemKind { PLAYER, BALL, ARROW, BLOCK, ZONE, TEXT, OBJECT }
  */
 enum class PlayerSide { OURS, THEIRS, BLUE, GREEN, PINK }
 
-/** Pass is solid, run dashed, dribble wavy and shot a double line, as on the print legend. */
-enum class ArrowStyle { PASS, RUN, DRIBBLE, SHOT }
+/**
+ * Pass is solid, run dashed, dribble wavy and shot a double line, as on the print legend. A line is only a
+ * line: it has no head and nobody follows it.
+ */
+enum class ArrowStyle { PASS, RUN, DRIBBLE, SHOT, LINE }
 
 /**
  * One thing on a court diagram, in metres from the top-left corner of a 40x20 court: x along the length,
@@ -69,6 +72,8 @@ data class MoveContent(
     val exerciseIds: List<UUID> = emptyList(),
     /** A picture brought from elsewhere, for moves not redrawn in the app. */
     val imageDocumentId: UUID? = null,
+    /** How fast it plays: 1 is the usual pace, 2 twice as fast. */
+    val speed: Double = 1.0,
 )
 
 @Entity
@@ -103,6 +108,10 @@ class TacticalMove(
     @Column(name = "image_document_id")
     var imageDocumentId: UUID? = null,
 
+    @JdbcTypeCode(SqlTypes.NUMERIC)
+    @Column(nullable = false, precision = 3, scale = 2)
+    var speed: Double = 1.0,
+
     /** The library move this one was copied from, so a team can keep its own version. */
     @Column(name = "forked_from_id")
     var forkedFromId: UUID? = null,
@@ -118,7 +127,8 @@ class TacticalMove(
 
 ) : BaseEntity() {
 
-    fun content() = MoveContent(title, moment, tactic, keyPoints, frames, principles, exerciseIds, imageDocumentId)
+    fun content() =
+        MoveContent(title, moment, tactic, keyPoints, frames, principles, exerciseIds, imageDocumentId, speed)
 
     fun apply(content: MoveContent) {
         title = content.title
@@ -129,6 +139,7 @@ class TacticalMove(
         principles = content.principles
         exerciseIds = content.exerciseIds
         imageDocumentId = content.imageDocumentId
+        speed = content.speed
     }
 }
 

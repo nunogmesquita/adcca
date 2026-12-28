@@ -263,12 +263,6 @@ class DocumentService(
 
     /** Download URLs for confirmed documents; ids that are unknown or unconfirmed are absent. */
     @Transactional(readOnly = true)
-    fun validateClearance(documentId: UUID, injuryId: UUID) {
-        if (!isActiveDocument(documentId, EntityType.INJURY, injuryId, DocumentType.MEDICAL_CLEARANCE)) {
-            throw BadRequestException(Messages.INJURY_CLEARANCE_FILE)
-        }
-    }
-
     fun getDownloadUrls(documentIds: Collection<UUID>): Map<UUID, String> {
         if (documentIds.isEmpty()) return emptyMap()
         val expiry = Duration.ofMinutes(storageProperties.presignedDownloadExpiryMinutes)

@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TeamEvent } from "@/api/coachCalendar";
@@ -19,11 +20,13 @@ const events = [
 ] as TeamEvent[];
 
 describe("MonthGrid on a phone", () => {
-	it("lists the weeks down the page with only the days that have something on", () => {
+	it("lists the weeks down the page with only the days that have something on, and its free days to add to", async () => {
+		const onSelectDay = vi.fn();
 		render(
 			<MemoryRouter>
 				<MonthGrid
-					teamId="t"
+					onSelectEvent={vi.fn()}
+					onSelectDay={onSelectDay}
 					month="2026-11"
 					seasonStart="2026-09-01"
 					events={events}
@@ -42,8 +45,9 @@ describe("MonthGrid on a phone", () => {
 			</MemoryRouter>,
 		);
 		expect(screen.getAllByRole("heading", { level: 3 }).length).toBeGreaterThanOrEqual(4);
-		expect(screen.getByRole("link", { name: /Treino/ })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: /Treino/ })).toBeInTheDocument();
 		expect(screen.getByText("Pausa")).toBeInTheDocument();
-		expect(screen.queryByText("11")).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: /Novo evento em .*11 de novembro/ }));
+		expect(onSelectDay).toHaveBeenCalledWith("2026-11-11");
 	});
 });

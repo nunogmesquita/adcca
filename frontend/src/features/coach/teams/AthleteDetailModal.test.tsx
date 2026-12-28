@@ -10,8 +10,10 @@ vi.mock("@/api/coachTeams", () => ({
 	updateRosterEntry: (...args: unknown[]) => updateRosterEntry(...args),
 }));
 const saveBodyMeasures = vi.fn();
+const saveInjured = vi.fn();
 vi.mock("@/api/coachPhysical", () => ({
 	saveBodyMeasures: (...args: unknown[]) => saveBodyMeasures(...args),
+	saveInjured: (...args: unknown[]) => saveInjured(...args),
 }));
 
 const athlete: SquadAthlete = {
@@ -41,6 +43,7 @@ function show(
 				athlete={{ ...athlete, ...overrides }}
 				teammates={props.teammates}
 				teamId="t1"
+				attendance={{ sessions: 4, attended: 3, percent: 75 }}
 				onClose={onClose}
 				onRosterEntrySaved={onSaved}
 			/>
@@ -61,6 +64,7 @@ afterEach(() => {
 	cleanup();
 	updateRosterEntry.mockReset();
 	saveBodyMeasures.mockReset();
+	saveInjured.mockReset();
 });
 
 describe("AthleteDetailModal", () => {
@@ -84,15 +88,32 @@ describe("AthleteDetailModal", () => {
 		expect(screen.queryByText(/Masculino/)).toBeNull();
 	});
 
-	it("shows availability and leads to where injuries are managed", () => {
-		show({ injury: { description: "Entorse", expectedReturn: null, stage: 4 }, emd: "TODO" });
-		expect(screen.getByText("Em recuperação")).toBeInTheDocument();
-		expect(screen.getByText("Entorse")).toBeInTheDocument();
+	it("shows the injury, the trainings attended and the paperwork", () => {
+		show({ injury: { startedOn: "2026-12-01", note: "Entorse" }, emd: "TODO" });
+		expect(screen.getByRole("checkbox", { name: "Lesionado" })).toBeChecked();
+		expect(screen.getByLabelText("Nota (opcional)")).toHaveValue("Entorse");
+		expect(screen.getByText("Presente em 75% dos treinos (3 de 4)")).toBeInTheDocument();
 		expect(screen.getByText("EMD em falta")).toBeInTheDocument();
-		expect(screen.getByRole("link", { name: "Relatório físico e lesões" })).toHaveAttribute(
-			"href",
-			"/treinador/atletas/a1/fisico",
-		);
+	});
+
+	it("marks the player injured, and available again, with the same Guardar", async () => {
+		const injury = { startedOn: "2026-12-28", note: "Joelho" };
+		saveInjured.mockResolvedValue({ injury });
+		const { onSaved, onClose } = show();
+		await userEvent.click(screen.getByRole("checkbox", { name: "Lesionado" }));
+		await userEvent.type(screen.getByLabelText("Nota (opcional)"), "Joelho");
+		await userEvent.click(guardar());
+		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		expect(saveInjured).toHaveBeenCalledWith("a1", { injured: true, note: "Joelho" });
+		expect(onSaved).toHaveBeenCalledWith({ ...athlete, injury });
+		expect(saveBodyMeasures).not.toHaveBeenCalled();
+		cleanup();
+
+		saveInjured.mockResolvedValue({ injury: null });
+		const again = show({ injury });
+		await userEvent.click(screen.getByRole("checkbox", { name: "Lesionado" }));
+		await userEvent.click(guardar());
+		await waitFor(() => expect(again.onSaved).toHaveBeenCalledWith(athlete));
 	});
 
 	it("saves number and position with one Guardar in the footer, beside the full record", async () => {

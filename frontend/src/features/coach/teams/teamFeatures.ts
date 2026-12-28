@@ -8,7 +8,6 @@ const LEAN: TeamFeatures = {
 	setScores: false,
 	video: false,
 	playbook: false,
-	warmup: false,
 	planning: "NONE",
 	tagging: false,
 	tactics: false,

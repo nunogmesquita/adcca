@@ -9,9 +9,7 @@ import java.util.UUID
 import pt.adcca.error.Messages
 import pt.adcca.model.enums.AbsenceReason
 import pt.adcca.model.enums.AttendanceStatus
-import pt.adcca.model.enums.BodyPart
 import pt.adcca.model.enums.CourtShare
-import pt.adcca.model.enums.InjuryKind
 import pt.adcca.model.enums.PlayerPosition
 import pt.adcca.model.RatingValue
 
@@ -80,10 +78,9 @@ data class InjuryRegisterRow(
     val startedOn: LocalDate,
     val athlete: String,
     val level: String,
-    val kind: InjuryKind?,
-    val bodyPart: BodyPart?,
+    /** The coach's note. */
     val description: String?,
-    /** What the coach wrote about it: the app has no field for the treatment itself. */
+    /** The treatment, only on injuries recorded until December 2026. */
     val notes: String?,
     val returnedOn: LocalDate?,
     val recordedBy: String?,

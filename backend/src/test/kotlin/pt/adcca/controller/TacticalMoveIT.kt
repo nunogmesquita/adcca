@@ -110,7 +110,48 @@ class TacticalMoveIT : IntegrationTestBase() {
         create(body(frames = "[$material]")).andExpect { status { isBadRequest() } }
         val joker = """{"view":"FULL","items":[{"kind":"PLAYER","x":5,"y":5,"side":"PINK","label":"J"}]}"""
         create(body(frames = "[$joker]")).andExpect { status { isBadRequest() } }
-        create(body(frames = "[$step,$step,$step,$step,$step]")).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a move has up to twelve steps`() {
+        fun steps(count: Int) = List(count) { step }.joinToString(",", "[", "]")
+        create(body(frames = steps(12))).andExpect {
+            status { isCreated() }
+            jsonPath("$.frames.length()") { value(12) }
+        }
+        create(body(frames = steps(13))).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `lists only the moves one coach drew`() {
+        create(body())
+        val theirs = othersMove()
+        mvc.get("/api/v1/coach/moves?authorId=${other.id}") { with(coachJwt) }.andExpect {
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].id") { value(theirs.id.toString()) }
+        }
+    }
+
+    @Test
+    fun `a line is kept like the arrows`() {
+        create(body(frames = "[${step.replace("PASS", "LINE")}]")).andExpect {
+            status { isCreated() }
+            jsonPath("$.frames[0].items[3].style") { value("LINE") }
+            jsonPath("$.frames[0].items[3].toX") { value(18.8) }
+        }
+    }
+
+    @Test
+    fun `a move keeps the speed it plays at, in its versions too`() {
+        val id = idOf(create(body()).andExpect { jsonPath("$.speed") { value(1.0) } })
+        overwrite(id, body(extra = ""","speed":1.75""")).andExpect {
+            jsonPath("$.speed") { value(1.75) }
+            jsonPath("$.currentVersion") { value(2) }
+        }
+        overwrite(id, body(extra = ""","speed":1.75""")).andExpect { jsonPath("$.currentVersion") { value(2) } }
+        mvc.post("/api/v1/coach/moves/$id/versions/1/restore") { with(coachJwt) }
+            .andExpect { jsonPath("$.speed") { value(1.0) } }
+        create(body(extra = ""","speed":3""")).andExpect { status { isBadRequest() } }
     }
 
     @Test

@@ -52,6 +52,7 @@ const TOOLS: DiagramTool[] = [
 	"RUN",
 	"DRIBBLE",
 	"SHOT",
+	"LINE",
 	"BLOCK",
 	"ZONE",
 	"TEXT",
@@ -65,9 +66,12 @@ const NUDGE = 0.5;
 /** Cmd, Ctrl or Shift held: the press picks one more item instead of starting over. */
 const several = (event: PointerEvent) => event.metaKey || event.ctrlKey || event.shiftKey;
 
+/** Which end of an arrow is dragged; only a line has a handle at its start. */
+type ArrowEnd = "start" | "end";
+
 type Drag =
 	| { kind: "items"; pressed: number; from: [number, number]; origin: DiagramFrame; saved: boolean }
-	| { kind: "end"; index: number; saved: boolean }
+	| { kind: "end"; index: number; end: ArrowEnd; saved: boolean }
 	| { kind: "corner"; index: number; fixed: readonly [number, number]; saved: boolean }
 	| { kind: "new-arrow"; tool: ArrowTool; from: [number, number]; to: [number, number] };
 
@@ -78,11 +82,14 @@ interface CourtBoardEditorProps {
 	readonly onError?: (message: string) => void;
 	/** An exercise: a single picture, with training material and players of several colours. */
 	readonly exercise?: boolean;
+	/** How fast the move plays; an exercise has no speed. */
+	readonly speed?: number;
+	readonly onSpeed?: (speed: number) => void;
 }
 
 /**
  * Draws a move on the court: pick a tool and tap to place a player, the ball, a block, a zone or a
- * text; drag to draw a pass, run, dribble or shot. Whatever is there can be dragged with any tool but
+ * text; drag to draw a pass, run, dribble, shot or line. Whatever is there can be dragged with any tool but
  * the arrows, which start on it, or picked and moved with the arrow keys. Each step is one picture; a
  * new step starts where the last one ended.
  */
@@ -91,6 +98,8 @@ export function CourtBoardEditor({
 	title = "",
 	onError = () => {},
 	exercise = false,
+	speed,
+	onSpeed,
 }: CourtBoardEditorProps) {
 	const { frame, selected, selection, tool } = editor;
 	const svg = useRef<SVGSVGElement>(null);
@@ -149,7 +158,7 @@ export function CourtBoardEditor({
 		setDrag({ kind: "corner", index, fixed: zoneCorner(zone, corner).across, saved: false });
 	};
 
-	const onItemDown = (event: PointerEvent, index: number, end = false) => {
+	const onItemDown = (event: PointerEvent, index: number, end?: ArrowEnd) => {
 		const item = frame.items[index];
 		if (!item || event.button !== 0 || isArrowTool(tool)) return;
 		// A zone is ground to place things on, unless it is the one being moved.
@@ -166,7 +175,7 @@ export function CourtBoardEditor({
 		if (!selection.includes(index)) editor.setSelected(index);
 		setDrag(
 			end
-				? { kind: "end", index, saved: false }
+				? { kind: "end", index, end, saved: false }
 				: { kind: "items", pressed: index, from: toMetres(event), origin: frame, saved: false },
 		);
 	};
@@ -184,8 +193,9 @@ export function CourtBoardEditor({
 			setDrag({ ...drag, saved: true });
 		}
 		if (drag.kind === "end") {
-			const [toX, toY] = clampPoint(...at);
-			editor.replace((f) => updateItem(f, drag.index, { toX, toY }));
+			const [x, y] = clampPoint(...at);
+			const patch = drag.end === "start" ? { x, y } : { toX: x, toY: y };
+			editor.replace((f) => updateItem(f, drag.index, patch));
 			return;
 		}
 		if (drag.kind === "corner") {
@@ -261,7 +271,11 @@ export function CourtBoardEditor({
 	const pickedPlayers = selection.some((index) => frame.items[index]?.kind === "PLAYER");
 
 	const hint =
-		tool === "SELECT" ? "SELECT" : isArrowTool(tool) ? "ARROW" : tool === "ZONE" ? "ZONE" : "PLACE";
+		tool === "SELECT" || tool === "LINE" || tool === "ZONE"
+			? tool
+			: isArrowTool(tool)
+				? "ARROW"
+				: "PLACE";
 	const preview = drag?.kind === "new-arrow" ? newArrow(drag.tool, drag.from, drag.to) : null;
 	// Zones under everything and arrows under the players, as they are painted, so what shows is what is picked.
 	const layer = (item: DiagramItem) =>
@@ -287,7 +301,7 @@ export function CourtBoardEditor({
 				<Toolbar
 					label={t("coach.moves.editor.tools")}
 					tools={exercise ? OTHER_TOOLS : TOOLS}
-					columns={exercise ? "sm:grid-cols-8" : "sm:grid-cols-6 2xl:grid-cols-12"}
+					columns={exercise ? "sm:grid-cols-9" : "sm:grid-cols-7 2xl:grid-cols-13"}
 					tool={tool}
 					onPick={editor.setTool}
 				/>
@@ -322,6 +336,8 @@ export function CourtBoardEditor({
 								playing={playing}
 								onPlay={(play) => setPlayed(play ? { steps: editor.steps, now } : null)}
 								onError={onError}
+								speed={speed}
+								onSpeed={onSpeed}
 							/>
 							<IconButton
 								icon={ICONS.undo}
@@ -368,7 +384,7 @@ export function CourtBoardEditor({
 					</div>
 
 					{playing ? (
-						<MovePlayer frames={editor.steps} />
+						<MovePlayer frames={editor.steps} speed={speed} />
 					) : (
 						<>
 							<CourtDiagram
@@ -504,7 +520,7 @@ function Toolbar({
 	);
 }
 
-/** An invisible, larger target over an item, and a ring when it is picked; arrows get a handle at their end. */
+/** An invisible, larger target over an item, and a ring when it is picked; arrows get a handle at their end, lines at both. */
 function ItemHandle({
 	item,
 	active,
@@ -515,7 +531,7 @@ function ItemHandle({
 	readonly active: boolean;
 	/** False while an arrow is in hand: pressing an item then starts the arrow on it. */
 	readonly movable: boolean;
-	readonly onDown: (event: PointerEvent, end?: boolean) => void;
+	readonly onDown: (event: PointerEvent, end?: ArrowEnd) => void;
 }) {
 	const className = movable ? "cursor-move" : undefined;
 	const ring = {
@@ -541,17 +557,23 @@ function ItemHandle({
 						strokeLinecap="round"
 						onPointerDown={(e) => onDown(e)}
 					/>
-					{active ? (
-						<circle
-							cx={item.toX ?? item.x}
-							cy={item.toY ?? item.y}
-							r={0.7}
-							fill="#ff9245"
-							stroke="#22293c"
-							strokeWidth={0.1}
-							onPointerDown={(e) => onDown(e, true)}
-						/>
-					) : null}
+					{active
+						? (item.style === "LINE" ? (["start", "end"] as const) : (["end"] as const)).map(
+								(end) => (
+									<circle
+										key={end}
+										data-end={end}
+										cx={end === "start" ? item.x : (item.toX ?? item.x)}
+										cy={end === "start" ? item.y : (item.toY ?? item.y)}
+										r={0.7}
+										fill="#ff9245"
+										stroke="#22293c"
+										strokeWidth={0.1}
+										onPointerDown={(e) => onDown(e, end)}
+									/>
+								),
+							)
+						: null}
 				</g>
 			);
 		case "ZONE":

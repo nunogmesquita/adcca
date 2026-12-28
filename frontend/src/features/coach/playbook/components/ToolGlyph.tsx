@@ -53,6 +53,8 @@ function glyph(tool: Exclude<DiagramTool, DrawnMaterial | PlayerSide>) {
 					<path d="M18 4l5 5-5 5z" fill="currentColor" />
 				</>
 			);
+		case "LINE":
+			return <path d="M3 15L23 3" {...stroke} />;
 		case "BLOCK":
 			return <rect x="11" y="2" width="4" height="14" rx="1.5" fill="currentColor" />;
 		case "ZONE":

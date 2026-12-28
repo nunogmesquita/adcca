@@ -23,7 +23,6 @@ export interface ExerciseForm {
 	constraints: string;
 	objectives: string;
 	description: string;
-	feedback: string;
 	/** Minutes ("4") or minutes and seconds ("0:30"). */
 	duration: string;
 	repetitions: string;
@@ -48,7 +47,6 @@ export function emptyExerciseForm(part: UtPart = "MAIN"): ExerciseForm {
 		constraints: "",
 		objectives: "",
 		description: "",
-		feedback: "",
 		duration: "",
 		repetitions: "",
 		restSeconds: "",
@@ -75,7 +73,6 @@ export function toExerciseForm(content: ExerciseContent): ExerciseForm {
 		constraints: text(content.constraints),
 		objectives: text(content.objectives),
 		description: text(content.description),
-		feedback: text(content.feedback),
 		duration: durationText(content.durationSeconds),
 		repetitions: num(content.repetitions),
 		restSeconds: num(content.restSeconds),
@@ -104,7 +101,6 @@ export function toExerciseInput(form: ExerciseForm): ExerciseInput {
 		constraints: orNull(form.constraints),
 		objectives: orNull(form.objectives),
 		description: orNull(form.description),
-		feedback: orNull(form.feedback),
 		durationSeconds: parseDuration(form.duration),
 		repetitions: intOrNull(form.repetitions),
 		restSeconds: intOrNull(form.restSeconds),

@@ -53,8 +53,6 @@ describe("club sheets", () => {
 					startedOn: "2026-10-03",
 					athlete: "Ana Sousa",
 					level: "Iniciados",
-					kind: "ENTORSE",
-					bodyPart: "TORNOZELO",
 					description: "Queda",
 					notes: "Gelo e repouso",
 					returnedOn: "2026-10-12",
@@ -66,7 +64,6 @@ describe("club sheets", () => {
 			expect.arrayContaining([
 				"Ocorrência",
 				"03/10/2026",
-				"Entorse, Tornozelo",
 				"Queda",
 				"Gelo e repouso",
 				"12/10/2026",

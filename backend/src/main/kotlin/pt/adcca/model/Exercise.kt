@@ -25,13 +25,10 @@ enum class MaterialItem {
 /** How many of one item an exercise needs. */
 data class ExerciseMaterial(val item: MaterialItem = MaterialItem.BOLAS, val quantity: Int = 1)
 
-/** What an exercise trains, in the Referencial's codes, and how it is set up. */
+/** What an exercise trains and how it is set up. */
 data class ExerciseDetails(
     val fpfCategory: FpfCategory? = null,
     val moment: String? = null,
-    val principles: List<String> = emptyList(),
-    val fundamentos: List<String> = emptyList(),
-    val actions: List<String> = emptyList(),
     /** For example GR+3x2+GR. */
     val numericalRelation: String? = null,
     val lengthMeters: Int? = null,
@@ -66,8 +63,6 @@ data class ExerciseContent(
     val details: ExerciseDetails = ExerciseDetails(),
     /** The upper end when the number of players is a range; [players] is then the lower one. */
     val playersMax: Int? = null,
-    /** What the coach points out while it runs. */
-    val feedback: String? = null,
     /** What it needs, one entry per item. */
     val materials: List<ExerciseMaterial> = emptyList(),
     /** The diagram as drawn in the app, to change it later; the document is then its picture. */
@@ -136,9 +131,6 @@ class Exercise(
     @Column(name = "players_max")
     var playersMax: Int? = null,
 
-    @Column(columnDefinition = "text")
-    var feedback: String? = null,
-
 ) : BaseEntity() {
 
     /** What it needs, one entry per item. */
@@ -153,8 +145,7 @@ class Exercise(
 
     fun content() = ExerciseContent(
         name, part, form, space, players, constraints, objectives, description,
-        durationSeconds, repetitions, restSeconds, diagramDocumentId, details, playersMax, feedback, materials,
-        drawing,
+        durationSeconds, repetitions, restSeconds, diagramDocumentId, details, playersMax, materials, drawing,
     )
 
     fun apply(content: ExerciseContent) {
@@ -164,7 +155,6 @@ class Exercise(
         space = content.space
         players = content.players
         playersMax = content.playersMax
-        feedback = content.feedback
         materials = content.materials
         drawing = content.drawing
         constraints = content.constraints
@@ -176,8 +166,4 @@ class Exercise(
         diagramDocumentId = content.diagramDocumentId
         details = content.details
     }
-
-    /** Classified once it says what principle it trains; a goalkeeper's, which ações. */
-    val classified: Boolean get() =
-        if (details.goalkeeper) details.actions.isNotEmpty() else details.principles.isNotEmpty()
 }

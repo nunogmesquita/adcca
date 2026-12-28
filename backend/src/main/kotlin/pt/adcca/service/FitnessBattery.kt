@@ -11,7 +11,7 @@ object FitnessBattery {
     private val GROWTH = listOf("ALTURA", "PESO")
     private val MOVEMENT_QUALITY = listOf("PRANCHA", "FLEXOES", "EQUILIBRIO", "ATERRAGEM")
     private val COORDINATION = listOf("KTK_SALTOS")
-    private val SPRINTS = listOf("SPRINT_10", "SPRINT_20")
+    private val SPRINTS = listOf("SPRINT_10", "SPRINT_20", "SPRINT_40")
     private val CHANGE_OF_DIRECTION = listOf("T505_ESQ", "T505_DIR")
     private val REPEATED_SPRINTS = listOf(RSA_MEAN)
     private val GOALKEEPER = listOf(
@@ -31,7 +31,7 @@ object FitnessBattery {
     fun of(band: AgeBand): List<String> = GROWTH + when {
         band >= AgeBand.U13 -> SPRINTS + listOf("SALTO_HORIZONTAL") + CHANGE_OF_DIRECTION + REPEATED_SPRINTS +
             listOf("YOYO_IR1") + MOVEMENT_QUALITY + GOALKEEPER
-        band == AgeBand.U11 -> listOf("SPRINT_10", "SALTO_HORIZONTAL") + COORDINATION + MOVEMENT_QUALITY
-        else -> listOf("SPRINT_10", "SALTO_HORIZONTAL") + COORDINATION
+        band == AgeBand.U11 -> listOf("SPRINT_10", "SPRINT_40", "SALTO_HORIZONTAL") + COORDINATION + MOVEMENT_QUALITY
+        else -> listOf("SPRINT_10", "SPRINT_40", "SALTO_HORIZONTAL") + COORDINATION
     }
 }

@@ -1,18 +1,11 @@
 import { useId, useState } from "react";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useIsPhone } from "@/hooks/useMediaQuery";
+import { ActionList, type MenuAction } from "./ActionList";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icon";
 
-export interface MenuAction {
-	key: string;
-	label: string;
-	/** Material Symbols icon name. */
-	icon?: string;
-	onSelect: () => void;
-	variant?: "default" | "danger";
-	disabled?: boolean;
-}
+export type { MenuAction };
 
 interface ActionMenuProps {
 	/** Accessible name of the trigger, and the sheet's title on phones. */
@@ -60,27 +53,12 @@ export function ActionMenu({
 	}
 
 	const list = (
-		<ul id={menuId} className={isPhone ? "-mx-2" : "min-w-52 py-1"}>
-			{actions.map((action) => (
-				<li key={action.key}>
-					<button
-						type="button"
-						disabled={action.disabled}
-						onClick={() => choose(action)}
-						className={`flex w-full cursor-pointer items-center gap-3 px-3 text-left font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
-							isPhone ? "min-h-12 text-base" : "min-h-11 text-sm"
-						} ${
-							action.variant === "danger"
-								? "text-status-danger-text hover:bg-status-danger-bg"
-								: "text-on-surface hover:bg-bg-light"
-						}`}
-					>
-						{action.icon && <Icon name={action.icon} />}
-						{action.label}
-					</button>
-				</li>
-			))}
-		</ul>
+		<ActionList
+			id={menuId}
+			large={isPhone}
+			className={isPhone ? "-mx-2" : "min-w-52 py-1"}
+			actions={actions.map((action) => ({ ...action, onSelect: () => choose(action) }))}
+		/>
 	);
 
 	return (

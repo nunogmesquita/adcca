@@ -12,12 +12,13 @@ export type DiagramTool =
 	| "RUN"
 	| "DRIBBLE"
 	| "SHOT"
+	| "LINE"
 	| "BLOCK"
 	| "ZONE"
 	| "TEXT"
 	| DrawnMaterial;
 
-export const ARROW_TOOLS = ["PASS", "RUN", "DRIBBLE", "SHOT"] as const;
+export const ARROW_TOOLS = ["PASS", "RUN", "DRIBBLE", "SHOT", "LINE"] as const;
 export type ArrowTool = (typeof ARROW_TOOLS)[number];
 
 export const isArrowTool = (tool: DiagramTool): tool is ArrowTool =>
@@ -227,7 +228,7 @@ export function arrowOf(frame: DiagramFrame, item: DiagramItem): DiagramItem | u
 	if (item.kind !== "PLAYER" && item.kind !== "BALL") return undefined;
 	const follows = (arrow: DiagramItem) =>
 		item.kind === "BALL"
-			? arrow.style !== "RUN"
+			? arrow.style !== "RUN" && arrow.style !== "LINE"
 			: arrow.style === "RUN" || arrow.style === "DRIBBLE";
 	const away = (from: DiagramItem, arrow: DiagramItem) =>
 		Math.hypot(arrow.x - from.x, arrow.y - from.y);
@@ -243,11 +244,11 @@ export function arrowOf(frame: DiagramFrame, item: DiagramItem): DiagramItem | u
 
 /**
  * The step after `frame`: everyone stands where their run ended, the ball sits where the last pass,
- * dribble or shot went, and the arrows are cleared for the next movement.
+ * dribble or shot went, and the arrows are cleared for the next movement. Lines stay, as zones do.
  */
 export function nextStep(frame: DiagramFrame): DiagramFrame {
 	const items = frame.items
-		.filter((item) => item.kind !== "ARROW")
+		.filter((item) => item.kind !== "ARROW" || item.style === "LINE")
 		.map((item) => {
 			const arrow = arrowOf(frame, item);
 			return arrow ? { ...item, x: arrow.toX ?? item.x, y: arrow.toY ?? item.y } : item;
@@ -255,7 +256,7 @@ export function nextStep(frame: DiagramFrame): DiagramFrame {
 	return { view: frame.view, note: null, items };
 }
 
-/** Adds a step after `index`, copying where everyone ended; at most four steps. */
+/** Adds a step after `index`, copying where everyone ended, up to the most a move has. */
 export function addStep(frames: DiagramFrame[], index: number): DiagramFrame[] {
 	if (frames.length >= MAX_FRAMES) return frames;
 	const from = frames[index];

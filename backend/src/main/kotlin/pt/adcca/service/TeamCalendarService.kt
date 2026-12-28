@@ -86,7 +86,7 @@ class TeamCalendarService(
                 val games = gameDetailsService.responses(found.mapNotNull { it.id })
                 val editors = editorNames(found)
                 val trainings = found.filter { it.type == TeamEventType.TRAINING }.mapNotNull { it.id }
-                val planned = planRepository.findByEventIdIn(trainings).mapNotNull { it.eventId }.toSet()
+                val planned = planRepository.plannedEventIds(trainings)
                 val attendance = AttendanceRules.counts(attendanceRepository.findByEventIdIn(trainings))
                 found.map {
                     it.toResponse(

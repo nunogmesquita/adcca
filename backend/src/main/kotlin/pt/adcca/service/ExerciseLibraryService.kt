@@ -20,6 +20,7 @@ import pt.adcca.model.ExerciseVersion
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.ExerciseFavouriteRepository
 import pt.adcca.repository.ExerciseRepository
 import pt.adcca.repository.ExerciseVersionRepository
 
@@ -32,34 +33,41 @@ import pt.adcca.repository.ExerciseVersionRepository
 class ExerciseLibraryService(
     private val exerciseRepository: ExerciseRepository,
     private val versionRepository: ExerciseVersionRepository,
+    private val favouriteRepository: ExerciseFavouriteRepository,
     private val coachRepository: CoachRepository,
     private val documentService: DocumentService,
     private val validator: ExerciseContentValidator,
     private val sports: LibrarySports,
 ) {
 
+    /** The exercises that match, those [coachId] starred first and each group with the newest change first. */
     @Transactional(readOnly = true)
     fun list(
         players: Int?,
         authorId: UUID?,
         query: String?,
-        principle: String? = null,
         sport: String? = null,
         goalkeeper: Boolean? = null,
+        coachId: UUID? = null,
+        favourite: Boolean = false,
     ): List<ExerciseSummaryResponse> {
         val needle = query?.trim()?.lowercase()?.ifBlank { null }
+        val starred = favouritesOf(coachId)
         val found = exerciseRepository.findAll().filter { e ->
             (sport == null || e.sport == sport) &&
                 (players == null || takes(e, players)) &&
                 (authorId == null || e.createdBy == authorId) &&
                 (needle == null || matches(e, needle)) &&
-                (principle == null || principle in e.details.principles) &&
-                (goalkeeper == null || e.details.goalkeeper == goalkeeper)
-        }.sortedByDescending { it.updatedAt }
+                (goalkeeper == null || e.details.goalkeeper == goalkeeper) &&
+                (!favourite || e.id in starred)
+        }.sortedWith(compareByDescending<Exercise> { it.id in starred }.thenByDescending { it.updatedAt })
         val names = authorNames(found.mapNotNull { it.createdBy })
         val urls = documentService.getDownloadUrls(found.mapNotNull { it.diagramDocumentId })
-        return found.map { summary(it, names, urls) }
+        return found.map { summary(it, names, urls).copy(favourite = it.id in starred) }
     }
+
+    private fun favouritesOf(coachId: UUID?): Set<UUID> =
+        coachId?.let { favouriteRepository.findByCoachId(it) }.orEmpty().map { it.exerciseId }.toSet()
 
     /** Whether the number is the exercise's, or inside its range. */
     private fun takes(exercise: Exercise, players: Int): Boolean {
@@ -79,8 +87,6 @@ class ExerciseLibraryService(
         authorName = e.createdBy?.let { names[it] },
         authorId = e.createdBy,
         updatedAt = e.updatedAt!!,
-        classified = e.classified,
-        principles = e.details.principles,
         sport = e.sport,
         goalkeeper = e.details.goalkeeper,
     )
@@ -125,6 +131,17 @@ class ExerciseLibraryService(
     /** Any coach can delete any exercise, with its versions; plans that used it keep their copy. */
     @Transactional
     fun delete(ids: List<UUID>) = exerciseRepository.deleteAll(exerciseRepository.findAllById(ids))
+
+    /** Stars the exercise for this coach alone, or takes the star off. */
+    @Transactional
+    fun setFavourite(coachId: UUID, id: UUID, favourite: Boolean) {
+        val exercise = find(id)
+        if (favourite) {
+            favouriteRepository.add(coachId, exercise.id!!)
+        } else {
+            favouriteRepository.deleteByCoachIdAndExerciseId(coachId, exercise.id!!)
+        }
+    }
 
     fun requestDiagramUpload(coachId: UUID, request: RequestDiagramUploadRequest): UploadUrlResponse =
         documentService.requestUpload(
@@ -183,7 +200,6 @@ class ExerciseLibraryService(
             constraints = exercise.constraints,
             objectives = exercise.objectives,
             description = exercise.description,
-            feedback = exercise.feedback,
             durationSeconds = exercise.durationSeconds,
             repetitions = exercise.repetitions,
             restSeconds = exercise.restSeconds,

@@ -92,7 +92,7 @@ export interface TeamEvent {
 	game?: GameDetails | null;
 	/** Shared by the events of a weekly series; null for a one-off. */
 	seriesId?: string | null;
-	/** For trainings: whether its plan has been saved, so the unit counts as complete. */
+	/** For trainings: whether its plan has an exercise, so the unit counts as complete. */
 	planSaved?: boolean;
 	/** For trainings: how many came, once attendance is taken. */
 	attendance?: { present: number; total: number } | null;

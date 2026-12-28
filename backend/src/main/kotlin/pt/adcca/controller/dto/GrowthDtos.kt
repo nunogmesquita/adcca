@@ -2,19 +2,7 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Positive
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.util.UUID
 import pt.adcca.error.Messages
-
-data class MeasurementPoint(val date: LocalDate, val value: BigDecimal)
-
-/** An athlete's growth. */
-data class GrowthResponse(
-    val athleteId: UUID,
-    val heights: List<MeasurementPoint>,
-    val weights: List<MeasurementPoint>,
-)
 
 /** Height (cm) and weight (kg) typed by a coach: each one given replaces the athlete's own. */
 data class BodyMeasuresRequest(

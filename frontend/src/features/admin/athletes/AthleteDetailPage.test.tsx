@@ -18,6 +18,7 @@ vi.mock("@/api/coachFamily", async (original) => ({
 	fetchAthleteCoachFamily: vi.fn().mockRejectedValue(new Error("not under test")),
 }));
 const emdApi = vi.hoisted(() => ({
+	fetchAvailability: vi.fn().mockRejectedValue(new Error("not under test")),
 	fetchEmd: vi.fn(),
 	saveEmd: vi.fn(),
 	fetchModelo2: vi.fn(),

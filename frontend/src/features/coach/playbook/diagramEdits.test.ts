@@ -65,10 +65,16 @@ describe("diagramEdits", () => {
 		expect(next.items.find((i) => i.label === "GR")).toMatchObject({ x: 1.5, y: 10 });
 	});
 
-	it("adds at most four steps", () => {
+	it("keeps a line for the next step, and lets nobody follow it", () => {
+		const line = newArrow("LINE", [2.4, 10.8], [12, 4]);
+		const frame = { ...emptyFrame(), items: [{ kind: "BALL", x: 2.4, y: 10.8 } as const, line] };
+		expect(nextStep(frame).items).toEqual(frame.items);
+	});
+
+	it("adds at most twelve steps", () => {
 		let frames = [start];
-		for (let i = 0; i < 6; i++) frames = addStep(frames, frames.length - 1);
-		expect(frames).toHaveLength(4);
+		for (let i = 0; i < 14; i++) frames = addStep(frames, frames.length - 1);
+		expect(frames).toHaveLength(12);
 	});
 
 	it("recolours players, telling the goalkeeper by the letters", () => {

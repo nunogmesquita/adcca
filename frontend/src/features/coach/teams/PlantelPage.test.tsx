@@ -21,7 +21,7 @@ vi.mock("@/api/coachPhysical", () => ({
 				name: "Rui",
 				weekLoad: 1840,
 				weekChangePercent: 8,
-				injury: { startedOn: "2026-10-10" },
+				injury: { startedOn: "2026-10-10", note: null },
 			},
 		]),
 }));
@@ -32,11 +32,7 @@ vi.mock("./AthleteDetailModal", () => ({
 	AthleteDetailModal: ({ athlete }: { athlete: SquadAthlete }) => <p>Detalhe de {athlete.name}</p>,
 }));
 
-function athlete(
-	name: string,
-	jersey: number | null,
-	status?: "INJURED" | "RECOVERING",
-): SquadAthlete {
+function athlete(name: string, jersey: number | null, status?: "INJURED"): SquadAthlete {
 	return {
 		athleteId: name,
 		name,
@@ -47,7 +43,7 @@ function athlete(
 		photoUrl: null,
 		height: null,
 		weight: null,
-		injury: status ? { description: null, expectedReturn: null, stage: 2 } : null,
+		injury: status ? { startedOn: "2026-10-10", note: null } : null,
 		emd: null,
 	};
 }
@@ -89,17 +85,17 @@ describe("PlantelPage", () => {
 	it("can put injured athletes first, or sort by name", async () => {
 		api.fetchSquad.mockResolvedValue([
 			athlete("Rui", 1),
-			athlete("Ana", 2, "INJURED"),
-			athlete("Bea", 3, "RECOVERING"),
+			athlete("Ana", 2),
+			athlete("Zita", 3, "INJURED"),
 		]);
 		show();
 		await screen.findByRole("list");
 
 		await userEvent.selectOptions(screen.getByRole("combobox"), "status");
-		expect(names()).toEqual(["Ana", "Bea", "Rui"]);
+		expect(names()).toEqual(["Zita", "Ana", "Rui"]);
 
 		await userEvent.selectOptions(screen.getByRole("combobox"), "name");
-		expect(names()).toEqual(["Ana", "Bea", "Rui"]);
+		expect(names()).toEqual(["Ana", "Rui", "Zita"]);
 	});
 
 	it("opens the athlete details", async () => {
@@ -111,7 +107,7 @@ describe("PlantelPage", () => {
 		expect(screen.getByText("Detalhe de Rui")).toBeInTheDocument();
 	});
 
-	it("opens the player named in the address, as when coming back from their injuries", async () => {
+	it("opens the player named in the address, as when coming back from their record", async () => {
 		api.fetchSquad.mockResolvedValue([athlete("Rui", 9)]);
 		show("Futsal", "/plantel?atleta=Rui");
 		expect(await screen.findByText("Detalhe de Rui")).toBeInTheDocument();

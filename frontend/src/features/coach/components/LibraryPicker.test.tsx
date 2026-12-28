@@ -10,6 +10,12 @@ vi.mock("@/api/coachReferencial", async (original) => ({
 	fetchReferencial: vi.fn().mockRejectedValue(new Error("not under test")),
 }));
 
+const api = vi.hoisted(() => ({ setFavourite: vi.fn() }));
+vi.mock("@/api/coachLibrary", async (actual) => ({
+	...(await actual<typeof import("@/api/coachLibrary")>()),
+	...api,
+}));
+
 afterEach(cleanup);
 
 const rondo: ExerciseSummary = {
@@ -34,6 +40,25 @@ describe("LibraryPicker", () => {
 			await screen.findByRole("button", { name: "Adicionar ao plano: Rondo 4x2" }),
 		);
 		expect(onPick).toHaveBeenCalledWith(rondo);
+	});
+
+	it("stars an exercise, which then comes first", async () => {
+		api.setFavourite.mockResolvedValue(undefined);
+		const jogo = { ...rondo, id: "e2", name: "Jogo 5x5" };
+		render(
+			<LibraryPicker
+				search={vi.fn().mockResolvedValue([rondo, jogo])}
+				onPick={vi.fn()}
+				onClose={vi.fn()}
+			/>,
+		);
+		await userEvent.click(await screen.findByRole("button", { name: "Favorito: Jogo 5x5" }));
+		expect(api.setFavourite).toHaveBeenCalledWith("e2", true);
+		await waitFor(() =>
+			expect(
+				screen.getAllByRole("button", { name: /^Adicionar ao plano/ })[0],
+			).toHaveAccessibleName("Adicionar ao plano: Jogo 5x5"),
+		);
 	});
 
 	it("starts from the filters it is given, such as goalkeepers' exercises only", async () => {

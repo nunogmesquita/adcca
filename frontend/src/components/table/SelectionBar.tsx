@@ -82,6 +82,7 @@ export function SelectionBar({
 		return (
 			<section
 				aria-label={t("table.selectionActions")}
+				data-bottom-bar
 				className="fixed inset-x-0 bottom-0 z-40 rounded-t-2xl bg-navy-panel px-4 dark:border-t dark:border-white/15 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 text-white shadow-[0_-8px_24px_rgb(0_0_0/0.25)]"
 			>
 				<div className="flex items-center justify-between gap-2">

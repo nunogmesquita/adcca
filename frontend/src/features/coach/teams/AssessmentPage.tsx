@@ -357,7 +357,10 @@ export function AssessmentPage() {
 			</div>
 
 			{!readOnly && (
-				<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
+				<div
+					data-bottom-bar
+					className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0"
+				>
 					<p role="status" className="text-sm text-text-light">
 						{status}
 					</p>

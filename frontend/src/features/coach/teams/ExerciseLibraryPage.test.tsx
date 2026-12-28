@@ -11,7 +11,11 @@ vi.mock("@/api/coachReferencial", async (original) => ({
 	fetchReferencial: vi.fn().mockRejectedValue(new Error("not under test")),
 }));
 
-const api = vi.hoisted(() => ({ fetchExercises: vi.fn(), deleteExercises: vi.fn() }));
+const api = vi.hoisted(() => ({
+	fetchExercises: vi.fn(),
+	deleteExercises: vi.fn(),
+	setFavourite: vi.fn(),
+}));
 vi.mock("@/api/coachLibrary", async (actual) => ({
 	...(await actual<typeof import("@/api/coachLibrary")>()),
 	...api,
@@ -129,10 +133,10 @@ describe("ExerciseLibraryPage", () => {
 		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByRole("button", { name: "Ações de Jogo 5x5" }));
 		await userEvent.click(screen.getByRole("button", { name: "Descarregar PDF" }));
-		expect(pdf.exportExercises).toHaveBeenLastCalledWith(["e2"], null);
+		expect(pdf.exportExercises).toHaveBeenLastCalledWith(["e2"]);
 		await userEvent.click(screen.getByRole("button", { name: "Escolher todos" }));
 		await userEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
-		expect(pdf.exportExercises).toHaveBeenLastCalledWith(["e1", "e2"], null);
+		expect(pdf.exportExercises).toHaveBeenLastCalledWith(["e1", "e2"]);
 		expect(await screen.findByText("Falhou")).toBeInTheDocument();
 	});
 
@@ -147,6 +151,38 @@ describe("ExerciseLibraryPage", () => {
 		const dialog = await screen.findByRole("dialog");
 		await userEvent.click(within(dialog).getByRole("button", { name: "Eliminar exercício" }));
 		await waitFor(() => expect(api.deleteExercises).toHaveBeenCalledWith(["e2"]));
+	});
+
+	it("stars an exercise, which then comes first, and shows only the starred ones", async () => {
+		const other = { ...summary, id: "e2", name: "Jogo 5x5" };
+		api.fetchExercises.mockResolvedValue([summary, other]);
+		api.setFavourite.mockResolvedValue(undefined);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
+		await userEvent.click(await screen.findByRole("button", { name: "Favorito: Jogo 5x5" }));
+		expect(api.setFavourite).toHaveBeenCalledWith("e2", true);
+		await waitFor(() =>
+			expect(screen.getAllByRole("button", { name: /^Editar/ })[0]).toHaveAccessibleName(
+				"Editar exercício: Jogo 5x5",
+			),
+		);
+		await userEvent.click(screen.getByRole("switch", { name: "Só favoritos" }));
+		await waitFor(() =>
+			expect(api.fetchExercises).toHaveBeenLastCalledWith({ favourite: true, sport: "Futsal" }),
+		);
+	});
+
+	it("shows 20 at a time, and choosing all covers those in sight", async () => {
+		api.fetchExercises.mockResolvedValue(
+			Array.from({ length: 45 }, (_, i) => ({ ...summary, id: `e${i}`, name: `Exercício ${i}` })),
+		);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
+		expect(await screen.findByText("45 exercícios")).toBeInTheDocument();
+		const cards = () => screen.getAllByRole("button", { name: /^Editar exercício/ });
+		expect(cards()).toHaveLength(20);
+		await userEvent.click(screen.getByRole("button", { name: "Escolher todos" }));
+		expect(screen.getByText("20 escolhidos")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: /Carregar mais/ }));
+		expect(cards()).toHaveLength(40);
 	});
 
 	it("shows why the list could not load", async () => {

@@ -12,7 +12,7 @@ interface SelectedItemFieldsProps {
 	readonly textRef?: Ref<HTMLInputElement>;
 }
 
-const STYLES: ArrowStyle[] = ["PASS", "RUN", "DRIBBLE", "SHOT"];
+const STYLES: ArrowStyle[] = ["PASS", "RUN", "DRIBBLE", "SHOT", "LINE"];
 const SIDES: PlayerSide[] = ["OURS", "THEIRS"];
 const input = "form-input";
 const label = "flex flex-col gap-1 text-sm font-semibold";

@@ -1,4 +1,5 @@
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import {
 	addDays,
 	isWeekend,
@@ -45,6 +46,7 @@ export function CalendarSeason({
 	blackouts,
 	onSelectDay,
 }: CalendarSeasonProps) {
+	const readOnly = useReadOnly();
 	const kindsByDay = new Map<string, Set<TeamEvent["type"]>>();
 	for (const event of events) {
 		const day = lisbonParts(event.startsAt).date;
@@ -79,9 +81,10 @@ export function CalendarSeason({
 										<button
 											type="button"
 											onClick={() => onSelectDay(day)}
+											disabled={readOnly && !kinds}
 											aria-label={`${day}${kinds ? `: ${kinds.size}` : ""}${off.length > 0 ? `, ${off[0]?.name}` : ""}`}
 											title={off[0]?.name}
-											className={`block h-6 w-6 cursor-pointer rounded-sm transition hover:ring-2 hover:ring-primary/50 ${tone} ${day === today ? "ring-2 ring-primary" : ""}`}
+											className={`block h-6 w-6 cursor-pointer rounded-sm disabled:cursor-default transition hover:ring-2 hover:ring-primary/50 ${tone} ${day === today ? "ring-2 ring-primary" : ""}`}
 										/>
 									</td>
 								);

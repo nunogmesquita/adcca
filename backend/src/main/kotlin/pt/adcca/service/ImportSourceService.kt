@@ -10,7 +10,7 @@ import pt.adcca.model.Team
 import pt.adcca.repository.TeamRepository
 
 /**
- * Where a team can import its Caderno tático, Aquecimento or Funções from: any other team of the same
+ * Where a team can import its Caderno tático or Funções from: any other team of the same
  * sport, of any season and any coach. What is imported is a coaching document, not personal data.
  */
 @Service

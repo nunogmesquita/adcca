@@ -59,6 +59,7 @@ export const ICONS = {
 	check: "check",
 	info: "info",
 	empty: "inbox",
+	favourite: "star",
 } as const;
 
 export type IconConcept = keyof typeof ICONS;

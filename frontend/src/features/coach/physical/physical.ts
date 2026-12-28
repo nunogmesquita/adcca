@@ -1,13 +1,4 @@
-import type {
-	AssessmentCell,
-	AssessmentValue,
-	CoachTodo,
-	MeasurementPoint,
-	MetricSeries,
-	SessionPoint,
-	WeekLoad,
-} from "@/api/coachPhysical";
-import type { BarChartDataPoint, LineChartDataPoint } from "@/components/charts";
+import type { AssessmentCell, AssessmentValue, CoachTodo } from "@/api/coachPhysical";
 import { t } from "@/i18n";
 
 /** 13/10 from 2026-10-13: enough for a chart axis. */
@@ -19,11 +10,6 @@ export function shortDate(iso: string): string {
 /** A number as people write it here: a decimal comma, and no more than two decimals shown. */
 export function formatNumber(value: number, decimals = 2): string {
 	return value.toLocaleString("pt-PT", { maximumFractionDigits: decimals });
-}
-
-/** A date's points on a chart, oldest first. */
-export function measurementData(points: readonly MeasurementPoint[]): LineChartDataPoint[] {
-	return points.map((p) => ({ label: shortDate(p.date), value: p.value }));
 }
 
 export const formatLoad = (value: number): string => formatNumber(value, 0);
@@ -87,26 +73,6 @@ export function averageText(cells: readonly string[]): string {
 	const numbers = cells.map(parseResult).filter((value) => typeof value === "number");
 	if (numbers.length === 0) return "";
 	return formatNumber(numbers.reduce((sum, value) => sum + value, 0) / numbers.length);
-}
-
-export function weeklyLoadData(weeks: readonly WeekLoad[]): BarChartDataPoint[] {
-	return weeks.map((w) => ({ label: shortDate(w.weekStart), values: { load: w.load } }));
-}
-
-export function effortSeries(sessions: readonly SessionPoint[]): LineChartDataPoint[] {
-	return sessions.flatMap((s) =>
-		s.rpe == null ? [] : [{ label: shortDate(s.date), value: s.rpe }],
-	);
-}
-
-export function hooperSeries(sessions: readonly SessionPoint[]): LineChartDataPoint[] {
-	return sessions.flatMap((s) =>
-		s.hooper == null ? [] : [{ label: shortDate(s.date), value: s.hooper }],
-	);
-}
-
-export function metricData(series: MetricSeries): LineChartDataPoint[] {
-	return series.points.map((p) => ({ label: shortDate(p.date), value: p.value }));
 }
 
 /** The sentence a to-do reads as. */
@@ -175,7 +141,7 @@ export function todoHref(todo: CoachTodo): string | null {
 		case "ATTENDANCE_MISSING":
 			return `${team}/presencas/${todo.eventId}`;
 		case "INJURY_OPEN":
-			return `/treinador/atletas/${todo.athleteId}/fisico`;
+			return `/treinador/atletas/${todo.athleteId}`;
 		case "PLAN_MISSING":
 			return `${team}/planos/microciclo`;
 		case "EMD_DUE":
@@ -186,7 +152,7 @@ export function todoHref(todo: CoachTodo): string | null {
 		case "GAME_STILL_LIVE":
 			return `${team}/jogos/${todo.eventId}/ao-vivo`;
 		case "INJURY_TO_RECORD":
-			return `/treinador/atletas/${todo.athleteId}/fisico`;
+			return `/treinador/atletas/${todo.athleteId}`;
 		default:
 			return null;
 	}

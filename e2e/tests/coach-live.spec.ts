@@ -28,12 +28,14 @@ test("a coach runs a game from the starters to the report, and the log survives 
 		page.getByRole("region", { name: "Em campo" }).getByRole("button", { name: /, GR/ }),
 	).toContainText(shortName((team.athletes[0] as (typeof team.athletes)[0]).name));
 
-	// Our goal asks who scored; it can wait for half-time.
+	// Our goal asks who scored and how it came; both can wait for half-time.
 	await page.getByRole("button", { name: "Golo nosso" }).click();
 	await page
 		.getByRole("dialog", { name: "Quem marcou?" })
 		.getByRole("button", { name: "Sem marcador" })
 		.click();
+	const goalType = page.getByRole("dialog", { name: "Como foi o golo?" });
+	await goalType.getByRole("button", { name: "Depois" }).click();
 	await expect(board.getByRole("img", { name: "1 - 0" })).toBeVisible();
 
 	// Tap the bench, then the player coming off.
@@ -71,6 +73,7 @@ test("a coach runs a game from the starters to the report, and the log survives 
 	await page.getByRole("button", { name: "Iniciar 2.ª parte" }).click();
 	await expect(board.getByText("2.ª parte")).toBeVisible();
 	await page.getByRole("button", { name: "Golo deles" }).click();
+	await goalType.getByRole("button", { name: "Contra-ataque" }).click();
 	await expect(board.getByRole("img", { name: "1 - 1" })).toBeVisible();
 	await page.getByRole("button", { name: "Terminar jogo", exact: true }).click();
 	await expect(board.getByText("Jogo terminado")).toBeVisible();

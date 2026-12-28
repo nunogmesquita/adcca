@@ -17,6 +17,7 @@ const second: DiagramFrame = { ...frame, note: "Remate" };
 function show(frames: DiagramFrame[]) {
 	const onPlay = vi.fn();
 	const onError = vi.fn();
+	const onSpeed = vi.fn();
 	render(
 		<MoveMedia
 			title="Saída de pressão 1"
@@ -25,9 +26,11 @@ function show(frames: DiagramFrame[]) {
 			playing={false}
 			onPlay={onPlay}
 			onError={onError}
+			speed={1.5}
+			onSpeed={onSpeed}
 		/>,
 	);
-	return { onPlay, onError };
+	return { onPlay, onError, onSpeed };
 }
 const button = (name: string) => screen.queryByRole("button", { name });
 
@@ -57,7 +60,19 @@ describe("MoveMedia", () => {
 		expect(picture.pictureOf).toHaveBeenCalledWith(second);
 		expect(files.downloadBlob).toHaveBeenCalledWith("png", "Saida_de_pressao_1.png");
 		await userEvent.click(button("Descarregar vídeo") as HTMLElement);
+		expect(video.videoOf).toHaveBeenCalledWith([frame, second], 1.5);
 		expect(files.downloadBlob).toHaveBeenCalledWith("mp4", "Saida_de_pressao_1.mp4");
+	});
+
+	it("sets the speed of a move with several steps", async () => {
+		const { onSpeed } = show([frame, second]);
+		const speed = screen.getByLabelText("Velocidade");
+		expect(speed).toHaveDisplayValue("1,5x");
+		await userEvent.selectOptions(speed, "0,5x");
+		expect(onSpeed).toHaveBeenCalledWith(0.5);
+		cleanup();
+		show([frame]);
+		expect(screen.queryByLabelText("Velocidade")).toBeNull();
 	});
 
 	it("says when a file could not be made", async () => {

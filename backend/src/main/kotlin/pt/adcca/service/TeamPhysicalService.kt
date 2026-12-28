@@ -17,7 +17,7 @@ class TeamPhysicalService(
     private val teamRepository: TeamRepository,
     private val squadService: CoachSquadService,
     private val injuryService: InjuryService,
-    private val reportService: PhysicalReportService,
+    private val loadService: AthleteLoadService,
     private val documentService: DocumentService,
 ) {
 
@@ -34,21 +34,13 @@ class TeamPhysicalService(
         val showLoad = features.loadNumbers
         return squad.map { member ->
             val id = member.athlete.id!!
-            val load = if (showLoad) reportService.report(id, HistoryScope.ALL).load else null
+            val load = if (showLoad) loadService.load(id) else null
             PhysicalAthleteResponse(
                 athleteId = id,
                 name = member.athlete.name,
                 jerseyNumber = member.jerseyNumber,
                 birthDate = member.athlete.birthDate,
-                injury = injuries[id]?.let {
-                    OpenInjuryResponse(
-                        it.id!!,
-                        it.startedOn,
-                        it.description,
-                        it.expectedReturn,
-                        it.stage,
-                    )
-                },
+                injury = injuries[id]?.let { OpenInjuryResponse(it.startedOn, it.description) },
                 weekLoad = load?.weekLoad,
                 weekChangePercent = load?.weekChangePercent,
                 photoUrl = photos[id],

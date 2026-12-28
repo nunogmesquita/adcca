@@ -217,7 +217,7 @@ export function PresentationView({ playbook, startChapter, onExit }: Presentatio
 					{t("coach.playbook.presentation.previous")}
 				</button>
 				{steps > 1 ? (
-					<ol aria-label={t("coach.moves.editor.steps")} className="flex gap-2">
+					<ol aria-label={t("coach.moves.editor.steps")} className="flex flex-wrap gap-2">
 						{Array.from({ length: steps }, (_, i) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: steps are numbered positions
 							<li key={i}>

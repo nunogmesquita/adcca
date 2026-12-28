@@ -10,7 +10,6 @@ import pt.adcca.model.AthleteEmd
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.AthleteMeasurement
 import pt.adcca.model.AthleteModelo2
-import pt.adcca.model.InjuryStageChange
 import pt.adcca.model.MetricDefinition
 import pt.adcca.model.enums.MeasurementKind
 
@@ -72,18 +71,9 @@ interface AssessmentExemptionRepository : JpaRepository<AssessmentExemption, Ass
     fun deleteByIdAssessmentId(assessmentId: UUID)
 }
 
-interface InjuryStageChangeRepository : JpaRepository<InjuryStageChange, UUID> {
-
-    fun findByInjuryIdInOrderByChangedOnAscCreatedAtAsc(injuryIds: Collection<UUID>): List<InjuryStageChange>
-}
-
 interface AthleteInjuryRepository : JpaRepository<AthleteInjury, UUID> {
-
-    fun findByAthleteIdOrderByStartedOnDesc(athleteId: UUID): List<AthleteInjury>
 
     fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<AthleteInjury>
 
     fun findByAthleteIdInAndEndedOnIsNull(athleteIds: Collection<UUID>): List<AthleteInjury>
-
-    fun findByAthleteIdAndEndedOnIsNull(athleteId: UUID): List<AthleteInjury>
 }

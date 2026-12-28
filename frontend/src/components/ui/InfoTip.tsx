@@ -4,6 +4,7 @@ import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { Button } from "./Button";
 import { Dialog, DialogFooter } from "./Dialog";
+import { InfoMark } from "./InfoMark";
 
 interface InfoTipProps {
 	/** What the tip is about, in a few words. It is also the panel's accessible name. */
@@ -116,9 +117,8 @@ export function InfoTip({ title, children, example, tone = "default" }: Readonly
 				aria-controls={floating ? panelId : undefined}
 				className="group absolute -inset-3 flex cursor-pointer items-center justify-center rounded-full focus-visible:outline-none"
 			>
-				<span
-					aria-hidden="true"
-					className={`flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] font-display text-[13px] font-bold leading-none transition-colors group-focus-visible:ring-2 group-focus-visible:ring-primary group-focus-visible:ring-offset-2 ${
+				<InfoMark
+					className={`group-focus-visible:ring-2 group-focus-visible:ring-primary group-focus-visible:ring-offset-2 ${
 						tone === "onDark"
 							? `border-white/80 group-focus-visible:ring-offset-navy ${
 									open ? "bg-white text-navy" : "text-white group-hover:bg-white/15"
@@ -129,9 +129,7 @@ export function InfoTip({ title, children, example, tone = "default" }: Readonly
 										: "text-navy group-hover:bg-surface-container-high dark:text-on-surface"
 								}`
 					}`}
-				>
-					i
-				</span>
+				/>
 			</button>
 			{floating &&
 				createPortal(

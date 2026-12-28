@@ -6,14 +6,9 @@ export type Rating = (typeof RATINGS)[number];
 
 export const TEAM_INDICATORS = ["SPACING", "UNFORCED_ERRORS", "PASSING"] as const;
 
-/** Minutes per tag. Each tag gets an exercise's full minutes, so they never add up to a whole. */
-export interface TrainedMinutes {
+/** How many trainings already held had a plan. */
+export interface Trained {
 	sessions: number;
-	exercises: number;
-	/** Exercises that say what they train. */
-	classified: number;
-	principles: Record<string, number>;
-	fundamentos: Record<string, number>;
 }
 
 export interface HalfRating {
@@ -24,11 +19,7 @@ export interface HalfRating {
 
 const base = (teamId: string) => `${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/analysis`;
 
-export async function fetchTrained(
-	teamId: string,
-	from?: string,
-	to?: string,
-): Promise<TrainedMinutes> {
+export async function fetchTrained(teamId: string, from?: string, to?: string): Promise<Trained> {
 	const params = new URLSearchParams();
 	if (from) params.set("from", from);
 	if (to) params.set("to", to);

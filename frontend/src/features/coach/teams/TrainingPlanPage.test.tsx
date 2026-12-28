@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExerciseContent } from "@/api/coachLibrary";
 import type { UtPlan } from "@/api/coachPlans";
+import { ApiError } from "@/api/http";
 import { TeamProvider } from "./TeamContext";
 import { TrainingPlanPage } from "./TrainingPlanPage";
 
@@ -21,13 +22,6 @@ const plans = vi.hoisted(() => ({
 	fetchPlan: vi.fn(),
 	savePlan: vi.fn(),
 	deletePlan: vi.fn(),
-	fetchTemplates: vi.fn(),
-	fetchTemplate: vi.fn(),
-	createTemplate: vi.fn(),
-	deleteTemplate: vi.fn(),
-	fetchPlanSourceTeams: vi.fn(),
-	fetchPlannedTrainings: vi.fn(),
-	fetchPlanBase: vi.fn(),
 }));
 const library = vi.hoisted(() => ({
 	fetchExercises: vi.fn(),
@@ -56,9 +50,6 @@ vi.mock("../print/pdfSheet", () => ({
 	pdfSheet: async () => ({ blob: () => new Blob(["pdf"]) }),
 }));
 vi.mock("../print/sessionSheet", () => ({ sessionSheet: pdf.sessionSheet }));
-vi.mock("../profile/CoachProfileContext", () => ({
-	useCoachProfile: () => ({ profile: { id: "c1" } }),
-}));
 
 const content = (over: Partial<ExerciseContent> = {}): ExerciseContent => ({
 	name: "Rondo",
@@ -101,6 +92,9 @@ const event = {
 	utNumber: 12,
 };
 
+/** Long enough for a change to be saved by itself. */
+const SAVED = { timeout: 3000 };
+
 function show() {
 	render(
 		<MemoryRouter initialEntries={["/treinador/equipas/t1/treinos/ev1"]}>
@@ -131,8 +125,7 @@ beforeEach(() => {
 		reload: vi.fn(),
 	});
 	plans.fetchPlan.mockResolvedValue(plan());
-	plans.fetchTemplates.mockResolvedValue([]);
-	plans.fetchPlanSourceTeams.mockResolvedValue([]);
+	plans.savePlan.mockResolvedValue(plan({ version: 2 }));
 	library.fetchExercises.mockResolvedValue([]);
 });
 afterEach(cleanup);
@@ -180,10 +173,10 @@ describe("TrainingPlanPage", () => {
 		calApi.deleteEvent.mockReset().mockResolvedValue(undefined);
 		show();
 		await userEvent.click(await screen.findByRole("button", { name: /Alterar dia e hora/ }));
-		await userEvent.click(await screen.findByRole("button", { name: "Desmarcar evento" }));
-		const confirm = await screen.findByRole("dialog", { name: "Desmarcar este evento?" });
+		await userEvent.click(await screen.findByRole("button", { name: "Eliminar evento" }));
+		const confirm = await screen.findByRole("dialog", { name: "Eliminar este evento?" });
 		expect(within(confirm).getByText(/treinos seguintes são renumerados/)).toBeInTheDocument();
-		await userEvent.click(within(confirm).getByRole("button", { name: "Desmarcar evento" }));
+		await userEvent.click(within(confirm).getByRole("button", { name: "Eliminar evento" }));
 		await waitFor(() => expect(calApi.deleteEvent).toHaveBeenCalledWith("t1", "ev1", "ONE"));
 		expect(await screen.findByText("Fora do plano")).toBeInTheDocument();
 	});
@@ -234,41 +227,64 @@ describe("TrainingPlanPage", () => {
 		expect(toggle).toBeChecked();
 		await userEvent.click(toggle);
 		expect(screen.queryAllByRole("region", { name: "Guarda-redes" })).toHaveLength(0);
-		await userEvent.click(screen.getByRole("button", { name: "Guardar plano" }));
-		await waitFor(() =>
-			expect(plans.savePlan).toHaveBeenCalledWith(
-				"t1",
-				"ev1",
-				expect.objectContaining({ splitGoalkeepers: false }),
-			),
+		await waitFor(
+			() =>
+				expect(plans.savePlan).toHaveBeenCalledWith(
+					"t1",
+					"ev1",
+					expect.objectContaining({ splitGoalkeepers: false }),
+				),
+			SAVED,
 		);
 	});
 
-	it("saves the edited plan with the version it loaded", async () => {
-		plans.savePlan.mockResolvedValue(plan({ version: 2, objectives: "Pressão alta" }));
+	it("saves changes by itself, each with the version the last save returned", async () => {
+		plans.savePlan
+			.mockResolvedValueOnce(plan({ version: 2 }))
+			.mockResolvedValue(plan({ version: 3 }));
 		show();
 		const objectives = await screen.findByLabelText("Objetivos");
-		const save = screen.getByRole("button", { name: "Guardar plano" });
-		expect(save).toBeDisabled();
+		expect(screen.getByText("Guardado")).toBeInTheDocument();
 		await userEvent.type(objectives, " alta");
-		expect(screen.getByText("Tem alterações por guardar")).toBeInTheDocument();
-		await userEvent.click(save);
-		await waitFor(() =>
-			expect(plans.savePlan).toHaveBeenCalledWith(
-				"t1",
-				"ev1",
-				expect.objectContaining({ version: 1, objectives: "Pressão alta" }),
-			),
+		expect(screen.getByText("A guardar…")).toBeInTheDocument();
+		await waitFor(() => expect(screen.getByText("Guardado")).toBeInTheDocument(), SAVED);
+		expect(plans.savePlan).toHaveBeenCalledTimes(1);
+		expect(plans.savePlan).toHaveBeenCalledWith(
+			"t1",
+			"ev1",
+			expect.objectContaining({ version: 1, objectives: "Pressão alta" }),
 		);
-		expect(await screen.findByText("Plano guardado")).toBeInTheDocument();
+		// What is on screen stays as typed, whatever the answer says.
+		expect(objectives).toHaveValue("Pressão alta");
+		await userEvent.type(objectives, "!");
+		await waitFor(() => expect(plans.savePlan).toHaveBeenCalledTimes(2), SAVED);
+		expect(plans.savePlan.mock.calls[1]?.[2]).toMatchObject({ version: 2 });
 	});
 
-	it("shows the server's reason when someone else saved first", async () => {
-		plans.savePlan.mockRejectedValue(new Error("Este plano foi alterado entretanto."));
+	it("saves what is left when the page is left", async () => {
+		plans.savePlan.mockResolvedValue(plan({ version: 2 }));
+		show();
+		await userEvent.type(await screen.findByLabelText("Objetivos"), "!");
+		cleanup();
+		expect(plans.savePlan).toHaveBeenCalledWith(
+			"t1",
+			"ev1",
+			expect.objectContaining({ objectives: "Pressão!" }),
+		);
+	});
+
+	it("stops saving when someone else saved first, until the plan is loaded again", async () => {
+		plans.savePlan.mockRejectedValue(new ApiError("Este plano foi alterado entretanto.", 409));
 		show();
 		await userEvent.type(await screen.findByLabelText("Objetivos"), "x");
-		await userEvent.click(screen.getByRole("button", { name: "Guardar plano" }));
-		expect(await screen.findByText("Este plano foi alterado entretanto.")).toBeInTheDocument();
+		expect(await screen.findByRole("alert", undefined, SAVED)).toHaveTextContent(
+			/alterado noutro sítio/,
+		);
+		plans.fetchPlan.mockResolvedValue(plan({ version: 5, objectives: "Da Rita" }));
+		await userEvent.click(screen.getByRole("button", { name: "Recarregar plano" }));
+		await waitFor(() => expect(screen.getByLabelText("Objetivos")).toHaveValue("Da Rita"));
+		expect(screen.getByText("Guardado")).toBeInTheDocument();
+		expect(plans.savePlan).toHaveBeenCalledTimes(1);
 	});
 
 	it("adds an exercise from the library as a copy that remembers its source", async () => {
@@ -300,13 +316,13 @@ describe("TrainingPlanPage", () => {
 		await userEvent.click(
 			await screen.findByRole("button", { name: "Adicionar ao plano: Jogo 5x5" }),
 		);
-		// The part and the load are said here, before it goes into the training.
-		await screen.findByText("Adicionar ao treino");
+		// The load is said on the exercise's page, before it goes into the training.
+		await screen.findByText(/Vai para esta UT · Parte inicial/);
+		expect(screen.getByLabelText("Frequência (séries)")).toHaveValue("3");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 		expect(await screen.findByRole("button", { name: "Editar: Jogo 5x5" })).toBeInTheDocument();
 		expect(screen.getAllByText("Biblioteca").length).toBeGreaterThan(0);
-		await userEvent.click(screen.getByRole("button", { name: "Guardar plano" }));
-		await waitFor(() => expect(plans.savePlan).toHaveBeenCalled());
+		await waitFor(() => expect(plans.savePlan).toHaveBeenCalled(), SAVED);
 		const sent = plans.savePlan.mock.calls[0]?.[2];
 		expect(sent.exercises.map((e: { sourceExerciseId: string }) => e.sourceExerciseId)).toEqual([
 			"e1",
@@ -314,88 +330,17 @@ describe("TrainingPlanPage", () => {
 		]);
 	});
 
-	it("starts from a template, replacing what is there", async () => {
-		plans.fetchTemplates.mockResolvedValue([
-			{
-				id: "t1",
-				name: "Finalização",
-				exerciseCount: 1,
-				totalMinutes: 30,
-				authorName: "Rui",
-				authorId: "c2",
-			},
-		]);
-		plans.fetchTemplate.mockResolvedValue({
-			id: "t1",
-			name: "Finalização",
-			objectives: "Rematar",
-			material: "Bolas",
-			authorName: "Rui",
-			authorId: "c2",
-			exercises: [
-				{ sourceExerciseId: null, sourceVersion: null, content: content({ name: "Remates" }) },
-			],
-		});
+	it("goes back from a new exercise with the plan as it was", async () => {
 		show();
-		await userEvent.click(await screen.findByRole("button", { name: "Usar como base" }));
-		await userEvent.click(await screen.findByRole("radio", { name: "Modelos" }));
-		await userEvent.click(await screen.findByRole("button", { name: "Usar: Finalização" }));
-		expect(await screen.findByRole("button", { name: "Editar: Remates" })).toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: "Editar: Rondo" })).not.toBeInTheDocument();
-		expect(screen.getByLabelText("Objetivos")).toHaveValue("Rematar");
-	});
-
-	it("starts from another training, keeping its own observations", async () => {
-		plans.fetchPlan.mockResolvedValue(plan({ observations: "Levar coletes" }));
-		plans.fetchPlanSourceTeams.mockResolvedValue([
-			{
-				teamId: "t1",
-				teamName: "Iniciados A",
-				level: "Iniciados",
-				season: "2026/2027",
-				coaches: [],
-			},
-		]);
-		plans.fetchPlannedTrainings.mockResolvedValue([
-			{
-				eventId: "ev0",
-				startsAt: "2026-10-06T17:00:00Z",
-				utNumber: 10,
-				objectives: ["Rematar"],
-				exerciseCount: 1,
-				totalMinutes: 20,
-			},
-		]);
-		plans.fetchPlanBase.mockResolvedValue({
-			objectives: "Rematar",
-			material: null,
-			goals: [],
-			exercises: [
-				{ sourceExerciseId: null, sourceVersion: null, content: content({ name: "Remates" }) },
-			],
-		});
-		show();
-		await userEvent.click(await screen.findByRole("button", { name: "Usar como base" }));
-		await userEvent.click(await screen.findByRole("button", { name: /^Usar: UT 10/ }));
-		expect(await screen.findByRole("button", { name: "Editar: Remates" })).toBeInTheDocument();
-		expect(plans.fetchPlanBase).toHaveBeenCalledWith("t1", "t1", "ev0");
-		expect(screen.queryByRole("button", { name: "Editar: Rondo" })).not.toBeInTheDocument();
-		expect(screen.getByLabelText("Observações e avaliação")).toHaveValue("Levar coletes");
-		expect(plans.savePlan).not.toHaveBeenCalled();
-	});
-
-	it("saves the plan as a template under a name", async () => {
-		plans.createTemplate.mockResolvedValue({});
-		show();
-		await userEvent.click(await screen.findByRole("button", { name: "Guardar como modelo" }));
-		const dialog = await screen.findByRole("dialog");
-		await userEvent.type(within(dialog).getByLabelText(/Nome do modelo/), "Pressão alta");
-		await userEvent.click(within(dialog).getByRole("button", { name: "Guardar modelo" }));
-		await waitFor(() =>
-			expect(plans.createTemplate).toHaveBeenCalledWith(
-				expect.objectContaining({ name: "Pressão alta", objectives: "Pressão" }),
-			),
+		await userEvent.type(await screen.findByLabelText("Objetivos"), " alta");
+		await userEvent.click(
+			screen.getAllByRole("button", { name: "Novo exercício" })[0] as HTMLElement,
 		);
+		expect(await screen.findByRole("application")).toBeInTheDocument();
+		expect(screen.queryByRole("heading", { name: /Plano de treino/ })).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: "Voltar à UT" }));
+		expect(await screen.findByLabelText("Objetivos")).toHaveValue("Pressão alta");
+		expect(screen.getByRole("button", { name: "Editar: Rondo" })).toBeInTheDocument();
 	});
 
 	it("deletes the plan after confirming", async () => {

@@ -3,19 +3,15 @@ import type { CoachTodo } from "@/api/coachPhysical";
 import {
 	averageText,
 	cellKey,
-	effortSeries,
 	formatLoad,
 	formatNumber,
 	gridFromValues,
 	groupMissingAttendance,
-	hooperSeries,
-	metricData,
 	parseResult,
 	shortDate,
 	todoHref,
 	todoText,
 	valuesFromGrid,
-	weeklyLoadData,
 } from "./physical";
 
 const todo = (over: Partial<CoachTodo>): CoachTodo => ({
@@ -86,31 +82,6 @@ describe("physical helpers", () => {
 		expect(shortDate("2026-10-13")).toBe("13/10");
 	});
 
-	it("builds chart series, leaving out sessions without the value", () => {
-		const sessions = [
-			{ date: "2026-10-01", kind: "TRAINING", rpe: 5, minutes: 90, load: 450, hooper: 12 },
-			{ date: "2026-10-03", kind: "GAME", rpe: null, minutes: null, load: null, hooper: null },
-			{ date: "2026-10-05", kind: "TRAINING", rpe: 7, minutes: 90, load: 630, hooper: null },
-		] as const;
-		expect(effortSeries(sessions)).toEqual([
-			{ label: "01/10", value: 5 },
-			{ label: "05/10", value: 7 },
-		]);
-		expect(hooperSeries(sessions)).toEqual([{ label: "01/10", value: 12 }]);
-		expect(weeklyLoadData([{ weekStart: "2026-10-05", load: 700 }])).toEqual([
-			{ label: "05/10", values: { load: 700 } },
-		]);
-		expect(
-			metricData({
-				metricId: "m",
-				name: "CMJ",
-				unit: "cm",
-				higherIsBetter: true,
-				points: [{ date: "2026-09-01", value: 28.5 }],
-			}),
-		).toEqual([{ label: "01/09", value: 28.5 }]);
-	});
-
 	it("words each to-do and says where it leads", () => {
 		expect(todoText(todo({}))).toBe(
 			"Falta registar as presenças do treino de 13/10/2026 (Iniciados A)",
@@ -118,7 +89,7 @@ describe("physical helpers", () => {
 		expect(todoHref(todo({}))).toBe("/treinador/equipas/t1/presencas/e1");
 		const injured = todo({ type: "INJURY_OPEN", athleteId: "a1", athleteName: "Ana" });
 		expect(todoText(injured)).toBe("Ana (Iniciados A) está lesionado desde 13/10/2026");
-		expect(todoHref(injured)).toBe("/treinador/atletas/a1/fisico");
+		expect(todoHref(injured)).toBe("/treinador/atletas/a1");
 		expect(todoHref(todo({ type: "PROFILE_INCOMPLETE" }))).toBeNull();
 		expect(todoText(todo({ type: "EMD_DUE", detail: "2" }))).toBe(
 			"Iniciados A: 2 atletas sem o exame médico-desportivo feito",

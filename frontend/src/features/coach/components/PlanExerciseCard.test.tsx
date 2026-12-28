@@ -60,7 +60,6 @@ describe("PlanExerciseCard", () => {
 		);
 		await userEvent.click(screen.getByRole("button", { name: "Não foi feito" }));
 		expect(onToggleNotDone).toHaveBeenCalled();
-		expect(screen.getByText("Por classificar")).toBeTruthy();
 	});
 
 	it("shows the time it takes, the running total, players and where it came from", () => {
@@ -70,24 +69,6 @@ describe("PlanExerciseCard", () => {
 		expect(screen.getByText("6 jogadores")).toBeInTheDocument();
 		expect(screen.getByText("Biblioteca")).toBeInTheDocument();
 		expect(screen.getByText("Circulação")).toBeInTheDocument();
-	});
-
-	it("says how many can take part when told", () => {
-		render(
-			<ul>
-				<PlanExerciseCard
-					exercise={exercise}
-					volume={{ key: "k1", minutes: 20, cumulative: 35 }}
-					canMoveUp
-					canMoveDown
-					ableText="12 de 14 podem fazer"
-					onEdit={vi.fn()}
-					onMove={vi.fn()}
-					onRemove={vi.fn()}
-				/>
-			</ul>,
-		);
-		expect(screen.getByText("12 de 14 podem fazer")).toBeInTheDocument();
 	});
 
 	it("edits and moves", async () => {

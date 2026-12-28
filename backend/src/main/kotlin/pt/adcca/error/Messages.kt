@@ -540,16 +540,13 @@ object Messages {
     const val COACH_RESOURCE_FILE_NOT_YOURS = "Só pode confirmar os ficheiros que carregou."
     const val COACH_RESOURCE_NO_COACH = "Só treinadores e administradores podem alterar a documentação."
 
-    // Training plans and templates
+    // Training plans
     const val PLAN_ONLY_TRAINING = "Só as sessões de treino têm plano."
     const val PLAN_TOO_MANY = "Um plano tem no máximo %s exercícios."
     const val PLAN_GOALS_INVALID = "Uma sessão tem até 3 objetivos, cada um ligado a um princípio do Referencial."
     const val PLAN_DOSE_INVALID = "Há um valor fora dos limites no plano da sessão."
     const val WEEK_OBJECTIVE_TOO_LONG = "Um objetivo da semana é demasiado longo."
-    const val WARMUP_NOT_FOUND = "Essa equipa não tem aquecimento próprio."
     const val IMPORT_SOURCE_INVALID = "Só pode importar de outra equipa da mesma modalidade."
-    const val WARMUP_STALE = "Outro treinador guardou este aquecimento. Recarregue a página."
-    const val WARMUP_BLOCK_INVALID = "Cada bloco precisa de nome e de 1 a 30 minutos."
     const val RATING_INVALID = "Avaliação inválida."
     const val PLAN_PERIOD_INVALID = "Indique o início e o fim do período competitivo, por esta ordem."
     const val BLOCK_NOT_FOUND = "Bloco não encontrado."
@@ -560,9 +557,6 @@ object Messages {
     const val BLOCK_PRINCIPLES_INVALID = "Um bloco trabalha até 2 princípios do Referencial."
     const val PLAN_EXERCISE_INVALID = "Falta o conteúdo de um exercício do plano."
     const val PLAN_STALE = "Este plano foi alterado entretanto. Recarregue a página para ver a versão mais recente."
-    const val TEMPLATE_NOT_FOUND = "Modelo de treino não encontrado."
-    const val TEMPLATE_NAME_REQUIRED = "Indique o nome do modelo."
-    const val TEMPLATE_ONLY_AUTHOR_DELETES = "Só quem criou o modelo o pode apagar."
 
     // Consents
     const val CONSENT_NO_ENROLLMENT = "O atleta ainda não tem inscrições."
@@ -572,17 +566,7 @@ object Messages {
     const val MODELO2_INVALID = "Indique se o Modelo 2 foi entregue."
     const val MODELO2_NO_SEASON = "Não há uma época ativa para registar o Modelo 2."
     const val EMD_NO_SEASON = "Não há uma época ativa para registar o exame médico-desportivo."
-    const val INJURY_NOT_FOUND = "Lesão não encontrada."
-    const val INJURY_ALREADY_OPEN = "O atleta já tem uma lesão em aberto. Termine-a antes de registar outra."
-    const val INJURY_DATES = "O fim da lesão não pode ser antes do início."
-    const val INJURY_ENDED = "Esta lesão já terminou."
-    const val INJURY_STAGE_INVALID = "Essa etapa não existe."
-    const val INJURY_NEEDS_CLEARANCE =
-        "Numa concussão, as etapas de contacto, o fim do registo e as convocatórias exigem a alta médica de um médico."
-    const val INJURY_CLEARANCE_INVALID = "Indique quem deu a alta, a função, a data e o ficheiro."
-    const val INJURY_CLEARANCE_FILE = "Carregue o ficheiro da alta médica."
-    const val INJURY_GATE_INVALID = "Indique o teste, a data e os dois lados."
-    const val INJURY_SET_INVALID = "O set do jogo vai de 1 a 5."
+    const val INJURY_DATES = "O início da lesão não pode ser no futuro."
     const val ATHLETE_HISTORY_FORBIDDEN = "Não tem acesso ao histórico deste atleta."
 
     // Assessments and metrics

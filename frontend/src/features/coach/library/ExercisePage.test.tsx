@@ -36,7 +36,6 @@ const exercise: Exercise = {
 	constraints: null,
 	objectives: null,
 	description: "Como se joga",
-	feedback: null,
 	durationSeconds: null,
 	repetitions: null,
 	restSeconds: null,

@@ -14,6 +14,7 @@ data class MoveRequest(
     val principles: List<String>? = null,
     val exerciseIds: List<UUID>? = null,
     val imageDocumentId: UUID? = null,
+    val speed: Double? = null,
 )
 
 /** A move as lists, cadernos and game plans show it: enough to draw it small and name it. */
@@ -49,6 +50,7 @@ data class MoveResponse(
     val principles: List<String>,
     val exerciseIds: List<UUID>,
     val imageDocumentId: UUID?,
+    val speed: Double,
     val imageUrl: String?,
     val forkedFromId: UUID?,
     val currentVersion: Int,

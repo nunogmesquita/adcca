@@ -3,6 +3,7 @@ import { fetchCalendar, fetchSeasonSettings, type TeamCalendar } from "@/api/coa
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { t } from "@/i18n";
 import { addDays } from "../calendar/calendarDates";
+import { planSavesSettled } from "../plan/planSaves";
 
 const MARGIN_DAYS = 14;
 
@@ -27,6 +28,8 @@ export function useTeamCalendar(teamId: string) {
 	const load = useCallback(
 		async (isCurrent: () => boolean) => {
 			try {
+				// A training just left may still be saving, and its day depends on it.
+				await withinConnectionTime(planSavesSettled());
 				const settings = await withinConnectionTime(fetchSeasonSettings(teamId));
 				const calendar = await withinConnectionTime(
 					fetchCalendar(

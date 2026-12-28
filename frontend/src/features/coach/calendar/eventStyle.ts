@@ -14,13 +14,13 @@ export const EVENT_CLASSES: Record<TeamEventType, string> = {
 	OTHER: "bg-plan-other-bg text-plan-other-text",
 };
 
-/** A training unit that is complete: its plan is saved. */
+/** A training unit that is complete: its plan has exercises. */
 export const UT_DONE_CLASSES = "bg-status-success-bg text-status-success-text";
 
-/** A training unit still without a saved plan. */
+/** A training unit whose plan still has no exercises. */
 export const UT_DRAFT_CLASSES = "bg-surface text-on-surface ring-1 ring-inset ring-border";
 
-/** An event's colours: a training is green once its plan is saved and white until then. */
+/** An event's colours: a training is green once its plan has an exercise and white until then. */
 export function eventClasses(event: Pick<TeamEvent, "type" | "planSaved">): string {
 	if (event.type !== "TRAINING") return EVENT_CLASSES[event.type];
 	return event.planSaved ? UT_DONE_CLASSES : UT_DRAFT_CLASSES;

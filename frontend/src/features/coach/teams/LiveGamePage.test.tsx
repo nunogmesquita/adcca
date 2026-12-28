@@ -232,6 +232,7 @@ describe("LiveGamePage", () => {
 		await userEvent.click(
 			within(screen.getByRole("dialog")).getByRole("button", { name: "2 · Rui" }),
 		);
+		await userEvent.click(screen.getByRole("button", { name: "Depois" }));
 		await waitFor(() => expect(server.some((e) => e.type === "GOAL")).toBe(true));
 		expect(server.find((e) => e.type === "GOAL")).toMatchObject({
 			team: "US",
@@ -353,6 +354,7 @@ describe("LiveGamePage", () => {
 		await waitFor(() => expect(server.some((e) => e.type === "RED")).toBe(true));
 		// The opponent scores: our penalty ends and the coach chooses who returns.
 		await userEvent.click(screen.getByRole("button", { name: "Golo deles" }));
+		await userEvent.click(screen.getByRole("button", { name: "Transição" }));
 		expect(await screen.findByText("Quem volta ao campo?")).toBeInTheDocument();
 		await userEvent.click(
 			within(screen.getByRole("dialog")).getByRole("button", { name: "6 · Pedro" }),

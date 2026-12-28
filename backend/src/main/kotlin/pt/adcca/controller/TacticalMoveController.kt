@@ -40,7 +40,8 @@ class TacticalMoveController(
         @RequestParam(required = false) moment: String?,
         @RequestParam(required = false) exerciseId: UUID?,
         @RequestParam(required = false) q: String?,
-    ): List<MoveSummaryResponse> = service.list(moment, exerciseId, q)
+        @RequestParam(required = false) authorId: UUID?,
+    ): List<MoveSummaryResponse> = service.list(moment, exerciseId, q, authorId)
 
     @GetMapping("/{id}")
     fun get(@AuthenticationPrincipal jwt: Jwt?, @PathVariable id: UUID): MoveResponse = service.get(me(jwt), id)

@@ -2,14 +2,13 @@ import { TextAreaField } from "@/components/form/TextAreaField";
 import { t } from "@/i18n";
 import type { ExerciseForm } from "../library/exerciseForm";
 
-type TextKey = "description" | "objectives" | "constraints" | "feedback";
+type TextKey = "description" | "objectives" | "constraints";
 
 /** In the order a coach thinks them, with the room each one tends to need. */
 const TEXTS: readonly { key: TextKey; rows: number; wide?: boolean }[] = [
 	{ key: "description", rows: 8, wide: true },
 	{ key: "objectives", rows: 6 },
 	{ key: "constraints", rows: 6 },
-	{ key: "feedback", rows: 5, wide: true },
 ];
 
 interface ExerciseTextsProps {

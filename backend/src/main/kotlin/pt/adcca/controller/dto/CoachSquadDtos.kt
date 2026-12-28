@@ -2,7 +2,6 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
-import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.model.enums.EmdStatus
 import pt.adcca.model.enums.Modelo2Status
@@ -21,17 +20,11 @@ data class SquadAthleteResponse(
     val height: Int?,
     val weight: Int?,
     /** The open injury, or null when available. */
-    val injury: SquadInjuryResponse?,
+    val injury: OpenInjuryResponse?,
     /** Null for sports without age rules. */
     val emd: EmdStatus?,
     /** Null for sports without a Modelo 2 (all but Futsal). */
     val modelo2: Modelo2Status? = null,
-)
-
-data class SquadInjuryResponse(
-    val description: String?,
-    val expectedReturn: LocalDate?,
-    val stage: Int?,
 )
 
 // --- Requests ---

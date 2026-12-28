@@ -10,6 +10,7 @@ describe("testInfo", () => {
 				"PESO",
 				"SPRINT_10",
 				"SPRINT_20",
+				"SPRINT_40",
 				"SALTO_HORIZONTAL",
 				"T505_ESQ",
 				"T505_DIR",

@@ -176,7 +176,10 @@ export function PresenceSheet({ teamId, eventId, onSaved, api = COACH_API }: Pre
 			)}
 
 			{!readOnly && rows.length > 0 && (
-				<div className="sticky bottom-16 z-10 -mx-4 space-y-2 border-t border-border bg-surface px-4 py-3 md:bottom-0">
+				<div
+					data-bottom-bar
+					className="sticky bottom-16 z-10 -mx-4 space-y-2 border-t border-border bg-surface px-4 py-3 md:bottom-0"
+				>
 					{/* Beside the button, so it is seen however far down the list the coach is. */}
 					{error && <Alert>{error}</Alert>}
 					<div className="flex items-center justify-between gap-3">

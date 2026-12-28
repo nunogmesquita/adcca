@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
-import type { ExerciseSummary, ExerciseFilters as Filters } from "@/api/coachLibrary";
+import {
+	type ExerciseSummary,
+	type ExerciseFilters as Filters,
+	setFavourite,
+} from "@/api/coachLibrary";
 import { LoadingState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
+import { withFavourite } from "../library/favourites";
 import { ExerciseCard } from "./ExerciseCard";
 import { ExerciseFilters } from "./ExerciseFilters";
 
@@ -14,7 +19,7 @@ interface LibraryPickerProps {
 	/** Called with the chosen exercise; the picker closes after. */
 	readonly onPick: (exercise: ExerciseSummary) => void;
 	readonly onClose: () => void;
-	/** Only the futsal library has princípios and goalkeepers' exercises. */
+	/** Only the futsal library has goalkeepers' exercises. */
 	readonly futsal?: boolean;
 	/** Where the search starts, e.g. only goalkeepers' exercises for the goalkeepers' lane. */
 	readonly initialFilters?: Filters;
@@ -61,6 +66,15 @@ export function LibraryPicker({
 		};
 	}, [debouncedFilters, search]);
 
+	const star = async ({ id }: ExerciseSummary, favourite: boolean) => {
+		try {
+			await setFavourite(id, favourite);
+			setItems((now) => withFavourite(now, id, favourite, filters.favourite));
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.library.favourite.error"));
+		}
+	};
+
 	return (
 		<Dialog open onClose={onClose} maxWidth="max-w-3xl" title={t("coach.plan.picker.title")}>
 			<div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
@@ -82,6 +96,7 @@ export function LibraryPicker({
 							exercise={exercise}
 							actionLabel={t("coach.plan.picker.pick")}
 							onAction={onPick}
+							onFavourite={(e, favourite) => void star(e, favourite)}
 						/>
 					))}
 				</ul>

@@ -19,20 +19,13 @@ data class UtReview(
     val sessionObjectives: Int? = null,
 )
 
-/** The plan of one training session; with no session it is a named template the whole club can use. */
+/** The plan of one training session. */
 @Entity
 @Table(name = "ut_plans")
 class UtPlan(
 
-    @Column(name = "event_id")
-    var eventId: UUID? = null,
-
-    @Column(name = "template_name", length = 120)
-    var templateName: String? = null,
-
-    /** The sport a template is for; null for a session's plan. */
-    @Column(name = "template_sport", length = 50)
-    var templateSport: String? = null,
+    @Column(name = "event_id", nullable = false)
+    var eventId: UUID,
 
     @Column(columnDefinition = "text")
     var objectives: String? = null,

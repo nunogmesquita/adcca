@@ -36,23 +36,4 @@ class PhysicalLoadTest {
     fun `a first week has nothing to compare with`() {
         assertNull(PhysicalLoad.weekChangePercent(mapOf(day(0) to 400), today))
     }
-
-    @Test
-    fun `weeks run Monday to Sunday, oldest first`() {
-        val daily = mapOf(
-            LocalDate.of(2026, 10, 5) to 300, // Monday of this week
-            LocalDate.of(2026, 10, 11) to 100, // Sunday of this week
-            LocalDate.of(2026, 10, 4) to 700, // Sunday of last week
-            LocalDate.of(2026, 9, 21) to 50, // Monday two weeks before last
-        )
-        val weeks = PhysicalLoad.weekly(daily, today, 3)
-        assertEquals(
-            listOf(
-                WeekLoad(LocalDate.of(2026, 9, 21), 50),
-                WeekLoad(LocalDate.of(2026, 9, 28), 700),
-                WeekLoad(LocalDate.of(2026, 10, 5), 400),
-            ),
-            weeks,
-        )
-    }
 }

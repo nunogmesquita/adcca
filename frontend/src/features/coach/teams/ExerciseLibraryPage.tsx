@@ -5,7 +5,9 @@ import {
 	type ExerciseSummary,
 	type ExerciseFilters as Filters,
 	fetchExercises,
+	setFavourite,
 } from "@/api/coachLibrary";
+import { TablePaginationFooter, useTablePagination } from "@/components/table/TablePagination";
 import {
 	Alert,
 	Button,
@@ -18,15 +20,17 @@ import {
 	PageHeader,
 } from "@/components/ui";
 import { ChipGroup } from "@/components/ui/ChipGroup";
+import { InfoMark } from "@/components/ui/InfoMark";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { coachSports, FUTSAL } from "@/utils/sportRules";
 import { ExerciseCard } from "../components/ExerciseCard";
 import { ExerciseFilters } from "../components/ExerciseFilters";
 import { exportExercises } from "../library/exportExercises";
+import { withFavourite } from "../library/favourites";
 import { fromSearch, toSearch } from "../library/libraryFilters";
 import { useCoachProfile } from "../profile/CoachProfileContext";
-import { useReferencial } from "../referencial/useReferencial";
 import { librarySports } from "./teamFeatures";
 
 const PAGE = "/treinador/biblioteca/exercicios";
@@ -54,7 +58,8 @@ export function ExerciseLibraryPage() {
 	const [deleting, setDeleting] = useState<readonly ExerciseSummary[]>([]);
 	const [busy, setBusy] = useState(false);
 	const [exporting, setExporting] = useState(false);
-	const referencial = useReferencial();
+	const isPhone = useIsPhone();
+	const { visibleCount, pageSize, onPageSizeChange, loadMore } = useTablePagination(items.length);
 	const authors = useRef(new Map<string, string>());
 
 	const load = useCallback(async (sport: string, current: Filters) => {
@@ -103,6 +108,15 @@ export function ExerciseLibraryPage() {
 		setSelected(next);
 	};
 
+	const star = async ({ id }: ExerciseSummary, favourite: boolean) => {
+		try {
+			await setFavourite(id, favourite);
+			setItems((now) => withFavourite(now, id, favourite, filters.favourite));
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.library.favourite.error"));
+		}
+	};
+
 	const remove = async () => {
 		setBusy(true);
 		try {
@@ -123,7 +137,7 @@ export function ExerciseLibraryPage() {
 		setExporting(true);
 		setError(null);
 		try {
-			await exportExercises(ids, referencial);
+			await exportExercises(ids);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.library.pdf.error"));
 		} finally {
@@ -134,7 +148,9 @@ export function ExerciseLibraryPage() {
 	const filtered = search !== "{}";
 	const authorOptions = [...authors.current].map(([id, name]) => ({ id, name }));
 	const picked = items.filter((e) => selected.has(e.id));
-	const everyone = items.length > 0 && picked.length === items.length;
+	// Choosing all covers the page in sight, as in the other lists.
+	const listed = items.slice(0, visibleCount);
+	const everyone = listed.length > 0 && listed.every((e) => selected.has(e.id));
 
 	return (
 		<div className="space-y-5">
@@ -150,8 +166,14 @@ export function ExerciseLibraryPage() {
 							</ButtonLink>
 						)}
 						{shown === FUTSAL && (
-							<ButtonLink to="/treinador/biblioteca/referencial" variant="outline">
-								{t("coach.referencial.title")}
+							<ButtonLink
+								to="/treinador/biblioteca/referencial"
+								variant="outline"
+								size="icon"
+								aria-label={t("coach.referencial.title")}
+								title={t("coach.referencial.title")}
+							>
+								<InfoMark />
 							</ButtonLink>
 						)}
 					</>
@@ -204,7 +226,7 @@ export function ExerciseLibraryPage() {
 							<Button
 								variant="link"
 								size="sm"
-								onClick={() => setSelected(new Set(items.map((e) => e.id)))}
+								onClick={() => setSelected(new Set(listed.map((e) => e.id)))}
 							>
 								{t("coach.library.selectAll")}
 							</Button>
@@ -234,12 +256,13 @@ export function ExerciseLibraryPage() {
 				</div>
 			)}
 			<ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-				{items.map((exercise) => (
+				{listed.map((exercise) => (
 					<ExerciseCard
 						key={exercise.id}
 						exercise={exercise}
 						actionLabel={t("coach.library.editTitle")}
 						onAction={({ id }) => navigate(`${PAGE}/${id}`)}
+						onFavourite={(e, favourite) => void star(e, favourite)}
 						selection={{
 							selected: selected.has(exercise.id),
 							onToggle: () => toggle(exercise.id),
@@ -269,6 +292,16 @@ export function ExerciseLibraryPage() {
 					/>
 				))}
 			</ul>
+			{items.length > 0 && (
+				<TablePaginationFooter
+					visibleCount={visibleCount}
+					total={items.length}
+					pageSize={pageSize}
+					onLoadMore={loadMore}
+					onPageSizeChange={onPageSizeChange}
+					compact={isPhone}
+				/>
+			)}
 
 			<ConfirmDialog
 				open={deleting.length > 0}

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { deleteBlock, type TrainingBlock, updateBlock } from "@/api/coachPlan";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
@@ -15,9 +14,8 @@ import { useTeamContext } from "./TeamContext";
 /** The season on one sheet, with the blocks that divide it; a block opens to change or remove it. */
 export function PlanSeasonPage() {
 	const { teamId, teamName, competitions = [] } = useTeamContext();
-	const { plan, calendar, today, reload, setFocus } = usePlanOutlet();
+	const { plan, calendar, today, reload, selectDay } = usePlanOutlet();
 	const readOnly = useReadOnly();
-	const navigate = useNavigate();
 	const [editing, setEditing] = useState<TrainingBlock | null>(null);
 	const { settings, events, blackouts } = calendar;
 	const season = seasonLabel(settings);
@@ -56,10 +54,8 @@ export function PlanSeasonPage() {
 						events={events}
 						blackouts={blackouts}
 						seasonStart={settings.trainingStart}
-						onSelectDay={(day) => {
-							setFocus(day);
-							navigate("../microciclo");
-						}}
+						onSelectDay={selectDay}
+						readOnly={readOnly}
 						onSelectBlock={(block) => !readOnly && setEditing(block)}
 					/>
 				</div>

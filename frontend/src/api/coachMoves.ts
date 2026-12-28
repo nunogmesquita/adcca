@@ -7,8 +7,8 @@ export type CourtView = "FULL" | "HALF_ATTACK" | "HALF_DEFENCE";
 export const PLAYER_SIDES = ["OURS", "THEIRS", "BLUE", "GREEN", "PINK"] as const;
 export type PlayerSide = (typeof PLAYER_SIDES)[number];
 export const MAX_TEAM_NAME = 20;
-/** Pass is solid, run dashed, dribble wavy and shot a double line. */
-export type ArrowStyle = "PASS" | "RUN" | "DRIBBLE" | "SHOT";
+/** Pass is solid, run dashed, dribble wavy and shot a double line. A line has no head and nobody follows it. */
+export type ArrowStyle = "PASS" | "RUN" | "DRIBBLE" | "SHOT" | "LINE";
 export type DiagramItemKind = "PLAYER" | "BALL" | "ARROW" | "BLOCK" | "ZONE" | "TEXT" | "OBJECT";
 
 /** The training material that has a picture on the court, in the order it is offered. */
@@ -59,8 +59,10 @@ export interface DiagramFrame {
 	teamNames?: Partial<Record<PlayerSide, string>> | null;
 }
 
-export const MAX_FRAMES = 4;
+export const MAX_FRAMES = 12;
 export const MAX_ITEMS = 40;
+/** How fast a move can play; 1 is the usual pace. */
+export const MOVE_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
 
 export interface MoveInput {
 	title: string;
@@ -71,6 +73,8 @@ export interface MoveInput {
 	principles: string[];
 	exerciseIds: string[];
 	imageDocumentId: string | null;
+	/** One of [MOVE_SPEEDS]. */
+	speed: number;
 }
 
 export interface MoveSummary {
@@ -112,6 +116,7 @@ export interface Move extends MoveInput {
 export interface MoveFilters {
 	moment?: string;
 	exerciseId?: string;
+	authorId?: string;
 	q?: string;
 }
 

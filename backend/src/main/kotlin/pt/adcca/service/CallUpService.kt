@@ -90,7 +90,7 @@ class CallUpService(
     private fun toResponse(team: Team, event: TeamEvent, callUp: CallUp?, coachId: UUID): CallUpResponse {
         val called = callUp?.players.orEmpty().associateBy { it.athleteId }
         val everyone = squadService.activeSquad(team).map { it.athlete.id!! } + called.keys
-        val injured = injuryService.notReadyForGames(everyone.toSet())
+        val injured = injuryService.open(everyone.toSet()).keys
         val emd = if (TeamFeatures.of(team).emd) emdService.statuses(everyone.toSet()) else emptyMap()
         val modelo2 = if (SportRules.needsModelo2(team.activity.sport)) {
             modelo2Service.statuses(everyone.toSet())

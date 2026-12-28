@@ -2,7 +2,7 @@ package pt.adcca.controller.dto
 
 import java.util.UUID
 
-/** A team whose Caderno tático, Aquecimento or Funções another team of the same sport can import. */
+/** A team whose Caderno tático or Funções another team of the same sport can import. */
 data class ImportSourceResponse(
     val teamId: UUID,
     val teamName: String,

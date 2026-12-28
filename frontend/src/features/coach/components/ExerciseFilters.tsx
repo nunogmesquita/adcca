@@ -3,31 +3,30 @@ import { Field } from "@/components/form/Field";
 import { SearchField } from "@/components/form/SearchField";
 import { SelectField } from "@/components/form/SelectField";
 import { Button } from "@/components/ui/Button";
+import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
 import { t } from "@/i18n";
-import { useReferencial } from "../referencial/useReferencial";
 
 interface ExerciseFiltersProps {
 	readonly filters: Filters;
 	readonly authors: readonly { id: string; name: string }[];
 	readonly onChange: (filters: Filters) => void;
-	/** Only the futsal library has princípios and goalkeepers' exercises. */
+	/** Only the futsal library has goalkeepers' exercises. */
 	readonly futsal?: boolean;
 }
 
-/** Narrows the library by text, number of players, author, princípio and who it is for. */
+/** Narrows the library by text, number of players, author, who it is for and the coach's favourites. */
 export function ExerciseFilters({
 	filters,
 	authors,
 	onChange,
 	futsal = true,
 }: ExerciseFiltersProps) {
-	const referencial = useReferencial();
 	const active = Boolean(
 		filters.q ||
 			filters.players != null ||
 			filters.authorId ||
-			filters.principle ||
-			filters.goalkeeper != null,
+			filters.goalkeeper != null ||
+			filters.favourite,
 	);
 	const forWho = filters.goalkeeper == null ? "" : filters.goalkeeper ? "goalkeeper" : "field";
 	return (
@@ -68,29 +67,25 @@ export function ExerciseFilters({
 						onChange({
 							...filters,
 							goalkeeper: value === "" ? undefined : value === "goalkeeper",
-							// A goalkeeper's exercise has no princípio to filter by.
-							principle: value === "goalkeeper" ? undefined : filters.principle,
 						})
 					}
 				/>
 			)}
-			{futsal && referencial && !filters.goalkeeper && (
-				<SelectField
-					label={t("coach.library.principle")}
-					value={filters.principle ?? ""}
-					nullable
-					nullLabel={t("coach.library.allPrinciples")}
-					options={referencial.principles.map((p) => ({ value: p.code, label: p.name }))}
-					onChange={(principle) => onChange({ ...filters, principle: principle || undefined })}
-				/>
-			)}
-			{active && (
-				<div className="col-span-full">
+			<div className="col-span-full flex min-h-9 flex-wrap items-center gap-x-6 gap-y-2">
+				<div className="flex items-center gap-3 text-sm font-medium text-on-surface">
+					<ToggleSwitch
+						checked={filters.favourite ?? false}
+						onChange={(on) => onChange({ ...filters, favourite: on || undefined })}
+						aria-label={t("coach.library.favourite.only")}
+					/>
+					<span aria-hidden="true">{t("coach.library.favourite.only")}</span>
+				</div>
+				{active && (
 					<Button variant="ghost" size="sm" onClick={() => onChange({})}>
 						{t("coach.library.clear")}
 					</Button>
-				</div>
-			)}
+				)}
+			</div>
 		</div>
 	);
 }

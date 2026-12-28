@@ -40,11 +40,12 @@ class TacticalMoveService(
 ) {
 
     @Transactional(readOnly = true)
-    fun list(moment: String?, exerciseId: UUID?, query: String?): List<MoveSummaryResponse> {
+    fun list(moment: String?, exerciseId: UUID?, query: String?, authorId: UUID?): List<MoveSummaryResponse> {
         val needle = query?.trim()?.lowercase()?.ifBlank { null }
         val found = moveRepository.findAll().filter { m ->
             (moment == null || m.moment == moment) &&
                 (exerciseId == null || exerciseId in m.exerciseIds) &&
+                (authorId == null || m.createdBy == authorId) &&
                 (needle == null || m.title.lowercase().contains(needle))
         }.sortedByDescending { it.updatedAt }.take(MAX_LISTED)
         return summaries(found)
@@ -204,6 +205,7 @@ class TacticalMoveService(
             principles = move.principles,
             exerciseIds = move.exerciseIds,
             imageDocumentId = move.imageDocumentId,
+            speed = move.speed,
             imageUrl = move.imageDocumentId?.let { documentService.getDownloadUrls(listOf(it))[it] },
             forkedFromId = move.forkedFromId,
             currentVersion = move.currentVersion,

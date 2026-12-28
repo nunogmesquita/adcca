@@ -5,7 +5,6 @@ import { authFetch } from "./authFetch";
 import type { Rating } from "./coachAnalysis";
 import type { AttendanceStatus } from "./coachAttendance";
 import type { TeamCalendar } from "./coachCalendar";
-import type { BodyPart, InjuryKind } from "./coachPhysical";
 import type { SeasonPlan, WeekPlan } from "./coachPlan";
 import type { UtPlan } from "./coachPlans";
 import { API_BASE_URL } from "./http";
@@ -82,9 +81,9 @@ export interface InjuryRegisterRow {
 	startedOn: string;
 	athlete: string;
 	level: string;
-	kind: InjuryKind | null;
-	bodyPart: BodyPart | null;
+	/** The coach's note. */
 	description: string | null;
+	/** The treatment, only on injuries recorded until December 2026. */
 	notes: string | null;
 	returnedOn: string | null;
 	recordedBy: string | null;

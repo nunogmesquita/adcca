@@ -43,7 +43,7 @@ describe("CoachTodos", () => {
 		).toHaveAttribute("href", "/treinador/equipas/t1/presencas/e1");
 		expect(
 			screen.getByRole("link", { name: /Ana \(Iniciados A\) está lesionado/ }),
-		).toHaveAttribute("href", "/treinador/atletas/a1/fisico");
+		).toHaveAttribute("href", "/treinador/atletas/a1");
 	});
 
 	it("leaves the profile to its own notice", () => {
@@ -89,7 +89,7 @@ describe("CoachTodos", () => {
 		const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
 		expect(links).toEqual([
 			"/treinador/equipas/t1/jogos/g3/ao-vivo",
-			"/treinador/atletas/a1/fisico",
+			"/treinador/atletas/a1",
 			"/treinador/equipas/t1/jogos/g2/convocatoria",
 		]);
 		expect(screen.getByText("Lesão no jogo vs Rivais por registar: Ana")).toBeTruthy();

@@ -33,6 +33,7 @@ import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
+import { AvailabilityPanel } from "@/features/coach/components/AvailabilityPanel";
 import { SeasonPaperwork } from "@/features/coach/components/SeasonPaperwork";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
@@ -428,12 +429,6 @@ export function AthleteDetailPage() {
 	} else {
 		menuActions = [
 			{
-				key: "physical",
-				label: t("admin.athletes.physicalReport"),
-				icon: "monitor_weight",
-				onSelect: () => navigate(`${panelBase}/atletas/${athleteId}/fisico`),
-			},
-			{
 				key: "enroll",
 				label: t("admin.athletes.enroll"),
 				icon: "how_to_reg",
@@ -476,12 +471,6 @@ export function AthleteDetailPage() {
 		</>
 	) : (
 		<>
-			<Button
-				variant="outline"
-				onClick={() => navigate(`${panelBase}/atletas/${athleteId}/fisico`)}
-			>
-				{t("admin.athletes.physicalReport")}
-			</Button>
 			<Button
 				variant="outline"
 				onClick={() => navigate(`${panelBase}/inscricoes?athleteId=${athleteId}`)}
@@ -543,16 +532,6 @@ export function AthleteDetailPage() {
 			deleteIcon={leaveSeason ? "event_busy" : "archive"}
 			error={error}
 			extraActions={extraActions}
-			readOnlyActions={
-				isErased ? undefined : (
-					<Button
-						variant="outline"
-						onClick={() => navigate(`${panelBase}/atletas/${athleteId}/fisico`)}
-					>
-						{t("admin.athletes.physicalReport")}
-					</Button>
-				)
-			}
 			menuActions={menuActions}
 		>
 			{isErased && (
@@ -587,6 +566,8 @@ export function AthleteDetailPage() {
 				</Alert>
 			)}
 			{ccRequest.dialog}
+
+			{!isArchived && <AvailabilityPanel athleteId={athleteId} />}
 
 			<DetailSection
 				title={t("admin.athletes.form.personalData")}

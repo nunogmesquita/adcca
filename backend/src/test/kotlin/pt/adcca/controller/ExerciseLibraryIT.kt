@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import java.util.UUID
+import org.hamcrest.Matchers.contains
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -127,6 +128,48 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `each coach stars exercises for themselves, and they come first`() {
+        val rondo = createdId("""{"name":"Rondo","part":"MAIN"}""")
+        createdId("""{"name":"Jogo 5x5","part":"MAIN"}""")
+        fun names(query: String, vararg expected: String) =
+            mvc.get("/api/v1/coach/exercises$query") { with(coachJwt) }
+                .andExpect {
+                    jsonPath("$.length()") { value(expected.size) }
+                    if (expected.isNotEmpty()) jsonPath("$[*].name") { value(contains(*expected)) }
+                }
+        names("", "Jogo 5x5", "Rondo")
+
+        // Starring twice is the same as once.
+        repeat(2) {
+            mvc.put("/api/v1/coach/exercises/$rondo/favourite") { with(coachJwt) }
+                .andExpect { status { isNoContent() } }
+        }
+        names("", "Rondo", "Jogo 5x5").andExpect {
+            jsonPath("$[0].favourite") { value(true) }
+            jsonPath("$[1].favourite") { value(false) }
+        }
+        names("?favourite=true", "Rondo")
+
+        // Another coach has none of them.
+        me.cognitoSub = null
+        coachRepository.saveAndFlush(me)
+        other.cognitoSub = "other-sub"
+        coachRepository.saveAndFlush(other)
+        names("?favourite=true")
+        names("", "Jogo 5x5", "Rondo")
+        other.cognitoSub = null
+        coachRepository.saveAndFlush(other)
+        me.cognitoSub = "library-sub"
+        coachRepository.saveAndFlush(me)
+
+        mvc.delete("/api/v1/coach/exercises/$rondo/favourite") { with(coachJwt) }
+            .andExpect { status { isNoContent() } }
+        names("?favourite=true")
+        mvc.put("/api/v1/coach/exercises/${UUID.randomUUID()}/favourite") { with(coachJwt) }
+            .andExpect { status { isNotFound() } }
+    }
+
+    @Test
     fun `the number of players can be a range, found by any number inside it`() {
         createdId("""{"name":"Rondo","part":"MAIN","players":8,"playersMax":10}""")
         mvc.get("/api/v1/coach/exercises?players=9") { with(coachJwt) }.andExpect {
@@ -138,13 +181,6 @@ class ExerciseLibraryIT : IntegrationTestBase() {
         create("""{"name":"x","part":"MAIN","playersMax":10}""").andExpect { status { isBadRequest() } }
         create("""{"name":"x","part":"MAIN","players":8,"playersMax":7}""").andExpect { status { isBadRequest() } }
         create("""{"name":"x","part":"MAIN","players":8,"playersMax":41}""").andExpect { status { isBadRequest() } }
-    }
-
-    @Test
-    fun `what the coach points out is kept with the exercise`() {
-        val id = createdId("""{"name":"Rondo","part":"MAIN","feedback":" Orientar o corpo "}""")
-        mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }
-            .andExpect { jsonPath("$.feedback") { value("Orientar o corpo") } }
     }
 
     @Test
@@ -179,8 +215,7 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     @Test
     fun `an exercise says what it trains, and versions keep it`() {
         val body = """{"name":"Cobertura em 3x2","part":"MAIN","players":7,
-            "details":{"fpfCategory":"DEFESA","moment":"ORGANIZACAO_DEFENSIVA","principles":["CONTENCAO"],
-            "fundamentos":["DE_CORTAR_LINHAS"],"actions":["CD_DOBRAS"],"numericalRelation":" GR+3x2+GR ",
+            "details":{"fpfCategory":"DEFESA","moment":"ORGANIZACAO_DEFENSIVA","numericalRelation":" GR+3x2+GR ",
             "lengthMeters":20,"widthMeters":15,"taskType":"GAME_BASED","controlChaos":3,"contact":true}}"""
         val id = createdId(body)
         mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }.andExpect {
@@ -188,26 +223,17 @@ class ExerciseLibraryIT : IntegrationTestBase() {
             jsonPath("$.details.numericalRelation") { value("GR+3x2+GR") }
             jsonPath("$.details.lengthMeters") { value(20) }
         }
-        mvc.get("/api/v1/coach/exercises?principle=CONTENCAO") { with(coachJwt) }.andExpect {
-            jsonPath("$.length()") { value(1) }
-            jsonPath("$[0].classified") { value(true) }
-            jsonPath("$[0].principles[0]") { value("CONTENCAO") }
-        }
-        mvc.get("/api/v1/coach/exercises?principle=PROGRESSAO") { with(coachJwt) }
-            .andExpect { jsonPath("$.length()") { value(0) } }
     }
 
     @Test
     fun `each sport has its own library, and a volleyball exercise keeps none of the futsal referencial`() {
         createdId("""{"name":"Rondo","part":"MAIN"}""")
         val body = """{"name":"Rececao em W","part":"MAIN","players":6,"sport":"Voleibol",
-            "details":{"fpfCategory":"DEFESA","moment":"ORGANIZACAO_DEFENSIVA","principles":["CONTENCAO"],
-            "fundamentos":[],"actions":[],"numericalRelation":"3x3","taskType":"GAME_BASED","controlChaos":2}}"""
+            "details":{"fpfCategory":"DEFESA","moment":"ORGANIZACAO_DEFENSIVA","numericalRelation":"3x3","taskType":"GAME_BASED","controlChaos":2}}"""
         val id = createdId(body)
         mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }.andExpect {
             jsonPath("$.sport") { value("Voleibol") }
             jsonPath("$.details.moment") { doesNotExist() }
-            jsonPath("$.details.principles.length()") { value(0) }
             jsonPath("$.details.numericalRelation") { doesNotExist() }
             jsonPath("$.details.taskType") { value("GAME_BASED") }
         }
@@ -222,34 +248,23 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a goalkeeper's exercise trains only goalkeeper ações, and the library filters by it`() {
-        val tags = """"principles":["CONTENCAO"],"fundamentos":[],"actions":["GR_DEFESAS","CD_DOBRAS"]"""
-        val keeper = createdId("""{"name":"Defesas baixas","part":"MAIN","details":{"goalkeeper":true,$tags}}""")
-        val field = createdId("""{"name":"Dobras","part":"MAIN","details":{$tags}}""")
-        mvc.get("/api/v1/coach/exercises/$keeper") { with(coachJwt) }.andExpect {
-            jsonPath("$.details.goalkeeper") { value(true) }
-            jsonPath("$.details.principles.length()") { value(0) }
-            jsonPath("$.details.actions.length()") { value(1) }
-            jsonPath("$.details.actions[0]") { value("GR_DEFESAS") }
-        }
-        mvc.get("/api/v1/coach/exercises/$field") { with(coachJwt) }.andExpect {
-            jsonPath("$.details.goalkeeper") { value(false) }
-            jsonPath("$.details.principles[0]") { value("CONTENCAO") }
-            jsonPath("$.details.actions.length()") { value(1) }
-            jsonPath("$.details.actions[0]") { value("CD_DOBRAS") }
-        }
+    fun `an exercise is for the goalkeeper or for field players, and the library filters by it`() {
+        val keeper = createdId("""{"name":"Defesas baixas","part":"MAIN","details":{"goalkeeper":true}}""")
+        createdId("""{"name":"Dobras","part":"MAIN"}""")
+        mvc.get("/api/v1/coach/exercises/$keeper") { with(coachJwt) }
+            .andExpect { jsonPath("$.details.goalkeeper") { value(true) } }
         mvc.get("/api/v1/coach/exercises?goalkeeper=true") { with(coachJwt) }.andExpect {
             jsonPath("$.length()") { value(1) }
             jsonPath("$[0].name") { value("Defesas baixas") }
             jsonPath("$[0].goalkeeper") { value(true) }
-            jsonPath("$[0].classified") { value(true) }
         }
         mvc.get("/api/v1/coach/exercises?goalkeeper=false") { with(coachJwt) }.andExpect {
             jsonPath("$.length()") { value(1) }
             jsonPath("$[0].name") { value("Dobras") }
         }
-        val volleyTags = """"goalkeeper":true,"principles":[],"fundamentos":[],"actions":[]"""
-        val volley = createdId("""{"name":"Manchete","part":"MAIN","sport":"Voleibol","details":{$volleyTags}}""")
+        val volley = createdId(
+            """{"name":"Manchete","part":"MAIN","sport":"Voleibol","details":{"goalkeeper":true}}""",
+        )
         mvc.get("/api/v1/coach/exercises/$volley") { with(coachJwt) }
             .andExpect { jsonPath("$.details.goalkeeper") { value(false) } }
     }
@@ -260,32 +275,19 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `an exercise with no tags stays usable, unclassified`() {
-        createdId("""{"name":"Antigo","part":"MAIN"}""")
-        mvc.get("/api/v1/coach/exercises") { with(coachJwt) }.andExpect {
-            jsonPath("$[0].classified") { value(false) }
-            jsonPath("$[0].principles.length()") { value(0) }
-        }
-    }
-
-    @Test
-    fun `tags must exist in the Referencial, and any number of principles is taken`() {
+    fun `the moment must exist in the Referencial, and control-chaos goes from 1 to 5`() {
         fun tagged(details: String) = create("""{"name":"X","part":"MAIN","details":$details}""")
-        tagged("""{"principles":["NOPE"]}""").andExpect { status { isBadRequest() } }
         tagged("""{"moment":"NOPE"}""").andExpect { status { isBadRequest() } }
-        tagged("""{"fundamentos":["NOPE"]}""").andExpect { status { isBadRequest() } }
-        val three = """"principles":["CONTENCAO","PROGRESSAO","COBERTURA_OFENSIVA"],"fundamentos":[],"actions":[]"""
-        tagged("{$three}").andExpect { status { isCreated() } }
         tagged("""{"controlChaos":6}""").andExpect { status { isBadRequest() } }
     }
 
     @Test
-    fun `an exercise saved before tags opens as unclassified`() {
+    fun `an exercise saved before it had details opens`() {
         val id = createdId("""{"name":"Rondo","part":"INITIAL"}""")
         jdbc.update("UPDATE exercises SET details = '{}'")
         mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }.andExpect {
             status { isOk() }
-            jsonPath("$.details.principles.length()") { value(0) }
+            jsonPath("$.details.goalkeeper") { value(false) }
         }
     }
 

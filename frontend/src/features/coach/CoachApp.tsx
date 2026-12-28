@@ -11,7 +11,6 @@ import { CoachDashboard } from "@/features/coach/layout/CoachDashboard";
 import { CoachLayout } from "@/features/coach/layout/CoachLayout";
 import { ExercisePage } from "@/features/coach/library/ExercisePage";
 import { registerOfflineApp } from "@/features/coach/live/offlineApp";
-import { PhysicalReportPage } from "@/features/coach/physical/PhysicalReportPage";
 import { GamePlanPage } from "@/features/coach/playbook/GamePlanPage";
 import { MoveEditorPage } from "@/features/coach/playbook/MoveEditorPage";
 import { MovesLibraryPage } from "@/features/coach/playbook/MovesLibraryPage";
@@ -52,7 +51,6 @@ import {
 	TrainingsWeekPage,
 	TrainingsYearPage,
 } from "@/features/coach/teams/TrainingViews";
-import { WarmupPage } from "@/features/coach/teams/WarmupPage";
 import { CoachAlbumPage, CoachGalleryPage } from "@/features/gallery/TeamGalleryRoutes";
 import { ClubsManager } from "@/features/games/components/ClubsManager";
 
@@ -68,7 +66,6 @@ export function CoachApp() {
 					<Route index element={<CoachDashboard />} />
 					<Route path="atletas" element={<AthletesPage />} />
 					<Route path="atletas/:id" element={<AthleteDetailPage />} />
-					<Route path="atletas/:id/fisico" element={<PhysicalReportPage />} />
 					<Route path="encarregados-educacao" element={<ParentsPage />} />
 					<Route path="encarregados-educacao/:id" element={<ParentDetailPage />} />
 					<Route path="atividades" element={<ActivitiesPage />} />
@@ -117,6 +114,8 @@ export function CoachApp() {
 						<Route element={<FeatureGate need={(f) => f.full} />}>
 							<Route path="ut" element={<TrainingUnitsPage />} />
 							<Route path="treinos/:eventId" element={<TrainingPlanPage />} />
+							{/* Aquecimento is gone; its old address opens the plans. */}
+							<Route path="aquecimento" element={<Navigate to="../planos" replace />} />
 							<Route path="equipa-tecnica" element={<StaffPage />} />
 							{/* Funções is part of Equipa técnica now; its old address opens it. */}
 							<Route path="funcoes" element={<Navigate to="../equipa-tecnica" replace />} />
@@ -127,7 +126,7 @@ export function CoachApp() {
 							<Route path="jogos/:eventId" element={<GameLayout />}>
 								<Route index element={<Navigate to="convocatoria" replace />} />
 								<Route path="convocatoria" element={<GameCallUpPage />} />
-								{/* Funções and Aquecimento are the team's, not one game's: old links open the call-up. */}
+								{/* Funções is the team's and Aquecimento is gone: old links open the call-up. */}
 								<Route path="funcoes" element={<Navigate to="../convocatoria" replace />} />
 								<Route path="aquecimento" element={<Navigate to="../convocatoria" replace />} />
 								<Route element={<FeatureGate need={(f) => f.playbook} inGame />}>
@@ -147,9 +146,6 @@ export function CoachApp() {
 							{/* Físico is part of Plantel now; its old address opens it. */}
 							<Route path="fisico" element={<Navigate to="../plantel" replace />} />
 							<Route path="fisico/avaliacoes/:assessmentId" element={<AssessmentPage />} />
-						</Route>
-						<Route element={<FeatureGate need={(f) => f.warmup} />}>
-							<Route path="aquecimento" element={<WarmupPage />} />
 						</Route>
 						<Route element={<FeatureGate need={(f) => f.playbook} />}>
 							<Route path="caderno" element={<PlaybookPage />} />

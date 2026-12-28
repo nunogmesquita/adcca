@@ -16,7 +16,7 @@ export interface MoveVideo {
  * The whole move as a video, made as fast as the computer can rather than played in real time. MP4,
  * which every phone and WhatsApp open; WebM only where the browser cannot make one.
  */
-export async function videoOf(frames: readonly DiagramFrame[]): Promise<MoveVideo> {
+export async function videoOf(frames: readonly DiagramFrame[], speed = 1): Promise<MoveVideo> {
 	// Only a download needs the video library, so the editor opens without it.
 	const { BufferTarget, CanvasSource, canEncodeVideo, Mp4OutputFormat, Output, WebMOutputFormat } =
 		await import("mediabunny");
@@ -33,9 +33,9 @@ export async function videoOf(frames: readonly DiagramFrame[]): Promise<MoveVide
 	const source = new CanvasSource(canvas, { codec: mp4 ? "avc" : "vp9", bitrate: BITRATE });
 	output.addVideoTrack(source, { frameRate: PER_SECOND });
 	await output.start();
-	const count = Math.ceil((animationLength(frames) / 1000) * PER_SECOND);
+	const count = Math.ceil((animationLength(frames) / speed / 1000) * PER_SECOND);
 	for (let i = 0; i < count; i++) {
-		paint(context, momentAt(frames, (i * 1000) / PER_SECOND).frame, WIDTH);
+		paint(context, momentAt(frames, (i * 1000 * speed) / PER_SECOND).frame, WIDTH);
 		await source.add(i / PER_SECOND, 1 / PER_SECOND);
 	}
 	await output.finalize();

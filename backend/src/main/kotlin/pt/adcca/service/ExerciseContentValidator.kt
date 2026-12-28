@@ -8,7 +8,6 @@ import pt.adcca.model.DiagramFrame
 import pt.adcca.model.ExerciseContent
 import pt.adcca.model.ExerciseDetails
 import pt.adcca.model.ExerciseMaterial
-import pt.adcca.model.enums.ActionGrouping
 import pt.adcca.model.enums.UtPart
 
 /** Checks what a coach typed for an exercise, in the library or in a training plan. */
@@ -43,7 +42,6 @@ class ExerciseContentValidator(
             constraints = long(request.constraints, "condicionantes"),
             objectives = long(request.objectives, "comportamentos desejados"),
             description = long(request.description, "descrição"),
-            feedback = long(request.feedback, "aspetos a realçar"),
             durationSeconds = request.durationSeconds,
             repetitions = request.repetitions,
             restSeconds = request.restSeconds,
@@ -75,54 +73,15 @@ class ExerciseContentValidator(
         if (least == null || most !in least..MAX_PLAYERS) throw BadRequestException(invalid("nº de jogadores"))
     }
 
-    /** Codes must exist in the Referencial; fundamentos and actions are the coach's choice beyond that. */
+    /** The moment must exist in the Referencial. */
     private fun details(details: ExerciseDetails): ExerciseDetails {
         within(details.lengthMeters, 1..MAX_METERS, "comprimento")
         within(details.widthMeters, 1..MAX_METERS, "largura")
         within(details.controlChaos, 1..MAX_CONTROL_CHAOS, "controlo-caos")
-        val tagged = details.moment != null || details.principles.isNotEmpty() ||
-            details.fundamentos.isNotEmpty() || details.actions.isNotEmpty()
-        if (tagged) requireKnown(details)
-        return forPlayers(details)
-            .copy(numericalRelation = text(details.numericalRelation, MAX_RELATION, "relação numérica"))
-    }
-
-    /**
-     * A goalkeeper's exercise trains only the goalkeeper's ações, and a field players' one none of
-     * them. What does not fit is dropped rather than refused, so an exercise tagged before the split
-     * still saves.
-     */
-    private fun forPlayers(details: ExerciseDetails): ExerciseDetails {
-        if (details.actions.isEmpty() && !details.goalkeeper) return details
-        val goalkeeperActions = referencialService.referencial().actions
-            .filter { it.grouping == ActionGrouping.GOALKEEPER }
-            .map { it.code }
-            .toSet()
-        return if (details.goalkeeper) {
-            details.copy(
-                principles = emptyList(),
-                fundamentos = emptyList(),
-                actions = details.actions.filter { it in goalkeeperActions },
-            )
-        } else {
-            details.copy(actions = details.actions.filterNot { it in goalkeeperActions })
-        }
-    }
-
-    private fun requireKnown(details: ExerciseDetails) {
-        val known = referencialService.referencial()
-        if (details.moment != null && known.moments.none { it.code == details.moment }) {
+        if (details.moment != null && referencialService.referencial().moments.none { it.code == details.moment }) {
             throw BadRequestException(invalid("momento"))
         }
-        if (!known.principles.map { it.code }.containsAll(details.principles)) {
-            throw BadRequestException(invalid("princípios"))
-        }
-        if (!known.fundamentos.map { it.code }.containsAll(details.fundamentos)) {
-            throw BadRequestException(invalid("fundamentos"))
-        }
-        if (!known.actions.map { it.code }.containsAll(details.actions)) {
-            throw BadRequestException(invalid("ações"))
-        }
+        return details.copy(numericalRelation = text(details.numericalRelation, MAX_RELATION, "relação numérica"))
     }
 
     /** A free text of up to [MAX_LONG] letters, or null when blank. */

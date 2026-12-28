@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router";
 import { savePeriodNote } from "@/api/coachCalendar";
 import { t } from "@/i18n";
 import {
@@ -33,7 +32,7 @@ const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 /** Microciclo of a team that does not plan: its week of events, with a note for the week. */
 export function CalendarWeekView() {
 	const { teamId } = useTeamContext();
-	const { calendar, today, focus, setFocus, editEvent, addEvent } = usePlansOutlet();
+	const { calendar, today, focus, setFocus, selectEvent, addEvent } = usePlansOutlet();
 	const days = weekDays(focus);
 	const title = `${t("coach.calendar.weekNumber", { week: weekKey(focus).slice(-2) })} · ${rangeFormat.format(asDate(days[0] ?? focus))} – ${rangeFormat.format(asDate(days[6] ?? focus))}`;
 
@@ -57,7 +56,7 @@ export function CalendarWeekView() {
 				today={today}
 				events={calendar.events}
 				blackouts={calendar.blackouts}
-				onSelectEvent={editEvent}
+				onSelectEvent={selectEvent}
 				onAddEvent={addEvent}
 			/>
 		</div>
@@ -67,7 +66,7 @@ export function CalendarWeekView() {
 /** Mesociclo of a team that does not plan: its month of events, with a note for the month. */
 export function CalendarMonthView() {
 	const { teamId } = useTeamContext();
-	const { calendar, today, focus, setFocus, editEvent, addEvent, reload } = usePlansOutlet();
+	const { calendar, today, focus, setFocus, selectEvent, addEvent, reload } = usePlansOutlet();
 	const month = monthKey(focus);
 	const title = monthFormat.format(asDate(monthStart(month)));
 
@@ -94,7 +93,7 @@ export function CalendarMonthView() {
 				today={today}
 				events={calendar.events}
 				blackouts={calendar.blackouts}
-				onSelectEvent={editEvent}
+				onSelectEvent={selectEvent}
 				onAddEvent={addEvent}
 			/>
 		</div>
@@ -103,8 +102,7 @@ export function CalendarMonthView() {
 
 /** Macrociclo of a team that does not plan: the season at a glance. */
 export function CalendarSeasonView() {
-	const navigate = useNavigate();
-	const { calendar, today, setFocus } = usePlansOutlet();
+	const { calendar, today, selectDay } = usePlansOutlet();
 	const { settings, events, blackouts } = calendar;
 
 	return (
@@ -114,10 +112,7 @@ export function CalendarSeasonView() {
 			today={today}
 			events={events}
 			blackouts={blackouts}
-			onSelectDay={(day) => {
-				setFocus(day);
-				navigate("../microciclo");
-			}}
+			onSelectDay={selectDay}
 		/>
 	);
 }

@@ -29,23 +29,34 @@ describe("ExerciseFilters", () => {
 	it("filters the futsal library by goalkeepers' or field players' exercises", async () => {
 		const onChange = vi.fn();
 		const { rerender } = render(
-			<ExerciseFilters
-				filters={{ principle: "CONTENCAO" }}
-				authors={authors}
-				onChange={onChange}
-			/>,
+			<ExerciseFilters filters={{ q: "rondo" }} authors={authors} onChange={onChange} />,
 		);
 		const forWho = screen.getByLabelText(/^Para/);
 		await userEvent.selectOptions(forWho, "field");
-		expect(onChange).toHaveBeenLastCalledWith({ principle: "CONTENCAO", goalkeeper: false });
+		expect(onChange).toHaveBeenLastCalledWith({ q: "rondo", goalkeeper: false });
 		await userEvent.selectOptions(forWho, "goalkeeper");
-		expect(onChange).toHaveBeenLastCalledWith({ goalkeeper: true, principle: undefined });
+		expect(onChange).toHaveBeenLastCalledWith({ q: "rondo", goalkeeper: true });
 
 		rerender(
 			<ExerciseFilters filters={{ goalkeeper: true }} authors={authors} onChange={onChange} />,
 		);
 		await userEvent.selectOptions(screen.getByLabelText(/^Para/), "");
-		expect(onChange).toHaveBeenLastCalledWith({ goalkeeper: undefined, principle: undefined });
+		expect(onChange).toHaveBeenLastCalledWith({ goalkeeper: undefined });
+	});
+
+	it("leaves only the coach's favourites", async () => {
+		const onChange = vi.fn();
+		const { rerender } = render(
+			<ExerciseFilters filters={{ q: "rondo" }} authors={authors} onChange={onChange} />,
+		);
+		await userEvent.click(screen.getByRole("switch", { name: "Só favoritos" }));
+		expect(onChange).toHaveBeenLastCalledWith({ q: "rondo", favourite: true });
+		rerender(
+			<ExerciseFilters filters={{ favourite: true }} authors={authors} onChange={onChange} />,
+		);
+		expect(screen.getByRole("button", { name: "Limpar filtros" })).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("switch", { name: "Só favoritos" }));
+		expect(onChange).toHaveBeenLastCalledWith({ favourite: undefined });
 	});
 
 	it("offers to clear only when a filter is on", async () => {

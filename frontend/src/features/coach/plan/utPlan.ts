@@ -7,11 +7,9 @@ import type {
 } from "@/api/coachLibrary";
 import { MATERIAL_ITEMS, UT_PARTS } from "@/api/coachLibrary";
 import type {
-	PlanBase,
 	PlanExercise,
 	PlanExerciseInput,
 	SavePlanInput,
-	SaveTemplateInput,
 	UtGoal,
 	UtPlan,
 	UtReview,
@@ -82,20 +80,6 @@ export function draftFromPlan(plan: UtPlan): PlanDraft {
 		actualMinutes: number(plan.actualMinutes),
 		review: plan.review ?? {},
 		splitGoalkeepers: plan.splitGoalkeepers ?? true,
-	};
-}
-
-/**
- * A template or another training gives the objectives, the material and the exercises; everything
- * else this training already says stays.
- */
-export function draftFromBase(draft: PlanDraft, base: PlanBase): PlanDraft {
-	return {
-		...draft,
-		objectives: base.objectives ?? "",
-		material: base.material ?? "",
-		exercises: base.exercises.map(draftExercise),
-		goals: goalsFrom(base.goals, base.objectives),
 	};
 }
 
@@ -186,18 +170,9 @@ export function toSaveInput(draft: PlanDraft, version: number | null): SavePlanI
 	};
 }
 
-export function toTemplateInput(draft: PlanDraft, name: string): SaveTemplateInput {
-	return {
-		name: name.trim(),
-		objectives: planObjectives(draft),
-		material: orNull(draft.material),
-		exercises: exerciseInputs(draft),
-	};
-}
-
-/** Whether what is on screen differs from what was saved. */
-export function isDirty(draft: PlanDraft, saved: PlanDraft): boolean {
-	return JSON.stringify(toSaveInput(draft, null)) !== JSON.stringify(toSaveInput(saved, null));
+/** Whether two drafts would be saved as the same plan. */
+export function samePlan(a: PlanDraft, b: PlanDraft): boolean {
+	return JSON.stringify(toSaveInput(a, null)) === JSON.stringify(toSaveInput(b, null));
 }
 
 export function addExercise(draft: PlanDraft, exercise: DraftExercise): PlanDraft {
@@ -406,7 +381,6 @@ function toContent(source: ExerciseContent): ExerciseContent {
 		constraints: source.constraints,
 		objectives: source.objectives,
 		description: source.description,
-		feedback: source.feedback,
 		durationSeconds: source.durationSeconds,
 		repetitions: source.repetitions,
 		restSeconds: source.restSeconds,

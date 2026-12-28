@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { saveBodyMeasures } from "@/api/coachPhysical";
+import { type AttendanceStats, saveBodyMeasures, saveInjured } from "@/api/coachPhysical";
 import { type SquadAthlete, updateRosterEntry } from "@/api/coachTeams";
 import { Field } from "@/components/form/Field";
 import { RosterEntryFields } from "@/components/form/RosterEntryFields";
@@ -19,8 +19,9 @@ import {
 } from "@/utils/playerPosition";
 import { shortName } from "@/utils/shortName";
 import { hasJerseyNumbers } from "@/utils/sportRules";
-import { AvailabilityBadge } from "../components/AvailabilityBadge";
+import { InjuredFields } from "../components/InjuredFields";
 import { PaperworkBadges } from "../components/PaperworkBadges";
+import { injuredChanged, injuredDraft, injuredInput } from "../physical/injured";
 
 interface AthleteDetailModalProps {
 	sport: string;
@@ -32,14 +33,16 @@ interface AthleteDetailModalProps {
 	/** The rest of the squad, for the shirt-number check. */
 	teammates?: readonly SquadAthlete[];
 	teamId: string;
+	/** Trainings attended in this team; left out while not known. */
+	attendance?: AttendanceStats;
 	onClose: () => void;
-	/** The player as saved (number, position, height, weight); the dialog then closes. */
+	/** The player as saved (number, position, height, weight, injured); the dialog then closes. */
 	onRosterEntrySaved: (updated: SquadAthlete) => void;
 }
 
 /**
- * A squad player: their profile and availability, and what the coach edits (shirt number,
- * position, height and weight), saved with one Guardar. Closing with unsaved changes asks first.
+ * A squad player: their profile and attendance, and what the coach edits (shirt number, position,
+ * height and weight, whether they are injured), saved with one Guardar. Closing with unsaved changes asks first.
  */
 export function AthleteDetailModal({
 	sport,
@@ -48,6 +51,7 @@ export function AthleteDetailModal({
 	athlete,
 	teammates = [],
 	teamId,
+	attendance,
 	onClose,
 	onRosterEntrySaved,
 }: Readonly<AthleteDetailModalProps>) {
@@ -55,6 +59,7 @@ export function AthleteDetailModal({
 	const [position, setPosition] = useState<PlayerPosition | null>(athlete.position);
 	const [height, setHeight] = useState(athlete.height?.toString() ?? "");
 	const [weight, setWeight] = useState(athlete.weight?.toString() ?? "");
+	const [injured, setInjured] = useState(injuredDraft(athlete.injury));
 	const [error, setError] = useState<string | null>(null);
 
 	const editsRoster = hasJerseyNumbers(sport) || positionsOf(sport, level).length > 0;
@@ -70,7 +75,8 @@ export function AthleteDetailModal({
 	const newHeight = changed(height, athlete.height);
 	const newWeight = changed(weight, athlete.weight);
 	const bodyDirty = newHeight !== undefined || newWeight !== undefined;
-	const dirty = rosterDirty || bodyDirty;
+	const injuredDirty = injuredChanged(injured, athlete.injury);
+	const dirty = rosterDirty || bodyDirty || injuredDirty;
 
 	const save = async () => {
 		if (rosterDirty && number === undefined) return false;
@@ -90,7 +96,12 @@ export function AthleteDetailModal({
 					height: newHeight,
 					weight: newWeight,
 				});
-				onRosterEntrySaved({ ...updated, height: body.height, weight: body.weight });
+				updated = { ...updated, height: body.height, weight: body.weight };
+				onRosterEntrySaved(updated);
+			}
+			if (injuredDirty) {
+				const { injury } = await saveInjured(athlete.athleteId, injuredInput(injured));
+				onRosterEntrySaved({ ...updated, injury });
 			}
 			return true;
 		} catch (err) {
@@ -183,15 +194,14 @@ export function AthleteDetailModal({
 					{t("coach.athleteModal.availabilityTitle")}
 				</h4>
 				<div className="flex flex-wrap items-center gap-2">
-					<AvailabilityBadge injury={athlete.injury} />
 					<PaperworkBadges emd={athlete.emd} modelo2={athlete.modelo2} />
 				</div>
-				{athlete.injury?.description && (
-					<p className="text-sm text-text-light">{athlete.injury.description}</p>
-				)}
-				<ButtonLink to={`/treinador/atletas/${athlete.athleteId}/fisico`} variant="link">
-					{t("coach.athleteModal.availabilityManage")}
-				</ButtonLink>
+				<InjuredFields
+					value={injured}
+					onChange={setInjured}
+					injury={athlete.injury}
+					attendance={attendance}
+				/>
 			</div>
 		</EditDialog>
 	);

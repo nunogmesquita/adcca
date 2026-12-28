@@ -44,6 +44,24 @@ describe("ExerciseCard", () => {
 		expect(onAction).toHaveBeenCalledWith(exercise);
 	});
 
+	it("stars it without doing the action", async () => {
+		const onAction = vi.fn();
+		const onFavourite = vi.fn();
+		render(
+			<ul>
+				<ExerciseCard
+					exercise={exercise}
+					actionLabel="Abrir"
+					onAction={onAction}
+					onFavourite={onFavourite}
+				/>
+			</ul>,
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Favorito: Rondo 4x2" }));
+		expect(onFavourite).toHaveBeenCalledWith(exercise, true);
+		expect(onAction).not.toHaveBeenCalled();
+	});
+
 	it("opens the diagram large on a click, without doing the action", async () => {
 		const onAction = vi.fn();
 		const { container } = render(

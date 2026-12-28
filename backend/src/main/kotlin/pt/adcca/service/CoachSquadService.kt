@@ -3,8 +3,8 @@ package pt.adcca.service
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.OpenInjuryResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
-import pt.adcca.controller.dto.SquadInjuryResponse
 import pt.adcca.controller.dto.UpdateRosterEntryRequest
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AthleteInjury
@@ -100,13 +100,7 @@ class CoachSquadService(
             photoUrl = photoUrl,
             height = athlete.height,
             weight = athlete.weight,
-            injury = injury?.let {
-                SquadInjuryResponse(
-                    description = it.description,
-                    expectedReturn = it.expectedReturn,
-                    stage = it.stage,
-                )
-            },
+            injury = injury?.let { OpenInjuryResponse(it.startedOn, it.description) },
             emd = emd,
         )
 }

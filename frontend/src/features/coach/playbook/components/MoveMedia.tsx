@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { DiagramFrame } from "@/api/coachMoves";
+import { type DiagramFrame, MOVE_SPEEDS } from "@/api/coachMoves";
 import { ICONS } from "@/components/ui";
 import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
@@ -16,10 +16,23 @@ interface MoveMediaProps {
 	readonly playing: boolean;
 	readonly onPlay: (playing: boolean) => void;
 	readonly onError: (message: string) => void;
+	/** How fast it plays, also in the video. */
+	readonly speed?: number;
+	/** Absent where the speed can only be seen. */
+	readonly onSpeed?: (speed: number) => void;
 }
 
 /** A move's play button, a picture of the step in sight, and the video to send to someone. */
-export function MoveMedia({ title, frames, frame, playing, onPlay, onError }: MoveMediaProps) {
+export function MoveMedia({
+	title,
+	frames,
+	frame,
+	playing,
+	onPlay,
+	onError,
+	speed = 1,
+	onSpeed,
+}: MoveMediaProps) {
 	const [busy, setBusy] = useState(false);
 
 	const download = async (make: () => Promise<{ blob: Blob; extension: string }>) => {
@@ -48,6 +61,21 @@ export function MoveMedia({ title, frames, frame, playing, onPlay, onError }: Mo
 					onClick={() => onPlay(!playing)}
 				/>
 			)}
+			{frames.length > 1 && onSpeed && (
+				<select
+					aria-label={t("coach.moves.animation.speed")}
+					title={t("coach.moves.animation.speed")}
+					className="form-input w-auto"
+					value={speed}
+					onChange={(e) => onSpeed(Number(e.target.value))}
+				>
+					{MOVE_SPEEDS.map((option) => (
+						<option key={option} value={option}>
+							{String(option).replace(".", ",")}x
+						</option>
+					))}
+				</select>
+			)}
 			<IconButton
 				icon={ICONS.photo}
 				label={t("coach.moves.animation.picture")}
@@ -65,7 +93,7 @@ export function MoveMedia({ title, frames, frame, playing, onPlay, onError }: Mo
 					bordered
 					className="bg-surface"
 					disabled={busy}
-					onClick={() => download(() => videoOf(frames))}
+					onClick={() => download(() => videoOf(frames, speed))}
 				/>
 			)}
 		</div>

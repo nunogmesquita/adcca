@@ -5,38 +5,34 @@ import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.model.roundedMinutes
 import pt.adcca.controller.dto.HalfRatingRequest
 import pt.adcca.controller.dto.HalfRatingResponse
-import pt.adcca.controller.dto.TrainedMinutesResponse
+import pt.adcca.controller.dto.TrainedResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.GameHalfRating
 import pt.adcca.model.Team
 import pt.adcca.model.TeamIndicator
-import pt.adcca.model.UtPlanExercise
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.GameHalfRatingRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
-import pt.adcca.repository.UtPlanExerciseRepository
 import pt.adcca.repository.UtPlanRepository
 
-/** What was trained, from the plans of sessions already held, and the team's half-time ratings. */
+/** How many planned sessions were already held, and the team's half-time ratings. */
 @Service
 class AnalysisService(
     private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val planRepository: UtPlanRepository,
-    private val exerciseRepository: UtPlanExerciseRepository,
     private val halfRatingRepository: GameHalfRatingRepository,
     private val referencialService: ReferencialService,
 ) {
 
     @Transactional(readOnly = true)
-    fun trained(teamId: UUID, coachId: UUID, from: LocalDate?, to: LocalDate?): TrainedMinutesResponse {
+    fun trained(teamId: UUID, coachId: UUID, from: LocalDate?, to: LocalDate?): TrainedResponse {
         accessibleTeam(teamId, coachId, TeamAccess.READ)
         val now = Instant.now()
         val sessions = eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.TRAINING)
@@ -45,24 +41,7 @@ class AnalysisService(
                 val day = LocalDate.ofInstant(event.startsAt, CalendarRules.LISBON)
                 (from == null || !day.isBefore(from)) && (to == null || !day.isAfter(to))
             }
-        val plans = planRepository.findByEventIdIn(sessions.map { it.id!! })
-        val done = exerciseRepository.findByPlanIdInOrderByPosition(plans.map { it.id!! }).filter { !it.notDone }
-        return TrainedMinutesResponse(
-            sessions = plans.size,
-            exercises = done.size,
-            classified = done.count { it.content.details.principles.isNotEmpty() },
-            principles = tally(done) { it.content.details.principles },
-            fundamentos = tally(done) { it.content.details.fundamentos },
-        )
-    }
-
-    private fun tally(exercises: List<UtPlanExercise>, tags: (UtPlanExercise) -> List<String>): Map<String, Int> {
-        val seconds = mutableMapOf<String, Int>()
-        for (exercise in exercises) {
-            val volume = exercise.content.volumeSeconds()
-            for (tag in tags(exercise)) seconds.merge(tag, volume, Int::plus)
-        }
-        return seconds.mapValues { (_, s) -> roundedMinutes(s) }
+        return TrainedResponse(sessions = planRepository.findByEventIdIn(sessions.map { it.id!! }).size)
     }
 
     @Transactional(readOnly = true)

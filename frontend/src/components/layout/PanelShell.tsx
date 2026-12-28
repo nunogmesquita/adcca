@@ -7,6 +7,7 @@ import { ErrorToast, Icon, SuccessToast, ThemeToggle } from "@/components/ui";
 import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
+import { BackToTop } from "./BackToTop";
 
 export interface PanelNavLeaf {
 	to: string;
@@ -150,6 +151,7 @@ export function PanelShell({
 					{banner}
 					{children}
 				</main>
+				<BackToTop />
 			</div>
 
 			{hasTabs && (

@@ -54,7 +54,6 @@ export interface TeamFeatures {
 	setScores: boolean;
 	video: boolean;
 	playbook: boolean;
-	warmup: boolean;
 	planning: "NONE" | "OPTIONAL" | "REQUIRED";
 	tagging: boolean;
 	tactics: boolean;
