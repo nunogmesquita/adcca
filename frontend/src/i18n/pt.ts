@@ -4883,7 +4883,6 @@ export const pt = {
 		dashboard: {
 			welcome: "Bem-vindo",
 			subtitle: "Painel do treinador: as suas equipas e atletas desta época.",
-			allTeams: "Ver todas",
 			sessionsToday: "Hoje",
 			sessionsNone: "Sem eventos nos próximos dias.",
 			sessionsError: "Não foi possível carregar os eventos.",
