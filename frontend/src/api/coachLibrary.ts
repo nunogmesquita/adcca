@@ -112,6 +112,8 @@ export interface ExerciseSummary {
 	updatedAt: string;
 	sport?: string;
 	goalkeeper?: boolean;
+	/** Starred by this coach: theirs come first. */
+	favourite?: boolean;
 }
 
 export interface Exercise extends ExerciseContent {
@@ -132,6 +134,8 @@ export interface ExerciseFilters {
 	sport?: string;
 	/** Goalkeepers' exercises, field players' ones, or both when left out. */
 	goalkeeper?: boolean;
+	/** Only those the coach starred. */
+	favourite?: boolean;
 }
 
 export type UploadedDiagram = UploadedFile;
@@ -145,6 +149,7 @@ export async function fetchExercises(filters: ExerciseFilters = {}): Promise<Exe
 	if (filters.q?.trim()) params.set("q", filters.q.trim());
 	if (filters.sport) params.set("sport", filters.sport);
 	if (filters.goalkeeper != null) params.set("goalkeeper", String(filters.goalkeeper));
+	if (filters.favourite) params.set("favourite", "true");
 	const query = params.toString();
 	const response = await authFetch(query ? `${BASE}?${query}` : BASE);
 	return response.json();
@@ -167,6 +172,11 @@ export async function updateExercise(id: string, input: ExerciseInput): Promise<
 
 export async function deleteExercise(id: string): Promise<void> {
 	await authFetch(`${BASE}/${id}`, { method: "DELETE" });
+}
+
+/** Stars an exercise for this coach alone, or takes the star off. */
+export async function setFavourite(id: string, favourite: boolean): Promise<void> {
+	await authFetch(`${BASE}/${id}/favourite`, { method: favourite ? "PUT" : "DELETE" });
 }
 
 /** Deletes several exercises at once. */

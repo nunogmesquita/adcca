@@ -6511,6 +6511,13 @@ export const pt = {
 			players: "Nº de jogadores",
 			playersShort: "{{count}} jogadores",
 			minutesShort: "{{count}} min",
+			favourite: {
+				star: "Favorito: {{name}}",
+				add: "Juntar aos favoritos",
+				remove: "Tirar dos favoritos",
+				only: "Só favoritos",
+				error: "Não foi possível mudar os favoritos.",
+			},
 			clear: "Limpar filtros",
 			by: "{{author}} · {{date}}",
 			unknownAuthor: "Autor desconhecido",

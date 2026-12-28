@@ -44,6 +44,21 @@ describe("ExerciseFilters", () => {
 		expect(onChange).toHaveBeenLastCalledWith({ goalkeeper: undefined });
 	});
 
+	it("leaves only the coach's favourites", async () => {
+		const onChange = vi.fn();
+		const { rerender } = render(
+			<ExerciseFilters filters={{ q: "rondo" }} authors={authors} onChange={onChange} />,
+		);
+		await userEvent.click(screen.getByRole("switch", { name: "Só favoritos" }));
+		expect(onChange).toHaveBeenLastCalledWith({ q: "rondo", favourite: true });
+		rerender(
+			<ExerciseFilters filters={{ favourite: true }} authors={authors} onChange={onChange} />,
+		);
+		expect(screen.getByRole("button", { name: "Limpar filtros" })).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("switch", { name: "Só favoritos" }));
+		expect(onChange).toHaveBeenLastCalledWith({ favourite: undefined });
+	});
+
 	it("offers to clear only when a filter is on", async () => {
 		const onChange = vi.fn();
 		const { rerender } = render(

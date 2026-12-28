@@ -11,6 +11,7 @@ export function toSearch(filters: ExerciseFilters): Record<string, string> {
 		...(filters.players != null && { jogadores: String(filters.players) }),
 		...(filters.authorId && { autor: filters.authorId }),
 		...(filters.goalkeeper != null && { para: filters.goalkeeper ? "gr" : "campo" }),
+		...(filters.favourite && { favoritos: "1" }),
 	};
 }
 
@@ -22,5 +23,6 @@ export function fromSearch(params: URLSearchParams): ExerciseFilters {
 		...(players && /^\d+$/.test(players) && { players: Number(players) }),
 		...(params.get("autor") && { authorId: params.get("autor") as string }),
 		...(forWho && { goalkeeper: forWho === "gr" }),
+		...(params.get("favoritos") === "1" && { favourite: true }),
 	};
 }

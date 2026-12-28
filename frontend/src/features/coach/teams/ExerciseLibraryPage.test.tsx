@@ -11,7 +11,11 @@ vi.mock("@/api/coachReferencial", async (original) => ({
 	fetchReferencial: vi.fn().mockRejectedValue(new Error("not under test")),
 }));
 
-const api = vi.hoisted(() => ({ fetchExercises: vi.fn(), deleteExercises: vi.fn() }));
+const api = vi.hoisted(() => ({
+	fetchExercises: vi.fn(),
+	deleteExercises: vi.fn(),
+	setFavourite: vi.fn(),
+}));
 vi.mock("@/api/coachLibrary", async (actual) => ({
 	...(await actual<typeof import("@/api/coachLibrary")>()),
 	...api,
@@ -147,6 +151,24 @@ describe("ExerciseLibraryPage", () => {
 		const dialog = await screen.findByRole("dialog");
 		await userEvent.click(within(dialog).getByRole("button", { name: "Eliminar exercício" }));
 		await waitFor(() => expect(api.deleteExercises).toHaveBeenCalledWith(["e2"]));
+	});
+
+	it("stars an exercise, which then comes first, and shows only the starred ones", async () => {
+		const other = { ...summary, id: "e2", name: "Jogo 5x5" };
+		api.fetchExercises.mockResolvedValue([summary, other]);
+		api.setFavourite.mockResolvedValue(undefined);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
+		await userEvent.click(await screen.findByRole("button", { name: "Favorito: Jogo 5x5" }));
+		expect(api.setFavourite).toHaveBeenCalledWith("e2", true);
+		await waitFor(() =>
+			expect(screen.getAllByRole("button", { name: /^Editar/ })[0]).toHaveAccessibleName(
+				"Editar exercício: Jogo 5x5",
+			),
+		);
+		await userEvent.click(screen.getByRole("switch", { name: "Só favoritos" }));
+		await waitFor(() =>
+			expect(api.fetchExercises).toHaveBeenLastCalledWith({ favourite: true, sport: "Futsal" }),
+		);
 	});
 
 	it("shows why the list could not load", async () => {

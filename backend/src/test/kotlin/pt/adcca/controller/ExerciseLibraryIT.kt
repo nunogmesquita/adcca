@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import java.util.UUID
+import org.hamcrest.Matchers.contains
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -124,6 +125,48 @@ class ExerciseLibraryIT : IntegrationTestBase() {
             .andExpect { jsonPath("$[0].name") { value("Jogo 5x5") } }
         mvc.get("/api/v1/coach/exercises?authorId=${other.id}") { with(coachJwt) }
             .andExpect { jsonPath("$.length()") { value(0) } }
+    }
+
+    @Test
+    fun `each coach stars exercises for themselves, and they come first`() {
+        val rondo = createdId("""{"name":"Rondo","part":"MAIN"}""")
+        createdId("""{"name":"Jogo 5x5","part":"MAIN"}""")
+        fun names(query: String, vararg expected: String) =
+            mvc.get("/api/v1/coach/exercises$query") { with(coachJwt) }
+                .andExpect {
+                    jsonPath("$.length()") { value(expected.size) }
+                    if (expected.isNotEmpty()) jsonPath("$[*].name") { value(contains(*expected)) }
+                }
+        names("", "Jogo 5x5", "Rondo")
+
+        // Starring twice is the same as once.
+        repeat(2) {
+            mvc.put("/api/v1/coach/exercises/$rondo/favourite") { with(coachJwt) }
+                .andExpect { status { isNoContent() } }
+        }
+        names("", "Rondo", "Jogo 5x5").andExpect {
+            jsonPath("$[0].favourite") { value(true) }
+            jsonPath("$[1].favourite") { value(false) }
+        }
+        names("?favourite=true", "Rondo")
+
+        // Another coach has none of them.
+        me.cognitoSub = null
+        coachRepository.saveAndFlush(me)
+        other.cognitoSub = "other-sub"
+        coachRepository.saveAndFlush(other)
+        names("?favourite=true")
+        names("", "Jogo 5x5", "Rondo")
+        other.cognitoSub = null
+        coachRepository.saveAndFlush(other)
+        me.cognitoSub = "library-sub"
+        coachRepository.saveAndFlush(me)
+
+        mvc.delete("/api/v1/coach/exercises/$rondo/favourite") { with(coachJwt) }
+            .andExpect { status { isNoContent() } }
+        names("?favourite=true")
+        mvc.put("/api/v1/coach/exercises/${UUID.randomUUID()}/favourite") { with(coachJwt) }
+            .andExpect { status { isNotFound() } }
     }
 
     @Test

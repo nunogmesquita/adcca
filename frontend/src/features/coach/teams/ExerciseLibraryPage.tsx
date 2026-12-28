@@ -5,6 +5,7 @@ import {
 	type ExerciseSummary,
 	type ExerciseFilters as Filters,
 	fetchExercises,
+	setFavourite,
 } from "@/api/coachLibrary";
 import {
 	Alert,
@@ -25,6 +26,7 @@ import { coachSports, FUTSAL } from "@/utils/sportRules";
 import { ExerciseCard } from "../components/ExerciseCard";
 import { ExerciseFilters } from "../components/ExerciseFilters";
 import { exportExercises } from "../library/exportExercises";
+import { withFavourite } from "../library/favourites";
 import { fromSearch, toSearch } from "../library/libraryFilters";
 import { useCoachProfile } from "../profile/CoachProfileContext";
 import { librarySports } from "./teamFeatures";
@@ -100,6 +102,15 @@ export function ExerciseLibraryPage() {
 		const next = new Set(selected);
 		if (!next.delete(id)) next.add(id);
 		setSelected(next);
+	};
+
+	const star = async ({ id }: ExerciseSummary, favourite: boolean) => {
+		try {
+			await setFavourite(id, favourite);
+			setItems((now) => withFavourite(now, id, favourite, filters.favourite));
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.library.favourite.error"));
+		}
 	};
 
 	const remove = async () => {
@@ -245,6 +256,7 @@ export function ExerciseLibraryPage() {
 						exercise={exercise}
 						actionLabel={t("coach.library.editTitle")}
 						onAction={({ id }) => navigate(`${PAGE}/${id}`)}
+						onFavourite={(e, favourite) => void star(e, favourite)}
 						selection={{
 							selected: selected.has(exercise.id),
 							onToggle: () => toggle(exercise.id),

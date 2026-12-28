@@ -5,12 +5,15 @@ import { Badge } from "@/components/ui/Badge";
 import { ZoomableImage } from "@/components/ui/ZoomableImage";
 import { t } from "@/i18n";
 import { playersText } from "../library/exerciseForm";
+import { FavouriteStar } from "./FavouriteStar";
 
 interface ExerciseCardProps {
 	readonly exercise: ExerciseSummary;
 	/** What the card does when chosen: open it in the library, or add it to a plan. */
 	readonly actionLabel: string;
 	readonly onAction: (exercise: ExerciseSummary) => void;
+	/** Stars it, or takes the star off. */
+	readonly onFavourite?: (exercise: ExerciseSummary, favourite: boolean) => void;
 	/** What else can be done with it, in a menu at the card's corner. */
 	readonly menu?: MenuAction[];
 	/** Ticks it among several, to delete or export at once. */
@@ -22,6 +25,7 @@ export function ExerciseCard({
 	exercise,
 	actionLabel,
 	onAction,
+	onFavourite,
 	menu,
 	selection,
 }: ExerciseCardProps) {
@@ -78,10 +82,22 @@ export function ExerciseCard({
 					)}
 				</span>
 			</button>
-			{menu && (
+			{(onFavourite || menu) && (
 				// Above the button's stretched area, but under another card's open menu.
-				<div className="relative z-10 shrink-0 self-start has-[[aria-expanded=true]]:z-20">
-					<ActionMenu label={t("coach.library.actions", { name: exercise.name })} actions={menu} />
+				<div className="relative z-10 flex shrink-0 items-center self-start has-[[aria-expanded=true]]:z-20">
+					{onFavourite && (
+						<FavouriteStar
+							name={exercise.name}
+							favourite={exercise.favourite ?? false}
+							onChange={(favourite) => onFavourite(exercise, favourite)}
+						/>
+					)}
+					{menu && (
+						<ActionMenu
+							label={t("coach.library.actions", { name: exercise.name })}
+							actions={menu}
+						/>
+					)}
 				</div>
 			)}
 		</li>

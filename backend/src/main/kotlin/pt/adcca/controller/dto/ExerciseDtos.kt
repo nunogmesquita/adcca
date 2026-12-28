@@ -48,6 +48,8 @@ data class ExerciseSummaryResponse(
     val playersMax: Int? = null,
     /** A goalkeeper's exercise rather than one for field players. */
     val goalkeeper: Boolean = false,
+    /** Starred by the coach who asks. */
+    val favourite: Boolean = false,
 )
 
 data class ExerciseResponse(
