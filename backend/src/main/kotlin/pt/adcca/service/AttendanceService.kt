@@ -219,7 +219,7 @@ class AttendanceService(
         val squad = squadService.activeSquad(team)
         val athleteIds = squad.map { it.athlete.id!! } + saved.filter { it.guest }.mapNotNull { it.athleteId }
         // The simple sheet only asks who came: injuries are kept by the sports with the whole portal.
-        val injured = if (TeamFeatures.of(team).full) injuryService.outOfTraining(athleteIds) else emptySet()
+        val injured = if (TeamFeatures.of(team).full) injuryService.open(athleteIds).keys else emptySet()
         val photos = documentService.getPhotoUrls(EntityType.ATHLETE, athleteIds)
         val savedByAthlete = saved.filter { it.athleteId != null }.associateBy { it.athleteId!! }
         val guestAthletes = athleteRepository.findAllById(saved.filter { it.guest }.mapNotNull { it.athleteId })

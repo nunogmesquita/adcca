@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { fetchCallUp } from "@/api/coachGames";
-import { startInjury } from "@/api/coachPhysical";
+import { saveInjured } from "@/api/coachPhysical";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { useGameSessionHold } from "@/auth/useGameSessionHold";
 import {
@@ -768,7 +768,7 @@ export function LiveGamePage() {
 						hurt={hurtInGame(events, players, firstHalf)}
 						day={lisbonParts(event.startsAt).date}
 						onSave={async (athleteId, input) => {
-							await startInjury(athleteId, input);
+							await saveInjured(athleteId, input);
 						}}
 						onDone={() => setOfferInjuries(false)}
 					/>

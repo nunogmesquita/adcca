@@ -1,10 +1,7 @@
 package pt.adcca.service
 
-import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.math.roundToInt
-
-data class WeekLoad(val weekStart: LocalDate, val load: Int)
 
 /**
  * The arithmetic of training load. Load is effort (0-10) times minutes, summed per day. All of it is
@@ -31,14 +28,5 @@ object PhysicalLoad {
         val previous = weekLoad(daily, reference.minusDays(WEEK_DAYS.toLong()))
         if (previous == 0) return null
         return ((weekLoad(daily, reference) - previous) * PERCENT / previous).roundToInt()
-    }
-
-    /** The load of each of the last [weeks] weeks (Monday to Sunday), oldest first. */
-    fun weekly(daily: Map<LocalDate, Int>, reference: LocalDate, weeks: Int): List<WeekLoad> {
-        val thisMonday = reference.with(DayOfWeek.MONDAY)
-        return (weeks - 1 downTo 0).map { back ->
-            val monday = thisMonday.minusWeeks(back.toLong())
-            WeekLoad(monday, sum(daily, monday, monday.plusDays(WEEK_DAYS - 1L)))
-        }
     }
 }

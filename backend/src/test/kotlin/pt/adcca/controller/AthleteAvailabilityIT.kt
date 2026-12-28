@@ -11,12 +11,14 @@ import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.put
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
@@ -24,9 +26,6 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.error.ForbiddenException
 import pt.adcca.service.CoachAuthService
 import pt.adcca.model.Activity
-import pt.adcca.model.Assessment
-import pt.adcca.model.AssessmentValue
-import pt.adcca.model.AssessmentValueId
 import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.Coach
@@ -45,21 +44,18 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.AssessmentRepository
-import pt.adcca.repository.AssessmentValueRepository
 import pt.adcca.repository.AthleteInjuryRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.MetricDefinitionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 
-/** An athlete's physical report: joined across teams, limited by who is looking. */
-class PhysicalReportIT : IntegrationTestBase() {
+/** Whether an athlete is injured and how much they train, limited by who is looking. */
+class AthleteAvailabilityIT : IntegrationTestBase() {
 
     @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var seasonRepository: SeasonRepository
@@ -71,9 +67,6 @@ class PhysicalReportIT : IntegrationTestBase() {
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
-    @Autowired private lateinit var assessmentRepository: AssessmentRepository
-    @Autowired private lateinit var valueRepository: AssessmentValueRepository
-    @Autowired private lateinit var metricRepository: MetricDefinitionRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
 
     // With Cognito off in tests there is only ever one coach, so the caller is chosen by the token's subject.
@@ -122,116 +115,75 @@ class PhysicalReportIT : IntegrationTestBase() {
     }
 
     private fun get(jwt: org.springframework.test.web.servlet.request.RequestPostProcessor): ResultActionsDsl =
-        mvc.get("/api/v1/coach/athletes/${ana.id}/physical-report") { with(jwt) }
+        mvc.get("/api/v1/coach/athletes/${ana.id}/availability") { with(jwt) }
 
     private fun at(daysAgo: Long, team: Team, type: TeamEventType = TeamEventType.TRAINING): TeamEvent {
         val start = today.minusDays(daysAgo).atTime(18, 0).atZone(java.time.ZoneId.of("Europe/Lisbon")).toInstant()
         return eventRepository.saveAndFlush(TeamEvent(team.id!!, type, null, start, start.plus(90, ChronoUnit.MINUTES)))
     }
 
-    private fun attended(event: TeamEvent, status: AttendanceStatus, rpe: Int? = null, guest: Boolean = false, wellness: Int? = null) =
+    private fun attended(event: TeamEvent, status: AttendanceStatus, guest: Boolean = false) =
         attendanceRepository.saveAndFlush(
-            SessionAttendance(
-                eventId = event.id!!,
-                athleteId = ana.id,
-                status = status,
-                rpe = rpe,
-                guest = guest,
-                sleep = wellness,
-                fatigue = wellness,
-                stress = wellness,
-                soreness = wellness,
-            ),
+            SessionAttendance(eventId = event.id!!, athleteId = ana.id, status = status, guest = guest),
         )
 
+    private fun injure(startedOn: LocalDate = today.minusDays(3), note: String? = null) =
+        injuryRepository.saveAndFlush(AthleteInjury(athleteId = ana.id!!, startedOn = startedOn, description = note))
+
     @Test
-    fun `the load, its indicators and attendance are worked out`() {
-        attended(at(1, current), AttendanceStatus.PRESENT, rpe = 5, wellness = 3)
-        attended(at(8, current), AttendanceStatus.LATE, rpe = 7)
+    fun `the attendance counts this season's trainings, without those as a guest`() {
+        attended(at(1, current), AttendanceStatus.PRESENT)
+        attended(at(8, current), AttendanceStatus.LATE)
         attended(at(15, current), AttendanceStatus.ABSENT)
+        attended(at(2, current), AttendanceStatus.PRESENT, guest = true)
+        attended(at(400, past), AttendanceStatus.ABSENT)
 
         get(currentCoachJwt).andExpect {
             status { isOk() }
-            // 2 of 3 trainings attended.
             jsonPath("$.attendance.sessions") { value(3) }
             jsonPath("$.attendance.attended") { value(2) }
             jsonPath("$.attendance.percent") { value(67) }
-            // This week 5x90 = 450: games carry no effort.
-            jsonPath("$.load.weekLoad") { value(450) }
-            jsonPath("$.load.weeks.length()") { value(8) }
-            jsonPath("$.sessions.length()") { value(2) }
-            jsonPath("$.sessions[?(@.kind=='TRAINING' && @.hooper==12)].load") { value(450) }
         }
     }
 
     @Test
-    fun `a guest session counts for load but not attendance`() {
-        attended(at(2, current), AttendanceStatus.PRESENT, rpe = 4, guest = true)
-
+    fun `with no trainings recorded there is no percentage`() {
         get(currentCoachJwt).andExpect {
             jsonPath("$.attendance.sessions") { value(0) }
             jsonPath("$.attendance.percent") { value(null) }
-            jsonPath("$.load.weekLoad") { value(360) }
-        }
-    }
-
-    @Test
-    fun `test results are listed per metric, oldest first`() {
-        val cmj = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "CMJ" }
-        listOf(today.minusDays(30) to "28.50", today.minusDays(2) to "31.00").forEach { (date, value) ->
-            val assessment = assessmentRepository.saveAndFlush(Assessment(current.id!!, date))
-            valueRepository.saveAndFlush(
-                AssessmentValue(AssessmentValueId(assessment.id!!, ana.id!!, cmj.id!!), BigDecimal(value)),
-            )
-        }
-        get(currentCoachJwt).andExpect {
-            jsonPath("$.metrics.length()") { value(1) }
-            jsonPath("$.metrics[0].name") { value("Salto vertical (CMJ)") }
-            jsonPath("$.metrics[0].higherIsBetter") { value(true) }
-            jsonPath("$.metrics[0].points[0].value") { value(28.5) }
-            jsonPath("$.metrics[0].points[1].value") { value(31.0) }
-        }
-    }
-
-    @Test
-    fun `the coach of the current squad sees every season and the injuries`() {
-        attended(at(1, current), AttendanceStatus.PRESENT, rpe = 5)
-        attended(at(400, past), AttendanceStatus.PRESENT, rpe = 6)
-        injuryRepository.saveAndFlush(AthleteInjury(athleteId = ana.id!!, startedOn = today.minusDays(3), description = "Entorse"))
-
-        get(currentCoachJwt).andExpect {
-            jsonPath("$.allSeasons") { value(true) }
-            jsonPath("$.sessions.length()") { value(2) }
-            jsonPath("$.injuries.length()") { value(1) }
+            jsonPath("$.injury") { value(null) }
         }
     }
 
     @Test
     fun `a coach of the same sport reads everything but adds nothing`() {
-        attended(at(1, current), AttendanceStatus.PRESENT, rpe = 5)
-        attended(at(400, past), AttendanceStatus.PRESENT, rpe = 6)
-        injuryRepository.saveAndFlush(AthleteInjury(athleteId = ana.id!!, startedOn = today.minusDays(3)))
-
+        injure(note = "Entorse")
         // The past season's coach reads the current squad's team too, as every futsal coach does.
         get(pastCoachJwt).andExpect {
             jsonPath("$.allSeasons") { value(true) }
             jsonPath("$.canEdit") { value(false) }
-            jsonPath("$.sessions.length()") { value(2) }
-            jsonPath("$.injuries.length()") { value(1) }
+            jsonPath("$.injury.note") { value("Entorse") }
+            jsonPath("$.injury.startedOn") { value(today.minusDays(3).toString()) }
         }
         get(currentCoachJwt).andExpect { jsonPath("$.canEdit") { value(true) } }
     }
 
     @Test
-    fun `an unrelated coach is refused and the admin reads everything`() {
-        attended(at(1, current), AttendanceStatus.PRESENT, rpe = 5)
+    fun `an unrelated coach is refused, and the admin reads and writes nothing`() {
+        injure()
         get(strangerJwt).andExpect { status { isForbidden() } }
         get(adminJwt).andExpect {
             status { isOk() }
-            jsonPath("$.allSeasons") { value(true) }
-            jsonPath("$.sessions.length()") { value(1) }
+            jsonPath("$.injury.startedOn") { exists() }
         }
-        mvc.get("/api/v1/coach/athletes/${ana.id}/physical-report").andExpect { status { isUnauthorized() } }
+        listOf(adminJwt, strangerJwt, pastCoachJwt).forEach { jwt ->
+            mvc.put("/api/v1/coach/athletes/${ana.id}/availability") {
+                with(jwt)
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"injured":false}"""
+            }.andExpect { status { isForbidden() } }
+        }
+        mvc.get("/api/v1/coach/athletes/${ana.id}/availability").andExpect { status { isUnauthorized() } }
     }
 
     private fun activity(level: String, season: String) = Activity(

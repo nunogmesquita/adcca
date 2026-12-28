@@ -566,17 +566,7 @@ object Messages {
     const val MODELO2_INVALID = "Indique se o Modelo 2 foi entregue."
     const val MODELO2_NO_SEASON = "Não há uma época ativa para registar o Modelo 2."
     const val EMD_NO_SEASON = "Não há uma época ativa para registar o exame médico-desportivo."
-    const val INJURY_NOT_FOUND = "Lesão não encontrada."
-    const val INJURY_ALREADY_OPEN = "O atleta já tem uma lesão em aberto. Termine-a antes de registar outra."
-    const val INJURY_DATES = "O fim da lesão não pode ser antes do início."
-    const val INJURY_ENDED = "Esta lesão já terminou."
-    const val INJURY_STAGE_INVALID = "Essa etapa não existe."
-    const val INJURY_NEEDS_CLEARANCE =
-        "Numa concussão, as etapas de contacto, o fim do registo e as convocatórias exigem a alta médica de um médico."
-    const val INJURY_CLEARANCE_INVALID = "Indique quem deu a alta, a função, a data e o ficheiro."
-    const val INJURY_CLEARANCE_FILE = "Carregue o ficheiro da alta médica."
-    const val INJURY_GATE_INVALID = "Indique o teste, a data e os dois lados."
-    const val INJURY_SET_INVALID = "O set do jogo vai de 1 a 5."
+    const val INJURY_DATES = "O início da lesão não pode ser no futuro."
     const val ATHLETE_HISTORY_FORBIDDEN = "Não tem acesso ao histórico deste atleta."
 
     // Assessments and metrics

@@ -3,179 +3,41 @@ package pt.adcca.controller.dto
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
-import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
-import pt.adcca.model.enums.BodyPart
-import pt.adcca.model.enums.ClearanceRole
-import pt.adcca.model.enums.DiagnosedBy
-import pt.adcca.model.enums.GateTest
-import pt.adcca.model.enums.InjuryAction
-import pt.adcca.model.enums.InjuryContext
-import pt.adcca.model.enums.InjuryKind
-import pt.adcca.model.enums.InjuryMechanism
-import pt.adcca.model.enums.InjuryModification
-import pt.adcca.model.enums.InjurySeverity
 import pt.adcca.model.enums.PlayerPosition
 import pt.adcca.model.enums.TestWindow
 
 private const val MAX_FRAME_RATE = 1000L
 private const val MAX_METRIC_TEXT = 2000
-private const val MAX_MATCH_MINUTE = 80L
-private const val MAX_MINUTE_CAP = 120L
 
-data class InjuryRequest(
-    val startedOn: LocalDate? = null,
-    /** Set when the injury is over; left out while it is open. */
-    val endedOn: LocalDate? = null,
+/** The injured box: ticked or not, with a short note. */
+data class InjuredRequest(
+    @field:NotNull
+    val injured: Boolean? = null,
     @field:Size(max = 500)
-    val description: String? = null,
-    val expectedReturn: LocalDate? = null,
-    @field:Size(max = 2000)
-    val notes: String? = null,
-    val bodyPart: BodyPart? = null,
-    val kind: InjuryKind? = null,
-    val mechanism: InjuryMechanism? = null,
-    val action: InjuryAction? = null,
-    val occurredIn: InjuryContext? = null,
-    @field:Min(0)
-    @field:Max(MAX_MATCH_MINUTE)
-    val matchMinute: Int? = null,
-    val matchSet: Int? = null,
-    val diagnosedBy: DiagnosedBy? = null,
-    val parentNotified: Boolean? = null,
-    val modifications: List<InjuryModification>? = null,
-    @field:Min(1)
-    @field:Max(MAX_MINUTE_CAP)
-    val minuteCap: Int? = null,
+    val note: String? = null,
+    /** The day it happened, for one reported from a game; today when left out. */
+    val startedOn: LocalDate? = null,
 )
 
-data class InjuryStageRequest(val stage: Int? = null)
-
-data class InjuryGateRequest(
-    val test: GateTest? = null,
-    val testedOn: LocalDate? = null,
-    val injuredSide: BigDecimal? = null,
-    val healthySide: BigDecimal? = null,
-)
-
-data class InjuryClearanceRequest(
-    @field:Size(max = 120)
-    val name: String? = null,
-    val role: ClearanceRole? = null,
-    val date: LocalDate? = null,
-    val documentId: UUID? = null,
-)
-
-data class InjuryClearanceUploadRequest(
-    @field:NotBlank
-    @field:Size(max = 255)
-    val fileName: String? = null,
-    @field:NotBlank
-    val contentType: String? = null,
-    val fileSize: Long? = null,
-)
-
-data class InjuryStageChangeResponse(val stage: Int, val changedOn: LocalDate, val changedBy: String?)
-
-data class InjuryGateResponse(
-    val test: GateTest,
-    val testedOn: LocalDate,
-    val injuredSide: BigDecimal,
-    val healthySide: BigDecimal,
-    /** Injured side over healthy side; the spec's gate is 90%. */
-    val symmetryPercent: Int?,
-)
-
-data class InjuryClearanceResponse(
-    val name: String?,
-    val role: ClearanceRole?,
-    val date: LocalDate?,
-    /** A short-lived link to the file. */
-    val fileUrl: String?,
-)
-
-data class InjuryResponse(
-    val id: UUID,
-    val startedOn: LocalDate,
-    val endedOn: LocalDate?,
-    val description: String?,
-    val expectedReturn: LocalDate?,
-    val notes: String?,
-    val open: Boolean,
-    val daysLost: Long,
-    val severity: InjurySeverity?,
-    val bodyPart: BodyPart?,
-    val kind: InjuryKind?,
-    val mechanism: InjuryMechanism?,
-    val action: InjuryAction?,
-    val occurredIn: InjuryContext?,
-    val matchMinute: Int?,
-    val matchSet: Int? = null,
-    val diagnosedBy: DiagnosedBy?,
-    val parentNotified: Boolean,
-    val stage: Int?,
-    val modifications: List<InjuryModification>,
-    val minuteCap: Int?,
-    val gateTests: List<InjuryGateResponse>,
-    val clearance: InjuryClearanceResponse?,
-    /** A concussion still waiting for the doctor: its gate stays shut. */
-    val needsClearance: Boolean,
-    val history: List<InjuryStageChangeResponse>,
-)
+/** The injury an athlete has now. */
+data class OpenInjuryResponse(val startedOn: LocalDate, val note: String?)
 
 data class AttendanceStatsResponse(val sessions: Int, val attended: Int, val percent: Int?)
 
-data class LoadStatsResponse(
-    /** Effort times minutes over the last seven days, in UA. */
-    val weekLoad: Int,
-    /** Against the seven days before; null with nothing to compare. */
-    val weekChangePercent: Int?,
-    /** The last eight weeks, oldest first. */
-    val weeks: List<WeekLoadResponse>,
-)
-
-data class WeekLoadResponse(val weekStart: LocalDate, val load: Int)
-
-/** One training or game that counts towards the athlete's load. */
-data class SessionPointResponse(
-    val date: LocalDate,
-    /** TRAINING or GAME. */
-    val kind: String,
-    val rpe: Int?,
-    val minutes: Int?,
-    val load: Int?,
-    /** Sleep, fatigue, stress and soreness added up (4-28), when the check-in was done. */
-    val hooper: Int?,
-)
-
-data class MetricPointResponse(val date: LocalDate, val value: java.math.BigDecimal)
-
-data class MetricSeriesResponse(
-    val metricId: UUID,
-    val name: String,
-    val unit: String?,
-    val higherIsBetter: Boolean,
-    val points: List<MetricPointResponse>,
-)
-
-/** The physical report of one athlete. */
-data class PhysicalReportResponse(
-    val athleteId: UUID,
-    val name: String,
-    /** Whether every season is shown, or only those of the coach's own teams. */
+data class AthleteAvailabilityResponse(
+    /** Whether the caller sees every season, and with them the athlete's health. */
     val allSeasons: Boolean,
     /** Whether the coach may add to the athlete's health record (injuries, EMD, measures). */
-    val canEdit: Boolean = false,
-    val attendance: AttendanceStatsResponse?,
-    val load: LoadStatsResponse?,
-    val sessions: List<SessionPointResponse>,
-    val metrics: List<MetricSeriesResponse>,
-    val injuries: List<InjuryResponse>,
-    /** The sports of the athlete's teams in their latest season, for the injury terms to offer. */
-    val sports: List<String> = emptyList(),
+    val canEdit: Boolean,
+    /** Null when not injured. */
+    val injury: OpenInjuryResponse?,
+    /** This season's trainings. */
+    val attendance: AttendanceStatsResponse,
 )
 
 data class MetricResponse(
@@ -275,14 +137,6 @@ data class AssessmentResponse(
     val version: Long,
     val values: List<AssessmentValueDto>,
     val notApplicable: List<AssessmentCellDto>,
-)
-
-data class OpenInjuryResponse(
-    val id: UUID,
-    val startedOn: LocalDate,
-    val description: String?,
-    val expectedReturn: LocalDate?,
-    val stage: Int?,
 )
 
 /** One squad athlete as the physical tab shows them. */

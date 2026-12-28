@@ -76,8 +76,6 @@ class CoachSquadServiceTest {
             athleteId = athleteId,
             startedOn = LocalDate.of(2026, 2, 1),
             description = "Entorse",
-            expectedReturn = LocalDate.of(2026, 3, 1),
-            notes = "Fisioterapia",
         ).apply { id = UUID.randomUUID() }
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
@@ -95,8 +93,8 @@ class CoachSquadServiceTest {
         assertEquals(7, athlete.jerseyNumber)
         assertEquals("https://s3.example.com/photo.jpg", athlete.photoUrl)
         assertNotNull(athlete.injury)
-        assertEquals("Entorse", athlete.injury!!.description)
-        assertEquals(0, athlete.injury.stage)
+        assertEquals("Entorse", athlete.injury!!.note)
+        assertEquals(LocalDate.of(2026, 2, 1), athlete.injury.startedOn)
     }
 
     @Test

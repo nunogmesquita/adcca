@@ -57,8 +57,7 @@ export const STATUS_TONES = {
 	/** Whether a coach can count on an athlete: injured athletes go amber while recovering. */
 	availability: {
 		AVAILABLE: "success",
-		RECOVERING: "warning",
-		UNAVAILABLE: "danger",
+		INJURED: "danger",
 	},
 	letter: {
 		DRAFT: "warning",

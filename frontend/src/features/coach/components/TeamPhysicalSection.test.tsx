@@ -27,7 +27,7 @@ describe("TeamPhysicalSection", () => {
 			{ id: "s1", assessedOn: "2026-10-10", title: "Início de época", athletes: 1, values: 3 },
 		]);
 		show();
-		expect(screen.getByRole("heading", { name: "Relatório físico" })).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "Testes físicos" })).toBeInTheDocument();
 		expect(await screen.findByRole("link", { name: /Início de época/ })).toHaveAttribute(
 			"href",
 			"/treinador/equipas/t1/fisico/avaliacoes/s1",

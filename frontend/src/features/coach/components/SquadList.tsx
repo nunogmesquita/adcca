@@ -17,7 +17,7 @@ interface SquadListProps {
 	onSelect: (athlete: SquadAthlete) => void;
 	/** Attendance per athlete, when known. */
 	attendance?: ReadonlyMap<string, AttendanceSummary>;
-	/** This week's load and since when each is injured, for the teams that monitor it. */
+	/** This week's load, for the teams that monitor it. */
 	physical?: ReadonlyMap<string, PhysicalAthlete>;
 	/** False below the age where positions matter. */
 	showPositions?: boolean;
@@ -70,11 +70,7 @@ function SquadRow({
 	showPositions: boolean;
 	showJersey: boolean;
 }>) {
-	const note = returnNote(
-		physical?.injury?.startedOn,
-		athlete.injury?.description,
-		athlete.injury?.expectedReturn,
-	);
+	const note = injuryNote(athlete.injury);
 
 	return (
 		<button
@@ -127,14 +123,9 @@ function SquadRow({
 	);
 }
 
-function returnNote(
-	since: string | null | undefined,
-	injury: string | null | undefined,
-	expectedReturn: string | null | undefined,
-): string | null {
-	const back = expectedReturn
-		? `${t("coach.plantel.returnDate")} ${formatDate(expectedReturn)}`
-		: null;
-	const from = since ? t("coach.physical.squad.since", { date: formatDate(since) }) : null;
-	return [from, injury, back].filter(Boolean).join(" · ") || null;
+/** Since when the athlete is injured, and the coach's note. */
+function injuryNote(injury: SquadAthlete["injury"]): string | null {
+	if (!injury) return null;
+	const since = t("coach.physical.injured.since", { date: formatDate(injury.startedOn) });
+	return [since, injury.note].filter(Boolean).join(" · ");
 }

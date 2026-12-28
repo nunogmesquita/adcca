@@ -11,7 +11,6 @@ import { CoachDashboard } from "@/features/coach/layout/CoachDashboard";
 import { CoachLayout } from "@/features/coach/layout/CoachLayout";
 import { ExercisePage } from "@/features/coach/library/ExercisePage";
 import { registerOfflineApp } from "@/features/coach/live/offlineApp";
-import { PhysicalReportPage } from "@/features/coach/physical/PhysicalReportPage";
 import { GamePlanPage } from "@/features/coach/playbook/GamePlanPage";
 import { MoveEditorPage } from "@/features/coach/playbook/MoveEditorPage";
 import { MovesLibraryPage } from "@/features/coach/playbook/MovesLibraryPage";
@@ -67,7 +66,6 @@ export function CoachApp() {
 					<Route index element={<CoachDashboard />} />
 					<Route path="atletas" element={<AthletesPage />} />
 					<Route path="atletas/:id" element={<AthleteDetailPage />} />
-					<Route path="atletas/:id/fisico" element={<PhysicalReportPage />} />
 					<Route path="encarregados-educacao" element={<ParentsPage />} />
 					<Route path="encarregados-educacao/:id" element={<ParentDetailPage />} />
 					<Route path="atividades" element={<ActivitiesPage />} />

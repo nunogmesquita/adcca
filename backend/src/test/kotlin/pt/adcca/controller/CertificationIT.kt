@@ -54,7 +54,6 @@ import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.GameStatus
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.HomeAway
-import pt.adcca.model.enums.InjuryKind
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.model.enums.Weekday
@@ -274,7 +273,7 @@ class CertificationIT : IntegrationTestBase() {
         val coach = coachRepository.save(Coach(name = "Mister Costa"))
         injuryRepository.save(
             AthleteInjury(ana.id!!, LocalDate.of(2026, 10, 3)).apply {
-                kind = InjuryKind.ENTORSE
+                description = "Entorse"
                 notes = "Gelo e repouso"
                 endedOn = LocalDate.of(2026, 10, 12)
                 createdBy = coach.id
@@ -287,7 +286,7 @@ class CertificationIT : IntegrationTestBase() {
             jsonPath("$.rows.length()") { value(1) }
             jsonPath("$.rows[0].athlete") { value("Ana Sousa") }
             jsonPath("$.rows[0].level") { value("Iniciados") }
-            jsonPath("$.rows[0].kind") { value("ENTORSE") }
+            jsonPath("$.rows[0].description") { value("Entorse") }
             jsonPath("$.rows[0].notes") { value("Gelo e repouso") }
             jsonPath("$.rows[0].returnedOn") { value("2026-10-12") }
             jsonPath("$.rows[0].recordedBy") { value("Mister Costa") }

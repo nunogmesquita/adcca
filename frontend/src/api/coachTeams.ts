@@ -1,6 +1,6 @@
 import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
-import type { EmdStatus, Modelo2Status } from "./coachPhysical";
+import type { EmdStatus, Modelo2Status, OpenInjury } from "./coachPhysical";
 import { API_BASE_URL } from "./http";
 
 // --- Types ---
@@ -41,11 +41,7 @@ export interface SquadAthlete {
 	height: number | null;
 	weight: number | null;
 	/** The open injury, or null when available. */
-	injury: {
-		description: string | null;
-		expectedReturn: string | null;
-		stage: number | null;
-	} | null;
+	injury: OpenInjury | null;
 	/** Null for sports without age rules. */
 	emd: EmdStatus | null;
 	/** Null for sports without a Modelo 2 (all but Futsal). */

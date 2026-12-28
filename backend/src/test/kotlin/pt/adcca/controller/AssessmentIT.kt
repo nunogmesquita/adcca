@@ -273,7 +273,7 @@ class AssessmentIT : IntegrationTestBase() {
             status { isOk() }
             jsonPath("$[?(@.name=='Ana')].weekLoad") { value(0) }
             jsonPath("$[?(@.name=='Rui')].injury.startedOn") { exists() }
-            jsonPath("$[?(@.name=='Rui')].injury.description") { value(org.hamcrest.Matchers.contains("Joelho")) }
+            jsonPath("$[?(@.name=='Rui')].injury.note") { value(org.hamcrest.Matchers.contains("Joelho")) }
         }
         mvc.get("${base(foreign)}/physical") { with(coachJwt) }.andExpect { status { isOk() } }
     }
@@ -377,8 +377,6 @@ class AssessmentIT : IntegrationTestBase() {
         }
     }
 
-    private fun growthOf(athlete: Athlete) = mvc.get("/api/v1/coach/athletes/${athlete.id}/growth") { with(coachJwt) }
-
     @Test
     fun `a coach overwrites the height and weight, keeping one left out`() {
         val body = { json: String ->
@@ -406,10 +404,8 @@ class AssessmentIT : IntegrationTestBase() {
         val height = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "ALTURA" }.id!!
         save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, height, "158.4"))}}""")
         assertEquals(158, athleteRepository.findById(ana.id!!).orElseThrow().height)
-        growthOf(ana).andExpect {
-            status { isOk() }
-            jsonPath("$.heights[0].value") { value(158.4) }
-        }
+        val kept = measurementRepository.findByAthleteIdIn(listOf(ana.id!!)).single()
+        assertEquals(0, BigDecimal("158.4").compareTo(kept.value))
     }
 
     private fun activity(level: String) = Activity(

@@ -1,6 +1,5 @@
 import type { InjuryRegister, WeekMapSlot, WeekMapTeam } from "@/api/certification";
 import { courtShareLabel } from "@/features/admin/activities/courtShare";
-import { bodyPartLabel, kindLabel } from "@/features/coach/physical/rtp";
 import {
 	type A4Sheet,
 	LINE,
@@ -39,14 +38,7 @@ export function injurySheet(sheet: A4Sheet, { season, rows }: InjuryRegister) {
 			formatDate(row.startedOn),
 			row.athlete,
 			row.level,
-			[
-				[row.kind && kindLabel(row.kind), row.bodyPart && bodyPartLabel(row.bodyPart)]
-					.filter(Boolean)
-					.join(", "),
-				row.description,
-			]
-				.filter(Boolean)
-				.join("\n"),
+			row.description ?? "",
 			row.notes ?? "",
 			formatDate(row.returnedOn),
 			row.recordedBy ?? "",

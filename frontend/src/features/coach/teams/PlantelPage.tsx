@@ -13,10 +13,8 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 type SortField = "jersey" | "name" | "status";
 
-/** Those furthest from coming back first; the available last. */
-const AVAILABLE_LAST = 99;
-const availabilityRank = (athlete: SquadAthlete) =>
-	athlete.injury ? (athlete.injury.stage ?? -1) : AVAILABLE_LAST;
+/** The injured first. */
+const availabilityRank = (athlete: SquadAthlete) => (athlete.injury ? 0 : 1);
 
 /** The squad, each player's details in a dialog, and the team's physical report under it. */
 export function PlantelPage() {
@@ -30,7 +28,7 @@ export function PlantelPage() {
 	const [sortBy, setSortBy] = useState<SortField>(showJersey ? "jersey" : "name");
 	const [attendance, setAttendance] = useState<Map<string, AttendanceSummary>>(new Map());
 	const [physical, setPhysical] = useState<Map<string, PhysicalAthlete>>(new Map());
-	// The open player lives in the address (?atleta=), so coming back from their injuries page
+	// The open player lives in the address (?atleta=), so coming back from their record
 	// opens their dialog again.
 	const [params, setParams] = useSearchParams();
 	const selectedAthlete = squad.find((a) => a.athleteId === params.get("atleta")) ?? null;
@@ -154,6 +152,7 @@ export function PlantelPage() {
 					athlete={selectedAthlete}
 					teammates={squad}
 					teamId={teamId}
+					attendance={attendance.get(selectedAthlete.athleteId)}
 					onClose={() => setSelectedAthlete(null)}
 					onRosterEntrySaved={(updated) => {
 						setSquad((prev) => prev.map((a) => (a.athleteId === updated.athleteId ? updated : a)));

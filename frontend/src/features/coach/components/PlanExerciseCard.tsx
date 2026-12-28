@@ -17,8 +17,6 @@ interface PlanExerciseCardProps {
 	readonly onEdit: () => void;
 	readonly onMove: (direction: -1 | 1) => void;
 	readonly onRemove: () => void;
-	/** Who can take part, given the squad's return-to-play stages. */
-	readonly ableText?: string | null;
 	/** Ticks that the exercise didn't happen; left out where the team doesn't record it. */
 	readonly onToggleNotDone?: () => void;
 }
@@ -35,7 +33,6 @@ export function PlanExerciseCard({
 	onEdit,
 	onMove,
 	onRemove,
-	ableText,
 	onToggleNotDone,
 }: PlanExerciseCardProps) {
 	const { content } = exercise;
@@ -91,7 +88,6 @@ export function PlanExerciseCard({
 				<p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-light">
 					<span>{t("coach.plan.exerciseVolume", { minutes: minutesText(volume.minutes) })}</span>
 					<span>{t("coach.plan.cumulative", { minutes: minutesText(volume.cumulative) })}</span>
-					{ableText && <span>{ableText}</span>}
 					{content.players != null && (
 						<span>
 							{t("coach.library.playersShort", {

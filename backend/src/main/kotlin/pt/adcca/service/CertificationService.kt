@@ -88,8 +88,6 @@ class CertificationService(
                     startedOn = injury.startedOn,
                     athlete = names.getValue(injury.athleteId),
                     level = levels.getValue(injury.athleteId).distinct().joinToString(" / "),
-                    kind = injury.kind,
-                    bodyPart = injury.bodyPart,
                     description = injury.description,
                     notes = injury.notes,
                     returnedOn = injury.endedOn,

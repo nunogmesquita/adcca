@@ -148,10 +148,6 @@ const SettingsPage = lazyPage(
 );
 const TeamsPage = lazyPage(() => import("@/features/admin/teams/TeamsPage"), "TeamsPage");
 const UsersPage = lazyPage(() => import("@/features/admin/users/UsersPage"), "UsersPage");
-const PhysicalReportPage = lazyPage(
-	() => import("@/features/coach/physical/PhysicalReportPage"),
-	"PhysicalReportPage",
-);
 const AdminAlbumPage = lazyPage(
 	() => import("@/features/gallery/TeamGalleryRoutes"),
 	"AdminAlbumPage",
@@ -169,7 +165,6 @@ export function AdminApp() {
 				<Route index element={<AdminDashboard />} />
 				<Route path="atletas" element={<AthletesPage />} />
 				<Route path="atletas/:id" element={<AthleteDetailPage />} />
-				<Route path="atletas/:id/fisico" element={<PhysicalReportPage />} />
 				<Route path="encarregados-educacao" element={<ParentsPage />} />
 				<Route path="encarregados-educacao/:id" element={<ParentDetailPage />} />
 				<Route path="equipa-tecnica" element={<CoachesPage />} />

@@ -1,8 +1,6 @@
-import { t } from "@/i18n";
 import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
-import { uploadThroughPresignedUrl } from "./presignedUpload";
 
 const COACH = `${API_BASE_URL}/api/v1/coach`;
 const team = (teamId: string) => `${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}`;
@@ -12,184 +10,51 @@ const json = (method: string, body: unknown): RequestInit => ({
 	body: JSON.stringify(body),
 });
 
-// --- Injuries ---
+// --- Injured or not, and the attendance ---
 
-export type BodyPart =
-	| "TORNOZELO"
-	| "JOELHO"
-	| "VIRILHA"
-	| "COXA"
-	| "GEMEO"
-	| "PE"
-	| "ANCA"
-	| "COSTAS"
-	| "OMBRO"
-	| "BRACO"
-	| "MAO"
-	| "CABECA"
-	| "OUTRA";
-export type InjuryKind =
-	| "ENTORSE"
-	| "MUSCULAR"
-	| "CONTUSAO"
-	| "FRATURA"
-	| "TENDAO"
-	| "CONCUSSAO"
-	| "OUTRA";
-export type InjuryMechanism = "CONTACT" | "NON_CONTACT" | "OVERUSE";
-export type InjuryAction =
-	| "LANDING"
-	| "CUTTING"
-	| "COLLISION"
-	| "BALL_IMPACT"
-	| "SPIKE_LANDING"
-	| "BLOCK_LANDING"
-	| "NET_CONTACT"
-	| "BALL_TO_HAND"
-	| "DIVE";
-export type InjuryContext = "GAME" | "TRAINING" | "OTHER";
-export type DiagnosedBy = "SELF" | "COACH" | "PHYSIO" | "DOCTOR";
-export type InjuryModification =
-	| "NO_CONTACT"
-	| "NO_JUMPS"
-	| "NO_SHOTS"
-	| "MINUTE_CAP"
-	| "GOALKEEPER_ONLY"
-	| "NO_BLOCK_SPIKE"
-	| "NO_DIVING";
-export type InjurySeverity = "MINIMAL" | "MILD" | "MODERATE" | "SEVERE";
-export type ClearanceRole = "DOCTOR" | "PHYSIO" | "OTHER";
-export type GateTestKind = "SINGLE_HOP" | "TRIPLE_HOP" | "CALF_RAISES" | "SINGLE_LEG_SQUAT";
-
-export interface GateTestResult {
-	test: GateTestKind;
-	testedOn: string;
-	injuredSide: number;
-	healthySide: number;
-	symmetryPercent: number | null;
-}
-
-export interface Injury {
-	id: string;
+/** The injury an athlete has now. */
+export interface OpenInjury {
 	startedOn: string;
-	endedOn: string | null;
-	description: string | null;
-	expectedReturn: string | null;
-	notes: string | null;
-	open: boolean;
-	daysLost: number;
-	severity: InjurySeverity | null;
-	bodyPart: BodyPart | null;
-	kind: InjuryKind | null;
-	mechanism: InjuryMechanism | null;
-	action: InjuryAction | null;
-	occurredIn: InjuryContext | null;
-	matchMinute: number | null;
-	/** The set, for a game without a clock (volleyball). */
-	matchSet: number | null;
-	diagnosedBy: DiagnosedBy | null;
-	parentNotified: boolean;
-	stage: number | null;
-	modifications: InjuryModification[];
-	minuteCap: number | null;
-	gateTests: GateTestResult[];
-	clearance: {
-		name: string | null;
-		role: ClearanceRole | null;
-		date: string | null;
-		fileUrl: string | null;
-	} | null;
-	/** A concussion still waiting for the doctor: its gate stays shut. */
-	needsClearance: boolean;
-	history: { stage: number; changedOn: string; changedBy: string | null }[];
+	note: string | null;
 }
 
-export interface InjuryInput {
-	startedOn?: string | null;
-	endedOn?: string | null;
-	description: string | null;
-	expectedReturn: string | null;
-	notes: string | null;
-	bodyPart?: BodyPart | null;
-	kind?: InjuryKind | null;
-	mechanism?: InjuryMechanism | null;
-	action?: InjuryAction | null;
-	occurredIn?: InjuryContext | null;
-	matchMinute?: number | null;
-	/** The set, for a game without a clock (volleyball). */
-	matchSet?: number | null;
-	diagnosedBy?: DiagnosedBy | null;
-	parentNotified?: boolean;
-	modifications?: InjuryModification[];
-	minuteCap?: number | null;
+/** Trainings attended, of those recorded; no percentage without any. */
+export interface AttendanceStats {
+	sessions: number;
+	attended: number;
+	percent: number | null;
 }
 
-export interface ClearanceInput {
-	name: string;
-	role: ClearanceRole;
-	date: string;
-	documentId: string;
+export interface AthleteAvailability {
+	/** Whether the coach sees every season, and with them the athlete's health. */
+	allSeasons: boolean;
+	/** Whether the coach may add to the athlete's health record; false for other coaches' teams. */
+	canEdit: boolean;
+	/** Null when not injured. */
+	injury: OpenInjury | null;
+	/** This season's. */
+	attendance: AttendanceStats;
 }
 
-export async function fetchInjuries(athleteId: string): Promise<Injury[]> {
-	const response = await authFetch(`${COACH}/athletes/${athleteId}/injuries`);
+export interface InjuredInput {
+	injured: boolean;
+	note: string | null;
+	/** The day it happened, for one reported from a game; today when left out. */
+	startedOn?: string;
+}
+
+export async function fetchAvailability(athleteId: string): Promise<AthleteAvailability> {
+	const response = await authFetch(`${COACH}/athletes/${athleteId}/availability`);
 	return response.json();
 }
 
-export async function startInjury(athleteId: string, input: InjuryInput): Promise<Injury> {
-	const response = await authFetch(`${COACH}/athletes/${athleteId}/injuries`, json("POST", input));
-	return response.json();
-}
-
-export async function updateInjury(
+/** Injured opens an injury or changes its note; not injured ends it today. */
+export async function saveInjured(
 	athleteId: string,
-	injuryId: string,
-	input: InjuryInput,
-): Promise<Injury> {
+	input: InjuredInput,
+): Promise<AthleteAvailability> {
 	const response = await authFetch(
-		`${COACH}/athletes/${athleteId}/injuries/${injuryId}`,
-		json("PUT", input),
-	);
-	return response.json();
-}
-
-export async function deleteInjury(athleteId: string, injuryId: string): Promise<void> {
-	await authFetch(`${COACH}/athletes/${athleteId}/injuries/${injuryId}`, { method: "DELETE" });
-}
-
-export async function moveInjuryStage(
-	athleteId: string,
-	injuryId: string,
-	stage: number,
-): Promise<Injury> {
-	const response = await authFetch(
-		`${COACH}/athletes/${athleteId}/injuries/${injuryId}/stage`,
-		json("POST", { stage }),
-	);
-	return response.json();
-}
-
-/** Uploads the clearance file; it counts once [saveClearance] names who gave it. */
-export async function uploadClearance(
-	athleteId: string,
-	injuryId: string,
-	file: File,
-): Promise<string> {
-	const uploaded = await uploadThroughPresignedUrl(
-		`${COACH}/athletes/${athleteId}/injuries/${injuryId}/clearance`,
-		file,
-		t("coach.physical.rtp.clearanceErrorUpload"),
-	);
-	return uploaded.documentId;
-}
-
-export async function saveClearance(
-	athleteId: string,
-	injuryId: string,
-	input: ClearanceInput,
-): Promise<Injury> {
-	const response = await authFetch(
-		`${COACH}/athletes/${athleteId}/injuries/${injuryId}/clearance`,
+		`${COACH}/athletes/${athleteId}/availability`,
 		json("PUT", input),
 	);
 	return response.json();
@@ -254,13 +119,7 @@ export interface PhysicalAthlete {
 	name: string;
 	jerseyNumber: number | null;
 	birthDate: string;
-	injury: {
-		id: string;
-		startedOn: string;
-		description: string | null;
-		expectedReturn: string | null;
-		stage: number | null;
-	} | null;
+	injury: OpenInjury | null;
 	/** Null below the age these numbers are shown. */
 	weekLoad: number | null;
 	weekChangePercent: number | null;
@@ -448,74 +307,6 @@ export interface FitnessMetricEvolution {
 
 export async function fetchFitnessEvolution(teamId: string): Promise<FitnessMetricEvolution[]> {
 	const response = await authFetch(`${team(teamId)}/fitness/evolution`);
-	return response.json();
-}
-
-// --- Growth ---
-
-export interface MeasurementPoint {
-	date: string;
-	value: number;
-}
-
-export interface Growth {
-	athleteId: string;
-	heights: MeasurementPoint[];
-	weights: MeasurementPoint[];
-}
-
-export async function fetchGrowth(athleteId: string): Promise<Growth> {
-	const response = await authFetch(`${COACH}/athletes/${athleteId}/growth`);
-	return response.json();
-}
-
-// --- The physical report ---
-
-export interface WeekLoad {
-	weekStart: string;
-	load: number;
-}
-
-export interface SessionPoint {
-	date: string;
-	kind: "TRAINING" | "GAME";
-	rpe: number | null;
-	minutes: number | null;
-	load: number | null;
-	/** Sleep, fatigue, stress and soreness added up (4-28). */
-	hooper: number | null;
-}
-
-export interface MetricSeries {
-	metricId: string;
-	name: string;
-	unit: string | null;
-	higherIsBetter: boolean;
-	points: { date: string; value: number }[];
-}
-
-export interface PhysicalReport {
-	athleteId: string;
-	name: string;
-	allSeasons: boolean;
-	/** Whether the coach may add to the athlete's health record; false for other coaches' teams. */
-	canEdit: boolean;
-	attendance: { sessions: number; attended: number; percent: number | null } | null;
-	load: {
-		weekLoad: number;
-		/** Against the week before; null with nothing to compare. */
-		weekChangePercent: number | null;
-		weeks: WeekLoad[];
-	} | null;
-	sessions: SessionPoint[];
-	metrics: MetricSeries[];
-	injuries: Injury[];
-	/** The sports of the athlete's teams in their latest season. */
-	sports?: string[];
-}
-
-export async function fetchPhysicalReport(athleteId: string): Promise<PhysicalReport> {
-	const response = await authFetch(`${COACH}/athletes/${athleteId}/physical-report`);
 	return response.json();
 }
 

@@ -10,7 +10,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { deleteEvent, updateEvent } from "@/api/coachCalendar";
 import { fetchExercise, fetchExercises, UT_PARTS, type UtPart } from "@/api/coachLibrary";
-import { fetchPhysicalOverview, type PhysicalAthlete } from "@/api/coachPhysical";
 import { deletePlan, fetchPlan, savePlan } from "@/api/coachPlans";
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { Alert, Button, ConfirmDialog, Icon, LoadingState, ToggleSwitch } from "@/components/ui";
@@ -35,7 +34,6 @@ import { UtAfterPanel } from "../components/UtAfterPanel";
 import { UtContextPanel } from "../components/UtContextPanel";
 import { UtGoalsField } from "../components/UtGoalsField";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
-import { ableCount } from "../physical/rtp";
 import { matchDayLabel } from "../plan/matchDay";
 import { planSavesSettled, trackPlanSave } from "../plan/planSaves";
 import { seasonLabel } from "../plan/seasonPlan";
@@ -139,28 +137,7 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 	};
 	const closeExercise = () => navigate(-1);
 	const readOnly = useReadOnly();
-	const [squad, setSquad] = useState<PhysicalAthlete[]>([]);
 
-	useEffect(() => {
-		let current = true;
-		fetchPhysicalOverview(teamId)
-			.then((athletes) => {
-				if (current) setSquad(athletes);
-			})
-			.catch(() => undefined);
-		return () => {
-			current = false;
-		};
-	}, [teamId]);
-
-	/** Only where the exercise has a control-chaos level and someone is on the way back. */
-	const ableText = (controlChaos: number | null | undefined) => {
-		if (controlChaos == null || !squad.some((a) => a.injury !== null)) return null;
-		return t("coach.plan.ableToTakePart", {
-			able: String(ableCount(squad, controlChaos)),
-			total: String(squad.length),
-		});
-	};
 	const referencial = useReferencial();
 
 	const autosave = useAutosave({
@@ -444,7 +421,6 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 													setDraft(moveExercise(draft, exercise.key, direction))
 												}
 												onRemove={() => setDraft(removeExercise(draft, exercise.key))}
-												ableText={ableText(exercise.content.details?.controlChaos)}
 												onToggleNotDone={
 													tagged ? () => setDraft(toggleNotDone(draft, exercise.key)) : undefined
 												}

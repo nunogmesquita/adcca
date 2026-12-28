@@ -59,20 +59,20 @@ describe("SquadList", () => {
 		expect(screen.queryByText("—")).not.toBeInTheDocument();
 	});
 
-	it("explains an injury and when the athlete is expected back", () => {
+	it("says since when an athlete is injured, with the note", () => {
 		render(
 			<SquadList
 				athletes={[
 					athlete({
-						injury: { description: "Entorse", expectedReturn: "2026-11-02", stage: 3 },
+						injury: { startedOn: "2026-11-02", note: "Entorse" },
 					}),
 				]}
 				onSelect={() => {}}
 			/>,
 		);
 
-		expect(screen.getByText("Em recuperação")).toBeInTheDocument();
-		expect(screen.getByText(/Entorse · .*02\/11\/2026/)).toBeInTheDocument();
+		expect(screen.getByText("Lesionado")).toBeInTheDocument();
+		expect(screen.getByText("Desde 02/11/2026 · Entorse")).toBeInTheDocument();
 	});
 
 	it("opens the athlete from anywhere on the row", () => {
