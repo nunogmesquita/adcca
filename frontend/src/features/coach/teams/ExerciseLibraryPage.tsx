@@ -7,6 +7,7 @@ import {
 	fetchExercises,
 	setFavourite,
 } from "@/api/coachLibrary";
+import { TablePaginationFooter, useTablePagination } from "@/components/table/TablePagination";
 import {
 	Alert,
 	Button,
@@ -21,6 +22,7 @@ import {
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { InfoMark } from "@/components/ui/InfoMark";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { coachSports, FUTSAL } from "@/utils/sportRules";
 import { ExerciseCard } from "../components/ExerciseCard";
@@ -56,6 +58,8 @@ export function ExerciseLibraryPage() {
 	const [deleting, setDeleting] = useState<readonly ExerciseSummary[]>([]);
 	const [busy, setBusy] = useState(false);
 	const [exporting, setExporting] = useState(false);
+	const isPhone = useIsPhone();
+	const { visibleCount, pageSize, onPageSizeChange, loadMore } = useTablePagination(items.length);
 	const authors = useRef(new Map<string, string>());
 
 	const load = useCallback(async (sport: string, current: Filters) => {
@@ -144,7 +148,9 @@ export function ExerciseLibraryPage() {
 	const filtered = search !== "{}";
 	const authorOptions = [...authors.current].map(([id, name]) => ({ id, name }));
 	const picked = items.filter((e) => selected.has(e.id));
-	const everyone = items.length > 0 && picked.length === items.length;
+	// Choosing all covers the page in sight, as in the other lists.
+	const listed = items.slice(0, visibleCount);
+	const everyone = listed.length > 0 && listed.every((e) => selected.has(e.id));
 
 	return (
 		<div className="space-y-5">
@@ -220,7 +226,7 @@ export function ExerciseLibraryPage() {
 							<Button
 								variant="link"
 								size="sm"
-								onClick={() => setSelected(new Set(items.map((e) => e.id)))}
+								onClick={() => setSelected(new Set(listed.map((e) => e.id)))}
 							>
 								{t("coach.library.selectAll")}
 							</Button>
@@ -250,7 +256,7 @@ export function ExerciseLibraryPage() {
 				</div>
 			)}
 			<ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-				{items.map((exercise) => (
+				{listed.map((exercise) => (
 					<ExerciseCard
 						key={exercise.id}
 						exercise={exercise}
@@ -286,6 +292,16 @@ export function ExerciseLibraryPage() {
 					/>
 				))}
 			</ul>
+			{items.length > 0 && (
+				<TablePaginationFooter
+					visibleCount={visibleCount}
+					total={items.length}
+					pageSize={pageSize}
+					onLoadMore={loadMore}
+					onPageSizeChange={onPageSizeChange}
+					compact={isPhone}
+				/>
+			)}
 
 			<ConfirmDialog
 				open={deleting.length > 0}

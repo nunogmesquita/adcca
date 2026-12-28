@@ -171,6 +171,20 @@ describe("ExerciseLibraryPage", () => {
 		);
 	});
 
+	it("shows 20 at a time, and choosing all covers those in sight", async () => {
+		api.fetchExercises.mockResolvedValue(
+			Array.from({ length: 45 }, (_, i) => ({ ...summary, id: `e${i}`, name: `Exercício ${i}` })),
+		);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
+		expect(await screen.findByText("45 exercícios")).toBeInTheDocument();
+		const cards = () => screen.getAllByRole("button", { name: /^Editar exercício/ });
+		expect(cards()).toHaveLength(20);
+		await userEvent.click(screen.getByRole("button", { name: "Escolher todos" }));
+		expect(screen.getByText("20 escolhidos")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: /Carregar mais/ }));
+		expect(cards()).toHaveLength(40);
+	});
+
 	it("shows why the list could not load", async () => {
 		api.fetchExercises.mockRejectedValue(new Error("Sem ligação"));
 		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
