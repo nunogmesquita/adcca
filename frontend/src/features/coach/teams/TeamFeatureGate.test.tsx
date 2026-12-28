@@ -40,8 +40,8 @@ function show(sport: string, path: string, features?: TeamContextValue["features
 							<Route element={<FeatureGate need={(f) => f.physical} />}>
 								<Route path="fisico" element={<p>Físico</p>} />
 							</Route>
-							<Route element={<FeatureGate need={(f) => f.warmup} />}>
-								<Route path="aquecimento" element={<p>Aquecimento</p>} />
+							<Route element={<FeatureGate need={(f) => f.playbook} />}>
+								<Route path="caderno" element={<p>Caderno</p>} />
 							</Route>
 							<Route path="jogos/e1" element={<GameShell />}>
 								<Route path="convocatoria" element={<p>Convocatória</p>} />
@@ -96,17 +96,17 @@ describe("FeatureGate", () => {
 		expect(screen.queryByText("Físico")).toBeNull();
 	});
 
-	it("sends a volleyball team, which has no warm-up, from the warm-up to its plans", () => {
-		show("Voleibol", "/treinador/equipas/t1/aquecimento");
+	it("sends a volleyball team, which has no caderno, from the caderno to its plans", () => {
+		show("Voleibol", "/treinador/equipas/t1/caderno");
 		expect(screen.getByText("Planos")).toBeInTheDocument();
 	});
 
-	it("opens the warm-up of a team whose features have it", () => {
-		show("Futsal", "/treinador/equipas/t1/aquecimento", {
+	it("opens the caderno of a team whose features have it", () => {
+		show("Futsal", "/treinador/equipas/t1/caderno", {
 			...featuresOfSport("Futsal"),
-			warmup: true,
+			playbook: true,
 		});
-		expect(screen.getByText("Aquecimento")).toBeInTheDocument();
+		expect(screen.getByText("Caderno")).toBeInTheDocument();
 	});
 
 	it("sends a volleyball game from the live page to its call-up", () => {

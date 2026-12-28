@@ -14,13 +14,13 @@ interface ImportFromTeamDialogProps {
 	readonly onClose: () => void;
 	/** What the import brings, in a sentence. */
 	readonly hint: string;
-	/** What it replaces, such as "o aquecimento", when the team has its own; left out, nothing is lost. */
+	/** What it replaces, such as "o caderno tático", when the team has its own; left out, nothing is lost. */
 	readonly replaces?: string;
 	/** There are changes on screen not yet saved, which the import drops. */
 	readonly unsaved?: boolean;
 }
 
-/** Picks another team, of any season and any coach, to import its Caderno tático, Aquecimento or Funções from. */
+/** Picks another team, of any season and any coach, to import its Caderno tático or Funções from. */
 export function ImportFromTeamDialog({
 	loadSources,
 	onImport,

@@ -59,11 +59,6 @@ class SimpleSportCoachIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `warm-ups of a team without the whole portal are refused`() {
-        mvc.get("$MY_TEAMS/${chess.id}/warmup") { with(coachJwt) }.andExpect { status { isBadRequest() } }
-    }
-
-    @Test
     fun `physical data of a futsal team still opens`() {
         mvc.get("$MY_TEAMS/${futsal.id}/physical") { with(coachJwt) }.andExpect { status { isOk() } }
     }
@@ -75,8 +70,7 @@ class SimpleSportCoachIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a volleyball team has no warm-up and no live-game season log`() {
-        mvc.get("$MY_TEAMS/${volleyball.id}/warmup") { with(coachJwt) }.andExpect { status { isBadRequest() } }
+    fun `a volleyball team has no live-game season log`() {
         mvc.get("$MY_TEAMS/${volleyball.id}/games/logs") { with(coachJwt) }.andExpect { status { isBadRequest() } }
     }
 

@@ -17,7 +17,6 @@ test("a volleyball team has plans, games, stats and physical, but no live game o
 	}
 	await expect(tab(page, "Físico")).toHaveCount(0);
 	await expect(page.getByRole("heading", { name: "Relatório físico" })).toBeVisible();
-	await expect(tab(page, "Aquecimento")).toHaveCount(0);
 	await expect(tab(page, "Caderno")).toHaveCount(0);
 
 	await page.goto(`${team.teamUrl}/jogos/${game}/ao-vivo`);

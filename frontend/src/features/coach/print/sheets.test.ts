@@ -7,7 +7,6 @@ import { monthSheet } from "./monthSheet";
 import { seasonSheet } from "./seasonSheet";
 import { sessionSheet } from "./sessionSheet";
 import { testSheet } from "./testSheet";
-import { warmupSheet } from "./warmupSheet";
 import { weekSheet } from "./weekSheet";
 
 const everything = { diagrams: true };
@@ -315,21 +314,5 @@ describe("A4 sheets", () => {
 		const plain = testSheet();
 		sessionSheet(plain, session({ draft, diagrams }), nothing);
 		expect(plain.written).not.toContain("[image]");
-	});
-
-	it("says when a game's warm-up starts", () => {
-		const block = { text: null, sourceExerciseId: null, joined: false };
-		const sheet = testSheet();
-		warmupSheet(sheet, {
-			...common,
-			game,
-			content: {
-				field: [{ ...block, title: "Ativar", minutes: 24 }],
-				goalkeeper: [{ ...block, title: "Figuras", minutes: 20 }],
-			},
-		});
-		expect(sheet.written).toContain("GD Vilar");
-		expect(sheet.written.join(" ")).toContain("Começa às 10h30, 24 min");
-		expect(sheet.written.join(" ")).toContain("Ativar, 24 min");
 	});
 });

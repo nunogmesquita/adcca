@@ -4,7 +4,7 @@ import pt.adcca.model.Team
 import pt.adcca.model.enums.PlayerPosition
 
 /** A part of the coach portal a team may or may not have, for the backend gates. */
-enum class Feature { GAMES, LIVE_GAME, VIDEO, PLAYBOOK, WARMUP, PLANNING, PHYSICAL, STAFF }
+enum class Feature { GAMES, LIVE_GAME, VIDEO, PLAYBOOK, PLANNING, PHYSICAL, STAFF }
 
 /**
  * Everything the coach portal shows or records for one team, worked out from its sport and, for
@@ -27,7 +27,6 @@ data class TeamFeatures(
     val video: Boolean,
     /** The caderno tático and the game plan. */
     val playbook: Boolean,
-    val warmup: Boolean,
     val planning: PlanningNeed,
     /** Exercises and sessions tagged with the referencial's princípios, and the team's nível. */
     val tagging: Boolean,
@@ -57,7 +56,6 @@ data class TeamFeatures(
         Feature.LIVE_GAME -> liveGame
         Feature.VIDEO -> video
         Feature.PLAYBOOK -> playbook
-        Feature.WARMUP -> warmup
         Feature.PLANNING -> full
         Feature.PHYSICAL -> physical
         Feature.STAFF -> full
@@ -66,7 +64,7 @@ data class TeamFeatures(
     companion object {
         private val LEAN = TeamFeatures(
             full = false, games = false, liveGame = false, setScores = false, video = false, playbook = false,
-            warmup = false, planning = PlanningNeed.NONE, tagging = false,
+            planning = PlanningNeed.NONE, tagging = false,
             tactics = false, physical = false, wellness = false, loadNumbers = false, growth = false,
             emd = false, fitnessTests = emptyList(), goalkeeper = false,
             positions = emptyList(), showPositions = false, competitiveStats = false,
@@ -88,7 +86,6 @@ data class TeamFeatures(
             setScores = false,
             video = rules?.tagging == true,
             playbook = rules != null,
-            warmup = rules != null,
             planning = rules?.planning ?: PlanningNeed.NONE,
             tagging = rules?.tagging == true,
             tactics = rules?.tactics == true,
@@ -115,7 +112,6 @@ data class TeamFeatures(
                 setScores = true,
                 video = false,
                 playbook = false,
-                warmup = false,
                 planning = PlanningNeed.OPTIONAL,
                 tagging = false,
                 tactics = false,

@@ -27,7 +27,7 @@ class TeamFeaturesTest {
             assertEquals(rules.fitnessTests, features.fitnessTests, band.level)
             assertTrue("SPRINT_40" in features.fitnessTests, band.level)
             assertTrue(features.fitnessTests.none { it in features.retiredTests }, band.level)
-            assertTrue(features.playbook && features.warmup && features.growth && features.emd, band.level)
+            assertTrue(features.playbook && features.growth && features.emd, band.level)
         }
     }
 
@@ -36,7 +36,7 @@ class TeamFeaturesTest {
         val features = TeamFeatures.of("Futsal", "Veteranos")
         assertTrue(features.games && features.liveGame && features.physical)
         assertEquals(PlanningNeed.NONE, features.planning)
-        assertFalse(features.playbook || features.warmup || features.tagging || features.emd || features.growth)
+        assertFalse(features.playbook || features.tagging || features.emd || features.growth)
         assertTrue(features.loadNumbers && features.showPositions && features.competitiveStats)
     }
 
@@ -45,7 +45,7 @@ class TeamFeaturesTest {
         listOf("Minis A", "Infantis", "Iniciadas", "Cadetes").forEach { level ->
             val features = TeamFeatures.of("Voleibol", level)
             assertTrue(features.full && features.games && features.setScores, level)
-            assertFalse(features.liveGame || features.video || features.playbook || features.warmup, level)
+            assertFalse(features.liveGame || features.video || features.playbook, level)
             assertFalse(features.tagging || features.tactics || features.goalkeeper, level)
             assertEquals(PlanningNeed.OPTIONAL, features.planning, level)
             assertTrue(features.physical && features.wellness && features.loadNumbers, level)
@@ -87,7 +87,7 @@ class TeamFeaturesTest {
         val features = TeamFeatures.of("Voleibol", "Infantis")
         listOf(Feature.GAMES, Feature.PLANNING, Feature.PHYSICAL, Feature.STAFF)
             .forEach { assertTrue(features.allows(it), it.name) }
-        listOf(Feature.LIVE_GAME, Feature.VIDEO, Feature.PLAYBOOK, Feature.WARMUP)
+        listOf(Feature.LIVE_GAME, Feature.VIDEO, Feature.PLAYBOOK)
             .forEach { assertFalse(features.allows(it), it.name) }
     }
 }

@@ -51,21 +51,21 @@ describe("ImportFromTeamDialog", () => {
 	});
 
 	it("warns what it replaces and that unsaved changes are lost", async () => {
-		show({ replaces: "o aquecimento", unsaved: true });
+		show({ replaces: "o caderno tático", unsaved: true });
 		expect(
 			await screen.findByText(
-				"Substitui o aquecimento desta equipa. As alterações por guardar perdem-se.",
+				"Substitui o caderno tático desta equipa. As alterações por guardar perdem-se.",
 			),
 		).toBeInTheDocument();
 	});
 
 	it("keeps the dialog open with the error when the import fails", async () => {
 		show({
-			onImport: vi.fn().mockRejectedValue(new Error("Essa equipa não tem aquecimento próprio.")),
+			onImport: vi.fn().mockRejectedValue(new Error("Essa equipa não tem caderno tático.")),
 		});
 		await userEvent.click(await screen.findByRole("radio", { name: /Iniciados A/ }));
 		await userEvent.click(screen.getByRole("button", { name: "Importar" }));
-		expect(await screen.findByText("Essa equipa não tem aquecimento próprio.")).toBeInTheDocument();
+		expect(await screen.findByText("Essa equipa não tem caderno tático.")).toBeInTheDocument();
 	});
 
 	it("says when no team has anything to import", async () => {
