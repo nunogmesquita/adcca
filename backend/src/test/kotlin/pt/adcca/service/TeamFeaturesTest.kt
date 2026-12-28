@@ -25,6 +25,7 @@ class TeamFeaturesTest {
             assertEquals(rules.positions, features.showPositions, band.level)
             assertEquals(rules.competitiveStats, features.competitiveStats, band.level)
             assertEquals(rules.fitnessTests, features.fitnessTests, band.level)
+            assertTrue("SPRINT_40" in features.fitnessTests, band.level)
             assertTrue(features.fitnessTests.none { it in features.retiredTests }, band.level)
             assertTrue(features.playbook && features.warmup && features.growth && features.emd, band.level)
         }

@@ -76,6 +76,7 @@ const TESTS: Readonly<Record<string, TestInfo>> = {
 	SPRINT_5: sprint(5),
 	SPRINT_10: sprint(10),
 	SPRINT_20: sprint(20),
+	SPRINT_40: sprint(40),
 	T505: turn(null),
 	T505_ESQ: turn("esquerda"),
 	T505_DIR: turn("direita"),
@@ -253,7 +254,7 @@ export function builtinTestInfo(code: string): TestInfo | null {
 /** The kinds a coach looks for a test under, in the order they are shown. */
 const GROUPS = [
 	{ key: "growth", codes: ["ALTURA", "PESO"] },
-	{ key: "speed", codes: ["SPRINT_5", "SPRINT_10", "SPRINT_20"] },
+	{ key: "speed", codes: ["SPRINT_5", "SPRINT_10", "SPRINT_20", "SPRINT_40"] },
 	{
 		key: "power",
 		codes: ["SALTO_HORIZONTAL", "CMJ", "ALCANCE_PARADO", "ALCANCE_ATAQUE", "SALTO_BLOCO"],
