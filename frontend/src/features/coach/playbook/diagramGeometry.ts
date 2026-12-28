@@ -183,7 +183,7 @@ export function legendOps(frame: DiagramFrame, palette: Palette): DrawOp[] {
 }
 
 export const PLAYER_RADIUS = 0.85;
-const BALL_RADIUS = 0.55;
+const BALL_RADIUS = 0.275;
 const HEAD_LENGTH = 0.9;
 const HEAD_HALF_WIDTH = 0.45;
 const ARROW_WIDTH = 0.16;
