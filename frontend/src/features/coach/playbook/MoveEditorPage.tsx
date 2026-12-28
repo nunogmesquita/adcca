@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import {
 	copyMove,
@@ -67,10 +67,13 @@ export function MoveEditorPage() {
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [playing, setPlaying] = useState(false);
 
+	/** The move already in hand: one just created or copied is not read again when its address opens. */
+	const inHand = useRef<string | null>(null);
+
 	const editor = useDiagramEditor(value.frames, (frames) => setValue((v) => ({ ...v, frames })));
 
 	useEffect(() => {
-		if (isNew || !moveId) return;
+		if (isNew || !moveId || inHand.current === moveId) return;
 		let cancelled = false;
 		fetchMove(moveId)
 			.then((found) => {
@@ -105,6 +108,13 @@ export function MoveEditorPage() {
 		}
 	};
 
+	/** Goes on editing a move that the server has just made. */
+	const open = (made: Move) => {
+		inHand.current = made.id;
+		setMove(made);
+		setValue(inputOf(made));
+	};
+
 	const save = () =>
 		run(async () => {
 			if (move) {
@@ -123,6 +133,8 @@ export function MoveEditorPage() {
 				navigate(`/treinador/equipas/${teamId}/caderno?capitulo=${chapterId}`);
 				return;
 			}
+			open(created);
+			setNotice(t("coach.moves.saved"));
 			navigate(`/treinador/biblioteca/jogadas/${created.id}`, { replace: true });
 		}, t("coach.moves.errorSave"));
 
@@ -130,6 +142,7 @@ export function MoveEditorPage() {
 		run(async () => {
 			if (!move) return;
 			const mine = await copyMove(move.id);
+			open(mine);
 			navigate(`/treinador/biblioteca/jogadas/${mine.id}${teamId ? `?equipa=${teamId}` : ""}`);
 		}, t("coach.moves.errorCopy"));
 
