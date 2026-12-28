@@ -78,6 +78,9 @@ interface CourtBoardEditorProps {
 	readonly onError?: (message: string) => void;
 	/** An exercise: a single picture, with training material and players of several colours. */
 	readonly exercise?: boolean;
+	/** How fast the move plays; an exercise has no speed. */
+	readonly speed?: number;
+	readonly onSpeed?: (speed: number) => void;
 }
 
 /**
@@ -91,6 +94,8 @@ export function CourtBoardEditor({
 	title = "",
 	onError = () => {},
 	exercise = false,
+	speed,
+	onSpeed,
 }: CourtBoardEditorProps) {
 	const { frame, selected, selection, tool } = editor;
 	const svg = useRef<SVGSVGElement>(null);
@@ -322,6 +327,8 @@ export function CourtBoardEditor({
 								playing={playing}
 								onPlay={(play) => setPlayed(play ? { steps: editor.steps, now } : null)}
 								onError={onError}
+								speed={speed}
+								onSpeed={onSpeed}
 							/>
 							<IconButton
 								icon={ICONS.undo}
@@ -368,7 +375,7 @@ export function CourtBoardEditor({
 					</div>
 
 					{playing ? (
-						<MovePlayer frames={editor.steps} />
+						<MovePlayer frames={editor.steps} speed={speed} />
 					) : (
 						<>
 							<CourtDiagram

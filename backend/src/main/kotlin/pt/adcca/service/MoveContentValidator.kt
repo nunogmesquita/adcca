@@ -34,7 +34,13 @@ class MoveContentValidator(
             principles = principles(request.principles.orEmpty()),
             exerciseIds = exercises(request.exerciseIds.orEmpty()),
             imageDocumentId = request.imageDocumentId,
+            speed = speed(request.speed),
         )
+    }
+
+    private fun speed(value: Double?): Double {
+        if (value != null && value !in SPEEDS) throw BadRequestException(invalid("velocidade"))
+        return value ?: 1.0
     }
 
     private fun moment(code: String?): String {
@@ -78,6 +84,7 @@ class MoveContentValidator(
     }
 
     private companion object {
+        val SPEEDS = setOf(0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
         const val MAX_TITLE = 120
         const val MAX_TACTIC = 20
         const val MAX_POINTS = 6

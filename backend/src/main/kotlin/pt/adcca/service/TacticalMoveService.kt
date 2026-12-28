@@ -204,6 +204,7 @@ class TacticalMoveService(
             principles = move.principles,
             exerciseIds = move.exerciseIds,
             imageDocumentId = move.imageDocumentId,
+            speed = move.speed,
             imageUrl = move.imageDocumentId?.let { documentService.getDownloadUrls(listOf(it))[it] },
             forkedFromId = move.forkedFromId,
             currentVersion = move.currentVersion,

@@ -61,6 +61,8 @@ export interface DiagramFrame {
 
 export const MAX_FRAMES = 12;
 export const MAX_ITEMS = 40;
+/** How fast a move can play; 1 is the usual pace. */
+export const MOVE_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
 
 export interface MoveInput {
 	title: string;
@@ -71,6 +73,8 @@ export interface MoveInput {
 	principles: string[];
 	exerciseIds: string[];
 	imageDocumentId: string | null;
+	/** One of [MOVE_SPEEDS]. */
+	speed: number;
 }
 
 export interface MoveSummary {

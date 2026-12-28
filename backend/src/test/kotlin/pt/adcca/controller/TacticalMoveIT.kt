@@ -123,6 +123,19 @@ class TacticalMoveIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a move keeps the speed it plays at, in its versions too`() {
+        val id = idOf(create(body()).andExpect { jsonPath("$.speed") { value(1.0) } })
+        overwrite(id, body(extra = ""","speed":1.75""")).andExpect {
+            jsonPath("$.speed") { value(1.75) }
+            jsonPath("$.currentVersion") { value(2) }
+        }
+        overwrite(id, body(extra = ""","speed":1.75""")).andExpect { jsonPath("$.currentVersion") { value(2) } }
+        mvc.post("/api/v1/coach/moves/$id/versions/1/restore") { with(coachJwt) }
+            .andExpect { jsonPath("$.speed") { value(1.0) } }
+        create(body(extra = ""","speed":3""")).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `a player can go without letters, and a text left empty is dropped`() {
         val cleared = step.replace("\"label\":\"GR\"", "\"label\":\"\"")
             .replace("""{"kind":"BALL","x":2.4,"y":10.8}""", """{"kind":"TEXT","x":5,"y":5,"text":" "}""")

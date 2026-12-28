@@ -6332,6 +6332,7 @@ export const pt = {
 				label: "Animação da jogada",
 				play: "Ver animação",
 				stop: "Parar animação",
+				speed: "Velocidade",
 				picture: "Descarregar imagem do campo",
 				download: "Descarregar vídeo",
 				preparing: "A preparar o ficheiro…",

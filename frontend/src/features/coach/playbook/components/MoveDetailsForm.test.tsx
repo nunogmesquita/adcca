@@ -27,6 +27,7 @@ function Harness({ tactic = null }: { readonly tactic?: string | null }) {
 		principles: ["p1"],
 		exerciseIds: ["e1"],
 		imageDocumentId: null,
+		speed: 1,
 	});
 	latest = value;
 	return <MoveDetailsForm value={value} onChange={setValue} referencial={referencial} />;

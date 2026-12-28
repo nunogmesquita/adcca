@@ -37,4 +37,11 @@ describe("MovePlayer", () => {
 		expect(x()).toBe(20);
 		expect(screen.getByText("Remate")).toBeInTheDocument();
 	});
+
+	it("plays twice as fast at 2x", () => {
+		render(<MovePlayer frames={[at(10, "Início"), at(20, "Remate")]} speed={2} />);
+		act(() => tick(1000));
+		act(() => tick(1000 + (HOLD_MS + MOVE_MS / 2) / 2));
+		expect(Number(screen.getByText("FX").getAttribute("x"))).toBeCloseTo(15);
+	});
 });

@@ -32,6 +32,7 @@ const blank = (): MoveInput => ({
 	principles: [],
 	exerciseIds: [],
 	imageDocumentId: null,
+	speed: 1,
 });
 
 const inputOf = (move: Move): MoveInput => ({
@@ -43,6 +44,7 @@ const inputOf = (move: Move): MoveInput => ({
 	principles: move.principles,
 	exerciseIds: move.exerciseIds,
 	imageDocumentId: move.imageDocumentId,
+	speed: move.speed,
 });
 
 /**
@@ -189,7 +191,13 @@ export function MoveEditorPage() {
 
 			{canEdit ? (
 				<div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-					<CourtBoardEditor editor={editor} title={value.title} onError={setError} />
+					<CourtBoardEditor
+						editor={editor}
+						title={value.title}
+						onError={setError}
+						speed={value.speed}
+						onSpeed={(speed) => setValue((v) => ({ ...v, speed }))}
+					/>
 					<MoveDetailsForm value={value} onChange={setValue} referencial={referencial} />
 				</div>
 			) : (
@@ -201,10 +209,11 @@ export function MoveEditorPage() {
 							frame={value.frames[0]}
 							playing={playing}
 							onPlay={setPlaying}
+							speed={value.speed}
 							onError={setError}
 						/>
 					) : null}
-					{playing ? <MovePlayer frames={value.frames} /> : null}
+					{playing ? <MovePlayer frames={value.frames} speed={value.speed} /> : null}
 					<ol className="grid grid-cols-1 gap-4 md:grid-cols-2">
 						{value.frames.map((frame, index) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: steps are an ordered list with no id
