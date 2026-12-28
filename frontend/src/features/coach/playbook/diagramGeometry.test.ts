@@ -27,6 +27,16 @@ const arrow = (style: DiagramItem["style"], bend = 0): DiagramItem => ({
 });
 
 describe("diagramGeometry", () => {
+	it("draws a line from end to end, with no head", () => {
+		const ops = arrowOps({ kind: "ARROW", style: "LINE", x: 2, y: 3, toX: 9, toY: 3 }, "#000");
+		expect(ops).toHaveLength(1);
+		const [op] = ops;
+		expect(op?.op === "path" && [op.points[0], op.points.at(-1)]).toEqual([
+			[2, 3],
+			[9, 3],
+		]);
+	});
+
 	it("frames the whole court or one half, with room for the goals", () => {
 		expect(viewBox("FULL")).toEqual({ x: -1, y: -1, w: 42, h: 22 });
 		expect(viewBox("HALF_ATTACK").x).toBe(20);

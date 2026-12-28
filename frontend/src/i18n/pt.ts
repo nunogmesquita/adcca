@@ -6359,6 +6359,7 @@ export const pt = {
 					RUN: "Desmarcação",
 					DRIBBLE: "Condução",
 					SHOT: "Remate",
+					LINE: "Linha",
 					BLOCK: "Bloqueio",
 					ZONE: "Zona",
 					TEXT: "Texto",
@@ -6378,6 +6379,7 @@ export const pt = {
 						"Arraste qualquer elemento para o mover, ou toque nele para o escolher. Com um jogador ou texto escolhido, escreva para mudar as letras. Com Cmd ou Ctrl escolhe vários.",
 					ARROW:
 						"Arraste no campo do início ao fim. Comece em cima do jogador ou da bola que faz o movimento.",
+					LINE: "Arraste no campo de uma ponta à outra. Depois arraste qualquer das pontas para mudar o tamanho.",
 					PLACE: "Toque no campo para pôr. Arraste o que já lá está para o mover.",
 					ZONE: "Uma zona é uma área do campo destacada a cor, por exemplo onde pressionar. Toque no campo para a pôr e arraste os cantos para mudar o tamanho.",
 				},

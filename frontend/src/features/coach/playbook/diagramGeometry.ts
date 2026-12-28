@@ -555,6 +555,8 @@ export function arrowCurve(item: DiagramItem): Point[] {
 
 export function arrowOps(item: DiagramItem, ink: string): DrawOp[] {
 	const curve = arrowCurve(item);
+	if (item.style === "LINE")
+		return [{ op: "path", points: curve, stroke: ink, width: ARROW_WIDTH }];
 	if (length(curve) < HEAD_LENGTH * 1.5) return [];
 	const body = trimEnd(curve, HEAD_LENGTH * 0.8);
 	const tip = at(curve, curve.length - 1);

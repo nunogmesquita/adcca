@@ -89,6 +89,24 @@ describe("CourtBoardEditor", () => {
 		expect(latest[0]?.items[0]).toMatchObject({ x: 10 });
 	});
 
+	it("draws a line and resizes it from either end", async () => {
+		const { container } = render(<Harness start={[{ view: "FULL", note: null, items: [] }]} />);
+		await userEvent.click(screen.getByRole("button", { name: "Linha" }));
+		fireEvent.pointerDown(court(), at(5, 5));
+		fireEvent.pointerMove(court(), at(15, 5));
+		fireEvent.pointerUp(court(), at(15, 5));
+		expect(latest[0]?.items[0]).toMatchObject({ style: "LINE", x: 5, y: 5, toX: 15, toY: 5 });
+
+		const drag = (end: string, x: number, y: number) => {
+			fireEvent.pointerDown(container.querySelector(`[data-end=${end}]`) as Element, at(0, 0));
+			fireEvent.pointerMove(court(), at(x, y));
+			fireEvent.pointerUp(court(), at(x, y));
+		};
+		drag("start", 2, 8);
+		drag("end", 20, 12);
+		expect(latest[0]?.items[0]).toMatchObject({ x: 2, y: 8, toX: 20, toY: 12 });
+	});
+
 	it("writes on the picked player straight from the keyboard", async () => {
 		const { container } = render(
 			<Harness

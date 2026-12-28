@@ -7,8 +7,8 @@ export type CourtView = "FULL" | "HALF_ATTACK" | "HALF_DEFENCE";
 export const PLAYER_SIDES = ["OURS", "THEIRS", "BLUE", "GREEN", "PINK"] as const;
 export type PlayerSide = (typeof PLAYER_SIDES)[number];
 export const MAX_TEAM_NAME = 20;
-/** Pass is solid, run dashed, dribble wavy and shot a double line. */
-export type ArrowStyle = "PASS" | "RUN" | "DRIBBLE" | "SHOT";
+/** Pass is solid, run dashed, dribble wavy and shot a double line. A line has no head and nobody follows it. */
+export type ArrowStyle = "PASS" | "RUN" | "DRIBBLE" | "SHOT" | "LINE";
 export type DiagramItemKind = "PLAYER" | "BALL" | "ARROW" | "BLOCK" | "ZONE" | "TEXT" | "OBJECT";
 
 /** The training material that has a picture on the court, in the order it is offered. */

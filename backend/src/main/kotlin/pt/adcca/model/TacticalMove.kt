@@ -19,8 +19,11 @@ enum class DiagramItemKind { PLAYER, BALL, ARROW, BLOCK, ZONE, TEXT, OBJECT }
  */
 enum class PlayerSide { OURS, THEIRS, BLUE, GREEN, PINK }
 
-/** Pass is solid, run dashed, dribble wavy and shot a double line, as on the print legend. */
-enum class ArrowStyle { PASS, RUN, DRIBBLE, SHOT }
+/**
+ * Pass is solid, run dashed, dribble wavy and shot a double line, as on the print legend. A line is only a
+ * line: it has no head and nobody follows it.
+ */
+enum class ArrowStyle { PASS, RUN, DRIBBLE, SHOT, LINE }
 
 /**
  * One thing on a court diagram, in metres from the top-left corner of a 40x20 court: x along the length,

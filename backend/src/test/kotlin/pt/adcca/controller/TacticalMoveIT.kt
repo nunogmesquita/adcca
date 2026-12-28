@@ -123,6 +123,15 @@ class TacticalMoveIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a line is kept like the arrows`() {
+        create(body(frames = "[${step.replace("PASS", "LINE")}]")).andExpect {
+            status { isCreated() }
+            jsonPath("$.frames[0].items[3].style") { value("LINE") }
+            jsonPath("$.frames[0].items[3].toX") { value(18.8) }
+        }
+    }
+
+    @Test
     fun `a move keeps the speed it plays at, in its versions too`() {
         val id = idOf(create(body()).andExpect { jsonPath("$.speed") { value(1.0) } })
         overwrite(id, body(extra = ""","speed":1.75""")).andExpect {

@@ -332,7 +332,8 @@ export interface BenchSheetData {
 
 /** The step that shows the movement: the first with arrows, or the first. */
 export const benchFrame = (move: MoveSummary): DiagramFrame | undefined =>
-	move.frames.find((f) => f.items.some((i) => i.kind === "ARROW")) ?? move.frames[0];
+	move.frames.find((f) => f.items.some((i) => i.kind === "ARROW" && i.style !== "LINE")) ??
+	move.frames[0];
 
 /** The game plan's moves for the bench: two or four to a landscape page, with this game's notes. */
 export function benchSheet(sheet: A4Sheet, data: BenchSheetData) {
