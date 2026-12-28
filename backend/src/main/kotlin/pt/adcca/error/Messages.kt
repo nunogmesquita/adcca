@@ -547,7 +547,6 @@ object Messages {
     const val PLAN_DOSE_INVALID = "Há um valor fora dos limites no plano da sessão."
     const val WEEK_OBJECTIVE_TOO_LONG = "Um objetivo da semana é demasiado longo."
     const val IMPORT_SOURCE_INVALID = "Só pode importar de outra equipa da mesma modalidade."
-    const val RATING_INVALID = "Avaliação inválida."
     const val PLAN_PERIOD_INVALID = "Indique o início e o fim do período competitivo, por esta ordem."
     const val BLOCK_NOT_FOUND = "Bloco não encontrado."
     const val BLOCK_NAME_REQUIRED = "Indique o nome do bloco."

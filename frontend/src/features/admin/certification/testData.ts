@@ -200,7 +200,6 @@ export const dossier = (over: Partial<Dossier> = {}): Dossier => ({
 		{
 			eventId: "g1",
 			called: ["Ana Sousa"],
-			ratings: { "1": { SPACING: "SIM", CONTENCAO: "PARCIAL" } },
 			notes: "Boa reação à perda",
 		},
 	],

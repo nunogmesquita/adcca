@@ -28,7 +28,6 @@ import { ChangesBar } from "../live/components/ChangesBar";
 import { CourtBoard } from "../live/components/CourtBoard";
 import { GameStatsView } from "../live/components/GameStatsView";
 import { GoalDetailSheet } from "../live/components/GoalDetailSheet";
-import { HalfRatingPanel } from "../live/components/HalfRatingPanel";
 import { HalfTimeView } from "../live/components/HalfTimeView";
 import { LiveEventPad } from "../live/components/LiveEventPad";
 import { LiveScoreboard } from "../live/components/LiveScoreboard";
@@ -525,17 +524,6 @@ export function LiveGamePage() {
 						})}
 					/>
 				)}
-
-				{(clock.phase === "half_time" || clock.phase === "finished") &&
-					holding &&
-					features.tagging && (
-						<HalfRatingPanel
-							teamId={teamId}
-							eventId={event.id}
-							day={lisbonParts(event.startsAt).date}
-							half={clock.half}
-						/>
-					)}
 
 				{!needsLineup && showBanco && (
 					<div className="space-y-3">

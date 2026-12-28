@@ -1866,7 +1866,6 @@ export const pt = {
 				game: "Jogo",
 				called: "Convocados",
 				evaluation: "Avaliação",
-				half: "{{half}}.ª parte",
 				item: "Artigo",
 				quantity: "Quantidade máxima num treino",
 				otherMaterial: "Outro material indicado nos planos",
@@ -4998,13 +4997,6 @@ export const pt = {
 			trendLabel: "Golos sofridos por jogo, média dos 4 jogos anteriores",
 			trendNote: "Média dos últimos 4 jogos. Com tão poucos jogos, uma melhoria pode ser acaso.",
 			gameShort: "J{{number}}",
-			rating: { SIM: "Sim", PARCIAL: "Parcial", NAO: "Não" },
-			halfRating: "Avaliação da equipa, {{half}}.ª parte",
-			indicator: {
-				SPACING: "Evitámos amontoar à volta da bola",
-				UNFORCED_ERRORS: "Poucos erros não forçados",
-				PASSING: "Continuidade de passe",
-			},
 			error: "Não foi possível carregar a análise.",
 		},
 		report: {

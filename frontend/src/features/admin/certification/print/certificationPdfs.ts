@@ -142,7 +142,7 @@ export async function dossierPdf(teamId: string, options: DossierOptions): Promi
 	const training = await section(false);
 	const sessionsAt = training.pages();
 	drawSessions(training, dossier, principleName, diagrams);
-	const gamesAt = training.add((sheet) => gamesSheet(sheet, dossier, principleName));
+	const gamesAt = training.add((sheet) => gamesSheet(sheet, dossier));
 	const materialsAt = training.add((sheet) => materialsSheet(sheet, dossier));
 
 	const COVER = 1;

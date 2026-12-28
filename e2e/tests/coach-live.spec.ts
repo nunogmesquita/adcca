@@ -65,11 +65,6 @@ test("a coach runs a game from the starters to the report, and the log survives 
 	await expect(goal).toHaveCount(0);
 	await expect(halfTime.getByRole("button", { name: "Completar" })).toHaveCount(0);
 
-	await page
-		.getByRole("group", { name: "Poucos erros não forçados" })
-		.getByRole("button", { name: "Sim" })
-		.click();
-
 	await page.getByRole("button", { name: "Iniciar 2.ª parte" }).click();
 	await expect(board.getByText("2.ª parte")).toBeVisible();
 	await page.getByRole("button", { name: "Golo deles" }).click();

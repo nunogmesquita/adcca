@@ -5,35 +5,26 @@ import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.controller.dto.HalfRatingRequest
-import pt.adcca.controller.dto.HalfRatingResponse
 import pt.adcca.controller.dto.TrainedResponse
-import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.GameHalfRating
-import pt.adcca.model.Team
-import pt.adcca.model.TeamIndicator
 import pt.adcca.model.enums.TeamEventType
-import pt.adcca.repository.GameHalfRatingRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.UtPlanRepository
 
-/** How many planned sessions were already held, and the team's half-time ratings. */
+/** How many planned sessions were already held. */
 @Service
 class AnalysisService(
     private val coachTeamAccess: CoachTeamAccess,
     private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val planRepository: UtPlanRepository,
-    private val halfRatingRepository: GameHalfRatingRepository,
-    private val referencialService: ReferencialService,
 ) {
 
     @Transactional(readOnly = true)
     fun trained(teamId: UUID, coachId: UUID, from: LocalDate?, to: LocalDate?): TrainedResponse {
-        accessibleTeam(teamId, coachId, TeamAccess.READ)
+        requireTeam(teamId, coachId)
         val now = Instant.now()
         val sessions = eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.TRAINING)
             .filter { it.endsAt < now }
@@ -44,40 +35,9 @@ class AnalysisService(
         return TrainedResponse(sessions = planRepository.findByEventIdIn(sessions.map { it.id!! }).size)
     }
 
-    @Transactional(readOnly = true)
-    fun halfRatings(teamId: UUID, coachId: UUID): List<HalfRatingResponse> {
-        accessibleTeam(teamId, coachId, TeamAccess.READ)
-        val games = eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.GAME)
-        return halfRatingRepository.findByEventIdIn(games.map { it.id!! })
-            .map { HalfRatingResponse(it.eventId, it.half, it.ratings) }
-    }
-
-    @Transactional
-    fun saveHalfRating(
-        teamId: UUID,
-        coachId: UUID,
-        eventId: UUID,
-        half: Int,
-        request: HalfRatingRequest,
-    ): HalfRatingResponse {
-        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
-        val event = eventRepository.findById(eventId).filter { it.teamId == teamId && it.type == TeamEventType.GAME }
-            .orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }
-        val ratings = request.ratings.orEmpty()
-        val principles = referencialService.referencial().principles.map { it.code }
-        val allowed = TeamIndicator.entries.map { it.name } + principles
-        if (half !in 1..2 || !allowed.containsAll(ratings.keys)) throw BadRequestException(Messages.RATING_INVALID)
-        val row = halfRatingRepository.findByEventIdAndHalf(event.id!!, half) ?: GameHalfRating(event.id!!, half)
-        row.ratings = ratings
-        row.ratedBy = coachId
-        halfRatingRepository.save(row)
-        return HalfRatingResponse(event.id!!, half, ratings)
-    }
-
-    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
+    private fun requireTeam(teamId: UUID, coachId: UUID) {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.requireFeature(team, coachId, Feature.LIVE_GAME, access)
-        return team
+        coachTeamAccess.requireFeature(team, coachId, Feature.LIVE_GAME, TeamAccess.READ)
     }
 }

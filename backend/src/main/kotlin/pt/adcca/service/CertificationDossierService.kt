@@ -111,7 +111,6 @@ class CertificationDossierService(
             DossierGame(
                 eventId = id,
                 called = saved.callUps[id]?.players.orEmpty().mapNotNull { names[it.athleteId] }.sorted(),
-                ratings = saved.ratings[id].orEmpty().associate { it.half to it.ratings },
                 notes = saved.gameNotes[id],
             )
         }
