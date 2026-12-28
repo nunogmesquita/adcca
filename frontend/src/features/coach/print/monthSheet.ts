@@ -149,7 +149,7 @@ export function monthSheet(sheet: A4Sheet, data: MonthSheetData) {
 	colorKey(
 		sheet,
 		[
-			...(["TRAINING", "GAME", "PHYSICAL_TEST", "RECOVERY"] as const).map((kind) => ({
+			...(["TRAINING", "GAME", "PHYSICAL_TEST"] as const).map((kind) => ({
 				label: eventTypeLabel(kind),
 				color: KIND_COLORS[kind],
 			})),

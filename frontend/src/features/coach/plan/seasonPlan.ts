@@ -14,7 +14,6 @@ const PRIORITY: readonly TeamEventType[] = [
 	"TOURNAMENT",
 	"GAME",
 	"PHYSICAL_TEST",
-	"RECOVERY",
 	"GAME_ANALYSIS",
 	"MEETING_PARENTS",
 	"MEETING_ATHLETES",

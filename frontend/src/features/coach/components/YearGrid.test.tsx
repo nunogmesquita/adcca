@@ -89,7 +89,6 @@ describe("YearGrid", () => {
 			"Reunião com pais",
 			"Testes físicos",
 			"Torneio",
-			"Recuperação",
 			"Outro",
 			"Feriado",
 			"Pausa",
@@ -97,5 +96,6 @@ describe("YearGrid", () => {
 		]) {
 			expect(legend.getByText(label)).toBeInTheDocument();
 		}
+		expect(legend.queryByText("Recuperação")).toBeNull();
 	});
 });
