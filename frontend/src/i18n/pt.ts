@@ -6755,15 +6755,6 @@ export const pt = {
 				lessBetterNote: "Neste teste, menos é melhor.",
 				team: "Média da equipa",
 				chartPoint: "{{date}}: {{player}}, equipa {{team}}",
-				club: "No clube",
-				percentile: "P{{value}}",
-				clubEmpty: "—",
-				noteSwc:
-					"Compara cada atleta consigo próprio. A equipa ainda não repetiu este teste num reteste, por isso a evolução usa só a menor mudança relevante.",
-				noteTe:
-					"Compara cada atleta consigo próprio. Só conta a mudança acima da menor mudança relevante e do erro do próprio teste, medido no reteste da equipa.",
-				noteClub:
-					"O clube compara com os atletas do mesmo escalão nesta época. Não há tabelas de referência para futsal jovem.",
 				noteSheet:
 					"Melhorou e piorou só aparecem quando a mudança é maior do que a variação normal do teste. Uma mudança mais pequena conta como igual.",
 				IMPROVED: "Melhorou",

@@ -287,8 +287,6 @@ export interface FitnessPlayerEvolution {
 	change: number | null;
 	/** Null without two results, or with too few players to know what is noise. */
 	verdict: FitnessVerdict | null;
-	/** The last result against the club's of this escalão and season. */
-	percentile: number | null;
 }
 
 export interface FitnessMetricEvolution {

@@ -13,7 +13,6 @@ const player = (athleteId: string, name: string) => ({
 	],
 	change: -0.07,
 	verdict: "IMPROVED" as const,
-	percentile: null,
 });
 const metric = (players: number): FitnessMetricEvolution => ({
 	metricId: "m1",

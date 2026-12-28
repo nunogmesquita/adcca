@@ -51,18 +51,6 @@ class FitnessStatsTest {
     }
 
     @Test
-    fun `the percentile counts results beaten, ties as half, in the right direction`() {
-        val peers = listOf(10.0, 11.0, 12.0, 13.0, 14.0)
-        assertEquals(50, FitnessStats.percentile(12.0, peers, higherIsBetter = true))
-        assertEquals(90, FitnessStats.percentile(10.0, peers, higherIsBetter = false))
-    }
-
-    @Test
-    fun `a percentile needs enough results not to point at someone`() {
-        assertNull(FitnessStats.percentile(1.0, listOf(1.0, 2.0, 3.0, 4.0), higherIsBetter = true))
-    }
-
-    @Test
     fun `the decrement compares the mean sprint with the best one`() {
         assertEquals(BigDecimal("5.00"), FitnessStats.decrementPercent(BigDecimal("4.00"), BigDecimal("4.20")))
         assertNull(FitnessStats.decrementPercent(BigDecimal("4.00"), null))

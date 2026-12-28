@@ -26,7 +26,6 @@ const sprint: FitnessMetricEvolution = {
 			points: [{ date: "2026-12-16", value: 2 }],
 			change: null,
 			verdict: null,
-			percentile: null,
 		},
 		{
 			athleteId: "a2",
@@ -38,7 +37,6 @@ const sprint: FitnessMetricEvolution = {
 			],
 			change: -0.07,
 			verdict: "IMPROVED",
-			percentile: 72,
 		},
 	],
 };
@@ -63,7 +61,7 @@ describe("FitnessEvolutionPanel", () => {
 		show();
 		const row = (await screen.findByRole("button", { name: "Tomás Leal" })).closest("tr");
 		const cells = within(row as HTMLElement).getAllByRole("cell");
-		expect(cells.map((cell) => cell.textContent)).toEqual(["", "1,91", "Melhorou-0,07", "P72"]);
+		expect(cells.map((cell) => cell.textContent)).toEqual(["1,91", "Melhorou-0,07"]);
 		const single = screen.getByRole("button", { name: "Ana Reis" }).closest("tr") as HTMLElement;
 		expect(within(single).getByText("2,00")).toBeInTheDocument();
 		expect(within(single).getByText("Um só resultado")).toBeInTheDocument();
