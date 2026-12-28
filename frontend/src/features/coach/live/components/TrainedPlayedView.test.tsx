@@ -30,13 +30,7 @@ const logs = [
 	},
 ] as SeasonGameLog[];
 
-const trained = {
-	sessions: 4,
-	exercises: 10,
-	classified: 8,
-	principles: {},
-	fundamentos: {},
-};
+const trained = { sessions: 4 };
 
 describe("TrainedPlayedView", () => {
 	beforeEach(() => {
@@ -47,7 +41,7 @@ describe("TrainedPlayedView", () => {
 	it("shows goals by moment and what the analysis rests on", async () => {
 		render(<TrainedPlayedView teamId="t" logs={logs} />);
 		expect(await screen.findByText("Transição A-D")).toBeTruthy();
-		expect(screen.getByText("80%")).toBeTruthy();
+		expect(screen.getByText("1 jogos e 4 treinos")).toBeTruthy();
 	});
 
 	it("asks for the block's dates when a block is chosen", async () => {

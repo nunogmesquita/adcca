@@ -14,7 +14,6 @@ import { workRest } from "../library/exerciseNumbers";
 import { DiagramField } from "./DiagramField";
 import { ExerciseForWho } from "./ExerciseForWho";
 import { ExerciseMaterialsField } from "./ExerciseMaterialsField";
-import { ExerciseTags } from "./ExerciseTags";
 import { ExerciseTexts } from "./ExerciseTexts";
 
 interface ExerciseFieldsProps {
@@ -22,7 +21,7 @@ interface ExerciseFieldsProps {
 	readonly onChange: (form: ExerciseForm) => void;
 	readonly upload: (file: File) => Promise<UploadedDiagram>;
 	readonly disabled?: boolean;
-	/** The futsal referencial; other sports leave it out. */
+	/** Futsal says whether it is for field players or the goalkeeper. */
 	readonly futsal?: boolean;
 	/**
 	 * The load is only said when the exercise is in a training. Its part of the training is not
@@ -107,12 +106,6 @@ export function ExerciseFields({
 					</p>
 				</>
 			)}
-			<ExerciseTags
-				details={form.details}
-				onChange={(details) => set("details", details)}
-				disabled={disabled}
-				referencial={futsal}
-			/>
 			<div className="col-span-full grid grid-cols-2 gap-4 sm:grid-cols-3">
 				{numeric("players", t("coach.library.fields.players"))}
 				{numeric("playersMax", t("coach.library.fields.playersMax"))}

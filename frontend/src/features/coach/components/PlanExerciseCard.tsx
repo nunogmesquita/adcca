@@ -39,7 +39,6 @@ export function PlanExerciseCard({
 	onToggleNotDone,
 }: PlanExerciseCardProps) {
 	const { content } = exercise;
-	const unclassified = onToggleNotDone && !content.details?.principles.length;
 	const name = content.name;
 	const readOnly = useReadOnly();
 	const [confirming, setConfirming] = useState(false);
@@ -103,7 +102,6 @@ export function PlanExerciseCard({
 					{exercise.sourceExerciseId && exercise.sourceVersion != null && (
 						<Badge variant="gray">{t("coach.plan.fromLibrary")}</Badge>
 					)}
-					{unclassified && <Badge variant="amber">{t("coach.library.unclassified")}</Badge>}
 				</p>
 				{content.objectives && (
 					<p className="mt-1 line-clamp-2 text-xs text-text-light">{content.objectives}</p>

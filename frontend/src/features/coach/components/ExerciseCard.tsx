@@ -4,7 +4,6 @@ import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { Badge } from "@/components/ui/Badge";
 import { ZoomableImage } from "@/components/ui/ZoomableImage";
 import { t } from "@/i18n";
-import { FUTSAL } from "@/utils/sportRules";
 import { playersText } from "../library/exerciseForm";
 
 interface ExerciseCardProps {
@@ -63,10 +62,6 @@ export function ExerciseCard({
 				<span className="min-w-0 flex-1">
 					<span className="block truncate font-medium text-on-surface">{exercise.name}</span>
 					<span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-text-light">
-						{/* Only the futsal referencial classifies exercises. */}
-						{!exercise.classified && (exercise.sport ?? FUTSAL) === FUTSAL && (
-							<Badge variant="amber">{t("coach.library.unclassified")}</Badge>
-						)}
 						{exercise.goalkeeper && <Badge>{t("coach.library.forWho.goalkeeper")}</Badge>}
 						{exercise.players != null && (
 							<span>

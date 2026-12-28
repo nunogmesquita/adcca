@@ -28,7 +28,6 @@ data class ExerciseRequest(
     /** The library it goes in, on create; futsal when left out. It never changes afterwards. */
     val sport: String? = null,
     val playersMax: Int? = null,
-    val feedback: String? = null,
     val materials: List<ExerciseMaterial>? = null,
     /** The diagram as drawn in the app; [diagramDocumentId] is then its picture. */
     val drawing: DiagramFrame? = null,
@@ -45,9 +44,6 @@ data class ExerciseSummaryResponse(
     val authorName: String?,
     val authorId: UUID?,
     val updatedAt: Instant,
-    /** False until it says what principle it trains. */
-    val classified: Boolean,
-    val principles: List<String>,
     val sport: String = "Futsal",
     val playersMax: Int? = null,
     /** A goalkeeper's exercise rather than one for field players. */
@@ -65,7 +61,6 @@ data class ExerciseResponse(
     val constraints: String?,
     val objectives: String?,
     val description: String?,
-    val feedback: String?,
     val durationSeconds: Int?,
     val repetitions: Int?,
     val restSeconds: Int?,

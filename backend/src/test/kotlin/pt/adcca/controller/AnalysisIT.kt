@@ -80,25 +80,14 @@ class AnalysisIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `counts the minutes of what was done in sessions already held`() {
+    fun `counts the planned sessions already held`() {
         val past = training(Instant.now().minus(2, ChronoUnit.DAYS))
         val future = training(Instant.now().plus(2, ChronoUnit.DAYS))
-        val tagged = """"details":{"moment":"ORGANIZACAO_DEFENSIVA","principles":["$principle"],
-            "fundamentos":[],"actions":[]}"""
-        plan(
-            past,
-            """{"exercises":[
-                {"content":{"name":"A","part":"MAIN","durationSeconds":600,"repetitions":3,$tagged}},
-                {"notDone":true,"content":{"name":"B","part":"MAIN","durationSeconds":3000,$tagged}},
-                {"content":{"name":"C","part":"FINAL","durationSeconds":300}}]}""",
-        )
-        plan(future, """{"exercises":[{"content":{"name":"D","part":"MAIN","durationSeconds":2400,$tagged}}]}""")
+        plan(past, """{"exercises":[{"content":{"name":"A","part":"MAIN"}}]}""")
+        plan(future, """{"exercises":[{"content":{"name":"D","part":"MAIN"}}]}""")
         mvc.get("${base()}/trained") { with(coachJwt) }.andExpect {
             status { isOk() }
             jsonPath("$.sessions") { value(1) }
-            jsonPath("$.exercises") { value(2) }
-            jsonPath("$.classified") { value(1) }
-            jsonPath("$.principles.$principle") { value(30) }
         }
         val after = LocalDate.now().plusDays(1)
         mvc.get("${base()}/trained?from=$after") { with(coachJwt) }.andExpect {

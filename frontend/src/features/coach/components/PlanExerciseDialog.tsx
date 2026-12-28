@@ -40,7 +40,7 @@ interface PlanExerciseDialogProps {
 	readonly defaultPart?: ExerciseForm["part"];
 	/** A new exercise starts as a goalkeepers' one (added from the goalkeepers' lane). */
 	readonly defaultGoalkeeper?: boolean;
-	/** The team's sport: only futsal's exercises carry the referencial. */
+	/** The team's sport: only futsal has goalkeepers' exercises. */
 	readonly sport?: string;
 }
 

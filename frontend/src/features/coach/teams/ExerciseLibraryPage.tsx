@@ -27,7 +27,6 @@ import { ExerciseFilters } from "../components/ExerciseFilters";
 import { exportExercises } from "../library/exportExercises";
 import { fromSearch, toSearch } from "../library/libraryFilters";
 import { useCoachProfile } from "../profile/CoachProfileContext";
-import { useReferencial } from "../referencial/useReferencial";
 import { librarySports } from "./teamFeatures";
 
 const PAGE = "/treinador/biblioteca/exercicios";
@@ -55,7 +54,6 @@ export function ExerciseLibraryPage() {
 	const [deleting, setDeleting] = useState<readonly ExerciseSummary[]>([]);
 	const [busy, setBusy] = useState(false);
 	const [exporting, setExporting] = useState(false);
-	const referencial = useReferencial();
 	const authors = useRef(new Map<string, string>());
 
 	const load = useCallback(async (sport: string, current: Filters) => {
@@ -124,7 +122,7 @@ export function ExerciseLibraryPage() {
 		setExporting(true);
 		setError(null);
 		try {
-			await exportExercises(ids, referencial);
+			await exportExercises(ids);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.library.pdf.error"));
 		} finally {

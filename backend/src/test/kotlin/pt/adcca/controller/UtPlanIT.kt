@@ -160,12 +160,12 @@ class UtPlanIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a plan saved before exercises had tags still opens`() {
+    fun `a plan saved before exercises had details still opens`() {
         savePlan("""{"exercises":[${exercise("Rondo", "INITIAL")}]}""").andExpect { status { isOk() } }
         jdbc.update("UPDATE ut_plan_exercises SET content = content - 'details'")
         mvc.get(planUrl(training)) { with(coachJwt) }.andExpect {
             status { isOk() }
-            jsonPath("$.exercises[0].content.details.principles.length()") { value(0) }
+            jsonPath("$.exercises[0].content.details.goalkeeper") { value(false) }
         }
     }
 

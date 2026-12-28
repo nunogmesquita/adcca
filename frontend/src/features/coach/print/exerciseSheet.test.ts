@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { type Exercise, NO_DETAILS } from "@/api/coachLibrary";
-import type { Referencial } from "@/api/coachReferencial";
 import { exerciseSheet } from "./exerciseSheet";
 import { testSheet } from "./testSheet";
 
@@ -13,16 +12,10 @@ const exercise = {
 	description: "Como se joga",
 	objectives: null,
 	constraints: "2 toques",
-	feedback: null,
 	sport: "Futsal",
-	details: { ...NO_DETAILS, principles: ["P1"] },
+	details: NO_DETAILS,
 	materials: [{ item: "BANCO", quantity: 2 }],
 } as unknown as Exercise;
-const referencial = {
-	principles: [{ code: "P1", name: "Progressão" }],
-	fundamentos: [],
-	actions: [],
-} as unknown as Referencial;
 
 describe("exerciseSheet", () => {
 	it("gives each exercise its own page, with diagram, material and texts", () => {
@@ -30,7 +23,6 @@ describe("exerciseSheet", () => {
 		const pictures = new Map([["e1", { data: "png", ratio: 2 }]]);
 		exerciseSheet(sheet, {
 			exercises: [exercise, { ...exercise, id: "e2", name: "Jogo" }],
-			referencial,
 			pictures,
 		});
 		expect(sheet.pages).toBe(2);
@@ -39,7 +31,6 @@ describe("exerciseSheet", () => {
 			expect.arrayContaining([
 				"Rondo 4x2",
 				"Material: 2 × Banco",
-				"Princípios: Progressão",
 				"Como se joga",
 				"2 toques",
 				"Jogo",
@@ -53,7 +44,6 @@ describe("exerciseSheet", () => {
 		const description = Array.from({ length: 90 }, (_, i) => `Linha ${i}`).join("\n");
 		exerciseSheet(sheet, {
 			exercises: [{ ...exercise, description }],
-			referencial: null,
 			pictures: new Map(),
 		});
 		expect(sheet.pages).toBe(2);

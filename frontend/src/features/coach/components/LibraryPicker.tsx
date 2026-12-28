@@ -14,7 +14,7 @@ interface LibraryPickerProps {
 	/** Called with the chosen exercise; the picker closes after. */
 	readonly onPick: (exercise: ExerciseSummary) => void;
 	readonly onClose: () => void;
-	/** Only the futsal library has princípios and goalkeepers' exercises. */
+	/** Only the futsal library has goalkeepers' exercises. */
 	readonly futsal?: boolean;
 	/** Where the search starts, e.g. only goalkeepers' exercises for the goalkeepers' lane. */
 	readonly initialFilters?: Filters;

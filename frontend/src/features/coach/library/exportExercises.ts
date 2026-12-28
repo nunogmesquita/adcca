@@ -1,5 +1,4 @@
 import { type Exercise, fetchExerciseDetails } from "@/api/coachLibrary";
-import type { Referencial } from "@/api/coachReferencial";
 import { t } from "@/i18n";
 import { downloadBlob, safeName } from "@/utils/pdfUtils";
 import { a4Assets, imageAsPng } from "../print/a4Assets";
@@ -11,11 +10,11 @@ const PICTURE_WIDTH = 1200;
 const AT_ONCE = 6;
 
 /** Downloads library exercises as one PDF, each on a page of its own, in the order given. */
-export async function exportExercises(ids: readonly string[], referencial: Referencial | null) {
+export async function exportExercises(ids: readonly string[]) {
 	const exercises = await fetchExerciseDetails(ids);
 	const pictures = await picturesOf(exercises);
 	const sheet = await pdfSheet(false, await a4Assets());
-	exerciseSheet(sheet, { exercises, referencial, pictures });
+	exerciseSheet(sheet, { exercises, pictures });
 	const [only] = exercises;
 	const name =
 		exercises.length === 1 && only

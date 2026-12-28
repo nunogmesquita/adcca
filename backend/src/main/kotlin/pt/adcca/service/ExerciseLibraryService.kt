@@ -43,7 +43,6 @@ class ExerciseLibraryService(
         players: Int?,
         authorId: UUID?,
         query: String?,
-        principle: String? = null,
         sport: String? = null,
         goalkeeper: Boolean? = null,
     ): List<ExerciseSummaryResponse> {
@@ -53,7 +52,6 @@ class ExerciseLibraryService(
                 (players == null || takes(e, players)) &&
                 (authorId == null || e.createdBy == authorId) &&
                 (needle == null || matches(e, needle)) &&
-                (principle == null || principle in e.details.principles) &&
                 (goalkeeper == null || e.details.goalkeeper == goalkeeper)
         }.sortedByDescending { it.updatedAt }
         val names = authorNames(found.mapNotNull { it.createdBy })
@@ -79,8 +77,6 @@ class ExerciseLibraryService(
         authorName = e.createdBy?.let { names[it] },
         authorId = e.createdBy,
         updatedAt = e.updatedAt!!,
-        classified = e.classified,
-        principles = e.details.principles,
         sport = e.sport,
         goalkeeper = e.details.goalkeeper,
     )
@@ -183,7 +179,6 @@ class ExerciseLibraryService(
             constraints = exercise.constraints,
             objectives = exercise.objectives,
             description = exercise.description,
-            feedback = exercise.feedback,
             durationSeconds = exercise.durationSeconds,
             repetitions = exercise.repetitions,
             restSeconds = exercise.restSeconds,

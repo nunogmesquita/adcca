@@ -60,7 +60,6 @@ describe("PlanExerciseCard", () => {
 		);
 		await userEvent.click(screen.getByRole("button", { name: "Não foi feito" }));
 		expect(onToggleNotDone).toHaveBeenCalled();
-		expect(screen.getByText("Por classificar")).toBeTruthy();
 	});
 
 	it("shows the time it takes, the running total, players and where it came from", () => {

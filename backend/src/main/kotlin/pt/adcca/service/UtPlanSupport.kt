@@ -71,7 +71,6 @@ class UtPlanSupport(
         constraints = content.constraints,
         objectives = content.objectives,
         description = content.description,
-        feedback = content.feedback,
         durationSeconds = content.durationSeconds,
         repetitions = content.repetitions,
         restSeconds = content.restSeconds,

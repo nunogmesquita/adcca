@@ -129,10 +129,10 @@ describe("ExerciseLibraryPage", () => {
 		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByRole("button", { name: "Ações de Jogo 5x5" }));
 		await userEvent.click(screen.getByRole("button", { name: "Descarregar PDF" }));
-		expect(pdf.exportExercises).toHaveBeenLastCalledWith(["e2"], null);
+		expect(pdf.exportExercises).toHaveBeenLastCalledWith(["e2"]);
 		await userEvent.click(screen.getByRole("button", { name: "Escolher todos" }));
 		await userEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
-		expect(pdf.exportExercises).toHaveBeenLastCalledWith(["e1", "e2"], null);
+		expect(pdf.exportExercises).toHaveBeenLastCalledWith(["e1", "e2"]);
 		expect(await screen.findByText("Falhou")).toBeInTheDocument();
 	});
 

@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.HalfRatingRequest
 import pt.adcca.controller.dto.HalfRatingResponse
-import pt.adcca.controller.dto.TrainedMinutesResponse
+import pt.adcca.controller.dto.TrainedResponse
 import pt.adcca.service.AnalysisService
 import pt.adcca.service.CoachAuthService
 
@@ -36,7 +36,7 @@ class AnalysisController(
         @PathVariable teamId: UUID,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate?,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate?,
-    ): TrainedMinutesResponse = service.trained(teamId, me(jwt), from, to)
+    ): TrainedResponse = service.trained(teamId, me(jwt), from, to)
 
     @GetMapping("/half-ratings")
     fun halfRatings(@AuthenticationPrincipal jwt: Jwt?, @PathVariable teamId: UUID): List<HalfRatingResponse> =

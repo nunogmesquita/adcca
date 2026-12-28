@@ -71,7 +71,6 @@ const exercise = (key: string, over: Partial<ExerciseContent> = {}) => ({
 		constraints: null,
 		objectives: null,
 		description: null,
-		feedback: "Orientar o corpo",
 		durationSeconds: 240,
 		repetitions: 3,
 		restSeconds: 90,
@@ -260,12 +259,7 @@ describe("A4 sheets", () => {
 		const sheet = testSheet();
 		sessionSheet(sheet, session(), everything);
 		expect(sheet.written).toEqual(
-			expect.arrayContaining([
-				"J-4",
-				"N.º jogadores: 8–10",
-				"Aspetos a realçar: Orientar o corpo",
-				"Tempo do exercício: 12 min",
-			]),
+			expect.arrayContaining(["J-4", "N.º jogadores: 8–10", "Tempo do exercício: 12 min"]),
 		);
 		expect(sheet.written.join(" ")).toContain("Espaço: 20x15");
 		expect(sheet.written).not.toContain("Para preencher no pavilhão");

@@ -18,7 +18,6 @@ export type FpfCategory =
 
 export type TaskType = "GAME_BASED" | "ISOLATED";
 
-/** What an exercise trains, in the Referencial's codes, and how it is set up. */
 /** The club's training material an exercise can ask for, in the order it is offered. */
 export const MATERIAL_ITEMS = [
 	"BOLAS",
@@ -43,12 +42,10 @@ export interface ExerciseMaterial {
 	quantity: number;
 }
 
+/** What an exercise trains and how it is set up. */
 export interface ExerciseDetails {
 	fpfCategory: FpfCategory | null;
 	moment: string | null;
-	principles: string[];
-	fundamentos: string[];
-	actions: string[];
 	numericalRelation: string | null;
 	lengthMeters: number | null;
 	widthMeters: number | null;
@@ -63,9 +60,6 @@ export interface ExerciseDetails {
 export const NO_DETAILS: ExerciseDetails = {
 	fpfCategory: null,
 	moment: null,
-	principles: [],
-	fundamentos: [],
-	actions: [],
 	numericalRelation: null,
 	lengthMeters: null,
 	widthMeters: null,
@@ -87,8 +81,6 @@ export interface ExerciseInput {
 	constraints: string | null;
 	objectives: string | null;
 	description: string | null;
-	/** What the coach points out while it runs. */
-	feedback: string | null;
 	/** What it needs, one entry per item; missing in plans saved before it existed. */
 	materials?: ExerciseMaterial[];
 	durationSeconds: number | null;
@@ -118,9 +110,6 @@ export interface ExerciseSummary {
 	authorName: string | null;
 	authorId: string | null;
 	updatedAt: string;
-	/** False until it says what moment and principle it trains. */
-	classified: boolean;
-	principles: string[];
 	sport?: string;
 	goalkeeper?: boolean;
 }
@@ -139,7 +128,6 @@ export interface ExerciseFilters {
 	players?: number;
 	authorId?: string;
 	q?: string;
-	principle?: string;
 	/** Each sport has its own library. */
 	sport?: string;
 	/** Goalkeepers' exercises, field players' ones, or both when left out. */
@@ -155,7 +143,6 @@ export async function fetchExercises(filters: ExerciseFilters = {}): Promise<Exe
 	if (filters.players != null) params.set("players", String(filters.players));
 	if (filters.authorId) params.set("authorId", filters.authorId);
 	if (filters.q?.trim()) params.set("q", filters.q.trim());
-	if (filters.principle) params.set("principle", filters.principle);
 	if (filters.sport) params.set("sport", filters.sport);
 	if (filters.goalkeeper != null) params.set("goalkeeper", String(filters.goalkeeper));
 	const query = params.toString();

@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchTrained, type TrainedMinutes } from "@/api/coachAnalysis";
+import { fetchTrained, type Trained } from "@/api/coachAnalysis";
 import type { SeasonGameLog } from "@/api/coachGameExtras";
 import { SelectField } from "@/components/form/SelectField";
 import { LoadingState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
 import { usePlan } from "../../plan/usePlan";
-import { percent } from "../seasonStats";
 import { concededByMoment, concededTrend } from "../trainedPlayed";
 import { GoalsTrend } from "./GoalsTrend";
 
@@ -19,14 +18,14 @@ interface TrainedPlayedViewProps {
 export function TrainedPlayedView({ teamId, logs }: TrainedPlayedViewProps) {
 	const { plan } = usePlan(teamId);
 	const [blockId, setBlockId] = useState("");
-	const [trained, setTrained] = useState<TrainedMinutes | null>(null);
+	const [trained, setTrained] = useState<Trained | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const block = plan?.blocks.find((b) => b.id === blockId) ?? null;
 
 	useEffect(() => {
 		let cancelled = false;
 		fetchTrained(teamId, block?.startsOn, block?.endsOn)
-			.then((minutes) => !cancelled && setTrained(minutes))
+			.then((held) => !cancelled && setTrained(held))
 			.catch((err) => {
 				if (!cancelled) setError(err instanceof Error ? err.message : t("coach.analysis.error"));
 			});
@@ -99,30 +98,17 @@ export function TrainedPlayedView({ teamId, logs }: TrainedPlayedViewProps) {
 					])}
 				</dl>
 			</section>
-			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-				{trend.length > 1 && (
-					<section className="space-y-2 border border-border bg-surface p-3.5">
-						<h3 className="text-base font-semibold text-on-surface">
-							{block
-								? t("coach.analysis.trendBlock", { block: block.name })
-								: t("coach.analysis.trend")}
-						</h3>
-						<GoalsTrend points={trend} band={band} label={t("coach.analysis.trendLabel")} />
-						<p className="text-sm text-text-light">{t("coach.analysis.trendNote")}</p>
-					</section>
-				)}
+			{trend.length > 1 && (
 				<section className="space-y-2 border border-border bg-surface p-3.5">
-					<h3 className="text-base font-semibold text-on-surface">{t("coach.analysis.data")}</h3>
-					<ul className="divide-y divide-border text-sm">
-						<li className="flex justify-between gap-3 py-1.5">
-							<span>{t("coach.analysis.classified")}</span>
-							<strong className="tabular-nums">
-								{percent(trained.classified, trained.exercises) ?? "–"}%
-							</strong>
-						</li>
-					</ul>
+					<h3 className="text-base font-semibold text-on-surface">
+						{block
+							? t("coach.analysis.trendBlock", { block: block.name })
+							: t("coach.analysis.trend")}
+					</h3>
+					<GoalsTrend points={trend} band={band} label={t("coach.analysis.trendLabel")} />
+					<p className="text-sm text-text-light">{t("coach.analysis.trendNote")}</p>
 				</section>
-			</div>
+			)}
 		</div>
 	);
 }

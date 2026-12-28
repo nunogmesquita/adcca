@@ -6,8 +6,6 @@ import { ExerciseForWho } from "./ExerciseForWho";
 
 afterEach(cleanup);
 
-const tagged = { ...NO_DETAILS, principles: ["O1"], fundamentos: ["F1"], actions: ["A1"] };
-
 describe("ExerciseForWho", () => {
 	it("starts as a field players' exercise", () => {
 		render(<ExerciseForWho details={NO_DETAILS} onChange={vi.fn()} />);
@@ -15,22 +13,16 @@ describe("ExerciseForWho", () => {
 		expect(screen.getByRole("radio", { name: /Guarda-redes/ })).not.toBeChecked();
 	});
 
-	it("switching to the goalkeeper drops the tags, which do not carry over", async () => {
+	it("switches to the goalkeeper", async () => {
 		const onChange = vi.fn();
-		render(<ExerciseForWho details={tagged} onChange={onChange} />);
+		render(<ExerciseForWho details={NO_DETAILS} onChange={onChange} />);
 		await userEvent.click(screen.getByRole("radio", { name: /Guarda-redes/ }));
-		expect(onChange).toHaveBeenCalledWith({
-			...NO_DETAILS,
-			goalkeeper: true,
-			principles: [],
-			fundamentos: [],
-			actions: [],
-		});
+		expect(onChange).toHaveBeenCalledWith({ ...NO_DETAILS, goalkeeper: true });
 	});
 
 	it("picking the side it already is changes nothing", async () => {
 		const onChange = vi.fn();
-		render(<ExerciseForWho details={tagged} onChange={onChange} />);
+		render(<ExerciseForWho details={NO_DETAILS} onChange={onChange} />);
 		await userEvent.click(screen.getByRole("radio", { name: /Jogadores de campo/ }));
 		expect(onChange).not.toHaveBeenCalled();
 	});
