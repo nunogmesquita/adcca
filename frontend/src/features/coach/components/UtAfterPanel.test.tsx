@@ -14,7 +14,7 @@ describe("UtAfterPanel", () => {
 				<UtAfterPanel eventId="ev1" actualMinutes="" onChange={onChange} />
 			</MemoryRouter>,
 		);
-		expect(screen.getByRole("link", { name: "Presenças e RPE" })).toHaveAttribute(
+		expect(screen.getByRole("link", { name: "Presenças e PSE" })).toHaveAttribute(
 			"href",
 			"/presencas/ev1",
 		);

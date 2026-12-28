@@ -6683,7 +6683,7 @@ export const pt = {
 			availableOf: "{{available}} de {{total}}",
 			ableToTakePart: "{{able}} de {{total}} podem fazer",
 			after: "Depois do treino",
-			attendanceRpe: "Presenças e RPE",
+			attendanceRpe: "Presenças e PSE",
 			actualMinutes: "Duração real (min)",
 			title: "Plano de treino",
 			tab: "Plano",
