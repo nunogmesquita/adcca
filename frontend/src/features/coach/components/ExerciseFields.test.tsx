@@ -63,7 +63,7 @@ describe("ExerciseFields", () => {
 				spy={vi.fn()}
 			/>,
 		);
-		expect(screen.getByText("Volume: 30 min")).toBeInTheDocument();
+		expect(screen.getByText("Tempo: 30 min")).toBeInTheDocument();
 	});
 
 	it("takes seconds as m:ss, and shows the volume the same way", () => {
@@ -73,7 +73,7 @@ describe("ExerciseFields", () => {
 				spy={vi.fn()}
 			/>,
 		);
-		expect(screen.getByText("Volume: 1:30 min")).toBeInTheDocument();
+		expect(screen.getByText("Tempo: 1:30 min")).toBeInTheDocument();
 	});
 
 	it("warns when a number is out of range", () => {

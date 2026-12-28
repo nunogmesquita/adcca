@@ -265,7 +265,7 @@ describe("A4 sheets", () => {
 				"J-4",
 				"N.º jogadores: 8–10",
 				"Aspetos a realçar: Orientar o corpo",
-				"Volume do exercício: 12 min",
+				"Tempo do exercício: 12 min",
 			]),
 		);
 		expect(sheet.written.join(" ")).toContain("Espaço: 20x15");
