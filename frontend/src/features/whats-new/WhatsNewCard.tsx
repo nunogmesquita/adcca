@@ -18,6 +18,7 @@ export function WhatsNewCard({ home }: Readonly<{ home: string }>) {
 	return (
 		<aside
 			aria-label={t("whatsNew.cardTitle")}
+			data-bottom-bar
 			className="fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 overflow-hidden rounded-xl border border-border bg-surface shadow-xl md:inset-x-auto md:bottom-6 md:right-6 md:w-86 print:hidden"
 		>
 			<ScarfStrip className="!h-1.5" />

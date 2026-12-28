@@ -188,6 +188,7 @@ export const pt = {
 		},
 		panel: {
 			menuOpen: "Abrir menu",
+			backToTop: "Voltar ao topo",
 			menuClose: "Fechar menu",
 			navLabel: "Navegação principal",
 			tabsLabel: "Secções principais",
