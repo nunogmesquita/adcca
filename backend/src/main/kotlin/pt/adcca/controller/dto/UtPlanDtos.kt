@@ -31,15 +31,6 @@ data class SavePlanRequest(
     val splitGoalkeepers: Boolean? = null,
 )
 
-data class SaveTemplateRequest(
-    val name: String? = null,
-    val objectives: String? = null,
-    val material: String? = null,
-    val exercises: List<PlanExerciseRequest>? = null,
-    /** The sport the template is for; futsal when left out. */
-    val sport: String? = null,
-)
-
 data class ExerciseContentResponse(
     val name: String,
     val part: String,
@@ -84,42 +75,4 @@ data class PlanResponse(
     val review: UtReview = UtReview(),
     /** Whether the goalkeepers get their own lane; a new plan takes the team's last one. */
     val splitGoalkeepers: Boolean = true,
-)
-
-/** A planned training another one can start from. */
-data class PlannedTrainingResponse(
-    val eventId: UUID,
-    val startsAt: Instant,
-    val utNumber: Int?,
-    val objectives: List<String>,
-    val exerciseCount: Int,
-    val totalMinutes: Int,
-)
-
-/** What a training gives another one that starts from it. */
-data class PlanBaseResponse(
-    val objectives: String?,
-    val material: String?,
-    val goals: List<UtGoal>,
-    val exercises: List<PlanExerciseResponse>,
-)
-
-data class TemplateSummaryResponse(
-    val id: UUID,
-    val name: String,
-    val exerciseCount: Int,
-    val totalMinutes: Int,
-    val authorName: String?,
-    val authorId: UUID?,
-    val sport: String = "Futsal",
-)
-
-data class TemplateResponse(
-    val id: UUID,
-    val name: String,
-    val objectives: String?,
-    val material: String?,
-    val exercises: List<PlanExerciseResponse>,
-    val authorName: String?,
-    val authorId: UUID?,
 )

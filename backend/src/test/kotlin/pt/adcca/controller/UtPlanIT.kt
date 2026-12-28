@@ -37,7 +37,7 @@ import pt.adcca.repository.UtPlanExerciseRepository
 import pt.adcca.repository.UtPlanRepository
 import pt.adcca.service.ReferencialService
 
-/** The plan of a training session and the club's templates, over HTTP. */
+/** The plan of a training session, over HTTP. */
 class UtPlanIT : IntegrationTestBase() {
 
     @Autowired private lateinit var context: WebApplicationContext
@@ -160,44 +160,6 @@ class UtPlanIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a training starts from another team's plan, without what was written after it`() {
-        val theirs = event(foreign, TeamEventType.TRAINING)
-        foreign.coaches.add(me)
-        foreign = teamRepository.saveAndFlush(foreign)
-        savePlan(
-            """{"objectives":"Pressão","observations":"Só para mim","actualMinutes":70,
-            "exercises":[{"notDone":true,"content":{"name":"Rondo","part":"INITIAL","durationSeconds":600}}]}""",
-            theirs,
-            foreign,
-        ).andExpect { status { isOk() } }
-        foreign.coaches.removeIf { it.id == me.id }
-        foreign = teamRepository.saveAndFlush(foreign)
-        savePlan(twoExercises).andExpect { status { isOk() } }
-
-        val base = "/api/v1/admin/coaches/my-teams/${team.id}/plan-sources"
-        mvc.get(base) { with(coachJwt) }.andExpect {
-            status { isOk() }
-            jsonPath("$.length()") { value(2) }
-            jsonPath("$[0].teamName") { value("Iniciados A") }
-            jsonPath("$[1].teamName") { value("Juvenis") }
-        }
-        mvc.get("$base/${foreign.id}") { with(coachJwt) }.andExpect {
-            jsonPath("$.length()") { value(1) }
-            jsonPath("$[0].objectives[0]") { value("Pressão") }
-            jsonPath("$[0].exerciseCount") { value(1) }
-            jsonPath("$[0].totalMinutes") { value(10) }
-        }
-        mvc.get("$base/${foreign.id}/${theirs.id}") { with(coachJwt) }.andExpect {
-            jsonPath("$.exercises[0].content.name") { value("Rondo") }
-            jsonPath("$.exercises[0].notDone") { value(false) }
-            jsonPath("$.observations") { doesNotExist() }
-            jsonPath("$.actualMinutes") { doesNotExist() }
-        }
-        // A training is only found through its own team.
-        mvc.get("$base/${team.id}/${theirs.id}") { with(coachJwt) }.andExpect { status { isNotFound() } }
-    }
-
-    @Test
     fun `a plan saved before exercises had tags still opens`() {
         savePlan("""{"exercises":[${exercise("Rondo", "INITIAL")}]}""").andExpect { status { isOk() } }
         jdbc.update("UPDATE ut_plan_exercises SET content = content - 'details'")
@@ -294,65 +256,8 @@ class UtPlanIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `templates are listed by the sport they are for`() {
-        listOf("Futsal" to "Pressão", "Voleibol" to "Bloco").forEach { (sport, name) ->
-            mvc.post("/api/v1/coach/ut-templates") {
-                with(coachJwt)
-                contentType = MediaType.APPLICATION_JSON
-                content = """{"name":"$name","sport":"$sport","exercises":[${exercise("Rondo", "INITIAL", 10, 2)}]}"""
-            }.andExpect { status { isCreated() } }
-        }
-        mvc.get("/api/v1/coach/ut-templates?sport=Voleibol") { with(coachJwt) }.andExpect {
-            jsonPath("$.length()") { value(1) }
-            jsonPath("$[0].name") { value("Bloco") }
-            jsonPath("$[0].sport") { value("Voleibol") }
-        }
-        mvc.get("/api/v1/coach/ut-templates") { with(coachJwt) }.andExpect { jsonPath("$.length()") { value(2) } }
-    }
-
-    @Test
-    fun `templates are shared by the club and deleted only by their author`() {
-        val created = mvc.post("/api/v1/coach/ut-templates") {
-            with(coachJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"name":"Treino de pressão","objectives":"Pressão","exercises":[${exercise("Rondo", "INITIAL", 10, 2)}]}"""
-        }.andExpect {
-            status { isCreated() }
-            jsonPath("$.name") { value("Treino de pressão") }
-            jsonPath("$.exercises.length()") { value(1) }
-        }.andReturn().response.contentAsString
-        val id = Regex("\"id\":\"([^\"]+)\"").find(created)!!.groupValues[1]
-
-        mvc.get("/api/v1/coach/ut-templates") { with(coachJwt) }.andExpect {
-            jsonPath("$[0].exerciseCount") { value(1) }
-            jsonPath("$[0].totalMinutes") { value(20) }
-            jsonPath("$[0].authorName") { value("Plan Me") }
-        }
-        mvc.get("/api/v1/coach/ut-templates/$id") { with(coachJwt) }.andExpect {
-            jsonPath("$.exercises[0].content.name") { value("Rondo") }
-        }
-        // A template is not a session's plan, so it never shows up as one.
-        assertEquals(0, planRepository.findByEventId(training.id!!)?.let { 1 } ?: 0)
-
-        mvc.post("/api/v1/coach/ut-templates") {
-            with(coachJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"exercises":[]}"""
-        }.andExpect { status { isBadRequest() } }
-
-        val other = coachRepository.findAll().first { it.name == "Plan Other" }
-        val template = planRepository.findById(UUID.fromString(id)).get()
-        template.createdBy = other.id
-        planRepository.save(template)
-        mvc.delete("/api/v1/coach/ut-templates/$id") { with(coachJwt) }.andExpect { status { isForbidden() } }
-        mvc.get("/api/v1/coach/ut-templates/${UUID.randomUUID()}") { with(coachJwt) }
-            .andExpect { status { isNotFound() } }
-    }
-
-    @Test
     fun `anonymous callers are refused`() {
         mvc.get(planUrl(training)).andExpect { status { isUnauthorized() } }
-        mvc.get("/api/v1/coach/ut-templates").andExpect { status { isUnauthorized() } }
     }
 
     private fun event(of: Team, type: TeamEventType): TeamEvent =

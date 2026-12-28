@@ -540,7 +540,7 @@ object Messages {
     const val COACH_RESOURCE_FILE_NOT_YOURS = "Só pode confirmar os ficheiros que carregou."
     const val COACH_RESOURCE_NO_COACH = "Só treinadores e administradores podem alterar a documentação."
 
-    // Training plans and templates
+    // Training plans
     const val PLAN_ONLY_TRAINING = "Só as sessões de treino têm plano."
     const val PLAN_TOO_MANY = "Um plano tem no máximo %s exercícios."
     const val PLAN_GOALS_INVALID = "Uma sessão tem até 3 objetivos, cada um ligado a um princípio do Referencial."
@@ -557,9 +557,6 @@ object Messages {
     const val BLOCK_PRINCIPLES_INVALID = "Um bloco trabalha até 2 princípios do Referencial."
     const val PLAN_EXERCISE_INVALID = "Falta o conteúdo de um exercício do plano."
     const val PLAN_STALE = "Este plano foi alterado entretanto. Recarregue a página para ver a versão mais recente."
-    const val TEMPLATE_NOT_FOUND = "Modelo de treino não encontrado."
-    const val TEMPLATE_NAME_REQUIRED = "Indique o nome do modelo."
-    const val TEMPLATE_ONLY_AUTHOR_DELETES = "Só quem criou o modelo o pode apagar."
 
     // Consents
     const val CONSENT_NO_ENROLLMENT = "O atleta ainda não tem inscrições."

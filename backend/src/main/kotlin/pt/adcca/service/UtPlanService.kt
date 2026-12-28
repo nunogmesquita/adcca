@@ -46,7 +46,7 @@ class UtPlanService(
     fun plansAsAdmin(eventIds: Collection<UUID>): Map<UUID, PlanResponse> {
         val plans = planRepository.findByEventIdIn(eventIds)
         val exercises = support.exercisesOf(plans.map { it.id!! })
-        return plans.associate { it.eventId!! to toResponse(it, exercises[it.id].orEmpty()) }
+        return plans.associate { it.eventId to toResponse(it, exercises[it.id].orEmpty()) }
     }
 
     @Transactional
@@ -57,7 +57,7 @@ class UtPlanService(
         val existing = planRepository.findByEventId(event.id!!)
         if (existing != null && existing.version != request.version) throw ConflictException(Messages.PLAN_STALE)
         val plan = existing ?: UtPlan(
-            eventId = event.id,
+            eventId = event.id!!,
             createdBy = coachId,
             splitGoalkeepers = planRepository.lastSplitGoalkeepers(teamId) ?: true,
         )

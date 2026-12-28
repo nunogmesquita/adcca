@@ -19,19 +19,7 @@ import {
 	uploadDiagram,
 } from "@/api/coachLibrary";
 import { fetchPhysicalOverview, type PhysicalAthlete } from "@/api/coachPhysical";
-import {
-	createTemplate,
-	deletePlan,
-	deleteTemplate,
-	fetchPlan,
-	fetchPlanBase,
-	fetchPlannedTrainings,
-	fetchPlanSourceTeams,
-	fetchTemplate,
-	fetchTemplates,
-	type PlanBase,
-	savePlan,
-} from "@/api/coachPlans";
+import { deletePlan, fetchPlan, savePlan } from "@/api/coachPlans";
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { Alert, Button, ConfirmDialog, Icon, LoadingState, ToggleSwitch } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
@@ -43,13 +31,11 @@ import { dayTitle } from "../components/CalendarAgenda";
 import { EventDialog } from "../components/EventDialog";
 import { HistoryBackLink } from "../components/HistoryBackLink";
 import { LibraryPicker } from "../components/LibraryPicker";
-import { PlanBaseDialog } from "../components/PlanBaseDialog";
 import { PlanExerciseCard } from "../components/PlanExerciseCard";
 import { PlanExerciseDialog } from "../components/PlanExerciseDialog";
 import { PlanLane } from "../components/PlanLane";
 import { PlanMaterials } from "../components/PlanMaterials";
 import { PlanVolumeSummary } from "../components/PlanVolumeSummary";
-import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
 import { TrainingTabs } from "../components/TrainingTabs";
 import { UtAfterPanel } from "../components/UtAfterPanel";
 import { UtContextPanel } from "../components/UtContextPanel";
@@ -62,7 +48,6 @@ import {
 	addExercise,
 	canMove,
 	type DraftExercise,
-	draftFromBase,
 	draftFromPlan,
 	dropInPart,
 	dropOnExercise,
@@ -82,14 +67,12 @@ import {
 	replaceExercise,
 	toggleNotDone,
 	toSaveInput,
-	toTemplateInput,
 	volumes,
 } from "../plan/utPlan";
 import { a4Assets, imageAsPng } from "../print/a4Assets";
 import { downloadPdf } from "../print/a4Output";
 import { pdfSheet } from "../print/pdfSheet";
 import { sessionSheet } from "../print/sessionSheet";
-import { useCoachProfile } from "../profile/CoachProfileContext";
 import { useReferencial } from "../referencial/useReferencial";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
@@ -105,8 +88,6 @@ type Dialog =
 			adding?: boolean;
 	  }
 	| { kind: "library"; part: (typeof UT_PARTS)[number]; lane: Lane }
-	| { kind: "base" }
-	| { kind: "saveTemplate" }
 	| { kind: "delete" }
 	| { kind: "when" };
 
@@ -127,7 +108,6 @@ export function TrainingPlanPage() {
 	const { teamId, teamName, sport } = useTeamContext();
 	const features = useTeamFeatures();
 	const tagged = features.tagging;
-	const { profile } = useCoachProfile();
 	const { eventId = "" } = useParams<{ eventId: string }>();
 	const {
 		calendar,
@@ -215,16 +195,10 @@ export function TrainingPlanPage() {
 		if (next !== draft) change(next);
 	};
 
-	// The team's own sport's library and templates only.
+	// The team's own sport's library only.
 	const searchLibrary = useCallback(
 		(filters: Parameters<typeof fetchExercises>[0]) => fetchExercises({ ...filters, sport }),
 		[sport],
-	);
-	const loadTemplates = useCallback(() => fetchTemplates(sport), [sport]);
-	const loadSourceTeams = useCallback(() => fetchPlanSourceTeams(teamId), [teamId]);
-	const loadTrainings = useCallback(
-		(sourceTeamId: string) => fetchPlannedTrainings(teamId, sourceTeamId),
-		[teamId],
 	);
 	const createInLibrary = useCallback(
 		(input: Parameters<typeof createExercise>[0]) => inLibrary({ ...input, sport }),
@@ -292,11 +266,6 @@ export function TrainingPlanPage() {
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.plan.picker.errorLoad"));
 		}
-	};
-
-	const startFrom = async (base: Promise<PlanBase>) => {
-		change(draftFromBase(draft, await base));
-		setDialog(null);
 	};
 
 	const closeDialog = () => setDialog(null);
@@ -487,20 +456,6 @@ export function TrainingPlanPage() {
 			/>
 
 			<div className="flex flex-wrap gap-2">
-				{!readOnly && (
-					<>
-						<Button variant="outline" onClick={() => setDialog({ kind: "base" })}>
-							{t("coach.plan.base.open")}
-						</Button>
-						<Button
-							variant="outline"
-							disabled={draft.exercises.length === 0}
-							onClick={() => setDialog({ kind: "saveTemplate" })}
-						>
-							{t("coach.plan.saveTemplate")}
-						</Button>
-					</>
-				)}
 				<Button
 					variant="outline"
 					onClick={() => void download()}
@@ -565,31 +520,6 @@ export function TrainingPlanPage() {
 					initialFilters={sport === FUTSAL ? { goalkeeper: dialog.lane === "goalkeeper" } : {}}
 					onPick={(exercise) => void pickFromLibrary(exercise.id, dialog.part, dialog.lane)}
 					onClose={closeDialog}
-				/>
-			)}
-			{dialog?.kind === "base" && (
-				<PlanBaseDialog
-					teamId={teamId}
-					eventId={eventId}
-					loadTeams={loadSourceTeams}
-					loadTrainings={loadTrainings}
-					onUseTraining={(sourceTeamId, training) =>
-						startFrom(fetchPlanBase(teamId, sourceTeamId, training.eventId))
-					}
-					loadTemplates={loadTemplates}
-					canDeleteTemplate={(template) => template.authorId === profile?.id}
-					onUseTemplate={(template) => startFrom(fetchTemplate(template.id))}
-					onDeleteTemplate={(template) => deleteTemplate(template.id)}
-					onClose={closeDialog}
-				/>
-			)}
-			{dialog?.kind === "saveTemplate" && (
-				<SaveTemplateDialog
-					onClose={closeDialog}
-					onSave={async (name) => {
-						await createTemplate({ ...toTemplateInput(draft, name), sport });
-						closeDialog();
-					}}
 				/>
 			)}
 			<ConfirmDialog

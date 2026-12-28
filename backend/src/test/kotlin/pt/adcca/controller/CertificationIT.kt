@@ -208,7 +208,7 @@ class CertificationIT : IntegrationTestBase() {
         detailsRepository.save(
             GameDetails(cancelled.id!!, HomeAway.HOME, "Outros").apply { status = GameStatus.CANCELLED },
         )
-        planRepository.save(UtPlan(eventId = planned.id, material = "8 bolas"))
+        planRepository.save(UtPlan(eventId = planned.id!!, material = "8 bolas"))
         attendanceRepository.save(SessionAttendance(planned.id!!, ana.id, status = AttendanceStatus.PRESENT))
         callUpRepository.save(CallUp(game.id!!).apply { players = mutableSetOf(CalledUpPlayer(ana.id!!)) })
         weekRepository.save(TeamWeekPlan(team.id!!, monday).apply { objectives = listOf("Pressão alta") })
