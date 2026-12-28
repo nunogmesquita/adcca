@@ -15,10 +15,12 @@ import { deletePlan, fetchPlan, savePlan } from "@/api/coachPlans";
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { Alert, Button, ConfirmDialog, Icon, LoadingState, ToggleSwitch } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAutosave } from "@/hooks/useAutosave";
 import { t } from "@/i18n";
 import { minutesText } from "@/utils/duration";
 import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
+import { AutosaveBar } from "../components/AutosaveBar";
 import { dayTitle } from "../components/CalendarAgenda";
 import { EventDialog } from "../components/EventDialog";
 import { HistoryBackLink } from "../components/HistoryBackLink";
@@ -35,6 +37,7 @@ import { UtGoalsField } from "../components/UtGoalsField";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { ableCount } from "../physical/rtp";
 import { matchDayLabel } from "../plan/matchDay";
+import { planSavesSettled, trackPlanSave } from "../plan/planSaves";
 import { seasonLabel } from "../plan/seasonPlan";
 import {
 	addExercise,
@@ -46,7 +49,6 @@ import {
 	emptyDraft,
 	fitAgainst,
 	fromLibrary,
-	isDirty,
 	LANES,
 	type Lane,
 	laneExercises,
@@ -57,6 +59,7 @@ import {
 	planMaterials,
 	removeExercise,
 	replaceExercise,
+	samePlan,
 	toggleNotDone,
 	toSaveInput,
 	volumes,
@@ -84,29 +87,35 @@ interface OpenExercise {
 
 type Dialog = { kind: "library"; part: UtPart; lane: Lane } | { kind: "delete" } | { kind: "when" };
 
-/** The plan of one training: objectives, material, exercises in three parts, and the notes after. */
+/** The plan of the training in the address; another training starts its own page. */
 export function TrainingPlanPage() {
+	const { eventId = "" } = useParams<{ eventId: string }>();
+	return <TrainingPlan key={eventId} eventId={eventId} />;
+}
+
+/**
+ * The plan of one training: objectives, material, exercises in three parts, and the notes after.
+ * Every change is saved by itself.
+ */
+function TrainingPlan({ eventId }: { readonly eventId: string }) {
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { teamId, teamName, sport } = useTeamContext();
 	const features = useTeamFeatures();
 	const tagged = features.tagging;
-	const { eventId = "" } = useParams<{ eventId: string }>();
 	const {
 		calendar,
 		loading: calendarLoading,
 		error: calendarError,
 		reload: reloadCalendar,
 	} = useTeamCalendar(teamId);
-	const [saved, setSaved] = useState<PlanDraft | null>(null);
-	const [version, setVersion] = useState<number | null>(null);
+	const [loaded, setLoaded] = useState(false);
+	const version = useRef<number | null>(null);
 	const [exists, setExists] = useState(false);
 	const [draft, setDraft] = useState<PlanDraft>(emptyDraft());
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const [saving, setSaving] = useState(false);
 	const [downloading, setDownloading] = useState(false);
-	const [justSaved, setJustSaved] = useState(false);
 	const [dialog, setDialog] = useState<Dialog | null>(null);
 	const [params] = useSearchParams();
 	const [opened, setOpened] = useState<OpenExercise | null>(null);
@@ -154,29 +163,45 @@ export function TrainingPlanPage() {
 	};
 	const referencial = useReferencial();
 
+	const autosave = useAutosave({
+		value: loaded ? draft : null,
+		same: samePlan,
+		enabled: !readOnly,
+		onRun: trackPlanSave,
+		save: async (next: PlanDraft) => {
+			const plan = await savePlan(teamId, eventId, toSaveInput(next, version.current));
+			version.current = plan.version;
+			setExists(true);
+		},
+	});
+	const { reset } = autosave;
+
+	const load = useCallback(
+		async (isCurrent: () => boolean) => {
+			try {
+				await planSavesSettled();
+				const plan = await fetchPlan(teamId, eventId);
+				if (!isCurrent()) return;
+				const next = draftFromPlan(plan);
+				version.current = plan.version;
+				setDraft(next);
+				setLoaded(true);
+				setExists(plan.exists);
+				reset(next);
+			} catch (err) {
+				if (isCurrent())
+					setLoadError(err instanceof Error ? err.message : t("coach.plan.errorLoad"));
+			}
+		},
+		[teamId, eventId, reset],
+	);
 	useEffect(() => {
 		let current = true;
-		fetchPlan(teamId, eventId)
-			.then((plan) => {
-				if (!current) return;
-				const loaded = draftFromPlan(plan);
-				setSaved(loaded);
-				setDraft(loaded);
-				setVersion(plan.version);
-				setExists(plan.exists);
-			})
-			.catch((err) => {
-				if (current) setLoadError(err instanceof Error ? err.message : t("coach.plan.errorLoad"));
-			});
+		void load(() => current);
 		return () => {
 			current = false;
 		};
-	}, [teamId, eventId]);
-
-	const change = (next: PlanDraft) => {
-		setDraft(next);
-		setJustSaved(false);
-	};
+	}, [load]);
 
 	// Futsal trains the goalkeepers apart, at the same time, unless the coach turns that off;
 	// other sports have one lane.
@@ -196,7 +221,7 @@ export function TrainingPlanPage() {
 			kind === "part"
 				? dropInPart(draft, key, target as UtPart, lane)
 				: dropOnExercise(draft, key, target);
-		if (next !== draft) change(next);
+		if (next !== draft) setDraft(next);
 	};
 
 	// The team's own sport's library only.
@@ -205,52 +230,31 @@ export function TrainingPlanPage() {
 		[sport],
 	);
 	const event = calendar?.events.find((e) => e.id === eventId && e.type === "TRAINING");
-	if (calendarLoading || (!saved && !loadError)) {
+	if (calendarLoading || (!loaded && !loadError)) {
 		return <LoadingState />;
 	}
 	const failure = calendarError ?? loadError;
-	if (failure || !event || !saved) return <Alert>{failure ?? t("coach.plan.notTraining")}</Alert>;
+	if (failure || !event || !loaded) return <Alert>{failure ?? t("coach.plan.notTraining")}</Alert>;
 
 	const start = lisbonParts(event.startsAt);
 	const end = lisbonParts(event.endsAt);
 	const sessionMinutes = Math.round(
 		(new Date(event.endsAt).getTime() - new Date(event.startsAt).getTime()) / MS_PER_MINUTE,
 	);
-	const dirty = isDirty(draft, saved);
 	const rows = new Map(volumes(draft).map((row) => [row.key, row]));
-	let status = "";
-	if (dirty) status = t("coach.plan.unsaved");
-	else if (justSaved) status = t("coach.plan.saved");
-
-	const save = async () => {
-		setSaving(true);
-		setError(null);
-		try {
-			const plan = await savePlan(teamId, eventId, toSaveInput(draft, version));
-			const next = draftFromPlan(plan);
-			setSaved(next);
-			setDraft(next);
-			setVersion(plan.version);
-			setExists(true);
-			setJustSaved(true);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.plan.errorSave"));
-		} finally {
-			setSaving(false);
-		}
-	};
 
 	const remove = async () => {
 		setDialog(null);
+		await autosave.pause();
 		try {
 			await deletePlan(teamId, eventId);
 			const blank = emptyDraft();
-			setSaved(blank);
+			version.current = null;
 			setDraft(blank);
-			setVersion(null);
 			setExists(false);
-			setJustSaved(false);
+			reset(blank);
 		} catch (err) {
+			void autosave.resume();
 			setError(err instanceof Error ? err.message : t("coach.plan.errorDelete"));
 		}
 	};
@@ -324,7 +328,7 @@ export function TrainingPlanPage() {
 				sport={sport}
 				onBack={closeExercise}
 				onSave={(saved) => {
-					change(exercise && !adding ? replaceExercise(draft, saved) : addExercise(draft, saved));
+					setDraft(exercise && !adding ? replaceExercise(draft, saved) : addExercise(draft, saved));
 					closeExercise();
 				}}
 			/>
@@ -372,7 +376,7 @@ export function TrainingPlanPage() {
 					<UtGoalsField
 						goals={draft.goals}
 						// The goals are the objectives now: the old plain text must not come back once they are cleared.
-						onChange={(goals) => change({ ...draft, goals, objectives: "" })}
+						onChange={(goals) => setDraft({ ...draft, goals, objectives: "" })}
 					/>
 				) : (
 					<TextAreaField
@@ -380,7 +384,7 @@ export function TrainingPlanPage() {
 						value={draft.objectives}
 						maxLength={4000}
 						placeholder={t("coach.plan.objectivesPlaceholder")}
-						onChange={(objectives) => change({ ...draft, objectives, goals: [] })}
+						onChange={(objectives) => setDraft({ ...draft, objectives, goals: [] })}
 					/>
 				)}
 				<PlanMaterials materials={planMaterials(draft)} legacy={draft.material} />
@@ -390,7 +394,7 @@ export function TrainingPlanPage() {
 				<div className="flex w-fit items-center gap-3 text-sm font-medium text-on-surface">
 					<ToggleSwitch
 						checked={draft.splitGoalkeepers}
-						onChange={(splitGoalkeepers) => change({ ...draft, splitGoalkeepers })}
+						onChange={(splitGoalkeepers) => setDraft({ ...draft, splitGoalkeepers })}
 						disabled={readOnly}
 						aria-label={t("coach.plan.splitGoalkeepers")}
 					/>
@@ -436,11 +440,13 @@ export function TrainingPlanPage() {
 												canMoveUp={canMove(draft, exercise.key, -1)}
 												canMoveDown={canMove(draft, exercise.key, 1)}
 												onEdit={() => openExercise({ exercise, part, lane })}
-												onMove={(direction) => change(moveExercise(draft, exercise.key, direction))}
-												onRemove={() => change(removeExercise(draft, exercise.key))}
+												onMove={(direction) =>
+													setDraft(moveExercise(draft, exercise.key, direction))
+												}
+												onRemove={() => setDraft(removeExercise(draft, exercise.key))}
 												ableText={ableText(exercise.content.details?.controlChaos)}
 												onToggleNotDone={
-													tagged ? () => change(toggleNotDone(draft, exercise.key)) : undefined
+													tagged ? () => setDraft(toggleNotDone(draft, exercise.key)) : undefined
 												}
 											/>
 										))}
@@ -458,7 +464,7 @@ export function TrainingPlanPage() {
 					<UtAfterPanel
 						eventId={eventId}
 						actualMinutes={draft.actualMinutes}
-						onChange={(actualMinutes) => change({ ...draft, actualMinutes })}
+						onChange={(actualMinutes) => setDraft({ ...draft, actualMinutes })}
 					/>
 				</div>
 			)}
@@ -470,7 +476,7 @@ export function TrainingPlanPage() {
 				rows={4}
 				maxLength={4000}
 				placeholder={t("coach.plan.observationsPlaceholder")}
-				onChange={(observations) => change({ ...draft, observations })}
+				onChange={(observations) => setDraft({ ...draft, observations })}
 			/>
 
 			<div className="flex flex-wrap gap-2">
@@ -491,22 +497,13 @@ export function TrainingPlanPage() {
 			</div>
 
 			{!readOnly && (
-				<div
-					data-bottom-bar
-					className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0"
-				>
-					<p role="status" className="text-sm text-text-light">
-						{status}
-					</p>
-					<Button
-						onClick={save}
-						loading={saving}
-						loadingText={t("common.saving")}
-						disabled={saving || !dirty}
-					>
-						{t("coach.plan.save")}
-					</Button>
-				</div>
+				<AutosaveBar
+					status={autosave.status}
+					stored={exists}
+					reason={autosave.error instanceof Error ? autosave.error.message : null}
+					onRetry={() => void autosave.flush()}
+					onReload={() => void load(() => true)}
+				/>
 			)}
 
 			{dialog?.kind === "library" && (

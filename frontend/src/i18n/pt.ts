@@ -5042,8 +5042,8 @@ export const pt = {
 		},
 		yearPlan: {
 			addEventOn: "Novo evento em {{day}}",
-			utDone: "Treino com plano guardado",
-			utDraft: "Treino sem plano",
+			utDone: "Treino com exercícios no plano",
+			utDraft: "Treino sem exercícios",
 			yearTitle: "Macrociclo",
 			seasonTitle: "Objetivos e perguntas da época",
 			seasonButton: "Objetivos da época",
@@ -6700,9 +6700,14 @@ export const pt = {
 				transitionsInfo:
 					"Inclui 2 min entre exercícios: 1 min para explicar o seguinte e 1 min para beber água. Neste plano são {{minutes}} min.",
 			},
-			save: "Guardar plano",
-			saved: "Plano guardado",
-			unsaved: "Tem alterações por guardar",
+			autosave: {
+				saved: "Guardado",
+				saving: "A guardar…",
+				retry: "Tentar de novo",
+				conflict:
+					"Este plano foi alterado noutro sítio. Recarregue-o para continuar; as suas últimas alterações não ficaram guardadas.",
+				reload: "Recarregar plano",
+			},
 			delete: "Eliminar plano",
 			deleteTitle: "Eliminar o plano deste treino?",
 			deleteBody: "Os exercícios da biblioteca não são afetados.",

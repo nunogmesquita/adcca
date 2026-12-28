@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExerciseContent } from "@/api/coachLibrary";
 import type { UtPlan } from "@/api/coachPlans";
+import { ApiError } from "@/api/http";
 import { TeamProvider } from "./TeamContext";
 import { TrainingPlanPage } from "./TrainingPlanPage";
 
@@ -91,6 +92,9 @@ const event = {
 	utNumber: 12,
 };
 
+/** Long enough for a change to be saved by itself. */
+const SAVED = { timeout: 3000 };
+
 function show() {
 	render(
 		<MemoryRouter initialEntries={["/treinador/equipas/t1/treinos/ev1"]}>
@@ -121,6 +125,7 @@ beforeEach(() => {
 		reload: vi.fn(),
 	});
 	plans.fetchPlan.mockResolvedValue(plan());
+	plans.savePlan.mockResolvedValue(plan({ version: 2 }));
 	library.fetchExercises.mockResolvedValue([]);
 });
 afterEach(cleanup);
@@ -222,41 +227,64 @@ describe("TrainingPlanPage", () => {
 		expect(toggle).toBeChecked();
 		await userEvent.click(toggle);
 		expect(screen.queryAllByRole("region", { name: "Guarda-redes" })).toHaveLength(0);
-		await userEvent.click(screen.getByRole("button", { name: "Guardar plano" }));
-		await waitFor(() =>
-			expect(plans.savePlan).toHaveBeenCalledWith(
-				"t1",
-				"ev1",
-				expect.objectContaining({ splitGoalkeepers: false }),
-			),
+		await waitFor(
+			() =>
+				expect(plans.savePlan).toHaveBeenCalledWith(
+					"t1",
+					"ev1",
+					expect.objectContaining({ splitGoalkeepers: false }),
+				),
+			SAVED,
 		);
 	});
 
-	it("saves the edited plan with the version it loaded", async () => {
-		plans.savePlan.mockResolvedValue(plan({ version: 2, objectives: "Pressão alta" }));
+	it("saves changes by itself, each with the version the last save returned", async () => {
+		plans.savePlan
+			.mockResolvedValueOnce(plan({ version: 2 }))
+			.mockResolvedValue(plan({ version: 3 }));
 		show();
 		const objectives = await screen.findByLabelText("Objetivos");
-		const save = screen.getByRole("button", { name: "Guardar plano" });
-		expect(save).toBeDisabled();
+		expect(screen.getByText("Guardado")).toBeInTheDocument();
 		await userEvent.type(objectives, " alta");
-		expect(screen.getByText("Tem alterações por guardar")).toBeInTheDocument();
-		await userEvent.click(save);
-		await waitFor(() =>
-			expect(plans.savePlan).toHaveBeenCalledWith(
-				"t1",
-				"ev1",
-				expect.objectContaining({ version: 1, objectives: "Pressão alta" }),
-			),
+		expect(screen.getByText("A guardar…")).toBeInTheDocument();
+		await waitFor(() => expect(screen.getByText("Guardado")).toBeInTheDocument(), SAVED);
+		expect(plans.savePlan).toHaveBeenCalledTimes(1);
+		expect(plans.savePlan).toHaveBeenCalledWith(
+			"t1",
+			"ev1",
+			expect.objectContaining({ version: 1, objectives: "Pressão alta" }),
 		);
-		expect(await screen.findByText("Plano guardado")).toBeInTheDocument();
+		// What is on screen stays as typed, whatever the answer says.
+		expect(objectives).toHaveValue("Pressão alta");
+		await userEvent.type(objectives, "!");
+		await waitFor(() => expect(plans.savePlan).toHaveBeenCalledTimes(2), SAVED);
+		expect(plans.savePlan.mock.calls[1]?.[2]).toMatchObject({ version: 2 });
 	});
 
-	it("shows the server's reason when someone else saved first", async () => {
-		plans.savePlan.mockRejectedValue(new Error("Este plano foi alterado entretanto."));
+	it("saves what is left when the page is left", async () => {
+		plans.savePlan.mockResolvedValue(plan({ version: 2 }));
+		show();
+		await userEvent.type(await screen.findByLabelText("Objetivos"), "!");
+		cleanup();
+		expect(plans.savePlan).toHaveBeenCalledWith(
+			"t1",
+			"ev1",
+			expect.objectContaining({ objectives: "Pressão!" }),
+		);
+	});
+
+	it("stops saving when someone else saved first, until the plan is loaded again", async () => {
+		plans.savePlan.mockRejectedValue(new ApiError("Este plano foi alterado entretanto.", 409));
 		show();
 		await userEvent.type(await screen.findByLabelText("Objetivos"), "x");
-		await userEvent.click(screen.getByRole("button", { name: "Guardar plano" }));
-		expect(await screen.findByText("Este plano foi alterado entretanto.")).toBeInTheDocument();
+		expect(await screen.findByRole("alert", undefined, SAVED)).toHaveTextContent(
+			/alterado noutro sítio/,
+		);
+		plans.fetchPlan.mockResolvedValue(plan({ version: 5, objectives: "Da Rita" }));
+		await userEvent.click(screen.getByRole("button", { name: "Recarregar plano" }));
+		await waitFor(() => expect(screen.getByLabelText("Objetivos")).toHaveValue("Da Rita"));
+		expect(screen.getByText("Guardado")).toBeInTheDocument();
+		expect(plans.savePlan).toHaveBeenCalledTimes(1);
 	});
 
 	it("adds an exercise from the library as a copy that remembers its source", async () => {
@@ -294,8 +322,7 @@ describe("TrainingPlanPage", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 		expect(await screen.findByRole("button", { name: "Editar: Jogo 5x5" })).toBeInTheDocument();
 		expect(screen.getAllByText("Biblioteca").length).toBeGreaterThan(0);
-		await userEvent.click(screen.getByRole("button", { name: "Guardar plano" }));
-		await waitFor(() => expect(plans.savePlan).toHaveBeenCalled());
+		await waitFor(() => expect(plans.savePlan).toHaveBeenCalled(), SAVED);
 		const sent = plans.savePlan.mock.calls[0]?.[2];
 		expect(sent.exercises.map((e: { sourceExerciseId: string }) => e.sourceExerciseId)).toEqual([
 			"e1",

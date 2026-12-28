@@ -116,7 +116,7 @@ class UtPlanIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `the calendar marks a training complete once its plan is saved, until the plan is deleted`() {
+    fun `the calendar marks a training complete once its plan has an exercise, until the plan is deleted`() {
         val day = java.time.LocalDate.ofInstant(training.startsAt, java.time.ZoneId.of("Europe/Lisbon"))
         val calendar = "/api/v1/admin/coaches/my-teams/${team.id}/calendar?from=$day&to=$day"
         fun expectSaved(saved: Boolean) = mvc.get(calendar) { with(coachJwt) }.andExpect {
@@ -125,7 +125,9 @@ class UtPlanIT : IntegrationTestBase() {
             }
         }
         expectSaved(false)
-        savePlan("""{"exercises":[]}""").andExpect { status { isOk() } }
+        savePlan("""{"objectives":"Pressão","exercises":[]}""").andExpect { status { isOk() } }
+        expectSaved(false)
+        savePlan("""{"version":0,"exercises":[${exercise("Rondo", "INITIAL")}]}""")
         expectSaved(true)
         mvc.delete(planUrl(training)) { with(coachJwt) }.andExpect { status { is2xxSuccessful() } }
         expectSaved(false)
@@ -208,6 +210,8 @@ class UtPlanIT : IntegrationTestBase() {
         // So is a first save when a plan already exists.
         savePlan("""{"exercises":[]}""").andExpect { status { isConflict() } }
         assertEquals(1, planExerciseRepository.count())
+        // A save that only changes the exercises counts as a new version as well.
+        savePlan("""{"version":1,"exercises":[]}""").andExpect { jsonPath("$.version") { value(2) } }
     }
 
     @Test

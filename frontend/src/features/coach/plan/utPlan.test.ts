@@ -12,7 +12,6 @@ import {
 	fitAgainst,
 	fromLibrary,
 	inOrder,
-	isDirty,
 	laneExercises,
 	laneMinutes,
 	laneOf,
@@ -22,6 +21,7 @@ import {
 	planMaterials,
 	removeExercise,
 	replaceExercise,
+	samePlan,
 	toggleNotDone,
 	toSaveInput,
 	totalMinutes,
@@ -270,8 +270,8 @@ describe("training plan draft", () => {
 			updatedAt: null,
 		};
 		const saved = draftFromPlan(plan);
-		expect(isDirty(saved, draftFromPlan(plan))).toBe(false);
-		expect(isDirty({ ...saved, objectives: "B", goals: [] }, saved)).toBe(true);
+		expect(samePlan(saved, draftFromPlan(plan))).toBe(true);
+		expect(samePlan({ ...saved, objectives: "B", goals: [] }, saved)).toBe(false);
 	});
 
 	it("turns objectives written as text into the first goal", () => {

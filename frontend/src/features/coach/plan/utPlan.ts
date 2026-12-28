@@ -170,9 +170,9 @@ export function toSaveInput(draft: PlanDraft, version: number | null): SavePlanI
 	};
 }
 
-/** Whether what is on screen differs from what was saved. */
-export function isDirty(draft: PlanDraft, saved: PlanDraft): boolean {
-	return JSON.stringify(toSaveInput(draft, null)) !== JSON.stringify(toSaveInput(saved, null));
+/** Whether two drafts would be saved as the same plan. */
+export function samePlan(a: PlanDraft, b: PlanDraft): boolean {
+	return JSON.stringify(toSaveInput(a, null)) === JSON.stringify(toSaveInput(b, null));
 }
 
 export function addExercise(draft: PlanDraft, exercise: DraftExercise): PlanDraft {

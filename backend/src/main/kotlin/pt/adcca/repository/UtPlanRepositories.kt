@@ -13,6 +13,15 @@ interface UtPlanRepository : JpaRepository<UtPlan, UUID> {
 
     fun findByEventIdIn(eventIds: Collection<UUID>): List<UtPlan>
 
+    /** Of these events, the ones whose plan has at least one exercise. */
+    @Query(
+        """
+            SELECT DISTINCT p.eventId FROM UtPlan p, UtPlanExercise e
+            WHERE e.planId = p.id AND p.eventId IN :eventIds
+        """,
+    )
+    fun plannedEventIds(@Param("eventIds") eventIds: Collection<UUID>): Set<UUID>
+
     /** Whether the team's most recently saved training plan split the goalkeepers off; null without one. */
     @Query(
         value = """
