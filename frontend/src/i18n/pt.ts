@@ -6371,10 +6371,6 @@ export const pt = {
 					PINK: "Rosa",
 					KEEPER: "GR",
 				},
-				legend: "Legenda",
-				legendHint:
-					"Diga quem é cada cor, por exemplo Joker. O nome é opcional e aparece por baixo do campo, também no plano de treino e no PDF.",
-				teamName: "Nome da cor {{colour}}",
 				style: "Tipo",
 				bend: "Curva",
 				angle: "Rotação",

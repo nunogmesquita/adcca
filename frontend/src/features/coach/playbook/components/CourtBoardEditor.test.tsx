@@ -250,18 +250,19 @@ describe("CourtBoardEditor", () => {
 		expect(court()).toBeInTheDocument();
 	});
 
-	it("gives an exercise more colours, named under the court, and recolours several players", async () => {
-		render(<Harness start={[{ view: "FULL", note: null, items: [] }]} exercise />);
-		await userEvent.click(screen.getByRole("button", { name: "Rosa" }));
+	it("gives an exercise more colours, keeps the names saved for them, and recolours several players", async () => {
+		const named: DiagramFrame = {
+			view: "FULL",
+			note: null,
+			items: [],
+			teamNames: { PINK: "Joker" },
+		};
+		render(<Harness start={[named]} exercise />);
+		expect(screen.queryByText("Legenda")).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: "Joker" }));
 		fireEvent.pointerDown(court(), at(5, 5));
 		fireEvent.pointerUp(court(), at(5, 5));
-		expect(latest[0]?.items[0]).toMatchObject({ side: "PINK", label: "1" });
-
-		fireEvent.change(screen.getByRole("textbox", { name: "Nome da cor Rosa" }), {
-			target: { value: "Joker" },
-		});
-		expect(latest[0]?.items[0]).toMatchObject({ label: "J" });
-		await userEvent.click(screen.getByRole("button", { name: "Joker" }));
+		expect(latest[0]?.items[0]).toMatchObject({ side: "PINK", label: "J" });
 		fireEvent.pointerDown(court(), at(15, 5));
 		fireEvent.pointerUp(court(), at(15, 5));
 		expect(latest[0]?.items[1]).toMatchObject({ side: "PINK", label: "J" });
