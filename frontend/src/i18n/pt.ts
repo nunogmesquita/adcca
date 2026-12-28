@@ -4994,7 +4994,7 @@ export const pt = {
 			trend: "Golos sofridos por jogo",
 			trendBlock: "Antes e depois do bloco {{block}}",
 			trendLabel: "Golos sofridos por jogo, média dos 4 jogos anteriores",
-			trendNote: "Média dos últimos 4 jogos. Com tão poucos jogos, uma melhoria pode ser acaso.",
+			trendNote: "Média dos últimos 4 jogos.",
 			gameShort: "J{{number}}",
 			error: "Não foi possível carregar a análise.",
 		},
