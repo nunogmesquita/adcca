@@ -29,6 +29,22 @@ describe("playbookSheets", () => {
 		expect(sheet.written.at(-1)).toBe("ADCCA, Iniciados A, época 2026/2027");
 	});
 
+	it("keeps a move of twelve steps on one page, all of them numbered", () => {
+		const sheet = testSheet(true);
+		const playbook = testPlaybook();
+		const frames = Array.from({ length: 12 }, (_, i) => ({
+			view: "FULL" as const,
+			note: `Nota do passo ${i + 1}`,
+			items: [],
+		}));
+		playbook.chapters[1]!.moves[0] = testMove({ frames });
+		playbookSheet(sheet, { playbook, names, images: new Map() });
+		expect(sheet.pages).toBe(5);
+		for (let i = 1; i <= 12; i++) expect(sheet.written).toContain(`Nota do passo ${i}`);
+		expect(sheet.written).toContain("12.");
+		expect(sheet.written).toContain("GR procura o pivô");
+	});
+
 	it("prints one chapter alone, with no cover", () => {
 		const sheet = testSheet(true);
 		playbookSheet(sheet, {

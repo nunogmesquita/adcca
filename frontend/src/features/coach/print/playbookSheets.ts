@@ -17,6 +17,7 @@ export interface PlaybookSheetData {
 }
 
 const GAP = 6;
+const MAX_IN_ROW = 4;
 const footerOf = (playbook: Playbook) => `ADCCA, ${playbook.teamName}, época ${playbook.season}`;
 
 /** Page numbers of each chapter opener and move, counting the cover as page 1. */
@@ -220,20 +221,25 @@ function movePage(
 	const frames = move.frames;
 	const maxHeight = 82;
 	if (frames.length > 0) {
+		// Up to four steps in one row; more go in two, so the move still fits its page.
+		const rows = frames.length > MAX_IN_ROW ? 2 : 1;
+		const columns = Math.ceil(frames.length / rows);
 		const width = Math.min(
-			(inner - (frames.length - 1) * GAP) / frames.length,
-			...frames.map((f) => (maxHeight * 100) / diagramHeight(f, 100)),
+			(inner - (columns - 1) * GAP) / columns,
+			...frames.map((f) => (maxHeight * 100) / diagramHeight(f, 100) / (rows === 1 ? 1 : 2.3)),
 		);
-		const row = width * frames.length + GAP * (frames.length - 1);
-		const start = left + (inner - row) / 2;
-		let tallest = 0;
-		frames.forEach((frame, i) => {
-			const x = start + i * (width + GAP);
-			const height = drawDiagram(sheet, frame, x, y, width);
-			const noteEnd = stepNote(sheet, frame, i, x, y + height + 3, width);
-			tallest = Math.max(tallest, noteEnd - y);
-		});
-		y += tallest + 6;
+		for (let first = 0; first < frames.length; first += columns) {
+			const inRow = frames.slice(first, first + columns);
+			const start = left + (inner - (width * columns + GAP * (columns - 1))) / 2;
+			let tallest = 0;
+			inRow.forEach((frame, i) => {
+				const x = start + i * (width + GAP);
+				const height = drawDiagram(sheet, frame, x, y, width);
+				const noteEnd = stepNote(sheet, frame, first + i, x, y + height + 3, width);
+				tallest = Math.max(tallest, noteEnd - y);
+			});
+			y += tallest + (first + columns < frames.length ? 3 : 6);
+		}
 	} else {
 		drawImage(sheet, data.images, move, left + inner / 4, y, inner / 2, maxHeight);
 		y += maxHeight + 6;

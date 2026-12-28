@@ -82,7 +82,7 @@ class MoveContentValidator(
         const val MAX_TACTIC = 20
         const val MAX_POINTS = 6
         const val MAX_POINT = 160
-        const val MAX_FRAMES = 4
+        const val MAX_FRAMES = 12
         const val MAX_PRINCIPLES = 4
         const val MAX_EXERCISES = 6
     }

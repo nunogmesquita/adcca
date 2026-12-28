@@ -255,7 +255,7 @@ export function nextStep(frame: DiagramFrame): DiagramFrame {
 	return { view: frame.view, note: null, items };
 }
 
-/** Adds a step after `index`, copying where everyone ended; at most four steps. */
+/** Adds a step after `index`, copying where everyone ended, up to the most a move has. */
 export function addStep(frames: DiagramFrame[], index: number): DiagramFrame[] {
 	if (frames.length >= MAX_FRAMES) return frames;
 	const from = frames[index];

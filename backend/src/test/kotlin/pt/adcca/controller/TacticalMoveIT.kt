@@ -110,7 +110,16 @@ class TacticalMoveIT : IntegrationTestBase() {
         create(body(frames = "[$material]")).andExpect { status { isBadRequest() } }
         val joker = """{"view":"FULL","items":[{"kind":"PLAYER","x":5,"y":5,"side":"PINK","label":"J"}]}"""
         create(body(frames = "[$joker]")).andExpect { status { isBadRequest() } }
-        create(body(frames = "[$step,$step,$step,$step,$step]")).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a move has up to twelve steps`() {
+        fun steps(count: Int) = List(count) { step }.joinToString(",", "[", "]")
+        create(body(frames = steps(12))).andExpect {
+            status { isCreated() }
+            jsonPath("$.frames.length()") { value(12) }
+        }
+        create(body(frames = steps(13))).andExpect { status { isBadRequest() } }
     }
 
     @Test

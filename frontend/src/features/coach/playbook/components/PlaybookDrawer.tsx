@@ -70,7 +70,10 @@ export function PlaybookDrawer({ teamId, gameId, onClose }: PlaybookDrawerProps)
 								<MoveThumb move={current.move} />
 							)}
 							{current.move.frames.length > 1 ? (
-								<ol aria-label={t("coach.moves.editor.steps")} className="mt-2 flex gap-2">
+								<ol
+									aria-label={t("coach.moves.editor.steps")}
+									className="mt-2 flex flex-wrap gap-2"
+								>
 									{current.move.frames.map((_, i) => (
 										// biome-ignore lint/suspicious/noArrayIndexKey: steps are numbered positions
 										<li key={i}>
