@@ -116,6 +116,7 @@ export interface Move extends MoveInput {
 export interface MoveFilters {
 	moment?: string;
 	exerciseId?: string;
+	authorId?: string;
 	q?: string;
 }
 

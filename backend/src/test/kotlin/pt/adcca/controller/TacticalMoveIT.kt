@@ -123,6 +123,16 @@ class TacticalMoveIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `lists only the moves one coach drew`() {
+        create(body())
+        val theirs = othersMove()
+        mvc.get("/api/v1/coach/moves?authorId=${other.id}") { with(coachJwt) }.andExpect {
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].id") { value(theirs.id.toString()) }
+        }
+    }
+
+    @Test
     fun `a line is kept like the arrows`() {
         create(body(frames = "[${step.replace("PASS", "LINE")}]")).andExpect {
             status { isCreated() }

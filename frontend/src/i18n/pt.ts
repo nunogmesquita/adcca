@@ -6298,7 +6298,7 @@ export const pt = {
 			errorCopy: "Não foi possível copiar a jogada.",
 			errorRestore: "Não foi possível restaurar a versão.",
 			empty: "Ainda não há jogadas. Desenhe a primeira.",
-			emptyFiltered: "Nenhuma jogada neste momento do jogo.",
+			emptyFiltered: "Nenhuma jogada com estes filtros.",
 			allMoments: "Todas",
 			search: "Pesquisar jogadas",
 			searchPlaceholder: "Pesquisar por nome",
