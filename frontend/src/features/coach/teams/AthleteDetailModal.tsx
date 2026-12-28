@@ -193,7 +193,7 @@ export function AthleteDetailModal({
 				<h4 className="text-sm font-semibold text-on-surface">
 					{t("coach.athleteModal.availabilityTitle")}
 				</h4>
-				<div className="flex flex-wrap items-center gap-2">
+				<div className="flex flex-wrap items-center gap-2 empty:hidden">
 					<PaperworkBadges emd={athlete.emd} modelo2={athlete.modelo2} />
 				</div>
 				<InjuredFields
