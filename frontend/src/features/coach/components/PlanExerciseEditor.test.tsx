@@ -1,9 +1,10 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_DETAILS } from "@/api/coachLibrary";
+import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import type { DraftExercise } from "../plan/utPlan";
-import { PlanExerciseDialog } from "./PlanExerciseDialog";
+import { PlanExerciseEditor } from "./PlanExerciseEditor";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
 vi.mock("@/api/coachReferencial", async (original) => ({
@@ -11,6 +12,17 @@ vi.mock("@/api/coachReferencial", async (original) => ({
 	fetchReferencial: vi.fn().mockRejectedValue(new Error("not under test")),
 }));
 
+const api = vi.hoisted(() => ({ createExercise: vi.fn(), updateExercise: vi.fn() }));
+vi.mock("@/api/coachLibrary", async (actual) => ({
+	...(await actual<typeof import("@/api/coachLibrary")>()),
+	...api,
+}));
+
+beforeEach(() => {
+	vi.stubGlobal("scrollTo", vi.fn());
+	api.createExercise.mockReset().mockResolvedValue({ id: "new1", currentVersion: 1 });
+	api.updateExercise.mockReset().mockResolvedValue({ id: "e1", currentVersion: 3 });
+});
 afterEach(cleanup);
 
 const fromLibrary: DraftExercise = {
@@ -36,36 +48,42 @@ const fromLibrary: DraftExercise = {
 	},
 };
 
-function show(exercise: DraftExercise | null, defaultGoalkeeper = false) {
-	const h = {
-		createInLibrary: vi.fn().mockResolvedValue({ id: "new1", currentVersion: 1, diagramUrl: null }),
-		updateInLibrary: vi.fn().mockResolvedValue({ id: "e1", currentVersion: 3, diagramUrl: null }),
-		onSave: vi.fn(),
-		onClose: vi.fn(),
-	};
+function show(exercise: DraftExercise | null, goalkeeper = false) {
+	const h = { onSave: vi.fn(), onBack: vi.fn() };
 	render(
-		<PlanExerciseDialog
+		<PlanExerciseEditor
 			exercise={exercise}
-			upload={vi.fn()}
-			defaultGoalkeeper={defaultGoalkeeper}
+			part="INITIAL"
+			goalkeeper={goalkeeper}
+			sport="Futsal"
 			{...h}
 		/>,
 	);
-	return h;
+	return { ...h, ...api };
 }
 
-describe("PlanExerciseDialog", () => {
+describe("PlanExerciseEditor", () => {
+	it("closes where scrolling returns a promise, as in recent Chrome", () => {
+		vi.stubGlobal("scrollTo", vi.fn().mockResolvedValue(undefined));
+		show(null);
+		expect(cleanup).not.toThrow();
+	});
+
 	it("puts a new exercise in the library too, and in the plan", async () => {
 		const h = show(null);
 		await userEvent.type(screen.getByLabelText(/Nome/), "Jogo 5x5");
 		await userEvent.type(screen.getByLabelText("Descrição"), "Como se joga");
+		await userEvent.type(screen.getByLabelText("Duração (min ou m:ss)"), "10");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 		await waitFor(() => expect(h.onSave).toHaveBeenCalled());
-		expect(h.createInLibrary).toHaveBeenCalledWith(expect.objectContaining({ name: "Jogo 5x5" }));
+		// The load stays in the training.
+		expect(h.createExercise).toHaveBeenCalledWith(
+			expect.objectContaining({ name: "Jogo 5x5", durationSeconds: null, sport: "Futsal" }),
+		);
 		expect(h.onSave.mock.calls[0]?.[0]).toMatchObject({
 			sourceExerciseId: "new1",
 			sourceVersion: 1,
-			content: { name: "Jogo 5x5" },
+			content: { name: "Jogo 5x5", part: "INITIAL", durationSeconds: 600 },
 		});
 	});
 
@@ -83,8 +101,8 @@ describe("PlanExerciseDialog", () => {
 	it("saves untouched content without asking anything", async () => {
 		const h = show(fromLibrary);
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
-		expect(h.onSave).toHaveBeenCalledWith(fromLibrary);
-		expect(h.updateInLibrary).not.toHaveBeenCalled();
+		await waitFor(() => expect(h.onSave).toHaveBeenCalledWith(fromLibrary));
+		expect(h.updateExercise).not.toHaveBeenCalled();
 	});
 
 	async function change() {
@@ -97,8 +115,8 @@ describe("PlanExerciseDialog", () => {
 		const h = show(fromLibrary);
 		await change();
 		await userEvent.click(await screen.findByRole("button", { name: /Só nesta UT/ }));
-		expect(h.updateInLibrary).not.toHaveBeenCalled();
-		expect(h.createInLibrary).not.toHaveBeenCalled();
+		expect(h.updateExercise).not.toHaveBeenCalled();
+		expect(h.createExercise).not.toHaveBeenCalled();
 		expect(h.onSave.mock.calls[0]?.[0]).toMatchObject({
 			sourceExerciseId: "e1",
 			sourceVersion: 2,
@@ -111,7 +129,7 @@ describe("PlanExerciseDialog", () => {
 		await change();
 		await userEvent.click(await screen.findByRole("button", { name: /Atualizar na biblioteca/ }));
 		await waitFor(() => expect(h.onSave).toHaveBeenCalled());
-		expect(h.updateInLibrary).toHaveBeenCalledWith("e1", expect.objectContaining({ players: 8 }));
+		expect(h.updateExercise).toHaveBeenCalledWith("e1", expect.objectContaining({ players: 8 }));
 		expect(h.onSave.mock.calls[0]?.[0]).toMatchObject({ sourceExerciseId: "e1", sourceVersion: 3 });
 	});
 
@@ -120,8 +138,8 @@ describe("PlanExerciseDialog", () => {
 		await change();
 		await userEvent.click(await screen.findByRole("button", { name: /Guardar como novo/ }));
 		await waitFor(() => expect(h.onSave).toHaveBeenCalled());
-		expect(h.createInLibrary).toHaveBeenCalled();
-		expect(h.updateInLibrary).not.toHaveBeenCalled();
+		expect(h.createExercise).toHaveBeenCalled();
+		expect(h.updateExercise).not.toHaveBeenCalled();
 		expect(h.onSave.mock.calls[0]?.[0]).toMatchObject({
 			sourceExerciseId: "new1",
 			sourceVersion: 1,
@@ -133,8 +151,9 @@ describe("PlanExerciseDialog", () => {
 		await userEvent.clear(screen.getByLabelText("Duração (min ou m:ss)"));
 		await userEvent.type(screen.getByLabelText("Duração (min ou m:ss)"), "12");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
-		expect(h.updateInLibrary).not.toHaveBeenCalled();
-		expect(h.createInLibrary).not.toHaveBeenCalled();
+		await waitFor(() => expect(h.onSave).toHaveBeenCalled());
+		expect(h.updateExercise).not.toHaveBeenCalled();
+		expect(h.createExercise).not.toHaveBeenCalled();
 		expect(h.onSave.mock.calls[0]?.[0]).toMatchObject({
 			sourceExerciseId: "e1",
 			sourceVersion: 2,
@@ -144,11 +163,36 @@ describe("PlanExerciseDialog", () => {
 
 	it("shows a library failure and stays open", async () => {
 		const h = show(null);
-		h.createInLibrary.mockRejectedValue(new Error("Sem ligação"));
+		h.createExercise.mockRejectedValue(new Error("Sem ligação"));
 		await userEvent.type(screen.getByLabelText(/Nome/), "X");
 		await userEvent.type(screen.getByLabelText("Descrição"), "Como se joga");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 		expect(await screen.findByText("Sem ligação")).toBeInTheDocument();
 		expect(h.onSave).not.toHaveBeenCalled();
+	});
+
+	it("has the court to draw on, and goes back without saving", async () => {
+		const h = show(null);
+		expect(screen.getByRole("application")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Voltar à UT" }));
+		expect(h.onBack).toHaveBeenCalled();
+		expect(h.onSave).not.toHaveBeenCalled();
+	});
+
+	it("only shows the exercise to who cannot change the plan", () => {
+		render(
+			<ReadOnlyProvider readOnly>
+				<PlanExerciseEditor
+					exercise={fromLibrary}
+					part="INITIAL"
+					sport="Futsal"
+					onSave={vi.fn()}
+					onBack={vi.fn()}
+				/>
+			</ReadOnlyProvider>,
+		);
+		expect(screen.queryByRole("button", { name: "Guardar exercício" })).toBeNull();
+		expect(screen.queryByRole("application")).toBeNull();
+		expect(screen.getByLabelText("Descrição")).toBeDisabled();
 	});
 });

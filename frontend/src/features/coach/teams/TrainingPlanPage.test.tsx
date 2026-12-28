@@ -288,8 +288,9 @@ describe("TrainingPlanPage", () => {
 		await userEvent.click(
 			await screen.findByRole("button", { name: "Adicionar ao plano: Jogo 5x5" }),
 		);
-		// The part and the load are said here, before it goes into the training.
-		await screen.findByText("Adicionar ao treino");
+		// The load is said on the exercise's page, before it goes into the training.
+		await screen.findByText(/Vai para esta UT · Parte inicial/);
+		expect(screen.getByLabelText("Frequência (séries)")).toHaveValue("3");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 		expect(await screen.findByRole("button", { name: "Editar: Jogo 5x5" })).toBeInTheDocument();
 		expect(screen.getAllByText("Biblioteca").length).toBeGreaterThan(0);
@@ -300,6 +301,19 @@ describe("TrainingPlanPage", () => {
 			"e1",
 			"e9",
 		]);
+	});
+
+	it("goes back from a new exercise with the plan as it was", async () => {
+		show();
+		await userEvent.type(await screen.findByLabelText("Objetivos"), " alta");
+		await userEvent.click(
+			screen.getAllByRole("button", { name: "Novo exercício" })[0] as HTMLElement,
+		);
+		expect(await screen.findByRole("application")).toBeInTheDocument();
+		expect(screen.queryByRole("heading", { name: /Plano de treino/ })).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: "Voltar à UT" }));
+		expect(await screen.findByLabelText("Objetivos")).toHaveValue("Pressão alta");
+		expect(screen.getByRole("button", { name: "Editar: Rondo" })).toBeInTheDocument();
 	});
 
 	it("deletes the plan after confirming", async () => {

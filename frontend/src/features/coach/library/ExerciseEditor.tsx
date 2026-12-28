@@ -1,68 +1,69 @@
-import { useState } from "react";
-import {
-	createExercise,
-	deleteExercise,
-	type Exercise,
-	updateExercise,
-	uploadDiagram,
-} from "@/api/coachLibrary";
+import { type ReactNode, useState } from "react";
+import { type ExerciseInput, uploadDiagram } from "@/api/coachLibrary";
 import type { DiagramFrame } from "@/api/coachMoves";
-import { Alert, Button, ConfirmDialog } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { ChipGroup } from "@/components/ui/ChipGroup";
-import { useGoBack } from "@/hooks/useGoBack";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/dateUtils";
 import { FUTSAL } from "@/utils/sportRules";
 import { DiagramField } from "../components/DiagramField";
 import { ExerciseFields } from "../components/ExerciseFields";
 import { ExerciseTexts } from "../components/ExerciseTexts";
-import { HistoryBackLink } from "../components/HistoryBackLink";
 import { CourtBoardEditor } from "../playbook/components/CourtBoardEditor";
 import { emptyFrame } from "../playbook/diagramEdits";
 import { pictureOf } from "../playbook/movePicture";
 import { useDiagramEditor } from "../playbook/useDiagramEditor";
 import { followDrawing } from "./drawnMaterials";
-import {
-	type ExerciseForm,
-	emptyExerciseForm,
-	exerciseProblem,
-	sameName,
-	toExerciseForm,
-	toExerciseInput,
-} from "./exerciseForm";
-
-const LIBRARY = "/treinador/biblioteca";
+import { type ExerciseForm, exerciseProblem, toExerciseInput } from "./exerciseForm";
 
 type DiagramMode = "draw" | "image";
 
+type SavedDiagram = Pick<ExerciseForm, "drawing" | "diagramDocumentId" | "diagramUrl">;
+
 interface ExerciseEditorProps {
-	/** The exercise being improved, or null for a new one. */
-	readonly exercise: Exercise | null;
-	/** The exercise a new one starts as a copy of. */
-	readonly copyOf: Exercise | null;
-	/** The library it is in, or goes in. */
+	/** The exercise as it opens. */
+	readonly initial: ExerciseForm;
 	readonly sport: string;
+	/** The way back, above the title. */
+	readonly back: ReactNode;
+	/** What the page is for, under the title. */
+	readonly hint?: ReactNode;
+	/** The exercise is in a training: its duration, series and pause are asked too. */
+	readonly inTraining?: boolean;
+	/** Shown, with nothing to change. */
+	readonly readOnly?: boolean;
+	/** Another reason not to save yet, besides what the form itself lacks. */
+	readonly problemOf?: (form: ExerciseForm) => string | null;
+	/** Keeps the exercise, with its picture's address. A failure is shown and nothing is lost. */
+	readonly onSave: (input: ExerciseInput, diagramUrl: string | null) => Promise<void> | void;
+	/** What else can be done, at the foot of the page. */
+	readonly footer?: ReactNode;
 }
 
 /**
  * An exercise on a page of its own: its diagram, drawn on the court or brought as an image, with its
- * texts under it, and everything else about it beside them. A drawing is saved with its picture, which is what lists, training
- * plans and PDFs show.
+ * texts under it, and everything else about it beside them. A drawing is saved with its picture,
+ * which is what lists, training plans and PDFs show. The library and the training plan both use it.
  */
-export function ExerciseEditor({ exercise, copyOf, sport }: ExerciseEditorProps) {
+export function ExerciseEditor({
+	initial: opened,
+	sport,
+	back,
+	hint,
+	inTraining,
+	readOnly = false,
+	problemOf,
+	onSave,
+	footer,
+}: ExerciseEditorProps) {
 	const futsal = sport === FUTSAL;
-	const source = exercise ?? copyOf;
-	const goBack = useGoBack(LIBRARY);
-	const [form, setForm] = useState<ExerciseForm>(() =>
-		source ? toExerciseForm(source) : emptyExerciseForm(),
-	);
+	const [initial] = useState(opened);
+	const [form, setForm] = useState(initial);
 	// The board is a futsal court. An exercise that came with an image opens on it.
 	const [mode, setMode] = useState<DiagramMode>(
-		futsal && (source?.drawing || !source?.diagramDocumentId) ? "draw" : "image",
+		futsal && !readOnly && (initial.drawing || !initial.diagramDocumentId) ? "draw" : "image",
 	);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [confirmDelete, setConfirmDelete] = useState(false);
 
 	const editor = useDiagramEditor([form.drawing ?? emptyFrame()], ([drawing = null]) =>
 		setForm((now) => ({
@@ -72,72 +73,76 @@ export function ExerciseEditor({ exercise, copyOf, sport }: ExerciseEditorProps)
 		})),
 	);
 
-	const stillTheCopy = copyOf != null && sameName(form.name, copyOf.name);
 	const problem = exerciseProblem(form);
-	const message = stillTheCopy
-		? t("coach.library.problem.sameName", { name: copyOf.name })
-		: problem && t(`coach.library.problem.${problem}`);
+	const message = problemOf?.(form) ?? (problem && t(`coach.library.problem.${problem}`));
 
 	/** What to save as the diagram: the drawing with its picture, or the image. */
-	const diagram = async (): Promise<Pick<ExerciseForm, "drawing" | "diagramDocumentId">> => {
+	const diagram = async (): Promise<SavedDiagram> => {
 		const drawing = mode === "draw" && form.drawing?.items.length ? form.drawing : null;
-		if (drawing) return { drawing, diagramDocumentId: await pictureIdOf(drawing) };
+		if (drawing) return { drawing, ...(await pictureFor(drawing)) };
 		// Nothing drawn: a picture of an older drawing goes with it, an image that was there stays.
-		const wiped = mode === "draw" && source?.drawing != null;
-		return { drawing: null, diagramDocumentId: wiped ? null : form.diagramDocumentId };
+		if (mode === "draw" && initial.drawing != null) {
+			return { drawing: null, diagramDocumentId: null, diagramUrl: null };
+		}
+		return {
+			drawing: null,
+			diagramDocumentId: form.diagramDocumentId,
+			diagramUrl: form.diagramUrl,
+		};
 	};
 
-	const pictureIdOf = async (drawing: DiagramFrame): Promise<string> => {
-		if (form.diagramDocumentId && JSON.stringify(drawing) === JSON.stringify(source?.drawing)) {
-			return form.diagramDocumentId;
+	const pictureFor = async (drawing: DiagramFrame): Promise<Omit<SavedDiagram, "drawing">> => {
+		if (form.diagramDocumentId && JSON.stringify(drawing) === JSON.stringify(initial.drawing)) {
+			return { diagramDocumentId: form.diagramDocumentId, diagramUrl: form.diagramUrl };
 		}
 		const picture = await pictureOf(drawing);
 		const file = new File([picture], "esquema.png", { type: "image/png" });
-		return (await uploadDiagram(file)).documentId;
+		const uploaded = await uploadDiagram(file);
+		return { diagramDocumentId: uploaded.documentId, diagramUrl: uploaded.url };
 	};
 
-	const run = async (action: () => Promise<unknown>, failure: string) => {
+	const save = async () => {
 		setBusy(true);
 		setError(null);
 		try {
-			await action();
-			goBack();
+			const saved = await diagram();
+			await onSave(toExerciseInput({ ...form, ...saved }), saved.diagramUrl);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : failure);
+			setError(err instanceof Error ? err.message : t("coach.library.errorSave"));
+		} finally {
 			setBusy(false);
 		}
 	};
 
-	const save = () =>
-		run(async () => {
-			const input = toExerciseInput({ ...form, ...(await diagram()) });
-			if (exercise) await updateExercise(exercise.id, input);
-			else await createExercise({ ...input, sport });
-		}, t("coach.library.errorSave"));
-
 	return (
 		<div className="space-y-5">
-			<HistoryBackLink fallback={LIBRARY} />
+			{back}
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<h1 className="min-w-0 break-words font-display text-4xl font-extrabold leading-none text-navy-ink">
 					{form.name || t("coach.library.newTitle")}
 				</h1>
-				<Button
-					onClick={save}
-					loading={busy}
-					loadingText={t("coach.library.saving")}
-					disabled={busy || message != null}
-				>
-					{t("coach.library.save")}
-				</Button>
+				{!readOnly && (
+					<Button
+						onClick={() => void save()}
+						loading={busy}
+						loadingText={t("coach.library.saving")}
+						disabled={busy || message != null}
+					>
+						{t("coach.library.save")}
+					</Button>
+				)}
 			</div>
-			{message && <p className="text-sm text-status-danger-text">{message}</p>}
+			{hint}
+			{message && !readOnly && <p className="text-sm text-status-danger-text">{message}</p>}
 			{error && <Alert>{error}</Alert>}
 
-			<div className="grid grid-cols-1 gap-6 min-[1400px]:grid-cols-[minmax(0,1fr)_30rem]">
+			<fieldset
+				disabled={readOnly}
+				className="grid min-w-0 grid-cols-1 gap-6 min-[1400px]:grid-cols-[minmax(0,1fr)_30rem]"
+			>
 				<div className="min-w-0 space-y-6">
 					<section aria-label={t("coach.library.diagram.label")} className="space-y-4">
-						{futsal && (
+						{futsal && !readOnly && (
 							<ChipGroup<DiagramMode>
 								legend={t("coach.library.diagram.label")}
 								hideLegend
@@ -152,7 +157,7 @@ export function ExerciseEditor({ exercise, copyOf, sport }: ExerciseEditorProps)
 						)}
 						{mode === "draw" ? (
 							<>
-								{form.diagramUrl && !source?.drawing && !form.drawing?.items.length && (
+								{form.diagramUrl && !initial.drawing && !form.drawing?.items.length && (
 									<p className="text-sm text-on-surface-variant">
 										{t("coach.library.diagram.imageStays")}
 									</p>
@@ -168,7 +173,7 @@ export function ExerciseEditor({ exercise, copyOf, sport }: ExerciseEditorProps)
 								}
 								exerciseName={form.name}
 								onUpload={uploadDiagram}
-								disabled={busy}
+								disabled={busy || readOnly}
 								onChange={(image) =>
 									setForm((now) => ({
 										...now,
@@ -184,42 +189,12 @@ export function ExerciseEditor({ exercise, copyOf, sport }: ExerciseEditorProps)
 				<ExerciseFields
 					form={form}
 					onChange={setForm}
-					upload={uploadDiagram}
-					disabled={busy}
+					disabled={busy || readOnly}
 					futsal={futsal}
-					diagram={false}
-					texts={false}
+					inTraining={inTraining}
 				/>
-			</div>
-
-			{exercise && (
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<p className="text-sm text-text-light">
-						{t("coach.library.by", {
-							author: exercise.lastEditorName ?? t("coach.library.unknownAuthor"),
-							date: formatDate(exercise.updatedAt),
-						})}
-					</p>
-					<Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
-						{t("coach.library.delete")}
-					</Button>
-				</div>
-			)}
-			<ConfirmDialog
-				open={confirmDelete}
-				title={t("coach.library.deleteTitle")}
-				message={t("coach.library.deleteBody")}
-				confirmLabel={t("coach.library.delete")}
-				variant="danger"
-				loading={busy}
-				onCancel={() => setConfirmDelete(false)}
-				onConfirm={() => {
-					setConfirmDelete(false);
-					if (exercise) {
-						void run(() => deleteExercise(exercise.id), t("coach.library.errorDelete"));
-					}
-				}}
-			/>
+			</fieldset>
+			{footer}
 		</div>
 	);
 }

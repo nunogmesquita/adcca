@@ -26,7 +26,6 @@ function Harness({
 	return (
 		<ExerciseFields
 			form={form}
-			upload={vi.fn()}
 			inTraining={inTraining}
 			onChange={(next) => {
 				setForm(next);
@@ -96,10 +95,5 @@ describe("ExerciseFields", () => {
 		for (const box of screen.getAllByRole("textbox")) {
 			expect(box.getAttribute("placeholder")).toBeTruthy();
 		}
-	});
-
-	it("shows the diagram field", () => {
-		render(<Harness initial={emptyExerciseForm()} spy={vi.fn()} />);
-		expect(screen.getByRole("link", { name: /tactical-board.com/ })).toBeInTheDocument();
 	});
 });

@@ -6,18 +6,10 @@ import {
 	useSensor,
 	useSensors,
 } from "@dnd-kit/core";
-import { useCallback, useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { deleteEvent, updateEvent } from "@/api/coachCalendar";
-import {
-	createExercise,
-	fetchExercise,
-	fetchExercises,
-	UT_PARTS,
-	type UtPart,
-	updateExercise,
-	uploadDiagram,
-} from "@/api/coachLibrary";
+import { fetchExercise, fetchExercises, UT_PARTS, type UtPart } from "@/api/coachLibrary";
 import { fetchPhysicalOverview, type PhysicalAthlete } from "@/api/coachPhysical";
 import { deletePlan, fetchPlan, savePlan } from "@/api/coachPlans";
 import { TextAreaField } from "@/components/form/TextAreaField";
@@ -32,7 +24,7 @@ import { EventDialog } from "../components/EventDialog";
 import { HistoryBackLink } from "../components/HistoryBackLink";
 import { LibraryPicker } from "../components/LibraryPicker";
 import { PlanExerciseCard } from "../components/PlanExerciseCard";
-import { PlanExerciseDialog } from "../components/PlanExerciseDialog";
+import { PlanExerciseEditor } from "../components/PlanExerciseEditor";
 import { PlanLane } from "../components/PlanLane";
 import { PlanMaterials } from "../components/PlanMaterials";
 import { PlanVolumeSummary } from "../components/PlanVolumeSummary";
@@ -78,28 +70,19 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 const MS_PER_MINUTE = 60_000;
 
-type Dialog =
-	| {
-			kind: "exercise";
-			exercise: DraftExercise | null;
-			part: (typeof UT_PARTS)[number];
-			lane: Lane;
-			/** A library exercise not yet in the plan. */
-			adding?: boolean;
-	  }
-	| { kind: "library"; part: (typeof UT_PARTS)[number]; lane: Lane }
-	| { kind: "delete" }
-	| { kind: "when" };
+/** In the address while an exercise is open, so the browser's back returns to the plan. */
+const EXERCISE = "exercicio";
 
-const inLibrary = async (input: Parameters<typeof createExercise>[0]) => {
-	const created = await createExercise(input);
-	return { id: created.id, currentVersion: created.currentVersion, diagramUrl: created.diagramUrl };
-};
+/** The exercise open on its own page, over the plan. */
+interface OpenExercise {
+	exercise: DraftExercise | null;
+	part: UtPart;
+	lane: Lane;
+	/** A library exercise not yet in the plan. */
+	adding?: boolean;
+}
 
-const updateInLibrary = async (id: string, input: Parameters<typeof createExercise>[0]) => {
-	const updated = await updateExercise(id, input);
-	return { id: updated.id, currentVersion: updated.currentVersion, diagramUrl: updated.diagramUrl };
-};
+type Dialog = { kind: "library"; part: UtPart; lane: Lane } | { kind: "delete" } | { kind: "when" };
 
 /** The plan of one training: objectives, material, exercises in three parts, and the notes after. */
 export function TrainingPlanPage() {
@@ -125,6 +108,27 @@ export function TrainingPlanPage() {
 	const [downloading, setDownloading] = useState(false);
 	const [justSaved, setJustSaved] = useState(false);
 	const [dialog, setDialog] = useState<Dialog | null>(null);
+	const [params] = useSearchParams();
+	const [opened, setOpened] = useState<OpenExercise | null>(null);
+	const onExercise = params.has(EXERCISE) && opened !== null;
+	/** Where the plan was scrolled to when the exercise opened. */
+	const scrolled = useRef<number | null>(null);
+	useLayoutEffect(() => {
+		if (onExercise || scrolled.current == null) return;
+		window.scrollTo(0, scrolled.current);
+		scrolled.current = null;
+	}, [onExercise]);
+	// Once the coach leaves it, going forward in the browser does not open it again.
+	const inAddress = params.has(EXERCISE);
+	useEffect(() => {
+		if (inAddress) return () => setOpened(null);
+	}, [inAddress]);
+	const openExercise = (exercise: OpenExercise) => {
+		scrolled.current = window.scrollY;
+		setOpened(exercise);
+		navigate(`?${EXERCISE}`);
+	};
+	const closeExercise = () => navigate(-1);
 	const readOnly = useReadOnly();
 	const [squad, setSquad] = useState<PhysicalAthlete[]>([]);
 
@@ -200,11 +204,6 @@ export function TrainingPlanPage() {
 		(filters: Parameters<typeof fetchExercises>[0]) => fetchExercises({ ...filters, sport }),
 		[sport],
 	);
-	const createInLibrary = useCallback(
-		(input: Parameters<typeof createExercise>[0]) => inLibrary({ ...input, sport }),
-		[sport],
-	);
-
 	const event = calendar?.events.find((e) => e.id === eventId && e.type === "TRAINING");
 	if (calendarLoading || (!saved && !loadError)) {
 		return <LoadingState />;
@@ -257,12 +256,12 @@ export function TrainingPlanPage() {
 	};
 
 	/** Opens the picked exercise so its part and load in this training can be said. */
-	const pickFromLibrary = async (id: string, part: (typeof UT_PARTS)[number], lane: Lane) => {
+	const pickFromLibrary = async (id: string, part: UtPart, lane: Lane) => {
 		setDialog(null);
 		try {
 			const copy = fromLibrary(await fetchExercise(id));
 			const exercise = { ...copy, content: { ...copy.content, part } };
-			setDialog({ kind: "exercise", exercise, part, lane, adding: true });
+			openExercise({ exercise, part, lane, adding: true });
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.plan.picker.errorLoad"));
 		}
@@ -312,6 +311,25 @@ export function TrainingPlanPage() {
 			setDownloading(false);
 		}
 	};
+
+	if (onExercise) {
+		const { exercise, part, lane, adding } = opened;
+		return (
+			<PlanExerciseEditor
+				key={exercise?.key ?? "new"}
+				exercise={exercise}
+				adding={adding}
+				part={part}
+				goalkeeper={lane === "goalkeeper"}
+				sport={sport}
+				onBack={closeExercise}
+				onSave={(saved) => {
+					change(exercise && !adding ? replaceExercise(draft, saved) : addExercise(draft, saved));
+					closeExercise();
+				}}
+			/>
+		);
+	}
 
 	return (
 		<div className="space-y-5">
@@ -406,7 +424,7 @@ export function TrainingPlanPage() {
 										minutes={laneMinutes(draft, part, lane)}
 										empty={exercises.length === 0}
 										onAddFromLibrary={() => setDialog({ kind: "library", part, lane })}
-										onAddNew={() => setDialog({ kind: "exercise", exercise: null, part, lane })}
+										onAddNew={() => openExercise({ exercise: null, part, lane })}
 									>
 										{exercises.map((exercise) => (
 											<PlanExerciseCard
@@ -417,7 +435,7 @@ export function TrainingPlanPage() {
 												}
 												canMoveUp={canMove(draft, exercise.key, -1)}
 												canMoveDown={canMove(draft, exercise.key, 1)}
-												onEdit={() => setDialog({ kind: "exercise", exercise, part, lane })}
+												onEdit={() => openExercise({ exercise, part, lane })}
 												onMove={(direction) => change(moveExercise(draft, exercise.key, direction))}
 												onRemove={() => change(removeExercise(draft, exercise.key))}
 												ableText={ableText(exercise.content.details?.controlChaos)}
@@ -491,28 +509,6 @@ export function TrainingPlanPage() {
 				</div>
 			)}
 
-			{dialog?.kind === "exercise" && (
-				<PlanExerciseDialog
-					key={dialog.exercise?.key ?? "new"}
-					exercise={dialog.exercise}
-					adding={dialog.adding}
-					defaultPart={dialog.part}
-					defaultGoalkeeper={dialog.lane === "goalkeeper"}
-					sport={sport}
-					upload={uploadDiagram}
-					createInLibrary={createInLibrary}
-					updateInLibrary={updateInLibrary}
-					onClose={closeDialog}
-					onSave={(exercise) => {
-						change(
-							dialog.exercise && !dialog.adding
-								? replaceExercise(draft, exercise)
-								: addExercise(draft, exercise),
-						);
-						closeDialog();
-					}}
-				/>
-			)}
 			{dialog?.kind === "library" && (
 				<LibraryPicker
 					search={searchLibrary}

@@ -4,7 +4,7 @@ import { type Exercise, fetchExercise } from "@/api/coachLibrary";
 import { Alert, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
-import { ExerciseEditor } from "./ExerciseEditor";
+import { LibraryExerciseEditor } from "./LibraryExerciseEditor";
 
 /**
  * Creates or improves one library exercise. A new one can start as a copy of another
@@ -38,7 +38,7 @@ export function ExercisePage() {
 	const found = source && loaded?.id === source ? loaded.exercise : null;
 	if (source && !found) return <LoadingState />;
 	return (
-		<ExerciseEditor
+		<LibraryExerciseEditor
 			key={`${exerciseId}-${copyOf}`}
 			exercise={isNew ? null : found}
 			copyOf={isNew ? found : null}

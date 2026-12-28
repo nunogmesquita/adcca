@@ -6713,13 +6713,12 @@ export const pt = {
 				pick: "Adicionar ao plano",
 				errorLoad: "Não foi possível carregar a biblioteca.",
 			},
-			exerciseDialog: {
-				newTitle: "Novo exercício no plano",
-				addTitle: "Adicionar ao treino",
-				editTitle: "Editar exercício do plano",
+			exercisePage: {
+				back: "Voltar à UT",
+				newTitle: "Novo exercício para esta UT · {{part}}.",
+				addTitle: "Vai para esta UT · {{part}}.",
+				editTitle: "Exercício desta UT · {{part}}.",
 				newHint: "Fica também na biblioteca do clube, para outros treinos.",
-				save: "Guardar exercício",
-				error: "Não foi possível guardar o exercício.",
 			},
 			choice: {
 				title: "Onde guardar as alterações?",
