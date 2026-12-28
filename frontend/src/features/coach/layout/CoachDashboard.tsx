@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 import { fetchGamesOverview, type TeamGamesOverview } from "@/api/coachDashboard";
 import { waiveInjury } from "@/api/coachGameExtras";
 import { finishGame } from "@/api/coachLive";
@@ -7,7 +6,6 @@ import { type CoachTodo, fetchCoachTodos } from "@/api/coachPhysical";
 import { useAuth } from "@/auth/AuthContext";
 import { FestiveGreeting } from "@/components/festive";
 import { Alert, EmptyState, LoadingState, PageHeader } from "@/components/ui";
-import { ButtonLink } from "@/components/ui/ButtonLink";
 import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { coachSports, FUTSAL } from "@/utils/sportRules";
@@ -21,8 +19,8 @@ import { OfflineGames } from "../live/components/OfflineGames";
 import { useCoachProfile } from "../profile/CoachProfileContext";
 
 /**
- * The coach's Início, most pressing first: each team's last and next game, the week's trainings,
- * the alerts, and a link to each team. No counting cards.
+ * The coach's Início, most pressing first: each team's last and next game, the week's trainings
+ * and the alerts. No counting cards, and the teams stay in the menu.
  */
 export function CoachDashboard() {
 	const { user } = useAuth();
@@ -86,6 +84,7 @@ export function CoachDashboard() {
 
 			{!loading && !error && !notACoach && (
 				<>
+					{teams.length === 0 && <EmptyState variant="card" message={t("coach.myTeams.noTeams")} />}
 					{gamesError && <Alert>{gamesError}</Alert>}
 					{games.length > 0 && (
 						<section aria-labelledby="coach-games-heading" className="space-y-3">
@@ -119,41 +118,6 @@ export function CoachDashboard() {
 							onFinishGame={(todo) => void finish(todo)}
 						/>
 					</div>
-
-					<section aria-labelledby="coach-teams-heading">
-						<div className="mb-3 flex items-center justify-between">
-							<h2 id="coach-teams-heading" className="text-lg font-semibold text-on-surface">
-								{t("coach.myTeams.title")}
-							</h2>
-							<ButtonLink to="/treinador/equipas" variant="link">
-								{t("coach.dashboard.allTeams")}
-							</ButtonLink>
-						</div>
-						{teams.length === 0 ? (
-							<EmptyState variant="card" message={t("coach.myTeams.noTeams")} />
-						) : (
-							<ul className="flex flex-wrap gap-3">
-								{teams.map((team) => (
-									<li key={team.id}>
-										<Link
-											to={`/treinador/equipas/${team.id}`}
-											className="flex min-h-11 items-center gap-2 border border-border bg-surface px-4 py-2 text-sm transition hover:border-primary"
-										>
-											<strong className="font-semibold text-on-surface">{team.name}</strong>
-											<span className="text-text-light">
-												{t(
-													team.athleteCount === 1
-														? "coach.myTeams.athleteCount"
-														: "coach.myTeams.athleteCountPlural",
-													{ count: String(team.athleteCount) },
-												)}
-											</span>
-										</Link>
-									</li>
-								))}
-							</ul>
-						)}
-					</section>
 				</>
 			)}
 		</div>

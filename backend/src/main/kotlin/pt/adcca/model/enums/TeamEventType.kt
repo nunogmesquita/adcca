@@ -9,6 +9,5 @@ enum class TeamEventType {
     MEETING_PARENTS,
     PHYSICAL_TEST,
     TOURNAMENT,
-    RECOVERY,
     OTHER,
 }

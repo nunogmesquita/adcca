@@ -5,7 +5,6 @@ import {
 	type FitnessVerdict,
 	fetchFitnessEvolution,
 } from "@/api/coachPhysical";
-import { Sparkline } from "@/components/charts/Sparkline";
 import { type SortableColumn, SortableTable } from "@/components/table/SortableTable";
 import { Alert, Badge, Button, ChipGroup, EmptyState, LoadingState } from "@/components/ui";
 import { Avatar } from "@/components/ui/Avatar";
@@ -29,7 +28,7 @@ const VERDICT_BADGE = { IMPROVED: "green", DECLINED: "amber", NOISE: "gray" } as
 const lastOf = (player: FitnessPlayerEvolution) => player.points.at(-1)?.value ?? null;
 
 /**
- * The season's results, one test at a time: each player's line, last result and change since the
+ * The season's results, one test at a time: each player's last result and change since the
  * first, with the chosen player's chart against the team's average beside it.
  */
 export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPanelProps) {
@@ -134,12 +133,6 @@ export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPane
 							onSelect={setPlayerId}
 						/>
 					</div>
-					<p className="max-w-2xl text-sm text-text-light">
-						{metric.typicalError == null
-							? t("coach.physical.fitness.noteSwc")
-							: t("coach.physical.fitness.noteTe")}{" "}
-						{t("coach.physical.fitness.noteClub")}
-					</p>
 				</>
 			)}
 		</section>
@@ -174,15 +167,6 @@ function EvolutionTable({ metric, selectedId, onSelect }: EvolutionTableProps) {
 			),
 		},
 		{
-			key: "season",
-			label: t("coach.physical.fitness.season"),
-			render: (p) => (
-				<span className="flex justify-center">
-					<Sparkline values={p.points.map((point) => point.value)} />
-				</span>
-			),
-		},
-		{
 			key: "last",
 			label: [t("coach.physical.fitness.last"), metric.unit && `(${metric.unit})`]
 				.filter(Boolean)
@@ -195,15 +179,6 @@ function EvolutionTable({ metric, selectedId, onSelect }: EvolutionTableProps) {
 			label: t("coach.physical.fitness.sinceFirst"),
 			value: (p) => p.change,
 			render: (p) => <VerdictBadge verdict={p.verdict} change={changeText(p.change)} />,
-		},
-		{
-			key: "club",
-			label: t("coach.physical.fitness.club"),
-			value: (p) => p.percentile,
-			render: (p) =>
-				p.percentile == null
-					? t("coach.physical.fitness.clubEmpty")
-					: t("coach.physical.fitness.percentile", { value: String(p.percentile) }),
 		},
 	];
 	return (

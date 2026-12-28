@@ -7,6 +7,7 @@ import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
 import { PeriodArrows } from "../components/PeriodArrows";
 import { PeriodEvents } from "../components/PeriodEvents";
 import { PlanBand } from "../components/PlanBand";
+import { PlanLegend } from "../components/PlanLegend";
 import { WeekGrid } from "../components/WeekGrid";
 import { WeekObjectives } from "../components/WeekObjectives";
 import { blockOn, weekNumber } from "../plan/seasonPlan";
@@ -83,6 +84,7 @@ export function PlanWeekPage() {
 						onSelectEvent={selectEvent}
 						onAddEvent={readOnly ? undefined : addEvent}
 					/>
+					<PlanLegend />
 				</div>
 			</section>
 			<PeriodEvents

@@ -10,6 +10,11 @@ describe("ClubCrest", () => {
 		expect(screen.getByTestId("club-crest")).toHaveAttribute("src", "https://x/crest.png");
 	});
 
+	it("puts a white circle behind the crest on a dark background", () => {
+		render(<ClubCrest name="GD Fontelo" initials="GF" crestUrl="https://x/crest.png" onDark />);
+		expect(screen.getByTestId("club-crest").parentElement).toHaveClass("rounded-full", "bg-white");
+	});
+
 	it("falls back to the initials", () => {
 		render(<ClubCrest name="GD Fontelo" initials="GF" />);
 		expect(screen.getByText("GF")).toBeInTheDocument();

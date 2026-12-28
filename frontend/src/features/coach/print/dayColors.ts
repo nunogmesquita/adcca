@@ -14,7 +14,6 @@ export const KIND_COLORS: Readonly<Record<TeamEventType, DayColor>> = {
 	PHYSICAL_TEST: { fill: "#dcfce7", text: "#15803d" },
 	MEETING_ATHLETES: { fill: "#fef3c7", text: "#b45309" },
 	MEETING_PARENTS: { fill: "#fce7f3", text: "#9d174d" },
-	RECOVERY: { fill: "#dbeafe", text: "#1d4ed8" },
 	GAME_ANALYSIS: { fill: NAVY, text: WHITE },
 	OTHER: { fill: "#ede9fe", text: "#5b21b6" },
 };

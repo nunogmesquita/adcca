@@ -18,8 +18,6 @@ data class FitnessPlayerEvolution(
     val change: BigDecimal?,
     /** Null without two results, or with too few players to know what is noise. */
     val verdict: FitnessStats.Verdict?,
-    /** The last result against the club's of this escalão and season; null with too few of them. */
-    val percentile: Int?,
 )
 
 data class FitnessMetricEvolution(

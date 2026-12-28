@@ -130,15 +130,13 @@ describe("CoachDashboard", () => {
 		expect(screen.getByRole("heading", { name: "Alertas" })).toBeInTheDocument();
 	});
 
-	it("opens each team with a real link, not a page reload", () => {
+	it("leaves the list of teams to the menu", () => {
 		teams.state.teams = [team("a", "Iniciados A", 12)];
 
 		show();
 
-		expect(screen.getByRole("link", { name: /Iniciados A/ })).toHaveAttribute(
-			"href",
-			"/treinador/equipas/a",
-		);
+		expect(screen.queryByText("Minhas Equipas")).toBeNull();
+		expect(screen.queryByRole("link", { name: /Iniciados A/ })).toBeNull();
 	});
 
 	it("says so when the coach has no team yet", () => {

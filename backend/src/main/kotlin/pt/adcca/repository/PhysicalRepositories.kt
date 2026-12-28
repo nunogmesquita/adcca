@@ -49,8 +49,6 @@ interface MetricDefinitionRepository : JpaRepository<MetricDefinition, UUID> {
 interface AssessmentRepository : JpaRepository<Assessment, UUID> {
 
     fun findByTeamIdOrderByAssessedOnDesc(teamId: UUID): List<Assessment>
-
-    fun findByTeamIdIn(teamIds: Collection<UUID>): List<Assessment>
 }
 
 interface AssessmentValueRepository : JpaRepository<AssessmentValue, AssessmentValueId> {

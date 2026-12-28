@@ -9,7 +9,6 @@ export const EVENT_TYPES = [
 	"MEETING_PARENTS",
 	"PHYSICAL_TEST",
 	"TOURNAMENT",
-	"RECOVERY",
 	"OTHER",
 ] as const;
 

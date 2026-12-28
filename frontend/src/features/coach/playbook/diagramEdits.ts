@@ -128,23 +128,6 @@ export function updateItem(
 }
 
 /**
- * Says who the players of a colour are. Once they are jokers, those already on the court trade the
- * number they were given for a J.
- */
-export function nameTeam(frame: DiagramFrame, side: PlayerSide, name: string): DiagramFrame {
-	const jokers = isJoker(name) && !isJoker(frame.teamNames?.[side]);
-	return {
-		...frame,
-		teamNames: { ...frame.teamNames, [side]: name },
-		items: frame.items.map((item) =>
-			jokers && item.kind === "PLAYER" && item.side === side && /^\d+$/.test(item.label ?? "")
-				? { ...item, label: "J" }
-				: item,
-		),
-	};
-}
-
-/**
  * Gives the players among the picked items another colour. They keep their letters, but for the
  * goalkeeper, who is told by them.
  */

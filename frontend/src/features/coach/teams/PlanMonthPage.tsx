@@ -5,6 +5,7 @@ import { MonthGrid } from "../components/MonthGrid";
 import { PeriodArrows } from "../components/PeriodArrows";
 import { PeriodEvents } from "../components/PeriodEvents";
 import { PlanBand } from "../components/PlanBand";
+import { PlanLegend } from "../components/PlanLegend";
 import { usePlanOutlet } from "./PlansLayout";
 import { useTeamContext } from "./TeamContext";
 
@@ -44,6 +45,7 @@ export function PlanMonthPage() {
 						onSelectDay={selectDay}
 						readOnly={readOnly}
 					/>
+					<PlanLegend />
 				</div>
 			</section>
 			<PeriodEvents

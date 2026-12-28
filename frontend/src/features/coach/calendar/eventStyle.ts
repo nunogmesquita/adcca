@@ -10,7 +10,6 @@ export const EVENT_CLASSES: Record<TeamEventType, string> = {
 	MEETING_PARENTS: "bg-plan-parents-bg text-plan-parents-text",
 	PHYSICAL_TEST: "bg-status-success-bg text-status-success-text",
 	TOURNAMENT: "bg-primary-dark text-white",
-	RECOVERY: "bg-status-accent-bg text-status-accent-text",
 	OTHER: "bg-plan-other-bg text-plan-other-text",
 };
 

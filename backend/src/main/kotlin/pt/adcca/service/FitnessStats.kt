@@ -5,13 +5,10 @@ import java.math.RoundingMode
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-/** Whether a change in a test is real or only the test's own noise, and how a result sits in the club. */
+/** Whether a change in a test is real or only the test's own noise. */
 object FitnessStats {
     /** Below this many players a spread says nothing. */
     const val MIN_PLAYERS = 3
-
-    /** Below this many results a percentile would point at individual players. */
-    const val MIN_PEERS = 5
 
     private const val SWC_FACTOR = 0.2
     private const val PERCENT = 100.0
@@ -36,14 +33,6 @@ object FitnessStats {
             (change > 0) == higherIsBetter -> Verdict.IMPROVED
             else -> Verdict.DECLINED
         }
-    }
-
-    /** The share of results this one beats, counting ties as half; null with too few to compare. */
-    fun percentile(value: Double, peers: List<Double>, higherIsBetter: Boolean): Int? {
-        if (peers.size < MIN_PEERS) return null
-        val beaten = peers.count { if (higherIsBetter) it < value else it > value }
-        val tied = peers.count { it == value }
-        return ((beaten + tied / 2.0) / peers.size * PERCENT).toInt()
     }
 
     /** How much slower the mean sprint was than the best one, as a percentage. */

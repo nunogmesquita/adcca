@@ -1866,7 +1866,6 @@ export const pt = {
 				game: "Jogo",
 				called: "Convocados",
 				evaluation: "Avaliação",
-				half: "{{half}}.ª parte",
 				item: "Artigo",
 				quantity: "Quantidade máxima num treino",
 				otherMaterial: "Outro material indicado nos planos",
@@ -4884,7 +4883,6 @@ export const pt = {
 		dashboard: {
 			welcome: "Bem-vindo",
 			subtitle: "Painel do treinador: as suas equipas e atletas desta época.",
-			allTeams: "Ver todas",
 			sessionsToday: "Hoje",
 			sessionsNone: "Sem eventos nos próximos dias.",
 			sessionsError: "Não foi possível carregar os eventos.",
@@ -4996,15 +4994,8 @@ export const pt = {
 			trend: "Golos sofridos por jogo",
 			trendBlock: "Antes e depois do bloco {{block}}",
 			trendLabel: "Golos sofridos por jogo, média dos 4 jogos anteriores",
-			trendNote: "Média dos últimos 4 jogos. Com tão poucos jogos, uma melhoria pode ser acaso.",
+			trendNote: "Média dos últimos 4 jogos.",
 			gameShort: "J{{number}}",
-			rating: { SIM: "Sim", PARCIAL: "Parcial", NAO: "Não" },
-			halfRating: "Avaliação da equipa, {{half}}.ª parte",
-			indicator: {
-				SPACING: "Evitámos amontoar à volta da bola",
-				UNFORCED_ERRORS: "Poucos erros não forçados",
-				PASSING: "Continuidade de passe",
-			},
 			error: "Não foi possível carregar a análise.",
 		},
 		report: {
@@ -5071,7 +5062,6 @@ export const pt = {
 				MEETING_PARENTS: "Reunião pais",
 				PHYSICAL_TEST: "Testes físicos",
 				TOURNAMENT: "Torneio",
-				RECOVERY: "Recuperação",
 				OTHER: "Outro",
 			},
 			rest: "Folga",
@@ -5933,7 +5923,6 @@ export const pt = {
 				MEETING_PARENTS: "Reunião com pais",
 				PHYSICAL_TEST: "Testes físicos",
 				TOURNAMENT: "Torneio",
-				RECOVERY: "Recuperação",
 				OTHER: "Outro",
 			},
 			noSchedule: "A equipa ainda não tem horário. Peça à direção para o definir.",
@@ -6379,10 +6368,6 @@ export const pt = {
 					PINK: "Rosa",
 					KEEPER: "GR",
 				},
-				legend: "Legenda",
-				legendHint:
-					"Diga quem é cada cor, por exemplo Joker. O nome é opcional e aparece por baixo do campo, também no plano de treino e no PDF.",
-				teamName: "Nome da cor {{colour}}",
 				style: "Tipo",
 				bend: "Curva",
 				angle: "Rotação",
@@ -6768,15 +6753,6 @@ export const pt = {
 				lessBetterNote: "Neste teste, menos é melhor.",
 				team: "Média da equipa",
 				chartPoint: "{{date}}: {{player}}, equipa {{team}}",
-				club: "No clube",
-				percentile: "P{{value}}",
-				clubEmpty: "—",
-				noteSwc:
-					"Compara cada atleta consigo próprio. A equipa ainda não repetiu este teste num reteste, por isso a evolução usa só a menor mudança relevante.",
-				noteTe:
-					"Compara cada atleta consigo próprio. Só conta a mudança acima da menor mudança relevante e do erro do próprio teste, medido no reteste da equipa.",
-				noteClub:
-					"O clube compara com os atletas do mesmo escalão nesta época. Não há tabelas de referência para futsal jovem.",
 				noteSheet:
 					"Melhorou e piorou só aparecem quando a mudança é maior do que a variação normal do teste. Uma mudança mais pequena conta como igual.",
 				IMPROVED: "Melhorou",

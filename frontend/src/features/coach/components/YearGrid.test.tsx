@@ -77,24 +77,19 @@ describe("YearGrid", () => {
 		expect(screen.getAllByText("Semana 2").length).toBeGreaterThan(0);
 	});
 
-	it("has a legend for every kind of event a coach can create, holidays, pauses and today", () => {
+	it("paints a training as the other sheets do: green with exercises, white without", () => {
+		show([
+			{ ...training("done", "2026-09-15", 7), planSaved: true },
+			{ ...training("draft", "2026-09-16", 8), planSaved: false },
+		]);
+		expect(screen.getByText("UT 7").parentElement).toHaveClass("bg-status-success-bg");
+		expect(screen.getByText("UT 8").parentElement).toHaveClass("bg-surface", "ring-1");
+	});
+
+	it("adds today and the season's periods to the legend", () => {
 		show();
 		const legend = within(screen.getByRole("list", { name: "Legenda" }));
-		for (const label of [
-			"Treino com exercícios no plano",
-			"Treino sem exercícios",
-			"Jogo",
-			"Análise de jogo",
-			"Reunião com atletas",
-			"Reunião com pais",
-			"Testes físicos",
-			"Torneio",
-			"Recuperação",
-			"Outro",
-			"Feriado",
-			"Pausa",
-			"Hoje",
-		]) {
+		for (const label of ["Jogo", "Pausa", "Hoje", "Pré-comp.", "Período competitivo"]) {
 			expect(legend.getByText(label)).toBeInTheDocument();
 		}
 	});

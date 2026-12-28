@@ -11,7 +11,6 @@ import pt.adcca.model.enums.AbsenceReason
 import pt.adcca.model.enums.AttendanceStatus
 import pt.adcca.model.enums.CourtShare
 import pt.adcca.model.enums.PlayerPosition
-import pt.adcca.model.RatingValue
 
 /** What a team's training dossier is made of, so the page can say what is missing from each part. */
 enum class DossierPart {
@@ -116,8 +115,6 @@ data class DossierGame(
     val eventId: UUID,
     /** Who was called up, by name. */
     val called: List<String>,
-    /** How the team did in each half: an indicator or princípio code against its answer. */
-    val ratings: Map<Int, Map<String, RatingValue>>,
     /** What the coach wrote about it in the next week's plan. */
     val notes: String?,
 )

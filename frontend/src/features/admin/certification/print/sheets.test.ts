@@ -148,16 +148,8 @@ describe("dossier sheets", () => {
 
 	it("shows a game's call-up, result and evaluation in words", () => {
 		const sheet = testSheet();
-		gamesSheet(sheet, dossier(), () => "Contenção");
-		expect(sheet.written).toEqual(
-			expect.arrayContaining([
-				"12/09/2026",
-				"1.ª parte",
-				"Contenção: Parcial",
-				"Evitámos amontoar à volta da bola: Sim",
-				"Boa reação à perda",
-			]),
-		);
+		gamesSheet(sheet, dossier());
+		expect(sheet.written).toEqual(expect.arrayContaining(["12/09/2026", "Boa reação à perda"]));
 	});
 
 	it("lists the material typed by hand too, and says when there is none", () => {

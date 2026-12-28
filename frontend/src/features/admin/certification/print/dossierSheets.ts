@@ -1,5 +1,4 @@
 import type { Dossier, DossierPlayer, EvaluationRound } from "@/api/certification";
-import { TEAM_INDICATORS } from "@/api/coachAnalysis";
 import type { TeamEvent } from "@/api/coachCalendar";
 import { lisbonParts, monthKey } from "@/features/coach/calendar/calendarDates";
 import { gameMatchup, gameResult } from "@/features/coach/calendar/eventStyle";
@@ -396,38 +395,20 @@ export function attendanceSheet(sheet: A4Sheet, dossier: Dossier) {
 	});
 }
 
-/** Each game already played: who was called up, the result, and how the coach judged the team. */
-export function gamesSheet(
-	sheet: A4Sheet,
-	dossier: Dossier,
-	principleName: (code: string) => string,
-) {
+/** Each game already played: who was called up, the result, and what the coach wrote about it. */
+export function gamesSheet(sheet: A4Sheet, dossier: Dossier) {
 	const { first, newPage } = pages(sheet, dossier, label("games"));
 	const events = new Map(dossier.calendar.events.map((e) => [e.id, e]));
-	const rateName = (code: string) => {
-		const indicator = TEAM_INDICATORS.find((known) => known === code);
-		return indicator ? t(`coach.analysis.indicator.${indicator}`) : principleName(code);
-	};
 	const rows = dossier.games.flatMap((game) => {
 		const event = events.get(game.eventId);
 		if (!event?.game) return [];
-		const halves = Object.entries(game.ratings)
-			.sort(([a], [b]) => a.localeCompare(b))
-			.map(([half, ratings]) =>
-				[
-					t("admin.certification.print.half", { half }),
-					...Object.entries(ratings).map(
-						([code, rating]) => `${rateName(code)}: ${t(`coach.analysis.rating.${rating}`)}`,
-					),
-				].join("\n"),
-			);
 		const score = gameResult(event)?.score;
 		return [
 			[
 				formatDate(dayOf(event)),
 				[gameMatchup(dossier.teamName, event.game), score].filter(Boolean).join("\n"),
 				game.called.join("\n"),
-				[...halves, game.notes].filter(Boolean).join("\n\n"),
+				game.notes ?? "",
 			],
 		];
 	});

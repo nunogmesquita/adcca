@@ -13,7 +13,6 @@ import {
 	isArrowTool,
 	isSide,
 	moveItems,
-	nameTeam,
 	newArrow,
 	newItem,
 	PLAYER_COLOURS,
@@ -37,7 +36,7 @@ import type { DiagramEditor } from "../useDiagramEditor";
 import { CourtDiagram, DrawOps } from "./CourtDiagram";
 import { MoveMedia } from "./MoveMedia";
 import { MovePlayer } from "./MovePlayer";
-import { ColourPicker, TeamNames } from "./PlayerColours";
+import { ColourPicker } from "./PlayerColours";
 import { SelectedItemFields } from "./SelectedItemFields";
 import { StepStrip } from "./StepStrip";
 import { ToolGlyph } from "./ToolGlyph";
@@ -465,13 +464,6 @@ export function CourtBoardEditor({
 
 			{exercise && selection.length > 1 && pickedPlayers && !playing ? (
 				<div className="rounded-lg border border-outline-variant bg-surface p-4">{colours}</div>
-			) : null}
-
-			{exercise && !playing ? (
-				<TeamNames
-					frame={frame}
-					onChange={(side, name) => editor.edit((f) => nameTeam(f, side, name))}
-				/>
 			) : null}
 
 			{exercise ? null : <StepStrip editor={editor} max={MAX_FRAMES} />}

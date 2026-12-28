@@ -33,6 +33,7 @@ export function InjuredFields({
 				<>
 					<div>
 						<CheckboxField
+							flush
 							label={t("coach.physical.injured.label")}
 							checked={value.injured}
 							editing={editing}

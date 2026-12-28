@@ -2,7 +2,6 @@ import { t } from "@/i18n";
 import type { PlayerPosition } from "@/utils/playerPosition";
 import type { ActivityScheduleSlot } from "./activities";
 import { authFetch } from "./authFetch";
-import type { Rating } from "./coachAnalysis";
 import type { AttendanceStatus } from "./coachAttendance";
 import type { TeamCalendar } from "./coachCalendar";
 import type { SeasonPlan, WeekPlan } from "./coachPlan";
@@ -141,8 +140,6 @@ export interface DossierPlayer {
 export interface DossierGame {
 	eventId: string;
 	called: string[];
-	/** By half, an indicator or princípio code against its answer. */
-	ratings: Record<string, Record<string, Rating>>;
 	notes: string | null;
 }
 

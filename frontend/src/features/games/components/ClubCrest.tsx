@@ -37,17 +37,23 @@ export function ClubCrest({
 		);
 	}
 	if (crestUrl) {
+		// Many crests are dark drawings with no background: on dark, a white circle keeps them readable.
+		const [plate, image] = onDark
+			? ["rounded-full bg-white", "size-3/4"]
+			: ["dark:rounded-full dark:bg-white", "size-full dark:size-3/4"];
 		return (
-			<img
-				src={crestUrl}
-				alt=""
-				width={px}
-				height={px}
-				loading="lazy"
-				className={`${box.split(" ")[0]} shrink-0 object-contain`}
-				data-testid="club-crest"
-				title={name}
-			/>
+			<span className={`${box.split(" ")[0]} ${plate} grid shrink-0 place-items-center`}>
+				<img
+					src={crestUrl}
+					alt=""
+					width={px}
+					height={px}
+					loading="lazy"
+					className={`${image} object-contain`}
+					data-testid="club-crest"
+					title={name}
+				/>
+			</span>
 		);
 	}
 	const tone = onDark

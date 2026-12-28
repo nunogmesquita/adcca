@@ -42,9 +42,8 @@ import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
-import pt.adcca.service.ReferencialService
 
-/** Trained minutes and ratings over HTTP, as a coach of the team. */
+/** Trainings held with a plan, over HTTP, as a coach of the team. */
 class AnalysisIT : IntegrationTestBase() {
 
     @Autowired private lateinit var context: WebApplicationContext
@@ -56,13 +55,11 @@ class AnalysisIT : IntegrationTestBase() {
     @Autowired private lateinit var parentRepository: ParentRepository
     @Autowired private lateinit var athleteRepository: AthleteRepository
     @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
-    @Autowired private lateinit var referencial: ReferencialService
 
     private lateinit var mvc: MockMvc
     private lateinit var team: Team
     private lateinit var young: Team
     private lateinit var ana: Athlete
-    private lateinit var principle: String
 
     private val coachJwt = jwt().jwt { it.subject("analysis-sub") }
         .authorities(SimpleGrantedAuthority("ROLE_COACH"))
@@ -76,7 +73,6 @@ class AnalysisIT : IntegrationTestBase() {
         ana = enrol("Ana", activity)
         team = teamOf("Iniciados A", activity, me, ana)
         young = teamOf("Benjamins A", activityRepository.save(activity("BENJAMINS")), me)
-        principle = referencial.referencial().principles.first().code
     }
 
     @Test
@@ -93,24 +89,6 @@ class AnalysisIT : IntegrationTestBase() {
         mvc.get("${base()}/trained?from=$after") { with(coachJwt) }.andExpect {
             jsonPath("$.sessions") { value(0) }
         }
-    }
-
-    @Test
-    fun `rates the team at the end of a half`() {
-        val game = eventRepository.saveAndFlush(
-            TeamEvent(
-                team.id!!,
-                TeamEventType.GAME,
-                startsAt = Instant.parse("2026-11-07T11:00:00Z"),
-                endsAt = Instant.parse("2026-11-07T12:00:00Z"),
-            ),
-        )
-        val url = "${base()}/games/${game.id}/half-ratings/1"
-        send(url, """{"ratings":{"PASSING":"PARCIAL","$principle":"SIM"}}""").andExpect { status { isOk() } }
-        mvc.get("${base()}/half-ratings") { with(coachJwt) }.andExpect {
-            jsonPath("$[0].ratings.PASSING") { value("PARCIAL") }
-        }
-        send(url, """{"ratings":{"NOPE":"SIM"}}""").andExpect { status { isBadRequest() } }
     }
 
     private fun send(url: String, body: String): ResultActionsDsl = mvc.put(url) {

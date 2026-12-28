@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component
 import pt.adcca.controller.dto.DossierCheck
 import pt.adcca.controller.dto.DossierPart
 import pt.adcca.model.CallUp
-import pt.adcca.model.GameHalfRating
 import pt.adcca.model.SessionAttendance
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
@@ -17,7 +16,6 @@ import pt.adcca.model.enums.GameStatus
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.GameDetailsRepository
-import pt.adcca.repository.GameHalfRatingRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamSeasonPlanRepository
@@ -34,7 +32,6 @@ data class DossierRecords(
     val plans: List<UtPlan>,
     val attendance: List<SessionAttendance>,
     val callUps: Map<UUID, CallUp>,
-    val ratings: Map<UUID, List<GameHalfRating>>,
     /** What was written about each game in the plan of the week after it. */
     val gameNotes: Map<UUID, String>,
 )
@@ -48,7 +45,6 @@ class DossierRecordsReader(
     private val planSupport: UtPlanSupport,
     private val attendanceRepository: SessionAttendanceRepository,
     private val callUpRepository: CallUpRepository,
-    private val ratingRepository: GameHalfRatingRepository,
     private val weekRepository: TeamWeekPlanRepository,
     private val seasonPlanRepository: TeamSeasonPlanRepository,
     private val blockRepository: TrainingBlockRepository,
@@ -72,8 +68,6 @@ class DossierRecordsReader(
             attendance = attendanceRepository.findByEventIdIn(trainingIds),
             callUps = callUpRepository.findByEventIdIn(gameIds).filter { it.players.isNotEmpty() }
                 .associateBy { it.eventId },
-            ratings = ratingRepository.findByEventIdIn(gameIds).filter { it.ratings.isNotEmpty() }
-                .groupBy { it.eventId },
             gameNotes = notesByGame(games, weekRepository.findByTeamId(team.id!!)),
         )
     }
@@ -107,7 +101,7 @@ class DossierRecordsReader(
             DossierCheck(DossierPart.CALL_UPS, records.callUps.size, games),
             DossierCheck(
                 DossierPart.GAME_EVALUATIONS,
-                records.games.count { it.id in records.ratings || it.id in records.gameNotes },
+                records.games.count { it.id in records.gameNotes },
                 games,
             ),
             DossierCheck(DossierPart.MATERIALS, withMaterials, records.plans.size),
