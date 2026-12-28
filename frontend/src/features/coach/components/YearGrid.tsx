@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { type Blackout, EVENT_TYPES, type TeamEvent } from "@/api/coachCalendar";
+import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import type { SeasonPlan, TrainingBlock } from "@/api/coachPlan";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
@@ -13,11 +13,8 @@ import {
 import {
 	EVENT_CLASSES,
 	eventClasses,
-	eventTypeLabel,
 	HOLIDAY_CLASSES,
 	PAUSE_CLASSES,
-	UT_DONE_CLASSES,
-	UT_DRAFT_CLASSES,
 } from "../calendar/eventStyle";
 import {
 	blackoutOn,
@@ -31,6 +28,7 @@ import {
 	type SeasonPeriod,
 	weekNumber,
 } from "../plan/seasonPlan";
+import { LegendItem, PlanLegend } from "./PlanLegend";
 
 const WEEKDAYS = ["S", "T", "Q", "Q", "S", "S", "D"];
 const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: "UTC" });
@@ -193,7 +191,7 @@ export function YearGrid({
 function entryClasses(entry: DayEntry): string {
 	if (entry.kind === "HOLIDAY") return HOLIDAY_CLASSES;
 	if (entry.kind === "PAUSE") return PAUSE_CLASSES;
-	return EVENT_CLASSES[entry.kind];
+	return entry.event ? eventClasses(entry.event) : EVENT_CLASSES[entry.kind];
 }
 
 /** One month as a sheet row: days 1 to 31 across, each with a short note of everything on it. */
@@ -252,7 +250,6 @@ function MonthSheet({
 				{days.map((day, index) => {
 					const weekend = isWeekend(day);
 					const entries = dayEntries(day, byDay.get(day) ?? [], blackouts);
-					const pause = entries.some((e) => e.kind === "PAUSE");
 					return (
 						<Fragment key={day}>
 							<span
@@ -272,7 +269,7 @@ function MonthSheet({
 								title={entries.map((e) => e.label).join(" · ") || undefined}
 								className={`flex h-28 cursor-pointer disabled:cursor-default flex-col gap-0.5 text-left ${
 									entries.length === 0 && weekend ? "bg-surface-dim" : "bg-surface"
-								} ${pause ? "[background-image:repeating-linear-gradient(135deg,var(--color-surface-container-high)_0_4px,transparent_4px_8px)]" : ""} ${
+								} ${
 									day === today
 										? "outline outline-[3px] -outline-offset-[3px] outline-navy-ink"
 										: ""
@@ -285,7 +282,7 @@ function MonthSheet({
 										className={`flex min-h-0 w-full flex-col items-center justify-center overflow-hidden px-0.5 text-center text-[10.5px] font-bold leading-tight ${
 											// Beside what still happens, a holiday is only a thin band with its name.
 											entry.kind === "HOLIDAY" && entries.length > 1 ? "flex-none py-0.5" : "flex-1"
-										} ${entry.kind === "PAUSE" ? "text-status-neutral-text" : entryClasses(entry)}`}
+										} ${entryClasses(entry)}`}
 									>
 										{entry.lines.map((line, j) => (
 											// biome-ignore lint/suspicious/noArrayIndexKey: lines of one entry keep their order
@@ -322,7 +319,7 @@ function monthWeeks(days: readonly string[]) {
 	return weeks;
 }
 
-/** Every kind of event a coach can create, and the rest of what the sheet shows. */
+/** The plan's legend, with what only the season sheet shows: today and the season's periods. */
 function Legend({
 	plan,
 	months,
@@ -330,56 +327,17 @@ function Legend({
 	readonly plan: SeasonPlan;
 	readonly months: readonly string[];
 }) {
-	const swatch = "size-4 shrink-0";
 	return (
-		<ul
-			aria-label={t("coach.yearPlan.legend")}
-			className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm text-on-surface"
-		>
-			{EVENT_TYPES.flatMap((kind) =>
-				kind === "TRAINING"
-					? [
-							<li key="ut-done" className="flex items-center gap-1.5">
-								<span className={`${swatch} ${UT_DONE_CLASSES}`} aria-hidden="true" />
-								{t("coach.yearPlan.utDone")}
-							</li>,
-							<li key="ut-draft" className="flex items-center gap-1.5">
-								<span className={`${swatch} ${UT_DRAFT_CLASSES}`} aria-hidden="true" />
-								{t("coach.yearPlan.utDraft")}
-							</li>,
-						]
-					: [
-							<li key={kind} className="flex items-center gap-1.5">
-								<span className={`${swatch} ${EVENT_CLASSES[kind]}`} aria-hidden="true" />
-								{eventTypeLabel(kind)}
-							</li>,
-						],
-			)}
-			<li className="flex items-center gap-1.5">
-				<span className={`${swatch} ${HOLIDAY_CLASSES}`} aria-hidden="true" />
-				{t("coach.yearPlan.holiday")}
-			</li>
-			<li className="flex items-center gap-1.5">
-				<span
-					className={`${swatch} border border-border [background-image:repeating-linear-gradient(135deg,var(--color-surface-container-high)_0_3px,transparent_3px_6px)]`}
-					aria-hidden="true"
-				/>
-				{t("coach.yearPlan.pause")}
-			</li>
-			<li className="flex items-center gap-1.5">
-				<span
-					className={`${swatch} border border-border outline outline-2 -outline-offset-2 outline-navy-ink`}
-					aria-hidden="true"
-				/>
+		<PlanLegend>
+			<LegendItem swatch="border border-border outline outline-2 -outline-offset-2 outline-navy-ink">
 				{t("coach.yearPlan.today")}
-			</li>
+			</LegendItem>
 			{periodMonths(plan, months).map(({ period }) => (
-				<li key={period} className="flex items-center gap-1.5">
-					<span className={`${swatch} ${PERIOD_CLASSES[period]}`} aria-hidden="true" />
+				<LegendItem key={period} swatch={PERIOD_CLASSES[period]}>
 					{t(`coach.yearPlan.period.${period}`)}
-				</li>
+				</LegendItem>
 			))}
-		</ul>
+		</PlanLegend>
 	);
 }
 
