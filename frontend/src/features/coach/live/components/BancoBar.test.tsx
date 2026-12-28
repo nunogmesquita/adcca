@@ -36,16 +36,27 @@ describe("BancoBar", () => {
 		expect(onRecord).toHaveBeenLastCalledWith([{ type: "INJURY", athleteId: "b" }]);
 	});
 
-	it("asks who scored our goal, an own goal, or no one", async () => {
+	it("asks who scored our goal and how it came, or an own goal", async () => {
 		const onRecord = show();
 		await tap("Golo nosso");
 		await tap("4 · Rui");
-		expect(onRecord).toHaveBeenLastCalledWith([{ type: "GOAL", team: "US", athleteId: "a" }]);
+		expect(onRecord).not.toHaveBeenCalled();
+		// Our player scored, so it was not an own goal.
+		expect(screen.queryByRole("button", { name: "Autogolo" })).toBeNull();
+		await tap("Contra-ataque");
+		expect(onRecord).toHaveBeenLastCalledWith([
+			{ type: "GOAL", team: "US", athleteId: "a", outcome: "CONTRA_ATAQUE" },
+		]);
 		await tap("Golo nosso");
 		await tap("Autogolo");
 		expect(onRecord).toHaveBeenLastCalledWith([{ type: "GOAL", team: "US", outcome: "AUTOGOLO" }]);
+	});
+
+	it("leaves the scorer and the type for later", async () => {
+		const onRecord = show();
 		await tap("Golo nosso");
 		await tap("Sem marcador");
+		await tap("Depois");
 		expect(onRecord).toHaveBeenLastCalledWith([{ type: "GOAL", team: "US" }]);
 	});
 
@@ -84,10 +95,16 @@ describe("BancoBar", () => {
 		);
 	});
 
-	it("records a goal in one tap", async () => {
+	it("asks how their goal came, own goals too", async () => {
 		const onRecord = show();
 		await tap("Golo deles");
-		expect(onRecord).toHaveBeenCalledWith([{ type: "GOAL", team: "THEM" }]);
+		await tap("Autogolo");
+		expect(onRecord).toHaveBeenLastCalledWith([
+			{ type: "GOAL", team: "THEM", outcome: "AUTOGOLO" },
+		]);
+		await tap("Golo deles");
+		await tap("Depois");
+		expect(onRecord).toHaveBeenLastCalledWith([{ type: "GOAL", team: "THEM" }]);
 	});
 
 	it("asks for the shooter on our shots", async () => {

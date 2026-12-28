@@ -5475,6 +5475,8 @@ export const pt = {
 			noScorer: "Sem marcador",
 			fiveFour: "GR avançado (5x4)",
 			goalThem: "Golo deles",
+			goalType: "Como foi o golo?",
+			goalTypeLater: "Depois",
 			setPiece: "Bola parada",
 			card: "Cartão",
 			whoShot: "Quem rematou?",
