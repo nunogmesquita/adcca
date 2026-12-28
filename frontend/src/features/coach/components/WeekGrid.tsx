@@ -1,5 +1,4 @@
 import { type CSSProperties, type ReactNode, useState } from "react";
-import { Link } from "react-router";
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import type { WeekSession } from "@/api/coachPlan";
 import { useIsPhone } from "@/hooks/useMediaQuery";
@@ -15,7 +14,7 @@ import {
 	PAUSE_CLASSES,
 } from "../calendar/eventStyle";
 import { daysToGame, matchDayLabel, suggestedEmphasis } from "../plan/matchDay";
-import { blackoutOn, eventHref, eventsAround, eventsByDay, sessionEvent } from "../plan/seasonPlan";
+import { blackoutOn, eventsAround, eventsByDay, sessionEvent } from "../plan/seasonPlan";
 import { HolidayStrip } from "./HolidayStrip";
 
 const PARTS = ["INITIAL", "MAIN", "FINAL"] as const;
@@ -23,9 +22,9 @@ const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "short", timeZone: "UTC" });
 const COLUMN_OFFSET = 2;
 const SESSION_ROWS = 4;
+const EVENT_BUTTON = "cursor-pointer transition hover:brightness-95";
 
 interface WeekGridProps {
-	readonly teamId: string;
 	/** The Monday of the week. */
 	readonly monday: string;
 	readonly events: readonly TeamEvent[];
@@ -34,18 +33,20 @@ interface WeekGridProps {
 	readonly sessions: readonly WeekSession[];
 	/** The UEFA C emphasis per session, from U13. */
 	readonly suggest: boolean;
+	/** A click on an event, or on what its session does. */
+	readonly onSelectEvent: (event: TeamEvent) => void;
 	/** Opens a new event on a day: a click anywhere in the day that is not an event. Off when read-only. */
 	readonly onAddEvent?: (date: string) => void;
 }
 
 /** The week: J-n across the top, and what each session does part by part. */
 export function WeekGrid({
-	teamId,
 	monday,
 	events,
 	blackouts = [],
 	sessions,
 	suggest,
+	onSelectEvent,
 	onAddEvent,
 }: WeekGridProps) {
 	const isPhone = useIsPhone();
@@ -114,11 +115,12 @@ export function WeekGrid({
 			? suggestedEmphasis(trainings.length, daysToGame(day, gameDays))
 			: null;
 		return [
-			<Link
+			<button
 				key={`${day}-session`}
-				to={eventHref(teamId, event)}
+				type="button"
+				onClick={() => onSelectEvent(event)}
 				style={{ gridColumn: column, gridRow: FIRST_ROW }}
-				className={`p-2 text-[13px] leading-tight ${eventClasses(event)}`}
+				className={`${EVENT_BUTTON} p-2 text-left text-[13px] leading-tight ${eventClasses(event)}`}
 			>
 				{holidayOn(day) && (
 					<span className="-mx-2 -mt-2 mb-1.5 block">
@@ -134,16 +136,23 @@ export function WeekGrid({
 						})}
 					</small>
 				)}
-			</Link>,
-			...PARTS.map((part, index) =>
-				dayCell(
-					`${day}-${part}`,
-					day,
-					{ gridColumn: column, gridRow: FIRST_ROW + 1 + index },
-					"bg-surface-dim p-2 text-[13px] leading-tight text-on-surface",
-					plan?.parts[part]?.join(", "),
-				),
-			),
+			</button>,
+			...PARTS.map((part, index) => (
+				<button
+					key={`${day}-${part}`}
+					type="button"
+					onClick={() => onSelectEvent(event)}
+					aria-label={[
+						eventLabel(event),
+						t(`coach.library.part.${part}`),
+						...(plan?.parts[part] ?? []),
+					].join(", ")}
+					style={{ gridColumn: column, gridRow: FIRST_ROW + 1 + index }}
+					className={`${EVENT_BUTTON} min-h-11 bg-surface-dim p-2 text-left text-[13px] leading-tight text-on-surface`}
+				>
+					{plan?.parts[part]?.join(", ")}
+				</button>
+			)),
 		];
 	};
 
@@ -165,11 +174,12 @@ export function WeekGrid({
 		}
 		const game = event.type === "GAME" ? event.game : null;
 		return [
-			<Link
+			<button
 				key={day}
-				to={eventHref(teamId, event)}
+				type="button"
+				onClick={() => onSelectEvent(event)}
 				style={style}
-				className={`relative flex flex-col items-center justify-center gap-1.5 p-3 text-center text-sm leading-tight ${EVENT_CLASSES[kind]}`}
+				className={`${EVENT_BUTTON} relative flex flex-col items-center justify-center gap-1.5 p-3 text-center text-sm leading-tight ${EVENT_CLASSES[kind]}`}
 			>
 				{holidayOn(day) && (
 					<span className="absolute inset-x-0 top-0">
@@ -181,7 +191,7 @@ export function WeekGrid({
 				</b>
 				{game ? gameTitle(game) : event.title}
 				<span>{lisbonParts(event.startsAt).time.replace(":", "h")}</span>
-			</Link>,
+			</button>,
 		];
 	};
 
@@ -212,15 +222,16 @@ export function WeekGrid({
 			>
 				{list.map((event) => (
 					<li key={event.id}>
-						<Link
-							to={eventHref(teamId, event)}
-							className={`block p-2 text-center text-[13px] leading-tight ${eventClasses(event)}`}
+						<button
+							type="button"
+							onClick={() => onSelectEvent(event)}
+							className={`${EVENT_BUTTON} block w-full p-2 text-center text-[13px] leading-tight ${eventClasses(event)}`}
 						>
 							<b className="block font-semibold">
 								{event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event)}
 							</b>
 							{lisbonParts(event.startsAt).time.replace(":", "h")}
-						</Link>
+						</button>
 					</li>
 				))}
 			</ul>
@@ -231,15 +242,16 @@ export function WeekGrid({
 			<ul className="space-y-1">
 				{list.map((event) => (
 					<li key={event.id}>
-						<Link
-							to={eventHref(teamId, event)}
-							className={`flex min-h-11 items-center justify-between gap-2 rounded px-3 py-2 text-sm ${eventClasses(event)}`}
+						<button
+							type="button"
+							onClick={() => onSelectEvent(event)}
+							className={`${EVENT_BUTTON} flex min-h-11 w-full items-center justify-between gap-2 rounded px-3 py-2 text-sm ${eventClasses(event)}`}
 						>
 							<b className="font-semibold">
 								{event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event)}
 							</b>
 							{lisbonParts(event.startsAt).time.replace(":", "h")}
-						</Link>
+						</button>
 					</li>
 				))}
 			</ul>
@@ -297,9 +309,10 @@ export function WeekGrid({
 					{main && holidayOn(shownDay) && <HolidayStrip />}
 					{phoneList(aroundOf(shownDay).before)}
 					{main ? (
-						<Link
-							to={eventHref(teamId, main)}
-							className={`block rounded-lg p-3 text-sm leading-tight ${eventClasses(main)}`}
+						<button
+							type="button"
+							onClick={() => onSelectEvent(main)}
+							className={`${EVENT_BUTTON} block w-full rounded-lg p-3 text-left text-sm leading-tight ${eventClasses(main)}`}
 						>
 							<b className="block text-lg font-extrabold">
 								{main.type === "GAME" && main.game
@@ -316,7 +329,7 @@ export function WeekGrid({
 									})}
 								</small>
 							)}
-						</Link>
+						</button>
 					) : (
 						dayCell(
 							"off",

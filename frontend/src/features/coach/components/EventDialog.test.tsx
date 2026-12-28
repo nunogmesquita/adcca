@@ -209,8 +209,8 @@ describe("EventDialog", () => {
 	it("deletes only this weekly event when asked", async () => {
 		const event = { ...training("a", "2026-10-13", 1), seriesId: "s1" };
 		const { onDelete } = show({ event });
-		await userEvent.click(screen.getByRole("button", { name: "Desmarcar evento" }));
-		expect(screen.getByText("Desmarcar o evento repetido")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar evento" }));
+		expect(screen.getByText("Eliminar o evento repetido")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Só este" }));
 		await waitFor(() => expect(onDelete).toHaveBeenCalledWith("ONE"));
 	});
@@ -234,15 +234,13 @@ describe("EventDialog", () => {
 
 	it("only offers to cancel an existing event, and asks first", async () => {
 		const { onDelete } = show();
-		expect(screen.queryByRole("button", { name: "Desmarcar evento" })).not.toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Eliminar evento" })).not.toBeInTheDocument();
 		cleanup();
 		const shown = show({ event: training("a", "2026-10-13", 1) });
-		await userEvent.click(screen.getByRole("button", { name: "Desmarcar evento" }));
-		expect(screen.getByText("Desmarcar este evento?")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar evento" }));
+		expect(screen.getByText("Eliminar este evento?")).toBeInTheDocument();
 		expect(shown.onDelete).not.toHaveBeenCalled();
-		await userEvent.click(
-			screen.getByRole("button", { name: "Desmarcar evento", description: "" }),
-		);
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar evento", description: "" }));
 		await waitFor(() => expect(shown.onDelete).toHaveBeenCalled());
 		expect(onDelete).not.toHaveBeenCalled();
 	});
@@ -398,7 +396,7 @@ describe("EventDialog", () => {
 			.fn()
 			.mockResolvedValue({ calledUp: 12, liveEvents: 0, media: 0, any: true });
 		const { onDelete } = show({ event, loadAtStake });
-		await userEvent.click(screen.getByRole("button", { name: "Desmarcar evento" }));
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar evento" }));
 		expect(await screen.findByText(/convocatória com 12 atletas/)).toBeInTheDocument();
 		const confirm = screen.getByRole("button", { name: "Apagar jogo" });
 		expect(confirm).toBeDisabled();

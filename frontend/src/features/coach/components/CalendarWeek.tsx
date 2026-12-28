@@ -3,7 +3,7 @@ import { Icon } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { lisbonParts, weekDays } from "../calendar/calendarDates";
-import { blackoutsOn } from "./CalendarAgenda";
+import { blackoutsOn, dayTitle } from "./CalendarAgenda";
 import { EventChip } from "./EventChip";
 
 const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
@@ -67,6 +67,14 @@ export function CalendarWeek({
 								{b.name}
 							</p>
 						))}
+						{dayEvents.length === 0 && !readOnly && (
+							<button
+								type="button"
+								onClick={() => onAddEvent(day)}
+								aria-label={t("coach.yearPlan.addEventOn", { day: dayTitle(day) })}
+								className="min-h-11 flex-1 cursor-pointer transition hover:bg-bg-light"
+							/>
+						)}
 						<ul className="space-y-1.5">
 							{dayEvents.map((event) => (
 								<li key={event.id}>

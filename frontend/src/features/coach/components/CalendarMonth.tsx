@@ -23,7 +23,7 @@ interface CalendarMonthProps {
 
 /**
  * The mesocycle: a month in weeks. Cells list the day's events on a wide screen and show dots on a
- * phone; either way, picking a day lists its events underneath with a way to add one.
+ * phone; either way, picking a day lists its events underneath with a way to add one. A day with none opens a new event.
  */
 export function CalendarMonth({
 	month,
@@ -60,7 +60,10 @@ export function CalendarMonth({
 							<button
 								key={day}
 								type="button"
-								onClick={() => setPicked(day)}
+								onClick={() => {
+									setPicked(day);
+									if (dayEvents.length === 0 && !readOnly) onAddEvent(day);
+								}}
 								aria-label={`${day}: ${t("coach.calendar.eventCount", { count: String(dayEvents.length) })}`}
 								aria-pressed={selected === day}
 								title={off.map((b) => b.name).join(", ") || undefined}

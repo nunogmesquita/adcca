@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Navigate, Outlet, useLocation, useOutletContext } from "react-router";
+import { Navigate, Outlet, useLocation, useNavigate, useOutletContext } from "react-router";
 import {
 	createEvent,
 	deleteEvent,
@@ -18,9 +18,10 @@ import { lisbonParts } from "../calendar/calendarDates";
 import { competitionLabel, defaultCompetitionId } from "../competitions";
 import { A4ExportDialog } from "../components/A4ExportDialog";
 import { EventDialog } from "../components/EventDialog";
+import { EventMenuDialog } from "../components/EventMenuDialog";
 import { SeasonPlanDialog } from "../components/SeasonPlanDialog";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
-import { seasonLabel } from "../plan/seasonPlan";
+import { eventHref, seasonLabel } from "../plan/seasonPlan";
 import { usePlan } from "../plan/usePlan";
 import { planSheets } from "../print/planSheets";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -46,8 +47,10 @@ export interface PlansOutlet {
 	readonly focus: string;
 	readonly setFocus: (day: string) => void;
 	readonly reload: () => Promise<void>;
-	/** Opens an event of the calendar to change or remove it. */
-	readonly editEvent: (event: TeamEvent) => void;
+	/** Opens the menu of an event: change it, open it, add another or delete it. */
+	readonly selectEvent: (event: TeamEvent) => void;
+	/** Opens what is on a day: its event, its events to choose from, or a new event when free. */
+	readonly selectDay: (day: string) => void;
 	/** Opens a new event on a day. */
 	readonly addEvent: (date: string) => void;
 }
@@ -94,6 +97,9 @@ export function PlansLayout() {
 	const today = useMemo(() => todayIso(), []);
 	const [focus, setFocus] = useState(today);
 	const [editing, setEditing] = useState<{ event: TeamEvent | null; date: string } | null>(null);
+	/** The events clicked, whose menu is open: one, or all of a day's. */
+	const [picked, setPicked] = useState<{ events: TeamEvent[]; day: string } | null>(null);
+	const navigate = useNavigate();
 	const [exporting, setExporting] = useState(false);
 	const [seasonOpen, setSeasonOpen] = useState(false);
 	const readOnly = useReadOnly();
@@ -117,6 +123,7 @@ export function PlansLayout() {
 		events.find((e) => e.type === "TRAINING" && e.location)?.location ?? null;
 	const refresh = async () => {
 		setEditing(null);
+		setPicked(null);
 		await reload();
 	};
 	const save = async (input: TeamEventInput) => {
@@ -127,6 +134,18 @@ export function PlansLayout() {
 		if (input.type === "GAME") void reloadCompetitions?.();
 	};
 
+	const addEvent = (date: string) => {
+		if (readOnly) return;
+		setPicked(null);
+		setEditing({ event: null, date });
+	};
+	const selectEvent = (event: TeamEvent) => {
+		const href = eventHref(teamId, event);
+		// Read-only, there is nothing to choose: the event opens, or shows what it says.
+		if (readOnly && href) navigate(href);
+		else setPicked({ events: [event], day: lisbonParts(event.startsAt).date });
+	};
+
 	const outlet: PlansOutlet = {
 		plan,
 		calendar,
@@ -134,13 +153,14 @@ export function PlansLayout() {
 		focus,
 		setFocus,
 		reload,
-		// Read-only: the events show, but none opens to be changed and none is added.
-		editEvent: (event) => {
-			if (!readOnly) setEditing({ event, date: lisbonParts(event.startsAt).date });
+		selectEvent,
+		selectDay: (day) => {
+			const onDay = events.filter((e) => lisbonParts(e.startsAt).date === day);
+			if (onDay.length === 1 && onDay[0]) selectEvent(onDay[0]);
+			else if (onDay.length > 1) setPicked({ events: onDay, day });
+			else addEvent(day);
 		},
-		addEvent: (date) => {
-			if (!readOnly) setEditing({ event: null, date });
-		},
+		addEvent,
 	};
 
 	return (
@@ -178,6 +198,26 @@ export function PlansLayout() {
 
 			<Outlet context={outlet} />
 
+			{picked && (
+				<EventMenuDialog
+					teamId={teamId}
+					day={picked.day}
+					events={picked.events}
+					readOnly={readOnly}
+					onEdit={(event) => {
+						setPicked(null);
+						setEditing({ event, date: picked.day });
+					}}
+					onAdd={addEvent}
+					onDelete={async (event, scope) => {
+						await deleteEvent(teamId, event.id, scope);
+						await refresh();
+						if (event.type === "GAME") void reloadCompetitions?.();
+					}}
+					loadAtStake={(event) => fetchAtStake(teamId, event.id)}
+					onClose={() => setPicked(null)}
+				/>
+			)}
 			{editing && (
 				<EventDialog
 					event={editing.event}

@@ -5042,6 +5042,7 @@ export const pt = {
 		},
 		yearPlan: {
 			addEventOn: "Novo evento em {{day}}",
+			freeDays: "Dias livres",
 			utDone: "Treino com exercícios no plano",
 			utDraft: "Treino sem exercícios",
 			yearTitle: "Macrociclo",
@@ -5950,11 +5951,16 @@ export const pt = {
 			eventNew: "Novo evento",
 			eventEdit: "Evento",
 			eventSave: "Guardar evento",
-			eventDelete: "Desmarcar evento",
-			eventDeleteTitle: "Desmarcar este evento?",
+			menu: {
+				details: "Ver detalhes",
+				add: "Adicionar outro evento",
+				delete: "Eliminar",
+			},
+			eventDelete: "Eliminar evento",
+			eventDeleteTitle: "Eliminar este evento?",
 			eventDeleteMessage:
 				"O evento deixa de existir e os treinos seguintes são renumerados. Isto não se pode desfazer.",
-			eventDeleteConfirm: "Desmarcar evento",
+			eventDeleteConfirm: "Eliminar evento",
 			eventKeep: "Manter",
 			eventEndBeforeStart: "O fim tem de ser depois do início.",
 			repeatWeekly: "Repetir todas as semanas",
@@ -5962,7 +5968,7 @@ export const pt = {
 			repeatUntilBefore: "O último dia não pode ser antes do primeiro.",
 			seriesSaveTitle: "Alterar o evento repetido",
 			seriesSaveMessage: "Este evento repete-se todas as semanas. A alteração aplica-se a quais?",
-			seriesDeleteTitle: "Desmarcar o evento repetido",
+			seriesDeleteTitle: "Eliminar o evento repetido",
 			seriesDeleteMessage:
 				"Este evento repete-se todas as semanas. Os treinos seguintes são renumerados. Isto não se pode desfazer.",
 			seriesOne: "Só este",

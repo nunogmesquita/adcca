@@ -15,9 +15,7 @@ import { SelectField } from "@/components/form/SelectField";
 import { Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
-import { DeleteGameConfirm } from "@/features/games/components/DeleteGameConfirm";
 import { t } from "@/i18n";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
 import { eventTypeLabel } from "../calendar/eventStyle";
@@ -28,6 +26,7 @@ import {
 	toGameDetails,
 	toGameForm,
 } from "../calendar/gameForm";
+import { DeleteEventConfirm } from "./DeleteEventConfirm";
 import { GameFields } from "./GameFields";
 import { SeriesScopeDialog } from "./SeriesScopeDialog";
 
@@ -362,21 +361,12 @@ export function EventDialog({
 				</DialogFooter>
 			</form>
 
-			{confirmingDelete && isGame && loadAtStake ? (
-				<DeleteGameConfirm
+			{event && onDelete && confirmingDelete && (
+				<DeleteEventConfirm
+					event={event}
 					loadAtStake={loadAtStake}
 					loading={saving}
-					onConfirm={() => onDelete && void run(() => onDelete("ONE"))}
-					onCancel={() => setConfirmingDelete(false)}
-				/>
-			) : null}
-			{confirmingDelete && inSeries && (
-				<SeriesScopeDialog
-					title={t("coach.calendar.seriesDeleteTitle")}
-					message={t("coach.calendar.seriesDeleteMessage")}
-					danger
-					loading={saving}
-					onPick={(scope) => onDelete && void run(() => onDelete(scope))}
+					onConfirm={(scope) => void run(() => onDelete(scope))}
 					onCancel={() => setConfirmingDelete(false)}
 				/>
 			)}
@@ -389,17 +379,6 @@ export function EventDialog({
 					onCancel={() => setPending(null)}
 				/>
 			)}
-			<ConfirmDialog
-				open={confirmingDelete && !inSeries && !(isGame && loadAtStake)}
-				title={t("coach.calendar.eventDeleteTitle")}
-				message={t("coach.calendar.eventDeleteMessage")}
-				confirmLabel={t("coach.calendar.eventDeleteConfirm")}
-				cancelLabel={t("coach.calendar.eventKeep")}
-				loading={saving}
-				loadingText={t("common.saving")}
-				onConfirm={() => onDelete && void run(() => onDelete("ONE"))}
-				onCancel={() => setConfirmingDelete(false)}
-			/>
 		</Dialog>
 	);
 }

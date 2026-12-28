@@ -49,6 +49,8 @@ interface YearGridProps {
 	readonly events: readonly TeamEvent[];
 	readonly blackouts: readonly Blackout[];
 	readonly onSelectDay: (day: string) => void;
+	/** Nothing can be added, so a day with no event does nothing. */
+	readonly readOnly?: boolean;
 	readonly onSelectBlock: (block: TrainingBlock) => void;
 	/** The first training day, which week 1 holds; the first month's 1st when left out. */
 	readonly seasonStart?: string;
@@ -67,6 +69,7 @@ export function YearGrid({
 	onSelectDay,
 	onSelectBlock,
 	seasonStart,
+	readOnly = false,
 }: YearGridProps) {
 	const isPhone = useIsPhone();
 	const byDay = eventsByDay(events);
@@ -124,8 +127,9 @@ export function YearGrid({
 												key={day}
 												type="button"
 												onClick={() => onSelectDay(day)}
+												disabled={readOnly && !byDay.has(day)}
 												aria-label={day}
-												className={`flex h-10 items-center justify-center text-sm tabular-nums ${dayClass(day)} ${
+												className={`flex cursor-pointer disabled:cursor-default h-10 items-center justify-center text-sm tabular-nums ${dayClass(day)} ${
 													day === today
 														? "outline outline-2 -outline-offset-2 outline-navy-ink"
 														: ""
@@ -174,6 +178,7 @@ export function YearGrid({
 							blackouts={blackouts}
 							seasonStart={seasonStart ?? `${months[0]}-01`}
 							onSelectDay={onSelectDay}
+							readOnly={readOnly}
 							onSelectBlock={onSelectBlock}
 						/>
 					))}
@@ -200,6 +205,7 @@ function MonthSheet({
 	blackouts,
 	seasonStart,
 	onSelectDay,
+	readOnly,
 	onSelectBlock,
 }: {
 	readonly month: string;
@@ -209,6 +215,7 @@ function MonthSheet({
 	readonly blackouts: readonly Blackout[];
 	readonly seasonStart: string;
 	readonly onSelectDay: (day: string) => void;
+	readonly readOnly: boolean;
 	readonly onSelectBlock: (block: TrainingBlock) => void;
 }) {
 	const days = monthDays(month);
@@ -260,9 +267,10 @@ function MonthSheet({
 								type="button"
 								style={{ gridColumn: index + 1, gridRow: 3 }}
 								onClick={() => onSelectDay(day)}
+								disabled={readOnly && !byDay.has(day)}
 								aria-label={[day, ...entries.map((e) => e.label)].join(": ")}
 								title={entries.map((e) => e.label).join(" · ") || undefined}
-								className={`flex h-28 cursor-pointer flex-col gap-0.5 text-left ${
+								className={`flex h-28 cursor-pointer disabled:cursor-default flex-col gap-0.5 text-left ${
 									entries.length === 0 && weekend ? "bg-surface-dim" : "bg-surface"
 								} ${pause ? "[background-image:repeating-linear-gradient(135deg,var(--color-surface-container-high)_0_4px,transparent_4px_8px)]" : ""} ${
 									day === today

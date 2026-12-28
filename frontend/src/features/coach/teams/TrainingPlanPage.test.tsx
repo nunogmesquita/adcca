@@ -173,10 +173,10 @@ describe("TrainingPlanPage", () => {
 		calApi.deleteEvent.mockReset().mockResolvedValue(undefined);
 		show();
 		await userEvent.click(await screen.findByRole("button", { name: /Alterar dia e hora/ }));
-		await userEvent.click(await screen.findByRole("button", { name: "Desmarcar evento" }));
-		const confirm = await screen.findByRole("dialog", { name: "Desmarcar este evento?" });
+		await userEvent.click(await screen.findByRole("button", { name: "Eliminar evento" }));
+		const confirm = await screen.findByRole("dialog", { name: "Eliminar este evento?" });
 		expect(within(confirm).getByText(/treinos seguintes são renumerados/)).toBeInTheDocument();
-		await userEvent.click(within(confirm).getByRole("button", { name: "Desmarcar evento" }));
+		await userEvent.click(within(confirm).getByRole("button", { name: "Eliminar evento" }));
 		await waitFor(() => expect(calApi.deleteEvent).toHaveBeenCalledWith("t1", "ev1", "ONE"));
 		expect(await screen.findByText("Fora do plano")).toBeInTheDocument();
 	});

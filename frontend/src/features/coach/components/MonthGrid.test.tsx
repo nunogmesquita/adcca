@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TeamEvent } from "@/api/coachCalendar";
 import { MonthGrid } from "./MonthGrid";
 
@@ -23,11 +24,13 @@ const events = [
 	},
 ] as TeamEvent[];
 
-function show() {
+function show(readOnly = false) {
+	const h = { onSelectEvent: vi.fn(), onSelectDay: vi.fn() };
 	render(
 		<MemoryRouter>
 			<MonthGrid
-				teamId="t"
+				{...h}
+				readOnly={readOnly}
 				month="2026-11"
 				seasonStart="2026-09-01"
 				events={events}
@@ -70,19 +73,36 @@ function show() {
 			/>
 		</MemoryRouter>,
 	);
+	return h;
 }
 
 describe("MonthGrid", () => {
-	it("links a training to its plan and shows how far the game is", () => {
-		show();
-		const link = screen.getByRole("link", { name: /Treino/ });
-		expect(link.getAttribute("href")).toBe("/treinador/equipas/t/treinos/t1");
-		expect(link.textContent).toContain("J-4");
+	it("opens a training, and shows how far the game is", async () => {
+		const h = show();
+		const slot = screen.getByRole("button", { name: /Treino/ });
+		expect(slot.textContent).toContain("J-4");
+		await userEvent.click(slot);
+		expect(h.onSelectEvent).toHaveBeenCalledWith(events[0]);
+	});
+
+	it("opens a free day, an empty holiday and a pause", async () => {
+		const h = show();
+		await userEvent.click(screen.getByRole("button", { name: /^Folga.*10 de novembro/ }));
+		expect(h.onSelectDay).toHaveBeenLastCalledWith("2026-11-10");
+		await userEvent.click(screen.getByRole("button", { name: /^Feriado.*1 de novembro/ }));
+		expect(h.onSelectDay).toHaveBeenLastCalledWith("2026-11-01");
+		await userEvent.click(screen.getByRole("button", { name: /^Pausa.*20 de novembro/ }));
+		expect(h.onSelectDay).toHaveBeenLastCalledWith("2026-11-20");
+	});
+
+	it("only opens events when read-only", () => {
+		show(true);
+		expect(screen.getAllByRole("button")).toHaveLength(2);
 	});
 
 	it("shows the game with the home team first, the block and the days off", () => {
 		show();
-		expect(screen.getByRole("link", { name: /GD Vilar x ADCCA/ })).toBeTruthy();
+		expect(screen.getByRole("button", { name: /GD Vilar x ADCCA/ })).toBeTruthy();
 		expect(screen.getAllByText("Contenção").length).toBeGreaterThan(0);
 		expect(screen.getByText("Pausa")).toBeTruthy();
 		expect(screen.getAllByText("Folga").length).toBeGreaterThan(0);
@@ -92,6 +112,6 @@ describe("MonthGrid", () => {
 		show();
 		expect(screen.getAllByText("Feriado")).toHaveLength(2);
 		expect(screen.getAllByText("Pausa")).toHaveLength(1);
-		expect(screen.getByRole("link", { name: /Treino/ })).toBeTruthy();
+		expect(screen.getByRole("button", { name: /Treino/ })).toBeTruthy();
 	});
 });

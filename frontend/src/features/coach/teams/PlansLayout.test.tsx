@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamCalendar } from "@/api/coachCalendar";
+import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { training } from "../components/calendarFixtures";
 import { PlansIndex, PlansLayout } from "./PlansLayout";
 import { MacrocicloPage, MesocicloPage, MicrocicloPage } from "./PlanViews";
@@ -52,6 +53,7 @@ function show(
 		sport?: string;
 		planning?: boolean;
 		path?: string;
+		readOnly?: boolean;
 	} = {},
 ) {
 	const sport = options.sport ?? "Futsal";
@@ -71,14 +73,17 @@ function show(
 					features,
 				}}
 			>
-				<Routes>
-					<Route path="/planos" element={<PlansLayout />}>
-						<Route index element={<PlansIndex />} />
-						<Route path="macrociclo" element={<MacrocicloPage />} />
-						<Route path="mesociclo" element={<MesocicloPage />} />
-						<Route path="microciclo" element={<MicrocicloPage />} />
-					</Route>
-				</Routes>
+				<ReadOnlyProvider readOnly={options.readOnly ?? false}>
+					<Routes>
+						<Route path="/treinador/equipas/t1/treinos/a" element={<p>Página do treino</p>} />
+						<Route path="/planos" element={<PlansLayout />}>
+							<Route index element={<PlansIndex />} />
+							<Route path="macrociclo" element={<MacrocicloPage />} />
+							<Route path="mesociclo" element={<MesocicloPage />} />
+							<Route path="microciclo" element={<MicrocicloPage />} />
+						</Route>
+					</Routes>
+				</ReadOnlyProvider>
 			</TeamProvider>
 		</MemoryRouter>,
 	);
@@ -141,10 +146,34 @@ describe("PlansLayout", () => {
 		expect(screen.getByRole("heading", { name: "outubro de 2026" })).toBeInTheDocument();
 	});
 
-	it("jumps from a day of the macrociclo to that week", async () => {
+	it("opens the event of a day of the macrociclo, and a new training on a free day", async () => {
 		show({ path: "/planos/macrociclo" });
 		await userEvent.click(await screen.findByRole("button", { name: "2026-10-13: 1" }));
-		expect(screen.getByRole("heading", { name: /Semana 42/ })).toBeInTheDocument();
+		expect(screen.getByRole("dialog", { name: "UT 1" })).toBeInTheDocument();
+		await userEvent.keyboard("{Escape}");
+		await userEvent.click(screen.getByRole("button", { name: "2026-10-14" }));
+		const dialog = screen.getByRole("dialog", { name: "Novo evento" });
+		expect(within(dialog).getByLabelText(/Dia/)).toHaveValue("2026-10-14");
+		expect(within(dialog).getByLabelText(/Tipo/)).toHaveValue("TRAINING");
+	});
+
+	it("lists a day's events first when it has several", async () => {
+		api.fetchCalendar.mockResolvedValue(
+			calendar(true, [training("a", "2026-10-13", 1), training("b", "2026-10-13", 2)]),
+		);
+		show({ path: "/planos/macrociclo" });
+		await userEvent.click(await screen.findByRole("button", { name: /^2026-10-13/ }));
+		const dialog = screen.getByRole("dialog", { name: /13 de outubro/ });
+		await userEvent.click(within(dialog).getByRole("button", { name: /UT 2/ }));
+		expect(screen.getByRole("dialog", { name: "UT 2" })).toBeInTheDocument();
+	});
+
+	it("adds nothing and changes nothing when read-only", async () => {
+		show({ path: "/planos/macrociclo", readOnly: true });
+		expect(await screen.findByRole("button", { name: "2026-10-14" })).toBeDisabled();
+		await userEvent.click(screen.getByRole("button", { name: "2026-10-13: 1" }));
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(screen.getByText("Página do treino")).toBeInTheDocument();
 	});
 
 	it("creates an event and reloads the calendar", async () => {
@@ -164,6 +193,7 @@ describe("PlansLayout", () => {
 		api.deleteEvent.mockResolvedValue(undefined);
 		show();
 		await userEvent.click(await screen.findByRole("button", { name: /UT 1/ }));
+		await userEvent.click(screen.getByRole("button", { name: "Editar" }));
 		expect(screen.getByRole("link", { name: "Presenças" })).toHaveAttribute("href", "/presencas/a");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
 		await waitFor(() =>
@@ -175,10 +205,9 @@ describe("PlansLayout", () => {
 		);
 
 		await userEvent.click(await screen.findByRole("button", { name: /UT 1/ }));
-		await userEvent.click(screen.getByRole("button", { name: "Desmarcar evento" }));
-		await userEvent.click(
-			screen.getAllByRole("button", { name: "Desmarcar evento" }).at(-1) as HTMLElement,
-		);
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar" }));
+		expect(api.deleteEvent).not.toHaveBeenCalled();
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar evento" }));
 		await waitFor(() => expect(api.deleteEvent).toHaveBeenCalledWith("t1", "a", "ONE"));
 	});
 
@@ -218,11 +247,8 @@ describe("PlansLayout", () => {
 			expect(await screen.findByRole("heading", { name: "Eventos do mês" })).toBeInTheDocument();
 			expect(planApi.fetchSeasonPlan).toHaveBeenCalledWith("t1");
 			await userEvent.click(screen.getAllByRole("button", { name: /UT 1/ }).at(-1) as HTMLElement);
-			expect(screen.getByRole("dialog")).toBeInTheDocument();
-			expect(screen.getByRole("link", { name: /Abrir plano|plano/i })).toHaveAttribute(
-				"href",
-				"/treinos/a",
-			);
+			await userEvent.click(screen.getByRole("button", { name: "Ver detalhes" }));
+			expect(screen.getByText("Página do treino")).toBeInTheDocument();
 		});
 
 		it("puts the season's objectives beside the other buttons on the macrociclo, with no new-block button", async () => {

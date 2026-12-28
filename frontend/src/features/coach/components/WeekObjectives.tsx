@@ -162,13 +162,11 @@ export function WeekObjectives({
 							if (!game) return null;
 							const { date, time } = lisbonParts(event.startsAt);
 							const title = gameTitle(game);
+							const href = teamId ? eventHref(teamId, event) : null;
 							return (
 								<div key={event.id} className="space-y-0.5 text-sm text-on-surface">
-									{teamId ? (
-										<Link
-											to={eventHref(teamId, event)}
-											className="font-semibold text-primary hover:underline"
-										>
+									{href ? (
+										<Link to={href} className="font-semibold text-primary hover:underline">
 											{title}
 										</Link>
 									) : (
