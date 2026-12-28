@@ -18,6 +18,7 @@ import {
 	PageHeader,
 } from "@/components/ui";
 import { ChipGroup } from "@/components/ui/ChipGroup";
+import { InfoMark } from "@/components/ui/InfoMark";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
 import { coachSports, FUTSAL } from "@/utils/sportRules";
@@ -150,8 +151,14 @@ export function ExerciseLibraryPage() {
 							</ButtonLink>
 						)}
 						{shown === FUTSAL && (
-							<ButtonLink to="/treinador/biblioteca/referencial" variant="outline">
-								{t("coach.referencial.title")}
+							<ButtonLink
+								to="/treinador/biblioteca/referencial"
+								variant="outline"
+								size="icon"
+								aria-label={t("coach.referencial.title")}
+								title={t("coach.referencial.title")}
+							>
+								<InfoMark />
 							</ButtonLink>
 						)}
 					</>
