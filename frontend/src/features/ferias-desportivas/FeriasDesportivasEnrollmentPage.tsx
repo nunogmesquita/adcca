@@ -210,7 +210,7 @@ export function FeriasDesportivasEnrollmentPage() {
 						{step === "athleteSearch" && (
 							<VerifiedAthleteStep
 								onSelect={handleAthleteFound}
-								onBack={() => {
+								back={() => {
 									setAthleteAgeError(null);
 									goBack("childType");
 								}}

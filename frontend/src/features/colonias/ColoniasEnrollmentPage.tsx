@@ -154,10 +154,7 @@ export function ColoniasEnrollmentPage() {
 						)}
 
 						{step === "athleteSearch" && (
-							<VerifiedAthleteStep
-								onSelect={handleAthleteFound}
-								onBack={() => goBack("childType")}
-							/>
+							<VerifiedAthleteStep onSelect={handleAthleteFound} back={() => goBack("childType")} />
 						)}
 
 						{step === "childInfo" && (

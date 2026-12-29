@@ -24,7 +24,7 @@ describe("AthletePicker", () => {
 
 		expect(screen.getByText("Inativo/a")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: /Rui/ }));
-		expect(onSelect).toHaveBeenCalledWith("r");
+		expect(onSelect).toHaveBeenCalledWith(rui);
 	});
 
 	it("says so when no athlete was found", () => {

@@ -21,7 +21,7 @@ export function AthletePicker({
 	onChangeEmail,
 }: Readonly<{
 	athletes: AthleteSearchResult[];
-	onSelect: (id: string) => void;
+	onSelect: (athlete: AthleteSearchResult) => void;
 	onChangeEmail: () => void;
 }>) {
 	function handleChangeEmail() {
@@ -39,7 +39,7 @@ export function AthletePicker({
 						<li key={a.id}>
 							<button
 								type="button"
-								onClick={() => onSelect(a.id)}
+								onClick={() => onSelect(a)}
 								className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-start transition hover:bg-bg-light"
 							>
 								<span className="font-medium text-on-surface">

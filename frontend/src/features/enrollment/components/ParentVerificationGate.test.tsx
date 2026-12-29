@@ -41,7 +41,7 @@ describe("ParentVerificationGate", () => {
 		render(<ParentVerificationGate onVerified={onVerified} />);
 
 		expect(screen.queryByLabelText("Email")).toBeNull();
-		await waitFor(() => expect(onVerified).toHaveBeenCalledWith("tok", athletes));
+		await waitFor(() => expect(onVerified).toHaveBeenCalledWith(athletes));
 		expect(requestVerificationCode).not.toHaveBeenCalled();
 	});
 
@@ -80,9 +80,7 @@ describe("ParentVerificationGate", () => {
 		await user.click(screen.getByText("Confirmar"));
 
 		await waitFor(() =>
-			expect(onVerified).toHaveBeenCalledWith("tok", [
-				{ id: "a1", name: "Ana", birthDate: "2016-01-01" },
-			]),
+			expect(onVerified).toHaveBeenCalledWith([{ id: "a1", name: "Ana", birthDate: "2016-01-01" }]),
 		);
 		expect(setParentVerificationToken).toHaveBeenCalledWith("tok", 20);
 	});
@@ -111,7 +109,7 @@ describe("ParentVerificationGate", () => {
 		await user.type(screen.getByLabelText("Código de verificação"), "123456");
 		await user.click(screen.getByText("Confirmar"));
 
-		await waitFor(() => expect(onVerified).toHaveBeenCalledWith("tok", []));
+		await waitFor(() => expect(onVerified).toHaveBeenCalledWith([]));
 		expect(confirmVerificationCode).toHaveBeenCalledWith("maria@test.com", "123456");
 		expect(fetchMyAthletes).not.toHaveBeenCalled();
 	});

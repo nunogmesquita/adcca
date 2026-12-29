@@ -11,15 +11,15 @@ import {
 	setParentVerificationToken,
 } from "@/api/parentVerification";
 import { FormField } from "@/components/form";
-import { Button } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 
 type Step = "email" | "code";
 
 interface ParentVerificationGateProps {
-	/** Called once the parent is verified, with the token and their owned athletes. */
-	onVerified: (token: string, athletes: AthleteSearchResult[]) => void;
+	/** Called once the parent is verified, with their own athletes; the token is kept meanwhile. */
+	onVerified: (athletes: AthleteSearchResult[]) => void;
 	/**
 	 * The email to verify, when the caller already has it (a sign-up form's parent email). It is
 	 * shown read-only, since the server only accepts the form's own email.
@@ -32,7 +32,7 @@ interface ParentVerificationGateProps {
 /**
  * Reusable email-OTP gate for parent self-service. The parent enters their email, receives a code,
  * and confirms it. On success the verification token is stored (session) and the caller receives
- * the token plus the list of athletes that email owns. Errors show the server's message, including
+ * the list of athletes that email owns. Errors show the server's message, including
  * the lock after too many wrong codes. A parent who comes back with a valid token skips the code.
  */
 export function ParentVerificationGate({
@@ -56,7 +56,7 @@ export function ParentVerificationGate({
 		if (!storedToken) return;
 		let current = true;
 		fetchMyAthletes(storedToken).then(
-			(athletes) => current && onVerified(storedToken, athletes),
+			(athletes) => current && onVerified(athletes),
 			() => {
 				if (!current) return;
 				clearParentVerificationToken();
@@ -90,8 +90,7 @@ export function ParentVerificationGate({
 		try {
 			const { token, expiresInMinutes } = await confirmVerificationCode(email.trim(), code.trim());
 			setParentVerificationToken(token, expiresInMinutes);
-			const athletes = loadAthletes ? await fetchMyAthletes(token) : [];
-			onVerified(token, athletes);
+			onVerified(loadAthletes ? await fetchMyAthletes(token) : []);
 		} catch (e) {
 			setError(errorMessage(e, t("enrollment.verification.invalidCode")));
 		} finally {
@@ -103,14 +102,7 @@ export function ParentVerificationGate({
 
 	return (
 		<div className="flex flex-col gap-4">
-			{error && (
-				<p
-					role="alert"
-					className="text-body-sm border-l-4 border-status-danger-text bg-status-danger-bg p-3 text-status-danger-text"
-				>
-					{error}
-				</p>
-			)}
+			{error && <Alert>{error}</Alert>}
 
 			{step === "email" ? (
 				<form

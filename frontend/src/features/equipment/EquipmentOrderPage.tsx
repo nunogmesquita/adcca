@@ -7,8 +7,14 @@ import {
 	submitEquipmentOrder,
 } from "@/api/equipment";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { EnrollmentSuccess, FormPageHeader, Stepper, type StepperStep } from "@/components/form";
-import { BackButton } from "@/components/ui";
+import {
+	EnrollmentSuccess,
+	FormPageHeader,
+	FormStep,
+	Stepper,
+	type StepperStep,
+} from "@/components/form";
+import { Alert, BackButton } from "@/components/ui";
 import { AthletePicker, activeAthletes } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { usePortalReturn } from "@/features/parent/usePortalReturn";
@@ -48,22 +54,20 @@ export function EquipmentOrderPage() {
 	});
 
 	const [athletes, setAthletes] = useState<AthleteSearchResult[] | null>(null);
-	const [athleteId, setAthleteId] = useState(urlAthleteId ?? "");
-	const [athleteName, setAthleteName] = useState("");
+	const [athlete, setAthlete] = useState<AthleteSearchResult | null>(null);
 	const [itemsData, setItemsData] = useState<AthleteEquipmentResponse | null>(null);
 	const [selection, setSelection] = useState<OrderSelection>(emptySelection([]));
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 
-	function loadItemsFor(id: string, name: string) {
+	function loadItemsFor(picked: AthleteSearchResult) {
 		setLoadError(null);
-		fetchEquipmentItemsForAthlete(id)
+		fetchEquipmentItemsForAthlete(picked.id)
 			.then((data) => {
 				setItemsData(data);
 				setSelection(emptySelection(data.extras));
-				setAthleteId(id);
-				setAthleteName(name);
+				setAthlete(picked);
 				setStep("info");
 			})
 			.catch((err) => {
@@ -71,29 +75,22 @@ export function EquipmentOrderPage() {
 			});
 	}
 
-	function handleVerified(_token: string, all: AthleteSearchResult[]) {
+	function handleVerified(all: AthleteSearchResult[]) {
 		const owned = activeAthletes(all);
 		setAthletes(owned);
 		// If the deep-link athleteId belongs to the verified parent, skip the picker.
 		const match = urlAthleteId ? owned.find((a) => a.id === urlAthleteId) : undefined;
-		if (match) {
-			loadItemsFor(match.id, match.name);
-		} else {
-			setStep("pick");
-		}
-	}
-
-	function handleAthleteSelect(id: string) {
-		const picked = athletes?.find((a) => a.id === id);
-		loadItemsFor(id, picked?.name ?? "");
+		if (match) loadItemsFor(match);
+		else setStep("pick");
 	}
 
 	async function handleSubmit() {
+		if (!athlete) return;
 		setSubmitting(true);
 		setSubmitError(null);
 		try {
 			await submitEquipmentOrder(
-				{ athleteId, ...toOrderLines(selection) },
+				{ athleteId: athlete.id, ...toOrderLines(selection) },
 				getParentVerificationToken(),
 			);
 			setStep("success");
@@ -113,34 +110,32 @@ export function EquipmentOrderPage() {
 					<Stepper steps={ORDER_STEPS} current={step} label={t("equipment.stepperLabel")} />
 				)}
 				{step === "verify" && (
-					<div className="space-y-5">
-						<h2 className="text-headline-lg text-on-surface">{t("equipment.stepVerify.title")}</h2>
-						<p className="text-body-md text-on-surface-variant">
-							{t("equipment.stepVerify.subtitle")}
-						</p>
+					<FormStep
+						title={t("equipment.stepVerify.title")}
+						subtitle={t("equipment.stepVerify.subtitle")}
+					>
 						<ParentVerificationGate onVerified={handleVerified} />
-						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
+						{loadError && <Alert>{loadError}</Alert>}
 						<BackButton to={portal.done("/inscricoes")} />
-					</div>
+					</FormStep>
 				)}
 
 				{step === "pick" && athletes && (
-					<div className="space-y-5">
-						<h2 className="text-headline-lg text-on-surface">{t("equipment.stepPick.title")}</h2>
-						<p className="text-body-md text-on-surface-variant">
-							{t("equipment.stepPick.subtitle")}
-						</p>
+					<FormStep
+						title={t("equipment.stepPick.title")}
+						subtitle={t("equipment.stepPick.subtitle")}
+					>
 						<AthletePicker
 							athletes={athletes}
-							onSelect={handleAthleteSelect}
+							onSelect={loadItemsFor}
 							onChangeEmail={() => {
 								setAthletes(null);
 								setStep("verify");
 							}}
 						/>
-						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
+						{loadError && <Alert>{loadError}</Alert>}
 						<BackButton to={portal.done("/inscricoes")} />
-					</div>
+					</FormStep>
 				)}
 
 				{step === "info" && (
@@ -161,9 +156,9 @@ export function EquipmentOrderPage() {
 					/>
 				)}
 
-				{step === "summary" && itemsData && (
+				{step === "summary" && athlete && itemsData && (
 					<StepOrderSummary
-						athleteName={athleteName}
+						athleteName={athlete.name}
 						kits={itemsData.kits}
 						extras={itemsData.extras}
 						selection={selection}

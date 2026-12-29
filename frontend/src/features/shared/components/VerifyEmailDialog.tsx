@@ -12,7 +12,7 @@ interface VerifyEmailDialogProps {
 
 /**
  * Last step of the public sign-up forms: the parent confirms the form's email with an emailed code
- * before the submission is sent. The form's draft stays in the session meanwhile.
+ * before the submission is sent.
  */
 export function VerifyEmailDialog({
 	open,
@@ -27,11 +27,7 @@ export function VerifyEmailDialog({
 			title={t("enrollment.verification.dialogTitle")}
 			description={t("enrollment.verification.dialogDescription")}
 		>
-			<ParentVerificationGate
-				fixedEmail={email}
-				loadAthletes={false}
-				onVerified={() => onVerified()}
-			/>
+			<ParentVerificationGate fixedEmail={email} loadAthletes={false} onVerified={onVerified} />
 		</Dialog>
 	);
 }

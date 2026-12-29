@@ -1,3 +1,4 @@
+import { FormStep } from "@/components/form";
 import { BackButton, LinkCard } from "@/components/ui";
 import { t } from "@/i18n";
 
@@ -26,11 +27,7 @@ export function StepChildType({
 	onBack,
 }: Readonly<StepChildTypeProps>) {
 	return (
-		<div className="flex flex-col gap-6">
-			<header>
-				<h2 className="text-headline-lg text-on-surface">{texts.title}</h2>
-				<p className="text-body-md mt-2 text-on-surface-variant">{texts.subtitle}</p>
-			</header>
+		<FormStep title={texts.title} subtitle={texts.subtitle}>
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<LinkCard
 					onClick={onSelectExisting}
@@ -48,6 +45,6 @@ export function StepChildType({
 				/>
 			</div>
 			{onBack && backLabel && <BackButton onClick={onBack} label={backLabel} />}
-		</div>
+		</FormStep>
 	);
 }
