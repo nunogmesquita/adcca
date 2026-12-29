@@ -1,10 +1,17 @@
-import { useEffect, useState } from "react";
 import { fetchShopArticles } from "@/api/shop";
+import { sharedRequest, useSharedRequest } from "@/hooks/useSharedRequest";
 
 const KEY = "adcca:loja";
 
-let known: boolean | null = null;
-let asking: Promise<boolean> | null = null;
+const shopOpen = sharedRequest(async () => {
+	const open = (await fetchShopArticles()).length > 0;
+	try {
+		localStorage.setItem(KEY, open ? "1" : "0");
+	} catch {
+		// Only saves the menu from jumping on the next visit.
+	}
+	return open;
+});
 
 function lastKnown(): boolean {
 	try {
@@ -14,40 +21,10 @@ function lastKnown(): boolean {
 	}
 }
 
-function ask(): Promise<boolean> {
-	asking ??= fetchShopArticles().then(
-		(articles) => {
-			known = articles.length > 0;
-			try {
-				localStorage.setItem(KEY, known ? "1" : "0");
-			} catch {
-				// Only saves the menu from jumping on the next visit.
-			}
-			return known;
-		},
-		() => {
-			// Not remembered: the next page asks again.
-			asking = null;
-			return lastKnown();
-		},
-	);
-	return asking;
-}
-
 /**
  * Whether the Loja has anything on sale, which is when its tab shows. Asked once per visit; until
  * then it is what the last visit found, so the menu doesn't change under the visitor's eyes.
  */
 export function useShopOpen(): boolean {
-	const [open, setOpen] = useState(() => known ?? lastKnown());
-
-	useEffect(() => {
-		let current = true;
-		void ask().then((answer) => current && setOpen(answer));
-		return () => {
-			current = false;
-		};
-	}, []);
-
-	return open;
+	return useSharedRequest(shopOpen).data ?? lastKnown();
 }

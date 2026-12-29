@@ -1,3 +1,5 @@
+import { sharedRequest } from "@/hooks/useSharedRequest";
+
 const FONTS = {
 	display: "/fonts/big-shoulders-display-800.ttf",
 	body: "/fonts/hanken-grotesk-400.ttf",
@@ -10,8 +12,6 @@ export interface A4Assets {
 	/** PNG data URL, null if it couldn't be read: the sheet goes without it. */
 	readonly crest: { data: string; ratio: number } | null;
 }
-
-let cached: Promise<A4Assets> | null = null;
 
 async function base64(url: string): Promise<string> {
 	const response = await fetch(url);
@@ -50,7 +50,8 @@ export async function imageAsPng(
 	}
 }
 
-async function load(): Promise<A4Assets> {
+/** The fonts and crest, fetched the first time a sheet is made. */
+export const a4Assets = sharedRequest(async (): Promise<A4Assets> => {
 	const [display, body, bold, crest] = await Promise.all([
 		base64(FONTS.display),
 		base64(FONTS.body),
@@ -58,13 +59,4 @@ async function load(): Promise<A4Assets> {
 		imageAsPng(CREST),
 	]);
 	return { fonts: { display, body, bold }, crest };
-}
-
-/** The fonts and crest, fetched the first time a sheet is made. */
-export function a4Assets(): Promise<A4Assets> {
-	cached ??= load().catch((err) => {
-		cached = null;
-		throw err;
-	});
-	return cached;
-}
+}).load;

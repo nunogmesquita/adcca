@@ -75,24 +75,9 @@ export interface SchedulesContentResponse {
 	infoItems: string[];
 }
 
-/**
- * Fallback used when the endpoint is unreachable, so the discount rows and
- * free-text info items still degrade gracefully instead of disappearing.
- */
-export const SCHEDULES_CONTENT_FALLBACK: SchedulesContentResponse = {
-	siblingDiscount: 20,
-	multiActivityDiscount: 20,
-	infoItems: ["Adapt. Meio Aquático — Bebés: Obrigatória a presença de um adulto na piscina."],
-};
-
 export async function fetchSchedulesContent(): Promise<SchedulesContentResponse> {
-	try {
-		const response = await publicFetch(`${API_BASE_URL}/api/v1/schedules-content`);
-		return await response.json();
-	} catch (err) {
-		console.error("Failed to fetch schedules content, using fallback:", err);
-		return SCHEDULES_CONTENT_FALLBACK;
-	}
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/schedules-content`);
+	return response.json();
 }
 
 // --- Enrollment API ---

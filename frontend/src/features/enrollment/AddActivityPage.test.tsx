@@ -22,7 +22,6 @@ vi.mock("@/api/client", () => ({
 	fetchSchedulesContent: vi
 		.fn()
 		.mockResolvedValue({ siblingDiscount: 10, multiActivityDiscount: 10, infoItems: [] }),
-	SCHEDULES_CONTENT_FALLBACK: { siblingDiscount: 0, multiActivityDiscount: 0, infoItems: [] },
 	fetchActiveSeason: vi.fn().mockResolvedValue({ name: "2026/2027" }),
 	submitAddActivity: vi.fn(),
 	fetchChangePreview: vi.fn().mockResolvedValue({
