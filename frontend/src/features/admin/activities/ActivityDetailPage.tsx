@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
 	type ActivityEnrolledAthlete,
@@ -34,52 +34,46 @@ import { money } from "@/utils/money";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
 import { activitiesUrl } from "./activitiesUrl";
-import { formatBirthYears, parseBirthYears } from "./birthYears";
+import {
+	activityFormError,
+	activityFormKey,
+	activityToForm,
+	toActivityRequest,
+} from "./activityForm";
 import { CreateActivityForm } from "./CreateActivityForm";
 import { ActivityFormFields } from "./components/ActivityFormFields";
-import { ScheduleOverlapDialog } from "./components/ScheduleOverlapDialog";
 import { courtShareLabel } from "./courtShare";
 import { EmailParentsButton } from "./EmailParentsButton";
-import {
-	findOverlappingSlots,
-	hasSlots,
-	hasValidTimes,
-	newScheduleEntry,
-	type SlotOverlap,
-	toScheduleRequest,
-} from "./scheduleEntries";
-import { type ActivityFormValues, useActivityFormState } from "./useActivityFormState";
+import { useActivityForm } from "./useActivityForm";
+import { useOverlapQuestion } from "./useOverlapQuestion";
 
-/** The form values as text, to tell whether the dialog changed anything (a Set does not stringify). */
-function formKey(values: ActivityFormValues): string {
-	return JSON.stringify({
-		...values,
-		schedule: toScheduleRequest(values.schedule),
-		selectedSchoolYears: [...values.selectedSchoolYears].sort(),
-	});
+/** "Segunda 18:00-19:00 (meio campo), Quarta 18:00-19:00" */
+function scheduleText(schedule: AdminActivity["schedule"]): string {
+	return schedule
+		.map((s) => {
+			const slot = `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`;
+			return s.courtShare ? `${slot} (${courtShareLabel(s.courtShare).toLowerCase()})` : slot;
+		})
+		.join(", ");
 }
 
-function activityToForm(activity: AdminActivity): ActivityFormValues {
-	return {
-		level: activity.level,
-		schedule: activity.schedule.map(newScheduleEntry),
-		coachId: activity.coachId ?? "",
-		kitName: activity.kitName ?? "",
-		price: String(activity.price),
-		location: activity.location,
-		program: activity.program,
-		birthYears: formatBirthYears(activity.birthYears),
-		selectedSchoolYears: new Set(activity.schoolYears),
-		startDate: activity.startDate || "",
-		note: activity.note || "",
-		insuranceFee: activity.insuranceFee != null ? String(activity.insuranceFee) : "",
-		annualEnrollmentFee:
-			activity.annualEnrollmentFee != null ? String(activity.annualEnrollmentFee) : "",
-		whatsappGroupLink: activity.whatsappGroupLink || "",
-		googleCalendarLink: activity.googleCalendarLink || "",
-		maxAthletes: activity.maxAthletes != null ? String(activity.maxAthletes) : "",
-		waitlistEnabled: activity.waitlistEnabled,
-	};
+function LinkField({ label, href, text }: Readonly<{ label: string; href: string; text: string }>) {
+	return (
+		<DetailField
+			label={label}
+			value={
+				<a
+					href={href}
+					target="_blank"
+					rel="noopener noreferrer"
+					className="text-primary hover:underline break-all"
+				>
+					{text}
+					<Icon name={ICONS.openExternal} size={14} className="ml-1 align-middle" />
+				</a>
+			}
+		/>
+	);
 }
 
 export function ActivityDetailPage() {
@@ -94,57 +88,12 @@ export function ActivityDetailPage() {
 	const [openedKey, setOpenedKey] = useState<string | null>(null);
 	const [editError, setEditError] = useState<string | null>(null);
 	const [duplicating, setDuplicating] = useState(false);
-	const [pendingOverlaps, setPendingOverlaps] = useState<SlotOverlap[] | null>(null);
-	// Settles the save that waits on the overlap question: true to save anyway.
-	const overlapAnswer = useRef<((saveAnyway: boolean) => void) | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
-	const {
-		level,
-		setLevel,
-		schedule,
-		setSchedule,
-		coachId,
-		setCoachId,
-		kitName,
-		setKitName,
-		price,
-		setPrice,
-		location,
-		setLocation,
-		program,
-		setProgram,
-		birthYears,
-		setBirthYears,
-		selectedSchoolYears,
-		setSelectedSchoolYears,
-		startDate,
-		setStartDate,
-		note,
-		setNote,
-		insuranceFee,
-		setInsuranceFee,
-		annualEnrollmentFee,
-		setAnnualEnrollmentFee,
-		whatsappGroupLink,
-		setWhatsappGroupLink,
-		googleCalendarLink,
-		setGoogleCalendarLink,
-		maxAthletes,
-		setMaxAthletes,
-		waitlistEnabled,
-		setWaitlistEnabled,
-		sports,
-		setSports,
-		locations,
-		programs,
-		coaches,
-		setCoaches,
-		kits,
-		reset,
-		loadReferenceData,
-	} = useActivityFormState();
+	const form = useActivityForm();
+	const { values } = form;
+	const { keepsOverlaps, overlapQuestion } = useOverlapQuestion();
 
 	useEffect(() => {
 		if (!id) return;
@@ -165,33 +114,13 @@ export function ActivityDetailPage() {
 			.finally(() => setLoading(false));
 	}, [id]);
 
-	const formValues: ActivityFormValues = {
-		level,
-		schedule,
-		coachId,
-		kitName,
-		price,
-		location,
-		program,
-		birthYears,
-		selectedSchoolYears,
-		startDate,
-		note,
-		insuranceFee,
-		annualEnrollmentFee,
-		whatsappGroupLink,
-		googleCalendarLink,
-		maxAthletes,
-		waitlistEnabled,
-	};
-
 	function openEdit() {
 		if (!activity) return;
-		const values = activityToForm(activity);
-		reset(values);
-		setOpenedKey(formKey(values));
+		const current = activityToForm(activity);
+		form.change(current);
+		setOpenedKey(activityFormKey(current));
 		setEditError(null);
-		loadReferenceData();
+		form.loadLists();
 	}
 
 	function closeEdit() {
@@ -199,61 +128,14 @@ export function ActivityDetailPage() {
 		setEditError(null);
 	}
 
-	/** Asks whether to keep overlapping slots; resolves true to save anyway. */
-	function confirmOverlaps(overlaps: SlotOverlap[]): Promise<boolean> {
-		return new Promise((resolve) => {
-			overlapAnswer.current = resolve;
-			setPendingOverlaps(overlaps);
-		});
-	}
-
-	function answerOverlaps(saveAnyway: boolean) {
-		overlapAnswer.current?.(saveAnyway);
-		overlapAnswer.current = null;
-		setPendingOverlaps(null);
-	}
-
 	/** Saves the edit dialog; it closes when this resolves true. */
 	async function saveEdit(): Promise<boolean> {
 		if (!activity) return false;
-		const parsedBirthYears = parseBirthYears(birthYears);
-		if (parsedBirthYears.error) {
-			setEditError(parsedBirthYears.error);
-			return false;
-		}
-		if (!hasSlots(schedule)) {
-			setEditError(t("admin.activities.form.scheduleRequired"));
-			return false;
-		}
-		if (!hasValidTimes(schedule)) {
-			setEditError(t("admin.activities.form.scheduleInvalid"));
-			return false;
-		}
-		const overlaps = findOverlappingSlots(schedule);
-		if (overlaps.length > 0 && !(await confirmOverlaps(overlaps))) return false;
-		setEditError(null);
+		const problem = activityFormError(values);
+		setEditError(problem);
+		if (problem || !(await keepsOverlaps(values.schedule))) return false;
 		try {
-			const updated = await updateActivity(activity.id, {
-				level,
-				schedule: toScheduleRequest(schedule),
-				coachId: coachId || undefined,
-				kitName: kitName || undefined,
-				price: Number.parseFloat(price),
-				location,
-				program,
-				birthYears: parsedBirthYears.years,
-				schoolYears: [...selectedSchoolYears],
-				startDate: startDate || undefined,
-				note: note || undefined,
-				insuranceFee: insuranceFee ? Number.parseFloat(insuranceFee) : undefined,
-				annualEnrollmentFee: annualEnrollmentFee
-					? Number.parseFloat(annualEnrollmentFee)
-					: undefined,
-				whatsappGroupLink: whatsappGroupLink.trim() || undefined,
-				googleCalendarLink: googleCalendarLink.trim() || undefined,
-				maxAthletes: maxAthletes ? Number.parseInt(maxAthletes, 10) : undefined,
-				waitlistEnabled,
-			});
+			const updated = await updateActivity(activity.id, toActivityRequest(values));
 			setActivity(updated);
 			return true;
 		} catch (err) {
@@ -268,7 +150,7 @@ export function ActivityDetailPage() {
 		return (
 			<CreateActivityForm
 				season={activity.season}
-				prefill={{ ...activityToForm(activity), sport: activity.sport, schedule: [] }}
+				prefill={{ ...activityToForm(activity), schedule: [] }}
 				onSave={() => navigate(activitiesUrl(panelBase, activity?.season))}
 				onCancel={() => setDuplicating(false)}
 			/>
@@ -293,16 +175,7 @@ export function ActivityDetailPage() {
 
 	const subtitle = [
 		t("admin.activities.seasonPrefix", { season: activity.season }),
-		activity.schedule
-			.map((s) =>
-				[
-					`${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`,
-					s.courtShare && `(${courtShareLabel(s.courtShare).toLowerCase()})`,
-				]
-					.filter(Boolean)
-					.join(" "),
-			)
-			.join(", "),
+		scheduleText(activity.schedule),
 		activity.coach,
 	]
 		.filter(Boolean)
@@ -359,20 +232,7 @@ export function ActivityDetailPage() {
 						/>
 						<DetailField
 							label={t("admin.activities.detail.schedule")}
-							value={
-								activity.schedule.length > 0
-									? activity.schedule
-											.map((s) =>
-												[
-													`${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`,
-													s.courtShare && `(${courtShareLabel(s.courtShare).toLowerCase()})`,
-												]
-													.filter(Boolean)
-													.join(" "),
-											)
-											.join(", ")
-									: t("admin.activities.detail.empty")
-							}
+							value={scheduleText(activity.schedule) || t("admin.activities.detail.empty")}
 						/>
 						<DetailField
 							label={t("admin.activities.detail.birthYears")}
@@ -432,36 +292,18 @@ export function ActivityDetailPage() {
 							<DetailField label={t("admin.activities.detail.note")} value={activity.note} />
 						)}
 						{activity.whatsappGroupLink && (
-							<div>
-								<p className="text-xs text-text-light">
-									{t("admin.activities.detail.whatsappLink")}
-								</p>
-								<a
-									href={activity.whatsappGroupLink}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="text-sm text-primary hover:underline break-all"
-								>
-									{t("admin.activities.detail.whatsappOpen")}
-									<Icon name={ICONS.openExternal} size={14} className="ml-1 align-middle" />
-								</a>
-							</div>
+							<LinkField
+								label={t("admin.activities.detail.whatsappLink")}
+								href={activity.whatsappGroupLink}
+								text={t("admin.activities.detail.whatsappOpen")}
+							/>
 						)}
 						{activity.googleCalendarLink && (
-							<div>
-								<p className="text-xs text-text-light">
-									{t("admin.activities.detail.calendarLink")}
-								</p>
-								<a
-									href={activity.googleCalendarLink}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="text-sm text-primary hover:underline break-all"
-								>
-									{t("admin.activities.detail.calendarOpen")}
-									<Icon name={ICONS.openExternal} size={14} className="ml-1 align-middle" />
-								</a>
-							</div>
+							<LinkField
+								label={t("admin.activities.detail.calendarLink")}
+								href={activity.googleCalendarLink}
+								text={t("admin.activities.detail.calendarOpen")}
+							/>
 						)}
 					</div>
 				</DetailSection>
@@ -580,64 +422,15 @@ export function ActivityDetailPage() {
 				title={t("common.editSection", {
 					section: t("admin.activities.detail.title").toLowerCase(),
 				})}
-				dirty={openedKey !== null && formKey(formValues) !== openedKey}
+				dirty={openedKey !== null && activityFormKey(values) !== openedKey}
 				error={editError}
 				maxWidth="max-w-2xl"
 				onSave={saveEdit}
 				onClose={closeEdit}
 			>
-				<ActivityFormFields
-					isEdit
-					sport={activity.sport}
-					setSport={() => {}}
-					level={level}
-					setLevel={setLevel}
-					schedule={schedule}
-					setSchedule={setSchedule}
-					coachId={coachId}
-					setCoachId={setCoachId}
-					kitName={kitName}
-					setKitName={setKitName}
-					price={price}
-					setPrice={setPrice}
-					location={location}
-					setLocation={setLocation}
-					program={program}
-					setProgram={setProgram}
-					birthYears={birthYears}
-					setBirthYears={setBirthYears}
-					selectedSchoolYears={selectedSchoolYears}
-					setSelectedSchoolYears={setSelectedSchoolYears}
-					startDate={startDate}
-					setStartDate={setStartDate}
-					note={note}
-					setNote={setNote}
-					insuranceFee={insuranceFee}
-					setInsuranceFee={setInsuranceFee}
-					annualEnrollmentFee={annualEnrollmentFee}
-					setAnnualEnrollmentFee={setAnnualEnrollmentFee}
-					whatsappGroupLink={whatsappGroupLink}
-					setWhatsappGroupLink={setWhatsappGroupLink}
-					googleCalendarLink={googleCalendarLink}
-					setGoogleCalendarLink={setGoogleCalendarLink}
-					maxAthletes={maxAthletes}
-					setMaxAthletes={setMaxAthletes}
-					waitlistEnabled={waitlistEnabled}
-					setWaitlistEnabled={setWaitlistEnabled}
-					sports={sports}
-					setSports={setSports}
-					locations={locations}
-					programs={programs}
-					coaches={coaches}
-					kits={kits}
-					setCoaches={setCoaches}
-				/>
+				<ActivityFormFields form={form} isEdit />
 			</EditDialog>
-			<ScheduleOverlapDialog
-				overlaps={pendingOverlaps}
-				onConfirm={() => answerOverlaps(true)}
-				onCancel={() => answerOverlaps(false)}
-			/>
+			{overlapQuestion}
 			{showDeleteDialog && (
 				<ActivityDeleteDialog
 					activity={activity}

@@ -4,11 +4,9 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Coach } from "@/api/coaches";
 import type { KitGroupResponse } from "@/api/equipment";
+import { EMPTY_ACTIVITY } from "../activityForm";
+import type { ActivityForm } from "../useActivityForm";
 import { ActivityFormFields } from "./ActivityFormFields";
-
-const api = vi.hoisted(() => ({ createCoach: vi.fn(), createSport: vi.fn() }));
-vi.mock("@/api/activities", () => api);
-vi.mock("@/api/coaches", () => api);
 
 afterEach(cleanup);
 
@@ -20,67 +18,26 @@ function kit(name: string): KitGroupResponse {
 	return { name, price: 30, itemIds: [], itemQuantities: {}, itemsTotal: 40, activities: [] };
 }
 
-function show(sport: string, coaches: Coach[], kits: KitGroupResponse[] = []) {
-	const noop = vi.fn();
-	const setCoaches = vi.fn();
-	const setCoachId = vi.fn();
-	const setKitName = vi.fn();
+function show(coaches: Coach[], kits: KitGroupResponse[] = []) {
+	const form: ActivityForm = {
+		values: { ...EMPTY_ACTIVITY, sport: "Futsal" },
+		change: vi.fn(),
+		lists: { sports: ["Futsal", "Voleibol"], locations: [], programs: [], coaches, kits },
+		loadLists: vi.fn(),
+		addSport: vi.fn(),
+		addCoach: vi.fn(),
+	};
 	render(
 		<MemoryRouter>
-			<ActivityFormFields
-				isEdit={false}
-				sport={sport}
-				setSport={noop}
-				level=""
-				setLevel={noop}
-				schedule={[]}
-				setSchedule={noop}
-				coachId=""
-				setCoachId={setCoachId}
-				kitName=""
-				setKitName={setKitName}
-				price=""
-				setPrice={noop}
-				location=""
-				setLocation={noop}
-				program=""
-				setProgram={noop}
-				birthYears=""
-				setBirthYears={noop}
-				selectedSchoolYears={new Set()}
-				setSelectedSchoolYears={noop}
-				startDate=""
-				setStartDate={noop}
-				note=""
-				setNote={noop}
-				insuranceFee=""
-				setInsuranceFee={noop}
-				annualEnrollmentFee=""
-				setAnnualEnrollmentFee={noop}
-				whatsappGroupLink=""
-				setWhatsappGroupLink={noop}
-				googleCalendarLink=""
-				setGoogleCalendarLink={noop}
-				maxAthletes=""
-				setMaxAthletes={noop}
-				waitlistEnabled={false}
-				setWaitlistEnabled={noop}
-				sports={["Futsal", "Voleibol"]}
-				setSports={noop}
-				locations={[]}
-				programs={[]}
-				coaches={coaches}
-				setCoaches={setCoaches}
-				kits={kits}
-			/>
+			<ActivityFormFields form={form} isEdit={false} />
 		</MemoryRouter>,
 	);
-	return { setCoaches, setCoachId, setKitName, setGoogleCalendarLink: noop };
+	return form;
 }
 
 describe("ActivityFormFields coach", () => {
 	it("offers only the active coaches of the sport", () => {
-		show("Futsal", [
+		show([
 			coach("1", "Rui Costa"),
 			coach("2", "Ana Voleibol", { sports: ["Voleibol"] }),
 			coach("3", "Bruno Staff", { kind: "STAFF" }),
@@ -91,28 +48,31 @@ describe("ActivityFormFields coach", () => {
 		expect(screen.queryByRole("option", { name: "Bruno Staff" })).not.toBeInTheDocument();
 	});
 
-	it("creates the inline coach with the activity's sport", async () => {
-		const created = coach("9", "Nova Pessoa");
-		api.createCoach.mockResolvedValue(created);
-		const { setCoachId } = show("Futsal", []);
+	it("creates a coach without leaving the form", async () => {
+		const { addCoach } = show([]);
 
 		await userEvent.click(screen.getByRole("button", { name: "Adicionar treinador" }));
 		await userEvent.type(screen.getByPlaceholderText(/nome/i), "Nova Pessoa");
 		await userEvent.selectOptions(screen.getByLabelText(/Género/), "F");
 		await userEvent.click(screen.getByRole("button", { name: "Criar" }));
 
-		expect(api.createCoach).toHaveBeenCalledWith({
-			fullName: "Nova Pessoa",
-			gender: "F",
-			sports: ["Futsal"],
-		});
-		expect(setCoachId).toHaveBeenCalledWith("9");
+		expect(addCoach).toHaveBeenCalledWith("Nova Pessoa", "F");
+	});
+});
+
+describe("ActivityFormFields sport", () => {
+	it("clears the level, which is the other sport's", async () => {
+		const { change } = show([]);
+
+		await userEvent.selectOptions(screen.getByLabelText(/Modalidade/), "Voleibol");
+
+		expect(change).toHaveBeenCalledWith({ sport: "Voleibol", level: "" });
 	});
 });
 
 describe("ActivityFormFields kit", () => {
 	it("offers the kits, with a way to have none", () => {
-		show("Futsal", [], [kit("Kit azul"), kit("Kit rosa")]);
+		show([], [kit("Kit azul"), kit("Kit rosa")]);
 
 		expect(screen.getByRole("option", { name: "Kit azul" })).toBeInTheDocument();
 		expect(screen.getByRole("option", { name: "Kit rosa" })).toBeInTheDocument();
@@ -120,15 +80,15 @@ describe("ActivityFormFields kit", () => {
 	});
 
 	it("sets the chosen kit", async () => {
-		const { setKitName } = show("Futsal", [], [kit("Kit azul")]);
+		const { change } = show([], [kit("Kit azul")]);
 
 		await userEvent.selectOptions(screen.getByLabelText(/Kit de equipamento/), "Kit azul");
 
-		expect(setKitName).toHaveBeenCalledWith("Kit azul");
+		expect(change).toHaveBeenCalledWith({ kitName: "Kit azul" });
 	});
 
 	it("links to the equipment configuration to create a kit", () => {
-		show("Futsal", []);
+		show([]);
 
 		expect(screen.getByRole("link", { name: "Novo kit" })).toHaveAttribute(
 			"href",
@@ -139,10 +99,10 @@ describe("ActivityFormFields kit", () => {
 
 describe("ActivityFormFields Google Calendar link", () => {
 	it("has its own field, reported to the form state as typed", async () => {
-		const { setGoogleCalendarLink } = show("Futsal", []);
+		const { change } = show([]);
 
 		await userEvent.type(screen.getByLabelText("Link Google Calendar"), "h");
 
-		expect(setGoogleCalendarLink).toHaveBeenCalledWith("h");
+		expect(change).toHaveBeenCalledWith({ googleCalendarLink: "h" });
 	});
 });
