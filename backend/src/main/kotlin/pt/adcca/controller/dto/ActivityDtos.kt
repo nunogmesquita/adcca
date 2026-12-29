@@ -18,6 +18,8 @@ import pt.adcca.model.Activity
 import pt.adcca.model.enums.CourtShare
 import pt.adcca.model.enums.IdDocumentType
 import pt.adcca.model.enums.SchoolYear
+import pt.adcca.model.enums.Weekday
+import pt.adcca.model.ScheduleSlot
 
 data class CreateActivityRequest(
     @field:NotBlank(message = Messages.SEASON_REQUIRED)
@@ -130,6 +132,8 @@ data class ScheduleSlotRequest(
 
     val courtShare: CourtShare? = null,
 )
+
+fun ScheduleSlotRequest.toSlot() = ScheduleSlot(Weekday.valueOf(weekday), startTime, endTime, courtShare)
 
 private const val TIME_PATTERN = "^([01]\\d|2[0-3]):[0-5]\\d$"
 

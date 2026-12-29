@@ -29,13 +29,11 @@ import pt.adcca.controller.dto.toRequest
 import pt.adcca.controller.dto.toResponse
 import pt.adcca.controller.dto.KitGroupResponse
 import pt.adcca.controller.dto.OrderItemDto
-import pt.adcca.controller.dto.OrderItemResponseDto
 import pt.adcca.controller.dto.PickupEmailRequest
 import pt.adcca.controller.dto.SetOrderLinesDeliveredRequest
 import pt.adcca.controller.dto.ShopArticleSettingsRequest
 import pt.adcca.controller.dto.ShopArticleSettingsResponse
 import pt.adcca.controller.dto.OrderKitDto
-import pt.adcca.controller.dto.OrderKitResponse
 import pt.adcca.controller.dto.OverrideEquipmentOrderAmountRequest
 import pt.adcca.controller.dto.PickupEmailResultResponse
 import pt.adcca.controller.dto.UpdateEquipmentItemRequest
@@ -98,7 +96,7 @@ class EquipmentController(
         } else {
             equipmentService.listAll()
         }
-        return items.map { it.toResponse() }
+        return items.map { it.toAdminResponse() }
     }
 
     @GetMapping("/items/sizes")
@@ -116,7 +114,7 @@ class EquipmentController(
             price = request.price,
             availableSizes = request.availableSizes,
             sortOrder = request.sortOrder,
-        ).toResponse()
+        ).toAdminResponse()
     }
 
     @PutMapping("/items/{id}")
@@ -136,7 +134,7 @@ class EquipmentController(
             sortOrder = request.sortOrder,
             imageDocumentId = request.imageDocumentId,
             removeImage = request.removeImage == true,
-        ).toResponse()
+        ).toAdminResponse()
     }
 
     /** Puts the article in the public Loja or takes it out, with what the Loja shows about it. */
@@ -148,7 +146,7 @@ class EquipmentController(
     ): EquipmentItemResponse = shopArticles.update(
         id,
         ShopArticleSettings(request.inShop, request.description, request.soldOut, request.soldOutSizes.orEmpty()),
-    ).toResponse()
+    ).toAdminResponse()
 
     @DeleteMapping("/items/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -333,54 +331,6 @@ class EquipmentController(
         return order.toResponseWithImages()
     }
 
-    private fun EquipmentItem.toResponse() = EquipmentItemResponse(
-        id = id.toString(),
-        name = name,
-        category = category,
-        sport = sport,
-        level = level,
-        price = price,
-        sortOrder = sortOrder,
-        imageUrl = equipmentService.imageUrlOf(this),
-        imageDocumentId = imageDocumentId?.toString(),
-        availableSizes = availableSizes,
-        active = active,
-        shop = ShopArticleSettingsResponse(inShop, description, shopSoldOut, shopSoldOutSizes),
-    )
+    private fun EquipmentItem.toAdminResponse() = toResponse(equipmentService.imageUrlOf(this))
+        .copy(shop = ShopArticleSettingsResponse(inShop, description, shopSoldOut, shopSoldOutSizes))
 }
-
-private fun EquipmentOrder.toResponse(
-    imageUrlMap: Map<String, String?> = emptyMap(),
-) = EquipmentOrderResponse(
-    id = id.toString(),
-    athleteId = athlete?.id?.toString(),
-    athleteName = athlete?.name,
-    parentId = parent?.id?.toString(),
-    parentName = parent?.name,
-    coachId = coach?.id?.toString(),
-    coachName = coach?.name,
-    recipientName = recipientName,
-    items = items.map {
-        OrderItemResponseDto(
-            it.itemId,
-            it.name,
-            it.quantity,
-            it.price,
-            it.size,
-            it.isKitItem,
-            it.kitGroup,
-            imageUrlMap[it.itemId],
-            it.delivered,
-            it.deliveredOn,
-        )
-    },
-    totalAmount = totalAmount,
-    billingMonth = billingMonth,
-    status = status.name,
-    paymentStatus = paymentStatus.name,
-    overrideAmount = overrideAmount,
-    overrideReason = overrideReason,
-    createdAt = createdAt?.toString(),
-    pickupEmailSentAt = pickupEmailSentAt?.toString(),
-    kits = kits.map { OrderKitResponse(it.group, it.quantity, it.price) },
-)

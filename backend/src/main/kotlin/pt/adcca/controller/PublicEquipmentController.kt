@@ -14,17 +14,13 @@ import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.AthleteEquipmentResponse
 import pt.adcca.controller.dto.AthleteKitResponse
 import pt.adcca.controller.dto.CreateEquipmentOrderRequest
-import pt.adcca.controller.dto.EquipmentItemResponse
 import pt.adcca.controller.dto.EquipmentOrderResponse
 import pt.adcca.controller.dto.OrderItemDto
-import pt.adcca.controller.dto.OrderItemResponseDto
 import pt.adcca.controller.dto.OrderKitDto
-import pt.adcca.controller.dto.OrderKitResponse
 import pt.adcca.controller.dto.toRequest
+import pt.adcca.controller.dto.toResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
-import pt.adcca.model.EquipmentItem
-import pt.adcca.model.EquipmentOrder
 import pt.adcca.service.EquipmentOrderService
 import pt.adcca.service.EquipmentService
 import pt.adcca.service.ParentEnrollmentGuard
@@ -46,11 +42,11 @@ class PublicEquipmentController(
                 AthleteKitResponse(
                     kit.name,
                     kit.price,
-                    kit.items.map { it.toResponse() },
+                    kit.items.map { it.toResponse(equipmentService.imageUrlOf(it)) },
                     kit.itemQuantities.mapKeys { it.key.toString() },
                 )
             },
-            extras = result.extras.map { it.toResponse() },
+            extras = result.extras.map { it.toResponse(equipmentService.imageUrlOf(it)) },
         )
     }
 
@@ -80,54 +76,6 @@ class PublicEquipmentController(
             kits = request.kits.orEmpty().map(OrderKitDto::toRequest),
             items = request.items.orEmpty().map(OrderItemDto::toRequest),
         )
-        return order.toOrderResponse()
+        return order.toResponse()
     }
-
-    private fun EquipmentItem.toResponse() = EquipmentItemResponse(
-        id = id.toString(),
-        name = name,
-        category = category,
-        sport = sport,
-        level = level,
-        price = price,
-        sortOrder = sortOrder,
-        imageUrl = equipmentService.imageUrlOf(this),
-        imageDocumentId = imageDocumentId?.toString(),
-        availableSizes = availableSizes,
-        active = active,
-    )
 }
-
-private fun EquipmentOrder.toOrderResponse() = EquipmentOrderResponse(
-    id = id.toString(),
-    athleteId = athlete?.id?.toString(),
-    athleteName = athlete?.name,
-    parentId = parent?.id?.toString(),
-    parentName = parent?.name,
-    coachId = coach?.id?.toString(),
-    coachName = coach?.name,
-    recipientName = recipientName,
-    items = items.map {
-        OrderItemResponseDto(
-            it.itemId,
-            it.name,
-            it.quantity,
-            it.price,
-            it.size,
-            it.isKitItem,
-            it.kitGroup,
-            null,
-            it.delivered,
-            it.deliveredOn,
-        )
-    },
-    totalAmount = totalAmount,
-    billingMonth = billingMonth,
-    status = status.name,
-    paymentStatus = paymentStatus.name,
-    overrideAmount = overrideAmount,
-    overrideReason = overrideReason,
-    createdAt = createdAt?.toString(),
-    pickupEmailSentAt = pickupEmailSentAt?.toString(),
-    kits = kits.map { OrderKitResponse(it.group, it.quantity, it.price) },
-)
