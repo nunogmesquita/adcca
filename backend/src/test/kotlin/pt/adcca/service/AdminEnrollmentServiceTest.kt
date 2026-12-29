@@ -17,7 +17,6 @@ import org.mockito.Mockito.lenient
 import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
@@ -167,17 +166,8 @@ class AdminEnrollmentServiceTest {
         val request = createCreateRequest()
         val activity = createActivity(season)
 
-        whenever(parentService.findOrCreate(
-            email = eq("parent@example.com"),
-            name = eq("Test Parent"),
-            phone = eq("912345678"),
-            nif = eq(null),
-            cc = eq(null),
-            ccValidity = eq(null),
-            relation = eq(ParentRelation.MAE),
-            whatsAppConsent = eq(false),
-            idDocumentType = anyOrNull(),
-        )).thenReturn(parent)
+        val details = ParentDetails(name = "Test Parent", phone = "912345678", relation = ParentRelation.MAE)
+        whenever(parentService.findOrCreate("parent@example.com", details)).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).apply { id = UUID.randomUUID() }
         }
@@ -236,7 +226,7 @@ class AdminEnrollmentServiceTest {
 
         assertEquals("Existing", result.athlete.name)
         verify(athleteRepository, never()).save(any<Athlete>())
-        verify(parentService, never()).findOrCreate(any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())
+        verify(parentService, never()).findOrCreate(any(), any())
         verify(duplicateCheck, never()).afterCommit(any())
     }
 
@@ -383,17 +373,7 @@ class AdminEnrollmentServiceTest {
         val parent = createParent()
         val request = createCreateRequest()
 
-        whenever(parentService.findOrCreate(
-            email = any(),
-            name = any(),
-            phone = any(),
-            nif = anyOrNull(),
-            cc = anyOrNull(),
-            ccValidity = anyOrNull(),
-            relation = any(),
-            whatsAppConsent = any(),
-            idDocumentType = anyOrNull(),
-        )).thenReturn(parent)
+        whenever(parentService.findOrCreate(any(), any())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).apply { id = UUID.randomUUID() }
         }
@@ -410,17 +390,7 @@ class AdminEnrollmentServiceTest {
         val parent = createParent()
         val request = createCreateRequest()
 
-        whenever(parentService.findOrCreate(
-            email = any(),
-            name = any(),
-            phone = any(),
-            nif = anyOrNull(),
-            cc = anyOrNull(),
-            ccValidity = anyOrNull(),
-            relation = any(),
-            whatsAppConsent = any(),
-            idDocumentType = anyOrNull(),
-        )).thenReturn(parent)
+        whenever(parentService.findOrCreate(any(), any())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).apply { id = UUID.randomUUID() }
         }
@@ -444,12 +414,7 @@ class AdminEnrollmentServiceTest {
         val activity = createActivity(season)
         val saved = mutableListOf<Athlete>()
 
-        whenever(
-            parentService.findOrCreate(
-                email = any(), name = any(), phone = any(), nif = anyOrNull(), cc = anyOrNull(),
-                ccValidity = anyOrNull(), relation = any(), whatsAppConsent = any(), idDocumentType = anyOrNull(),
-            ),
-        ).thenReturn(parent)
+        whenever(parentService.findOrCreate(any(), any())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).apply { id = UUID.randomUUID() }.also(saved::add)
         }

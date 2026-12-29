@@ -105,34 +105,34 @@ data class ParentRequest(
 
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
-    val name: String,
+    override val name: String,
 
     @field:NotBlank(message = Messages.PARENT_EMAIL_REQUIRED)
     @field:Email(message = Messages.PARENT_EMAIL_INVALID)
     @field:Size(max = 255)
-    val email: String,
+    override val email: String,
 
     @field:NotBlank(message = Messages.ENROLLMENT_CONTACT_REQUIRED)
     @field:Pattern(regexp = "^9\\d{8}$", message = Messages.PHONE_INVALID)
-    val phone: String,
+    override val phone: String,
 
     @field:Size(max = 9)
     @field:PtNif
-    val nif: String? = null,
+    override val nif: String? = null,
 
     @field:Size(max = 14)
-    val cc: String? = null,
-    val idDocumentType: IdDocumentType? = null,
+    override val cc: String? = null,
+    override val idDocumentType: IdDocumentType? = null,
 
-    val ccValidity: LocalDate? = null,
+    override val ccValidity: LocalDate? = null,
 
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(regexp = "^(PAI|MAE|TUTOR|OUTRO)$", message = Messages.PARENT_RELATION_INVALID)
-    val relation: String,
+    override val relation: String,
 
     @field:NotNull(message = Messages.ENROLLMENT_CONSENT_WHATSAPP_REQUIRED)
-    var whatsAppConsent: Boolean,
-)
+    override var whatsAppConsent: Boolean,
+) : ParentFields
 
 data class ActivitySelectionRequest(
     @field:NotBlank(message = Messages.SPORT_REQUIRED)

@@ -25,8 +25,6 @@ import pt.adcca.model.Parent
 import pt.adcca.model.ParentChangeActor
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
-import pt.adcca.model.enums.IdDocumentType
-import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteCoGuardianRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
@@ -52,46 +50,17 @@ class ParentService(
     private val clock: Clock,
 ) {
 
+    /** The parent with this email, updated with [details]: created if new, brought back if archived. */
     @Transactional
-    fun findOrCreate(
-        email: String,
-        name: String,
-        phone: String?,
-        nif: String?,
-        cc: String?,
-        ccValidity: java.time.LocalDate?,
-        relation: ParentRelation,
-        whatsAppConsent: Boolean,
-        idDocumentType: IdDocumentType? = null,
-    ): Parent {
+    fun findOrCreate(email: String, details: ParentDetails): Parent {
         val normalizedEmail = email.trim().lowercase()
-        val existing = parentRepository.findByEmail(normalizedEmail)
+        val existing = parentRepository.findByEmail(normalizedEmail).orElse(null)
+            ?: parentRepository.findByEmailIncludingDeleted(normalizedEmail).orElse(null)
+                ?.also { it.deletedAt = null }
+            ?: return parentRepository.save(details.newParent(normalizedEmail))
 
-        return if (existing.isPresent) {
-            updateParentFields(
-                existing.get(), name, phone, nif, idDocumentType, cc, ccValidity, relation, whatsAppConsent,
-            )
-        } else {
-            // Check if a soft-deleted parent exists with this email — restore it
-            val softDeleted = parentRepository.findByEmailIncludingDeleted(normalizedEmail)
-            if (softDeleted.isPresent && softDeleted.get().deletedAt != null) {
-                val parent = softDeleted.get()
-                parent.deletedAt = null
-                updateParentFields(parent, name, phone, nif, idDocumentType, cc, ccValidity, relation, whatsAppConsent)
-            } else {
-                parentRepository.save(
-                    Parent(
-                        name = name.trim(),
-                        email = normalizedEmail,
-                        phone = phone,
-                        nif = nif?.ifBlank { null },
-                        ccValidity = ccValidity,
-                        relation = relation,
-                        whatsAppConsent = whatsAppConsent,
-                    ).apply { setIdDocument(idDocumentType, cc) },
-                )
-            }
-        }
+        details.applyTo(existing)
+        return parentRepository.save(existing)
     }
 
     /**
@@ -102,17 +71,7 @@ class ParentService(
      * path that may do so, because the email is proven.
      */
     @Transactional
-    fun findOrCreateForVerifiedSubmission(
-        verifiedEmail: String,
-        name: String,
-        phone: String?,
-        nif: String?,
-        cc: String?,
-        ccValidity: java.time.LocalDate?,
-        relation: ParentRelation,
-        whatsAppConsent: Boolean,
-        idDocumentType: IdDocumentType? = null,
-    ): Parent {
+    fun findOrCreateForVerifiedSubmission(verifiedEmail: String, details: ParentDetails): Parent {
         val normalizedEmail = verifiedEmail.trim().lowercase()
         val existing = parentRepository.findByEmail(normalizedEmail).orElse(null)
             ?: parentRepository.findByEmailIncludingDeleted(normalizedEmail).orElse(null)
@@ -121,23 +80,13 @@ class ParentService(
                     it.deletedAt = null
                     it.reactivatedAt = clock.instant()
                 }
-            ?: return parentRepository.save(
-                Parent(
-                    name = name.trim(),
-                    email = normalizedEmail,
-                    phone = phone,
-                    nif = nif?.ifBlank { null },
-                    ccValidity = ccValidity,
-                    relation = relation,
-                    whatsAppConsent = whatsAppConsent,
-                ).apply { setIdDocument(idDocumentType, cc) },
-            )
+            ?: return parentRepository.save(details.newParent(normalizedEmail))
 
-        if (existing.phone.isNullOrBlank()) existing.phone = phone?.ifBlank { null }
-        if (existing.nif.isNullOrBlank()) existing.nif = nif?.ifBlank { null }
+        if (existing.phone.isNullOrBlank()) existing.phone = details.phone?.ifBlank { null }
+        if (existing.nif.isNullOrBlank()) existing.nif = details.nif?.ifBlank { null }
         if (existing.cc.isNullOrBlank()) {
-            existing.setIdDocument(idDocumentType, cc)
-            existing.ccValidity = ccValidity
+            existing.setIdDocument(details.idDocumentType, details.cc)
+            existing.ccValidity = details.ccValidity
         }
         return parentRepository.save(existing)
     }
@@ -259,17 +208,7 @@ class ParentService(
             throw BadRequestException(Messages.PARENT_EMAIL_EXISTS.format(normalizedEmail))
         }
 
-        val parent = Parent(
-            name = request.name.trim(),
-            email = normalizedEmail,
-            phone = request.phone?.ifBlank { null },
-            nif = request.nif?.ifBlank { null },
-            ccValidity = request.ccValidity,
-            relation = ParentRelation.valueOf(request.relation),
-            whatsAppConsent = request.whatsAppConsent,
-        ).apply { setIdDocument(request.idDocumentType, request.cc) }
-
-        return parentRepository.save(parent)
+        return parentRepository.save(request.toDetails().newParent(normalizedEmail))
     }
 
     @Transactional
@@ -285,7 +224,7 @@ class ParentService(
         }
 
         val before = FamilyFields.of(parent)
-        ParentFieldUpdater.apply(parent, request)
+        request.applyTo(parent)
 
         val saved = parentRepository.save(parent)
         familyChangeLog.recordEdit(parent.id!!, null, ParentChangeActor.ADMIN, before, FamilyFields.of(parent))
@@ -330,27 +269,6 @@ class ParentService(
         parent.deletedAt = null
         val saved = parentRepository.save(parent)
         return mapToDetailResponse(saved)
-    }
-
-    private fun updateParentFields(
-        parent: Parent,
-        name: String,
-        phone: String?,
-        nif: String?,
-        idDocumentType: IdDocumentType?,
-        cc: String?,
-        ccValidity: java.time.LocalDate?,
-        relation: ParentRelation,
-        whatsAppConsent: Boolean,
-    ): Parent {
-        parent.name = name.trim()
-        parent.phone = phone
-        parent.nif = nif?.ifBlank { null }
-        parent.setIdDocument(idDocumentType, cc)
-        parent.ccValidity = ccValidity
-        parent.relation = relation
-        parent.whatsAppConsent = whatsAppConsent
-        return parentRepository.save(parent)
     }
 
     /**

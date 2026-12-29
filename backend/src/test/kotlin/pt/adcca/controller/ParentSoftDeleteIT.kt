@@ -20,6 +20,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.service.ParentDetails
 import pt.adcca.service.ParentService
 
 class ParentSoftDeleteIT : IntegrationTestBase() {
@@ -251,14 +252,8 @@ class ParentSoftDeleteIT : IntegrationTestBase() {
 
         // findOrCreate with the same email should restore the parent
         val restored = parentService.findOrCreate(
-            email = email,
-            name = "Updated Name",
-            phone = "912345678",
-            nif = null,
-            cc = null,
-            ccValidity = null,
-            relation = ParentRelation.MAE,
-            whatsAppConsent = true,
+            email,
+            ParentDetails("Updated Name", phone = "912345678", relation = ParentRelation.MAE, whatsAppConsent = true),
         )
 
         // Should be the same parent (same ID), restored and updated

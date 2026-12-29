@@ -21,7 +21,6 @@ import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.ParentChangeActor
-import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
@@ -30,7 +29,6 @@ import pt.adcca.repository.SportRepository
 import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
 import pt.adcca.service.familychanges.SubmissionSnapshot
-import pt.adcca.service.identity.setIdDocument
 import pt.adcca.service.identity.toIdentity
 
 @Service
@@ -100,17 +98,7 @@ class AdminEnrollmentService(
         val existing = request.athleteId?.let { id ->
             athleteRepository.findById(id).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
         }
-        val parent = existing?.parent ?: parentService.findOrCreate(
-            email = request.parent.email,
-            name = request.parent.name,
-            phone = request.parent.phone,
-            nif = request.parent.nif,
-            cc = request.parent.cc,
-            ccValidity = request.parent.ccValidity,
-            relation = ParentRelation.valueOf(request.parent.relation),
-            whatsAppConsent = request.parent.whatsAppConsent,
-            idDocumentType = request.parent.idDocumentType,
-        )
+        val parent = existing?.parent ?: parentService.findOrCreate(request.parent.email, request.parent.toDetails())
         val athlete = if (existing != null) {
             // An existing athlete gets the new activities only: no second record, nothing to dedupe.
             requireNotAlreadyEnrolled(existing, season, request.selections)
@@ -200,14 +188,7 @@ class AdminEnrollmentService(
         // Update parent
         val parent = submission.parent
         val parentBefore = FamilyFields.of(parent)
-        parent.name = request.parent.name.trim()
-        parent.email = request.parent.email.trim().lowercase()
-        parent.phone = request.parent.phone
-        parent.nif = request.parent.nif?.ifBlank { null }
-        parent.setIdDocument(request.parent.idDocumentType, request.parent.cc)
-        parent.ccValidity = request.parent.ccValidity
-        parent.relation = ParentRelation.valueOf(request.parent.relation)
-        parent.whatsAppConsent = request.parent.whatsAppConsent
+        request.parent.applyTo(parent)
         parentRepository.save(parent)
         familyChangeLog.recordEdit(parent.id!!, null, ParentChangeActor.ADMIN, parentBefore, FamilyFields.of(parent))
 

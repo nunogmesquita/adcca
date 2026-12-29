@@ -33,7 +33,6 @@ import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.enums.EntityType
-import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.SchoolYear
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
@@ -88,17 +87,7 @@ class EnrollmentService(
         }
 
         // An existing parent with this email is reused but never overwritten.
-        val parent = parentService.findOrCreateForVerifiedSubmission(
-            verifiedEmail = verifiedEmail,
-            name = request.parent.name,
-            phone = request.parent.phone,
-            nif = request.parent.nif,
-            cc = request.parent.cc,
-            ccValidity = request.parent.ccValidity,
-            relation = ParentRelation.valueOf(request.parent.relation),
-            whatsAppConsent = request.parent.whatsAppConsent,
-            idDocumentType = request.parent.idDocumentType,
-        )
+        val parent = parentService.findOrCreateForVerifiedSubmission(verifiedEmail, request.parent.toDetails())
 
         // One family's sign-ups run one after the other, so a form sent twice finds the first child.
         parentRepository.lockById(parent.id!!)
@@ -111,21 +100,13 @@ class EnrollmentService(
         // admin follow-up after commit; never blocks the enrollment.
         duplicateCheck.afterCommit(athlete.id!!)
 
-        val activeSeason = requireActiveSeason()
-
-        val submission = buildSubmission(request, athlete, parent, activeSeason.name)
-        submission.idempotencyKey = key
-        submission.snapshot = SubmissionSnapshot.of(submission)
-        val savedSubmission = enrollmentSubmissionRepository.save(submission)
-
-        // Side effects
-        applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
-        autoLinkSiblings(athlete, parent)
-        discountClaimService.record(
+        val savedSubmission = submit(
+            request,
             athlete,
-            request.hasSibling == true,
-            request.isCoachChild,
+            parent,
+            requireActiveSeason(),
             newEducatorChild = athlete.isEducatorChild,
+            idempotencyKey = key,
         )
 
         // Uploads after a sign-up may only target what it created: the new athlete. The parent's
@@ -172,34 +153,17 @@ class EnrollmentService(
         }
 
         // Update the verified parent's details (never re-keyed to the email typed in the form)
-        val parent = parentService.findOrCreate(
-            email = verifiedEmail,
-            name = request.parent.name,
-            phone = request.parent.phone,
-            nif = request.parent.nif,
-            cc = request.parent.cc,
-            ccValidity = request.parent.ccValidity,
-            relation = ParentRelation.valueOf(request.parent.relation),
-            whatsAppConsent = request.parent.whatsAppConsent,
-            idDocumentType = request.parent.idDocumentType,
-        )
+        val parent = parentService.findOrCreate(verifiedEmail, request.parent.toDetails())
 
         // Update athlete fields; a "Sim" to the educator question only goes to the bell if it is new.
         val wasEducatorChild = athlete.isEducatorChild
         updateAthleteFromRequest(athlete, request.athlete, parent)
 
-        // Build submission and enrollments
-        val submission = buildSubmission(request, athlete, parent, activeSeason.name)
-        submission.snapshot = SubmissionSnapshot.of(submission)
-        val savedSubmission = enrollmentSubmissionRepository.save(submission)
-
-        // Side effects
-        applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
-        autoLinkSiblings(athlete, parent)
-        discountClaimService.record(
+        val savedSubmission = submit(
+            request,
             athlete,
-            request.hasSibling == true,
-            request.isCoachChild,
+            parent,
+            activeSeason,
             newEducatorChild = athlete.isEducatorChild && !wasEducatorChild,
         )
 
@@ -219,6 +183,26 @@ class EnrollmentService(
         athlete.parent = parent
         athleteRepository.save(athlete)
         measurementService.reconcile(athlete)
+    }
+
+    /** Saves what a sign-up or renewal form asked for, and does everything that follows from it. */
+    private fun submit(
+        request: EnrollmentSubmissionFieldsRequest,
+        athlete: Athlete,
+        parent: Parent,
+        season: Season,
+        newEducatorChild: Boolean,
+        idempotencyKey: String? = null,
+    ): EnrollmentSubmission {
+        val submission = buildSubmission(request, athlete, parent, season.name)
+        submission.idempotencyKey = idempotencyKey
+        submission.snapshot = SubmissionSnapshot.of(submission)
+        val saved = enrollmentSubmissionRepository.save(submission)
+
+        applyEnrollmentSideEffects(saved, athlete, season, parent)
+        autoLinkSiblings(athlete, parent)
+        discountClaimService.record(athlete, request.hasSibling == true, request.isCoachChild, newEducatorChild)
+        return saved
     }
 
     /**

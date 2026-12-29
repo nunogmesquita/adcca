@@ -17,7 +17,6 @@ import org.mockito.Mockito.lenient
 import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
@@ -178,9 +177,9 @@ class EnrollmentServiceTest {
         )
         parent.id = UUID.randomUUID()
         if (publicSubmission) {
-            whenever(parentService.findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())).thenReturn(parent)
+            whenever(parentService.findOrCreateForVerifiedSubmission(any(), any())).thenReturn(parent)
         } else {
-            whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())).thenReturn(parent)
+            whenever(parentService.findOrCreate(any(), any())).thenReturn(parent)
         }
         return parent
     }
@@ -264,7 +263,7 @@ class EnrollmentServiceTest {
         enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then
-        verify(parentService).findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())
+        verify(parentService).findOrCreateForVerifiedSubmission(any(), any())
     }
 
     @Test
@@ -418,7 +417,7 @@ class EnrollmentServiceTest {
         enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then
-        verify(parentService).findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())
+        verify(parentService).findOrCreateForVerifiedSubmission(any(), any())
     }
 
     @Test
@@ -448,7 +447,7 @@ class EnrollmentServiceTest {
         enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then
-        verify(parentService).findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())
+        verify(parentService).findOrCreateForVerifiedSubmission(any(), any())
     }
 
     // --- Team auto-assignment tests ---
@@ -558,7 +557,7 @@ class EnrollmentServiceTest {
             whatsAppConsent = true,
         )
         parent.id = UUID.randomUUID()
-        whenever(parentService.findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())).thenReturn(parent)
+        whenever(parentService.findOrCreateForVerifiedSubmission(any(), any())).thenReturn(parent)
 
         val existingSibling = Athlete(
             name = "Pedro Silva",
@@ -613,7 +612,7 @@ class EnrollmentServiceTest {
             whatsAppConsent = true,
         )
         parent.id = UUID.randomUUID()
-        whenever(parentService.findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())).thenReturn(parent)
+        whenever(parentService.findOrCreateForVerifiedSubmission(any(), any())).thenReturn(parent)
 
         val existingSibling = Athlete(
             name = "Ana Silva",
@@ -729,9 +728,7 @@ class EnrollmentServiceTest {
 
         enrollmentService.renewEnrollment(request, VERIFIED_EMAIL)
 
-        verify(parentService).findOrCreate(
-            eq(VERIFIED_EMAIL), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull(),
-        )
+        verify(parentService).findOrCreate(eq(VERIFIED_EMAIL), any())
     }
 
     @Test

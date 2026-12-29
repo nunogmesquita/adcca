@@ -27,7 +27,6 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
@@ -383,7 +382,7 @@ class AthleteService(
 
         if (request.parent != null) {
             val parentBefore = FamilyFields.of(athlete.parent)
-            ParentFieldUpdater.apply(athlete.parent, request.parent!!)
+            request.parent!!.applyTo(athlete.parent)
             parentRepository.save(athlete.parent)
             familyChangeLog.recordEdit(
                 athlete.parent.id!!,
@@ -405,13 +404,7 @@ class AthleteService(
         } else {
             val parentData = request.parent
                 ?: throw BadRequestException(Messages.PARENT_DATA_REQUIRED)
-            val parent = Parent(
-                name = parentData.name.trim(),
-                email = parentData.email.trim().lowercase(),
-                relation = ParentRelation.valueOf(parentData.relation),
-            )
-            ParentFieldUpdater.apply(parent, parentData)
-            parentRepository.save(parent)
+            parentRepository.save(parentData.toDetails().newParent(parentData.email.trim().lowercase()))
         }
 
         val athlete = Athlete(

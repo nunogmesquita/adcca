@@ -57,6 +57,7 @@ import pt.adcca.controller.dto.FeriasPaymentPreviewResponse
 import pt.adcca.service.FeriasCalendar
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
+import pt.adcca.service.ParentDetails
 import pt.adcca.service.ParentService
 import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.PublicSubmitterResolver
@@ -550,14 +551,8 @@ class FeriasDesportivasController(
             ?: throw BadRequestException(Messages.PARENT_DATA_REQUIRED)
         // An EE who already exists is reused as they are: the admin form never overwrites their data.
         return parentService.findOrCreateForVerifiedSubmission(
-            verifiedEmail = email,
-            name = name,
-            phone = parentPhone,
-            nif = null,
-            cc = null,
-            ccValidity = null,
-            relation = ParentRelation.OUTRO,
-            whatsAppConsent = false,
+            email,
+            ParentDetails(name, parentPhone, relation = ParentRelation.OUTRO),
         ).id!!
     }
 

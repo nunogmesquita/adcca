@@ -9,7 +9,7 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.IdDocumentType
 import pt.adcca.model.enums.ParentRelation
 
-class ParentFieldUpdaterTest {
+class ParentDetailsTest {
 
     @Test
     fun `apply sets all fields correctly`() {
@@ -30,7 +30,7 @@ class ParentFieldUpdaterTest {
             whatsAppConsent = true,
         )
 
-        ParentFieldUpdater.apply(parent, fields)
+        fields.applyTo(parent)
 
         assertEquals("New Name", parent.name)
         assertEquals("new@example.com", parent.email)
@@ -65,7 +65,7 @@ class ParentFieldUpdaterTest {
             whatsAppConsent = false,
         )
 
-        ParentFieldUpdater.apply(parent, fields)
+        fields.applyTo(parent)
 
         assertNull(parent.phone)
         assertNull(parent.nif)
@@ -95,7 +95,7 @@ class ParentFieldUpdaterTest {
             whatsAppConsent = false,
         )
 
-        ParentFieldUpdater.apply(parent, fields)
+        fields.applyTo(parent)
 
         assertNull(parent.phone)
         assertNull(parent.nif)

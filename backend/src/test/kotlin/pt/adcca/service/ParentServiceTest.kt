@@ -665,14 +665,8 @@ class ParentServiceTest {
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
 
         val result = parentService.findOrCreateForVerifiedSubmission(
-            verifiedEmail = " Ana@Example.com ",
-            name = "Someone Else",
-            phone = "912345678",
-            nif = "987654321",
-            cc = null,
-            ccValidity = null,
-            relation = ParentRelation.PAI,
-            whatsAppConsent = false,
+            " Ana@Example.com ",
+            ParentDetails("Someone Else", phone = "912345678", nif = "987654321", relation = ParentRelation.PAI),
         )
 
         assertEquals("Ana Original", result.name)
@@ -692,14 +686,8 @@ class ParentServiceTest {
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
 
         val result = parentService.findOrCreateForVerifiedSubmission(
-            verifiedEmail = "ana@example.com",
-            name = "Someone Else",
-            phone = null,
-            nif = null,
-            cc = null,
-            ccValidity = null,
-            relation = ParentRelation.PAI,
-            whatsAppConsent = false,
+            "ana@example.com",
+            ParentDetails("Someone Else", phone = null, relation = ParentRelation.PAI),
         )
 
         assertEquals(null, result.deletedAt)
