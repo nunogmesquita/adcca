@@ -1,5 +1,5 @@
 import type { AthleteListItem } from "@/api/athletes";
-import type { BulkPdfGroup } from "@/features/admin/shared/BulkPdfDialog";
+import type { SelectionGroup } from "@/features/admin/shared/BulkSelectionList";
 import { safeName } from "@/utils/pdfUtils";
 
 /**
@@ -8,9 +8,9 @@ import { safeName } from "@/utils/pdfUtils";
  * alphabetically; athletes within a group are sorted alphabetically by name.
  */
 export function groupAthletesBySport(
-	athletes: AthleteListItem[],
+	athletes: readonly AthleteListItem[],
 	zipPrefix: string,
-): BulkPdfGroup[] {
+): SelectionGroup<AthleteListItem>[] {
 	const bySport = new Map<string, AthleteListItem[]>();
 
 	for (const athlete of athletes) {
@@ -27,7 +27,7 @@ export function groupAthletesBySport(
 			return {
 				key: sport,
 				label: `${sport} (${sorted.length})`,
-				athleteIds: sorted.map((a) => a.id),
+				items: sorted,
 				zipName: `${zipPrefix}_${safeName(sport).toLowerCase()}.zip`,
 			};
 		});

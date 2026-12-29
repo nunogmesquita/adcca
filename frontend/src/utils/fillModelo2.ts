@@ -1,6 +1,5 @@
 import type { IdDocumentType } from "@/utils/idDocuments";
-import { downloadForm, downloadFormsZip, openPdfForm, printForms } from "./pdfForms";
-import { safeName } from "./pdfUtils";
+import { openPdfForm, pdfForm } from "./pdfForms";
 
 export interface Modelo2Data {
 	athleteName: string;
@@ -21,13 +20,13 @@ export interface Modelo2Data {
 }
 
 /** The form's document codes: NIC (BI or CC), PAS (passport), TR (título de residência). */
-export const MODELO2_DOCUMENT_CODES: Record<IdDocumentType, string> = {
+const MODELO2_DOCUMENT_CODES: Record<IdDocumentType, string> = {
 	CITIZEN_CARD: "NIC",
 	RESIDENCE_PERMIT: "TR",
 	PASSPORT: "PAS",
 };
 
-export async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
+async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
 	const { setText, setCheckBox, save } = await openPdfForm("/docs/modelo2.pdf");
 
 	const [year, month, day] = data.birthDate.split("-");
@@ -111,15 +110,4 @@ export async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
 	return save();
 }
 
-export async function downloadModelo2(data: Modelo2Data, filename?: string): Promise<void> {
-	downloadForm(await fillModelo2(data), filename ?? `modelo2_${safeName(data.athleteName)}.pdf`);
-}
-
-export const printModelo2 = (data: Modelo2Data) => printModelo2Bulk([data]);
-
-export const printModelo2Bulk = (dataList: Modelo2Data[]) => printForms(dataList, fillModelo2);
-
-export const downloadModelo2Zip = (
-	entries: { data: Modelo2Data; filename: string }[],
-	zipName: string,
-) => downloadFormsZip(entries, fillModelo2, zipName);
+export const modelo2Form = pdfForm("modelo2", fillModelo2);

@@ -12,10 +12,6 @@ import { AdminListState } from "@/features/admin/shared/AdminListState";
 import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { BulkDocumentDownloadDialog } from "@/features/admin/shared/BulkDocumentDownloadDialog";
 import { DocumentsDropdown, documentMenuActions } from "@/features/admin/shared/DocumentsDropdown";
-import {
-	buildDocumentFilename,
-	fetchEntityDocumentUrl,
-} from "@/features/admin/shared/documentUrlHelpers";
 import { peopleExportSubsets } from "@/features/admin/shared/peopleExportSubsets";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
@@ -30,16 +26,11 @@ import {
 	renderCoachCell,
 } from "./coaches.config";
 
-const fetchCoachDocumentUrl = (docType: DocumentType, id: string) =>
-	fetchEntityDocumentUrl(fetchCoachById, docType, id);
-
 interface CoachDownload {
-	key: string;
 	docType: DocumentType;
-	label: () => string;
-	title: () => string;
-	filenamePrefix: () => string;
-	zipName: () => string;
+	label: string;
+	filePrefix: string;
+	zipName: string;
 	/** Who can have this document; everyone when left out. */
 	eligible?: (coach: Coach) => boolean;
 }
@@ -49,83 +40,60 @@ const owesCriminalRecord = (coach: Coach) =>
 	needsCriminalRecord(coach.kind, coach.sports, coach.securityManager);
 const isSecurityManager = (coach: Coach) => coach.securityManager;
 
-const titleOf = (document: () => string) => () =>
-	t("admin.documentsDropdown.documentTitle", {
-		document: document(),
-		entity: t("admin.coaches.title"),
-	});
-
 /** The documents the admin can bulk-download, one dropdown entry and one ZIP each. */
 const COACH_DOWNLOADS: CoachDownload[] = [
 	{
-		key: "fotos",
 		docType: "PHOTO",
-		label: () => t("admin.documentsDropdown.fotos"),
-		title: () => t("admin.documentsDropdown.fotosTitle", { entity: t("admin.coaches.title") }),
-		filenamePrefix: () => t("common.downloads.docPrefixFoto"),
-		zipName: () => t("common.downloads.fotosEquipaTecnica"),
+		label: t("admin.documentsDropdown.fotos"),
+		filePrefix: t("common.downloads.docPrefixFoto"),
+		zipName: t("common.downloads.fotosEquipaTecnica"),
 	},
 	{
-		key: "cc",
 		docType: "CITIZEN_CARD",
-		label: () => t("admin.documentsDropdown.citizenCard"),
-		title: () =>
-			t("admin.documentsDropdown.citizenCardTitle", { entity: t("admin.coaches.title") }),
-		filenamePrefix: () => t("common.downloads.docPrefixCc"),
-		zipName: () => t("common.downloads.ccEquipaTecnica"),
+		label: t("admin.documentsDropdown.citizenCard"),
+		filePrefix: t("common.downloads.docPrefixCc"),
+		zipName: t("common.downloads.ccEquipaTecnica"),
 	},
 	{
-		key: "criminalRecord",
 		docType: "CRIMINAL_RECORD",
-		label: () => t("admin.documentsDropdown.criminalRecord"),
-		title: titleOf(() => t("admin.documentsDropdown.criminalRecord")),
-		filenamePrefix: () => t("common.downloads.docPrefixCriminalRecord"),
-		zipName: () => t("common.downloads.criminalRecordEquipaTecnica"),
+		label: t("admin.documentsDropdown.criminalRecord"),
+		filePrefix: t("common.downloads.docPrefixCriminalRecord"),
+		zipName: t("common.downloads.criminalRecordEquipaTecnica"),
 		eligible: owesCriminalRecord,
 	},
 	{
-		key: "tptd",
 		docType: "TPTD_CERTIFICATE",
-		label: () => t("admin.documentsDropdown.tptd"),
-		title: titleOf(() => t("admin.documentsDropdown.tptd")),
-		filenamePrefix: () => t("common.downloads.docPrefixTptd"),
-		zipName: () => t("common.downloads.tptdEquipaTecnica"),
+		label: t("admin.documentsDropdown.tptd"),
+		filePrefix: t("common.downloads.docPrefixTptd"),
+		zipName: t("common.downloads.tptdEquipaTecnica"),
 		eligible: holdsLicences,
 	},
 	{
-		key: "uefa",
 		docType: "UEFA_LICENSE",
-		label: () => t("admin.documentsDropdown.uefa"),
-		title: titleOf(() => t("admin.documentsDropdown.uefa")),
-		filenamePrefix: () => t("common.downloads.docPrefixUefa"),
-		zipName: () => t("common.downloads.uefaEquipaTecnica"),
+		label: t("admin.documentsDropdown.uefa"),
+		filePrefix: t("common.downloads.docPrefixUefa"),
+		zipName: t("common.downloads.uefaEquipaTecnica"),
 		eligible: holdsLicences,
 	},
 	{
-		key: "linkDeclaration",
 		docType: "LINK_DECLARATION",
-		label: () => t("admin.documentsDropdown.linkDeclaration"),
-		title: titleOf(() => t("admin.documentsDropdown.linkDeclaration")),
-		filenamePrefix: () => t("common.downloads.docPrefixLinkDeclaration"),
-		zipName: () => t("common.downloads.linkDeclarationEquipaTecnica"),
+		label: t("admin.documentsDropdown.linkDeclaration"),
+		filePrefix: t("common.downloads.docPrefixLinkDeclaration"),
+		zipName: t("common.downloads.linkDeclarationEquipaTecnica"),
 		eligible: holdsLicences,
 	},
 	{
-		key: "sbvDiploma",
 		docType: "SBV_DIPLOMA",
-		label: () => t("admin.documentsDropdown.sbvDiploma"),
-		title: titleOf(() => t("admin.documentsDropdown.sbvDiploma")),
-		filenamePrefix: () => t("common.downloads.docPrefixSbvDiploma"),
-		zipName: () => t("common.downloads.sbvDiplomaEquipaTecnica"),
+		label: t("admin.documentsDropdown.sbvDiploma"),
+		filePrefix: t("common.downloads.docPrefixSbvDiploma"),
+		zipName: t("common.downloads.sbvDiplomaEquipaTecnica"),
 		eligible: isSecurityManager,
 	},
 	{
-		key: "securityCourse",
 		docType: "SECURITY_COURSE",
-		label: () => t("admin.documentsDropdown.securityCourse"),
-		title: titleOf(() => t("admin.documentsDropdown.securityCourse")),
-		filenamePrefix: () => t("common.downloads.docPrefixSecurityCourse"),
-		zipName: () => t("common.downloads.securityCourseEquipaTecnica"),
+		label: t("admin.documentsDropdown.securityCourse"),
+		filePrefix: t("common.downloads.docPrefixSecurityCourse"),
+		zipName: t("common.downloads.securityCourseEquipaTecnica"),
 		eligible: isSecurityManager,
 	},
 ];
@@ -133,7 +101,7 @@ const COACH_DOWNLOADS: CoachDownload[] = [
 export function CoachesPage() {
 	const navigate = useNavigate();
 	const [showCreateForm, setShowCreateForm] = useState(false);
-	const [downloadKey, setDownloadKey] = useState<string | null>(null);
+	const [download, setDownload] = useState<CoachDownload | null>(null);
 	const [view, setView] = useListView("coaches");
 
 	const list = useAdminList<Coach, CoachSortField>(coachesConfig);
@@ -176,7 +144,6 @@ export function CoachesPage() {
 
 	const coachesFor = (download: CoachDownload) =>
 		download.eligible ? alphabeticalCoaches.filter(download.eligible) : alphabeticalCoaches;
-	const activeDownload = COACH_DOWNLOADS.find((d) => d.key === downloadKey);
 
 	if (showCreateForm) {
 		return (
@@ -195,11 +162,11 @@ export function CoachesPage() {
 		);
 	}
 
-	const documentItems = COACH_DOWNLOADS.map((download) => ({
-		key: download.key,
-		label: download.label(),
-		count: coachesFor(download).length,
-		onClick: () => setDownloadKey(download.key),
+	const documentItems = COACH_DOWNLOADS.map((item) => ({
+		key: item.docType,
+		label: item.label,
+		count: coachesFor(item).length,
+		onClick: () => setDownload(item),
 	}));
 	const actions = <DocumentsDropdown items={documentItems} />;
 
@@ -242,16 +209,16 @@ export function CoachesPage() {
 				{bulk.resultDialog}
 			</AdminListState>
 
-			{activeDownload && (
+			{download && (
 				<BulkDocumentDownloadDialog
-					title={activeDownload.title()}
-					entities={coachesFor(activeDownload)}
-					fetchDocumentUrl={(id) => fetchCoachDocumentUrl(activeDownload.docType, id)}
-					buildFilename={(entity, doc) =>
-						buildDocumentFilename(activeDownload.filenamePrefix(), entity, doc)
-					}
-					defaultZipName={activeDownload.zipName()}
-					onClose={() => setDownloadKey(null)}
+					document={download.label}
+					entity={t("admin.coaches.title")}
+					people={coachesFor(download)}
+					docType={download.docType}
+					fetchById={fetchCoachById}
+					filePrefix={download.filePrefix}
+					zipName={download.zipName}
+					onClose={() => setDownload(null)}
 				/>
 			)}
 		</AdminListPage>

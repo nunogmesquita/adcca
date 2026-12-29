@@ -1,6 +1,5 @@
 import { ageAt } from "./dateUtils";
-import { downloadForm, downloadFormsZip, openPdfForm, printForms } from "./pdfForms";
-import { safeName } from "./pdfUtils";
+import { openPdfForm, pdfForm } from "./pdfForms";
 
 export interface ExameMedicoData {
 	athleteName: string;
@@ -21,7 +20,7 @@ export function isEligibleForExameMedico(birthDate: string): boolean {
 	return ageAt(birthDate) >= 6;
 }
 
-export async function fillExameMedico(data: ExameMedicoData): Promise<Uint8Array> {
+async function fillExameMedico(data: ExameMedicoData): Promise<Uint8Array> {
 	const { setText, save } = await openPdfForm("/docs/exame_medico.pdf");
 
 	const [year, month, day] = data.birthDate.split("-");
@@ -46,19 +45,4 @@ export async function fillExameMedico(data: ExameMedicoData): Promise<Uint8Array
 	return save();
 }
 
-export async function downloadExameMedico(data: ExameMedicoData, filename?: string): Promise<void> {
-	downloadForm(
-		await fillExameMedico(data),
-		filename ?? `exame_medico_${safeName(data.athleteName)}.pdf`,
-	);
-}
-
-export const printExameMedico = (data: ExameMedicoData) => printExameMedicoBulk([data]);
-
-export const printExameMedicoBulk = (dataList: ExameMedicoData[]) =>
-	printForms(dataList, fillExameMedico);
-
-export const downloadExameMedicoZip = (
-	entries: { data: ExameMedicoData; filename: string }[],
-	zipName: string,
-) => downloadFormsZip(entries, fillExameMedico, zipName);
+export const exameMedicoForm = pdfForm("exame_medico", fillExameMedico);

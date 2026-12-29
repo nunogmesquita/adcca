@@ -1,65 +1,47 @@
 import type React from "react";
 import { useState } from "react";
+import { type AthleteDetail, fetchAthleteById } from "@/api/athletes";
 import type { TeamAthlete } from "@/api/teams.ts";
 import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
+import { BulkSelectionList } from "@/features/admin/shared/BulkSelectionList";
 import { useCheckboxSet } from "@/features/admin/shared/useCheckboxSet";
 import { t } from "@/i18n";
-
-export interface TeamPdfEntry<TData = Record<string, unknown>> {
-	filename: string;
-	data: TData;
-}
+import type { PdfForm } from "@/utils/pdfForms";
 
 interface TeamPdfDialogProps<TData> {
-	athletes: TeamAthlete[];
-	title: string;
-	subtitle: string;
-	onBuildEntry: (athlete: TeamAthlete) => Promise<TeamPdfEntry<TData>>;
-	onPrint: (entries: TeamPdfEntry<TData>[]) => Promise<void>;
-	onDownload: (entries: TeamPdfEntry<TData>[], zipName: string) => Promise<void>;
-	zipBaseName: string;
-	renderAthleteExtra?: (athlete: TeamAthlete) => React.ReactNode;
-	onClose: () => void;
+	readonly athletes: readonly TeamAthlete[];
+	readonly title: string;
+	readonly subtitle: string;
+	readonly form: PdfForm<TData>;
+	/** What the form prints for an athlete, from their place in the team and their full record. */
+	readonly dataOf: (row: TeamAthlete, athlete: AthleteDetail) => TData;
+	readonly zipName: string;
+	/** A note at the end of an athlete's row. */
+	readonly note?: (athlete: TeamAthlete) => React.ReactNode;
+	readonly onClose: () => void;
 }
 
+/** Fills one of the club's forms for a team's athletes, to print or to download. */
 export function TeamPdfDialog<TData>({
 	athletes,
 	title,
 	subtitle,
-	onBuildEntry,
-	onPrint,
-	onDownload,
-	zipBaseName,
-	renderAthleteExtra,
+	form,
+	dataOf,
+	zipName,
+	note,
 	onClose,
-}: Readonly<TeamPdfDialogProps<TData>>) {
-	const { selected, toggle, toggleAll } = useCheckboxSet(athletes.map((a) => a.id));
+}: TeamPdfDialogProps<TData>) {
+	const selection = useCheckboxSet(athletes.map((a) => a.id));
 	const [loading, setLoading] = useState(false);
-	const downloadLabel = selected.size > 1 ? t("common.downloadZip") : t("common.downloadPdf");
+	const chosen = athletes.filter((a) => selection.selected.has(a.id));
 
-	const buildEntries = async () => {
-		const chosen = athletes.filter((a) => selected.has(a.id));
-		return Promise.all(chosen.map((a) => onBuildEntry(a)));
-	};
-
-	const handlePrint = async () => {
-		if (selected.size === 0) return;
+	const run = async (action: (data: TData[]) => Promise<void>) => {
 		setLoading(true);
 		try {
-			const entries = await buildEntries();
-			await onPrint(entries);
-			onClose();
-		} finally {
-			setLoading(false);
-		}
-	};
-
-	const handleDownload = async () => {
-		if (selected.size === 0) return;
-		setLoading(true);
-		try {
-			const entries = await buildEntries();
-			await onDownload(entries, `${zipBaseName}.zip`);
+			await action(
+				await Promise.all(chosen.map(async (a) => dataOf(a, await fetchAthleteById(a.id)))),
+			);
 			onClose();
 		} finally {
 			setLoading(false);
@@ -71,34 +53,7 @@ export function TeamPdfDialog<TData>({
 			{athletes.length === 0 ? (
 				<EmptyState variant="section" message={t("admin.teams.noEligibleAthletes")} />
 			) : (
-				<div className="space-y-1 max-h-64 overflow-y-auto">
-					<label className="flex items-center gap-2 rounded px-2 py-1.5 text-xs font-semibold text-text-light hover:bg-bg-light cursor-pointer">
-						<input
-							type="checkbox"
-							checked={selected.size === athletes.length}
-							onChange={() => toggleAll(athletes.map((a) => a.id))}
-							className="checkbox-primary"
-						/>
-						<span>{t("admin.teams.selectAll")}</span>
-					</label>
-					<div className="border-t border-border pt-1">
-						{athletes.map((a) => (
-							<label
-								key={a.id}
-								className="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-on-surface hover:bg-bg-light cursor-pointer"
-							>
-								<input
-									type="checkbox"
-									checked={selected.has(a.id)}
-									onChange={() => toggle(a.id)}
-									className="checkbox-primary"
-								/>
-								<span className="flex-1 truncate">{a.name}</span>
-								{renderAthleteExtra?.(a)}
-							</label>
-						))}
-					</div>
-				</div>
+				<BulkSelectionList items={athletes} selection={selection} note={note} />
 			)}
 			<DialogFooter>
 				<Button variant="outline" onClick={onClose} disabled={loading}>
@@ -106,20 +61,20 @@ export function TeamPdfDialog<TData>({
 				</Button>
 				<Button
 					variant="outline"
-					onClick={handlePrint}
+					onClick={() => run(form.print)}
 					loading={loading}
 					loadingText={t("common.processing")}
-					disabled={selected.size === 0}
+					disabled={chosen.length === 0}
 				>
 					{t("common.print")}
 				</Button>
 				<Button
-					onClick={handleDownload}
+					onClick={() => run((data) => form.download(data, zipName))}
 					loading={loading}
 					loadingText={t("common.processing")}
-					disabled={selected.size === 0}
+					disabled={chosen.length === 0}
 				>
-					{downloadLabel}
+					{t(chosen.length > 1 ? "common.downloadZip" : "common.downloadPdf")}
 				</Button>
 			</DialogFooter>
 		</Dialog>

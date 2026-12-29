@@ -4,8 +4,9 @@ import { fetchParentById } from "@/api/parents";
 import { Alert, Button, Dialog, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { downloadFilesZip, fetchDocumentBytes } from "@/utils/documentDownload";
-import { type ExameMedicoData, fillExameMedico, printExameMedico } from "@/utils/fillExameMedico";
-import { fillModelo2, type Modelo2Data, printModelo2 } from "@/utils/fillModelo2";
+import { type ExameMedicoData, exameMedicoForm } from "@/utils/fillExameMedico";
+import { type Modelo2Data, modelo2Form } from "@/utils/fillModelo2";
+import type { PdfForm } from "@/utils/pdfForms";
 import { safeName } from "@/utils/pdfUtils";
 
 interface AthleteDocumentsDialogProps {
@@ -29,6 +30,17 @@ interface DocumentOption {
 
 function extensionOf(fileName: string | undefined): string {
 	return fileName?.includes(".") ? (fileName.split(".").pop() as string) : "pdf";
+}
+
+/** A form the club fills with the athlete's data. */
+function filled<T>(key: string, label: string, form: PdfForm<T>, data: T): DocumentOption {
+	return {
+		key,
+		label,
+		available: true,
+		build: async () => ({ filename: form.fileName(data), bytes: await form.fill(data) }),
+		print: () => form.print([data]),
+	};
 }
 
 /**
@@ -82,33 +94,9 @@ export function AthleteDocumentsDialog({
 	}
 
 	const options: DocumentOption[] = [
-		...(modelo2
-			? [
-					{
-						key: "modelo2",
-						label: t("admin.athletes.modelo2"),
-						available: true,
-						build: async () => ({
-							filename: `modelo2_${name}.pdf`,
-							bytes: await fillModelo2(modelo2),
-						}),
-						print: () => printModelo2(modelo2),
-					},
-				]
-			: []),
+		...(modelo2 ? [filled("modelo2", t("admin.athletes.modelo2"), modelo2Form, modelo2)] : []),
 		...(exameMedico
-			? [
-					{
-						key: "exameMedico",
-						label: t("admin.athletes.exameMedico"),
-						available: true,
-						build: async () => ({
-							filename: `exame_medico_${name}.pdf`,
-							bytes: await fillExameMedico(exameMedico),
-						}),
-						print: () => printExameMedico(exameMedico),
-					},
-				]
+			? [filled("exameMedico", t("admin.athletes.exameMedico"), exameMedicoForm, exameMedico)]
 			: []),
 		{
 			key: "photo",

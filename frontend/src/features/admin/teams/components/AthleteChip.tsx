@@ -6,8 +6,8 @@ import { ArchivedBadge, EntityLink, ICONS, Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
-import { downloadExameMedico, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
-import { downloadModelo2 } from "@/utils/fillModelo2.ts";
+import { exameMedicoForm, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
+import { modelo2Form } from "@/utils/fillModelo2.ts";
 import { genderKey } from "@/utils/genderKey";
 import { hasJerseyNumbers } from "@/utils/sportRules";
 import { RosterEntryDialog } from "./RosterEntryDialog";
@@ -50,12 +50,14 @@ export function AthleteChip({
 		setDownloadingPdf(true);
 		try {
 			const full = await fetchAthleteById(athlete.id);
-			await downloadModelo2({
-				...modelo2Fields(full),
-				jerseyNumber: athlete.jerseyNumber,
-				season,
-				level,
-			});
+			await modelo2Form.download([
+				{
+					...modelo2Fields(full),
+					jerseyNumber: athlete.jerseyNumber,
+					season,
+					level,
+				},
+			]);
 		} finally {
 			setDownloadingPdf(false);
 		}
@@ -65,11 +67,13 @@ export function AthleteChip({
 		setDownloadingExameMedico(true);
 		try {
 			const full = await fetchAthleteById(athlete.id);
-			await downloadExameMedico({
-				...exameMedicoFields(full),
-				sport,
-				level,
-			});
+			await exameMedicoForm.download([
+				{
+					...exameMedicoFields(full),
+					sport,
+					level,
+				},
+			]);
 		} finally {
 			setDownloadingExameMedico(false);
 		}

@@ -1,5 +1,8 @@
 import { useState } from "react";
 
+export type CheckboxSet = ReturnType<typeof useCheckboxSet>;
+
+/** Which items of a list are ticked, all of them to begin with. */
 export function useCheckboxSet(initialIds: string[]) {
 	const [selected, setSelected] = useState<Set<string>>(new Set(initialIds));
 

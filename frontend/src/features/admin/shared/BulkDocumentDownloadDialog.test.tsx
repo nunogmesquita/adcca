@@ -1,177 +1,128 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BulkDocumentDownloadDialog } from "./BulkDocumentDownloadDialog";
 
-const mockDownloadDocumentsZip = vi.fn().mockResolvedValue({ downloaded: 2, skipped: 0 });
-vi.mock("@/utils/documentDownload", () => ({
-	downloadDocumentsZip: (...args: unknown[]) => mockDownloadDocumentsZip(...args),
-}));
+const files = vi.hoisted(() => ({ downloadDocumentsZip: vi.fn() }));
+vi.mock("@/utils/documentDownload", () => files);
+
+const PEOPLE = [
+	{ id: "1", name: "Ana Sá" },
+	{ id: "2", name: "Bruno" },
+];
+const doc = (docType: string, downloadUrl: string, fileName: string) => ({
+	docType,
+	downloadUrl,
+	fileName,
+});
+const fetchById = vi.fn();
+
+function open(props: Partial<ComponentProps<typeof BulkDocumentDownloadDialog>> = {}) {
+	const onClose = vi.fn();
+	render(
+		<BulkDocumentDownloadDialog
+			document="Fotos"
+			entity="Atletas"
+			people={PEOPLE}
+			docType="PHOTO"
+			fetchById={fetchById}
+			filePrefix="foto"
+			zipName="fotos.zip"
+			onClose={onClose}
+			{...props}
+		/>,
+	);
+	return onClose;
+}
+
+const zipSelection = async () => {
+	const button = await screen.findByRole("button", { name: "ZIP seleção" });
+	await waitFor(() => expect(button).toBeEnabled());
+	await userEvent.click(button);
+};
+
+beforeEach(() => {
+	fetchById.mockImplementation(async (id: string) => ({
+		photoUrl: `https://s3/${id}`,
+		documents: [doc("PHOTO", `https://s3/${id}.jpg`, `${id}.jpg`)],
+	}));
+	files.downloadDocumentsZip.mockResolvedValue({ downloaded: 2, skipped: 0 });
+});
 
 afterEach(() => {
 	cleanup();
-	vi.clearAllMocks();
+	vi.resetAllMocks();
 });
 
-const ENTITIES = [
-	{ id: "1", name: "Ana" },
-	{ id: "2", name: "Bruno" },
-];
-
-function makeFetchUrl(map: Record<string, { url: string; fileName: string } | undefined>) {
-	return vi.fn(async (id: string) => map[id] ?? { url: null, fileName: null });
-}
-
 describe("BulkDocumentDownloadDialog", () => {
-	it("renders title, subtitle and entity names", async () => {
-		render(
-			<BulkDocumentDownloadDialog
-				title="Fotos — Atletas"
-				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({
-					"1": { url: "https://s3/1.jpg", fileName: "1.jpg" },
-					"2": { url: "https://s3/2.jpg", fileName: "2.jpg" },
-				})}
-				buildFilename={(e) => `${e.name}.jpg`}
-				defaultZipName="fotos.zip"
-				onClose={vi.fn()}
-			/>,
-		);
+	it("downloads everyone's file under their name and closes", async () => {
+		const onClose = open();
 		expect(screen.getByText("Fotos — Atletas")).toBeInTheDocument();
-		expect(screen.getByText("Ana")).toBeInTheDocument();
-		expect(screen.getByText("Bruno")).toBeInTheDocument();
-	});
-
-	it("starts with all entities selected", async () => {
-		render(
-			<BulkDocumentDownloadDialog
-				title="t"
-				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({
-					"1": { url: "u1", fileName: "1.jpg" },
-					"2": { url: "u2", fileName: "2.jpg" },
-				})}
-				buildFilename={(e) => `${e.name}.jpg`}
-				defaultZipName="fotos.zip"
-				onClose={vi.fn()}
-			/>,
-		);
-		expect(screen.getByRole("checkbox", { name: /Selecionar todos/ })).toBeChecked();
-	});
-
-	it("marks entities without a document as 'sem documento'", async () => {
-		render(
-			<BulkDocumentDownloadDialog
-				title="t"
-				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({ "1": { url: "u1", fileName: "1.jpg" } })}
-				buildFilename={(e) => `${e.name}.jpg`}
-				defaultZipName="fotos.zip"
-				onClose={vi.fn()}
-			/>,
-		);
-		expect(await screen.findByText("sem documento")).toBeInTheDocument();
-		// Ana has a doc, Bruno does not
-		const bruno = screen.getByText("Bruno").closest("label");
-		expect(bruno).toContainElement(screen.getByText("sem documento"));
-	});
-
-	it("downloads selection and closes dialog when nothing skipped", async () => {
-		const onClose = vi.fn();
-		const user = userEvent.setup();
-		render(
-			<BulkDocumentDownloadDialog
-				title="t"
-				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({
-					"1": { url: "u1", fileName: "1.jpg" },
-					"2": { url: "u2", fileName: "2.jpg" },
-				})}
-				buildFilename={(e) => `${e.name}.jpg`}
-				defaultZipName="fotos.zip"
-				onClose={onClose}
-			/>,
-		);
-		await waitFor(() => expect(screen.getByRole("button", { name: "ZIP seleção" })).toBeEnabled());
-		await userEvent.click(screen.getByRole("button", { name: "ZIP seleção" }));
-		await waitFor(() => expect(mockDownloadDocumentsZip).toHaveBeenCalledTimes(1));
-		const [entries, zipName] = mockDownloadDocumentsZip.mock.calls[0] as [
-			{ url: string; filename: string }[],
-			string,
-		];
-		expect(entries).toHaveLength(2);
-		expect(zipName).toBe("fotos.zip");
+		await zipSelection();
 		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-		void user;
+		expect(files.downloadDocumentsZip).toHaveBeenCalledWith(
+			[
+				{ url: "https://s3/1", filename: "foto_Ana_Sa.jpg" },
+				{ url: "https://s3/2", filename: "foto_Bruno.jpg" },
+			],
+			"fotos.zip",
+		);
 	});
 
-	it("shows skipped message and does not close when documents are missing", async () => {
-		mockDownloadDocumentsZip.mockResolvedValueOnce({ downloaded: 1, skipped: 1 });
-		const onClose = vi.fn();
-		const user = userEvent.setup();
-		render(
-			<BulkDocumentDownloadDialog
-				title="t"
-				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({ "1": { url: "u1", fileName: "1.jpg" } })}
-				buildFilename={(e) => `${e.name}.jpg`}
-				defaultZipName="fotos.zip"
-				onClose={onClose}
-			/>,
+	it("takes any other document from the person's list", async () => {
+		fetchById.mockResolvedValue({
+			photoUrl: "https://s3/photo",
+			documents: [doc("CITIZEN_CARD", "https://s3/cc", "cartao")],
+		});
+		open({ people: PEOPLE.slice(0, 1), docType: "CITIZEN_CARD", filePrefix: "cc" });
+		const button = screen.getByRole("button", { name: "Descarregar" });
+		await waitFor(() => expect(button).toBeEnabled());
+		await userEvent.click(button);
+		expect(files.downloadDocumentsZip).toHaveBeenCalledWith(
+			[{ url: "https://s3/cc", filename: "cc_Ana_Sa.pdf" }],
+			"fotos.zip",
 		);
-		await waitFor(() => expect(screen.getByRole("button", { name: "ZIP seleção" })).toBeEnabled());
-		await user.click(screen.getByRole("button", { name: "ZIP seleção" }));
-		expect(await screen.findByText(/documento\(s\) em falta/)).toBeInTheDocument();
+	});
+
+	it("marks who has no document, and stays open to say how many were left out", async () => {
+		fetchById.mockImplementation(async (id: string) => ({
+			photoUrl: id === "1" ? "https://s3/1" : null,
+			documents: [],
+		}));
+		files.downloadDocumentsZip.mockResolvedValue({ downloaded: 1, skipped: 1 });
+		const onClose = open();
+		const note = await screen.findByText("sem documento");
+		expect(screen.getByText("Bruno").closest("label")).toContainElement(note);
+		await zipSelection();
+		expect(await screen.findByText(/1 documento\(s\) em falta/)).toBeInTheDocument();
 		expect(onClose).not.toHaveBeenCalled();
 	});
 
-	it("downloads a single-entity group via the group ZIP button", async () => {
-		const user = userEvent.setup();
-		render(
-			<BulkDocumentDownloadDialog
-				title="t"
-				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({
-					"1": { url: "u1", fileName: "1.jpg" },
-					"2": { url: "u2", fileName: "2.jpg" },
-				})}
-				buildFilename={(e) => `${e.name}.jpg`}
-				defaultZipName="fotos.zip"
-				groups={[
-					{ key: "futsal", label: "Futsal (1)", athleteIds: ["1"], zipName: "futsal.zip" },
-					{ key: "andebol", label: "Andebol (1)", athleteIds: ["2"], zipName: "andebol.zip" },
-				]}
-				onClose={vi.fn()}
-			/>,
-		);
-		await waitFor(() => expect(screen.getAllByRole("button", { name: "ZIP" })).toHaveLength(2));
-		await user.click(screen.getAllByRole("button", { name: "ZIP" })[0]);
-		await waitFor(() => expect(mockDownloadDocumentsZip).toHaveBeenCalledTimes(1));
-		const [entries, zipName] = mockDownloadDocumentsZip.mock.calls[0] as [
-			{ filename: string }[],
-			string,
-		];
-		expect(entries).toHaveLength(1);
-		expect(zipName).toBe("futsal.zip");
+	it("downloads one section with its own button", async () => {
+		open({
+			groups: [
+				{ key: "f", label: "Futsal (1)", items: PEOPLE.slice(0, 1), zipName: "futsal.zip" },
+				{ key: "a", label: "Andebol (1)", items: PEOPLE.slice(1), zipName: "andebol.zip" },
+			],
+		});
+		const [futsal] = screen.getAllByRole("button", { name: "ZIP" });
+		await waitFor(() => expect(futsal).toBeEnabled());
+		await userEvent.click(futsal as HTMLElement);
+		const [entries, zipName] = files.downloadDocumentsZip.mock.calls[0] as [unknown[], string];
+		expect([entries.length, zipName]).toEqual([1, "futsal.zip"]);
 	});
 
-	it("closes the dialog when Fechar is clicked", async () => {
-		const onClose = vi.fn();
-		const user = userEvent.setup();
-		render(
-			<BulkDocumentDownloadDialog
-				title="t"
-				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({
-					"1": { url: "u1", fileName: "1.jpg" },
-					"2": { url: "u2", fileName: "2.jpg" },
-				})}
-				buildFilename={(e) => `${e.name}.jpg`}
-				defaultZipName="fotos.zip"
-				onClose={onClose}
-			/>,
-		);
-		await user.click(screen.getByRole("button", { name: "Fechar" }));
+	it("says so when the documents can't be read, instead of waiting forever", async () => {
+		fetchById.mockRejectedValue(new Error("offline"));
+		open();
+		expect(await screen.findByRole("alert")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "ZIP seleção" })).toBeDisabled();
+	});
+
+	it("closes on Fechar", async () => {
+		const onClose = open();
+		await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 });

@@ -1,5 +1,5 @@
 import { downloadFilesZip } from "./documentDownload";
-import { downloadBlob, printPdf } from "./pdfUtils";
+import { downloadBlob, printPdf, safeName } from "./pdfUtils";
 
 // pdf-lib is loaded only when a PDF is built, so the pages that merely link to one stay light.
 const loadPdfLib = () => import("pdf-lib");
@@ -35,29 +35,44 @@ export async function openPdfForm(path: string) {
 	return { setText, setCheckBox, save: () => pdf.save() };
 }
 
-export function downloadForm(bytes: Uint8Array, filename: string) {
-	downloadBlob(pdfBlob(bytes), filename);
+/** What the pages do with one of the forms, given the data of the athletes to fill it for. */
+export interface PdfForm<T> {
+	readonly fill: (data: T) => Promise<Uint8Array>;
+	readonly fileName: (data: T) => string;
+	/** Prints one form per athlete, as a single PDF. */
+	readonly print: (athletes: readonly T[]) => Promise<void>;
+	/** Downloads the form of one athlete, or a ZIP with each when there are several. */
+	readonly download: (athletes: readonly T[], zipName?: string) => Promise<void>;
 }
 
-/** Prints one filled form per item, as a single PDF. */
-export async function printForms<T>(items: T[], fill: (item: T) => Promise<Uint8Array>) {
-	const { PDFDocument } = await loadPdfLib();
-	const whole = await PDFDocument.create();
-	for (const item of items) {
-		const filled = await PDFDocument.load(await fill(item));
-		const pages = await whole.copyPages(filled, filled.getPageIndices());
-		for (const page of pages) whole.addPage(page);
-	}
-	printPdf(pdfBlob(await whole.save()));
-}
-
-/** Downloads one filled form per entry, in a single ZIP. */
-export async function downloadFormsZip<T>(
-	entries: { data: T; filename: string }[],
+/** The form whose files are called "[prefix]_Rui_Costa.pdf" and that [fill] fills in. */
+export function pdfForm<T extends { athleteName: string }>(
+	prefix: string,
 	fill: (data: T) => Promise<Uint8Array>,
-	zipName: string,
-) {
-	const files: Record<string, Uint8Array> = {};
-	for (const { data, filename } of entries) files[filename] = await fill(data);
-	await downloadFilesZip(files, zipName);
+): PdfForm<T> {
+	const fileName = (data: T) => `${prefix}_${safeName(data.athleteName)}.pdf`;
+	return {
+		fill,
+		fileName,
+		async print(athletes) {
+			const { PDFDocument } = await loadPdfLib();
+			const whole = await PDFDocument.create();
+			for (const data of athletes) {
+				const filled = await PDFDocument.load(await fill(data));
+				const pages = await whole.copyPages(filled, filled.getPageIndices());
+				for (const page of pages) whole.addPage(page);
+			}
+			printPdf(pdfBlob(await whole.save()));
+		},
+		async download(athletes, zipName = `${prefix}.zip`) {
+			const [first, ...others] = athletes;
+			if (first && others.length === 0) {
+				downloadBlob(pdfBlob(await fill(first)), fileName(first));
+				return;
+			}
+			const files: Record<string, Uint8Array> = {};
+			for (const data of athletes) files[fileName(data)] = await fill(data);
+			await downloadFilesZip(files, zipName);
+		},
+	};
 }

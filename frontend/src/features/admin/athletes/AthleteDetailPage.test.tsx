@@ -134,24 +134,6 @@ vi.mock("@/api/teams", () => ({
 	removeAthleteFromTeam: (...args: unknown[]) => mockRemoveAthleteFromTeam(...args),
 }));
 
-const mockDownloadModelo2 = vi.fn().mockResolvedValue(undefined);
-const mockPrintModelo2 = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/utils/fillModelo2", () => ({
-	downloadModelo2: (...args: unknown[]) => mockDownloadModelo2(...args),
-	printModelo2: (...args: unknown[]) => mockPrintModelo2(...args),
-}));
-
-const mockDownloadExameMedico = vi.fn().mockResolvedValue(undefined);
-const mockPrintExameMedico = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/utils/fillExameMedico", () => ({
-	downloadExameMedico: (...args: unknown[]) => mockDownloadExameMedico(...args),
-	printExameMedico: (...args: unknown[]) => mockPrintExameMedico(...args),
-	isEligibleForExameMedico: (birthDate: string) => {
-		const year = Number(birthDate.split("-")[0]);
-		return year <= 2020;
-	},
-}));
-
 vi.mock("@/api/athleteLifecycle", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/api/athleteLifecycle")>()),
 	fetchAthleteHistory: vi.fn().mockResolvedValue([]),
@@ -188,10 +170,6 @@ describe("AthleteDetailPage", () => {
 		mockFetchAthleteTeams.mockClear();
 		mockAddAthletesToTeam.mockClear();
 		mockRemoveAthleteFromTeam.mockClear();
-		mockDownloadModelo2.mockClear();
-		mockPrintModelo2.mockClear();
-		mockDownloadExameMedico.mockClear();
-		mockPrintExameMedico.mockClear();
 		mockFetchAthletePayments.mockClear();
 		mockFetchAthleteById.mockResolvedValue(baseAthlete);
 		mockFetchTeams.mockResolvedValue([]);

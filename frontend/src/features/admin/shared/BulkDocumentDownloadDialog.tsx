@@ -1,204 +1,132 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button, Dialog, LoadingState } from "@/components/ui";
+import { useState } from "react";
+import type { DocumentType } from "@/api/documents";
+import { Alert, Button, Dialog, LoadingState } from "@/components/ui";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
-import type { DocumentDownloadEntry } from "@/utils/documentDownload";
 import { downloadDocumentsZip } from "@/utils/documentDownload";
-import type { BulkPdfGroup } from "./BulkPdfDialog";
+import { safeName } from "@/utils/pdfUtils";
+import { BulkSelectionList, type SelectionGroup, type SelectionItem } from "./BulkSelectionList";
 import { useCheckboxSet } from "./useCheckboxSet";
 
-export interface DocumentDownloadEntity {
-	id: string;
-	name: string;
+/** The full record of an athlete, a parent or a coach: the documents the club holds for them. */
+interface DocumentHolder {
+	readonly documents: readonly {
+		readonly docType: string;
+		readonly downloadUrl: string | null;
+		readonly fileName: string;
+	}[];
+	readonly photoUrl?: string | null;
 }
 
-export interface DocumentUrlResult {
-	url: string | null;
-	fileName: string | null;
-}
-
-const NO_DOCUMENT: DocumentUrlResult = { url: null, fileName: null };
-
-interface BulkDocumentDownloadDialogProps {
-	title: string;
-	entities: DocumentDownloadEntity[];
-	/** Resolves the pre-signed download URL and original file name for a given entity. */
-	fetchDocumentUrl: (id: string) => Promise<DocumentUrlResult>;
-	buildFilename: (entity: DocumentDownloadEntity, doc: DocumentUrlResult) => string;
-	/** Default zip name for the global selection download */
-	defaultZipName: string;
-	/**
-	 * Optional grouping. When provided the list is split into collapsible sections
-	 * each with their own ZIP button.
-	 */
-	groups?: BulkPdfGroup[];
-	onClose: () => void;
+interface BulkDocumentDownloadDialogProps<T extends SelectionItem> {
+	/** The document's name, such as "Fotos". */
+	readonly document: string;
+	/** Whose documents they are, such as "Atletas". */
+	readonly entity: string;
+	readonly people: readonly T[];
+	readonly docType: DocumentType;
+	readonly fetchById: (id: string) => Promise<DocumentHolder>;
+	/** Names each file: "foto" makes "foto_Joao_Silva.jpg". */
+	readonly filePrefix: string;
+	/** The ZIP of everything ticked. */
+	readonly zipName: string;
+	/** Sections with their own ZIP button. */
+	readonly groups?: readonly SelectionGroup<T>[];
+	readonly onClose: () => void;
 }
 
 /**
- * Selection dialog for bulk-downloading existing documents (photos, CC cards, ...)
- * as a ZIP. Unlike BulkPdfDialog, no PDF is generated: pre-signed URLs are fetched
- * and the resulting files are bundled as-is.
+ * Downloads one kind of document (photos, CC cards, ...) of many people as a ZIP. Unlike
+ * BulkPdfDialog, no PDF is generated: the files the club holds are bundled as they are.
  */
-export function BulkDocumentDownloadDialog({
-	title,
-	entities,
-	fetchDocumentUrl,
-	buildFilename,
-	defaultZipName,
+export function BulkDocumentDownloadDialog<T extends SelectionItem>({
+	document,
+	entity,
+	people,
+	docType,
+	fetchById,
+	filePrefix,
+	zipName,
 	groups,
 	onClose,
-}: Readonly<BulkDocumentDownloadDialogProps>) {
-	const { selected, toggle, toggleAll, toggleGroup } = useCheckboxSet(entities.map((e) => e.id));
-	const [docMap, setDocMap] = useState<Map<string, DocumentUrlResult>>(new Map());
-	const [loadingUrls, setLoadingUrls] = useState(true);
+}: BulkDocumentDownloadDialogProps<T>) {
+	const selection = useCheckboxSet(people.map((p) => p.id));
 	const [downloading, setDownloading] = useState(false);
-	const [skippedMessage, setSkippedMessage] = useState<string | null>(null);
+	const [skipped, setSkipped] = useState(0);
+	const chosen = people.filter((p) => selection.selected.has(p.id));
+	const files = useAsync(
+		async () =>
+			new Map(
+				await Promise.all(
+					people.map(async (p) => [p.id, fileOf(await fetchById(p.id), docType)] as const),
+				),
+			),
+		[],
+	);
+	const busy = files.status !== "ready" || downloading;
 
-	const entityMap = useMemo(() => {
-		const map = new Map<string, DocumentDownloadEntity>();
-		for (const e of entities) map.set(e.id, e);
-		return map;
-	}, [entities]);
-
-	useEffect(() => {
-		let cancelled = false;
-		setLoadingUrls(true);
-		Promise.all(entities.map(async (e) => [e.id, await fetchDocumentUrl(e.id)] as const)).then(
-			(pairs) => {
-				if (cancelled) return;
-				setDocMap(new Map(pairs));
-				setLoadingUrls(false);
-			},
-		);
-		return () => {
-			cancelled = true;
-		};
-		// entities identity changes only when the parent recomputes the filtered list
-	}, [entities, fetchDocumentUrl]);
-
-	const buildEntries = (ids: string[]): DocumentDownloadEntry[] => {
-		const entries: DocumentDownloadEntry[] = [];
-		for (const id of ids) {
-			const entity = entityMap.get(id);
-			if (!entity) continue;
-			const doc = docMap.get(id) ?? NO_DOCUMENT;
-			entries.push({ url: doc.url, filename: buildFilename(entity, doc) });
-		}
-		return entries;
-	};
-
-	const runDownload = async (ids: string[], zipName: string) => {
-		if (ids.length === 0) return;
+	const download = async (list: readonly T[], name: string) => {
 		setDownloading(true);
-		setSkippedMessage(null);
+		setSkipped(0);
 		try {
-			const entries = buildEntries(ids);
-			const result = await downloadDocumentsZip(entries, zipName);
-			if (result.skipped > 0) {
-				setSkippedMessage(t("admin.documentsDropdown.skippedMessage", { count: result.skipped }));
-			} else {
-				onClose();
-			}
+			const entries = list.map((person) => {
+				const { url = null, extension = "pdf" } = files.data?.get(person.id) ?? {};
+				return { url, filename: `${filePrefix}_${safeName(person.name)}.${extension}` };
+			});
+			const result = await downloadDocumentsZip(entries, name);
+			if (result.skipped > 0) setSkipped(result.skipped);
+			else onClose();
 		} finally {
 			setDownloading(false);
 		}
 	};
 
-	const handleDownloadSelection = () => runDownload([...selected], defaultZipName);
-	const handleDownloadGroup = (ids: string[], zipName: string) => runDownload(ids, zipName);
-
-	const busy = loadingUrls || downloading;
-
 	return (
 		<Dialog
-			open={true}
+			open
 			onClose={onClose}
-			title={title}
+			title={t("admin.documentsDropdown.documentTitle", { document, entity })}
 			description={t("admin.documentsDropdown.selectSubtitle")}
 		>
-			{/* Global controls */}
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				<label className="flex items-center gap-2 text-xs font-semibold text-text-light cursor-pointer">
-					<input
-						type="checkbox"
-						checked={selected.size === entities.length}
-						onChange={() => toggleAll(entities.map((e) => e.id))}
-						className="checkbox-primary"
-					/>
-					{t("admin.shared.selectAll", { count: entities.length })}
-				</label>
-				<Button size="sm" disabled={busy || selected.size === 0} onClick={handleDownloadSelection}>
-					{selected.size > 1
-						? t("admin.documentsDropdown.downloadSelection")
-						: t("admin.documentsDropdown.downloadSelectionSingle")}
-				</Button>
-			</div>
-
-			{/* Entity list — grouped or flat */}
-			<div className="mt-3 max-h-96 overflow-y-auto border-t border-border pt-3">
-				{groups ? (
-					<div className="space-y-3">
-						{groups.map((group) => {
-							const allChecked = group.athleteIds.every((id) => selected.has(id));
-							const someChecked = group.athleteIds.some((id) => selected.has(id));
-							return (
-								<div key={group.key}>
-									<div className="flex items-center justify-between mb-1">
-										<label className="flex items-center gap-2 text-xs font-semibold text-text-light cursor-pointer">
-											<input
-												type="checkbox"
-												checked={allChecked}
-												ref={(el) => {
-													if (el) el.indeterminate = someChecked && !allChecked;
-												}}
-												onChange={() => toggleGroup(group.athleteIds)}
-												className="checkbox-primary"
-											/>
-											{group.label}
-										</label>
-										<Button
-											size="sm"
-											disabled={busy}
-											onClick={() => handleDownloadGroup(group.athleteIds, group.zipName)}
-										>
-											ZIP
-										</Button>
-									</div>
-									<div className="space-y-0.5">
-										{group.athleteIds.map((id) => (
-											<EntityRow
-												key={id}
-												entity={entityMap.get(id)}
-												checked={selected.has(id)}
-												onToggle={() => toggle(id)}
-												hasDocument={loadingUrls ? undefined : docMap.get(id)?.url != null}
-											/>
-										))}
-									</div>
-								</div>
-							);
-						})}
-					</div>
-				) : (
-					<div className="space-y-0.5">
-						{entities.map((e) => (
-							<EntityRow
-								key={e.id}
-								entity={e}
-								checked={selected.has(e.id)}
-								onToggle={() => toggle(e.id)}
-								hasDocument={loadingUrls ? undefined : docMap.get(e.id)?.url != null}
-							/>
-						))}
-					</div>
+			<BulkSelectionList
+				items={people}
+				selection={selection}
+				groups={groups}
+				actions={
+					<Button
+						size="sm"
+						disabled={busy || chosen.length === 0}
+						onClick={() => download(chosen, zipName)}
+					>
+						{chosen.length > 1
+							? t("admin.documentsDropdown.downloadSelection")
+							: t("admin.documentsDropdown.downloadSelectionSingle")}
+					</Button>
+				}
+				groupActions={(group) => (
+					<Button size="sm" disabled={busy} onClick={() => download(group.items, group.zipName)}>
+						ZIP
+					</Button>
 				)}
-			</div>
+				note={(person) =>
+					files.data?.get(person.id)?.url === null && (
+						<span className="text-xs text-text-light">
+							{t("admin.documentsDropdown.semDocumento")}
+						</span>
+					)
+				}
+			/>
 
-			{loadingUrls && <LoadingState className="mt-3" />}
+			{files.status === "loading" && <LoadingState className="mt-3" />}
+			{files.status === "error" && <Alert className="mt-3">{t("common.loadError")}</Alert>}
 			{downloading && (
 				<p className="mt-3 text-xs text-text-light">{t("admin.athletes.processing")}</p>
 			)}
-			{skippedMessage && <p className="mt-3 text-xs text-status-warning-text">{skippedMessage}</p>}
+			{skipped > 0 && (
+				<p className="mt-3 text-xs text-status-warning-text">
+					{t("admin.documentsDropdown.skippedMessage", { count: skipped })}
+				</p>
+			)}
 
 			<div className="mt-4 flex justify-end">
 				<Button variant="outline" onClick={onClose} disabled={downloading}>
@@ -209,25 +137,11 @@ export function BulkDocumentDownloadDialog({
 	);
 }
 
-function EntityRow({
-	entity,
-	checked,
-	onToggle,
-	hasDocument,
-}: Readonly<{
-	entity: DocumentDownloadEntity | undefined;
-	checked: boolean;
-	onToggle: () => void;
-	hasDocument: boolean | undefined;
-}>) {
-	if (!entity) return null;
-	return (
-		<label className="flex items-center gap-2 rounded px-2 py-1 text-sm text-on-surface hover:bg-bg-light cursor-pointer">
-			<input type="checkbox" checked={checked} onChange={onToggle} className="checkbox-primary" />
-			<span className="flex-1 truncate">{entity.name}</span>
-			{hasDocument === false && (
-				<span className="text-xs text-text-light">{t("admin.documentsDropdown.semDocumento")}</span>
-			)}
-		</label>
-	);
+/** Where someone's document is and its extension; no URL when the club does not hold it. */
+function fileOf(holder: DocumentHolder, docType: DocumentType) {
+	const document = holder.documents.find((d) => d.docType === docType);
+	return {
+		url: (docType === "PHOTO" ? holder.photoUrl : null) ?? document?.downloadUrl ?? null,
+		extension: document?.fileName.includes(".") ? document.fileName.split(".").pop() : "pdf",
+	};
 }

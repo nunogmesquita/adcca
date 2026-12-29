@@ -37,7 +37,7 @@ describe("groupAthletesBySport", () => {
 		const athletes = [makeAthlete({ id: "1", name: "Ana", activeSports: ["Futsal", "Andebol"] })];
 		const groups = groupAthletesBySport(athletes, "fotos");
 		expect(groups).toHaveLength(2);
-		expect(groups.every((g) => g.athleteIds.includes("1"))).toBe(true);
+		expect(groups.every((g) => g.items.some((a) => a.id === "1"))).toBe(true);
 	});
 
 	it("sorts groups alphabetically by sport", () => {
@@ -57,7 +57,7 @@ describe("groupAthletesBySport", () => {
 			makeAthlete({ id: "3", name: "Bruno", activeSports: ["Futsal"] }),
 		];
 		const groups = groupAthletesBySport(athletes, "fotos");
-		expect(groups[0]?.athleteIds).toEqual(["2", "3", "1"]);
+		expect(groups[0]?.items.map((a) => a.id)).toEqual(["2", "3", "1"]);
 	});
 
 	it("includes count and zip name in the group label", () => {

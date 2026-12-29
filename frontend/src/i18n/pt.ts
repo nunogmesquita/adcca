@@ -1500,10 +1500,7 @@ export const pt = {
 			fotos: "Fotos",
 			citizenCard: "Cartão de Cidadão",
 			semDocumento: "sem documento",
-			fotosTitle: "Fotos — {{entity}}",
-			citizenCardTitle: "Cartão de Cidadão — {{entity}}",
 			identityDocument: "Documento de identificação",
-			identityDocumentTitle: "Documento de identificação — {{entity}}",
 			documentTitle: "{{document}} — {{entity}}",
 			criminalRecord: "Registo criminal",
 			tptd: "Cédula de treinador (TPTD)",
@@ -3501,7 +3498,6 @@ export const pt = {
 			scheduleHint: "Se nenhum for selecionado, herda todos os horários da atividade",
 			selectPlaceholder: "Selecionar...",
 			noEligibleAthletes: "Nenhum atleta elegível.",
-			selectAll: "Selecionar todos",
 		},
 		birthdays: {
 			title: "Aniversários",

@@ -8,24 +8,16 @@ const mocks = vi.hoisted(() => ({
 	fetchParentById: vi.fn(),
 	downloadFilesZip: vi.fn(),
 	fetchDocumentBytes: vi.fn(),
-	fillModelo2: vi.fn(),
-	fillExameMedico: vi.fn(),
-	printModelo2: vi.fn(),
-	printExameMedico: vi.fn(),
+	modelo2: { fill: vi.fn(), fileName: () => "modelo2_Ana_Silva.pdf", print: vi.fn() },
+	exameMedico: { fill: vi.fn(), fileName: () => "exame_medico_Ana_Silva.pdf", print: vi.fn() },
 }));
 vi.mock("@/api/parents", () => ({ fetchParentById: mocks.fetchParentById }));
 vi.mock("@/utils/documentDownload", () => ({
 	downloadFilesZip: mocks.downloadFilesZip,
 	fetchDocumentBytes: mocks.fetchDocumentBytes,
 }));
-vi.mock("@/utils/fillModelo2", () => ({
-	fillModelo2: mocks.fillModelo2,
-	printModelo2: mocks.printModelo2,
-}));
-vi.mock("@/utils/fillExameMedico", () => ({
-	fillExameMedico: mocks.fillExameMedico,
-	printExameMedico: mocks.printExameMedico,
-}));
+vi.mock("@/utils/fillModelo2", () => ({ modelo2Form: mocks.modelo2 }));
+vi.mock("@/utils/fillExameMedico", () => ({ exameMedicoForm: mocks.exameMedico }));
 
 const athlete = {
 	name: "Ana Silva",
@@ -46,8 +38,8 @@ beforeEach(() => {
 		],
 	});
 	mocks.fetchDocumentBytes.mockResolvedValue(bytes);
-	mocks.fillModelo2.mockResolvedValue(bytes);
-	mocks.fillExameMedico.mockResolvedValue(bytes);
+	mocks.modelo2.fill.mockResolvedValue(bytes);
+	mocks.exameMedico.fill.mockResolvedValue(bytes);
 });
 
 afterEach(() => {
@@ -70,9 +62,9 @@ describe("AthleteDocumentsDialog", () => {
 		);
 
 		await userEvent.click(await screen.findByRole("button", { name: "Imprimir Exame médico" }));
-		expect(mocks.printExameMedico).toHaveBeenCalledWith(exameMedico);
+		expect(mocks.exameMedico.print).toHaveBeenCalledWith([exameMedico]);
 		await userEvent.click(screen.getByRole("button", { name: "Imprimir Modelo 2" }));
-		expect(mocks.printModelo2).toHaveBeenCalledWith(modelo2);
+		expect(mocks.modelo2.print).toHaveBeenCalledWith([modelo2]);
 		// Stored files are only downloaded.
 		expect(screen.queryByRole("button", { name: "Imprimir Foto" })).toBeNull();
 	});

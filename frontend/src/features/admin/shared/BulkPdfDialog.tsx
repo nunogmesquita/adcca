@@ -1,218 +1,105 @@
-import { useMemo, useState } from "react";
-import { type AthleteListItem, fetchAthleteById } from "@/api/athletes";
+import { useState } from "react";
+import { type AthleteDetail, type AthleteListItem, fetchAthleteById } from "@/api/athletes";
 import { Button, Dialog } from "@/components/ui";
 import { t } from "@/i18n";
-import { useCheckboxSet } from "./useCheckboxSet.ts";
-
-export interface BulkPdfEntry<TData = Record<string, unknown>> {
-	filename: string;
-	data: TData;
-}
-
-export interface BulkPdfGroup {
-	key: string;
-	label: string;
-	athleteIds: string[];
-	zipName: string;
-}
+import type { PdfForm } from "@/utils/pdfForms";
+import { BulkSelectionList, type SelectionGroup } from "./BulkSelectionList";
+import { useCheckboxSet } from "./useCheckboxSet";
 
 interface BulkPdfDialogProps<TData> {
-	title: string;
-	subtitle: string;
-	athletes: AthleteListItem[];
-	/** Convert a fetched athlete detail into a PDF entry */
-	onBuildEntry: (
-		listItem: AthleteListItem,
-		full: Awaited<ReturnType<typeof fetchAthleteById>>,
-	) => BulkPdfEntry<TData>;
-	/** Print bulk */
-	onPrint: (entries: BulkPdfEntry<TData>[]) => Promise<void>;
-	/** Download (single PDF or ZIP) */
-	onDownload: (entries: BulkPdfEntry<TData>[], zipName: string) => Promise<void>;
-	/** Default zip name for global selection download */
-	defaultZipName: string;
-	/**
-	 * Optional grouping. When provided the list is split into collapsible sections
-	 * each with their own Imprimir / ZIP buttons.
-	 */
-	groups?: BulkPdfGroup[];
-	onClose: () => void;
+	readonly title: string;
+	readonly subtitle: string;
+	readonly athletes: readonly AthleteListItem[];
+	readonly form: PdfForm<TData>;
+	/** What the form prints for an athlete, from their row in the list and their full record. */
+	readonly dataOf: (row: AthleteListItem, athlete: AthleteDetail) => TData;
+	/** The ZIP of everything ticked. */
+	readonly zipName: string;
+	/** Sections with their own Imprimir and ZIP buttons. */
+	readonly groups: readonly SelectionGroup<AthleteListItem>[];
+	readonly onClose: () => void;
 }
 
+/** Fills one of the club's forms for many athletes, to print or to download. */
 export function BulkPdfDialog<TData>({
 	title,
 	subtitle,
 	athletes,
-	onBuildEntry,
-	onPrint,
-	onDownload,
-	defaultZipName,
+	form,
+	dataOf,
+	zipName,
 	groups,
 	onClose,
-}: Readonly<BulkPdfDialogProps<TData>>) {
-	const { selected, toggle, toggleAll, toggleGroup } = useCheckboxSet(athletes.map((a) => a.id));
-	const [loading, setLoading] = useState(false);
+}: BulkPdfDialogProps<TData>) {
+	const selection = useCheckboxSet(athletes.map((a) => a.id));
 	const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+	const chosen = athletes.filter((a) => selection.selected.has(a.id));
 
-	// Build a Map<id, AthleteListItem> for fast lookup
-	const athleteMap = useMemo(() => {
-		const map = new Map<string, AthleteListItem>();
-		for (const a of athletes) map.set(a.id, a);
-		return map;
-	}, [athletes]);
-
-	const fetchEntries = async (
-		ids: string[],
-		onProgressCb?: (n: number) => void,
-	): Promise<BulkPdfEntry<TData>[]> => {
-		const entries: BulkPdfEntry<TData>[] = [];
-		let i = 0;
-		for (const id of ids) {
-			const listItem = athleteMap.get(id);
-			if (!listItem) continue;
-			const full = await fetchAthleteById(id);
-			entries.push(onBuildEntry(listItem, full));
-			onProgressCb?.(++i);
-		}
-		return entries;
-	};
-
-	const run = async (ids: string[], action: (entries: BulkPdfEntry<TData>[]) => Promise<void>) => {
-		if (ids.length === 0) return;
-		setLoading(true);
-		setProgress({ done: 0, total: ids.length });
+	const run = async (
+		rows: readonly AthleteListItem[],
+		action: (data: TData[]) => Promise<void>,
+	) => {
+		setProgress({ done: 0, total: rows.length });
 		try {
-			const entries = await fetchEntries(ids, (done) => setProgress({ done, total: ids.length }));
-			await action(entries);
+			const data: TData[] = [];
+			for (const row of rows) {
+				data.push(dataOf(row, await fetchAthleteById(row.id)));
+				setProgress({ done: data.length, total: rows.length });
+			}
+			await action(data);
 			onClose();
 		} finally {
-			setLoading(false);
 			setProgress(null);
 		}
 	};
-
-	const handlePrintSelection = () => run([...selected], (entries) => onPrint(entries));
-	const handleDownloadSelection = () =>
-		run([...selected], (entries) => onDownload(entries, defaultZipName));
-	const handlePrintGroup = (ids: string[]) => run(ids, (entries) => onPrint(entries));
-	const handleDownloadGroup = (ids: string[], zipName: string) =>
-		run(ids, (entries) => onDownload(entries, zipName));
+	const download = (rows: readonly AthleteListItem[], name: string) =>
+		run(rows, (data) => form.download(data, name));
 
 	return (
-		<Dialog open={true} onClose={onClose} title={title} description={subtitle}>
-			{/* Global controls */}
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				<label className="flex items-center gap-2 text-xs font-semibold text-text-light cursor-pointer">
-					<input
-						type="checkbox"
-						checked={selected.size === athletes.length}
-						onChange={() => toggleAll(athletes.map((a) => a.id))}
-						className="checkbox-primary"
-					/>
-					{t("admin.shared.selectAll", { count: String(athletes.length) })}
-				</label>
-				<div className="flex gap-1.5">
-					<Button
-						variant="outline"
-						size="sm"
-						disabled={loading || selected.size === 0}
-						onClick={handlePrintSelection}
-					>
-						{t("admin.shared.printSelection")}
-					</Button>
-					<Button
-						size="sm"
-						disabled={loading || selected.size === 0}
-						onClick={handleDownloadSelection}
-					>
-						{selected.size > 1 ? t("admin.shared.zipSelection") : t("admin.shared.pdfSelection")}
-					</Button>
-				</div>
-			</div>
-
-			{/* Athlete list — grouped or flat */}
-			<div className="mt-3 max-h-96 overflow-y-auto border-t border-border pt-3">
-				{groups ? (
-					<div className="space-y-3">
-						{groups.map((group) => {
-							const allChecked = group.athleteIds.every((id) => selected.has(id));
-							const someChecked = group.athleteIds.some((id) => selected.has(id));
-							return (
-								<div key={group.key}>
-									<div className="flex items-center justify-between mb-1">
-										<label className="flex items-center gap-2 text-xs font-semibold text-text-light cursor-pointer">
-											<input
-												type="checkbox"
-												checked={allChecked}
-												ref={(el) => {
-													if (el) el.indeterminate = someChecked && !allChecked;
-												}}
-												onChange={() => toggleGroup(group.athleteIds)}
-												className="checkbox-primary"
-											/>
-											{group.label}
-										</label>
-										<div className="flex gap-1">
-											<Button
-												variant="outline"
-												size="sm"
-												disabled={loading}
-												onClick={() => handlePrintGroup(group.athleteIds)}
-											>
-												{t("common.print")}
-											</Button>
-											<Button
-												size="sm"
-												disabled={loading}
-												onClick={() => handleDownloadGroup(group.athleteIds, group.zipName)}
-											>
-												ZIP
-											</Button>
-										</div>
-									</div>
-									<div className="space-y-0.5">
-										{group.athleteIds.map((id) => {
-											const a = athleteMap.get(id);
-											if (!a) return null;
-											return (
-												<label
-													key={id}
-													className="flex items-center gap-2 rounded px-2 py-1 text-sm text-on-surface hover:bg-bg-light cursor-pointer"
-												>
-													<input
-														type="checkbox"
-														checked={selected.has(id)}
-														onChange={() => toggle(id)}
-														className="checkbox-primary"
-													/>
-													<span className="flex-1 truncate">{a.name}</span>
-												</label>
-											);
-										})}
-									</div>
-								</div>
-							);
-						})}
+		<Dialog open onClose={onClose} title={title} description={subtitle}>
+			<BulkSelectionList
+				items={athletes}
+				selection={selection}
+				groups={groups}
+				actions={
+					<div className="flex gap-1.5">
+						<Button
+							variant="outline"
+							size="sm"
+							disabled={progress !== null || chosen.length === 0}
+							onClick={() => run(chosen, form.print)}
+						>
+							{t("admin.shared.printSelection")}
+						</Button>
+						<Button
+							size="sm"
+							disabled={progress !== null || chosen.length === 0}
+							onClick={() => download(chosen, zipName)}
+						>
+							{t(chosen.length > 1 ? "admin.shared.zipSelection" : "admin.shared.pdfSelection")}
+						</Button>
 					</div>
-				) : (
-					<div className="space-y-0.5">
-						{athletes.map((a) => (
-							<label
-								key={a.id}
-								className="flex items-center gap-2 rounded px-2 py-1 text-sm text-on-surface hover:bg-bg-light cursor-pointer"
-							>
-								<input
-									type="checkbox"
-									checked={selected.has(a.id)}
-									onChange={() => toggle(a.id)}
-									className="checkbox-primary"
-								/>
-								<span className="flex-1 truncate">{a.name}</span>
-							</label>
-						))}
+				}
+				groupActions={(group) => (
+					<div className="flex gap-1">
+						<Button
+							variant="outline"
+							size="sm"
+							disabled={progress !== null}
+							onClick={() => run(group.items, form.print)}
+						>
+							{t("common.print")}
+						</Button>
+						<Button
+							size="sm"
+							disabled={progress !== null}
+							onClick={() => download(group.items, group.zipName)}
+						>
+							{group.items.length > 1 ? "ZIP" : "PDF"}
+						</Button>
 					</div>
 				)}
-			</div>
+			/>
 
 			{progress && (
 				<p className="mt-3 text-xs text-text-light">
@@ -224,7 +111,7 @@ export function BulkPdfDialog<TData>({
 			)}
 
 			<div className="mt-4 flex justify-end">
-				<Button variant="outline" onClick={onClose} disabled={loading}>
+				<Button variant="outline" onClick={onClose} disabled={progress !== null}>
 					{t("common.close")}
 				</Button>
 			</div>

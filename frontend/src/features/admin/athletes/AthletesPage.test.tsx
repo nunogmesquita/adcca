@@ -13,17 +13,6 @@ vi.mock("react-router", async (importOriginal) => ({
 	useSearchParams: () => [mockSearchParams],
 }));
 
-vi.mock("@/utils/fillModelo2", () => ({
-	printModelo2Bulk: vi.fn().mockResolvedValue(undefined),
-	downloadModelo2Zip: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("@/utils/fillExameMedico", () => ({
-	printExameMedicoBulk: vi.fn().mockResolvedValue(undefined),
-	downloadExameMedicoZip: vi.fn().mockResolvedValue(undefined),
-	isEligibleForExameMedico: () => true,
-}));
-
 vi.mock("@/api/athletes", () => ({
 	fetchAthletes: vi.fn().mockResolvedValue([
 		{
