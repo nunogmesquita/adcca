@@ -10,9 +10,9 @@ import { IconButton } from "@/components/ui/IconButton";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { relationLabel } from "@/data/constants";
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { AddCoGuardianDialog } from "./AddCoGuardianDialog";
 
 interface CoGuardianSectionProps {
@@ -40,17 +40,13 @@ export function CoGuardianSection({
 	const [adding, setAdding] = useState(false);
 	const [removing, setRemoving] = useState<CoGuardian | null>(null);
 	const [promoting, setPromoting] = useState<CoGuardian | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const change = useAction(t("admin.athletes.coGuardians.error"));
 
-	async function run(action: () => Promise<void>, after: () => void) {
-		setError(null);
-		try {
-			await action();
+	const apply = (work: () => Promise<void>, after: () => void) =>
+		change.run(async () => {
+			await work();
 			after();
-		} catch (e) {
-			setError(errorMessage(e, t("admin.athletes.coGuardians.error")));
-		}
-	}
+		});
 
 	if (list.status === "loading") return <LoadingState />;
 	if (list.status === "error") {
@@ -71,7 +67,7 @@ export function CoGuardianSection({
 			<p className="text-sm text-text-light">
 				{t("admin.athletes.coGuardians.intro", { athlete: athleteName })}
 			</p>
-			{error && <Alert>{error}</Alert>}
+			{change.error && <Alert>{change.error}</Alert>}
 			<FamilyLinkList
 				links={links}
 				emptyText={t("admin.athletes.coGuardians.empty")}
@@ -117,7 +113,7 @@ export function CoGuardianSection({
 				onConfirm={() => {
 					const target = removing;
 					setRemoving(null);
-					if (target) run(() => removeCoGuardian(athleteId, target.parentId), list.reload);
+					if (target) apply(() => removeCoGuardian(athleteId, target.parentId), list.reload);
 				}}
 				onCancel={() => setRemoving(null)}
 			/>
@@ -133,7 +129,7 @@ export function CoGuardianSection({
 				onConfirm={() => {
 					const target = promoting;
 					setPromoting(null);
-					if (target) run(() => promoteCoGuardian(athleteId, target.parentId), onGuardianChanged);
+					if (target) apply(() => promoteCoGuardian(athleteId, target.parentId), onGuardianChanged);
 				}}
 				onCancel={() => setPromoting(null)}
 			/>

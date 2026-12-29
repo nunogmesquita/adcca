@@ -32,6 +32,7 @@ import {
 } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { formatDateTime, formatMonth } from "@/utils/dateUtils";
@@ -57,43 +58,21 @@ export function EquipmentOrderDetailPage() {
 	const navigate = useNavigate();
 	const loaded = useAsync(() => fetchEquipmentOrderById(id), [id]);
 	const { data: order, setData: setOrder } = loaded;
-	const [updating, setUpdating] = useState(false);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
-	const [deleting, setDeleting] = useState(false);
-	/** Why the last change of status, or the deletion, failed. */
-	const [error, setError] = useState<string | null>(null);
+	/** A change of status, or the deletion. */
+	const change = useAction();
 
 	async function handleStatusChange(newStatus: string) {
 		if (!order || newStatus === order.status) return;
-		setUpdating(true);
-		setError(null);
-		try {
-			const updated = await updateEquipmentOrderStatus(id, newStatus);
-			setOrder(updated);
-		} catch (err) {
-			setError(
-				errorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.updateStatus") }),
-				),
-			);
-		} finally {
-			setUpdating(false);
-		}
+		await change.run(
+			async () => setOrder(await updateEquipmentOrderStatus(id, newStatus)),
+			t("common.errorGeneric", { action: t("common.errorActions.updateStatus") }),
+		);
 	}
 
 	async function handleDelete() {
-		setDeleting(true);
-		setError(null);
-		try {
-			await deleteEquipmentOrder(id);
-			navigate("/admin/equipamentos");
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-			setConfirmingDelete(false);
-		} finally {
-			setDeleting(false);
-		}
+		if (await change.run(() => deleteEquipmentOrder(id))) navigate("/admin/equipamentos");
+		else setConfirmingDelete(false);
 	}
 
 	if (loaded.status === "loading") {
@@ -129,13 +108,13 @@ export function EquipmentOrderDetailPage() {
 			title={t("admin.equipment.orderTitle", { name: recipientName })}
 			subtitle={t("admin.equipment.createdAt", { date: formatDateTime(order.createdAt, "—") })}
 			onDelete={hasDeliveries ? undefined : () => setConfirmingDelete(true)}
-			error={error}
+			error={change.error}
 		>
 			<ConfirmDialog
 				open={confirmingDelete}
 				title={t("admin.equipment.deleteOrderTitle")}
 				message={t("admin.equipment.deleteOrderMessage", { name: recipientName })}
-				loading={deleting}
+				loading={change.busy}
 				onConfirm={handleDelete}
 				onCancel={() => setConfirmingDelete(false)}
 			/>
@@ -146,7 +125,7 @@ export function EquipmentOrderDetailPage() {
 					<OrderStatusSelect
 						status={order.status}
 						hasDeliveries={hasDeliveries}
-						disabled={updating}
+						disabled={change.busy}
 						onChange={handleStatusChange}
 					/>
 					<div className="flex items-center gap-2">
@@ -350,23 +329,15 @@ function ItemsSection({
 	const extraItems = order.items.filter((i) => !isKitLine(i));
 	const sectionTitle = t("admin.equipment.sectionItems");
 	const invoiced = (order.paymentStatus ?? "NOT_INVOICED") !== "NOT_INVOICED";
-	const [ticking, setTicking] = useState(false);
-	const [tickError, setTickError] = useState<string | null>(null);
+	const tick = useAction();
 	const cancelled = order.status === "CANCELLED";
 
-	async function setDelivered(item: OrderItemResponseDto, delivered: boolean) {
-		setTicking(true);
-		setTickError(null);
-		try {
+	const setDelivered = (item: OrderItemResponseDto, delivered: boolean) =>
+		tick.run(async () => {
 			onUpdate(
 				await setEquipmentOrderLinesDelivered(order.id, [order.items.indexOf(item)], delivered),
 			);
-		} catch (err) {
-			setTickError(errorMessage(err, t("common.requestError")));
-		} finally {
-			setTicking(false);
-		}
-	}
+		});
 
 	function deliveryCell(item: OrderItemResponseDto) {
 		return (
@@ -375,7 +346,7 @@ function ItemsSection({
 					name={item.name}
 					delivered={item.delivered}
 					deliveredOn={item.deliveredOn}
-					disabled={ticking || cancelled}
+					disabled={tick.busy || cancelled}
 					onChange={(on) => void setDelivered(item, on)}
 				/>
 			</td>
@@ -462,7 +433,7 @@ function ItemsSection({
 						</tfoot>
 					</table>
 				</div>
-				{tickError && <Alert className="mt-3">{tickError}</Alert>}
+				{tick.error && <Alert className="mt-3">{tick.error}</Alert>}
 			</DetailSection>
 
 			<EditDialog

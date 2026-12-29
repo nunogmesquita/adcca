@@ -18,6 +18,7 @@ import { Alert, BackButton } from "@/components/ui";
 import { AthletePicker, activeAthletes } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { usePortalReturn } from "@/features/parent/usePortalReturn";
+import { useAction } from "@/hooks/useAction";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
@@ -58,8 +59,7 @@ export function EquipmentOrderPage() {
 	const [itemsData, setItemsData] = useState<AthleteEquipmentResponse | null>(null);
 	const [selection, setSelection] = useState<OrderSelection>(emptySelection([]));
 	const [loadError, setLoadError] = useState<string | null>(null);
-	const [submitting, setSubmitting] = useState(false);
-	const [submitError, setSubmitError] = useState<string | null>(null);
+	const submission = useAction(t("equipment.stepSummary.submitError"));
 
 	function loadItemsFor(picked: AthleteSearchResult) {
 		setLoadError(null);
@@ -86,19 +86,13 @@ export function EquipmentOrderPage() {
 
 	async function handleSubmit() {
 		if (!athlete) return;
-		setSubmitting(true);
-		setSubmitError(null);
-		try {
+		await submission.run(async () => {
 			await submitEquipmentOrder(
 				{ athleteId: athlete.id, ...toOrderLines(selection) },
 				getParentVerificationToken(),
 			);
 			setStep("success");
-		} catch (err) {
-			setSubmitError(errorMessage(err, t("equipment.stepSummary.submitError")));
-		} finally {
-			setSubmitting(false);
-		}
+		});
 	}
 
 	return (
@@ -162,8 +156,8 @@ export function EquipmentOrderPage() {
 						kits={itemsData.kits}
 						extras={itemsData.extras}
 						selection={selection}
-						submitting={submitting}
-						submitError={submitError}
+						submitting={submission.busy}
+						submitError={submission.error}
 						onBack={() => goBack("items")}
 						onSubmit={handleSubmit}
 					/>

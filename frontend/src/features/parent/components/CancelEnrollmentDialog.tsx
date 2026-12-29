@@ -1,8 +1,8 @@
 import { parentCancelEnrollment } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { Alert, ConfirmDialog, TypedConfirmDialog } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
-import { useSaveState } from "./useSaveState";
 
 interface CancelEnrollmentDialogProps {
 	enrollmentId: string;
@@ -23,7 +23,7 @@ export function CancelEnrollmentDialog({
 	onClose,
 	onCancelled,
 }: Readonly<CancelEnrollmentDialogProps>) {
-	const save = useSaveState();
+	const save = useAction();
 	const firstName = childName.split(" ")[0] ?? childName;
 	const cancel = async () => {
 		const ok = await save.run(() =>

@@ -4,8 +4,8 @@ import { useNavigate } from "react-router";
 import { PASSWORD_MIN_LENGTH } from "@/auth/config";
 import { TextField } from "@/components/form";
 import { Alert, Button } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { useAuth } from "../../auth/AuthContext";
 
 export function ChangePasswordPage() {
@@ -19,41 +19,31 @@ export function ChangePasswordPage() {
 	const [familyName, setFamilyName] = useState(newPasswordChallenge?.known.family_name ?? "");
 	const [password, setPassword] = useState("");
 	const [confirmPassword, setConfirmPassword] = useState("");
-	const [error, setError] = useState<string | null>(null);
-	const [loading, setLoading] = useState(false);
+	const change = useAction(t("auth.changePassword.errorChange"));
+
+	function problem(): string | null {
+		if (password !== confirmPassword) return t("auth.changePassword.errorMismatch");
+		if (password.length < PASSWORD_MIN_LENGTH) return t("auth.changePassword.errorMinLength");
+		if ((needsGivenName && !givenName.trim()) || (needsFamilyName && !familyName.trim())) {
+			return t("auth.changePassword.errorNames");
+		}
+		return null;
+	}
 
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
-		setError(null);
-
-		if (password !== confirmPassword) {
-			setError(t("auth.changePassword.errorMismatch"));
-			return;
-		}
-
-		if (password.length < PASSWORD_MIN_LENGTH) {
-			setError(t("auth.changePassword.errorMinLength"));
-			return;
-		}
-
-		if ((needsGivenName && !givenName.trim()) || (needsFamilyName && !familyName.trim())) {
-			setError(t("auth.changePassword.errorNames"));
-			return;
-		}
+		const found = problem();
+		change.setError(found);
+		if (found) return;
 
 		const attributes: Record<string, string> = {};
 		if (needsGivenName) attributes.given_name = givenName.trim();
 		if (needsFamilyName) attributes.family_name = familyName.trim();
-
-		setLoading(true);
-		try {
+		await change.run(async () => {
 			await completeNewPassword(password, attributes);
 			// The login page redirects a signed-in user to their own panel (admin or coach).
 			navigate("/login", { replace: true });
-		} catch (err) {
-			setError(errorMessage(err, t("auth.changePassword.errorChange")));
-		}
-		setLoading(false);
+		});
 	}
 
 	return (
@@ -112,11 +102,11 @@ export function ChangePasswordPage() {
 						minLength={PASSWORD_MIN_LENGTH}
 					/>
 
-					{error && <Alert>{error}</Alert>}
+					{change.error && <Alert>{change.error}</Alert>}
 
 					<Button
 						type="submit"
-						loading={loading}
+						loading={change.busy}
 						loadingText={t("auth.changePassword.submitting")}
 						className="w-full"
 					>

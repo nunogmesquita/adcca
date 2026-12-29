@@ -34,9 +34,9 @@ import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { useAction } from "@/hooks/useAction";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
@@ -71,16 +71,14 @@ export function ParentDetailPage() {
 	const readOnly = useReadOnly();
 	const [detail, setDetail] = useState<ParentDetail | null>(null);
 	const [loading, setLoading] = useState(true);
-	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	/** Archiving the record, or bringing it back. */
+	const change = useAction();
 	const [form, setForm] = useState<SaveParentRequest | null>(null);
 	const personal = useSectionEdit(form);
 	const [expandedAthlete, setExpandedAthlete] = useState<string | null>(null);
-	const [restoring, setRestoring] = useState(false);
 	const [showEraseDialog, setShowEraseDialog] = useState(false);
-	const [erasing, setErasing] = useState(false);
-	const [eraseError, setEraseError] = useState<string | null>(null);
+	const erasure = useAction(t("admin.parents.permanentDelete.error"));
 	const ccRequest = useCcRenewalRequest((emailSent) => {
 		if (emailSent) showSuccess(t("admin.athletes.ccRequest.sent"));
 		refreshParent();
@@ -133,24 +131,17 @@ export function ParentDetailPage() {
 
 	async function handleDelete() {
 		if (!id) return;
-		setDeleting(true);
-		try {
-			await deleteParent(id);
-			navigate(`${panelBase}/encarregados-educacao`);
-		} catch (err) {
-			setError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.delete") })),
-			);
-			setDeleting(false);
-			setShowDeleteDialog(false);
-		}
+		const done = await change.run(
+			() => deleteParent(id),
+			t("common.errorGeneric", { action: t("common.errorActions.delete") }),
+		);
+		if (done) navigate(`${panelBase}/encarregados-educacao`);
+		else setShowDeleteDialog(false);
 	}
 
 	async function handleErase() {
 		if (!id) return;
-		setErasing(true);
-		setEraseError(null);
-		try {
+		await erasure.run(async () => {
 			const outcome = await deleteParentPermanently(id);
 			if (outcome === "HARD_DELETED") {
 				navigate(`${panelBase}/encarregados-educacao`);
@@ -158,28 +149,19 @@ export function ParentDetailPage() {
 				setShowEraseDialog(false);
 				refreshParent();
 			}
-		} catch (err) {
-			setEraseError(errorMessage(err, t("admin.parents.permanentDelete.error")));
-		} finally {
-			setErasing(false);
-		}
+		});
 	}
 
 	async function handleRestore() {
 		if (!id) return;
-		setRestoring(true);
-		setError(null);
-		try {
-			const restored = await restoreParent(id);
-			setDetail(restored);
-			setForm(buildFormFromParent(restored));
-		} catch (err) {
-			setError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.restore") })),
-			);
-		} finally {
-			setRestoring(false);
-		}
+		await change.run(
+			async () => {
+				const restored = await restoreParent(id);
+				setDetail(restored);
+				setForm(buildFormFromParent(restored));
+			},
+			t("common.errorGeneric", { action: t("common.errorActions.restore") }),
+		);
 	}
 
 	if (loading) return <LoadingState />;
@@ -207,7 +189,7 @@ export function ParentDetailPage() {
 			onDelete={isArchived ? undefined : () => setShowDeleteDialog(true)}
 			deleteLabel={t("common.archive")}
 			deleteIcon="archive"
-			error={error}
+			error={change.error}
 			menuActions={
 				isArchived && !isErased
 					? [
@@ -215,7 +197,7 @@ export function ParentDetailPage() {
 								key: "restore",
 								label: t("admin.parents.restore"),
 								icon: "unarchive",
-								disabled: restoring,
+								disabled: change.busy,
 								onSelect: handleRestore,
 							},
 							{
@@ -234,7 +216,7 @@ export function ParentDetailPage() {
 						<Button variant="danger" onClick={() => setShowEraseDialog(true)}>
 							{t("admin.parents.permanentDelete.open")}
 						</Button>
-						<Button onClick={handleRestore} loading={restoring} loadingText={t("common.saving")}>
+						<Button onClick={handleRestore} loading={change.busy} loadingText={t("common.saving")}>
 							{t("admin.parents.restore")}
 						</Button>
 					</>
@@ -251,8 +233,8 @@ export function ParentDetailPage() {
 					title={t("admin.parents.permanentDelete.title", { name: detail.name })}
 					confirmText={detail.name}
 					confirmLabel={t("admin.parents.permanentDelete.confirm")}
-					loading={erasing}
-					error={eraseError}
+					loading={erasure.busy}
+					error={erasure.error}
 					onConfirm={handleErase}
 					onCancel={() => setShowEraseDialog(false)}
 				>
@@ -517,7 +499,7 @@ export function ParentDetailPage() {
 				title={t("admin.parents.deleteTitle")}
 				message={t("admin.parents.deleteMessage", { name: detail.name })}
 				confirmLabel={t("common.archive")}
-				loading={deleting}
+				loading={change.busy}
 				loadingText={t("common.archiving")}
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}

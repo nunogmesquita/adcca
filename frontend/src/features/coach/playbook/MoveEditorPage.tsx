@@ -12,6 +12,7 @@ import {
 } from "@/api/coachMoves";
 import { chapterInputs, fetchPlaybook, savePlaybook } from "@/api/coachPlaybook";
 import { Alert, BackLink, Button, ConfirmDialog, LoadingState } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
@@ -64,8 +65,8 @@ export function MoveEditorPage() {
 	const [move, setMove] = useState<Move | null>(null);
 	const [value, setValue] = useState<MoveInput>(blank);
 	const [loading, setLoading] = useState(!isNew);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const change = useAction();
+	const { busy, error, setError } = change;
 	const [notice, setNotice] = useState<string | null>(null);
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [playing, setPlaying] = useState(false);
@@ -89,23 +90,15 @@ export function MoveEditorPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [isNew, moveId]);
+	}, [isNew, moveId, setError]);
 
 	const back = teamId
 		? { to: `/treinador/equipas/${teamId}/caderno`, label: t("coach.playbook.title") }
 		: { to: "/treinador/biblioteca/jogadas", label: t("coach.moves.back") };
 
-	const run = async (action: () => Promise<void>, failure: string) => {
-		setBusy(true);
-		setError(null);
+	const run = (action: () => Promise<void>, failure: string) => {
 		setNotice(null);
-		try {
-			await action();
-		} catch (err) {
-			setError(errorMessage(err, failure));
-		} finally {
-			setBusy(false);
-		}
+		return change.run(action, failure);
 	};
 
 	/** Goes on editing a move that the server has just made. */

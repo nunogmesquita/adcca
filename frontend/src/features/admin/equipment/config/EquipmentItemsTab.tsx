@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	createEquipmentItem,
 	deleteEquipmentItem,
@@ -11,141 +11,99 @@ import {
 	updateEquipmentShopSettings,
 	uploadEquipmentImage,
 } from "@/api/equipment";
-import { Button, ConfirmDialog, LoadError, LoadingState, ToggleSwitch } from "@/components/ui";
+import {
+	Alert,
+	Button,
+	ConfirmDialog,
+	LoadError,
+	LoadingState,
+	ToggleSwitch,
+} from "@/components/ui";
 import { CreateButton } from "@/components/ui/CreateButton";
-import { reportRequestFailure } from "@/components/ui/ErrorToast";
+import { useAction } from "@/hooks/useAction";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { EquipmentItemForm, type ItemFormData } from "./EquipmentItemForm";
 
+/** Sent only when something changed, since most articles are never in the Loja. */
+async function saveShop(item: EquipmentItem, shop: ShopArticleSettings): Promise<EquipmentItem> {
+	const same = JSON.stringify(item.shop ?? NOT_IN_SHOP) === JSON.stringify(shop);
+	return same ? item : updateEquipmentShopSettings(item.id, shop);
+}
+
 export function EquipmentItemsTab() {
-	const [items, setItems] = useState<EquipmentItem[]>([]);
-	const [sizes, setSizes] = useState<string[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [loadFailed, setLoadFailed] = useState(false);
-	const [showForm, setShowForm] = useState(false);
-	const [editingItem, setEditingItem] = useState<EquipmentItem | null>(null);
-	const [deletingItem, setDeletingItem] = useState<EquipmentItem | null>(null);
-	const [saving, setSaving] = useState(false);
-
-	const load = useCallback(() => {
-		setLoading(true);
-		setLoadFailed(false);
-		Promise.all([fetchEquipmentItems(), fetchAvailableSizes()])
-			.then(([allItems, allSizes]) => {
-				setItems(allItems);
-				setSizes(allSizes);
-			})
-			.catch(() => setLoadFailed(true))
-			.finally(() => setLoading(false));
+	const loaded = useAsync(async () => {
+		const [items, sizes] = await Promise.all([fetchEquipmentItems(), fetchAvailableSizes()]);
+		return { items, sizes };
 	}, []);
+	const [editing, setEditing] = useState<EquipmentItem | "new" | null>(null);
+	const [deleting, setDeleting] = useState<EquipmentItem | null>(null);
+	const change = useAction(t("admin.equipment.config.saveError"));
 
-	useEffect(load, [load]);
+	if (loaded.status === "loading") return <LoadingState />;
+	if (loaded.status === "error") return <LoadError onRetry={loaded.reload} />;
+	const { items, sizes } = loaded.data;
 
-	function replaceItem(updated: EquipmentItem) {
-		setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)));
-	}
+	const setItems = (next: (items: EquipmentItem[]) => EquipmentItem[]) =>
+		loaded.setData((now) => ({ ...now, items: next(now.items) }));
+	const replaceItem = (updated: EquipmentItem) =>
+		setItems((all) => all.map((i) => (i.id === updated.id ? updated : i)));
 
-	/** The image is uploaded against the saved item's id, then linked to it. */
-	async function saveItem(itemId: string, data: ItemFormData): Promise<EquipmentItem> {
-		const imageDocumentId = data.imageFile
-			? (await uploadEquipmentImage(itemId, data.imageFile)).id
-			: undefined;
-		const saved = await updateEquipmentItem(itemId, {
-			name: data.name,
-			category: data.category,
-			sport: data.sport || null,
-			price: data.price,
-			availableSizes: data.availableSizes.length > 0 ? data.availableSizes : null,
-			imageDocumentId,
-			removeImage: data.removeImage || undefined,
-		});
-		return saveShop(saved, data.shop);
-	}
-
-	/** Sent only when something changed, since most articles are never in the Loja. */
-	async function saveShop(item: EquipmentItem, shop: ShopArticleSettings): Promise<EquipmentItem> {
-		const same = JSON.stringify(item.shop ?? NOT_IN_SHOP) === JSON.stringify(shop);
-		return same ? item : updateEquipmentShopSettings(item.id, shop);
-	}
-
-	async function toggleInShop(item: EquipmentItem, inShop: boolean) {
-		setSaving(true);
-		try {
-			replaceItem(await saveShop(item, { ...(item.shop ?? NOT_IN_SHOP), inShop }));
-		} catch (err) {
-			reportRequestFailure(err);
-		} finally {
-			setSaving(false);
-		}
-	}
-
-	async function handleCreate(data: ItemFormData) {
-		setSaving(true);
-		try {
-			const newItem = await createEquipmentItem({
-				name: data.name,
-				category: data.category,
-				sport: data.sport || null,
-				price: data.price,
-				availableSizes: data.availableSizes.length > 0 ? data.availableSizes : null,
-			});
-			setItems((prev) => [...prev, newItem]);
-			if (!data.imageFile && !data.shop.inShop) {
-				setShowForm(false);
-				return;
+	const save = (form: ItemFormData) =>
+		change.run(async () => {
+			const fields = {
+				name: form.name,
+				category: form.category,
+				sport: form.sport || null,
+				price: form.price,
+				availableSizes: form.availableSizes.length > 0 ? form.availableSizes : null,
+			};
+			let item = editing === "new" ? null : editing;
+			if (!item) {
+				const created = await createEquipmentItem(fields);
+				setItems((all) => [...all, created]);
+				// From here on the item exists: a retry must update it, not create a duplicate.
+				item = created;
+				const complete = !form.imageFile && !form.shop.inShop;
+				setEditing(complete ? null : created);
+				if (complete) return;
 			}
-			// From here on the item exists: a retry must update it, not create a duplicate.
-			setShowForm(false);
-			setEditingItem(newItem);
-			replaceItem(await saveItem(newItem.id, data));
-			setEditingItem(null);
-		} finally {
-			setSaving(false);
-		}
-	}
+			// The image is uploaded against the saved item's id, then linked to it.
+			const image = form.imageFile && (await uploadEquipmentImage(item.id, form.imageFile));
+			const saved = await updateEquipmentItem(item.id, {
+				...fields,
+				imageDocumentId: image?.id,
+				removeImage: form.removeImage || undefined,
+			});
+			replaceItem(await saveShop(saved, form.shop));
+			setEditing(null);
+		});
 
-	async function handleUpdate(data: ItemFormData) {
-		if (!editingItem) return;
-		setSaving(true);
-		try {
-			replaceItem(await saveItem(editingItem.id, data));
-			setEditingItem(null);
-		} finally {
-			setSaving(false);
-		}
-	}
+	const toggleInShop = (item: EquipmentItem, inShop: boolean) =>
+		change.run(async () =>
+			replaceItem(await saveShop(item, { ...(item.shop ?? NOT_IN_SHOP), inShop })),
+		);
 
-	async function handleDelete() {
-		if (!deletingItem) return;
-		setSaving(true);
-		try {
-			await deleteEquipmentItem(deletingItem.id);
-			setItems((prev) => prev.map((i) => (i.id === deletingItem.id ? { ...i, active: false } : i)));
-			setDeletingItem(null);
-		} finally {
-			setSaving(false);
-		}
-	}
+	const remove = async ({ id }: EquipmentItem) => {
+		await change.run(async () => {
+			await deleteEquipmentItem(id);
+			setItems((all) => all.map((i) => (i.id === id ? { ...i, active: false } : i)));
+		}, t("common.requestError"));
+		setDeleting(null);
+	};
 
-	if (loading) {
-		return <LoadingState />;
-	}
-
-	if (loadFailed) {
-		return <LoadError onRetry={load} />;
-	}
-
-	if (showForm || editingItem) {
+	if (editing) {
 		return (
 			<EquipmentItemForm
 				sizes={sizes}
-				item={editingItem}
-				saving={saving}
-				onSave={editingItem ? handleUpdate : handleCreate}
+				item={editing === "new" ? null : editing}
+				saving={change.busy}
+				error={change.error}
+				onSave={save}
 				onCancel={() => {
-					setShowForm(false);
-					setEditingItem(null);
+					change.setError(null);
+					setEditing(null);
 				}}
 			/>
 		);
@@ -163,9 +121,11 @@ export function EquipmentItemsTab() {
 				<CreateButton
 					inSection
 					label={t("admin.equipment.config.newItem")}
-					onClick={() => setShowForm(true)}
+					onClick={() => setEditing("new")}
 				/>
 			</div>
+
+			{change.error && <Alert>{change.error}</Alert>}
 
 			{/* Active items list */}
 			<div className="space-y-2 max-h-[400px] overflow-y-auto">
@@ -173,10 +133,10 @@ export function EquipmentItemsTab() {
 					<ItemRow
 						key={item.id}
 						item={item}
-						saving={saving}
+						saving={change.busy}
 						onToggleShop={(inShop) => void toggleInShop(item, inShop)}
-						onEdit={() => setEditingItem(item)}
-						onDelete={() => setDeletingItem(item)}
+						onEdit={() => setEditing(item)}
+						onDelete={() => setDeleting(item)}
 					/>
 				))}
 			</div>
@@ -208,17 +168,17 @@ export function EquipmentItemsTab() {
 			)}
 
 			{/* Delete confirmation */}
-			<ConfirmDialog
-				open={!!deletingItem}
-				title={t("admin.equipment.config.deleteItemTitle")}
-				message={t("admin.equipment.config.deleteItemMessage", {
-					name: deletingItem?.name ?? "",
-				})}
-				confirmLabel={t("common.delete")}
-				onConfirm={handleDelete}
-				onCancel={() => setDeletingItem(null)}
-				loading={saving}
-			/>
+			{deleting && (
+				<ConfirmDialog
+					open
+					title={t("admin.equipment.config.deleteItemTitle")}
+					message={t("admin.equipment.config.deleteItemMessage", { name: deleting.name })}
+					confirmLabel={t("common.delete")}
+					onConfirm={() => remove(deleting)}
+					onCancel={() => setDeleting(null)}
+					loading={change.busy}
+				/>
+			)}
 		</div>
 	);
 }

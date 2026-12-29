@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { IconButton } from "@/components/ui/IconButton";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { MAX_OBJECTIVES, splitObjectives } from "./WeekObjectives";
 
 interface CurrentWeekObjectivesProps {
@@ -101,24 +101,14 @@ function ObjectivesDialog({
 	const split = splitObjectives(week.objectives, offered);
 	const [picked, setPicked] = useState(split.picked);
 	const [text, setText] = useState(split.text);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("coach.yearPlan.errorSave"));
 
-	const save = async () => {
-		setBusy(true);
-		setError(null);
-		try {
-			await onSave([...picked, text.trim()].filter(Boolean));
-		} catch (err) {
-			setError(errorMessage(err, t("coach.yearPlan.errorSave")));
-			setBusy(false);
-		}
-	};
+	const save = () => saving.run(() => onSave([...picked, text.trim()].filter(Boolean)));
 
 	return (
 		<Dialog open onClose={onClose} title={t("coach.yearPlan.weekObjectives")}>
 			<div className="space-y-4">
-				{error && <Alert>{error}</Alert>}
+				{saving.error && <Alert>{saving.error}</Alert>}
 				{offered.length > 0 && (
 					<MultiSelectChips
 						options={[...offered]}
@@ -136,8 +126,8 @@ function ObjectivesDialog({
 					<Button variant="outline" onClick={onClose}>
 						{t("common.cancel")}
 					</Button>
-					<Button onClick={() => void save()} disabled={busy}>
-						{busy ? t("common.saving") : t("common.save")}
+					<Button onClick={() => void save()} disabled={saving.busy}>
+						{saving.busy ? t("common.saving") : t("common.save")}
 					</Button>
 				</div>
 			</div>

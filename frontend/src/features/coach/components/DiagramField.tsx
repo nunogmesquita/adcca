@@ -1,9 +1,8 @@
-import { useState } from "react";
 import type { UploadedDiagram } from "@/api/coachLibrary";
 import { FileField } from "@/components/form";
 import { Icon } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 
 const TACTICAL_BOARD = "https://tactical-board.com";
 
@@ -28,20 +27,12 @@ export function DiagramField({
 	onChange,
 	disabled = false,
 }: DiagramFieldProps) {
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const uploading = useAction(t("coach.library.diagram.errorUpload"));
 
-	async function upload(file: File) {
-		setError(null);
-		setBusy(true);
-		try {
+	const upload = (file: File) =>
+		uploading.run(async () => {
 			onChange(await onUpload(file));
-		} catch (err) {
-			setError(errorMessage(err, t("coach.library.diagram.errorUpload")));
-		} finally {
-			setBusy(false);
-		}
-	}
+		});
 
 	return (
 		<div className="space-y-2 sm:col-span-2">
@@ -57,8 +48,8 @@ export function DiagramField({
 				onPick={(file) => void upload(file)}
 				onRemove={() => onChange(null)}
 				disabled={disabled}
-				busy={busy}
-				error={error}
+				busy={uploading.busy}
+				error={uploading.error}
 				previewAlt={t("coach.library.diagram.alt", { name: exerciseName })}
 			/>
 			<a

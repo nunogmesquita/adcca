@@ -1,9 +1,8 @@
-import { useState } from "react";
 import type { CoachKind } from "@/api/coaches";
 import { linkCoachChild } from "@/api/coachFamily";
 import { Alert, ConfirmDialog } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 
 interface LinkCoachChildDialogProps {
@@ -23,20 +22,13 @@ export function LinkCoachChildDialog({
 	onLinked,
 	onCancel,
 }: Readonly<LinkCoachChildDialogProps>) {
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const linking = useAction(t("admin.coachFamily.error"));
 
-	async function handleConfirm() {
-		setSaving(true);
-		setError(null);
-		try {
+	const handleConfirm = () =>
+		linking.run(async () => {
 			await linkCoachChild(coach.id, athlete.id);
 			onLinked();
-		} catch (e) {
-			setError(errorMessage(e, t("admin.coachFamily.error")));
-			setSaving(false);
-		}
-	}
+		});
 
 	return (
 		<ConfirmDialog
@@ -48,7 +40,7 @@ export function LinkCoachChildDialog({
 			})}
 			confirmLabel={t("admin.coachFamily.linkBtn")}
 			variant="primary"
-			loading={saving}
+			loading={linking.busy}
 			loadingText={t("common.saving")}
 			onConfirm={handleConfirm}
 			onCancel={onCancel}
@@ -56,7 +48,7 @@ export function LinkCoachChildDialog({
 			{coach.kind === "COACH" && (
 				<p className="text-xs text-on-surface-variant">{t("admin.coachFamily.discountNote")}</p>
 			)}
-			{error && <Alert>{error}</Alert>}
+			{linking.error && <Alert>{linking.error}</Alert>}
 		</ConfirmDialog>
 	);
 }

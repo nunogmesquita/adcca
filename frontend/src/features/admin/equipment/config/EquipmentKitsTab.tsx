@@ -1,117 +1,68 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	createKitGroup,
 	deleteKitGroup,
-	type EquipmentItem,
 	fetchEquipmentItems,
 	fetchKitGroups,
 	type KitGroupResponse,
 	updateKitGroup,
 } from "@/api/equipment";
-import { Button, ConfirmDialog, LoadError, LoadingState } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, LoadError, LoadingState } from "@/components/ui";
 import { CreateButton } from "@/components/ui/CreateButton";
+import { useAction } from "@/hooks/useAction";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { EquipmentKitForm, type KitFormData } from "./EquipmentKitForm";
 
 export function EquipmentKitsTab() {
-	const [kits, setKits] = useState<KitGroupResponse[]>([]);
-	const [items, setItems] = useState<EquipmentItem[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [loadFailed, setLoadFailed] = useState(false);
-	const [showForm, setShowForm] = useState(false);
-	const [editingKit, setEditingKit] = useState<KitGroupResponse | null>(null);
-	const [deletingKit, setDeletingKit] = useState<KitGroupResponse | null>(null);
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
-	const load = useCallback(() => {
-		setLoading(true);
-		setLoadFailed(false);
-		Promise.all([fetchKitGroups(), fetchEquipmentItems()])
-			.then(([allKits, allItems]) => {
-				setKits(allKits);
-				setItems(allItems);
-			})
-			.catch(() => setLoadFailed(true))
-			.finally(() => setLoading(false));
+	const loaded = useAsync(async () => {
+		const [kits, items] = await Promise.all([fetchKitGroups(), fetchEquipmentItems()]);
+		return { kits, items };
 	}, []);
+	const [editing, setEditing] = useState<KitGroupResponse | "new" | null>(null);
+	const [deleting, setDeleting] = useState<KitGroupResponse | null>(null);
+	const change = useAction();
 
-	useEffect(load, [load]);
+	if (loaded.status === "loading") return <LoadingState />;
+	if (loaded.status === "error") return <LoadError onRetry={loaded.reload} />;
+	const { kits, items } = loaded.data;
 
-	async function handleCreate(data: KitFormData) {
-		setSaving(true);
-		setError(null);
-		try {
-			const newKit = await createKitGroup({
-				name: data.name,
-				price: data.price,
-				itemIds: data.itemIds,
-				itemQuantities: data.itemQuantities,
-			});
-			setKits((prev) => [...prev, newKit]);
-			setShowForm(false);
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-		} finally {
-			setSaving(false);
-		}
-	}
+	const setKits = (next: (kits: KitGroupResponse[]) => KitGroupResponse[]) =>
+		loaded.setData((now) => ({ ...now, kits: next(now.kits) }));
 
-	async function handleUpdate(data: KitFormData) {
-		if (!editingKit) return;
-		setSaving(true);
-		setError(null);
-		try {
-			const updated = await updateKitGroup(editingKit.name, {
-				name: data.name,
-				price: data.price,
-				itemIds: data.itemIds,
-				itemQuantities: data.itemQuantities,
-			});
-			setKits((prev) => prev.map((k) => (k.name === editingKit.name ? updated : k)));
-			setEditingKit(null);
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-		} finally {
-			setSaving(false);
-		}
-	}
+	const save = (kit: KitFormData) =>
+		change.run(async () => {
+			if (editing === "new") {
+				const created = await createKitGroup(kit);
+				setKits((all) => [...all, created]);
+			} else if (editing) {
+				const updated = await updateKitGroup(editing.name, kit);
+				setKits((all) => all.map((k) => (k.name === editing.name ? updated : k)));
+			}
+			setEditing(null);
+		});
 
-	async function handleDelete() {
-		if (!deletingKit) return;
-		setSaving(true);
-		try {
-			await deleteKitGroup(deletingKit.name);
-			setKits((prev) => prev.filter((k) => k.name !== deletingKit.name));
-			setDeletingKit(null);
-		} finally {
-			setSaving(false);
-		}
-	}
+	const remove = async (kit: KitGroupResponse) => {
+		await change.run(async () => {
+			await deleteKitGroup(kit.name);
+			setKits((all) => all.filter((k) => k.name !== kit.name));
+		});
+		setDeleting(null);
+	};
 
-	if (loading) {
-		return <LoadingState />;
-	}
-
-	if (loadFailed) {
-		return <LoadError onRetry={load} />;
-	}
-
-	if (showForm || editingKit) {
+	if (editing) {
 		return (
 			<EquipmentKitForm
-				kit={editingKit}
+				kit={editing === "new" ? null : editing}
 				items={items}
-				saving={saving}
-				error={error}
-				onSave={editingKit ? handleUpdate : handleCreate}
+				saving={change.busy}
+				error={change.error}
+				onSave={save}
 				onCancel={() => {
-					setError(null);
-					setShowForm(false);
-					setEditingKit(null);
+					change.setError(null);
+					setEditing(null);
 				}}
 			/>
 		);
@@ -126,9 +77,11 @@ export function EquipmentKitsTab() {
 				<CreateButton
 					inSection
 					label={t("admin.equipment.config.newKit")}
-					onClick={() => setShowForm(true)}
+					onClick={() => setEditing("new")}
 				/>
 			</div>
+
+			{change.error && <Alert>{change.error}</Alert>}
 
 			{/* Kits list */}
 			<div className="space-y-2 max-h-[400px] overflow-y-auto">
@@ -136,8 +89,8 @@ export function EquipmentKitsTab() {
 					<KitRow
 						key={kit.name}
 						kit={kit}
-						onEdit={() => setEditingKit(kit)}
-						onDelete={() => setDeletingKit(kit)}
+						onEdit={() => setEditing(kit)}
+						onDelete={() => setDeleting(kit)}
 					/>
 				))}
 				{kits.length === 0 && (
@@ -148,17 +101,17 @@ export function EquipmentKitsTab() {
 			</div>
 
 			{/* Delete confirmation */}
-			<ConfirmDialog
-				open={!!deletingKit}
-				title={t("admin.equipment.config.deleteKitTitle")}
-				message={t("admin.equipment.config.deleteKitMessage", {
-					name: deletingKit?.name ?? "",
-				})}
-				confirmLabel={t("common.delete")}
-				onConfirm={handleDelete}
-				onCancel={() => setDeletingKit(null)}
-				loading={saving}
-			/>
+			{deleting && (
+				<ConfirmDialog
+					open
+					title={t("admin.equipment.config.deleteKitTitle")}
+					message={t("admin.equipment.config.deleteKitMessage", { name: deleting.name })}
+					confirmLabel={t("common.delete")}
+					onConfirm={() => remove(deleting)}
+					onCancel={() => setDeleting(null)}
+					loading={change.busy}
+				/>
+			)}
 		</div>
 	);
 }

@@ -1,7 +1,7 @@
-import { useState } from "react";
 import type { DeletionImpact } from "@/api/activities";
 import { Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
 import { TypedConfirmDialog } from "@/components/ui/TypedConfirmDialog";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
@@ -37,22 +37,11 @@ export function HistoryDeleteDialog({
 	onCancel,
 }: Readonly<HistoryDeleteDialogProps>) {
 	const { data: impact, status, error: loadError } = useAsync(loadImpact, []);
-	const [deleteError, setDeleteError] = useState<string | null>(null);
-	const [busy, setBusy] = useState(false);
-	const error = status === "error" ? errorMessage(loadError, t("common.loadError")) : deleteError;
+	const deletion = useAction(t("common.errorGeneric", { action: t("common.errorActions.delete") }));
+	const error =
+		status === "error" ? errorMessage(loadError, t("common.loadError")) : deletion.error;
 
-	async function remove(confirm: string | null) {
-		setBusy(true);
-		setDeleteError(null);
-		try {
-			await onDelete(confirm);
-		} catch (err) {
-			setDeleteError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.delete") })),
-			);
-			setBusy(false);
-		}
-	}
+	const remove = (confirm: string | null) => deletion.run(() => onDelete(confirm));
 
 	if (impact?.hasHistory) {
 		return (
@@ -60,7 +49,7 @@ export function HistoryDeleteDialog({
 				title={title}
 				confirmText={impact.confirmationName}
 				confirmLabel={t("admin.shared.historyDelete.confirm")}
-				loading={busy}
+				loading={deletion.busy}
 				error={error}
 				onConfirm={() => remove(impact.confirmationName)}
 				onCancel={onCancel}
@@ -91,14 +80,14 @@ export function HistoryDeleteDialog({
 				</p>
 			)}
 			<DialogFooter>
-				<Button variant="outline" onClick={onCancel} disabled={busy}>
+				<Button variant="outline" onClick={onCancel} disabled={deletion.busy}>
 					{t("common.cancel")}
 				</Button>
 				<Button
 					variant="destructive"
 					onClick={() => remove(null)}
 					disabled={impact === null}
-					loading={busy}
+					loading={deletion.busy}
 				>
 					{t("common.delete")}
 				</Button>

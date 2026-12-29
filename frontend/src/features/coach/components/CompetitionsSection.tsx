@@ -8,8 +8,8 @@ import {
 } from "@/api/coachTeams";
 import { ActionMenu, Alert, ConfirmDialog, CreateButton, ListRow, RowList } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { competitionLabel } from "../competitions";
 import { CompetitionDialog } from "./CompetitionDialog";
 
@@ -55,8 +55,7 @@ export function CompetitionsSection({
 	const readOnly = useReadOnly();
 	const [editing, setEditing] = useState<TeamCompetition | "new" | null>(null);
 	const [removing, setRemoving] = useState<TeamCompetition | null>(null);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const removal = useAction(t("coach.competition.errorDelete"));
 
 	const save = async (input: CompetitionInput) => {
 		if (editing === "new") await createCompetition(teamId, input);
@@ -66,17 +65,11 @@ export function CompetitionsSection({
 
 	const remove = async () => {
 		if (!removing) return;
-		setBusy(true);
-		setError(null);
-		try {
+		await removal.run(async () => {
 			await deleteCompetition(teamId, removing.id);
 			await onChange();
-		} catch (err) {
-			setError(errorMessage(err, t("coach.competition.errorDelete")));
-		} finally {
-			setBusy(false);
-			setRemoving(null);
-		}
+		});
+		setRemoving(null);
 	};
 
 	return (
@@ -94,7 +87,7 @@ export function CompetitionsSection({
 					/>
 				)}
 			</div>
-			{error && <Alert>{error}</Alert>}
+			{removal.error && <Alert>{removal.error}</Alert>}
 			{competitions.length === 0 ? (
 				<p className="rounded-xl border border-dashed border-border px-4 py-3 text-sm text-text-light">
 					{t("coach.competition.empty")}
@@ -158,7 +151,7 @@ export function CompetitionsSection({
 					name: removing ? competitionLabel(removing) : "",
 				})}
 				confirmLabel={t("coach.competition.delete")}
-				loading={busy}
+				loading={removal.busy}
 				onConfirm={() => void remove()}
 				onCancel={() => setRemoving(null)}
 			>

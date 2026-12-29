@@ -4,7 +4,6 @@ import { type EquipmentItem, NOT_IN_SHOP, type ShopArticleSettings } from "@/api
 import { FileField } from "@/components/form";
 import { Button, MultiSelectChips } from "@/components/ui";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { ShopArticleFields } from "./ShopArticleFields";
 
 export interface ItemFormData {
@@ -23,8 +22,9 @@ interface EquipmentItemFormProps {
 	sizes: string[];
 	item: EquipmentItem | null;
 	saving: boolean;
-	/** Rejects when saving fails; the form stays open and shows the error. */
-	onSave: (data: ItemFormData) => Promise<void>;
+	/** Why the last save failed. */
+	error: string | null;
+	onSave: (data: ItemFormData) => void;
 	onCancel: () => void;
 }
 
@@ -32,6 +32,7 @@ export function EquipmentItemForm({
 	sizes,
 	item,
 	saving,
+	error,
 	onSave,
 	onCancel,
 }: Readonly<EquipmentItemFormProps>) {
@@ -44,7 +45,6 @@ export function EquipmentItemForm({
 	const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null);
 	const [removeImage, setRemoveImage] = useState(false);
 	const [shop, setShop] = useState<ShopArticleSettings>(item?.shop ?? NOT_IN_SHOP);
-	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		return () => {
@@ -67,28 +67,23 @@ export function EquipmentItemForm({
 		setRemoveImage(true);
 	}
 
-	async function handleSubmit(e: React.SyntheticEvent) {
+	function handleSubmit(e: React.SyntheticEvent) {
 		e.preventDefault();
 		if (!canSave) return;
-		setError(null);
-		try {
-			await onSave({
-				name: name.trim(),
-				category,
-				sport: sport.trim(),
-				price: Number(price),
-				availableSizes: selectedSizes,
-				imageFile,
-				removeImage: removeImage && imageFile === null,
-				shop: {
-					...shop,
-					description: shop.description?.trim() || null,
-					soldOutSizes: shop.soldOutSizes.filter((s) => selectedSizes.includes(s)),
-				},
-			});
-		} catch (err) {
-			setError(errorMessage(err, t("admin.equipment.config.saveError")));
-		}
+		onSave({
+			name: name.trim(),
+			category,
+			sport: sport.trim(),
+			price: Number(price),
+			availableSizes: selectedSizes,
+			imageFile,
+			removeImage: removeImage && imageFile === null,
+			shop: {
+				...shop,
+				description: shop.description?.trim() || null,
+				soldOutSizes: shop.soldOutSizes.filter((s) => selectedSizes.includes(s)),
+			},
+		});
 	}
 
 	return (

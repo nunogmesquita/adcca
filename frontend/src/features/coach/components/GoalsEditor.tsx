@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { IconButton } from "@/components/ui/IconButton";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { goalText } from "../live/goalText";
 import { type GOAL_TYPES, type LiveEvent, sortEvents, type Team } from "../live/liveGame";
 import { type LivePlayer, playerLabel } from "../live/livePlayers";
@@ -44,26 +44,11 @@ export function GoalsEditor({
 	const [scorer, setScorer] = useState("");
 	const [half, setHalf] = useState<"1" | "2">("1");
 	const [minute, setMinute] = useState(0);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const change = useAction(t("coach.stats.correctionError"));
 	const goals = sortEvents(events).filter((e) => e.type === "GOAL");
 
-	const run = async (work: () => Promise<void>) => {
-		setBusy(true);
-		setError(null);
-		try {
-			await work();
-			return true;
-		} catch (err) {
-			setError(errorMessage(err, t("coach.stats.correctionError")));
-			return false;
-		} finally {
-			setBusy(false);
-		}
-	};
-
 	const add = async () => {
-		const done = await run(() =>
+		const done = await change.run(() =>
 			onAdd({
 				id: crypto.randomUUID(),
 				half: half === "1" ? 1 : 2,
@@ -124,15 +109,15 @@ export function GoalsEditor({
 								<IconButton
 									icon="delete"
 									label={t("coach.stats.removeGoal", { goal: text })}
-									disabled={busy}
-									onClick={() => void run(() => onDelete(goal.id))}
+									disabled={change.busy}
+									onClick={() => void change.run(() => onDelete(goal.id))}
 								/>
 							)}
 						</li>
 					);
 				})}
 			</ul>
-			{error && <Alert>{error}</Alert>}
+			{change.error && <Alert>{change.error}</Alert>}
 			{!readOnly && !adding && (
 				<Button variant="outline" onClick={() => setAdding(true)}>
 					{t("coach.stats.addGoal")}
@@ -184,10 +169,14 @@ export function GoalsEditor({
 						</label>
 					</div>
 					<div className="flex justify-end gap-2">
-						<Button variant="outline" onClick={() => setAdding(false)} disabled={busy}>
+						<Button variant="outline" onClick={() => setAdding(false)} disabled={change.busy}>
 							{t("common.cancel")}
 						</Button>
-						<Button onClick={() => void add()} loading={busy} loadingText={t("common.saving")}>
+						<Button
+							onClick={() => void add()}
+							loading={change.busy}
+							loadingText={t("common.saving")}
+						>
 							{t("coach.stats.saveGoal")}
 						</Button>
 					</div>

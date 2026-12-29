@@ -9,6 +9,7 @@ import {
 } from "@/api/suspensions";
 import { Field, SelectField } from "@/components/form";
 import { Alert, Badge, Button, FormDialog, LoadError, LoadingState } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
@@ -51,17 +52,13 @@ export function SuspensionSection({
 		[targetId, targetType],
 	);
 	const [creating, setCreating] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const change = useAction();
 
-	async function change(work: () => Promise<unknown>) {
-		setError(null);
-		try {
+	const apply = (work: () => Promise<unknown>) =>
+		change.run(async () => {
 			await work();
 			reload();
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-		}
-	}
+		});
 
 	if (status === "loading") return <LoadingState />;
 	if (!suspensions) {
@@ -84,13 +81,13 @@ export function SuspensionSection({
 				</Button>
 			</div>
 
-			{error && <Alert>{error}</Alert>}
+			{change.error && <Alert>{change.error}</Alert>}
 			{active.map((s) => (
 				<SuspensionCard
 					key={s.id}
 					suspension={s}
-					onEnd={() => change(() => endSuspension(s.id))}
-					onDelete={() => change(() => deleteSuspension(s.id))}
+					onEnd={() => apply(() => endSuspension(s.id))}
+					onDelete={() => apply(() => deleteSuspension(s.id))}
 				/>
 			))}
 

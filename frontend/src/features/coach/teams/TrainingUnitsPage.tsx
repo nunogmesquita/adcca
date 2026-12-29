@@ -16,9 +16,9 @@ import {
 	ShowMoreList,
 } from "@/components/ui";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
-import { errorMessage } from "@/utils/errorMessage";
 import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
 import { CurrentWeekObjectives } from "../components/CurrentWeekObjectives";
 import { EventDialog } from "../components/EventDialog";
@@ -48,8 +48,7 @@ export function TrainingUnitsPage() {
 	const { plan } = usePlan(teamId, plans);
 	const readOnly = useReadOnly();
 	const [cancelling, setCancelling] = useState<TeamEvent | null>(null);
-	const [busy, setBusy] = useState(false);
-	const [cancelError, setCancelError] = useState<string | null>(null);
+	const removal = useAction(t("coach.calendar.errorSave"));
 	// The units ticked to delete at once.
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [confirmBulk, setConfirmBulk] = useState(false);
@@ -90,7 +89,7 @@ export function TrainingUnitsPage() {
 				readOnly
 					? undefined
 					: () => {
-							setCancelError(null);
+							removal.setError(null);
 							setCancelling(event);
 						}
 			}
@@ -98,17 +97,10 @@ export function TrainingUnitsPage() {
 	);
 	const cancel = async () => {
 		if (!cancelling) return;
-		setBusy(true);
-		try {
-			await deleteEvent(teamId, cancelling.id);
-			setCancelling(null);
-			await reload();
-		} catch (err) {
-			setCancelError(errorMessage(err, t("coach.calendar.errorSave")));
-			setCancelling(null);
-		} finally {
-			setBusy(false);
-		}
+		const { id } = cancelling;
+		const done = await removal.run(() => deleteEvent(teamId, id));
+		setCancelling(null);
+		if (done) await reload();
 	};
 	// A past training is deleted, with what was recorded for it; a coming one is only called off.
 	const past = cancelling != null && lisbonParts(cancelling.startsAt).date < todayIso();
@@ -119,18 +111,11 @@ export function TrainingUnitsPage() {
 	};
 	const removeSelected = async () => {
 		if (selected.size === 0) return;
-		setBusy(true);
-		try {
-			await deleteEvents(teamId, [...selected]);
-			setSelected(new Set());
-			setConfirmBulk(false);
-			await reload();
-		} catch (err) {
-			setCancelError(errorMessage(err, t("coach.calendar.errorSave")));
-			setConfirmBulk(false);
-		} finally {
-			setBusy(false);
-		}
+		const done = await removal.run(() => deleteEvents(teamId, [...selected]));
+		setConfirmBulk(false);
+		if (!done) return;
+		setSelected(new Set());
+		await reload();
 	};
 	const selectAll = (list: readonly TeamEvent[]) => {
 		const next = new Set(selected);
@@ -167,7 +152,7 @@ export function TrainingUnitsPage() {
 					</div>
 				)}
 			</div>
-			{cancelError && <Alert>{cancelError}</Alert>}
+			{removal.error && <Alert>{removal.error}</Alert>}
 
 			{units.length === 0 && <EmptyState variant="card" message={t("coach.units.empty")} />}
 
@@ -275,7 +260,7 @@ export function TrainingUnitsPage() {
 				message={t("coach.units.deleteSelectedMessage")}
 				confirmLabel={t("coach.units.deleteSelected", { count: String(selected.size) })}
 				cancelLabel={t("coach.calendar.eventKeep")}
-				loading={busy}
+				loading={removal.busy}
 				loadingText={t("common.saving")}
 				onConfirm={() => void removeSelected()}
 				onCancel={() => setConfirmBulk(false)}
@@ -289,7 +274,7 @@ export function TrainingUnitsPage() {
 				message={t(past ? "coach.units.deleteMessage" : "coach.calendar.eventDeleteMessage")}
 				confirmLabel={t(past ? "coach.units.deleteConfirm" : "coach.units.cancelConfirm")}
 				cancelLabel={t("coach.calendar.eventKeep")}
-				loading={busy}
+				loading={removal.busy}
 				loadingText={t("common.saving")}
 				onConfirm={() => void cancel()}
 				onCancel={() => setCancelling(null)}

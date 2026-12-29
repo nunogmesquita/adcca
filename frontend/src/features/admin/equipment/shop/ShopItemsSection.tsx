@@ -8,8 +8,8 @@ import {
 } from "@/api/shopOrders";
 import { SelectField } from "@/components/form";
 import { Alert, Button, DetailSection, EditDialog } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
 import { LineDeliveryToggle } from "../LineDeliveryToggle";
 
@@ -22,22 +22,14 @@ interface ShopItemsSectionProps {
 
 /** What was bought, ticked off as it is handed over. Prices are the ones paid and never change. */
 export function ShopItemsSection({ order, editable, onUpdate }: Readonly<ShopItemsSectionProps>) {
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const tick = useAction();
 	const [sizing, setSizing] = useState<number | null>(null);
 	const sizingLine = sizing === null ? undefined : order.items[sizing];
 
-	async function setDelivered(index: number, delivered: boolean) {
-		setBusy(true);
-		setError(null);
-		try {
+	const setDelivered = (index: number, delivered: boolean) =>
+		tick.run(async () => {
 			onUpdate(await setShopOrderLinesDelivered(order.id, [index], delivered));
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-		} finally {
-			setBusy(false);
-		}
-	}
+		});
 
 	return (
 		<DetailSection title={t("admin.equipment.shopOrders.sectionItems")} count={order.items.length}>
@@ -85,7 +77,7 @@ export function ShopItemsSection({ order, editable, onUpdate }: Readonly<ShopIte
 											name={line.name}
 											delivered={line.delivered}
 											deliveredOn={line.deliveredOn}
-											disabled={busy}
+											disabled={tick.busy}
 											onChange={(on) => void setDelivered(index, on)}
 										/>
 									</td>
@@ -106,7 +98,7 @@ export function ShopItemsSection({ order, editable, onUpdate }: Readonly<ShopIte
 					</tfoot>
 				</table>
 			</div>
-			{error && <Alert className="mt-3">{error}</Alert>}
+			{tick.error && <Alert className="mt-3">{tick.error}</Alert>}
 			{sizing !== null && sizingLine && (
 				<LineSizeDialog
 					line={sizingLine}

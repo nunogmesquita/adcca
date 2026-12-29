@@ -4,9 +4,9 @@ import type { AtStake, SeriesScope, TeamEvent } from "@/api/coachCalendar";
 import { Alert, ICONS } from "@/components/ui";
 import { ActionList, type MenuAction } from "@/components/ui/ActionList";
 import { Dialog } from "@/components/ui/Dialog";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { dayTitle } from "@/utils/dateUtils";
-import { errorMessage } from "@/utils/errorMessage";
 import { lisbonParts } from "../calendar/calendarDates";
 import { eventLabel, gameDetails, gameTitle } from "../calendar/eventStyle";
 import { eventHref } from "../plan/seasonPlan";
@@ -61,8 +61,7 @@ export function EventMenuDialog({
 		events.length === 1 ? (events[0] ?? null) : null,
 	);
 	const [confirming, setConfirming] = useState(false);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const removal = useAction(t("coach.calendar.errorSave"));
 
 	const atStake = useCallback(() => loadAtStake(event as TeamEvent), [loadAtStake, event]);
 
@@ -125,15 +124,7 @@ export function EventMenuDialog({
 	];
 
 	const remove = async (scope: SeriesScope) => {
-		setBusy(true);
-		setError(null);
-		try {
-			await onDelete(event, scope);
-		} catch (err) {
-			setError(errorMessage(err, t("coach.calendar.errorSave")));
-			setConfirming(false);
-			setBusy(false);
-		}
+		if (!(await removal.run(() => onDelete(event, scope)))) setConfirming(false);
 	};
 
 	return (
@@ -148,14 +139,14 @@ export function EventMenuDialog({
 				{event.notes && (
 					<p className="whitespace-pre-line text-sm text-on-surface">{event.notes}</p>
 				)}
-				{error && <Alert>{error}</Alert>}
+				{removal.error && <Alert>{removal.error}</Alert>}
 				<ActionList large className="-mx-3" actions={actions} />
 			</div>
 			{confirming && (
 				<DeleteEventConfirm
 					event={event}
 					loadAtStake={atStake}
-					loading={busy}
+					loading={removal.busy}
 					onConfirm={(scope) => void remove(scope)}
 					onCancel={() => setConfirming(false)}
 				/>

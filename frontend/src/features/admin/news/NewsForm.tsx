@@ -13,9 +13,9 @@ import { FileField } from "@/components/form";
 import { DateInput } from "@/components/form/DateInput";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
-import { errorMessage } from "@/utils/errorMessage";
 import { NewsImageConsentNotice } from "./NewsImageConsentNotice";
 
 interface NewsFormProps {
@@ -36,8 +36,7 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 	const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null);
 	const [draftArticle, setDraftArticle] = useState<NewsArticle | null>(null);
 	const [uploadedImageDocumentId, setUploadedImageDocumentId] = useState<string | null>(null);
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("common.errorGeneric", { action: t("admin.news.form.saveAction") }));
 
 	useEffect(() => {
 		return () => {
@@ -59,10 +58,7 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 
 	async function handleSubmit(event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		event.preventDefault();
-		setLoading(true);
-		setError(null);
-
-		try {
+		await saving.run(async () => {
 			let targetArticle = draftArticle;
 			if (!targetArticle) {
 				if (!selectedImage) {
@@ -88,13 +84,7 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 			setDraftArticle(null);
 			setUploadedImageDocumentId(null);
 			onSaved(saved);
-		} catch (err) {
-			setError(
-				errorMessage(err, t("common.errorGeneric", { action: t("admin.news.form.saveAction") })),
-			);
-		} finally {
-			setLoading(false);
-		}
+		});
 	}
 
 	function discardUploadedCandidate() {
@@ -132,8 +122,8 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 			onBack={handleCancel}
 			onSubmit={handleSubmit}
 			submitLabel={t("admin.news.submitLabel")}
-			loading={loading}
-			error={error}
+			loading={saving.busy}
+			error={saving.error}
 		>
 			<section className="rounded-xl border border-border bg-surface p-5">
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

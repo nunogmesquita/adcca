@@ -14,11 +14,11 @@ import {
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess } from "@/components/form";
 import { usePortalReturn } from "@/features/parent/usePortalReturn";
+import { useAction } from "@/hooks/useAction";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { useAsync } from "@/hooks/useAsync";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 import { useForwardPreselection, usePreselectedActivity } from "./activityPreselection";
 import { includesActivity, sameActivity } from "./activitySelection";
@@ -85,8 +85,7 @@ function ChangeActivities({
 	const [selections, setSelections] = useState<ActivitySelection[]>([]);
 	const [removals, setRemovals] = useState<ActivitySelection[]>([]);
 	const [cancelAnyway, setCancelAnyway] = useState(false);
-	const [submitting, setSubmitting] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const submission = useAction(t("enrollment.addActivity.errorSubmit"));
 	const [result, setResult] = useState<EnrollmentSubmissionResponse | null>(null);
 
 	const willArchive =
@@ -97,10 +96,8 @@ function ChangeActivities({
 		step === "confirm",
 	);
 
-	async function submit() {
-		setSubmitting(true);
-		setError(null);
-		try {
+	const submit = () =>
+		submission.run(async () => {
 			setResult(
 				await submitAddActivity(
 					{
@@ -113,12 +110,7 @@ function ChangeActivities({
 				),
 			);
 			setStep("success");
-		} catch (err) {
-			setError(errorMessage(err, t("enrollment.addActivity.errorSubmit")));
-		} finally {
-			setSubmitting(false);
-		}
-	}
+		});
 
 	return (
 		<>
@@ -158,8 +150,8 @@ function ChangeActivities({
 							/>
 						)
 					}
-					submitting={submitting}
-					error={error}
+					submitting={submission.busy}
+					error={submission.error}
 					onBack={() => goBack("activities")}
 					onConfirm={submit}
 				/>

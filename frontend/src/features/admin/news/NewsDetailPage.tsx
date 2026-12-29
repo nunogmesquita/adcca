@@ -25,6 +25,7 @@ import {
 } from "@/components/ui";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { formatLongDate } from "@/utils/dateUtils";
@@ -51,9 +52,8 @@ export function NewsDetailPage() {
 	const navigate = useNavigate();
 	const loaded = useAsync(() => fetchAdminNewsArticle(id), [id]);
 	const { data: article, setData: setArticle } = loaded;
-	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-	const [deleteError, setDeleteError] = useState<string | null>(null);
+	const deletion = useAction(t("admin.news.errorDeleting"));
 
 	const text = useSectionEdit(article && { title: article.title, summary: article.summary });
 	const body = useSectionEdit(article?.body ?? "");
@@ -67,17 +67,8 @@ export function NewsDetailPage() {
 
 	async function handleDelete() {
 		if (!article) return;
-		setDeleting(true);
-		setDeleteError(null);
-		try {
-			await deleteNewsArticle(article.id);
-			navigate("/admin/noticias");
-		} catch (err) {
-			setDeleteError(errorMessage(err, t("admin.news.errorDeleting")));
-			setShowDeleteDialog(false);
-		} finally {
-			setDeleting(false);
-		}
+		if (await deletion.run(() => deleteNewsArticle(article.id))) navigate("/admin/noticias");
+		else setShowDeleteDialog(false);
 	}
 
 	/** Saves a section's fields over the rest of the article. */
@@ -117,7 +108,7 @@ export function NewsDetailPage() {
 					) : undefined
 				}
 				onDelete={() => setShowDeleteDialog(true)}
-				error={deleteError}
+				error={deletion.error}
 			>
 				<DetailSection title={textTitle} onEdit={text.open}>
 					<p className="whitespace-pre-wrap text-sm leading-6 text-on-surface">{article.summary}</p>
@@ -244,7 +235,7 @@ export function NewsDetailPage() {
 				title={t("admin.news.deleteTitle")}
 				message={t("admin.news.deleteMessage", { title: article.title })}
 				confirmLabel={t("common.delete")}
-				loading={deleting}
+				loading={deletion.busy}
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}
 			/>

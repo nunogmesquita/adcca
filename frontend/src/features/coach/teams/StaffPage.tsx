@@ -11,6 +11,7 @@ import {
 } from "@/api/coachTeams";
 import { Alert, ConfirmDialog, CreateButton, EmptyState, LoadingState } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
@@ -35,12 +36,11 @@ export function StaffPage() {
 		setData: setStaff,
 	} = useAsync(() => fetchStaff(teamId), [teamId]);
 	const staff = data ?? NOBODY;
-	const [error, setError] = useState<string | null>(null);
+	const removal = useAction(t("coach.staff.errorSave"));
 	const [adding, setAdding] = useState(false);
 	const readOnly = useReadOnly();
 	const [editing, setEditing] = useState<TeamStaffMember | null>(null);
 	const [removing, setRemoving] = useState<TeamStaffMember | null>(null);
-	const [removeBusy, setRemoveBusy] = useState(false);
 
 	useEffect(() => {
 		if (data)
@@ -53,17 +53,8 @@ export function StaffPage() {
 
 	const confirmRemove = async () => {
 		if (!removing) return;
-		setRemoveBusy(true);
-		setError(null);
-		try {
-			setStaff(await removeStaffMember(teamId, removing.coachId));
-			setRemoving(null);
-		} catch (err) {
-			setRemoving(null);
-			setError(errorMessage(err, t("coach.staff.errorSave")));
-		} finally {
-			setRemoveBusy(false);
-		}
+		await removal.run(async () => setStaff(await removeStaffMember(teamId, removing.coachId)));
+		setRemoving(null);
 	};
 
 	return (
@@ -77,7 +68,7 @@ export function StaffPage() {
 			</div>
 
 			{status === "error" && <Alert>{errorMessage(loadError, t("coach.staff.errorLoad"))}</Alert>}
-			{error && <Alert>{error}</Alert>}
+			{removal.error && <Alert>{removal.error}</Alert>}
 			{status === "loading" && <LoadingState />}
 			{data?.length === 0 && <EmptyState variant="card" message={t("coach.staff.empty")} />}
 
@@ -134,7 +125,7 @@ export function StaffPage() {
 				title={t("coach.staff.removeTitle", { name: removing?.name ?? "" })}
 				message={t("coach.staff.removeMessage", { name: removing?.name ?? "" })}
 				confirmLabel={t("coach.staff.removeConfirm")}
-				loading={removeBusy}
+				loading={removal.busy}
 				loadingText={t("common.saving")}
 				onConfirm={confirmRemove}
 				onCancel={() => setRemoving(null)}

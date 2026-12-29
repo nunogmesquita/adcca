@@ -10,6 +10,7 @@ import {
 	LoadingState,
 } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -30,17 +31,14 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 	} = useAsync(() => fetchCoachPayments(coachId), [coachId]);
 	const [editing, setEditing] = useState<CoachPayment | "new" | null>(null);
 	const [toDelete, setToDelete] = useState<CoachPayment | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const removal = useAction(t("admin.coaches.payments.errorDelete"));
 
 	async function remove(payment: CoachPayment) {
 		setToDelete(null);
-		setError(null);
-		try {
+		await removal.run(async () => {
 			await deleteCoachPayment(coachId, payment.id);
 			reload();
-		} catch (err) {
-			setError(errorMessage(err, t("admin.coaches.payments.errorDelete")));
-		}
+		});
 	}
 
 	return (
@@ -52,7 +50,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 				</Button>
 			}
 		>
-			{error && <Alert className="mb-4">{error}</Alert>}
+			{removal.error && <Alert className="mb-4">{removal.error}</Alert>}
 
 			{status === "loading" && <LoadingState />}
 			{status === "error" && (

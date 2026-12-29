@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 
 const NOTE_MAX = 2000;
 
@@ -18,9 +18,8 @@ interface PeriodNoteFieldProps {
 /** The objectives of a week or a month: a short free text with its own save button. */
 export function PeriodNoteField({ period, value, onSave }: PeriodNoteFieldProps) {
 	const [draft, setDraft] = useState(value);
-	const [saving, setSaving] = useState(false);
 	const [saved, setSaved] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("coach.calendar.errorSave"));
 	const readOnly = useReadOnly();
 
 	// Follow a new value while rendering: an effect would also run just after the box first shows,
@@ -29,23 +28,17 @@ export function PeriodNoteField({ period, value, onSave }: PeriodNoteFieldProps)
 	if (shown !== value) {
 		setShown(value);
 		setDraft(value);
-		setError(null);
+		saving.setError(null);
 	}
 
 	const dirty = draft.trim() !== value.trim();
 
 	const save = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
-		setSaving(true);
-		setError(null);
-		try {
+		await saving.run(async () => {
 			await onSave(draft.trim());
 			setSaved(true);
-		} catch (err) {
-			setError(errorMessage(err, t("coach.calendar.errorSave")));
-		} finally {
-			setSaving(false);
-		}
+		});
 	};
 
 	return (
@@ -67,7 +60,7 @@ export function PeriodNoteField({ period, value, onSave }: PeriodNoteFieldProps)
 					className="form-input resize-y"
 				/>
 			</label>
-			{error && <Alert>{error}</Alert>}
+			{saving.error && <Alert>{saving.error}</Alert>}
 			{!readOnly && (
 				<div className="flex items-center justify-end gap-3">
 					{saved && (
@@ -78,9 +71,9 @@ export function PeriodNoteField({ period, value, onSave }: PeriodNoteFieldProps)
 					<Button
 						type="submit"
 						variant="outline"
-						loading={saving}
+						loading={saving.busy}
 						loadingText={t("common.saving")}
-						disabled={saving || !dirty}
+						disabled={saving.busy || !dirty}
 					>
 						{t("coach.calendar.saveObjectives")}
 					</Button>

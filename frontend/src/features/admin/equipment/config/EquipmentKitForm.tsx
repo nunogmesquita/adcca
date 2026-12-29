@@ -20,7 +20,7 @@ interface EquipmentKitFormProps {
 	items: EquipmentItem[];
 	saving: boolean;
 	/** Why the last save failed (a name already taken, say). */
-	error?: string | null;
+	error: string | null;
 	onSave: (data: KitFormData) => void;
 	onCancel: () => void;
 }

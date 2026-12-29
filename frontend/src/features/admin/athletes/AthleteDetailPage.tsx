@@ -37,6 +37,7 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
 import { AvailabilityPanel } from "@/features/coach/components/AvailabilityPanel";
 import { SeasonPaperwork } from "@/features/coach/components/SeasonPaperwork";
+import { useAction } from "@/hooks/useAction";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
 import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
@@ -162,8 +163,7 @@ export function AthleteDetailPage() {
 	const [showArchiveDialog, setShowArchiveDialog] = useState(false);
 	const [showGuardianDialog, setShowGuardianDialog] = useState(false);
 	const [showEraseDialog, setShowEraseDialog] = useState(false);
-	const [erasing, setErasing] = useState(false);
-	const [eraseError, setEraseError] = useState<string | null>(null);
+	const erasure = useAction(t("admin.athletes.permanentDelete.error"));
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateAthleteRequest | null>(null);
 	const personal = useSectionEdit(form);
@@ -290,9 +290,7 @@ export function AthleteDetailPage() {
 
 	async function handleErase() {
 		if (!id) return;
-		setErasing(true);
-		setEraseError(null);
-		try {
+		await erasure.run(async () => {
 			const outcome = await deleteAthletePermanently(id);
 			if (outcome === "HARD_DELETED") {
 				navigate(`${panelBase}/atletas`);
@@ -300,11 +298,7 @@ export function AthleteDetailPage() {
 				setShowEraseDialog(false);
 				refreshAthlete();
 			}
-		} catch (err) {
-			setEraseError(errorMessage(err, t("admin.athletes.permanentDelete.error")));
-		} finally {
-			setErasing(false);
-		}
+		});
 	}
 
 	// --- PDF handlers ---
@@ -720,8 +714,8 @@ export function AthleteDetailPage() {
 					title={t("admin.athletes.permanentDelete.title", { name: athlete.name })}
 					confirmText={athlete.name}
 					confirmLabel={t("admin.athletes.permanentDelete.confirm")}
-					loading={erasing}
-					error={eraseError}
+					loading={erasure.busy}
+					error={erasure.error}
 					onConfirm={handleErase}
 					onCancel={() => setShowEraseDialog(false)}
 				>

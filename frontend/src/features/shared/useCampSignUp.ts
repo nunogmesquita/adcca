@@ -2,10 +2,10 @@ import { useState } from "react";
 import type { AthleteSearchResult } from "@/api/client";
 import type { PublicEditionEnrollmentResponse } from "@/api/colonias";
 import { getParentVerificationToken } from "@/api/parentVerification";
+import { useAction } from "@/hooks/useAction";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import type { CampAnswers, CampParent } from "./campAnswers";
 import { type ProgramStep, programSteps } from "./programSteps";
 
@@ -36,8 +36,7 @@ export function useCampSignUp<A extends CampAnswers>({
 	const [answers, setAnswers] = useState(initial);
 	const firstStep = withEditionCards ? "editionCards" : "childType";
 	const [step, setStep] = useState<ProgramStep | "success">(firstStep);
-	const [submitting, setSubmitting] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const submission = useAction(t("enrollment.submitError"));
 	const [result, setResult] = useState<PublicEditionEnrollmentResponse | null>(null);
 
 	const goBack = useStepHistory({ step, setStep, initialStep: firstStep, exitSteps: ["success"] });
@@ -59,18 +58,11 @@ export function useCampSignUp<A extends CampAnswers>({
 		setStep("edition");
 	}
 
-	async function submit() {
-		setSubmitting(true);
-		setError(null);
-		try {
+	const submit = () =>
+		submission.run(async () => {
 			setResult(await send(answers, getParentVerificationToken()));
 			setStep("success");
-		} catch (err) {
-			setError(errorMessage(err, t("enrollment.submitError")));
-		} finally {
-			setSubmitting(false);
-		}
-	}
+		});
 	const verified = useVerifiedSubmit(answers.athleteId ? null : answers.parent.email, submit);
 
 	return {
@@ -88,8 +80,8 @@ export function useCampSignUp<A extends CampAnswers>({
 		submit: verified.requestSubmit,
 		/** For VerifyEmailDialog, which asks for the code when the email isn't verified yet. */
 		emailCheck: verified.dialog,
-		submitting,
-		error,
+		submitting: submission.busy,
+		error: submission.error,
 		result,
 	};
 }

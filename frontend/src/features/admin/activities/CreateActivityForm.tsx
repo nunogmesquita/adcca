@@ -1,9 +1,9 @@
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { createActivity } from "@/api/activities";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { type ActivityFormValues, activityFormError, toActivityRequest } from "./activityForm";
 import { ActivityFormFields } from "./components/ActivityFormFields";
 import { newScheduleEntry } from "./scheduleEntries";
@@ -24,8 +24,7 @@ export function CreateActivityForm({
 	onSave,
 	onCancel,
 }: Readonly<CreateActivityFormProps>) {
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const creation = useAction(t("common.errorGeneric", { action: t("common.errorActions.create") }));
 	const { keepsOverlaps, overlapQuestion } = useOverlapQuestion();
 	const form = useActivityForm({
 		program: "Regular",
@@ -41,19 +40,12 @@ export function CreateActivityForm({
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
 		const problem = activityFormError(values);
-		setError(problem);
+		creation.setError(problem);
 		if (problem || !(await keepsOverlaps(values.schedule))) return;
-		setLoading(true);
-		try {
+		await creation.run(async () => {
 			await createActivity({ season, sport: values.sport, ...toActivityRequest(values) });
 			onSave();
-		} catch (err) {
-			setError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.create") })),
-			);
-		} finally {
-			setLoading(false);
-		}
+		});
 	}
 
 	return (
@@ -65,8 +57,8 @@ export function CreateActivityForm({
 				onBack={onCancel}
 				onSubmit={handleSubmit}
 				submitLabel={t("admin.activities.submitLabel")}
-				loading={loading}
-				error={error}
+				loading={creation.busy}
+				error={creation.error}
 			>
 				<ActivityFormFields form={form} isEdit={false} />
 			</AdminEntityForm>

@@ -5,9 +5,9 @@ import type { WeekPlan, WeekPlanInput } from "@/api/coachPlan";
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { Alert } from "@/components/ui/Alert";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { dayTitle } from "@/utils/dateUtils";
-import { errorMessage } from "@/utils/errorMessage";
 import { hourText, lisbonParts } from "../calendar/calendarDates";
 import { gameDetails, gameTitle } from "../calendar/eventStyle";
 import { eventHref } from "../plan/seasonPlan";
@@ -59,8 +59,7 @@ export function WeekObjectives({
 	);
 	const [lastGameNotes, setLastGameNotes] = useState(week.lastGameNotes ?? "");
 	const [opponentNotes, setOpponentNotes] = useState(week.opponentNotes ?? "");
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("coach.yearPlan.errorSave"));
 
 	// The block's objectives, as a value: the list itself is a new one on every render.
 	const offeredKey = offered.join("\n");
@@ -89,22 +88,13 @@ export function WeekObjectives({
 			input.lastGameNotes === (week.lastGameNotes ?? "") &&
 			input.opponentNotes === (week.opponentNotes ?? "");
 		if (readOnly || unchanged) return;
-		setBusy(true);
-		setError(null);
 		setSaved(false);
-		try {
-			await onSave(input);
-			setSaved(true);
-		} catch (err) {
-			setError(errorMessage(err, t("coach.yearPlan.errorSave")));
-		} finally {
-			setBusy(false);
-		}
+		setSaved(await saving.run(() => onSave(input)));
 	};
 
 	return (
 		<div className="space-y-3">
-			{error && <Alert>{error}</Alert>}
+			{saving.error && <Alert>{saving.error}</Alert>}
 			<div className="grid grid-cols-1 gap-4 md:grid-cols-3">
 				<section className={BOX}>
 					<h2 className="text-base font-semibold text-on-surface">
@@ -197,7 +187,7 @@ export function WeekObjectives({
 				</section>
 			</div>
 			<p role="status" className="text-right text-sm text-text-light">
-				{busy ? t("common.saving") : saved ? t("coach.yearPlan.weekSaved") : ""}
+				{saving.busy ? t("common.saving") : saved ? t("coach.yearPlan.weekSaved") : ""}
 			</p>
 		</div>
 	);

@@ -4,8 +4,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { type InjuredDraft, injuredChanged, injuredDraft, injuredInput } from "../physical/injured";
 import { InjuredFields } from "./InjuredFields";
 
@@ -17,9 +17,8 @@ export function AvailabilityPanel({ athleteId }: Readonly<{ athleteId: string }>
 	const coach = usePanelBase() === "/treinador";
 	const [availability, setAvailability] = useState<AthleteAvailability | null>(null);
 	const [draft, setDraft] = useState<InjuredDraft>(injuredDraft(null));
-	const [saving, setSaving] = useState(false);
 	const [saved, setSaved] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("coach.physical.injured.errorSave"));
 
 	const show = (loaded: AthleteAvailability) => {
 		setAvailability(loaded);
@@ -41,18 +40,11 @@ export function AvailabilityPanel({ athleteId }: Readonly<{ athleteId: string }>
 	if (!availability) return null;
 
 	const canEdit = coach && availability.canEdit && availability.allSeasons;
-	const save = async () => {
-		setSaving(true);
-		setError(null);
-		try {
+	const save = () =>
+		saving.run(async () => {
 			show(await saveInjured(athleteId, injuredInput(draft)));
 			setSaved(true);
-		} catch (err) {
-			setError(errorMessage(err, t("coach.physical.injured.errorSave")));
-		} finally {
-			setSaving(false);
-		}
-	};
+		});
 
 	return (
 		<DetailSection title={t("coach.athleteModal.availabilityTitle")}>
@@ -67,11 +59,11 @@ export function AvailabilityPanel({ athleteId }: Readonly<{ athleteId: string }>
 				attendance={availability.attendance}
 				showInjury={availability.allSeasons}
 			/>
-			{error && <Alert className="mt-3">{error}</Alert>}
+			{saving.error && <Alert className="mt-3">{saving.error}</Alert>}
 			{canEdit && (
 				<div className="mt-4 flex items-center gap-3">
 					{injuredChanged(draft, availability.injury) && (
-						<Button onClick={save} loading={saving} loadingText={t("common.saving")}>
+						<Button onClick={save} loading={saving.busy} loadingText={t("common.saving")}>
 							{t("common.save")}
 						</Button>
 					)}

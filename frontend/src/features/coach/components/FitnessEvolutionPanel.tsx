@@ -8,6 +8,7 @@ import {
 import { type SortableColumn, SortableTable } from "@/components/table/SortableTable";
 import { Alert, Badge, Button, ChipGroup, EmptyState, LoadingState } from "@/components/ui";
 import { Avatar } from "@/components/ui/Avatar";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
@@ -38,8 +39,7 @@ export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPane
 	const metrics = evolution.data;
 	const [metricId, setMetricId] = useState<string | null>(null);
 	const [playerId, setPlayerId] = useState<string | null>(null);
-	const [downloading, setDownloading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const pdf = useAction(t("coach.print.error"));
 
 	const metric = metrics?.find((m) => m.metricId === metricId) ?? metrics?.[0] ?? null;
 	const player =
@@ -48,19 +48,12 @@ export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPane
 		metric?.players[0] ??
 		null;
 
-	const download = async (shown: FitnessMetricEvolution) => {
-		setDownloading(true);
-		setError(null);
-		try {
+	const download = (shown: FitnessMetricEvolution) =>
+		pdf.run(async () => {
 			const sheet = await pdfSheet(true, await a4Assets());
 			evolutionSheet(sheet, { team: teamName, metric: shown });
 			downloadBlob(sheet.blob(), `evolucao-${shown.code.toLowerCase()}.pdf`);
-		} catch (err) {
-			setError(errorMessage(err, t("coach.print.error")));
-		} finally {
-			setDownloading(false);
-		}
-	};
+		});
 
 	return (
 		<section aria-label={t("coach.physical.fitness.title")} className="space-y-3">
@@ -72,9 +65,9 @@ export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPane
 					<Button
 						variant="outline"
 						onClick={() => void download(metric)}
-						loading={downloading}
+						loading={pdf.busy}
 						loadingText={t("coach.print.making")}
-						disabled={downloading}
+						disabled={pdf.busy}
 					>
 						{t("coach.print.download")}
 					</Button>
@@ -83,7 +76,7 @@ export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPane
 			{evolution.status === "error" && (
 				<Alert>{errorMessage(evolution.error, t("coach.physical.fitness.errorLoad"))}</Alert>
 			)}
-			{error && <Alert>{error}</Alert>}
+			{pdf.error && <Alert>{pdf.error}</Alert>}
 			{evolution.status === "loading" && <LoadingState />}
 			{metrics?.length === 0 && <EmptyState message={t("coach.physical.fitness.empty")} />}
 			{metrics && metric && player && (

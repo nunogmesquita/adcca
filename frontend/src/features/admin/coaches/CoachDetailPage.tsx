@@ -45,6 +45,7 @@ import { CoachTeamsSection } from "@/features/admin/coaches/components/CoachTeam
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
+import { useAction } from "@/hooks/useAction";
 import { useQuestion } from "@/hooks/useQuestion";
 import { t } from "@/i18n";
 import {
@@ -54,7 +55,6 @@ import {
 	LICENCE_DOCUMENTS,
 	SECURITY_DOCUMENTS,
 } from "@/utils/coachDocuments";
-import { errorMessage } from "@/utils/errorMessage";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
 import { FUTSAL, hasLicences } from "@/utils/sportRules";
@@ -107,7 +107,7 @@ export function CoachDetailPage() {
 	const [loading, setLoading] = useState(true);
 	/** The section whose dialog is open; `form` is its draft. */
 	const [section, setSection] = useState<CoachSection | null>(null);
-	const [deleting, setDeleting] = useState(false);
+	const deletion = useAction(t("common.errorGeneric", { action: t("common.errorActions.delete") }));
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [confirmingDropFutsal, setConfirmingDropFutsal] = useState(false);
 	const [confirmingDropSecurity, setConfirmingDropSecurity] = useState(false);
@@ -208,17 +208,8 @@ export function CoachDetailPage() {
 
 	async function handleDelete() {
 		if (!id) return;
-		setDeleting(true);
-		try {
-			await deleteCoach(id);
-			navigate("/admin/equipa-tecnica");
-		} catch (err) {
-			setError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.delete") })),
-			);
-			setDeleting(false);
-			setShowDeleteDialog(false);
-		}
+		if (await deletion.run(() => deleteCoach(id))) navigate("/admin/equipa-tecnica");
+		else setShowDeleteDialog(false);
 	}
 
 	function addSport(s: string) {
@@ -682,7 +673,7 @@ export function CoachDetailPage() {
 				open={showDeleteDialog}
 				title={t("admin.coaches.deleteTitle")}
 				message={t("admin.coaches.deleteMessage", { name: coach.name })}
-				loading={deleting}
+				loading={deletion.busy}
 				loadingText={t("common.deleting")}
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}

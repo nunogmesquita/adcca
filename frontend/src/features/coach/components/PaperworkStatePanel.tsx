@@ -3,6 +3,7 @@ import { Alert } from "@/components/ui/Alert";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { StatusKind } from "@/components/ui/status";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { errorMessage } from "@/utils/errorMessage";
 
@@ -46,7 +47,7 @@ export function PaperworkStatePanel<S extends string>({
 }: PaperworkStatePanelProps<S>) {
 	const { data: state, status, error: loadError, setData: setState } = useAsync(load, []);
 	const [saved, setSaved] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(errorSave);
 
 	if (status === "error") return <Alert>{errorMessage(loadError, errorLoad)}</Alert>;
 	if (!state?.applies) return null;
@@ -55,14 +56,9 @@ export function PaperworkStatePanel<S extends string>({
 		const before = state;
 		setState({ ...state, status: picked });
 		setSaved(false);
-		setError(null);
-		try {
-			setState(await save(picked));
-			setSaved(true);
-		} catch (err) {
-			setState(before);
-			setError(errorMessage(err, errorSave));
-		}
+		const done = await saving.run(async () => setState(await save(picked)));
+		setSaved(done);
+		if (!done) setState(before);
 	};
 
 	return (
@@ -74,7 +70,7 @@ export function PaperworkStatePanel<S extends string>({
 				<h2 className="text-base font-semibold text-on-surface">{title}</h2>
 				<StatusBadge kind={badge} status={state.status} />
 			</div>
-			{error && <Alert>{error}</Alert>}
+			{saving.error && <Alert>{saving.error}</Alert>}
 			{canEdit && (
 				<div className="flex flex-wrap items-center gap-3">
 					<ChipGroup<S>

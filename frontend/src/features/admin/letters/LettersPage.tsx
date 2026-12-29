@@ -13,9 +13,9 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { AdminListState } from "@/features/admin/shared/AdminListState";
 import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { LetterTemplateCards } from "./LetterTemplateCards";
 import { EMPTY_CONTENT } from "./letterContent";
 import { type LetterSortField, lettersConfig, renderLetterCell } from "./letters.config";
@@ -31,25 +31,21 @@ export function LettersPage() {
 	const list = useAdminList<LetterSummary, LetterSortField>(lettersConfig);
 	const templates = useAsync(fetchLetterTemplates, []);
 	const [dialog, setDialog] = useState<{ templateId: string | null } | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const change = useAction(t("admin.letters.templateEditor.errorSave"));
 
 	function setTab(next: LettersTab) {
 		setParams(next === "modelos" ? { tab: next } : {}, { replace: true });
 	}
 
-	async function createTemplate() {
-		setError(null);
-		try {
+	const createTemplate = () =>
+		change.run(async () => {
 			const template = await createLetterTemplate({
 				name: t("admin.letters.templates.untitled"),
 				description: null,
 				content: EMPTY_CONTENT,
 			});
 			navigate(`/admin/oficios/modelos/${template.id}`);
-		} catch (err) {
-			setError(errorMessage(err, t("admin.letters.templateEditor.errorSave")));
-		}
-	}
+		});
 
 	let templatesContent: ReactNode;
 	if (templates.status === "loading") templatesContent = <LoadingState className="mt-6" />;
@@ -72,7 +68,7 @@ export function LettersPage() {
 			}
 			onCreate={tab === "modelos" ? createTemplate : () => setDialog({ templateId: null })}
 		>
-			{error && <Alert className="mt-4">{error}</Alert>}
+			{change.error && <Alert className="mt-4">{change.error}</Alert>}
 			<div className="mt-4">
 				<Tabs
 					tabs={[
@@ -107,11 +103,12 @@ export function LettersPage() {
 								rowHref={(letter) => `/admin/oficios/${letter.id}`}
 								exportTitle={t("admin.letters.title")}
 								entityLabel={t("admin.letters.countLabel")}
-								onBulkDelete={(ids) => {
-									setError(null);
-									void Promise.all([...ids].map(deleteLetter))
-										.catch(() => setError(t("admin.letters.errorDeleting")))
-										.finally(list.refresh);
+								onBulkDelete={async (ids) => {
+									await change.run(
+										() => Promise.all([...ids].map(deleteLetter)),
+										t("admin.letters.errorDeleting"),
+									);
+									list.refresh();
 								}}
 							/>
 						</AdminListState>

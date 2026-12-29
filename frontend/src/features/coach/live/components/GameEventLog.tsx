@@ -6,8 +6,8 @@ import { Alert } from "@/components/ui/Alert";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import {
 	firstHalfSeconds,
 	isClockEvent,
@@ -58,7 +58,7 @@ export function GameEventLog({
 }: GameEventLogProps) {
 	const [editing, setEditing] = useState<LiveEvent | null>(null);
 	const [deleting, setDeleting] = useState<LiveEvent | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const change = useAction(t("coach.stats.correctionError"));
 	// Read-only: the lines show, with no way to change them.
 	const readOnly = useReadOnly();
 	const names = new Map(players.map((p) => [p.id, p.name]));
@@ -82,20 +82,11 @@ export function GameEventLog({
 		return parts.filter(Boolean).join(" ");
 	};
 
-	const run = async (action: () => Promise<void>) => {
-		setError(null);
-		try {
-			await action();
-		} catch (err) {
-			setError(errorMessage(err, t("coach.stats.correctionError")));
-		}
-	};
-
 	return (
 		<section aria-label={t("coach.stats.correct")} className="space-y-3">
 			<h3 className="text-sm font-semibold text-on-surface">{t("coach.stats.correct")}</h3>
 			{!readOnly && <p className="text-xs text-text-light">{t("coach.stats.correctHint")}</p>}
-			{error && <Alert>{error}</Alert>}
+			{change.error && <Alert>{change.error}</Alert>}
 			{lines.length === 0 && <EmptyState variant="section" message={t("coach.stats.noEvents")} />}
 			<ol className="divide-y divide-border rounded-lg border border-border">
 				{lines.map((e) => (
@@ -146,7 +137,7 @@ export function GameEventLog({
 				onConfirm={() => {
 					const line = deleting;
 					setDeleting(null);
-					if (line) void run(() => onDelete(line.id));
+					if (line) void change.run(() => onDelete(line.id));
 				}}
 				onCancel={() => setDeleting(null)}
 			/>

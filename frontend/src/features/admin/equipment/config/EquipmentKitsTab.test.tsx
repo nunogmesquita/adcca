@@ -211,6 +211,22 @@ describe("EquipmentKitsTab", () => {
 		});
 	});
 
+	it("says above the list why a kit was not deleted", async () => {
+		mockFetchKitGroups.mockResolvedValue(mockKits);
+		mockFetchItems.mockResolvedValue(mockItems);
+		mockDeleteKit.mockRejectedValue(new Error("O kit está em uso."));
+		const user = userEvent.setup();
+
+		render(<EquipmentKitsTab />);
+		await screen.findByText("Kit Futsal");
+		await user.click(screen.getAllByText("Eliminar")[0]);
+		await user.click(screen.getAllByText("Eliminar").at(-1)!);
+
+		expect(await screen.findByRole("alert")).toHaveTextContent("O kit está em uso.");
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+		expect(screen.getByText("Kit Futsal")).toBeInTheDocument();
+	});
+
 	it("creates a kit with the chosen items and the typed price", async () => {
 		mockFetchKitGroups.mockResolvedValue([]);
 		mockFetchItems.mockResolvedValue([mockItems[3]]);

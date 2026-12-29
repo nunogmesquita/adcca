@@ -12,8 +12,8 @@ import {
 } from "@/api/parentVerification";
 import { FormField } from "@/components/form";
 import { Alert, Button } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 
 type Step = "email" | "code";
 
@@ -44,8 +44,7 @@ export function ParentVerificationGate({
 	const [typedEmail, setEmail] = useState("");
 	const email = fixedEmail ?? typedEmail;
 	const [code, setCode] = useState("");
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const check = useAction(t("common.loadError"));
 	const [storedToken] = useState(() =>
 		loadAthletes && fixedEmail === undefined ? getParentVerificationToken() : undefined,
 	);
@@ -70,39 +69,24 @@ export function ParentVerificationGate({
 
 	async function handleRequest() {
 		if (!email.trim()) return;
-		setBusy(true);
-		setError(null);
-		try {
-			await requestVerificationCode(email.trim());
-			setStep("code");
-		} catch (e) {
-			// Unknown emails still succeed (no enumeration); only rate limits and network errors land here.
-			setError(errorMessage(e, t("common.loadError")));
-		} finally {
-			setBusy(false);
-		}
+		// Unknown emails still succeed (no enumeration); only rate limits and network errors fail.
+		if (await check.run(() => requestVerificationCode(email.trim()))) setStep("code");
 	}
 
 	async function handleConfirm() {
 		if (!code.trim()) return;
-		setBusy(true);
-		setError(null);
-		try {
+		await check.run(async () => {
 			const { token, expiresInMinutes } = await confirmVerificationCode(email.trim(), code.trim());
 			setParentVerificationToken(token, expiresInMinutes);
 			onVerified(loadAthletes ? await fetchMyAthletes(token) : []);
-		} catch (e) {
-			setError(errorMessage(e, t("enrollment.verification.invalidCode")));
-		} finally {
-			setBusy(false);
-		}
+		}, t("enrollment.verification.invalidCode"));
 	}
 
 	if (resuming) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 
 	return (
 		<div className="flex flex-col gap-4">
-			{error && <Alert>{error}</Alert>}
+			{check.error && <Alert>{check.error}</Alert>}
 
 			{step === "email" ? (
 				<form
@@ -136,7 +120,7 @@ export function ParentVerificationGate({
 					<Button
 						type="submit"
 						size="lg"
-						loading={busy}
+						loading={check.busy}
 						disabled={!email.trim()}
 						className="sm:self-start"
 					>
@@ -169,15 +153,15 @@ export function ParentVerificationGate({
 						)}
 					</FormField>
 					<div className="flex flex-col gap-3 sm:flex-row">
-						<Button type="submit" size="lg" loading={busy} disabled={!code.trim()}>
+						<Button type="submit" size="lg" loading={check.busy} disabled={!code.trim()}>
 							{t("enrollment.verification.confirm")}
 						</Button>
 						{fixedEmail ? (
-							<Button variant="ghost" onClick={handleRequest} disabled={busy}>
+							<Button variant="ghost" onClick={handleRequest} disabled={check.busy}>
 								{t("enrollment.verification.resendCode")}
 							</Button>
 						) : (
-							<Button variant="ghost" onClick={() => setStep("email")} disabled={busy}>
+							<Button variant="ghost" onClick={() => setStep("email")} disabled={check.busy}>
 								{t("enrollment.verification.changeEmail")}
 							</Button>
 						)}

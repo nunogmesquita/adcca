@@ -2,9 +2,9 @@ import { useState } from "react";
 import { answerFeriasOffer, type PortalFeriasOffer } from "@/api/parentPortal";
 import { CheckboxField } from "@/components/form";
 import { Alert, Button, ConfirmDialog } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { formatDateTime, formatDayShort } from "@/utils/dateUtils";
-import { errorMessage } from "@/utils/errorMessage";
 
 interface FeriasOfferPanelProps {
 	childName: string;
@@ -24,23 +24,16 @@ export function FeriasOfferPanel({
 	onAnswered,
 }: Readonly<FeriasOfferPanelProps>) {
 	const [accepted, setAccepted] = useState<string[]>(offer.days);
-	const [sending, setSending] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const sending = useAction();
 	// Refusing every day can't be undone (the days leave the waiting list): asked first.
 	const [confirmingRefusal, setConfirmingRefusal] = useState(false);
 
 	async function answer() {
 		setConfirmingRefusal(false);
-		setSending(true);
-		setError(null);
-		try {
+		await sending.run(async () => {
 			await answerFeriasOffer(offer.id, accepted);
 			onAnswered();
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-		} finally {
-			setSending(false);
-		}
+		});
 	}
 
 	return (
@@ -64,12 +57,12 @@ export function FeriasOfferPanel({
 				))}
 			</div>
 			<p className="mt-2 text-xs text-text-muted">{t("parent.camps.offerHint")}</p>
-			{error && <Alert className="mt-2">{error}</Alert>}
+			{sending.error && <Alert className="mt-2">{sending.error}</Alert>}
 			<Button
 				className="mt-3"
 				size="sm"
 				onClick={accepted.length > 0 ? answer : () => setConfirmingRefusal(true)}
-				loading={sending}
+				loading={sending.busy}
 			>
 				{accepted.length > 0
 					? t("parent.camps.offerAccept", { count: String(accepted.length) })

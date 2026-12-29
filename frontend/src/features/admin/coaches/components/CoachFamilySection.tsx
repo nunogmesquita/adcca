@@ -5,9 +5,9 @@ import { type CoachFamily, fetchCoachFamily, unlinkCoachChild } from "@/api/coac
 import { Alert, ConfirmDialog, EntityLink, LoadingState } from "@/components/ui";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { LinkCoachChildDialog } from "./LinkCoachChildDialog";
@@ -31,7 +31,7 @@ export function CoachFamilySection({ coach }: Readonly<{ coach: Coach }>) {
 	const family = useAsync(() => fetchCoachFamily(coach.id), [coach.id]);
 	const [picked, setPicked] = useState<AthleteListItem | null>(null);
 	const [removing, setRemoving] = useState<FamilyLink | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const removal = useAction(t("admin.coachFamily.error"));
 	const athletes = useRef<Promise<AthleteListItem[]> | null>(null);
 
 	const handleSearch = useCallback(async (query: string): Promise<TypeaheadItem[]> => {
@@ -46,13 +46,10 @@ export function CoachFamilySection({ coach }: Readonly<{ coach: Coach }>) {
 		if (!removing) return;
 		const { id } = removing;
 		setRemoving(null);
-		setError(null);
-		try {
+		await removal.run(async () => {
 			await unlinkCoachChild(coach.id, id);
 			family.reload();
-		} catch (e) {
-			setError(errorMessage(e, t("admin.coachFamily.error")));
-		}
+		});
 	}
 
 	if (family.status === "loading") {
@@ -64,7 +61,7 @@ export function CoachFamilySection({ coach }: Readonly<{ coach: Coach }>) {
 
 	return (
 		<div className="space-y-4">
-			{error && <Alert>{error}</Alert>}
+			{removal.error && <Alert>{removal.error}</Alert>}
 			{family.data.guardianRecords.length > 0 && (
 				<p className="text-sm text-on-surface">
 					{t("admin.coachFamily.alsoGuardian")}{" "}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
 	eraseShopOrderBuyer,
@@ -17,6 +17,8 @@ import {
 	StatusBadge,
 } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { useAction } from "@/hooks/useAction";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime, lastDayBefore } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
@@ -34,37 +36,16 @@ const LIST = "/admin/equipamentos/loja";
 export function ShopOrderDetailPage() {
 	const { id = "" } = useParams<{ id: string }>();
 	const navigate = useNavigate();
-	const [detail, setDetail] = useState<ShopOrderDetail | null>(null);
-	const [loadError, setLoadError] = useState<string | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const [busy, setBusy] = useState(false);
+	const loaded = useAsync(() => fetchShopOrder(id), [id]);
+	const { data: detail, setData: setDetail } = loaded;
+	const action = useAction();
 	const [confirming, setConfirming] = useState<"cancel" | "erase" | null>(null);
 
-	const load = useCallback(async () => {
-		try {
-			setDetail(await fetchShopOrder(id));
-		} catch (err) {
-			setLoadError(errorMessage(err, t("admin.equipment.notFound")));
-		}
-	}, [id]);
-
-	useEffect(() => {
-		void load();
-	}, [load]);
-
 	/** Runs a change that answers with the order as it now is. */
-	const change = useCallback(async (action: () => Promise<ShopOrderDetail>) => {
-		setBusy(true);
-		setError(null);
-		try {
-			setDetail(await action());
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-		} finally {
-			setBusy(false);
-			setConfirming(null);
-		}
-	}, []);
+	const change = async (work: () => Promise<ShopOrderDetail>) => {
+		await action.run(async () => setDetail(await work()));
+		setConfirming(null);
+	};
 
 	if (!detail) {
 		return (
@@ -72,7 +53,13 @@ export function ShopOrderDetailPage() {
 				<BackLink onClick={() => navigate(LIST)}>
 					{t("admin.equipment.shopOrders.backLabel")}
 				</BackLink>
-				{loadError ? <Alert className="mt-4">{loadError}</Alert> : <LoadingState />}
+				{loaded.status === "error" ? (
+					<Alert className="mt-4">
+						{errorMessage(loaded.error, t("admin.equipment.notFound"))}
+					</Alert>
+				) : (
+					<LoadingState />
+				)}
 			</div>
 		);
 	}
@@ -95,7 +82,7 @@ export function ShopOrderDetailPage() {
 			onBack={() => navigate(LIST)}
 			title={t("admin.equipment.shopOrders.orderTitle", { number: order.orderNumber })}
 			subtitle={t("admin.equipment.createdAt", { date: formatDateTime(order.createdAt, "—") })}
-			error={error}
+			error={action.error}
 			extraActions={
 				canErase && (
 					<Button variant="outline" onClick={() => setConfirming("erase")}>
@@ -122,7 +109,7 @@ export function ShopOrderDetailPage() {
 						<OrderStatusSelect
 							status={order.status}
 							hasDeliveries={hasDeliveries}
-							disabled={busy}
+							disabled={action.busy}
 							onChange={(status) =>
 								status === "CANCELLED"
 									? setConfirming("cancel")
@@ -145,7 +132,7 @@ export function ShopOrderDetailPage() {
 							emailable={order.buyerEmail !== null}
 							sentAt={order.pickupEmailSentAt}
 							send={(lineIndexes) => sendShopPickupEmail(order.id, lineIndexes)}
-							onSent={load}
+							onSent={() => change(() => fetchShopOrder(id))}
 						/>
 					)}
 				</div>
@@ -154,7 +141,12 @@ export function ShopOrderDetailPage() {
 
 			<ShopBuyerSection order={order} onUpdate={setDetail} />
 			<ShopItemsSection order={order} editable={open} onUpdate={setDetail} />
-			<ShopPaymentSection detail={detail} busy={busy} onChange={change} onUpdate={setDetail} />
+			<ShopPaymentSection
+				detail={detail}
+				busy={action.busy}
+				onChange={change}
+				onUpdate={setDetail}
+			/>
 
 			<ConfirmDialog
 				open={confirming === "cancel"}
@@ -166,7 +158,7 @@ export function ShopOrderDetailPage() {
 				}
 				confirmLabel={t("admin.equipment.shopOrders.cancelConfirm")}
 				cancelLabel={t("admin.equipment.shopOrders.cancelKeep")}
-				loading={busy}
+				loading={action.busy}
 				onConfirm={() => void change(() => updateShopOrderStatus(order.id, "CANCELLED"))}
 				onCancel={() => setConfirming(null)}
 			/>
@@ -175,7 +167,7 @@ export function ShopOrderDetailPage() {
 				title={t("admin.equipment.shopOrders.eraseTitle")}
 				message={t("admin.equipment.shopOrders.eraseMessage")}
 				confirmLabel={t("admin.equipment.shopOrders.eraseConfirm")}
-				loading={busy}
+				loading={action.busy}
 				onConfirm={() => void change(() => eraseShopOrderBuyer(order.id))}
 				onCancel={() => setConfirming(null)}
 			/>

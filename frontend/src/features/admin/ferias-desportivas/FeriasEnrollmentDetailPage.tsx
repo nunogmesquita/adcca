@@ -43,11 +43,11 @@ import {
 } from "@/features/admin/shared/EnrollmentDetailShell";
 import { ParentDetailSection } from "@/features/admin/shared/ParentDetailSection";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { useQuestion } from "@/hooks/useQuestion";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatDayShort, formatMonth } from "@/utils/dateUtils";
-import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
 import { yesterdayIso } from "@/utils/validation";
 import { BookingInvoices } from "./BookingInvoices";
@@ -355,7 +355,7 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 	const [candidates, setCandidates] = useState<FeriasSiblingRef[] | null>(null);
 	const [picked, setPicked] = useState<string[]>([]);
 	const [rejecting, setRejecting] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const change = useAction();
 	const percent = enrollment.discountPercent != null ? String(enrollment.discountPercent) : "";
 	const live = enrollment.status !== "CANCELLED";
 	if (
@@ -375,24 +375,14 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 		status = t("admin.feriasDesportivas.detail.siblingPending", { percent });
 
 	async function openLink() {
-		setError(null);
 		setPicked([]);
-		try {
-			// Siblings already linked show ticked and can't be unticked here ("Retirar desconto" does that).
-			setCandidates(await fetchFeriasSiblingCandidates(enrollment.id));
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-		}
+		// Siblings already linked show ticked and can't be unticked here ("Retirar desconto" does that).
+		await change.run(async () => setCandidates(await fetchFeriasSiblingCandidates(enrollment.id)));
 	}
 
 	async function reject() {
-		try {
-			replaceEnrollment(await rejectFeriasSiblings(enrollment.id));
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-		} finally {
-			setRejecting(false);
-		}
+		await change.run(async () => replaceEnrollment(await rejectFeriasSiblings(enrollment.id)));
+		setRejecting(false);
 	}
 
 	return (
@@ -406,7 +396,7 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 							value={enrollment.siblings.map((s) => s.childName).join(", ")}
 						/>
 					)}
-					{error && <Alert>{error}</Alert>}
+					{change.error && <Alert>{change.error}</Alert>}
 					{live && (
 						<div className="flex flex-wrap gap-2">
 							<Button variant="outline" size="sm" onClick={openLink}>
@@ -461,6 +451,7 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 					title={t("admin.feriasDesportivas.detail.rejectTitle")}
 					message={t("admin.feriasDesportivas.detail.rejectMessage")}
 					confirmLabel={t("admin.feriasDesportivas.detail.rejectSiblings")}
+					loading={change.busy}
 					onConfirm={reject}
 					onCancel={() => setRejecting(false)}
 				/>
@@ -471,7 +462,7 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 
 /** A new child's "son or daughter of an educator" answer from the form, for the admin to check. */
 function EducatorSection({ enrollment, replaceEnrollment }: Readonly<SectionProps>) {
-	const [error, setError] = useState<string | null>(null);
+	const decision = useAction();
 	if (!enrollment.educatorClaimStatus) return null;
 	const percent = String(enrollment.educatorDiscountPercent ?? "");
 	const status = t(
@@ -479,25 +470,30 @@ function EducatorSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 		{ percent },
 	);
 
-	async function decide(confirm: boolean) {
-		try {
-			replaceEnrollment(await decideFeriasEducator(enrollment.id, confirm));
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-		}
-	}
+	const decide = (confirm: boolean) =>
+		decision.run(async () => replaceEnrollment(await decideFeriasEducator(enrollment.id, confirm)));
 
 	return (
 		<DetailSection title={t("admin.feriasDesportivas.detail.sectionEducator")}>
 			<div className="space-y-3">
 				<DetailField label={t("admin.feriasDesportivas.detail.educatorStatus")} value={status} />
-				{error && <Alert>{error}</Alert>}
+				{decision.error && <Alert>{decision.error}</Alert>}
 				{enrollment.educatorClaimStatus === "PENDING" && enrollment.status !== "CANCELLED" && (
 					<div className="flex flex-wrap gap-2">
-						<Button variant="outline" size="sm" onClick={() => decide(true)}>
+						<Button
+							variant="outline"
+							size="sm"
+							disabled={decision.busy}
+							onClick={() => decide(true)}
+						>
 							{t("admin.feriasDesportivas.detail.educatorConfirm")}
 						</Button>
-						<Button variant="danger" size="sm" onClick={() => decide(false)}>
+						<Button
+							variant="danger"
+							size="sm"
+							disabled={decision.busy}
+							onClick={() => decide(false)}
+						>
 							{t("admin.feriasDesportivas.detail.educatorReject")}
 						</Button>
 					</div>

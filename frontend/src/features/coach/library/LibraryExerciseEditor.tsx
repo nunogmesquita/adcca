@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { createExercise, deleteExercise, type Exercise, updateExercise } from "@/api/coachLibrary";
 import { Alert, Button, ConfirmDialog } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { useGoBack } from "@/hooks/useGoBack";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
-import { errorMessage } from "@/utils/errorMessage";
 import { HistoryBackLink } from "../components/HistoryBackLink";
 import { ExerciseEditor } from "./ExerciseEditor";
 import { emptyExerciseForm, sameName, toExerciseForm } from "./exerciseForm";
@@ -25,20 +25,15 @@ export function LibraryExerciseEditor({ exercise, copyOf, sport }: LibraryExerci
 	const source = exercise ?? copyOf;
 	const goBack = useGoBack(LIBRARY);
 	const [confirming, setConfirming] = useState(false);
-	const [deleting, setDeleting] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const deletion = useAction(t("coach.library.errorDelete"));
 
 	const remove = async () => {
 		if (!exercise) return;
 		setConfirming(false);
-		setDeleting(true);
-		try {
+		await deletion.run(async () => {
 			await deleteExercise(exercise.id);
 			goBack();
-		} catch (err) {
-			setError(errorMessage(err, t("coach.library.errorDelete")));
-			setDeleting(false);
-		}
+		});
 	};
 
 	return (
@@ -59,7 +54,7 @@ export function LibraryExerciseEditor({ exercise, copyOf, sport }: LibraryExerci
 			footer={
 				exercise && (
 					<>
-						{error && <Alert>{error}</Alert>}
+						{deletion.error && <Alert>{deletion.error}</Alert>}
 						<div className="flex flex-wrap items-center justify-between gap-3">
 							<p className="text-sm text-text-light">
 								{t("coach.library.by", {
@@ -67,7 +62,7 @@ export function LibraryExerciseEditor({ exercise, copyOf, sport }: LibraryExerci
 									date: formatDate(exercise.updatedAt),
 								})}
 							</p>
-							<Button variant="danger" onClick={() => setConfirming(true)} disabled={deleting}>
+							<Button variant="danger" onClick={() => setConfirming(true)} disabled={deletion.busy}>
 								{t("coach.library.delete")}
 							</Button>
 						</div>

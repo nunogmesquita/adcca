@@ -9,9 +9,9 @@ import { CoachTypeahead } from "@/components/form";
 import { Alert, ConfirmDialog, LoadingState } from "@/components/ui";
 import { LinkCoachChildDialog } from "@/features/admin/coaches/components/LinkCoachChildDialog";
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 
 function toLinks(family: AthleteCoachFamily): FamilyLink[] {
@@ -37,19 +37,16 @@ export function AthleteCoachSection({
 	const family = useAsync(() => fetchAthleteCoachFamily(athleteId), [athleteId]);
 	const [picked, setPicked] = useState<Coach | null>(null);
 	const [removing, setRemoving] = useState<FamilyLink | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const removal = useAction(t("admin.coachFamily.error"));
 
 	async function handleRemove() {
 		if (!removing) return;
 		const { id } = removing;
 		setRemoving(null);
-		setError(null);
-		try {
+		await removal.run(async () => {
 			await unlinkCoachChild(id, athleteId);
 			family.reload();
-		} catch (e) {
-			setError(errorMessage(e, t("admin.coachFamily.error")));
-		}
+		});
 	}
 
 	if (family.status === "loading") {
@@ -61,7 +58,7 @@ export function AthleteCoachSection({
 
 	return (
 		<div className="space-y-4">
-			{error && <Alert>{error}</Alert>}
+			{removal.error && <Alert>{removal.error}</Alert>}
 			<FamilyLinkList
 				links={toLinks(family.data)}
 				emptyText={t("admin.coachFamily.noCoach")}

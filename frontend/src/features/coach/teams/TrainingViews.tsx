@@ -3,9 +3,9 @@ import { useNavigate } from "react-router";
 import { deleteEvents, type TeamEvent } from "@/api/coachCalendar";
 import { Alert, Button, ConfirmDialog, EmptyState } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { monthTitle } from "@/utils/dateUtils";
-import { errorMessage } from "@/utils/errorMessage";
 import { trainingDay } from "../attendance/trainings";
 import { monthEnd, monthKey, monthStart } from "../calendar/calendarDates";
 import { monthSteps, weekSteps } from "../calendar/periodSteps";
@@ -51,8 +51,7 @@ export function TrainingsMonthPage() {
 	// Null while not choosing; the choice stays from month to month, to delete a longer break.
 	const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
 	const [confirming, setConfirming] = useState(false);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const removal = useAction(t("coach.calendar.errorSave"));
 
 	const month = monthKey(focus);
 	const events = calendar.events
@@ -75,21 +74,15 @@ export function TrainingsMonthPage() {
 		setSelected(next);
 	};
 	const remove = async () => {
-		setBusy(true);
-		setError(null);
-		try {
+		await removal.run(async () => {
 			await deleteEvents(
 				teamId,
 				chosen.map((x) => x.id),
 			);
 			setSelected(null);
 			await reload();
-		} catch (err) {
-			setError(errorMessage(err, t("coach.calendar.errorSave")));
-		} finally {
-			setConfirming(false);
-			setBusy(false);
-		}
+		});
+		setConfirming(false);
 	};
 
 	return (
@@ -100,7 +93,7 @@ export function TrainingsMonthPage() {
 				nextLabel={t("coach.calendar.next")}
 				{...monthSteps({ focus, today, setFocus })}
 			/>
-			{error && <Alert>{error}</Alert>}
+			{removal.error && <Alert>{removal.error}</Alert>}
 			<div className="grid gap-5 lg:grid-cols-2 lg:items-start">
 				<div className="space-y-3">
 					<TrainingMonth
@@ -188,7 +181,7 @@ export function TrainingsMonthPage() {
 				}
 				message={manyMessage(recorded)}
 				confirmLabel={t("coach.trainings.deleteMany", { count: String(chosen.length) })}
-				loading={busy}
+				loading={removal.busy}
 				loadingText={t("common.saving")}
 				onConfirm={() => void remove()}
 				onCancel={() => setConfirming(false)}
