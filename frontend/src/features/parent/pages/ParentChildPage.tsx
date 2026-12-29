@@ -31,6 +31,7 @@ import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { weekdayShortLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { idDocumentLabel } from "@/utils/idDocuments";
@@ -285,7 +286,7 @@ export function scheduleLabel(slots: readonly PortalScheduleSlot[]): string {
 		.map(([time, days]) => {
 			const names = [...days]
 				.sort((a, b) => order.indexOf(a) - order.indexOf(b))
-				.map((d) => t(`data.weekdaysAbbr.${d as "MONDAY"}`));
+				.map(weekdayShortLabel);
 			const joined =
 				names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names.at(-1)}` : names[0];
 			return `${joined} ${time}`;

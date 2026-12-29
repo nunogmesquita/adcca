@@ -4,7 +4,7 @@ import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { type Coach, fetchCoaches } from "@/api/coaches";
 import { ICONS, Icon, LoadError, LoadingState, PageHeader } from "@/components/ui";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { t } from "@/i18n";
+import { pt, t } from "@/i18n";
 import { coachTitle } from "@/utils/coachTitle";
 import { ageAt, parseLocalDate } from "@/utils/dateUtils";
 import { shortName } from "@/utils/shortName";
@@ -40,40 +40,7 @@ const TYPE_LABELS: Record<PersonType, string> = {
 	},
 };
 
-const MONTH_NAMES_KEYS = [
-	"JANUARY",
-	"FEBRUARY",
-	"MARCH",
-	"APRIL",
-	"MAY",
-	"JUNE",
-	"JULY",
-	"AUGUST",
-	"SEPTEMBER",
-	"OCTOBER",
-	"NOVEMBER",
-	"DECEMBER",
-] as const;
-
-function getMonthName(index: number): string {
-	const key = MONTH_NAMES_KEYS[index];
-	return key ? t(`data.months.${key}` as never) : "";
-}
-
-const WEEKDAY_ABBR_KEYS = [
-	"MONDAY",
-	"TUESDAY",
-	"WEDNESDAY",
-	"THURSDAY",
-	"FRIDAY",
-	"SATURDAY",
-	"SUNDAY",
-] as const;
-
-function getWeekdayLabel(index: number): string {
-	const key = WEEKDAY_ABBR_KEYS[index];
-	return key ? t(`data.weekdaysAbbr.${key}` as never) : "";
-}
+const MONTH_NAMES = Object.values(pt.data.months);
 
 function isBirthdayToday(birthDate: string): boolean {
 	const today = new Date();
@@ -291,7 +258,7 @@ export function BirthdaysPage() {
 							</button>
 							<div className="flex items-center gap-3">
 								<h2 className="text-lg font-semibold text-on-surface">
-									{getMonthName(calendarMonth)} {calendarYear}
+									{MONTH_NAMES[calendarMonth]} {calendarYear}
 								</h2>
 								{!isCurrentMonth && (
 									<button
@@ -315,9 +282,9 @@ export function BirthdaysPage() {
 
 						{/* Weekday headers */}
 						<div className="mt-4 grid grid-cols-7 gap-1">
-							{WEEKDAY_ABBR_KEYS.map((key, i) => (
-								<div key={key} className="py-1 text-center text-xs font-medium text-text-light">
-									{getWeekdayLabel(i)}
+							{Object.values(pt.data.weekdaysAbbr).map((day) => (
+								<div key={day} className="py-1 text-center text-xs font-medium text-text-light">
+									{day}
 								</div>
 							))}
 						</div>
@@ -368,7 +335,7 @@ export function BirthdaysPage() {
 						{birthdaysInMonth.size > 0 && (
 							<div className="mt-4 border-t border-border pt-3">
 								<p className="text-xs font-semibold uppercase tracking-wider text-text-light">
-									{t("admin.birthdays.birthdaysIn", { month: getMonthName(calendarMonth) })}
+									{t("admin.birthdays.birthdaysIn", { month: MONTH_NAMES[calendarMonth] ?? "" })}
 								</p>
 								<div className="mt-2 space-y-1">
 									{Array.from(birthdaysInMonth.entries())
@@ -420,13 +387,11 @@ export function BirthdaysPage() {
 						const list = byMonth[monthIdx] ?? [];
 						return (
 							<div
-								key={getMonthName(monthIdx)}
+								key={MONTH_NAMES[monthIdx]}
 								className="rounded-lg border border-border bg-surface p-4"
 							>
 								<div className="flex flex-wrap items-center justify-between gap-2">
-									<h3 className="text-sm font-semibold text-on-surface">
-										{getMonthName(monthIdx)}
-									</h3>
+									<h3 className="text-sm font-semibold text-on-surface">{MONTH_NAMES[monthIdx]}</h3>
 									<span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
 										{list.length}
 									</span>

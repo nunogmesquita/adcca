@@ -58,7 +58,7 @@ export const WEEKDAYS = [
 export const weekdayLabel = (key: string) => WEEKDAYS.find((w) => w.key === key)?.label ?? key;
 /** "Seg", for tables where the full name would crowd the times out. */
 export const weekdayShortLabel = (key: string) =>
-	WEEKDAYS.find((w) => w.key === key)?.shortLabel.slice(0, 3) ?? key;
+	(pt.data.weekdaysAbbr as Record<string, string>)[key] ?? key;
 export const genderLabel = (key: string) =>
 	GENDER_OPTIONS.find((g) => g.value === key)?.label ?? key;
 export const relationLabel = (key: string) =>
