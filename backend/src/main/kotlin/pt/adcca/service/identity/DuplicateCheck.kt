@@ -5,10 +5,9 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.TransactionDefinition
-import org.springframework.transaction.support.TransactionSynchronization
-import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.service.runAfterCommit
 
 /**
  * Entry point for every path that creates or changes an athlete's identity (enrollment, admin
@@ -30,17 +29,7 @@ class DuplicateCheck(
         propagationBehavior = TransactionDefinition.PROPAGATION_REQUIRES_NEW
     }
 
-    fun afterCommit(athleteId: UUID) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            run(athleteId)
-            return
-        }
-        TransactionSynchronizationManager.registerSynchronization(
-            object : TransactionSynchronization {
-                override fun afterCommit() = run(athleteId)
-            },
-        )
-    }
+    fun afterCommit(athleteId: UUID) = runAfterCommit { run(athleteId) }
 
     @Suppress("TooGenericExceptionCaught")
     private fun run(athleteId: UUID) {

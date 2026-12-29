@@ -6,8 +6,6 @@ import java.util.UUID
 import net.logstash.logback.argument.StructuredArguments.kv
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
-import org.springframework.transaction.support.TransactionSynchronization
-import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.StorageProperties
 import pt.adcca.controller.dto.AttachmentUploadRequest
@@ -113,18 +111,11 @@ class PaymentAttachmentService(
         if (documents.isEmpty()) return
         val keys = documents.filter { it.status == DocumentStatus.ACTIVE }.map { it.s3Key }
         documentRepository.deleteAll(documents)
-        val removeObjects = {
+        runAfterCommit {
             keys.forEach { key ->
                 runCatching { storageService.deleteObject(key) }
                     .onFailure { log.warn("Could not remove stored invoice file {}", key, it) }
             }
-        }
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
-                override fun afterCommit() = removeObjects()
-            })
-        } else {
-            removeObjects()
         }
         log.info(
             "Invoice files removed with their owner {} {} {}",

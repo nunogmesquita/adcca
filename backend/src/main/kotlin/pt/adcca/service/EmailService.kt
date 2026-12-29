@@ -14,7 +14,6 @@ import java.util.Properties
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
-import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import pt.adcca.config.BusinessTime
 import pt.adcca.controller.dto.ContactRequest
@@ -750,16 +749,8 @@ class EmailService(
     private fun afterCommit(send: () -> Unit) {
         val deferrable = TransactionSynchronizationManager.isSynchronizationActive() &&
             !TransactionSynchronizationManager.isCurrentTransactionReadOnly()
-        if (!deferrable) {
-            send()
-            return
-        }
-        TransactionSynchronizationManager.registerSynchronization(
-            object : TransactionSynchronization {
-                // Handed to its own thread: the transaction's connection is still held here.
-                override fun afterCommit() = sender.execute(send)
-            },
-        )
+        // Handed to its own thread: the transaction's connection is still held right after the commit.
+        if (deferrable) runAfterCommit { sender.execute(send) } else send()
     }
 
     /**

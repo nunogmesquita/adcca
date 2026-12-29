@@ -3,8 +3,6 @@ package pt.adcca.service
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import org.springframework.transaction.support.TransactionSynchronization
-import org.springframework.transaction.support.TransactionSynchronizationManager
 import pt.adcca.controller.dto.NewsArticleResponse
 import pt.adcca.controller.dto.SaveNewsArticleRequest
 import pt.adcca.controller.dto.toResponse
@@ -85,18 +83,6 @@ class NewsArticleService(
         return article.toResponse(imageUrl)
     }
 
-    private fun deleteDocumentAfterCommit(documentId: UUID) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            documentService.deleteDocumentAfterOwnerCommit(documentId)
-            return
-        }
-
-        TransactionSynchronizationManager.registerSynchronization(
-            object : TransactionSynchronization {
-                override fun afterCommit() {
-                    documentService.deleteDocumentAfterOwnerCommit(documentId)
-                }
-            },
-        )
-    }
+    private fun deleteDocumentAfterCommit(documentId: UUID) =
+        runAfterCommit { documentService.deleteDocumentAfterOwnerCommit(documentId) }
 }
