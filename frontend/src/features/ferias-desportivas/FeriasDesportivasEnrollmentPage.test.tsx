@@ -2,10 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-	fetchAllFeriasDesportivasEditions,
-	fetchOpenFeriasDesportivasEditions,
-} from "@/api/feriasDesportivas";
+import { fetchAllFeriasDesportivasEditions } from "@/api/feriasDesportivas";
 import { FeriasDesportivasEnrollmentPage } from "./FeriasDesportivasEnrollmentPage";
 
 const openEdition = vi.hoisted(() => ({
@@ -17,7 +14,6 @@ const openEdition = vi.hoisted(() => ({
 }));
 
 vi.mock("@/api/feriasDesportivas", () => ({
-	fetchOpenFeriasDesportivasEditions: vi.fn().mockResolvedValue([openEdition]),
 	fetchAllFeriasDesportivasEditions: vi.fn().mockResolvedValue([openEdition]),
 	submitFeriasDesportivasEnrollment: vi.fn().mockResolvedValue({}),
 	FERIAS_TYPES: ["SEPTEMBER", "CHRISTMAS", "EASTER", "SUMMER"],
@@ -57,8 +53,8 @@ describe("FeriasDesportivasEnrollmentPage - editions", () => {
 		expect(screen.queryByText("Inscrições fechadas")).toBeNull();
 	});
 
-	it("reports a failure when either request fails, and can retry", async () => {
-		vi.mocked(fetchOpenFeriasDesportivasEditions).mockRejectedValueOnce(new Error("offline"));
+	it("reports a failed request, and can retry", async () => {
+		vi.mocked(fetchAllFeriasDesportivasEditions).mockRejectedValueOnce(new Error("offline"));
 
 		await renderPage();
 
@@ -79,7 +75,6 @@ describe("FeriasDesportivasEnrollmentPage - editions", () => {
 	it("greys every edition under the banner, without steps, when none is open", async () => {
 		const closed = { ...openEdition, isOpen: false };
 		vi.mocked(fetchAllFeriasDesportivasEditions).mockResolvedValueOnce([closed] as never);
-		vi.mocked(fetchOpenFeriasDesportivasEditions).mockResolvedValueOnce([]);
 
 		await renderPage();
 
@@ -91,7 +86,6 @@ describe("FeriasDesportivasEnrollmentPage - editions", () => {
 
 	it("shows only the banner when the season has no editions", async () => {
 		vi.mocked(fetchAllFeriasDesportivasEditions).mockResolvedValueOnce([]);
-		vi.mocked(fetchOpenFeriasDesportivasEditions).mockResolvedValueOnce([]);
 
 		await renderPage();
 

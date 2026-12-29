@@ -1366,18 +1366,7 @@ export const pt = {
 		pageTitle: "Férias Desportivas",
 		stepperLabel: "Progresso da inscrição nas Férias Desportivas",
 		pageSubtitle: "Inscrição nas atividades de férias da ADCCA",
-		stepChildType: {
-			title: "Tipo de inscrição",
-			subtitle: "A criança já é atleta da ADCCA?",
-			existingAthlete: "Atleta ADCCA",
-			existingAthleteDesc: "Procurar atleta já inscrito na ADCCA",
-			newChild: "Nova criança",
-			newChildDesc: "Criança que não está inscrita na ADCCA",
-		},
 		stepChildInfo: {
-			title: "Dados da criança",
-			fullName: "Nome completo",
-			birthDate: "Data de nascimento",
 			birthDateHint: "Dos 6 (1.º ano) aos 13 anos (7.º ano).",
 			educatorQuestion:
 				"É filho(a) de educador(a) do Colégio das Caldinhas? (desconto de {{percent}}%, confirmado pelo clube)",
@@ -1388,13 +1377,9 @@ export const pt = {
 				"Este NIF corresponde a um atleta da ADCCA. Se for o caso, inscreva-o como atleta para ter o preço de atleta.",
 			useAthlete: "Inscrever como atleta ADCCA",
 		},
-		stepParent: {
-			title: "Dados do/a Encarregado/a de Educação",
-		},
 		stepEdition: {
 			title: "Escolha a edição",
 			subtitle: "Escolha os dias ou semanas que lhe dão jeito.",
-			closed: "Inscrições encerradas",
 		},
 		siblings: {
 			title: "Irmão(ã) {{number}}",
@@ -1438,13 +1423,8 @@ export const pt = {
 		},
 		stepSummary: {
 			selectedDays: "Dias escolhidos",
-			title: "Resumo da inscrição",
-			child: "Criança",
-			birthDate: "Data de nascimento",
 			nif: "NIF",
 			adccaAthlete: "Atleta ADCCA",
-			guardian: "Encarregado de educação",
-			edition: "Edição",
 			totalLabel: "Total a pagar",
 			declarations: "Declarações",
 			healthFit:
@@ -1455,9 +1435,6 @@ export const pt = {
 				"Tenho outro filho inscrito nesta edição das Férias Desportivas (desconto de irmãos de {{percent}}%, confirmado pelo clube)",
 			siblingDiscountLine: "Desconto de irmãos ({{percent}}%)",
 			educatorDiscountLine: "Desconto de filho de educador ({{percent}}%)",
-			submitButton: "Confirmar inscrição",
-			submitting: "A submeter...",
-			successTitle: "Inscrição efetuada!",
 			successMessage: "A inscrição foi registada. Enviámos-lhe um email com os detalhes.",
 			successMerged: "Os dias foram acrescentados à inscrição que a criança já tinha.",
 			successPayment:
@@ -1467,7 +1444,6 @@ export const pt = {
 				"{{count}} dia(s) estavam esgotados e ficaram em lista de espera: avisamos por email se abrir vaga.",
 			successWaitlisted:
 				"Os dias escolhidos estão esgotados: a inscrição ficou em lista de espera. Avisamos por email assim que houver vaga.",
-			submitError: "Erro ao submeter inscrição",
 		},
 	},
 
@@ -4392,49 +4368,21 @@ export const pt = {
 		pageTitle: "Colónias de Férias",
 		stepperLabel: "Progresso da inscrição nas Colónias",
 		pageSubtitle: "Inscrição nas colónias de férias da ADCCA",
-		stepChildType: {
-			title: "Tipo de inscrição",
-			subtitle: "A criança já é atleta da ADCCA?",
-			existingAthlete: "Atleta ADCCA",
-			existingAthleteDesc: "Procurar atleta já inscrito na ADCCA",
-			newChild: "Nova criança",
-			newChildDesc: "Criança que não está inscrita na ADCCA",
-		},
-		stepChildInfo: {
-			title: "Dados da criança",
-			fullName: "Nome completo",
-			birthDate: "Data de nascimento",
-			schoolYear: "Ano escolar",
-		},
-		stepParent: {
-			title: "Dados do/a Encarregado/a de Educação",
-		},
+		schoolYear: "Ano escolar",
 		stepEdition: {
 			title: "Escolha a edição",
 			subtitle: "Escolha a edição.",
-			closed: "Inscrições encerradas",
 			spotsRemaining: "{{count}} vagas disponíveis",
 			full: "Lotação esgotada",
 		},
 		stepSummary: {
-			title: "Resumo da inscrição",
-			child: "Criança",
-			birthDate: "Data de nascimento",
-			schoolYear: "Ano escolar",
-			guardian: "Encarregado de educação",
-			edition: "Edição",
 			dates: "Datas",
 			total: "Total",
-			observationsLabel: "Observações (opcional)",
-			submitButton: "Confirmar inscrição",
-			submitting: "A submeter...",
-			successTitle: "Inscrição efetuada!",
 			successMessage:
 				"A inscrição foi registada com sucesso. Receberá uma nota de liquidação via email.",
 			waitlistedTitle: "Inscrição em lista de espera",
 			waitlistedMessage:
 				"A edição está completa: a criança ficou em lista de espera. Avisamos por email se abrir vaga; até lá não há nada a pagar.",
-			submitError: "Erro ao submeter inscrição",
 		},
 	},
 
@@ -4491,13 +4439,40 @@ export const pt = {
 		errorLoading: "Erro ao carregar equipamentos",
 	},
 
+	/** The sign-ups for both camps: Colónias and Férias Desportivas. */
 	shared: {
+		childType: {
+			title: "Tipo de inscrição",
+			subtitle: "A criança já é atleta da ADCCA?",
+			existingAthlete: "Atleta ADCCA",
+			existingAthleteDesc: "Procurar atleta já inscrito na ADCCA",
+			newChild: "Nova criança",
+			newChildDesc: "Criança que não está inscrita na ADCCA",
+			choose: "Escolher",
+		},
+		childForm: {
+			title: "Dados da criança",
+			fullName: "Nome completo",
+			birthDate: "Data de nascimento",
+		},
 		parentForm: {
+			title: "Dados do/a Encarregado/a de Educação",
 			nameLabel: "Nome",
 			emailLabel: "Email",
 			emailError: "Email inválido",
 			phoneLabel: "Telemóvel",
 			phoneError: "Contacto inválido (9 dígitos, começando por 9)",
+		},
+		summary: {
+			title: "Resumo da inscrição",
+			child: "Criança",
+			birthDate: "Data de nascimento",
+			guardian: "Encarregado de educação",
+			edition: "Edição",
+			observations: "Observações (opcional)",
+			submitButton: "Confirmar inscrição",
+			submitting: "A submeter...",
+			successTitle: "Inscrição efetuada!",
 		},
 	},
 
@@ -4537,9 +4512,6 @@ export const pt = {
 				"Ocorreu um erro ao mostrar esta página. Tente recarregar; se o problema continuar, contacte-nos.",
 			reload: "Recarregar a página",
 			backHome: "Ir para o início",
-		},
-		childType: {
-			choose: "Escolher",
 		},
 		copyList: { copy: "Copiar", copied: "Copiado", copyLabel: "Copiar {{what}}" },
 		quantityStepper: {

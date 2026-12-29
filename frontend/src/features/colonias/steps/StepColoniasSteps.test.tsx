@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ColoniasEdition } from "@/api/colonias";
+import { EMPTY_COLONIAS_ANSWERS } from "../coloniasAnswers";
 import { StepColoniasSummary } from "./StepColoniasSummary";
 import { StepEditionSelect } from "./StepEditionSelect";
 
@@ -23,8 +24,8 @@ describe("Colónias steps", () => {
 		render(
 			<StepEditionSelect
 				editions={[edition]}
-				selectedEditionId={null}
-				setSelectedEditionId={vi.fn()}
+				selected=""
+				onSelect={vi.fn()}
 				onBack={vi.fn()}
 				onNext={vi.fn()}
 			/>,
@@ -37,16 +38,18 @@ describe("Colónias steps", () => {
 	it("summarises with readable dates and school year, and a dash for an athlete's guardian", () => {
 		render(
 			<StepColoniasSummary
-				childName="Rui"
-				childBirthDate="2018-03-02"
-				schoolYear="ANO_3"
-				parentName=""
-				parentEmail=""
+				answers={{
+					...EMPTY_COLONIAS_ANSWERS,
+					isAdccaAthlete: true,
+					athleteId: "a1",
+					childName: "Rui",
+					childBirthDate: "2018-03-02",
+					schoolYear: "ANO_3",
+				}}
+				onChange={vi.fn()}
 				edition={edition}
-				observations=""
-				setObservations={vi.fn()}
 				submitting={false}
-				submitError={null}
+				error={null}
 				onBack={vi.fn()}
 				onSubmit={vi.fn()}
 			/>,

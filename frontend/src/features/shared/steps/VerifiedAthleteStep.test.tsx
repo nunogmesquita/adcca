@@ -55,9 +55,18 @@ describe("VerifiedAthleteStep", () => {
 		cleanup();
 
 		const back = vi.fn();
-		show({ back, error: "Fora das idades" });
-		expect(screen.getByRole("alert")).toHaveTextContent("Fora das idades");
+		show({ back });
 		await userEvent.click(screen.getByRole("button", { name: "Voltar" }));
 		expect(back).toHaveBeenCalledOnce();
+	});
+
+	it("says why an athlete can't go on, and keeps the parent here", async () => {
+		const onSelect = vi.fn();
+		show({ onSelect, refuse: () => "Fora das idades" });
+
+		await userEvent.click(await screen.findByRole("button", { name: /Ana/ }));
+
+		expect(screen.getByRole("alert")).toHaveTextContent("Fora das idades");
+		expect(onSelect).not.toHaveBeenCalled();
 	});
 });

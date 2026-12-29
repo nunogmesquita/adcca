@@ -6,18 +6,15 @@ afterEach(() => {
 	cleanup();
 });
 
-function renderStep(overrides: Partial<Parameters<typeof StepChildInfo>[0]> = {}) {
-	const defaults = {
-		childName: "",
-		setChildName: vi.fn(),
-		childBirthDate: "",
-		setChildBirthDate: vi.fn(),
-		schoolYear: "",
-		setSchoolYear: vi.fn(),
-		onBack: vi.fn(),
-		onNext: vi.fn(),
-	};
-	return render(<StepChildInfo {...defaults} {...overrides} />);
+function renderStep(value: { childName?: string; childBirthDate?: string } = {}) {
+	return render(
+		<StepChildInfo
+			value={{ childName: "", childBirthDate: "", schoolYear: "", ...value }}
+			onChange={vi.fn()}
+			onBack={vi.fn()}
+			onNext={vi.fn()}
+		/>,
+	);
 }
 
 describe("Colonias StepChildInfo", () => {

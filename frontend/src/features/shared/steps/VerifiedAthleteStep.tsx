@@ -14,8 +14,8 @@ interface VerifiedAthleteStepProps {
 	readonly onSelect: (athlete: AthleteSearchResult) => void;
 	/** Where Voltar goes: a page, or a step back in the form. */
 	readonly back: string | (() => void);
-	/** Why the athlete just picked can't go on (e.g. outside the program's ages). */
-	readonly error?: string | null;
+	/** Why an athlete can't go on (e.g. outside the program's ages); null when they can. */
+	readonly refuse?: (athlete: AthleteSearchResult) => string | null;
 }
 
 /**
@@ -28,9 +28,16 @@ export function VerifiedAthleteStep({
 	withArchived = false,
 	onSelect,
 	back,
-	error,
+	refuse,
 }: VerifiedAthleteStepProps) {
 	const [athletes, setAthletes] = useState<AthleteSearchResult[] | null>(null);
+	const [refusal, setRefusal] = useState<string | null>(null);
+
+	function select(athlete: AthleteSearchResult) {
+		const reason = refuse?.(athlete) ?? null;
+		setRefusal(reason);
+		if (reason === null) onSelect(athlete);
+	}
 
 	return (
 		<FormStep title={title} subtitle={subtitle}>
@@ -41,11 +48,11 @@ export function VerifiedAthleteStep({
 			) : (
 				<AthletePicker
 					athletes={athletes}
-					onSelect={onSelect}
+					onSelect={select}
 					onChangeEmail={() => setAthletes(null)}
 				/>
 			)}
-			{error && <Alert>{error}</Alert>}
+			{refusal && <Alert>{refusal}</Alert>}
 			{typeof back === "string" ? <BackButton to={back} /> : <BackButton onClick={back} />}
 		</FormStep>
 	);

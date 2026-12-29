@@ -1,3 +1,4 @@
+import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { Field, FormStep, NavButtons } from "@/components/form";
 import { YesNoField } from "@/components/form/YesNoField";
 import { Button } from "@/components/ui";
@@ -5,41 +6,33 @@ import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
 import { validateNif, yesterdayIso } from "@/utils/validation";
 import { isFeriasAge } from "../feriasAge";
+import type { FeriasAnswers } from "../feriasAnswers";
+
+type ChildAnswers = Pick<
+	FeriasAnswers,
+	"childName" | "childBirthDate" | "childNif" | "educatorChild"
+>;
 
 interface StepChildInfoProps {
-	childName: string;
-	setChildName: (v: string) => void;
-	childBirthDate: string;
-	setChildBirthDate: (v: string) => void;
-	childNif: string;
-	setChildNif: (v: string) => void;
-	onBack: () => void;
-	onNext: () => void;
-	/** First day of the chosen edition, on which the child's age is counted. */
-	editionStartDate?: string;
+	value: ChildAnswers;
+	onChange: (change: Partial<ChildAnswers>) => void;
+	/** The edition chosen: it sets the ages, and whether the educator question is asked. */
+	edition: Pick<FeriasDesportivasEdition, "startDate" | "educatorDiscountPercent">;
 	/** Back to the start, to sign up as an existing ADCCA athlete. */
 	onUseAthlete: () => void;
-	/** The edition's educator discount; the question shows only when it offers one. */
-	educatorDiscountPercent?: number | null;
-	educatorChild?: boolean | null;
-	setEducatorChild?: (v: boolean) => void;
+	onBack: () => void;
+	onNext: () => void;
 }
 
 export function StepChildInfo({
-	childName,
-	setChildName,
-	childBirthDate,
-	setChildBirthDate,
-	childNif,
-	setChildNif,
+	value,
+	onChange,
+	edition,
+	onUseAthlete,
 	onBack,
 	onNext,
-	editionStartDate,
-	onUseAthlete,
-	educatorDiscountPercent = null,
-	educatorChild = null,
-	setEducatorChild,
 }: Readonly<StepChildInfoProps>) {
+	const { childName, childBirthDate, childNif, educatorChild } = value;
 	// Matched on the NIF, as the submit is: a name and birth date alone never decide that a child is
 	// an athlete. The endpoint asks for the birth date too, so a stranger can't probe a NIF.
 	const athleteMatch = useAthleteMatchCheck({
@@ -48,9 +41,8 @@ export function StepChildInfo({
 		nif: childNif,
 		cc: "",
 	});
-
-	const ageOk = (birthDate: string) =>
-		!editionStartDate || isFeriasAge(birthDate, editionStartDate);
+	const asksEducator = edition.educatorDiscountPercent != null;
+	const ageOk = (birthDate: string) => isFeriasAge(birthDate, edition.startDate);
 
 	// The submit refuses an athlete's NIF on this path, so the parent is stopped here instead.
 	const canProceed =
@@ -59,23 +51,23 @@ export function StepChildInfo({
 		ageOk(childBirthDate) &&
 		validateNif(childNif) &&
 		!athleteMatch &&
-		(educatorDiscountPercent == null || educatorChild !== null);
+		(!asksEducator || educatorChild !== null);
 
 	return (
-		<FormStep title={t("ferias.stepChildInfo.title")}>
+		<FormStep title={t("shared.childForm.title")}>
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field
-					label={t("ferias.stepChildInfo.fullName")}
+					label={t("shared.childForm.fullName")}
 					value={childName}
-					onChange={setChildName}
+					onChange={(name) => onChange({ childName: name })}
 					required
 					colSpan={2}
 				/>
 				<Field
-					label={t("ferias.stepChildInfo.birthDate")}
+					label={t("shared.childForm.birthDate")}
 					value={childBirthDate}
 					type="date"
-					onChange={setChildBirthDate}
+					onChange={(birthDate) => onChange({ childBirthDate: birthDate })}
 					max={yesterdayIso()}
 					validate={ageOk}
 					errorMessage={t("ferias.stepChildInfo.ageOutOfRange")}
@@ -85,7 +77,7 @@ export function StepChildInfo({
 				<Field
 					label={t("ferias.stepChildInfo.nif")}
 					value={childNif}
-					onChange={setChildNif}
+					onChange={(nif) => onChange({ childNif: nif })}
 					digitsOnly
 					maxLength={9}
 					validate={validateNif}
@@ -94,14 +86,14 @@ export function StepChildInfo({
 					required
 				/>
 			</div>
-			{educatorDiscountPercent != null && setEducatorChild && (
+			{asksEducator && (
 				<YesNoField
 					question={t("ferias.stepChildInfo.educatorQuestion", {
-						percent: String(educatorDiscountPercent),
+						percent: String(edition.educatorDiscountPercent),
 					})}
 					name="ferias-educator-child"
 					value={educatorChild}
-					onChange={setEducatorChild}
+					onChange={(answer) => onChange({ educatorChild: answer })}
 					className="mt-4"
 				/>
 			)}

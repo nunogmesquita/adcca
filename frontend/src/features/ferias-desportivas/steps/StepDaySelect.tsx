@@ -1,90 +1,50 @@
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { FormStep, NavButtons } from "@/components/form";
-import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate, tomorrowIso } from "@/utils/dateUtils";
 import { FeriasDayPicker } from "../components/FeriasDayPicker";
 
 interface StepDaySelectProps {
-	editions: FeriasDesportivasEdition[];
+	edition: FeriasDesportivasEdition;
 	isAdccaAthlete: boolean;
-	selectedEditionId: string | null;
-	setSelectedEditionId: (v: string) => void;
 	selectedDays: string[];
-	setSelectedDays: (v: string[]) => void;
+	onChange: (selectedDays: string[]) => void;
 	onBack: () => void;
 	onNext: () => void;
 }
 
+/** The days of the edition chosen on the first step. */
 export function StepDaySelect({
-	editions,
+	edition,
 	isAdccaAthlete,
-	selectedEditionId,
-	setSelectedEditionId,
 	selectedDays,
-	setSelectedDays,
+	onChange,
 	onBack,
 	onNext,
 }: Readonly<StepDaySelectProps>) {
-	const selectedEdition = editions.find((e) => e.id === selectedEditionId);
-
-	function handleEditionSelect(editionId: string) {
-		setSelectedEditionId(editionId);
-		setSelectedDays([]);
-	}
-
-	const canProceed = selectedEditionId !== null && selectedDays.length > 0;
-
 	return (
 		<FormStep title={t("ferias.stepEdition.title")} subtitle={t("ferias.stepEdition.subtitle")}>
-			{editions.length === 0 && (
-				<EmptyState variant="card" message={t("ferias.stepEdition.closed")} />
-			)}
-
-			{/* Edition selection cards */}
-			<div className="space-y-3">
-				{editions.map((edition) => (
-					<button
-						key={edition.id}
-						type="button"
-						onClick={() => handleEditionSelect(edition.id)}
-						className={`w-full border-2 p-4 text-start transition cursor-pointer ${
-							selectedEditionId === edition.id
-								? "border-primary bg-primary/5"
-								: "border-outline bg-surface hover:border-primary/50"
-						}`}
-					>
-						<div className="font-heading text-base font-semibold text-on-surface">
-							{edition.name}
-						</div>
-						<div className="mt-1 text-xs text-text-muted">
-							{formatDate(edition.startDate)} — {formatDate(edition.endDate)}
-						</div>
-						{edition.observations && (
-							<p className="text-prose mt-2 whitespace-pre-line text-xs text-on-surface-variant">
-								{edition.observations}
-							</p>
-						)}
-					</button>
-				))}
+			<div className="border-2 border-primary bg-primary/5 p-4">
+				<div className="font-heading text-base font-semibold text-on-surface">{edition.name}</div>
+				<div className="mt-1 text-xs text-text-muted">
+					{formatDate(edition.startDate)} — {formatDate(edition.endDate)}
+				</div>
+				{edition.observations && (
+					<p className="text-prose mt-2 whitespace-pre-line text-xs text-on-surface-variant">
+						{edition.observations}
+					</p>
+				)}
 			</div>
 
-			{selectedEdition && (
-				<FeriasDayPicker
-					edition={selectedEdition}
-					isAdccaAthlete={isAdccaAthlete}
-					selectedDays={selectedDays}
-					setSelectedDays={setSelectedDays}
-					bookableFrom={tomorrowIso()}
-				/>
-			)}
-
-			<NavButtons
-				onBack={onBack}
-				onNext={onNext}
-				canProceed={canProceed}
-				hideNext={editions.length === 0}
+			<FeriasDayPicker
+				edition={edition}
+				isAdccaAthlete={isAdccaAthlete}
+				selectedDays={selectedDays}
+				setSelectedDays={onChange}
+				bookableFrom={tomorrowIso()}
 			/>
+
+			<NavButtons onBack={onBack} onNext={onNext} canProceed={selectedDays.length > 0} />
 		</FormStep>
 	);
 }

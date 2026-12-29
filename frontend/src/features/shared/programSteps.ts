@@ -11,8 +11,8 @@ export type ProgramStep =
 	| "summary";
 
 interface ProgramStepsOptions {
-	/** null until the parent says whether the child is already an ADCCA athlete. */
-	readonly existingAthlete: boolean | null;
+	/** The parent said the child is already an ADCCA athlete. */
+	readonly existingAthlete: boolean;
 	/** Label for the step where the edition/days are chosen, e.g. "Dias". */
 	readonly editionLabel: string;
 	/** Férias starts by choosing which edition (Natal, Páscoa...). */
@@ -41,9 +41,4 @@ export function programSteps({
 	steps.push({ key: "edition", label: editionLabel });
 	steps.push({ key: "summary", label: t("components.programSteps.summary") });
 	return steps;
-}
-
-/** Whether a step belongs in the stepper (the success screen does not). */
-export function isProgramStep(step: string): step is ProgramStep {
-	return step !== "success";
 }

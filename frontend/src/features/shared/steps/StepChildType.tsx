@@ -2,49 +2,32 @@ import { FormStep } from "@/components/form";
 import { BackButton, LinkCard } from "@/components/ui";
 import { t } from "@/i18n";
 
-interface StepChildTypeTexts {
-	title: string;
-	subtitle: string;
-	existingAthlete: string;
-	existingAthleteDesc: string;
-	newChild: string;
-	newChildDesc: string;
-}
-
 interface StepChildTypeProps {
-	texts: StepChildTypeTexts;
-	backLabel?: string;
-	onSelectExisting: () => void;
-	onSelectNew: () => void;
-	onBack?: () => void;
+	onChoose: (isAdccaAthlete: boolean) => void;
+	onBack: () => void;
 }
 
-export function StepChildType({
-	texts,
-	backLabel,
-	onSelectExisting,
-	onSelectNew,
-	onBack,
-}: Readonly<StepChildTypeProps>) {
+/** Whether the child of a camp sign-up is one of the club's athletes or someone new. */
+export function StepChildType({ onChoose, onBack }: Readonly<StepChildTypeProps>) {
 	return (
-		<FormStep title={texts.title} subtitle={texts.subtitle}>
+		<FormStep title={t("shared.childType.title")} subtitle={t("shared.childType.subtitle")}>
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<LinkCard
-					onClick={onSelectExisting}
+					onClick={() => onChoose(true)}
 					icon="verified_user"
-					title={texts.existingAthlete}
-					description={texts.existingAthleteDesc}
-					action={t("components.childType.choose")}
+					title={t("shared.childType.existingAthlete")}
+					description={t("shared.childType.existingAthleteDesc")}
+					action={t("shared.childType.choose")}
 				/>
 				<LinkCard
-					onClick={onSelectNew}
+					onClick={() => onChoose(false)}
 					icon="person_add"
-					title={texts.newChild}
-					description={texts.newChildDesc}
-					action={t("components.childType.choose")}
+					title={t("shared.childType.newChild")}
+					description={t("shared.childType.newChildDesc")}
+					action={t("shared.childType.choose")}
 				/>
 			</div>
-			{onBack && backLabel && <BackButton onClick={onBack} label={backLabel} />}
+			<BackButton onClick={onBack} label={t("common.back")} />
 		</FormStep>
 	);
 }

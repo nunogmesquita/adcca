@@ -1,23 +1,22 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CampParent } from "../campAnswers";
 import { StepParentInfo } from "./StepParentInfo";
 
 afterEach(() => {
 	cleanup();
 });
 
-function renderStep(overrides: Partial<Parameters<typeof StepParentInfo>[0]> = {}) {
-	const defaults = {
-		name: "",
-		setName: vi.fn(),
-		email: "",
-		setEmail: vi.fn(),
-		phone: "",
-		setPhone: vi.fn(),
-		onBack: vi.fn(),
-		onNext: vi.fn(),
-	};
-	return render(<StepParentInfo {...defaults} {...overrides} />);
+function renderStep(value: Partial<CampParent> = {}, onChange = vi.fn()) {
+	return render(
+		<StepParentInfo
+			value={{ name: "", email: "", phone: "", ...value }}
+			onChange={onChange}
+			onBack={vi.fn()}
+			onNext={vi.fn()}
+		/>,
+	);
 }
 
 describe("StepParentInfo", () => {
@@ -58,9 +57,19 @@ describe("StepParentInfo", () => {
 		);
 	});
 
-	it("should show email error when invalid", () => {
-		renderStep({ email: "invalid" });
+	it.each(["invalid", "ana@exemplo.c"])("should show email error when invalid: %s", (email) => {
+		renderStep({ email });
 		expect(screen.getByText("Email inválido")).toBeInTheDocument();
+	});
+
+	it("reports only the field that changed, with the phone's prefix taken off", async () => {
+		const onChange = vi.fn();
+		renderStep({}, onChange);
+
+		await userEvent.click(screen.getByLabelText("Telemóvel"));
+		await userEvent.paste("+351 912 345 678");
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith({ phone: "912345678" });
 	});
 
 	it("should show phone error when invalid", () => {

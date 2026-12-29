@@ -19,7 +19,7 @@ interface FeriasSiblingsEditorProps {
 	/** The first child's days, which a new sibling starts with. */
 	defaultDays: string[];
 	/** Siblings that repeat a child of the form (same NIF, or same name and birth date). */
-	repeated?: Set<string>;
+	repeated: Set<string>;
 }
 
 /**
@@ -41,7 +41,7 @@ export function FeriasSiblingsEditor({
 					edition={edition}
 					sibling={sibling}
 					number={index + 2}
-					repeated={repeated?.has(sibling.key) === true}
+					repeated={repeated.has(sibling.key)}
 					onChange={(change) =>
 						setSiblings(siblings.map((s) => (s.key === sibling.key ? { ...s, ...change } : s)))
 					}
@@ -109,14 +109,14 @@ function SiblingCard({
 			</div>
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field
-					label={t("ferias.stepChildInfo.fullName")}
+					label={t("shared.childForm.fullName")}
 					value={sibling.childName}
 					onChange={(childName) => onChange({ childName })}
 					required
 					colSpan={2}
 				/>
 				<Field
-					label={t("ferias.stepChildInfo.birthDate")}
+					label={t("shared.childForm.birthDate")}
 					value={sibling.childBirthDate}
 					type="date"
 					max={yesterdayIso()}

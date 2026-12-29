@@ -19,19 +19,26 @@ afterEach(() => {
 	cleanup();
 });
 
-function renderStep(overrides: Partial<Parameters<typeof StepChildInfo>[0]> = {}) {
-	const defaults = {
-		childName: "",
-		setChildName: vi.fn(),
-		childBirthDate: "",
-		setChildBirthDate: vi.fn(),
-		childNif: "",
-		setChildNif: vi.fn(),
-		onBack: vi.fn(),
-		onNext: vi.fn(),
-		onUseAthlete: vi.fn(),
-	};
-	return render(<StepChildInfo {...defaults} {...overrides} />);
+type Props = React.ComponentProps<typeof StepChildInfo>;
+
+function renderStep(value: Partial<Props["value"]> = {}, props: Partial<Props> = {}) {
+	return render(
+		<StepChildInfo
+			value={{
+				childName: "",
+				childBirthDate: "",
+				childNif: "",
+				educatorChild: null,
+				...value,
+			}}
+			onChange={vi.fn()}
+			edition={{ startDate: "2026-07-01", educatorDiscountPercent: null }}
+			onUseAthlete={vi.fn()}
+			onBack={vi.fn()}
+			onNext={vi.fn()}
+			{...props}
+		/>,
+	);
 }
 
 describe("StepChildInfo", () => {
@@ -66,12 +73,7 @@ describe("StepChildInfo", () => {
 	});
 
 	it("stops a child who turns 5 in the edition's year", () => {
-		renderStep({
-			childName: "João",
-			childBirthDate: "2021-01-01",
-			childNif: "123456789",
-			editionStartDate: "2026-07-01",
-		});
+		renderStep({ childName: "João", childBirthDate: "2021-01-01", childNif: "123456789" });
 		expect(
 			screen.getByText(
 				"As Férias Desportivas destinam-se a crianças dos 6 (1.º ano) aos 13 anos (7.º ano).",
@@ -83,6 +85,25 @@ describe("StepChildInfo", () => {
 		);
 	});
 
+	it("asks the educator question only when the edition has that discount", async () => {
+		const child = { childName: "João", childBirthDate: "2015-03-10", childNif: "123456789" };
+		renderStep(child);
+		expect(screen.queryByRole("group", { name: /educador/ })).toBeNull();
+		cleanup();
+
+		const onChange = vi.fn();
+		renderStep(child, {
+			onChange,
+			edition: { startDate: "2026-07-01", educatorDiscountPercent: 20 },
+		});
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
+		await userEvent.click(screen.getByRole("radio", { name: "Sim" }));
+		expect(onChange).toHaveBeenCalledWith({ educatorChild: true });
+	});
+
 	it("points to the athlete path when the NIF belongs to an ADCCA athlete", async () => {
 		api.matchAthlete.mockResolvedValue({
 			tier: "CONFIDENT",
@@ -90,12 +111,10 @@ describe("StepChildInfo", () => {
 			alreadyEnrolledThisSeason: true,
 		});
 		const onUseAthlete = vi.fn();
-		renderStep({
-			childName: "Rui",
-			childBirthDate: "2016-05-05",
-			childNif: "123456789",
-			onUseAthlete,
-		});
+		renderStep(
+			{ childName: "Rui", childBirthDate: "2016-05-05", childNif: "123456789" },
+			{ onUseAthlete },
+		);
 
 		expect(
 			await screen.findByText(/corresponde a um atleta da ADCCA/, {}, { timeout: 2000 }),
