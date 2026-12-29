@@ -55,6 +55,7 @@ describe("CreateEnrollmentForm", () => {
 		await user.type(parent.getByLabelText(/^Nome/), "Rui Costa");
 		await user.type(parent.getByLabelText(/^Email/), "rui@example.com");
 		await user.type(parent.getByLabelText(/^Telemóvel/), "912345678");
+		await user.selectOptions(parent.getByLabelText(/^Parentesco/), "PAI");
 		await user.selectOptions(await screen.findByLabelText(/^Modalidade/), "Futsal");
 		await screen.findByRole("option", { name: "Petizes" });
 		await user.selectOptions(screen.getByLabelText(/^Escalão/), "Petizes");
