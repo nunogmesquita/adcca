@@ -112,11 +112,11 @@ describe("FinancialCategoriesPage", () => {
 		await user.click(screen.getByRole("button", { name: "Nova categoria" }));
 
 		// Fill form
-		const nameInput = document.getElementById("category-name") as HTMLInputElement;
+		const nameInput = screen.getByRole("textbox", { name: /^Nome/ });
 		await user.type(nameInput, "Novo");
 
 		// Select COST type
-		const typeSelect = document.getElementById("category-type") as HTMLSelectElement;
+		const typeSelect = within(screen.getByRole("dialog")).getByRole("combobox");
 		await user.selectOptions(typeSelect, "COST");
 
 		// Submit
@@ -134,7 +134,7 @@ describe("FinancialCategoriesPage", () => {
 		renderPage();
 		await user.click(await screen.findByText("Patrocínios"));
 
-		const typeSelect = document.getElementById("category-type") as HTMLSelectElement;
+		const typeSelect = within(screen.getByRole("dialog")).getByRole("combobox");
 		expect(typeSelect).toBeEnabled();
 		await user.selectOptions(typeSelect, "COST");
 		expect(
@@ -153,7 +153,7 @@ describe("FinancialCategoriesPage", () => {
 		renderPage();
 		await user.click(await screen.findByText("Manutenção"));
 
-		expect(document.getElementById("category-type")).toBeDisabled();
+		expect(within(screen.getByRole("dialog")).getByRole("combobox")).toBeDisabled();
 		expect(
 			screen.getByText("O tipo de uma categoria do sistema não pode ser alterado."),
 		).toBeInTheDocument();

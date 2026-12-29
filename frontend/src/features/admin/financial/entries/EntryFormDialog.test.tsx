@@ -18,10 +18,10 @@ const cost: FinancialCategory = {
 describe("EntryFormDialog", () => {
 	it("hands the invoice files picked while creating over with the entry", async () => {
 		const onSave = vi.fn().mockResolvedValue(undefined);
-		render(<EntryFormDialog open onClose={vi.fn()} onSave={onSave} categories={[cost]} />);
+		render(<EntryFormDialog onClose={vi.fn()} onSave={onSave} categories={[cost]} />);
 		const fatura = new File(["x"], "fatura.pdf", { type: "application/pdf" });
 
-		await userEvent.type(screen.getByLabelText("Descrição"), "Bolas");
+		await userEvent.type(screen.getByLabelText(/^Descrição/), "Bolas");
 		fireEvent.change(screen.getByLabelText(/Valor/), { target: { value: "25" } });
 		await userEvent.upload(screen.getByLabelText("Anexar fatura"), fatura);
 		expect(screen.getByText("fatura.pdf")).toBeInTheDocument();
@@ -33,9 +33,9 @@ describe("EntryFormDialog", () => {
 
 	it("saves without any file", async () => {
 		const onSave = vi.fn().mockResolvedValue(undefined);
-		render(<EntryFormDialog open onClose={vi.fn()} onSave={onSave} categories={[cost]} />);
+		render(<EntryFormDialog onClose={vi.fn()} onSave={onSave} categories={[cost]} />);
 
-		await userEvent.type(screen.getByLabelText("Descrição"), "Bolas");
+		await userEvent.type(screen.getByLabelText(/^Descrição/), "Bolas");
 		fireEvent.change(screen.getByLabelText(/Valor/), { target: { value: "25" } });
 		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 

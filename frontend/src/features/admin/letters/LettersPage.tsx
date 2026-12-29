@@ -120,7 +120,6 @@ export function LettersPage() {
 			</div>
 			{dialog && (
 				<NewLetterDialog
-					open
 					templates={templates.data ?? []}
 					initialTemplateId={dialog.templateId}
 					onClose={() => setDialog(null)}

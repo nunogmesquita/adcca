@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	clearAthleteFeeOverride,
 	fetchAthletePayments,
 	setAthleteFeeOverride,
 } from "@/api/athletes";
 import { clearEnrollmentFeeOverride, setEnrollmentFeeOverride } from "@/api/enrollments";
-import type { AthletePaymentOverview, EnrollmentPayment } from "@/api/payments";
+import type { EnrollmentPayment } from "@/api/payments";
 import { Badge, EmptyState, ICONS, Icon, LoadError, LoadingState } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/buttonStyles";
 import { FeeOverrideDialog } from "@/features/admin/shared/FeeOverrideDialog";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
@@ -18,83 +19,41 @@ interface AthletePaymentsSectionProps {
 }
 
 export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSectionProps>) {
-	const [data, setData] = useState<AthletePaymentOverview | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
+	const payments = useAsync(() => fetchAthletePayments(athleteId), [athleteId]);
+	const { data } = payments;
 	const [expandedEnrollment, setExpandedEnrollment] = useState<string | null>(null);
-	const [overrideDialog, setOverrideDialog] = useState<{
-		type: "athlete" | "enrollment";
-		enrollmentId?: string;
-		currentAmount?: number | null;
-		currentNote?: string | null;
-		title: string;
-	} | null>(null);
+	/** Whose fee is being fixed: one enrollment's, or the athlete's as a whole. */
+	const [fixing, setFixing] = useState<EnrollmentPayment | "athlete" | null>(null);
 
-	function reload() {
-		setLoading(true);
-		setError(null);
-		fetchAthletePayments(athleteId)
-			.then(setData)
-			.catch((err) =>
-				setError(
-					err.message ||
-						t("common.errorGeneric", { action: t("common.errorActions.loadPayments") }),
-				),
-			)
-			.finally(() => setLoading(false));
-	}
-
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reload depends on athleteId which is the prop
-	useEffect(() => {
-		reload();
-	}, [athleteId]);
-
-	async function handleOverrideConfirm(amount: number, note: string) {
-		if (!overrideDialog) return;
-		try {
-			let updated: AthletePaymentOverview;
-			if (overrideDialog.type === "athlete") {
-				updated = await setAthleteFeeOverride(athleteId, amount, note || undefined);
-			} else if (overrideDialog.enrollmentId) {
-				updated = await setEnrollmentFeeOverride(
-					overrideDialog.enrollmentId,
-					amount,
-					note || undefined,
-				);
-			} else {
-				return;
-			}
-			setData(updated);
-			setOverrideDialog(null);
-		} catch (err) {
-			setError(errorMessage(err, t("admin.athletes.payments.errorApplyOverride")));
+	async function saveFee(fee: { amount: number; note?: string } | null) {
+		if (!fixing) return;
+		if (fixing === "athlete") {
+			payments.setData(
+				fee
+					? await setAthleteFeeOverride(athleteId, fee.amount, fee.note)
+					: await clearAthleteFeeOverride(athleteId),
+			);
+		} else {
+			payments.setData(
+				fee
+					? await setEnrollmentFeeOverride(fixing.enrollmentId, fee.amount, fee.note)
+					: await clearEnrollmentFeeOverride(fixing.enrollmentId),
+			);
 		}
+		setFixing(null);
 	}
 
-	async function handleOverrideClear() {
-		if (!overrideDialog) return;
-		try {
-			let updated: AthletePaymentOverview;
-			if (overrideDialog.type === "athlete") {
-				updated = await clearAthleteFeeOverride(athleteId);
-			} else if (overrideDialog.enrollmentId) {
-				updated = await clearEnrollmentFeeOverride(overrideDialog.enrollmentId);
-			} else {
-				return;
-			}
-			setData(updated);
-			setOverrideDialog(null);
-		} catch (err) {
-			setError(errorMessage(err, t("admin.athletes.payments.errorRemoveOverride")));
-		}
-	}
-
-	if (loading) {
-		return <LoadingState />;
-	}
-
-	if (error) {
-		return <LoadError message={error} />;
+	if (payments.status === "loading") return <LoadingState />;
+	if (payments.status === "error") {
+		return (
+			<LoadError
+				message={errorMessage(
+					payments.error,
+					t("common.errorGeneric", { action: t("common.errorActions.loadPayments") }),
+				)}
+				onRetry={payments.reload}
+			/>
+		);
 	}
 
 	if (!data || data.enrollments.length === 0) {
@@ -117,14 +76,7 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 					)}
 					<button
 						type="button"
-						onClick={() =>
-							setOverrideDialog({
-								type: "athlete",
-								title: t("admin.athletes.payments.fixAthleteTitle"),
-								currentAmount: data.athleteFeeOverride?.amount ?? null,
-								currentNote: data.athleteFeeOverride?.note ?? null,
-							})
-						}
+						onClick={() => setFixing("athlete")}
 						className={buttonClasses("outline", "sm")}
 					>
 						{data.athleteFeeOverride
@@ -149,29 +101,30 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 							expandedEnrollment === enrollment.enrollmentId ? null : enrollment.enrollmentId,
 						)
 					}
-					onOverride={() =>
-						setOverrideDialog({
-							type: "enrollment",
-							enrollmentId: enrollment.enrollmentId,
-							title: `Fixar mensalidade — ${enrollment.sport} (${enrollment.level})`,
-							currentAmount: enrollment.feeBreakdown.isOverridden
-								? enrollment.feeBreakdown.totalMonthlyFee
-								: null,
-							currentNote: enrollment.feeBreakdown.overrideNote ?? null,
-						})
-					}
+					onOverride={() => setFixing(enrollment)}
 				/>
 			))}
 
-			{/* Override Dialog */}
-			{overrideDialog && (
+			{fixing === "athlete" && (
 				<FeeOverrideDialog
-					title={overrideDialog.title}
-					currentAmount={overrideDialog.currentAmount}
-					currentNote={overrideDialog.currentNote}
-					onConfirm={handleOverrideConfirm}
-					onClear={overrideDialog.currentAmount != null ? handleOverrideClear : undefined}
-					onCancel={() => setOverrideDialog(null)}
+					title={t("admin.athletes.payments.fixAthleteTitle")}
+					currentAmount={data.athleteFeeOverride?.amount ?? null}
+					currentNote={data.athleteFeeOverride?.note ?? null}
+					onSave={saveFee}
+					onClose={() => setFixing(null)}
+				/>
+			)}
+			{fixing && fixing !== "athlete" && (
+				<FeeOverrideDialog
+					title={t("admin.athletes.payments.fixEnrollmentTitle", {
+						activity: `${fixing.sport} (${fixing.level})`,
+					})}
+					currentAmount={
+						fixing.feeBreakdown.isOverridden ? fixing.feeBreakdown.totalMonthlyFee : null
+					}
+					currentNote={fixing.feeBreakdown.overrideNote ?? null}
+					onSave={saveFee}
+					onClose={() => setFixing(null)}
 				/>
 			)}
 		</div>

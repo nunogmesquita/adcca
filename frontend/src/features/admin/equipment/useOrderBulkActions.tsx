@@ -35,23 +35,18 @@ export function useOrderBulkActions({
 		null,
 	);
 
-	async function applyStatus(status: BulkStatus) {
-		if (!target) return;
-		try {
-			await updateStatus(target.ids, status);
-			setResult({
-				tone: "success",
-				message: t("admin.equipment.bulkStatusDone", { count: String(target.ids.length) }),
-			});
-			target.clear();
-			refresh();
-		} catch (err) {
-			setResult({
-				tone: "danger",
-				message: errorMessage(err, t("admin.equipment.bulkStatusFailed")),
-			});
-		}
+	async function applyStatus(
+		{ ids, clear }: { ids: string[]; clear: () => void },
+		status: BulkStatus,
+	) {
+		await updateStatus(ids, status);
 		setTarget(null);
+		setResult({
+			tone: "success",
+			message: t("admin.equipment.bulkStatusDone", { count: String(ids.length) }),
+		});
+		clear();
+		refresh();
 	}
 
 	async function sendEmails(ids: string[], clear: () => void) {
@@ -109,13 +104,12 @@ export function useOrderBulkActions({
 				{result.message}
 			</Alert>
 		),
-		dialog: (
+		dialog: target && (
 			<BulkStatusDialog
-				open={target !== null}
-				count={target?.ids.length ?? 0}
+				count={target.ids.length}
 				statuses={statuses}
 				onClose={() => setTarget(null)}
-				onApply={applyStatus}
+				onApply={(status) => applyStatus(target, status)}
 			/>
 		),
 	};

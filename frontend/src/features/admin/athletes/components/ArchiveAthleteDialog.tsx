@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	type AthleteArchivePreview,
 	archiveAthlete,
@@ -13,7 +13,8 @@ import {
 	invoiceChoicesValid,
 	toInvoiceAdjustments,
 } from "@/components/form";
-import { Alert, Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
+import { Alert, FormDialog, LoadError, LoadingState } from "@/components/ui";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
@@ -46,53 +47,50 @@ export function ArchiveAthleteDialog({
 	onArchived,
 }: Readonly<ArchiveAthleteDialogProps>) {
 	const k = season ? "admin.athletes.cancelSeason" : "admin.athletes.archive";
-	const [preview, setPreview] = useState<AthleteArchivePreview | null>(null);
+	const { data: preview, ...load } = useAsync(
+		() => (season ? fetchSeasonCancelPreview(athleteId, season) : fetchArchivePreview(athleteId)),
+		[athleteId, season],
+	);
 	// Per enrollment: two enrollments are often billed on the same invoice, each with its own decision.
-	const [choices, setChoices] = useState<Record<string, InvoiceChoices>>({});
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const [changed, setChanged] = useState<Record<string, InvoiceChoices>>({});
+	const choicesOf = (e: AthleteArchivePreview["enrollments"][number]) =>
+		changed[e.enrollmentId] ?? initialInvoiceChoices(e.invoices);
 
-	useEffect(() => {
-		(season ? fetchSeasonCancelPreview(athleteId, season) : fetchArchivePreview(athleteId))
-			.then((p) => {
-				setPreview(p);
-				setChoices(
-					Object.fromEntries(
-						p.enrollments.map((e) => [e.enrollmentId, initialInvoiceChoices(e.invoices)]),
-					),
-				);
-			})
-			.catch((e) => setError(errorMessage(e, t("admin.athletes.archive.error"))));
-	}, [athleteId, season]);
-
-	async function handleConfirm() {
+	async function confirm() {
 		if (!preview) return;
-		setSaving(true);
-		setError(null);
-		try {
-			const decisions = preview.enrollments
-				.filter((e) => e.invoices.length > 0)
-				.map((e) => ({
-					enrollmentId: e.enrollmentId,
-					adjustments: toInvoiceAdjustments(e.invoices, choices[e.enrollmentId] ?? {}),
-				}));
-			if (season) await cancelSeason(athleteId, season, decisions);
-			else await archiveAthlete(athleteId, decisions);
-			onArchived();
-		} catch (e) {
-			setError(errorMessage(e, t("admin.athletes.archive.error")));
-			setSaving(false);
-		}
+		const decisions = preview.enrollments
+			.filter((e) => e.invoices.length > 0)
+			.map((e) => ({
+				enrollmentId: e.enrollmentId,
+				adjustments: toInvoiceAdjustments(e.invoices, choicesOf(e)),
+			}));
+		if (season) await cancelSeason(athleteId, season, decisions);
+		else await archiveAthlete(athleteId, decisions);
+		onArchived();
 	}
 
 	return (
-		<Dialog
-			open
-			onClose={onClose}
+		<FormDialog
 			title={t(`${k}.title`, { name: athleteName, season: season ?? "" })}
+			submitLabel={t(`${k}.confirm`)}
+			submittingLabel={t(season ? "common.saving" : "common.archiving")}
+			submitDisabled={
+				!preview ||
+				(season !== undefined && preview.enrollments.length === 0) ||
+				!preview.enrollments.every((e) => invoiceChoicesValid(choicesOf(e)))
+			}
+			destructive
+			onSubmit={confirm}
+			onClose={onClose}
 		>
 			<div className="space-y-4 text-sm text-text-light">
-				{!preview && !error && <LoadingState />}
+				{load.status === "loading" && <LoadingState />}
+				{load.status === "error" && (
+					<LoadError
+						message={errorMessage(load.error, t("common.loadError"))}
+						onRetry={load.reload}
+					/>
+				)}
 				{preview && (
 					<>
 						<p>
@@ -113,9 +111,9 @@ export function ArchiveAthleteDialog({
 												<p>{t("admin.athletes.archive.invoicesIntro")}</p>
 												<InvoiceDecisionFields
 													invoices={e.invoices}
-													choices={choices[e.enrollmentId] ?? {}}
+													choices={choicesOf(e)}
 													onChange={(next) =>
-														setChoices((prev) => ({ ...prev, [e.enrollmentId]: next }))
+														setChanged((prev) => ({ ...prev, [e.enrollmentId]: next }))
 													}
 												/>
 											</>
@@ -145,26 +143,7 @@ export function ArchiveAthleteDialog({
 						</p>
 					</>
 				)}
-				{error && <Alert>{error}</Alert>}
 			</div>
-			<DialogFooter>
-				<Button variant="outline" onClick={onClose} disabled={saving}>
-					{t("common.cancel")}
-				</Button>
-				<Button
-					variant="destructive"
-					onClick={handleConfirm}
-					loading={saving}
-					loadingText={t(season ? "common.saving" : "common.archiving")}
-					disabled={
-						!preview ||
-						(season !== undefined && preview.enrollments.length === 0) ||
-						!Object.values(choices).every(invoiceChoicesValid)
-					}
-				>
-					{t(`${k}.confirm`)}
-				</Button>
-			</DialogFooter>
-		</Dialog>
+		</FormDialog>
 	);
 }

@@ -20,7 +20,8 @@ import {
 	LoadingState,
 } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { Dialog } from "@/components/ui/Dialog";
+import { FormDialog } from "@/components/ui/FormDialog";
 import { ListViewToggle } from "@/components/ui/ListViewToggle";
 import { useAsync } from "@/hooks/useAsync";
 import { useListView } from "@/hooks/useListView";
@@ -208,43 +209,32 @@ export function ClubsManager({ canMergeAndDelete = false }: ClubsManagerProps = 
 			)}
 
 			{merging && (
-				<Dialog
-					open
-					onClose={() => setMerging(null)}
+				<FormDialog
 					title={t("games.clubs.mergeTitle", { name: merging.club.name })}
 					maxWidth="max-w-md"
+					submitLabel={t("games.clubs.mergeConfirm")}
+					submitDisabled={merging.intoId === ""}
+					onSubmit={async () => {
+						await mergeClub(merging.club.id, merging.intoId);
+						setMerging(null);
+						clubs.reload();
+					}}
+					onClose={() => setMerging(null)}
 				>
-					<div className="space-y-3">
-						<SelectField
-							label={t("games.clubs.mergeTarget")}
-							value={merging.intoId}
-							onChange={(intoId) => setMerging({ ...merging, intoId })}
-							options={[
-								{ value: "", label: "—" },
-								...all
-									.filter((c) => c.id !== merging.club.id)
-									.sort((a, b) => normalizeName(a.name).localeCompare(normalizeName(b.name)))
-									.map((c) => ({ value: c.id, label: c.name })),
-							]}
-						/>
-						<p className="text-sm text-text-light">
-							{t("games.clubs.mergeHelp", { name: merging.club.name })}
-						</p>
-						<DialogFooter>
-							<Button variant="outline" onClick={() => setMerging(null)}>
-								{t("common.cancel")}
-							</Button>
-							<Button
-								disabled={merging.intoId === ""}
-								onClick={async () => {
-									if (await run(() => mergeClub(merging.club.id, merging.intoId))) setMerging(null);
-								}}
-							>
-								{t("games.clubs.mergeConfirm")}
-							</Button>
-						</DialogFooter>
-					</div>
-				</Dialog>
+					<SelectField
+						label={t("games.clubs.mergeTarget")}
+						value={merging.intoId}
+						onChange={(intoId) => setMerging({ ...merging, intoId })}
+						options={all
+							.filter((c) => c.id !== merging.club.id)
+							.sort((a, b) => normalizeName(a.name).localeCompare(normalizeName(b.name)))
+							.map((c) => ({ value: c.id, label: c.name }))}
+						nullable
+					/>
+					<p className="text-sm text-text-light">
+						{t("games.clubs.mergeHelp", { name: merging.club.name })}
+					</p>
+				</FormDialog>
 			)}
 		</section>
 	);

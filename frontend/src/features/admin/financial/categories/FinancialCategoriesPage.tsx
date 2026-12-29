@@ -18,8 +18,7 @@ import { type CategorySortField, categoriesConfig, renderCategoryCell } from "./
 export function FinancialCategoriesPage() {
 	const list = useAdminList<FinancialCategory, CategorySortField>(categoriesConfig);
 
-	const [showCreateDialog, setShowCreateDialog] = useState(false);
-	const [editingCategory, setEditingCategory] = useState<FinancialCategory | null>(null);
+	const [editing, setEditing] = useState<FinancialCategory | "new" | null>(null);
 
 	const bulk = useBulkDelete({
 		remove: deleteCategory,
@@ -27,15 +26,14 @@ export function FinancialCategoriesPage() {
 		refresh: list.refresh,
 	});
 
-	async function handleCreate(name: string, type: "REVENUE" | "COST") {
-		const created = await createCategory({ name, type });
-		list.setItems((prev) => [...prev, created]);
-	}
-
-	async function handleUpdate(name: string, type: "REVENUE" | "COST") {
-		if (!editingCategory) return;
-		const updated = await updateCategory(editingCategory.id, { name, type });
-		list.setItems((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+	async function save(name: string, type: FinancialCategory["type"]) {
+		if (editing === "new") {
+			const created = await createCategory({ name, type });
+			list.setItems((prev) => [...prev, created]);
+		} else if (editing) {
+			const updated = await updateCategory(editing.id, { name, type });
+			list.setItems((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+		}
 	}
 
 	return (
@@ -43,7 +41,7 @@ export function FinancialCategoriesPage() {
 			title={t("admin.financial.categories.title")}
 			subtitle=""
 			createLabel={t("admin.financial.categories.create")}
-			onCreate={() => setShowCreateDialog(true)}
+			onCreate={() => setEditing("new")}
 		>
 			<AdminListState list={list} emptyMessage={t("common.noResults")}>
 				<AdminFilterBar list={list} />
@@ -51,7 +49,7 @@ export function FinancialCategoriesPage() {
 				<AdminListTable
 					list={list}
 					renderCell={renderCategoryCell}
-					onRowClick={(c) => setEditingCategory(c)}
+					onRowClick={setEditing}
 					exportTitle={t("admin.financial.categories.title")}
 					entityLabel={t("admin.financial.categories.entityLabel")}
 					onBulkDelete={bulk.onBulkDelete}
@@ -59,18 +57,13 @@ export function FinancialCategoriesPage() {
 				{bulk.resultDialog}
 			</AdminListState>
 
-			<CategoryFormDialog
-				open={showCreateDialog}
-				onClose={() => setShowCreateDialog(false)}
-				onSave={handleCreate}
-			/>
-
-			<CategoryFormDialog
-				open={!!editingCategory}
-				onClose={() => setEditingCategory(null)}
-				onSave={handleUpdate}
-				category={editingCategory}
-			/>
+			{editing && (
+				<CategoryFormDialog
+					category={editing === "new" ? undefined : editing}
+					onSave={save}
+					onClose={() => setEditing(null)}
+				/>
+			)}
 		</AdminListPage>
 	);
 }

@@ -1,25 +1,21 @@
 import { useState } from "react";
-import { Button, Dialog, DialogFooter } from "@/components/ui";
+import type { AvailableAthlete } from "@/api/teams";
+import { SearchField } from "@/components/form/SearchField";
+import { FormDialog } from "@/components/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { t } from "@/i18n";
 
-interface AvailableAthlete {
-	id: string;
-	name: string;
-	birthDate: string;
-	gender: string;
-}
-
 interface AddAthleteModalProps {
 	availableAthletes: AvailableAthlete[];
-	onConfirm: (athleteIds: string[]) => void;
-	onCancel: () => void;
+	/** A rejection is shown in the dialog. */
+	onAdd: (athleteIds: string[]) => Promise<void>;
+	onClose: () => void;
 }
 
 export function AddAthleteModal({
 	availableAthletes,
-	onConfirm,
-	onCancel,
+	onAdd,
+	onClose,
 }: Readonly<AddAthleteModalProps>) {
 	const [selected, setSelected] = useState<Set<string>>(new Set());
 	const [search, setSearch] = useState("");
@@ -38,21 +34,27 @@ export function AddAthleteModal({
 	}
 
 	return (
-		<Dialog
-			open
-			onClose={onCancel}
+		<FormDialog
 			title={t("admin.teams.addAthletesTitle")}
 			description={t("admin.teams.addAthletesSubtitle")}
 			maxWidth="max-w-md"
+			submitLabel={t("common.add")}
+			submitDisabled={selected.size === 0}
+			onSubmit={() => onAdd([...selected])}
+			onClose={onClose}
+			footerStart={
+				<span className="text-xs text-text-light">
+					{t("common.selected", { count: selected.size })}
+				</span>
+			}
 		>
-			<input
-				type="text"
+			<SearchField
+				label={t("admin.teams.searchAthlete")}
 				placeholder={t("admin.teams.searchAthlete")}
 				value={search}
-				onChange={(e) => setSearch(e.target.value)}
-				className="form-input w-full"
+				onChange={setSearch}
 			/>
-			<div className="mt-3 max-h-64 overflow-y-auto space-y-1">
+			<div className="max-h-64 overflow-y-auto space-y-1">
 				{filtered.length === 0 && <EmptyState message={t("admin.teams.noAvailableAthletes")} />}
 				{filtered.map((athlete) => (
 					<label
@@ -74,17 +76,6 @@ export function AddAthleteModal({
 					</label>
 				))}
 			</div>
-			<DialogFooter>
-				<span className="text-xs text-text-light mr-auto">
-					{t("common.selected", { count: selected.size })}
-				</span>
-				<Button variant="outline" onClick={onCancel}>
-					{t("common.cancel")}
-				</Button>
-				<Button onClick={() => onConfirm(Array.from(selected))} disabled={selected.size === 0}>
-					{t("common.add")}
-				</Button>
-			</DialogFooter>
-		</Dialog>
+		</FormDialog>
 	);
 }

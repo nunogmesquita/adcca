@@ -54,6 +54,8 @@ export function SearchField({
 					type="search"
 					value={value}
 					onChange={(e) => onChange(e.target.value)}
+					// The list follows what is typed; Enter must not send the form around the box.
+					onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
 					placeholder={placeholder}
 					autoComplete="off"
 					aria-describedby={describedBy}

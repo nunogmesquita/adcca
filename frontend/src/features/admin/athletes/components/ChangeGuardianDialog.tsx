@@ -3,7 +3,7 @@ import { changeGuardian, type GuardianTarget } from "@/api/athleteLifecycle";
 import type { Coach } from "@/api/coaches";
 import { fetchParentById, type ParentSearchResult } from "@/api/parents";
 import { CoachTypeahead, ParentTypeahead, SelectField } from "@/components/form";
-import { Alert, Button, ChipGroup, Dialog, DialogFooter } from "@/components/ui";
+import { Alert, ChipGroup, FormDialog } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { RELATION_OPTIONS } from "@/data/constants";
 import {
@@ -14,7 +14,6 @@ import {
 	toCreateParent,
 } from "@/features/admin/shared/NewParentFields";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 
 interface ChangeGuardianDialogProps {
 	athleteId: string;
@@ -40,8 +39,6 @@ export function ChangeGuardianDialog({
 	const [draft, setDraft] = useState<NewParentDraft>(EMPTY_NEW_PARENT);
 	// The relation of a coach who becomes the guardian.
 	const [relation, setRelation] = useState("");
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
 	// Whether the current parent keeps another active athlete (else it is archived after the change).
 	const [currentKeepsAthletes, setCurrentKeepsAthletes] = useState(true);
 
@@ -63,73 +60,58 @@ export function ChangeGuardianDialog({
 		return { newParent: toCreateParent(draft) };
 	}
 
-	async function handleConfirm() {
-		setSaving(true);
-		setError(null);
-		try {
-			await changeGuardian(athleteId, target());
-			onChanged();
-		} catch (e) {
-			setError(errorMessage(e, t("admin.athletes.guardian.error")));
-			setSaving(false);
-		}
-	}
-
 	return (
-		<Dialog open onClose={onClose} title={t("admin.athletes.guardian.title")}>
-			<div className="space-y-4 text-sm text-text-light">
-				<p>{t("admin.athletes.guardian.current", { name: currentParentName })}</p>
-				<ChipGroup
-					legend={t("admin.athletes.guardian.title")}
-					hideLegend
-					name="guardian-mode"
-					fill
-					options={[
-						{ value: "existing", label: t("admin.athletes.guardian.existing") },
-						{ value: "create", label: t("admin.athletes.guardian.create") },
-						{ value: "coach", label: t("admin.athletes.guardian.coach") },
-					]}
-					value={mode}
-					onChange={setMode}
-				/>
-				{mode === "existing" && (
-					<ParentTypeahead value={picked} onSelect={setPicked} onClear={() => setPicked(null)} />
-				)}
-				{mode === "coach" && (
-					<div className="space-y-3">
-						<CoachTypeahead value={coach} onSelect={setCoach} onClear={() => setCoach(null)} />
-						<SelectField
-							label={t("admin.parents.form.relationLabel")}
-							value={relation}
-							options={RELATION_OPTIONS}
-							onChange={setRelation}
-							placeholder={t("admin.parents.form.relationPlaceholder")}
-							required
-						/>
-					</div>
-				)}
-				{mode === "create" && <NewParentFields value={draft} onChange={setDraft} />}
-				<p>{t("admin.athletes.guardian.explain", { from: currentParentName })}</p>
-				{!currentKeepsAthletes && (
-					<Alert tone="info">
-						{t("admin.athletes.guardian.leftWithout", { from: currentParentName })}
-					</Alert>
-				)}
-				{error && <Alert>{error}</Alert>}
-			</div>
-			<DialogFooter>
-				<Button variant="outline" onClick={onClose} disabled={saving}>
-					{t("common.cancel")}
-				</Button>
-				<Button
-					onClick={handleConfirm}
-					loading={saving}
-					loadingText={t("common.saving")}
-					disabled={!ready}
-				>
-					{t("admin.athletes.guardian.confirm")}
-				</Button>
-			</DialogFooter>
-		</Dialog>
+		<FormDialog
+			title={t("admin.athletes.guardian.title")}
+			submitLabel={t("admin.athletes.guardian.confirm")}
+			submitDisabled={!ready}
+			onSubmit={async () => {
+				await changeGuardian(athleteId, target());
+				onChanged();
+			}}
+			onClose={onClose}
+		>
+			<p className="text-sm text-text-light">
+				{t("admin.athletes.guardian.current", { name: currentParentName })}
+			</p>
+			<ChipGroup
+				legend={t("admin.athletes.guardian.title")}
+				hideLegend
+				name="guardian-mode"
+				fill
+				options={[
+					{ value: "existing", label: t("admin.athletes.guardian.existing") },
+					{ value: "create", label: t("admin.athletes.guardian.create") },
+					{ value: "coach", label: t("admin.athletes.guardian.coach") },
+				]}
+				value={mode}
+				onChange={setMode}
+			/>
+			{mode === "existing" && (
+				<ParentTypeahead value={picked} onSelect={setPicked} onClear={() => setPicked(null)} />
+			)}
+			{mode === "coach" && (
+				<div className="space-y-3">
+					<CoachTypeahead value={coach} onSelect={setCoach} onClear={() => setCoach(null)} />
+					<SelectField
+						label={t("admin.parents.form.relationLabel")}
+						value={relation}
+						options={RELATION_OPTIONS}
+						onChange={setRelation}
+						placeholder={t("admin.parents.form.relationPlaceholder")}
+						required
+					/>
+				</div>
+			)}
+			{mode === "create" && <NewParentFields value={draft} onChange={setDraft} />}
+			<p className="text-sm text-text-light">
+				{t("admin.athletes.guardian.explain", { from: currentParentName })}
+			</p>
+			{!currentKeepsAthletes && (
+				<Alert tone="info">
+					{t("admin.athletes.guardian.leftWithout", { from: currentParentName })}
+				</Alert>
+			)}
+		</FormDialog>
 	);
 }

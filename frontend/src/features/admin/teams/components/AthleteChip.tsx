@@ -18,7 +18,12 @@ interface AthleteChipProps {
 	teamId: string;
 	teammates: TeamAthlete[];
 	onRemove: (teamId: string, athleteId: string) => void;
-	onUpdateRosterEntry: (teamId: string, athleteId: string, entry: RosterEntryUpdate) => void;
+	/** A rejection is shown in the dialog. */
+	onUpdateRosterEntry: (
+		teamId: string,
+		athleteId: string,
+		entry: RosterEntryUpdate,
+	) => Promise<void>;
 	showModelo2?: boolean;
 	season?: string;
 	level?: string;
@@ -79,11 +84,6 @@ export function AthleteChip({
 		}
 	};
 
-	const handleRosterEntryConfirm = (entry: RosterEntryUpdate) => {
-		onUpdateRosterEntry(teamId, athlete.id, entry);
-		setEditingJersey(false);
-	};
-
 	return (
 		<div
 			ref={setNodeRef}
@@ -122,8 +122,11 @@ export function AthleteChip({
 					sport={sport}
 					athlete={athlete}
 					teammates={teammates}
-					onConfirm={handleRosterEntryConfirm}
-					onCancel={() => setEditingJersey(false)}
+					onSave={async (entry) => {
+						await onUpdateRosterEntry(teamId, athlete.id, entry);
+						setEditingJersey(false);
+					}}
+					onClose={() => setEditingJersey(false)}
 				/>
 			)}
 

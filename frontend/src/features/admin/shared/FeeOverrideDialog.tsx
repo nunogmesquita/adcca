@@ -1,101 +1,64 @@
 import { useState } from "react";
-import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { Field, TextAreaField } from "@/components/form";
+import { Button, FormDialog } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface FeeOverrideDialogProps {
-	title: string;
-	currentAmount?: number | null;
-	currentNote?: string | null;
-	onConfirm: (amount: number, note: string) => void;
-	onClear?: () => void;
-	onCancel: () => void;
+	readonly title: string;
+	readonly currentAmount: number | null;
+	readonly currentNote: string | null;
+	/** Fixes the fee, or lets it be worked out again (null). A rejection is shown in the dialog. */
+	readonly onSave: (fee: { amount: number; note?: string } | null) => Promise<void>;
+	readonly onClose: () => void;
 }
 
+/** Fixes a monthly fee at an amount, whatever the discounts say, with the reason why. */
 export function FeeOverrideDialog({
 	title,
 	currentAmount,
 	currentNote,
-	onConfirm,
-	onClear,
-	onCancel,
-}: Readonly<FeeOverrideDialogProps>) {
-	const [amount, setAmount] = useState(currentAmount != null ? String(currentAmount) : "");
+	onSave,
+	onClose,
+}: FeeOverrideDialogProps) {
+	const [amount, setAmount] = useState(currentAmount?.toString() ?? "");
 	const [note, setNote] = useState(currentNote ?? "");
-	const [error, setError] = useState<string | null>(null);
-
-	function handleConfirm() {
-		const parsed = Number.parseFloat(amount);
-		if (Number.isNaN(parsed) || parsed < 0) {
-			setError(t("admin.shared.feeOverride.amountError"));
-			return;
-		}
-		onConfirm(parsed, note);
-	}
 
 	return (
-		<Dialog open onClose={onCancel} title={title} maxWidth="max-w-md">
-			<div className="space-y-4">
-				<div>
-					<label
-						className="mb-1 block text-sm font-medium text-on-surface-variant"
-						htmlFor="override-amount"
-					>
-						{t("admin.shared.feeOverride.amountLabel")}
-					</label>
-					<input
-						id="override-amount"
-						type="number"
-						min="0"
-						step="0.01"
-						value={amount}
-						onChange={(e) => {
-							setAmount(e.target.value);
-							setError(null);
-						}}
-						className="form-input w-full"
-						placeholder={t("admin.shared.feeOverride.amountPlaceholder")}
-					/>
-					{error && (
-						<p role="alert" className="mt-1 text-xs text-status-danger-text">
-							{error}
-						</p>
-					)}
-				</div>
-				<div>
-					<label
-						className="mb-1 block text-sm font-medium text-on-surface-variant"
-						htmlFor="override-note"
-					>
-						{t("admin.shared.feeOverride.noteLabel")}
-					</label>
-					<textarea
-						id="override-note"
-						value={note}
-						onChange={(e) => setNote(e.target.value)}
-						className="form-input w-full resize-none"
-						rows={3}
-						placeholder={t("admin.shared.feeOverride.notePlaceholder")}
-						maxLength={500}
-					/>
-				</div>
-			</div>
-			<DialogFooter>
-				<div className="flex w-full items-center justify-between">
-					<div>
-						{onClear && (
-							<Button variant="danger" size="sm" onClick={onClear}>
-								{t("admin.shared.feeOverride.removeOverride")}
-							</Button>
-						)}
-					</div>
-					<div className="flex gap-2">
-						<Button variant="outline" onClick={onCancel}>
-							{t("common.cancel")}
-						</Button>
-						<Button onClick={handleConfirm}>{t("common.confirm")}</Button>
-					</div>
-				</div>
-			</DialogFooter>
-		</Dialog>
+		<FormDialog
+			title={title}
+			maxWidth="max-w-md"
+			submitLabel={t("common.confirm")}
+			noValidate
+			check={() =>
+				amount !== "" && Number(amount) >= 0 ? null : t("admin.shared.feeOverride.amountError")
+			}
+			onSubmit={() => onSave({ amount: Number(amount), note: note || undefined })}
+			onClose={onClose}
+			footerStart={
+				currentAmount !== null &&
+				((run) => (
+					<Button variant="danger" onClick={() => run(() => onSave(null))}>
+						{t("admin.shared.feeOverride.removeOverride")}
+					</Button>
+				))
+			}
+		>
+			<Field
+				label={t("admin.shared.feeOverride.amountLabel")}
+				type="number"
+				min="0"
+				step="0.01"
+				value={amount}
+				onChange={setAmount}
+				placeholder={t("admin.shared.feeOverride.amountPlaceholder")}
+			/>
+			<TextAreaField
+				label={t("admin.shared.feeOverride.noteLabel")}
+				value={note}
+				onChange={setNote}
+				placeholder={t("admin.shared.feeOverride.notePlaceholder")}
+				maxLength={500}
+			/>
+		</FormDialog>
 	);
 }

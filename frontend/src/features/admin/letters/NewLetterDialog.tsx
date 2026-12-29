@@ -1,14 +1,12 @@
 import { useState } from "react";
 import { createLetter, type Letter, type LetterTemplate } from "@/api/letters";
 import { ChoiceCards } from "@/components/form";
-import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
+import { FormDialog } from "@/components/ui";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 
 const BLANK = "blank";
 
 interface NewLetterDialogProps {
-	open: boolean;
 	templates: readonly LetterTemplate[];
 	/** Preselects a template, e.g. after "Usar modelo". */
 	initialTemplateId?: string | null;
@@ -18,15 +16,12 @@ interface NewLetterDialogProps {
 
 /** Starts a draft: in blank, or with a copy of a template's content. */
 export function NewLetterDialog({
-	open,
 	templates,
 	initialTemplateId = null,
 	onClose,
 	onCreated,
 }: Readonly<NewLetterDialogProps>) {
 	const [choice, setChoice] = useState<string>(initialTemplateId ?? BLANK);
-	const [creating, setCreating] = useState(false);
-	const [error, setError] = useState<string | null>(null);
 
 	const options = [
 		{
@@ -48,24 +43,13 @@ export function NewLetterDialog({
 		})),
 	];
 
-	async function handleContinue() {
-		setCreating(true);
-		setError(null);
-		try {
-			onCreated(await createLetter(choice === BLANK ? null : choice));
-		} catch (err) {
-			setError(errorMessage(err, t("admin.letters.newDialog.error")));
-		} finally {
-			setCreating(false);
-		}
-	}
-
 	return (
-		<Dialog
-			open={open}
-			onClose={onClose}
+		<FormDialog
 			title={t("admin.letters.newDialog.title")}
 			description={t("admin.letters.newDialog.description")}
+			submitLabel={t("admin.letters.newDialog.continue")}
+			onSubmit={async () => onCreated(await createLetter(choice === BLANK ? null : choice))}
+			onClose={onClose}
 		>
 			<ChoiceCards
 				name="new-letter-start"
@@ -74,15 +58,6 @@ export function NewLetterDialog({
 				value={choice}
 				onChange={setChoice}
 			/>
-			{error && <Alert className="mt-4">{error}</Alert>}
-			<DialogFooter>
-				<Button variant="secondary" onClick={onClose}>
-					{t("common.cancel")}
-				</Button>
-				<Button onClick={handleContinue} loading={creating}>
-					{t("admin.letters.newDialog.continue")}
-				</Button>
-			</DialogFooter>
-		</Dialog>
+		</FormDialog>
 	);
 }

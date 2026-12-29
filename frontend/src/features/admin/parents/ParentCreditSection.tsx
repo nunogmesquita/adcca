@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
-import { addParentCredit, fetchParentBalance, type ParentBalance } from "@/api/credits";
-import { Button, Dialog, DialogFooter, LoadError, LoadingState } from "@/components/ui";
+import { useState } from "react";
+import { addParentCredit, fetchParentBalance } from "@/api/credits";
+import { Field } from "@/components/form";
+import { Button, FormDialog, LoadError, LoadingState } from "@/components/ui";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -10,30 +12,17 @@ interface ParentCreditSectionProps {
 }
 
 export function ParentCreditSection({ parentId }: Readonly<ParentCreditSectionProps>) {
-	const [balance, setBalance] = useState<ParentBalance | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [showAdd, setShowAdd] = useState(false);
+	const {
+		data: balance,
+		status,
+		reload,
+	} = useAsync(() => fetchParentBalance(parentId), [parentId]);
+	const [adding, setAdding] = useState(false);
 
-	function reload() {
-		fetchParentBalance(parentId)
-			.then(setBalance)
-			.catch(() => setBalance(null))
-			.finally(() => setLoading(false));
+	if (status === "loading") return <LoadingState />;
+	if (!balance) {
+		return <LoadError message={t("admin.parents.credits.errorLoading")} onRetry={reload} />;
 	}
-
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reload depends on parentId
-	useEffect(() => {
-		reload();
-	}, [parentId]);
-
-	async function handleAdd(amount: number, reason: string) {
-		await addParentCredit(parentId, amount, reason);
-		setShowAdd(false);
-		reload();
-	}
-
-	if (loading) return <LoadingState />;
-	if (!balance) return <LoadError message={t("admin.parents.credits.errorLoading")} />;
 
 	return (
 		<div className="space-y-3">
@@ -43,7 +32,7 @@ export function ParentCreditSection({ parentId }: Readonly<ParentCreditSectionPr
 						{t("admin.parents.credits.balance", { amount: money(balance.availableBalance) })}
 					</span>
 				</div>
-				<Button size="sm" variant="outline" onClick={() => setShowAdd(true)}>
+				<Button size="sm" variant="outline" onClick={() => setAdding(true)}>
 					{t("admin.parents.credits.addCredit")}
 				</Button>
 			</div>
@@ -70,56 +59,54 @@ export function ParentCreditSection({ parentId }: Readonly<ParentCreditSectionPr
 				</div>
 			)}
 
-			{showAdd && <AddCreditDialog onConfirm={handleAdd} onCancel={() => setShowAdd(false)} />}
+			{adding && (
+				<AddCreditDialog
+					onAdd={async (amount, reason) => {
+						await addParentCredit(parentId, amount, reason);
+						setAdding(false);
+						reload();
+					}}
+					onClose={() => setAdding(false)}
+				/>
+			)}
 		</div>
 	);
 }
 
 function AddCreditDialog({
-	onConfirm,
-	onCancel,
-}: Readonly<{ onConfirm: (amount: number, reason: string) => void; onCancel: () => void }>) {
+	onAdd,
+	onClose,
+}: Readonly<{
+	onAdd: (amount: number, reason: string) => Promise<void>;
+	onClose: () => void;
+}>) {
 	const [amount, setAmount] = useState("");
 	const [reason, setReason] = useState("");
-	const valid = Number(amount) > 0 && reason.trim().length > 0;
 
 	return (
-		<Dialog
-			open
-			onClose={onCancel}
+		<FormDialog
 			title={t("admin.parents.credits.addCreditTitle")}
 			maxWidth="max-w-md"
+			submitLabel={t("admin.parents.credits.addBtn")}
+			submitDisabled={!(Number(amount) > 0) || !reason.trim()}
+			onSubmit={() => onAdd(Number(amount), reason)}
+			onClose={onClose}
 		>
-			<div className="space-y-3">
-				<label className="block text-xs font-medium text-text-light">
-					<span>{t("admin.parents.credits.amountLabel")}</span>
-					<input
-						type="number"
-						step="0.01"
-						min="0.01"
-						value={amount}
-						onChange={(e) => setAmount(e.target.value)}
-						className="form-input mt-1 w-full"
-					/>
-				</label>
-				<label className="block text-xs font-medium text-text-light">
-					<span>{t("admin.parents.credits.reasonLabel")}</span>
-					<input
-						type="text"
-						value={reason}
-						onChange={(e) => setReason(e.target.value)}
-						className="form-input mt-1"
-					/>
-				</label>
-			</div>
-			<DialogFooter>
-				<Button variant="outline" onClick={onCancel}>
-					{t("common.cancel")}
-				</Button>
-				<Button onClick={() => onConfirm(Number(amount), reason)} disabled={!valid}>
-					{t("admin.parents.credits.addBtn")}
-				</Button>
-			</DialogFooter>
-		</Dialog>
+			<Field
+				label={t("admin.parents.credits.amountLabel")}
+				type="number"
+				step="0.01"
+				min="0.01"
+				value={amount}
+				onChange={setAmount}
+				required
+			/>
+			<Field
+				label={t("admin.parents.credits.reasonLabel")}
+				value={reason}
+				onChange={setReason}
+				required
+			/>
+		</FormDialog>
 	);
 }

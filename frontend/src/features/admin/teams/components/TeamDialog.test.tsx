@@ -2,7 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { AdminActivity } from "@/api/activities";
-import { CreateTeamDialog } from "./CreateTeamDialog";
+import type { Team } from "@/api/teams";
+import { TeamDialog } from "./TeamDialog";
 
 const mockCoaches = [
 	{
@@ -68,28 +69,40 @@ const mockActivities = [
 
 const mockSports = ["Futsal", "Voleibol"];
 
+const equipaA = {
+	id: "t1",
+	name: "Equipa A",
+	activityId: "act-1",
+	sport: "Futsal",
+	level: "Benjamins",
+	coaches: [{ id: "c2", name: "Filipa Sousa" }],
+	athletes: [],
+	schedule: [],
+} as unknown as Team;
+
 function renderDialog(overrides = {}) {
 	const props = {
 		sports: mockSports,
 		coaches: mockCoaches,
 		activities: mockActivities,
-		onConfirm: vi.fn(),
-		onCancel: vi.fn(),
+		team: null,
+		onSave: vi.fn(),
+		onClose: vi.fn(),
 		...overrides,
 	};
-	render(<CreateTeamDialog {...props} />);
+	render(<TeamDialog {...props} />);
 	const dialog = screen.getByRole("dialog");
 	return { ...props, dialog };
 }
 
-describe("CreateTeamDialog", () => {
+describe("TeamDialog", () => {
 	it("should render form with name, sport, activity, and coach fields", () => {
 		const { dialog } = renderDialog();
 
 		expect(within(dialog).getByText("Nova equipa")).toBeInTheDocument();
 		expect(within(dialog).getByText("Nome da equipa")).toBeInTheDocument();
-		expect(within(dialog).getByLabelText("Modalidade")).toBeInTheDocument();
-		expect(within(dialog).getByLabelText("Escalão / Atividade")).toBeInTheDocument();
+		expect(within(dialog).getByLabelText(/^Modalidade/)).toBeInTheDocument();
+		expect(within(dialog).getByLabelText(/^Escalão \/ Atividade/)).toBeInTheDocument();
 		expect(within(dialog).getByText("Treinador (opcional)")).toBeInTheDocument();
 	});
 
@@ -107,7 +120,7 @@ describe("CreateTeamDialog", () => {
 		expect(within(dialog).getByText("Ricardo Pinto")).toBeInTheDocument();
 		expect(within(dialog).queryByText("Filipa Sousa")).not.toBeInTheDocument();
 
-		await user.selectOptions(within(dialog).getByLabelText("Modalidade"), "Voleibol");
+		await user.selectOptions(within(dialog).getByLabelText(/^Modalidade/), "Voleibol");
 		expect(within(dialog).queryByText("Ricardo Pinto")).not.toBeInTheDocument();
 		expect(within(dialog).getByText("Filipa Sousa")).toBeInTheDocument();
 	});
@@ -117,54 +130,59 @@ describe("CreateTeamDialog", () => {
 		const { dialog } = renderDialog();
 
 		// Default sport is FUTSAL, should show Benjamins
-		const activitySelect = within(dialog).getByLabelText("Escalão / Atividade");
+		const activitySelect = within(dialog).getByLabelText(/^Escalão \/ Atividade/);
 		expect(activitySelect).toContainHTML("Benjamins");
 
 		// Switch to Voleibol
-		await user.selectOptions(within(dialog).getByLabelText("Modalidade"), "Voleibol");
+		await user.selectOptions(within(dialog).getByLabelText(/^Modalidade/), "Voleibol");
 		expect(activitySelect).toContainHTML("Minis A");
 	});
 
-	it("should call onConfirm with name, activityId, and coachIds", async () => {
+	it("sends the name, the escalão and the coaches ticked", async () => {
 		const user = userEvent.setup();
-		const { dialog, onConfirm } = renderDialog();
+		const { dialog, onSave } = renderDialog();
 
 		await user.type(within(dialog).getByPlaceholderText("Ex: Equipa A"), "Equipa C");
-		await user.selectOptions(within(dialog).getByLabelText("Escalão / Atividade"), "act-1");
+		await user.selectOptions(within(dialog).getByLabelText(/^Escalão \/ Atividade/), "act-1");
 		// Click the checkbox for coach c1
 		const coachCheckboxes = within(dialog).getAllByRole("checkbox");
 		await user.click(coachCheckboxes[0]); // Ricardo Pinto
 		await user.click(within(dialog).getByRole("button", { name: "Criar" }));
 
-		expect(onConfirm).toHaveBeenCalledWith("Equipa C", "act-1", ["c1"], undefined, null);
+		expect(onSave).toHaveBeenCalledWith({
+			activityId: "act-1",
+			name: "Equipa C",
+			coachIds: ["c1"],
+			schedule: undefined,
+			whatsappGroupLink: null,
+		});
 	});
 
-	it("should call onConfirm without coachIds when none selected", async () => {
+	it("sends no coaches when none is ticked", async () => {
 		const user = userEvent.setup();
-		const { dialog, onConfirm } = renderDialog();
+		const { dialog, onSave } = renderDialog();
 
 		await user.type(within(dialog).getByPlaceholderText("Ex: Equipa A"), "Equipa D");
-		await user.selectOptions(within(dialog).getByLabelText("Escalão / Atividade"), "act-1");
+		await user.selectOptions(within(dialog).getByLabelText(/^Escalão \/ Atividade/), "act-1");
 		await user.click(within(dialog).getByRole("button", { name: "Criar" }));
 
-		expect(onConfirm).toHaveBeenCalledWith("Equipa D", "act-1", undefined, undefined, null);
+		expect(onSave).toHaveBeenCalledWith(
+			expect.objectContaining({ name: "Equipa D", coachIds: [] }),
+		);
 	});
 
 	it("sends the team's own WhatsApp group, and null once it is cleared", async () => {
 		const user = userEvent.setup();
-		const { dialog, onConfirm } = renderDialog({
-			initialName: "Equipa A",
-			initialActivityId: "act-1",
-			initialWhatsappGroupLink: "https://chat.whatsapp.com/abc",
-			editMode: true,
+		const { dialog, onSave } = renderDialog({
+			team: { ...equipaA, whatsappGroupLink: "https://chat.whatsapp.com/abc" },
 		});
 		const link = within(dialog).getByLabelText("Link WhatsApp (opcional)");
 		expect(link).toHaveValue("https://chat.whatsapp.com/abc");
 		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
-		expect(onConfirm.mock.lastCall?.[4]).toBe("https://chat.whatsapp.com/abc");
+		expect(onSave.mock.lastCall?.[0].whatsappGroupLink).toBe("https://chat.whatsapp.com/abc");
 		await user.clear(link);
 		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
-		expect(onConfirm.mock.lastCall?.[4]).toBeNull();
+		expect(onSave.mock.lastCall?.[0].whatsappGroupLink).toBeNull();
 	});
 
 	it("does not take a link that is not a WhatsApp group", async () => {
@@ -174,28 +192,58 @@ describe("CreateTeamDialog", () => {
 		expect(link).toBeInvalid();
 	});
 
-	it("should call onCancel when cancel is clicked", async () => {
+	it("should call onClose when cancel is clicked", async () => {
 		const user = userEvent.setup();
-		const { dialog, onCancel } = renderDialog();
+		const { dialog, onClose } = renderDialog();
 
 		await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
-		expect(onCancel).toHaveBeenCalled();
+		expect(onClose).toHaveBeenCalled();
 	});
 
-	it("should hide sport/activity fields when in edit mode", () => {
+	it("keeps a team that exists in its escalão, and its own coaches on offer", () => {
 		const { dialog } = renderDialog({
-			initialName: "Equipa A",
-			initialCoachIds: ["c2"],
-			initialActivityId: "act-1",
-			title: "Editar equipa",
-			editMode: true,
+			team: equipaA,
 		});
 
 		expect(within(dialog).getByText("Editar equipa")).toBeInTheDocument();
 		expect(within(dialog).getByDisplayValue("Equipa A")).toBeInTheDocument();
-		expect(within(dialog).queryByLabelText("Modalidade")).not.toBeInTheDocument();
-		expect(within(dialog).queryByLabelText("Escalão / Atividade")).not.toBeInTheDocument();
-		expect(within(dialog).getByRole("button", { name: "Guardar" })).toBeInTheDocument();
+		expect(within(dialog).queryByLabelText(/^Modalidade/)).not.toBeInTheDocument();
+		expect(within(dialog).queryByLabelText(/^Escalão \/ Atividade/)).not.toBeInTheDocument();
+		expect(within(dialog).getByRole("checkbox", { name: "Filipa Sousa" })).toBeChecked();
+	});
+
+	describe("the training times", () => {
+		const monday = { weekday: "MONDAY", startTime: "18:00", endTime: "19:00" };
+		const friday = { weekday: "FRIDAY", startTime: "18:30", endTime: "19:30" };
+		const activities = [{ ...mockActivities[0], schedule: [monday, friday] }];
+
+		it("are the activity's when none or all of them are ticked", async () => {
+			const { dialog, onSave } = renderDialog({ activities, team: equipaA });
+			const save = within(dialog).getByRole("button", { name: "Guardar" });
+			await userEvent.click(save);
+			expect(onSave.mock.lastCall?.[0].schedule).toBeUndefined();
+			await userEvent.click(within(dialog).getByRole("checkbox", { name: /Seg/ }));
+			await userEvent.click(within(dialog).getByRole("checkbox", { name: /Sex/ }));
+			await userEvent.click(save);
+			expect(onSave.mock.lastCall?.[0].schedule).toBeUndefined();
+		});
+
+		it("are the ones ticked", async () => {
+			const { dialog, onSave } = renderDialog({ activities, team: equipaA });
+			await userEvent.click(within(dialog).getByRole("checkbox", { name: /Sex/ }));
+			await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
+			expect(onSave.mock.lastCall?.[0].schedule).toEqual([friday]);
+		});
+
+		it("are the activity's again once it no longer has the team's own", async () => {
+			const old = { weekday: "TUESDAY", startTime: "17:00", endTime: "18:00" };
+			const { dialog, onSave } = renderDialog({
+				activities,
+				team: { ...equipaA, schedule: [old] },
+			});
+			await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
+			expect(onSave.mock.lastCall?.[0].schedule).toBeUndefined();
+		});
 	});
 
 	it("should disable submit when name is empty", () => {

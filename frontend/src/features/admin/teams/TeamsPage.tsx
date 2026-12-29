@@ -6,6 +6,7 @@ import { type Coach, fetchCoaches } from "@/api/coaches";
 import {
 	type AvailableAthlete,
 	addAthletesToTeam,
+	type CreateTeamRequest,
 	createTeam,
 	deleteTeam,
 	fetchAvailableAthletes,
@@ -13,7 +14,6 @@ import {
 	moveAthleteToTeam,
 	type RosterEntryUpdate,
 	removeAthleteFromTeam,
-	type ScheduleSlotRequest,
 	type Team,
 	updateRosterEntry,
 	updateTeam,
@@ -27,7 +27,10 @@ import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
-import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components";
+import { AddAthleteModal, DraggableAthlete, TeamCard, TeamDialog } from "./components";
+
+const actionFailed = (what: "loadData" | "moveAthlete" | "removeAthlete" | "deleteTeam") =>
+	t("common.errorGeneric", { action: t(`common.errorActions.${what}`) });
 
 export function TeamsPage() {
 	// The dashboard's "por distribuir" rows link here with the athlete's sport and level.
@@ -48,8 +51,7 @@ export function TeamsPage() {
 		seasonStatus !== "loading" && seasonStatus !== "none" && selectedSeason !== "";
 
 	// Modal state
-	const [showCreateDialog, setShowCreateDialog] = useState(false);
-	const [editingTeam, setEditingTeam] = useState<Team | null>(null);
+	const [editing, setEditing] = useState<Team | "new" | null>(null);
 	const [addAthleteTeamId, setAddAthleteTeamId] = useState<string | null>(null);
 	const [deletingTeam, setDeletingTeam] = useState<Team | null>(null);
 
@@ -65,7 +67,7 @@ export function TeamsPage() {
 			},
 			() => {
 				// Without sports there is nothing to load the teams for: show why instead of a spinner.
-				setError(t("common.errorGeneric", { action: t("common.errorActions.loadData") }));
+				setError(actionFailed("loadData"));
 				setLoading(false);
 			},
 		);
@@ -87,9 +89,7 @@ export function TeamsPage() {
 			setActivities(activitiesData);
 			setCoaches(coachesData);
 		} catch (err) {
-			setError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.loadData") })),
-			);
+			setError(errorMessage(err, actionFailed("loadData")));
 		} finally {
 			setLoading(false);
 		}
@@ -134,15 +134,26 @@ export function TeamsPage() {
 	// --- Handlers ---
 
 	function removeAthleteFromTeamState(teamId: string, athleteId: string) {
-		const removeAthlete = (t: Team) => ({
-			...t,
-			athletes: t.athletes.filter((a) => a.id !== athleteId),
-		});
-		setTeams((prev) => prev.map((t) => (t.id === teamId ? removeAthlete(t) : t)));
+		setTeams((prev) =>
+			prev.map((team) =>
+				team.id === teamId
+					? { ...team, athletes: team.athletes.filter((a) => a.id !== athleteId) }
+					: team,
+			),
+		);
 	}
 
-	function replaceTeamInState(teamId: string, updated: Team) {
-		setTeams((prev) => prev.map((t) => (t.id === teamId ? updated : t)));
+	const showTeam = (updated: Team) =>
+		setTeams((prev) => prev.map((team) => (team.id === updated.id ? updated : team)));
+
+	/** Does something the page itself asked for, and says why above the teams when it fails. */
+	async function attempt(what: Parameters<typeof actionFailed>[0], work: () => Promise<void>) {
+		setError(null);
+		try {
+			await work();
+		} catch (err) {
+			setError(errorMessage(err, actionFailed(what)));
+		}
 	}
 
 	const handleDragEnd = async (event: DragEndEvent) => {
@@ -156,141 +167,51 @@ export function TeamsPage() {
 
 		if (!athleteId || !targetTeamId || sourceTeamId === targetTeamId) return;
 
-		try {
+		await attempt("moveAthlete", async () => {
 			const updated = sourceTeamId
 				? await moveAthleteToTeam(targetTeamId, { athleteId, fromTeamId: sourceTeamId })
 				: await addAthletesToTeam(targetTeamId, { athleteIds: [athleteId] });
 			if (sourceTeamId) removeAthleteFromTeamState(sourceTeamId, athleteId);
-			replaceTeamInState(targetTeamId, updated);
+			showTeam(updated);
 			refreshAvailableAthletes();
-		} catch (err) {
-			setError(
-				errorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.moveAthlete") }),
-				),
-			);
-		}
+		});
 	};
 
-	const handleRemoveAthlete = async (teamId: string, athleteId: string) => {
-		try {
+	const handleRemoveAthlete = (teamId: string, athleteId: string) =>
+		attempt("removeAthlete", async () => {
 			await removeAthleteFromTeam(teamId, athleteId);
 			removeAthleteFromTeamState(teamId, athleteId);
 			refreshAvailableAthletes();
-		} catch (err) {
-			setError(
-				errorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.removeAthlete") }),
-				),
-			);
-		}
-	};
+		});
 
 	const handleUpdateRosterEntry = async (
 		teamId: string,
 		athleteId: string,
 		entry: RosterEntryUpdate,
-	) => {
-		try {
-			const updated = await updateRosterEntry(teamId, athleteId, entry);
-			setTeams((prev) => prev.map((t) => (t.id === teamId ? updated : t)));
-		} catch (err) {
-			setError(
-				errorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.updateNumber") }),
-				),
-			);
-		}
-	};
+	) => showTeam(await updateRosterEntry(teamId, athleteId, entry));
 
-	const handleCreateTeam = async (
-		name: string,
-		activityId: string,
-		coachIds: string[] | undefined,
-		schedule: ScheduleSlotRequest[] | undefined,
-		whatsappGroupLink: string | null,
-	) => {
-		try {
-			const created = await createTeam({
-				activityId,
-				name,
-				coachIds,
-				schedule,
-				whatsappGroupLink,
-			});
+	const handleSaveTeam = async ({ activityId, ...changes }: CreateTeamRequest) => {
+		if (editing === "new") {
+			const created = await createTeam({ activityId, ...changes });
 			setTeams((prev) => [...prev, created]);
-			setShowCreateDialog(false);
-		} catch (err) {
-			setError(
-				errorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.createTeam") }),
-				),
-			);
+		} else if (editing) {
+			showTeam(await updateTeam(editing.id, changes));
 		}
+		setEditing(null);
 	};
 
-	const handleEditTeam = async (
-		name: string,
-		_activityId: string,
-		coachIds: string[] | undefined,
-		schedule: ScheduleSlotRequest[] | undefined,
-		whatsappGroupLink: string | null,
-	) => {
-		if (!editingTeam) return;
-		try {
-			const updated = await updateTeam(editingTeam.id, {
-				name,
-				coachIds,
-				schedule,
-				whatsappGroupLink,
-			});
-			setTeams((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-			setEditingTeam(null);
-		} catch (err) {
-			setError(
-				errorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.updateTeam") }),
-				),
-			);
-		}
+	const handleDeleteTeam = (team: Team) => {
+		setDeletingTeam(null);
+		return attempt("deleteTeam", async () => {
+			await deleteTeam(team.id);
+			setTeams((prev) => prev.filter((other) => other.id !== team.id));
+		});
 	};
 
-	const handleDeleteTeam = async () => {
-		if (!deletingTeam) return;
-		try {
-			await deleteTeam(deletingTeam.id);
-			setTeams((prev) => prev.filter((t) => t.id !== deletingTeam.id));
-			setDeletingTeam(null);
-		} catch (err) {
-			setError(
-				errorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.deleteTeam") }),
-				),
-			);
-		}
-	};
-
-	const handleAddAthleteConfirm = async (athleteIds: string[]) => {
-		if (!addAthleteTeamId) return;
-		try {
-			const updated = await addAthletesToTeam(addAthleteTeamId, { athleteIds });
-			setTeams((prev) => prev.map((t) => (t.id === addAthleteTeamId ? updated : t)));
-			setAddAthleteTeamId(null);
-			refreshAvailableAthletes();
-		} catch (err) {
-			setError(
-				errorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.addAthletes") }),
-				),
-			);
-		}
+	const handleAddAthletes = async (teamId: string, athleteIds: string[]) => {
+		showTeam(await addAthletesToTeam(teamId, { athleteIds }));
+		setAddAthleteTeamId(null);
+		refreshAvailableAthletes();
 	};
 
 	// --- Render ---
@@ -319,7 +240,7 @@ export function TeamsPage() {
 			subtitle={t("admin.teams.subtitle")}
 			seasonSelector={<SeasonSelector season={season} />}
 			createLabel={t("admin.teams.createBtn")}
-			onCreate={() => setShowCreateDialog(true)}
+			onCreate={() => setEditing("new")}
 		>
 			{/* Filters */}
 			<div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
@@ -388,7 +309,7 @@ export function TeamsPage() {
 						{teams.length === 0 ? (
 							<div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
 								<EmptyState variant="section" message={t("admin.teams.emptyState")} />
-								<Button onClick={() => setShowCreateDialog(true)} variant="link" className="mt-3">
+								<Button onClick={() => setEditing("new")} variant="link" className="mt-3">
 									{t("admin.teams.createFirst")}
 								</Button>
 							</div>
@@ -402,7 +323,7 @@ export function TeamsPage() {
 										onRemoveAthlete={handleRemoveAthlete}
 										onUpdateRosterEntry={handleUpdateRosterEntry}
 										onAddAthleteClick={setAddAthleteTeamId}
-										onEditTeam={setEditingTeam}
+										onEditTeam={setEditing}
 										onDeleteTeam={setDeletingTeam}
 									/>
 								))}
@@ -427,54 +348,30 @@ export function TeamsPage() {
 				</DndContext>
 			)}
 
-			{/* Create Team Dialog */}
-			{showCreateDialog && (
-				<CreateTeamDialog
+			{editing && (
+				<TeamDialog
+					team={editing === "new" ? null : editing}
 					sports={sports}
 					coaches={coaches}
 					activities={activities}
-					onConfirm={handleCreateTeam}
-					onCancel={() => setShowCreateDialog(false)}
+					onSave={handleSaveTeam}
+					onClose={() => setEditing(null)}
 				/>
 			)}
 
-			{/* Edit Team Dialog */}
-			{editingTeam && (
-				<CreateTeamDialog
-					sports={sports}
-					coaches={coaches}
-					activities={activities}
-					onConfirm={handleEditTeam}
-					onCancel={() => setEditingTeam(null)}
-					initialName={editingTeam.name}
-					initialCoachIds={editingTeam.coaches.map((c) => c.id)}
-					initialActivityId={editingTeam.activityId}
-					initialSchedule={editingTeam.schedule.map((s) => ({
-						weekday: s.weekday,
-						startTime: s.startTime,
-						endTime: s.endTime,
-					}))}
-					initialWhatsappGroupLink={editingTeam.whatsappGroupLink}
-					title={t("admin.teams.editTitle")}
-					editMode
-				/>
-			)}
-
-			{/* Delete Team Confirmation */}
 			<ConfirmDialog
 				open={deletingTeam !== null}
 				title={t("admin.teams.deleteTitle")}
 				message={buildDeleteMessage(deletingTeam)}
-				onConfirm={handleDeleteTeam}
+				onConfirm={() => deletingTeam && handleDeleteTeam(deletingTeam)}
 				onCancel={() => setDeletingTeam(null)}
 			/>
 
-			{/* Add Athlete Modal */}
 			{addAthleteTeamId && (
 				<AddAthleteModal
 					availableAthletes={availableAthletes}
-					onConfirm={handleAddAthleteConfirm}
-					onCancel={() => setAddAthleteTeamId(null)}
+					onAdd={(athleteIds) => handleAddAthletes(addAthleteTeamId, athleteIds)}
+					onClose={() => setAddAthleteTeamId(null)}
 				/>
 			)}
 		</AdminListPage>

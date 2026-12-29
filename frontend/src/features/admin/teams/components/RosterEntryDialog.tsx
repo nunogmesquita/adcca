@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams";
 import { RosterEntryFields } from "@/components/form/RosterEntryFields";
-import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { FormDialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { jerseyNumberError, parseJerseyNumber } from "@/utils/playerPosition";
 
@@ -9,8 +9,8 @@ interface RosterEntryDialogProps {
 	sport: string;
 	athlete: TeamAthlete;
 	teammates: TeamAthlete[];
-	onConfirm: (entry: RosterEntryUpdate) => void;
-	onCancel: () => void;
+	onSave: (entry: RosterEntryUpdate) => Promise<void>;
+	onClose: () => void;
 }
 
 /**
@@ -21,51 +21,32 @@ export function RosterEntryDialog({
 	sport,
 	athlete,
 	teammates,
-	onConfirm,
-	onCancel,
+	onSave,
+	onClose,
 }: Readonly<RosterEntryDialogProps>) {
 	const [jersey, setJersey] = useState(athlete.jerseyNumber?.toString() ?? "");
 
 	const number = parseJerseyNumber(jersey);
 	const numberError = jerseyNumberError(jersey, athlete.id, teammates);
 
-	const submit = () => {
-		if (numberError || number === undefined) return;
-		onConfirm({ jerseyNumber: number });
-	};
-
 	return (
-		<Dialog
-			open
-			onClose={onCancel}
+		<FormDialog
 			title={t("admin.teams.jerseyTitle", { name: athlete.name })}
 			maxWidth="max-w-sm"
+			submitDisabled={numberError !== null || number === undefined}
+			onSubmit={() => number !== undefined && onSave({ jerseyNumber: number })}
+			onClose={onClose}
 		>
-			<form
-				onSubmit={(e) => {
-					e.preventDefault();
-					submit();
-				}}
-			>
-				<RosterEntryFields
-					sport={sport}
-					canEditPosition={false}
-					jerseyNumber={jersey}
-					position={athlete.position}
-					onJerseyNumberChange={setJersey}
-					onPositionChange={() => undefined}
-					numberError={numberError}
-					autoFocus
-				/>
-				<DialogFooter>
-					<Button type="button" variant="outline" onClick={onCancel}>
-						{t("common.cancel")}
-					</Button>
-					<Button type="submit" disabled={numberError !== null}>
-						{t("common.save")}
-					</Button>
-				</DialogFooter>
-			</form>
-		</Dialog>
+			<RosterEntryFields
+				sport={sport}
+				canEditPosition={false}
+				jerseyNumber={jersey}
+				position={athlete.position}
+				onJerseyNumberChange={setJersey}
+				onPositionChange={() => undefined}
+				numberError={numberError}
+				autoFocus
+			/>
+		</FormDialog>
 	);
 }

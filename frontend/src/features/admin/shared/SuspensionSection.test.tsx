@@ -122,7 +122,7 @@ describe("SuspensionSection", () => {
 		expect(screen.getByText("Nova suspensão")).toBeInTheDocument();
 
 		// Fill reason
-		const reasonInput = screen.getByLabelText("Motivo");
+		const reasonInput = screen.getByLabelText(/^Motivo/);
 		await user.type(reasonInput, "Test reason");
 
 		await user.click(screen.getByText("Criar"));
@@ -190,7 +190,7 @@ describe("SuspensionSection", () => {
 		await user.selectOptions(select, "enr-1");
 
 		// Fill reason
-		const reasonInput = screen.getByLabelText("Motivo");
+		const reasonInput = screen.getByLabelText(/^Motivo/);
 		await user.type(reasonInput, "Enrollment suspend");
 
 		await user.click(screen.getByText("Criar"));

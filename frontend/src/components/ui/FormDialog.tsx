@@ -22,6 +22,8 @@ export interface FormDialogProps {
 	/** What the button says while the form is sent; "A guardar..." when left out. */
 	submittingLabel?: string;
 	submitDisabled?: boolean;
+	/** The button in red, for a form that archives or takes something away. */
+	destructive?: boolean;
 	/**
 	 * On the left of the footer, e.g. a link to the full record. A button that does something of its
 	 * own, such as deleting, does it through `run`: the dialog then waits, and says why it failed.
@@ -53,6 +55,7 @@ function OpenFormDialog({
 	submitLabel = t("common.save"),
 	submittingLabel = t("common.saving"),
 	submitDisabled = false,
+	destructive = false,
 	footerStart,
 	noValidate = false,
 	readOnly = false,
@@ -108,6 +111,7 @@ function OpenFormDialog({
 					{!readOnly && (
 						<Button
 							type="submit"
+							variant={destructive ? "destructive" : "primary"}
 							loading={busy === "submit"}
 							loadingText={submittingLabel}
 							disabled={submitDisabled || busy !== null}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+	type CreateEntryRequest,
 	createEntry,
 	deleteEntry,
 	type FinancialCategory,
@@ -45,7 +46,7 @@ export function FinancialEntriesPage() {
 
 	const list = useSeasonalAdminList<RegistryRow, EntrySortField>(config, "registos");
 
-	const [showCreateDialog, setShowCreateDialog] = useState(false);
+	const [creating, setCreating] = useState(false);
 	const [editingEntry, setEditingEntry] = useState<RegistryRow | null>(null);
 
 	const [viewingInvoice, setViewingInvoice] = useState<RegistryRow | null>(null);
@@ -66,25 +67,8 @@ export function FinancialEntriesPage() {
 		);
 	}
 
-	async function handleCreate(
-		data: {
-			categoryId: string;
-			description: string;
-			amount: number;
-			date: string;
-			isRecurring: boolean;
-			recurrenceEnd: string | null;
-		},
-		files: File[],
-	) {
-		const created = await createEntry({
-			categoryId: data.categoryId,
-			description: data.description,
-			amount: data.amount,
-			date: data.date,
-			isRecurring: data.isRecurring,
-			recurrenceEnd: data.recurrenceEnd,
-		});
+	async function handleCreate(entry: CreateEntryRequest, files: File[]) {
+		const created = await createEntry(entry);
 		// The entry exists now, so a file that fails to send must not make the dialog save it again.
 		const failed: string[] = [];
 		for (const file of files) {
@@ -105,21 +89,8 @@ export function FinancialEntriesPage() {
 		]);
 	}
 
-	async function handleUpdate(data: {
-		categoryId: string;
-		description: string;
-		amount: number;
-		date: string;
-		recurrenceEnd: string | null;
-	}) {
-		if (!editingEntry) return;
-		const updated = await updateEntry(editingEntry.id, {
-			categoryId: data.categoryId,
-			description: data.description,
-			amount: data.amount,
-			date: data.date,
-			recurrenceEnd: data.recurrenceEnd,
-		});
+	async function handleUpdate(id: string, { isRecurring: _, ...changes }: CreateEntryRequest) {
+		const updated = await updateEntry(id, changes);
 		list.setItems((prev) =>
 			prev.map((e) =>
 				e.id === updated.id ? { ...updated, attachmentCount: e.attachmentCount } : e,
@@ -127,10 +98,9 @@ export function FinancialEntriesPage() {
 		);
 	}
 
-	async function handleDelete() {
-		if (!editingEntry) return;
-		await deleteEntry(editingEntry.id);
-		list.setItems((prev) => prev.filter((e) => e.id !== editingEntry.id));
+	async function handleDelete(id: string) {
+		await deleteEntry(id);
+		list.setItems((prev) => prev.filter((e) => e.id !== id));
 		setEditingEntry(null);
 	}
 
@@ -206,7 +176,7 @@ export function FinancialEntriesPage() {
 			subtitle=""
 			seasonSelector={<SeasonSelector season={list.season} />}
 			createLabel={t("admin.financial.entries.create")}
-			onCreate={() => setShowCreateDialog(true)}
+			onCreate={() => setCreating(true)}
 			actions={generateButton}
 			menuActions={[
 				{
@@ -248,22 +218,23 @@ export function FinancialEntriesPage() {
 				{bulk.resultDialog}
 			</AdminListState>
 
-			<EntryFormDialog
-				open={showCreateDialog}
-				onClose={() => setShowCreateDialog(false)}
-				onSave={handleCreate}
-				categories={categories}
-			/>
-
-			<EntryFormDialog
-				open={!!editingEntry}
-				onClose={() => setEditingEntry(null)}
-				onSave={(data) => handleUpdate(data)}
-				categories={categories}
-				entry={editingEntry}
-				onDelete={handleDelete}
-				onAttachmentCount={setAttachmentCount}
-			/>
+			{creating && (
+				<EntryFormDialog
+					onClose={() => setCreating(false)}
+					onSave={handleCreate}
+					categories={categories}
+				/>
+			)}
+			{editingEntry && (
+				<EntryFormDialog
+					onClose={() => setEditingEntry(null)}
+					onSave={(entry) => handleUpdate(editingEntry.id, entry)}
+					categories={categories}
+					entry={editingEntry}
+					onDelete={() => handleDelete(editingEntry.id)}
+					onAttachmentCount={setAttachmentCount}
+				/>
+			)}
 
 			{viewingInvoice?.invoice && (
 				<RegistryInvoiceDialog

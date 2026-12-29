@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	createSuspension,
 	deleteSuspension,
@@ -7,11 +7,12 @@ import {
 	fetchSuspensionsByAthlete,
 	fetchSuspensionsByParent,
 } from "@/api/suspensions";
-import { DateInput } from "@/components/form/DateInput";
-import { Badge, Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
-import { reportRequestFailure } from "@/components/ui/ErrorToast";
+import { Field, SelectField } from "@/components/form";
+import { Alert, Badge, Button, FormDialog, LoadError, LoadingState } from "@/components/ui";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 
 export interface EnrollmentOption {
 	enrollmentId: string;
@@ -24,7 +25,7 @@ interface SuspensionSectionProps {
 	/** ID of the parent or athlete */
 	targetId: string;
 	/** Available enrollments to suspend individually (only for athlete target) */
-	enrollmentOptions?: EnrollmentOption[];
+	enrollmentOptions?: readonly EnrollmentOption[];
 }
 
 /**
@@ -35,61 +36,37 @@ interface SuspensionSectionProps {
 export function SuspensionSection({
 	targetType,
 	targetId,
-	enrollmentOptions,
+	enrollmentOptions = [],
 }: Readonly<SuspensionSectionProps>) {
-	const [suspensions, setSuspensions] = useState<FeeSuspension[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [showCreate, setShowCreate] = useState(false);
+	const {
+		data: suspensions,
+		status,
+		error: loadError,
+		reload,
+	} = useAsync(
+		() =>
+			targetType === "parent"
+				? fetchSuspensionsByParent(targetId)
+				: fetchSuspensionsByAthlete(targetId),
+		[targetId, targetType],
+	);
+	const [creating, setCreating] = useState(false);
+	const [error, setError] = useState<string | null>(null);
 
-	function reload() {
-		const fetchFn = targetType === "parent" ? fetchSuspensionsByParent : fetchSuspensionsByAthlete;
-		fetchFn(targetId)
-			.then(setSuspensions)
-			.catch(reportRequestFailure)
-			.finally(() => setLoading(false));
-	}
-
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reload depends on targetId/targetType
-	useEffect(() => {
-		reload();
-	}, [targetId, targetType]);
-
-	async function handleCreate(
-		startDate: string,
-		endDate: string,
-		reason: string,
-		enrollmentId?: string,
-	) {
-		const request: Parameters<typeof createSuspension>[0] = {
-			startDate,
-			endDate: endDate || undefined,
-			reason,
-		};
-
-		if (enrollmentId) {
-			request.enrollmentId = enrollmentId;
-		} else if (targetType === "parent") {
-			request.parentId = targetId;
-		} else {
-			request.athleteId = targetId;
+	async function change(work: () => Promise<unknown>) {
+		setError(null);
+		try {
+			await work();
+			reload();
+		} catch (err) {
+			setError(errorMessage(err, t("common.requestError")));
 		}
-
-		await createSuspension(request);
-		setShowCreate(false);
-		reload();
 	}
 
-	async function handleEnd(id: string) {
-		await endSuspension(id);
-		reload();
+	if (status === "loading") return <LoadingState />;
+	if (!suspensions) {
+		return <LoadError message={errorMessage(loadError, t("common.loadError"))} onRetry={reload} />;
 	}
-
-	async function handleDelete(id: string) {
-		await deleteSuspension(id);
-		reload();
-	}
-
-	if (loading) return <LoadingState />;
 
 	const active = suspensions.filter((s) => s.isActive);
 	const inactive = suspensions.filter((s) => !s.isActive);
@@ -102,17 +79,18 @@ export function SuspensionSection({
 						? t("admin.parents.suspensions.activeSuspensions", { count: String(active.length) })
 						: t("admin.parents.suspensions.noActiveSuspensions")}
 				</span>
-				<Button size="sm" variant="outline" onClick={() => setShowCreate(true)}>
+				<Button size="sm" variant="outline" onClick={() => setCreating(true)}>
 					{t("admin.parents.suspensions.suspendBtn")}
 				</Button>
 			</div>
 
+			{error && <Alert>{error}</Alert>}
 			{active.map((s) => (
 				<SuspensionCard
 					key={s.id}
 					suspension={s}
-					onEnd={() => handleEnd(s.id)}
-					onDelete={() => handleDelete(s.id)}
+					onEnd={() => change(() => endSuspension(s.id))}
+					onDelete={() => change(() => deleteSuspension(s.id))}
 				/>
 			))}
 
@@ -129,12 +107,20 @@ export function SuspensionSection({
 				</details>
 			)}
 
-			{showCreate && (
+			{creating && (
 				<CreateSuspensionDialog
-					targetType={targetType}
-					enrollmentOptions={enrollmentOptions}
-					onConfirm={handleCreate}
-					onCancel={() => setShowCreate(false)}
+					enrollmentOptions={targetType === "athlete" ? enrollmentOptions : []}
+					onCreate={async ({ enrollmentId, ...suspension }) => {
+						const whole =
+							targetType === "parent" ? { parentId: targetId } : { athleteId: targetId };
+						await createSuspension({
+							...suspension,
+							...(enrollmentId ? { enrollmentId } : whole),
+						});
+						setCreating(false);
+						reload();
+					}}
+					onClose={() => setCreating(false)}
 				/>
 			)}
 		</div>
@@ -193,86 +179,70 @@ function SuspensionCard({
 }
 
 function CreateSuspensionDialog({
-	targetType,
 	enrollmentOptions,
-	onConfirm,
-	onCancel,
+	onCreate,
+	onClose,
 }: Readonly<{
-	targetType: "parent" | "athlete";
-	enrollmentOptions?: EnrollmentOption[];
-	onConfirm: (start: string, end: string, reason: string, enrollmentId?: string) => void;
-	onCancel: () => void;
+	/** The athlete's activities, to suspend only one; empty suspends them all. */
+	enrollmentOptions: readonly EnrollmentOption[];
+	onCreate: (suspension: {
+		startDate: string;
+		endDate?: string;
+		reason: string;
+		enrollmentId?: string;
+	}) => Promise<void>;
+	onClose: () => void;
 }>) {
 	const [startDate, setStartDate] = useState(todayIso());
 	const [endDate, setEndDate] = useState("");
 	const [reason, setReason] = useState("");
-	const [selectedEnrollment, setSelectedEnrollment] = useState("");
-
-	const showEnrollmentPicker =
-		targetType === "athlete" && enrollmentOptions && enrollmentOptions.length > 0;
+	const [enrollmentId, setEnrollmentId] = useState("");
 
 	return (
-		<Dialog
-			open
-			onClose={onCancel}
+		<FormDialog
 			title={t("admin.parents.suspensions.createTitle")}
 			maxWidth="max-w-md"
+			submitLabel={t("admin.parents.suspensions.createBtn")}
+			submitDisabled={!reason.trim()}
+			onSubmit={() =>
+				onCreate({
+					startDate,
+					endDate: endDate || undefined,
+					reason,
+					enrollmentId: enrollmentId || undefined,
+				})
+			}
+			onClose={onClose}
 		>
-			<div className="space-y-3">
-				{showEnrollmentPicker && (
-					<label className="block text-xs font-medium text-text-light">
-						<span>{t("admin.parents.suspensions.targetLabel")}</span>
-						<select
-							value={selectedEnrollment}
-							onChange={(e) => setSelectedEnrollment(e.target.value)}
-							className="form-input mt-1 w-full"
-						>
-							<option value="">{t("admin.parents.suspensions.allActivities")}</option>
-							{enrollmentOptions.map((opt) => (
-								<option key={opt.enrollmentId} value={opt.enrollmentId}>
-									{opt.label}
-								</option>
-							))}
-						</select>
-					</label>
-				)}
-				<label className="block text-xs font-medium text-text-light">
-					<span>{t("admin.parents.suspensions.startDate")}</span>
-					<DateInput
-						value={startDate}
-						onChange={(e) => setStartDate(e.target.value)}
-						className="form-input mt-1 w-full"
-					/>
-				</label>
-				<label className="block text-xs font-medium text-text-light">
-					<span>{t("admin.parents.suspensions.endDate")}</span>
-					<DateInput
-						value={endDate}
-						onChange={(e) => setEndDate(e.target.value)}
-						className="form-input mt-1 w-full"
-					/>
-				</label>
-				<label className="block text-xs font-medium text-text-light">
-					<span>{t("admin.parents.suspensions.reason")}</span>
-					<input
-						type="text"
-						value={reason}
-						onChange={(e) => setReason(e.target.value)}
-						className="form-input mt-1 w-full"
-					/>
-				</label>
-			</div>
-			<DialogFooter>
-				<Button variant="outline" onClick={onCancel}>
-					{t("common.cancel")}
-				</Button>
-				<Button
-					onClick={() => onConfirm(startDate, endDate, reason, selectedEnrollment || undefined)}
-					disabled={!reason.trim()}
-				>
-					{t("admin.parents.suspensions.createBtn")}
-				</Button>
-			</DialogFooter>
-		</Dialog>
+			{enrollmentOptions.length > 0 && (
+				<SelectField
+					label={t("admin.parents.suspensions.targetLabel")}
+					value={enrollmentId}
+					options={enrollmentOptions.map((o) => ({ value: o.enrollmentId, label: o.label }))}
+					onChange={setEnrollmentId}
+					nullable
+					nullLabel={t("admin.parents.suspensions.allActivities")}
+				/>
+			)}
+			<Field
+				label={t("admin.parents.suspensions.startDate")}
+				type="date"
+				value={startDate}
+				onChange={setStartDate}
+				required
+			/>
+			<Field
+				label={t("admin.parents.suspensions.endDate")}
+				type="date"
+				value={endDate}
+				onChange={setEndDate}
+			/>
+			<Field
+				label={t("admin.parents.suspensions.reason")}
+				value={reason}
+				onChange={setReason}
+				required
+			/>
+		</FormDialog>
 	);
 }

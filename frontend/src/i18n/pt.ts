@@ -113,7 +113,6 @@ export const pt = {
 			cancel: "cancelar",
 			create: "criar",
 			createEnrollment: "criar inscrição",
-			updateNumber: "atualizar número e posição",
 			export: "exportar",
 			generate: "gerar",
 			restore: "restaurar",
@@ -122,9 +121,6 @@ export const pt = {
 			loadActivity: "carregar atividade",
 			moveAthlete: "mover atleta",
 			removeAthlete: "remover atleta",
-			addAthletes: "adicionar atletas",
-			createTeam: "criar equipa",
-			updateTeam: "atualizar equipa",
 			deleteTeam: "eliminar equipa",
 			assignTeam: "atribuir equipa",
 			updateStatus: "atualizar estado",
@@ -1532,7 +1528,6 @@ export const pt = {
 				confirm: "Juntar atletas",
 				merging: "A juntar...",
 				loadError: "Não foi possível carregar os dados dos atletas.",
-				mergeError: "Não foi possível juntar os atletas.",
 				empty: "—",
 				fields: {
 					name: "Nome",
@@ -1601,7 +1596,6 @@ export const pt = {
 					"A inscrição {{activity}} foi cancelada, mas estas faturas já emitidas ainda a incluem. Escolha o que fazer a cada uma.",
 				none: "Não há faturas por acertar.",
 				confirm: "Confirmar",
-				error: "Não foi possível acertar as faturas.",
 			},
 			sameIdTag: "Mesmo CC/NIF",
 			sameIdLine: "Estes dois atletas partilham um número de identificação (CC ou NIF):",
@@ -1956,7 +1950,6 @@ export const pt = {
 					"As inscrições, os consentimentos e as faturas já emitidas ficam com {{from}}; as próximas faturas e a gestão das inscrições passam para o novo encarregado de educação.",
 				leftWithout: "{{from}} fica sem atletas ativos e será arquivado/a.",
 				confirm: "Mudar",
-				error: "Não foi possível mudar o encarregado de educação.",
 			},
 			coGuardians: {
 				title: "Co-encarregados",
@@ -1970,7 +1963,6 @@ export const pt = {
 				addExplain:
 					"Recebe um email com o acesso ao portal. Os dados do encarregado principal ficam ocultos.",
 				confirmAdd: "Adicionar",
-				addError: "Não foi possível adicionar o co-encarregado.",
 				promote: "Tornar principal",
 				promoteLabel: "Tornar {{name}} encarregado principal",
 				promoteTitle: "Tornar encarregado principal",
@@ -1990,7 +1982,6 @@ export const pt = {
 				pending: "Compras por concluir (não são canceladas):",
 				invoicesIntro: "Faturas já emitidas com esta inscrição:",
 				confirm: "Arquivar",
-				error: "Não foi possível arquivar o/a atleta.",
 			},
 			cancelSeason: {
 				action: "Cancelar inscrições em {{season}}",
@@ -2009,7 +2000,6 @@ export const pt = {
 				lastSeason: "Última época: {{season}}",
 				confirm: "Arquivar {{count}}",
 				done: "{{count}} atleta(s) arquivado(s).",
-				error: "Não foi possível arquivar.",
 			},
 			lifecycle: {
 				empty: "Sem alterações registadas.",
@@ -2130,6 +2120,7 @@ export const pt = {
 				fixBtn: "Fixar",
 				editFixBtn: "Editar",
 				fixAthleteTitle: "Fixar mensalidade total do atleta",
+				fixEnrollmentTitle: "Fixar mensalidade — {{activity}}",
 				notAssigned: "Não atribuída",
 				feeComposition: "Composição da mensalidade",
 				fixedByAdmin: "Valor fixado pelo administrador",
@@ -2137,8 +2128,6 @@ export const pt = {
 				totalMonthlyLabel: "Total mensal",
 				editFixed: "Editar valor fixado",
 				fixValue: "Fixar valor",
-				errorApplyOverride: "Erro ao aplicar override",
-				errorRemoveOverride: "Erro ao remover override",
 				monthlyFee: "{{amount}}/mês",
 			},
 		},
@@ -2327,15 +2316,12 @@ export const pt = {
 				amountPlaceholder: "Ex: 50.00",
 				dateLabel: "Data",
 				recurringLabel: "Mensalidade recorrente (gerada todo dia 1)",
-				save: "Guardar",
-				saving: "A guardar...",
 				deleteTitle: "Eliminar pagamento",
 				deleteMessage: "Tem a certeza que pretende eliminar este pagamento?",
 				deleteRecurringMessage:
 					"Este é o modelo da mensalidade recorrente. Eliminá-lo remove também os pagamentos futuros gerados. Continuar?",
 				edit: "Editar",
 				delete: "Eliminar",
-				errorSave: "Erro ao guardar pagamento",
 				errorDelete: "Erro ao eliminar pagamento",
 			},
 			sports: {
@@ -2676,7 +2662,6 @@ export const pt = {
 				fieldsPrefix: "Campos: {{fields}}",
 				noFields: "Sem campos para preencher.",
 				continue: "Continuar",
-				error: "Não foi possível criar o ofício.",
 			},
 			editor: {
 				back: "Ofícios",
@@ -3264,7 +3249,6 @@ export const pt = {
 			bulkStatusLabel: "Alterar estado",
 			bulkApply: "Aplicar",
 			bulkStatusDone: "Estado alterado em {{count}} encomenda(s).",
-			bulkStatusFailed: "Não foi possível alterar o estado. Tente novamente.",
 			pickup: {
 				send: "Enviar email de levantamento",
 				bulkSend: "Email de levantamento",
@@ -4169,7 +4153,6 @@ export const pt = {
 			document: "Documento",
 		},
 		edit: {
-			cancel: "Cancelar",
 			editParent: "Editar dados pessoais",
 			editChild: "Editar dados de {{name}}",
 			nifHint: "Um NIF novo aparece a partir da próxima fatura. Os recibos já emitidos não mudam.",
@@ -4581,7 +4564,6 @@ export const pt = {
 			remove: "Remover",
 			file: "Ficheiro",
 			send: "Enviar",
-			uploadError: "Não foi possível enviar o ficheiro.",
 		},
 		media: {
 			cover: "Capa",

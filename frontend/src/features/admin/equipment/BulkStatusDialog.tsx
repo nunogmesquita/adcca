@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { FormDialog } from "@/components/ui";
 import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 
@@ -7,7 +7,6 @@ const STATUSES = ["PENDING", "AWAITING", "COMPLETED", "CANCELLED"] as const;
 export type BulkStatus = (typeof STATUSES)[number];
 
 interface BulkStatusDialogProps {
-	open: boolean;
 	/** How many orders the change applies to. */
 	count: number;
 	/** The statuses on offer; every one an admin can set by hand unless given. */
@@ -18,37 +17,22 @@ interface BulkStatusDialogProps {
 
 /** Picks the status to give every selected order. */
 export function BulkStatusDialog({
-	open,
 	count,
 	statuses = STATUSES,
 	onClose,
 	onApply,
 }: Readonly<BulkStatusDialogProps>) {
 	const [status, setStatus] = useState<BulkStatus | null>(null);
-	const [applying, setApplying] = useState(false);
-
-	function close() {
-		setStatus(null);
-		onClose();
-	}
-
-	async function apply() {
-		if (!status) return;
-		setApplying(true);
-		try {
-			await onApply(status);
-			setStatus(null);
-		} finally {
-			setApplying(false);
-		}
-	}
 
 	return (
-		<Dialog
-			open={open}
-			onClose={close}
+		<FormDialog
 			title={t("admin.equipment.bulkStatusLabel")}
 			description={t("table.selectedCount", { count: String(count) })}
+			submitLabel={t("admin.equipment.bulkApply")}
+			submittingLabel={t("common.processing")}
+			submitDisabled={!status}
+			onSubmit={() => status && onApply(status)}
+			onClose={onClose}
 		>
 			<fieldset>
 				<legend className="sr-only">{t("admin.equipment.bulkStatusLabel")}</legend>
@@ -70,14 +54,6 @@ export function BulkStatusDialog({
 					))}
 				</div>
 			</fieldset>
-			<DialogFooter>
-				<Button variant="outline" onClick={close}>
-					{t("common.cancel")}
-				</Button>
-				<Button onClick={apply} disabled={!status || applying}>
-					{applying ? t("common.processing") : t("admin.equipment.bulkApply")}
-				</Button>
-			</DialogFooter>
-		</Dialog>
+		</FormDialog>
 	);
 }

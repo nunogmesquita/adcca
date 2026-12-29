@@ -12,8 +12,8 @@ const mockAthletes = [
 function renderModal(overrides: Record<string, unknown> = {}) {
 	const props = {
 		availableAthletes: mockAthletes,
-		onConfirm: vi.fn(),
-		onCancel: vi.fn(),
+		onAdd: vi.fn(),
+		onClose: vi.fn(),
 		...overrides,
 	};
 	render(<AddAthleteModal {...props} />);
@@ -30,16 +30,10 @@ describe("AddAthleteModal", () => {
 
 	it("should filter athletes by search", () => {
 		renderModal();
-		const dialog = screen.getByRole("dialog");
-		// Find the search input inside the dialog (not the backdrop)
-		const searchInput = dialog.querySelector("input[type='text']") as HTMLInputElement;
-		fireEvent.change(searchInput, { target: { value: "Tomás" } });
-		// After filtering, only Tomás should appear in visible list labels
-		const labels = dialog.querySelectorAll("label span.flex-1");
-		const names = Array.from(labels).map((l) => l.textContent);
-		expect(names).toContain("Tomás Ferreira");
-		expect(names).not.toContain("Beatriz Costa");
-		expect(names).not.toContain("Martim Silva");
+		fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Tomás" } });
+		expect(screen.getByText("Tomás Ferreira")).toBeInTheDocument();
+		expect(screen.queryByText("Beatriz Costa")).not.toBeInTheDocument();
+		expect(screen.queryByText("Martim Silva")).not.toBeInTheDocument();
 	});
 
 	it("should select and deselect athletes", async () => {
@@ -53,14 +47,21 @@ describe("AddAthleteModal", () => {
 		expect(screen.getByText("1 selecionado(s)")).toBeInTheDocument();
 	});
 
-	it("should call onConfirm with selected athlete IDs", async () => {
+	it("should call onAdd with selected athlete IDs", async () => {
 		const user = userEvent.setup();
-		const { onConfirm } = renderModal();
+		const { onAdd } = renderModal();
 		const checkboxes = screen.getAllByRole("checkbox");
 		await user.click(checkboxes[0]);
 		await user.click(checkboxes[2]);
 		await user.click(screen.getByRole("button", { name: "Adicionar" }));
-		expect(onConfirm).toHaveBeenCalledWith(["ath-1", "ath-3"]);
+		expect(onAdd).toHaveBeenCalledWith(["ath-1", "ath-3"]);
+	});
+
+	it("does not add who is ticked when Enter is pressed in the search box", async () => {
+		const { onAdd } = renderModal();
+		await userEvent.click(screen.getAllByRole("checkbox")[0]);
+		await userEvent.type(screen.getByRole("searchbox"), "Martim{Enter}");
+		expect(onAdd).not.toHaveBeenCalled();
 	});
 
 	it("should disable confirm button when nothing is selected", () => {
@@ -69,11 +70,11 @@ describe("AddAthleteModal", () => {
 		expect(button).toBeDisabled();
 	});
 
-	it("should call onCancel when cancel is clicked", async () => {
+	it("should call onClose when cancel is clicked", async () => {
 		const user = userEvent.setup();
-		const { onCancel } = renderModal();
+		const { onClose } = renderModal();
 		await user.click(screen.getByRole("button", { name: "Cancelar" }));
-		expect(onCancel).toHaveBeenCalled();
+		expect(onClose).toHaveBeenCalled();
 	});
 
 	it("should show empty state when no athletes available", () => {
