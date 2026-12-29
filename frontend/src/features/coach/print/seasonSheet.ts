@@ -2,7 +2,7 @@ import { type Blackout, EVENT_TYPES, type TeamEvent } from "@/api/coachCalendar"
 import type { SeasonPlan } from "@/api/coachPlan";
 import { t } from "@/i18n";
 import { formatMonth } from "@/utils/dateUtils";
-import { isWeekend, monthEnd, startOfWeek, weekdayIndex } from "../calendar/calendarDates";
+import { isWeekend, monthDays, monthWeeks, weekdayIndex } from "../calendar/calendarDates";
 import { eventTypeLabel } from "../calendar/eventStyle";
 import {
 	blockOn,
@@ -28,7 +28,6 @@ import {
 } from "./a4Sheet";
 import { type DayColor, HOLIDAY_COLOR, KIND_COLORS, PAUSE_COLOR } from "./dayColors";
 
-/** The month name, turned, in its period's colour. */
 /** The height of a holiday's band over a training still on it. */
 const HOLIDAY_BAND = 3;
 const LABEL = 9;
@@ -282,23 +281,6 @@ function legend(sheet: A4Sheet, plan: SeasonPlan, months: readonly string[], y: 
 		sheet.text(label, x + 4.2, row + 0.1, style);
 		x += width;
 	}
-}
-
-/** The month's days, "2026-09-01" to its last. */
-function monthDays(month: string): string[] {
-	const last = Number(monthEnd(month).slice(8));
-	return Array.from({ length: last }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
-}
-
-/** The month's weeks, Monday to Sunday, cut at its edges, as day indexes. */
-function monthWeeks(days: readonly string[]) {
-	const weeks: { from: number; to: number; monday: string }[] = [];
-	days.forEach((day, index) => {
-		const last = weeks.at(-1);
-		if (last && weekdayIndex(day) !== 0) last.to = index;
-		else weeks.push({ from: index, to: index, monday: startOfWeek(day) });
-	});
-	return weeks;
 }
 
 /** Runs of days in the same block, as day indexes. */

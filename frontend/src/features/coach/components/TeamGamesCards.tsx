@@ -2,8 +2,8 @@ import { Link } from "react-router";
 import type { LastGame, NextGame, TeamGamesOverview } from "@/api/coachDashboard";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
-import { dayTitle } from "./CalendarAgenda";
 import { ScoreBadge } from "./ScoreBadge";
 
 /** "ADCCA vs Rivais" with the home side first. */

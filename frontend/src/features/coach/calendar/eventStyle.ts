@@ -1,5 +1,6 @@
 import type { GameDetails, TeamEvent, TeamEventType } from "@/api/coachCalendar";
 import { t } from "@/i18n";
+import { hourText, lisbonParts } from "./calendarDates";
 
 /** Colours per kind of event, from the status tokens so they read in light and dark mode. */
 export const EVENT_CLASSES: Record<TeamEventType, string> = {
@@ -108,4 +109,14 @@ export function eventLabel(event: TeamEvent): string {
 		return event.title ? `${ut} · ${event.title}` : ut;
 	}
 	return event.title || eventTypeLabel(event.type);
+}
+
+/** What names an event in a list: a game's teams, or else its label. */
+export function eventTitle(event: TeamEvent): string {
+	return event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event);
+}
+
+/** When an event starts, "18h30". */
+export function startHour(event: Pick<TeamEvent, "startsAt">): string {
+	return hourText(lisbonParts(event.startsAt).time);
 }

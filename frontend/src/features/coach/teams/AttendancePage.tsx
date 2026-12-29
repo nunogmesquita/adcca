@@ -13,6 +13,7 @@ import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGa
 import { Alert, Button, LoadingState, ToggleSwitch } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
 import { readDraft, writeDraft } from "../attendance/attendanceDraft";
 import {
@@ -26,7 +27,6 @@ import {
 } from "../attendance/attendanceSheet";
 import { lisbonParts } from "../calendar/calendarDates";
 import { AttendanceRowCard } from "../components/AttendanceRowCard";
-import { dayTitle } from "../components/CalendarAgenda";
 import { GuestDialog } from "../components/GuestDialog";
 import { HistoryBackLink } from "../components/HistoryBackLink";
 import { LoadInfoTip } from "../components/LoadInfoTip";

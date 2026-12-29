@@ -1,9 +1,9 @@
 import type { TeamEvent } from "@/api/coachCalendar";
 import type { ExerciseContent } from "@/api/coachLibrary";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { durationText, minutesText } from "@/utils/duration";
-import { lisbonParts } from "../calendar/calendarDates";
-import { dayTitle } from "../components/CalendarAgenda";
+import { hourText, lisbonParts } from "../calendar/calendarDates";
 import { exerciseVolume, playersText } from "../library/exerciseForm";
 import { inOrder, laneOf, type PlanDraft, planMaterials, volumes } from "../plan/utPlan";
 import { type A4Sheet, INK, lineHeight, type SheetOptions, SOFT, TINT } from "./a4Sheet";
@@ -61,7 +61,7 @@ export function sessionSheet(sheet: A4Sheet, data: SessionSheetData, options: Sh
 		const cols: [string, string, number][] = [
 			[t("coach.print.session"), event.utNumber?.toString() ?? "", 20],
 			[t("coach.print.date"), dayTitle(start.date), 58],
-			[t("coach.print.time"), start.time.replace(":", "h"), 18],
+			[t("coach.print.time"), hourText(start.time), 18],
 			[t("coach.print.day"), matchDay ?? "", 16],
 			[t("coach.print.place"), event.location ?? "", 45],
 			[t("coach.print.duration"), `${sessionMinutes} min`, inner - 157],

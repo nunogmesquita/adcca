@@ -2,11 +2,11 @@ import { type ReactNode, useEffect, useState } from "react";
 import type { TeamEvent } from "@/api/coachCalendar";
 import { fetchPhysicalOverview, type PhysicalAthlete } from "@/api/coachPhysical";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { shortName } from "@/utils/shortName";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameResultLine, gameTitle } from "../calendar/eventStyle";
 import { AvailabilityBadge } from "./AvailabilityBadge";
-import { dayTitle } from "./CalendarAgenda";
 import { GameResultText } from "./GameResultText";
 
 interface UtContextPanelProps {

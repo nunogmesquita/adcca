@@ -13,6 +13,7 @@ import {
 } from "@/features/coach/calendar/calendarDates";
 import { gameResultLine } from "@/features/coach/calendar/eventStyle";
 import { matchDayLabel } from "@/features/coach/plan/matchDay";
+import { gameDaysOf } from "@/features/coach/plan/planDays";
 import { weekNumber } from "@/features/coach/plan/seasonPlan";
 import { draftFromPlan } from "@/features/coach/plan/utPlan";
 import { a4Assets, imageAsPng } from "@/features/coach/print/a4Assets";
@@ -238,9 +239,7 @@ function drawSessions(
 	diagrams: ReadonlyMap<string, Picture>,
 ) {
 	const events = new Map(calendar.events.map((e) => [e.id, e]));
-	const gameDays = new Set(
-		calendar.events.filter((e) => e.type === "GAME").map((e) => lisbonParts(e.startsAt).date),
-	);
+	const gameDays = gameDaysOf(calendar.events);
 	for (const { eventId, plan } of sessions) {
 		const event = events.get(eventId);
 		if (!event) continue;

@@ -5,11 +5,11 @@ import { Alert, ICONS } from "@/components/ui";
 import { ActionList, type MenuAction } from "@/components/ui/ActionList";
 import { Dialog } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
 import { lisbonParts } from "../calendar/calendarDates";
 import { eventLabel, gameDetails, gameTitle } from "../calendar/eventStyle";
 import { eventHref } from "../plan/seasonPlan";
-import { dayTitle } from "./CalendarAgenda";
 import { DeleteEventConfirm } from "./DeleteEventConfirm";
 import { EventChip } from "./EventChip";
 

@@ -3,10 +3,10 @@ import type { TeamEvent } from "@/api/coachCalendar";
 import { Badge } from "@/components/ui/Badge";
 import { ClubCrest } from "@/features/games/components/ClubCrest";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
 import { outcome, scoreLine, setsLine } from "../calendar/gameForm";
-import { dayTitle } from "./CalendarAgenda";
 import { ScoreBadge } from "./ScoreBadge";
 
 interface GameCardProps {

@@ -3,10 +3,10 @@ import { Link } from "react-router";
 import type { TeamEvent } from "@/api/coachCalendar";
 import { Badge, Icon } from "@/components/ui";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { trainingDay, trainingState } from "../attendance/trainings";
 import { lisbonParts } from "../calendar/calendarDates";
 import { eventLabel } from "../calendar/eventStyle";
-import { dayTitle } from "./CalendarAgenda";
 import { DayNumber } from "./DayNumber";
 
 interface TrainingRowProps {

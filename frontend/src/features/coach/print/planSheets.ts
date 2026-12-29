@@ -1,15 +1,8 @@
 import type { TeamCalendar } from "@/api/coachCalendar";
 import { fetchWeekPlan, type SeasonPlan } from "@/api/coachPlan";
 import { t } from "@/i18n";
-import { formatMonth } from "@/utils/dateUtils";
+import { formatDayMonth, formatMonth } from "@/utils/dateUtils";
 import { slug } from "@/utils/pdfUtils";
-
-const dayMonth = new Intl.DateTimeFormat("pt-PT", {
-	day: "numeric",
-	month: "short",
-	timeZone: "UTC",
-});
-const formatDayMonth = (day: string) => dayMonth.format(new Date(`${day}T00:00:00Z`));
 
 import {
 	addDays,
@@ -66,7 +59,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 	const { settings, events, blackouts } = calendar;
 	const week = (monday: string) => weekNumber(settings.trainingStart, monday);
 	const weekLabel = (monday: string) =>
-		`${t("coach.yearPlan.weekTitle", { number: String(week(monday)) })}, ${formatDayMonth(monday)} a ${formatDayMonth(addDays(monday, 6))}`;
+		`${t("coach.yearPlan.weekTitle", { number: String(week(monday)) })}, ${formatDayMonth(monday, "short")} a ${formatDayMonth(addDays(monday, 6), "short")}`;
 	const months = monthsBetween(settings.trainingStart, settings.trainingEnd);
 	const focusMonday = startOfWeek(focus);
 	const focusMonth = monthKey(focus);

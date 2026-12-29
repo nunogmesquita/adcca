@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
-import { blackoutsOn, CalendarAgenda, dayTitle } from "./CalendarAgenda";
+import { blackoutsOn, CalendarAgenda } from "./CalendarAgenda";
 
 afterEach(cleanup);
 
@@ -89,9 +89,5 @@ describe("helpers", () => {
 		const longBreak = { ...holiday, id: "b2", startDate: "2026-12-19", endDate: "2027-01-03" };
 		expect(blackoutsOn([holiday, longBreak], "2027-01-03")).toEqual([longBreak]);
 		expect(blackoutsOn([holiday, longBreak], "2026-10-06")).toEqual([]);
-	});
-
-	it("writes a day in Portuguese", () => {
-		expect(dayTitle("2026-12-25")).toBe("sexta-feira, 25 de dezembro");
 	});
 });

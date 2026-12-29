@@ -3,8 +3,8 @@ import type { TeamEvent } from "@/api/coachCalendar";
 import { Badge } from "@/components/ui/Badge";
 import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
-import { dayTitle } from "./CalendarAgenda";
 
 interface TrainingUnitCardProps {
 	/** A calendar event of type TRAINING. */

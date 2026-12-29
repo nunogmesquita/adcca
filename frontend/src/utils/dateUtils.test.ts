@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
 	ageAt,
+	dayHeading,
+	dayTitle,
 	formatDate,
 	formatDateTime,
 	formatDayMonth,
@@ -9,6 +11,7 @@ import {
 	getISOWeekNumber,
 	getWeekdaysInRange,
 	lastDayBefore,
+	monthTitle,
 	parseLocalDate,
 	todayIso,
 	toIsoDate,
@@ -97,6 +100,7 @@ describe("formatMonth", () => {
 	it("names a month short for lists and long for sentences", () => {
 		expect(formatMonth("2026-11")).toBe("Nov 2026");
 		expect(formatMonth("2026-03", "long")).toBe("março");
+		expect(monthTitle("2026-11")).toBe("novembro de 2026");
 	});
 });
 
@@ -104,6 +108,12 @@ describe("formatDayMonth", () => {
 	it("leaves the year out, and shows an instant as the club's day", () => {
 		expect(formatDayMonth("2027-01-08")).toBe("8 de janeiro");
 		expect(formatDayMonth("2027-07-07T23:30:00Z")).toBe("8 de julho");
+		expect(formatDayMonth("2026-10-13", "short")).toBe("13 de out.");
+	});
+
+	it("names a day with its weekday, capitalised for a heading", () => {
+		expect(dayTitle("2026-12-25")).toBe("sexta-feira, 25 de dezembro");
+		expect(dayHeading("2026-12-25")).toBe("Sexta-feira, 25 de dezembro");
 	});
 
 	it("names the last day of something that ends at midnight", () => {

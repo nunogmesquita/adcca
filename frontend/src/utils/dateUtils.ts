@@ -133,6 +133,11 @@ export function formatMonth(yearMonth: string, style: "short" | "long" = "short"
 	return name ? `${name} ${year}` : yearMonth;
 }
 
+/** "novembro de 2026" for "2026-11". */
+export function monthTitle(yearMonth: string): string {
+	return `${formatMonth(yearMonth, "long")} de ${yearMonth.slice(0, 4)}`;
+}
+
 const LONG_DATE = new Intl.DateTimeFormat("pt-PT", { dateStyle: "long" });
 
 /** A calendar date in words, "4 de dezembro de 2026", as news and letters show it. */
@@ -140,17 +145,45 @@ export function formatLongDate(date: string): string {
 	return LONG_DATE.format(new Date(`${date.slice(0, 10)}T12:00:00`));
 }
 
-const LISBON_DAY_MONTH = new Intl.DateTimeFormat("pt-PT", {
-	timeZone: "Europe/Lisbon",
+const LISBON_DAY_MONTH = {
+	long: new Intl.DateTimeFormat("pt-PT", {
+		timeZone: "Europe/Lisbon",
+		day: "numeric",
+		month: "long",
+	}),
+	short: new Intl.DateTimeFormat("pt-PT", {
+		timeZone: "Europe/Lisbon",
+		day: "numeric",
+		month: "short",
+	}),
+};
+
+const noonOf = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`);
+
+/**
+ * "8 de janeiro" (or "8 de jan."), for a date near enough not to need its year. An instant is the
+ * club's day.
+ */
+export function formatDayMonth(value: string, style: "long" | "short" = "long"): string {
+	return LISBON_DAY_MONTH[style].format(INSTANT.test(value) ? new Date(value) : noonOf(value));
+}
+
+const DAY_TITLE = new Intl.DateTimeFormat("pt-PT", {
+	weekday: "long",
 	day: "numeric",
 	month: "long",
+	timeZone: "UTC",
 });
 
-/** "8 de janeiro", for a date near enough not to need its year. An instant is the club's day. */
-export function formatDayMonth(value: string): string {
-	return LISBON_DAY_MONTH.format(
-		INSTANT.test(value) ? new Date(value) : new Date(`${value.slice(0, 10)}T12:00:00Z`),
-	);
+/** "terça-feira, 13 de outubro" for a "YYYY-MM-DD" day. */
+export function dayTitle(day: string): string {
+	return DAY_TITLE.format(noonOf(day));
+}
+
+/** "Terça-feira, 13 de outubro", for a heading. */
+export function dayHeading(day: string): string {
+	const title = dayTitle(day);
+	return title.charAt(0).toUpperCase() + title.slice(1);
 }
 
 /** The last day something can still be used, when it ends at midnight ("2026-12-28T00:00:00Z"). */

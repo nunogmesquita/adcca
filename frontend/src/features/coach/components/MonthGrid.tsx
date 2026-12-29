@@ -2,7 +2,8 @@ import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import type { TrainingBlock } from "@/api/coachPlan";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
-import { lisbonParts, monthGrid, startOfWeek } from "../calendar/calendarDates";
+import { dayTitle } from "@/utils/dateUtils";
+import { hourText, lisbonParts, monthGrid, startOfWeek } from "../calendar/calendarDates";
 import {
 	eventClasses,
 	eventLabel,
@@ -11,11 +12,9 @@ import {
 	PAUSE_CLASSES,
 } from "../calendar/eventStyle";
 import { matchDayLabel } from "../plan/matchDay";
+import { gameDaysOf, weekdayNames } from "../plan/planDays";
 import { blackoutOn, blockOn, eventsByDay, isPause, weekNumber } from "../plan/seasonPlan";
-import { dayTitle } from "./CalendarAgenda";
 import { HolidayStrip } from "./HolidayStrip";
-
-const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 interface MonthGridProps {
 	/** Such as "2026-11". */
@@ -44,13 +43,12 @@ export function MonthGrid({
 }: MonthGridProps) {
 	const isPhone = useIsPhone();
 	const byDay = eventsByDay(events);
-	const gameDays = new Set(
-		events.filter((e) => e.type === "GAME").map((e) => lisbonParts(e.startsAt).date),
-	);
+	const gameDays = gameDaysOf(events);
+	const weekdays = weekdayNames();
 
 	const slot = (event: TeamEvent) => {
 		const { date, time } = lisbonParts(event.startsAt);
-		const when = time.replace(":", "h");
+		const when = hourText(time);
 		const game = event.type === "GAME" && event.game;
 		const line = () => {
 			if (event.type !== "TRAINING") return event.location ?? "";
@@ -124,9 +122,7 @@ export function MonthGrid({
 									{busy.map((day) => (
 										<li key={day} className="flex items-stretch gap-2 p-2">
 											<span className="flex w-12 shrink-0 flex-col items-center justify-center text-xs font-bold text-text-light">
-												{t(
-													`coach.yearPlan.weekday.${WEEKDAYS[days.indexOf(day)] as (typeof WEEKDAYS)[number]}`,
-												).slice(0, 3)}
+												{weekdays[days.indexOf(day)]?.slice(0, 3)}
 												<span className="text-base tabular-nums text-on-surface">
 													{Number(day.slice(8))}
 												</span>
@@ -171,10 +167,7 @@ export function MonthGrid({
 												aria-label={t("coach.yearPlan.addEventOn", { day: dayTitle(day) })}
 												className="min-h-11 min-w-11 cursor-pointer bg-surface-container px-2 text-xs font-semibold tabular-nums text-on-surface"
 											>
-												{t(
-													`coach.yearPlan.weekday.${WEEKDAYS[days.indexOf(day)] as (typeof WEEKDAYS)[number]}`,
-												).slice(0, 3)}{" "}
-												{Number(day.slice(8))}
+												{weekdays[days.indexOf(day)]?.slice(0, 3)} {Number(day.slice(8))}
 											</button>
 										))}
 								</div>
@@ -190,12 +183,12 @@ export function MonthGrid({
 		<div className="overflow-x-auto">
 			<div className="grid min-w-[760px] grid-cols-[112px_repeat(7,minmax(0,1fr))] gap-0.5">
 				<span className="bg-primary-dark" />
-				{WEEKDAYS.map((day) => (
+				{weekdays.map((day) => (
 					<span
 						key={day}
 						className="bg-primary-dark px-2 py-1.5 text-center text-[13px] font-bold text-white"
 					>
-						{t(`coach.yearPlan.weekday.${day}`)}
+						{day}
 					</span>
 				))}
 				{monthGrid(month).map((days) => {

@@ -1,7 +1,7 @@
 import { csvCell } from "@/components/table/csv";
 import { t } from "@/i18n";
 import { downloadBlob, safeName } from "@/utils/pdfUtils";
-import { lisbonParts } from "../calendar/calendarDates";
+import { hourText, lisbonParts } from "../calendar/calendarDates";
 import type { LiveEvent } from "./liveGame";
 import type { LivePlayer } from "./livePlayers";
 import type { ArchivedLog } from "./liveQueue";
@@ -50,7 +50,7 @@ export function exportArchive(
 /** "312 linhas, de 11h02 a 12h14": how much of a log there is and when it was recorded. */
 export function logSpan(lines: readonly LiveEvent[]): string {
 	const times = lines.map((e) => e.recordedAt).sort();
-	const clock = (instant = "") => lisbonParts(instant).time.replace(":", "h");
+	const clock = (instant = "") => hourText(lisbonParts(instant).time);
 	return t("coach.live.conflict.span", {
 		count: String(lines.length),
 		from: clock(times[0]),

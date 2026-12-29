@@ -7,11 +7,10 @@ import {
 } from "@/api/adminAttendance";
 import { Alert, BackLink, LoadingState, PageHeader } from "@/components/ui";
 import { lisbonParts } from "@/features/coach/calendar/calendarDates";
-import { dayTitle } from "@/features/coach/components/CalendarAgenda";
 import { type PresenceApi, PresenceSheet } from "@/features/coach/components/PresenceSheet";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
-import { todayIso } from "@/utils/dateUtils";
+import { dayTitle, todayIso } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
 
 const ADMIN_API: PresenceApi = {

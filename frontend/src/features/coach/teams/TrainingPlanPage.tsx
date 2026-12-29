@@ -16,13 +16,13 @@ import { Alert, Button, ConfirmDialog, Icon, LoadingState, ToggleSwitch } from "
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { useAutosave } from "@/hooks/useAutosave";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { minutesText } from "@/utils/duration";
 import { errorMessage } from "@/utils/errorMessage";
 import { downloadBlob } from "@/utils/pdfUtils";
 import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
 import { AutosaveBar } from "../components/AutosaveBar";
-import { dayTitle } from "../components/CalendarAgenda";
 import { EventDialog } from "../components/EventDialog";
 import { HistoryBackLink } from "../components/HistoryBackLink";
 import { LibraryPicker } from "../components/LibraryPicker";
@@ -37,6 +37,7 @@ import { UtContextPanel } from "../components/UtContextPanel";
 import { UtGoalsField } from "../components/UtGoalsField";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { matchDayLabel } from "../plan/matchDay";
+import { gameDaysOf } from "../plan/planDays";
 import { planSavesSettled, trackPlanSave } from "../plan/planSaves";
 import { seasonLabel } from "../plan/seasonPlan";
 import {
@@ -267,9 +268,7 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 			const diagrams = new Map(
 				pictures.flatMap(([id, picture]) => (id && picture ? [[id, picture] as const] : [])),
 			);
-			const gameDays = new Set(
-				calendar.events.filter((e) => e.type === "GAME").map((e) => lisbonParts(e.startsAt).date),
-			);
+			const gameDays = gameDaysOf(calendar.events);
 			sessionSheet(
 				sheet,
 				{

@@ -27,6 +27,9 @@ export function lisbonParts(instant: string): { date: string; time: string } {
 	return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
 
+/** "18h30" from "18:30", as the plan and its sheets write a time. */
+export const hourText = (time: string) => time.replace(":", "h");
+
 /** Minutes Lisbon is ahead of UTC at the given instant (60 in summer time, 0 in winter). */
 function lisbonOffsetMinutes(ms: number): number {
 	const p = partsOf(ms);
@@ -103,6 +106,23 @@ export function monthGrid(key: string): string[][] {
 	for (let monday = first; monday <= last; monday = addDays(monday, 7)) {
 		weeks.push(weekDays(monday));
 	}
+	return weeks;
+}
+
+/** The month's days, "2026-09-01" to its last. */
+export function monthDays(key: string): string[] {
+	const last = Number(monthEnd(key).slice(8));
+	return Array.from({ length: last }, (_, i) => `${key}-${String(i + 1).padStart(2, "0")}`);
+}
+
+/** The weeks of a month's [days], Monday to Sunday, cut at its edges, as day indexes. */
+export function monthWeeks(days: readonly string[]) {
+	const weeks: { from: number; to: number; monday: string }[] = [];
+	days.forEach((day, index) => {
+		const last = weeks.at(-1);
+		if (last && weekdayIndex(day) !== 0) last.to = index;
+		else weeks.push({ from: index, to: index, monday: startOfWeek(day) });
+	});
 	return weeks;
 }
 

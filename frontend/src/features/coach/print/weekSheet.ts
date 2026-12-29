@@ -1,11 +1,13 @@
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
+import { UT_PARTS } from "@/api/coachLibrary";
 import type { WeekPlan } from "@/api/coachPlan";
 import { t } from "@/i18n";
-import { addDays, lisbonParts } from "../calendar/calendarDates";
-import { eventLabel, gameDetails, gameTitle } from "../calendar/eventStyle";
-import { dayTitle } from "../components/CalendarAgenda";
+import { dayTitle } from "@/utils/dateUtils";
+import { hourText, lisbonParts } from "../calendar/calendarDates";
+import { eventLabel, eventTitle, gameDetails, gameTitle, startHour } from "../calendar/eventStyle";
 import { daysToGame, matchDayLabel, suggestedEmphasis } from "../plan/matchDay";
-import { blackoutOn, eventsAround, eventsByDay, sessionEvent } from "../plan/seasonPlan";
+import { dayAndMonth, weekdayNames, weekOutline } from "../plan/planDays";
+import { blackoutOn, eventsAround, sessionEvent } from "../plan/seasonPlan";
 import {
 	type A4Sheet,
 	DARK_RED,
@@ -31,11 +33,6 @@ const PART = 20;
 const MIN_PART = 13;
 /** One other event: its name and time. */
 const CHIP = 8;
-const PARTS = ["INITIAL", "MAIN", "FINAL"] as const;
-const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
-const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "short", timeZone: "UTC" });
-const when = (time: string) => time.replace(":", "h");
-
 export interface WeekSheetData {
 	readonly team: string;
 	readonly sport: string;
@@ -59,12 +56,8 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 	const inner = sheet.width - 2 * left;
 	const cell = (inner - LABEL) / 7;
 	const top = sheet.band(team, t("coach.yearPlan.weekTitle", { number: String(number) }), sport);
-	const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-	const byDay = eventsByDay(events);
-	const gameDays = new Set(
-		events.filter((e) => e.type === "GAME").map((e) => lisbonParts(e.startsAt).date),
-	);
-	const trainings = days.flatMap((d) => byDay.get(d) ?? []).filter((e) => e.type === "TRAINING");
+	const { days, byDay, gameDays, trainings } = weekOutline(monday, events);
+	const weekdays = weekdayNames();
 	const around = days.map((day) =>
 		eventsAround(byDay.get(day) ?? [], sessionEvent(byDay.get(day) ?? [])),
 	);
@@ -91,7 +84,7 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 	const labels = [
 		t("coach.yearPlan.eventsBefore"),
 		t("coach.yearPlan.session"),
-		...PARTS.map((p) => t(`coach.library.part.${p}`)),
+		...UT_PARTS.map((p) => t(`coach.library.part.${p}`)),
 		t("coach.yearPlan.eventsAfter"),
 	];
 	labels.forEach((label, index) => {
@@ -116,18 +109,12 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 		const j = matchDayLabel(day, gameDays);
 		sheet.box(x, top, width, HEAD, gameDays.has(day) ? RED : DARK_RED);
 		const center = x + width / 2;
-		const date = `${Number(day.slice(8))} ${monthFormat.format(new Date(`${day}T00:00:00Z`)).replace(".", "")}`;
-		sheet.text(
-			`${t(`coach.yearPlan.weekday.${WEEKDAYS[index] as (typeof WEEKDAYS)[number]}`)}, ${date}`,
-			center,
-			top + 1.2,
-			{
-				font: "bold",
-				size: 8.5,
-				color: WHITE,
-				align: "center",
-			},
-		);
+		sheet.text(`${weekdays[index]}, ${dayAndMonth(day)}`, center, top + 1.2, {
+			font: "bold",
+			size: 8.5,
+			color: WHITE,
+			align: "center",
+		});
 		if (j)
 			sheet.text(j, center, top + 6, { font: "display", size: 17, color: WHITE, align: "center" });
 
@@ -149,7 +136,7 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 				size: 11,
 				color: color.text,
 			});
-			sheet.text(when(lisbonParts(training.startsAt).time), x + 1.5, sessionRow + top + 6, {
+			sheet.text(startHour(training), x + 1.5, sessionRow + top + 6, {
 				size: 9,
 				color: color.text,
 			});
@@ -167,7 +154,7 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 					top > 0 ? 2 : 3,
 				);
 			}
-			PARTS.forEach((part, partIndex) => {
+			UT_PARTS.forEach((part, partIndex) => {
 				const y = rowTop[partIndex + 2] as number;
 				sheet.box(x, y, width, partHeight, PALE);
 				const names = session?.parts[part]?.join(", ");
@@ -192,7 +179,7 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 			const line = event.game ? gameTitle(event.game) : (event.title ?? "");
 			const style = { size: 9, color: color.text, align: "center" } as const;
 			const end = paragraph(sheet, line, center, center2 - 1, width - 3, style, 3);
-			sheet.text(when(lisbonParts(event.startsAt).time), center, end + 0.5, style);
+			sheet.text(startHour(event), center, end + 0.5, style);
 		} else {
 			const label = off
 				? t(off.kind === "HOLIDAY" ? "coach.yearPlan.holiday" : "coach.yearPlan.pause")
@@ -229,11 +216,11 @@ function otherEvents(
 		const top = y + index * (CHIP + GAP);
 		const color = KIND_COLORS[event.type];
 		sheet.box(x, top, width, CHIP, color.fill);
-		const name = event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event);
+		const name = eventTitle(event);
 		const style = { font: "bold", size: 8, color: color.text, align: "center" } as const;
 		const [line = ""] = sheet.lines(name, width - 2, style, 1);
 		sheet.text(line, x + width / 2, top + 0.9, style);
-		sheet.text(when(lisbonParts(event.startsAt).time), x + width / 2, top + 4.4, {
+		sheet.text(startHour(event), x + width / 2, top + 4.4, {
 			size: 7.5,
 			color: color.text,
 			align: "center",
@@ -278,7 +265,7 @@ function noteColumns(
 				...games.flatMap((event) => {
 					if (!event.game) return [];
 					const { date, time } = lisbonParts(event.startsAt);
-					const hour = event.timeTbd ? t("coach.yearPlan.hint.timeTbd") : when(time);
+					const hour = event.timeTbd ? t("coach.yearPlan.hint.timeTbd") : hourText(time);
 					const place = event.game.venue ?? event.location;
 					return [
 						{ text: gameTitle(event.game), bold: true },

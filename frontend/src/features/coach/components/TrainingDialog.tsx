@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
 import { trainingDay } from "../attendance/trainings";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
-import { dayTitle } from "./CalendarAgenda";
 
 const LOCATION_MAX = 255;
 

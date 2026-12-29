@@ -1,8 +1,8 @@
 import type { CoachSession } from "@/api/coachSessions";
 import { Alert, Badge, EmptyState, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
-import { dayTitle } from "./CalendarAgenda";
 import { DayCard, SessionLink } from "./DayCard";
 
 interface TodaySessionsProps {

@@ -12,6 +12,7 @@ import { Alert, Badge, Button, ButtonLink, Icon, LoadingState, NavTabs } from "@
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
@@ -25,7 +26,6 @@ import {
 	toGameForm,
 } from "../calendar/gameForm";
 import { competitionLabel, resultsLinkFor } from "../competitions";
-import { dayTitle } from "../components/CalendarAgenda";
 import { EventDialog } from "../components/EventDialog";
 import { GameScoreboard } from "../components/GameScoreboard";
 import { GameScoreEditor } from "../components/GameScoreEditor";

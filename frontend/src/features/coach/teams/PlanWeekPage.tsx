@@ -5,6 +5,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
+import { weekSteps } from "../calendar/periodSteps";
 import { PeriodArrows } from "../components/PeriodArrows";
 import { PeriodEvents } from "../components/PeriodEvents";
 import { PlanBand } from "../components/PlanBand";
@@ -49,9 +50,7 @@ export function PlanWeekPage() {
 			<PeriodArrows
 				previousLabel={t("coach.yearPlan.previousWeek")}
 				nextLabel={t("coach.yearPlan.nextWeek")}
-				onPrevious={() => setFocus(addDays(monday, -7))}
-				onNext={() => setFocus(addDays(monday, 7))}
-				onToday={monday === startOfWeek(today) ? undefined : () => setFocus(today)}
+				{...weekSteps({ focus: monday, today, setFocus })}
 			/>
 			{status === "error" && <Alert>{errorMessage(error, t("coach.yearPlan.errorLoad"))}</Alert>}
 			<section

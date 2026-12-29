@@ -1,19 +1,8 @@
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
 import { EventChip } from "./EventChip";
-
-const dayFormat = new Intl.DateTimeFormat("pt-PT", {
-	weekday: "long",
-	day: "numeric",
-	month: "long",
-	timeZone: "UTC",
-});
-
-/** "terça-feira, 13 de outubro" for a "YYYY-MM-DD" day. */
-export function dayTitle(date: string): string {
-	return dayFormat.format(new Date(`${date}T00:00:00Z`));
-}
 
 /** The blackouts (holiday, break...) that cover [date]. */
 export function blackoutsOn(blackouts: readonly Blackout[], date: string): Blackout[] {

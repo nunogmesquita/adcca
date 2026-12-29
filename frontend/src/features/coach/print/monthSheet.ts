@@ -2,9 +2,10 @@ import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import type { TrainingBlock } from "@/api/coachPlan";
 import { t } from "@/i18n";
 import { formatMonth } from "@/utils/dateUtils";
-import { lisbonParts, monthGrid } from "../calendar/calendarDates";
-import { eventLabel, eventTypeLabel, gameTitle } from "../calendar/eventStyle";
+import { monthGrid } from "../calendar/calendarDates";
+import { eventLabel, eventTypeLabel, gameTitle, startHour } from "../calendar/eventStyle";
 import { matchDayLabel } from "../plan/matchDay";
+import { gameDaysOf, weekdayNames } from "../plan/planDays";
 import { blackoutOn, blockOn, eventsByDay, weekNumber } from "../plan/seasonPlan";
 import { type A4Sheet, DARK_RED, NAVY, PALE, paragraph, SOFT, TINT, WHITE } from "./a4Sheet";
 import { colorKey, HOLIDAY_COLOR, KIND_COLORS, PAUSE_COLOR } from "./dayColors";
@@ -15,8 +16,6 @@ const GAP = 0.5;
 const KEY = 7;
 const FOOTER = 10;
 const NUMBER = 4;
-const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
-const when = (time: string) => time.replace(":", "h");
 
 export interface MonthSheetData {
 	readonly team: string;
@@ -40,18 +39,16 @@ export function monthSheet(sheet: A4Sheet, data: MonthSheetData) {
 	const bottom = sheet.height - FOOTER - KEY;
 	const rowHeight = (bottom - top - HEADER) / weeks.length;
 	const byDay = eventsByDay(events);
-	const gameDays = new Set(
-		events.filter((e) => e.type === "GAME").map((e) => lisbonParts(e.startsAt).date),
-	);
+	const gameDays = gameDaysOf(events);
 
 	sheet.box(left, top, gridWidth, HEADER, DARK_RED);
-	WEEKDAYS.forEach((day, index) => {
-		sheet.text(
-			t(`coach.yearPlan.weekday.${day}`),
-			left + WEEK_LABEL + (index + 0.5) * cell,
-			top + 2,
-			{ font: "bold", size: 9, color: WHITE, align: "center" },
-		);
+	weekdayNames().forEach((name, index) => {
+		sheet.text(name, left + WEEK_LABEL + (index + 0.5) * cell, top + 2, {
+			font: "bold",
+			size: 9,
+			color: WHITE,
+			align: "center",
+		});
 	});
 
 	weeks.forEach((days, row) => {
@@ -125,7 +122,7 @@ export function monthSheet(sheet: A4Sheet, data: MonthSheetData) {
 				const color = KIND_COLORS[event.type];
 				const slot = eventsTop + index * each;
 				sheet.box(x, slot, width, each, color.fill);
-				const time = when(lisbonParts(event.startsAt).time);
+				const time = startHour(event);
 				const title = event.game ? gameTitle(event.game) : eventTypeLabel(event.type);
 				const j = event.type === "TRAINING" ? matchDayLabel(day, gameDays) : null;
 				const detail =

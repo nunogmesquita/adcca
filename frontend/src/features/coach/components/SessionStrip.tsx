@@ -2,8 +2,8 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import type { TeamEvent } from "@/api/coachCalendar";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { type TrainingState, trainingDay, trainingState } from "../attendance/trainings";
-import { dayTitle } from "./CalendarAgenda";
 
 const shortFormat = new Intl.DateTimeFormat("pt-PT", {
 	weekday: "short",

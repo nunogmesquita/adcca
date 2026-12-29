@@ -1,7 +1,7 @@
 import type { PortalCalendar, PortalCalendarEntry } from "@/api/parentPortal";
 import { Avatar, Badge, Icon } from "@/components/ui";
 import { t } from "@/i18n";
-import { parseLocalDate } from "@/utils/dateUtils";
+import { dayHeading, parseLocalDate, toIsoDate } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
 
 interface AgendaDaysProps {
@@ -28,22 +28,9 @@ function timeOf(instant: string): string {
 
 function daysBetween(from: string, to: string): string[] {
 	const days: string[] = [];
-	for (let d = parseLocalDate(from); dayKey(d) <= to; d.setDate(d.getDate() + 1))
-		days.push(dayKey(d));
+	for (let d = parseLocalDate(from); toIsoDate(d) <= to; d.setDate(d.getDate() + 1))
+		days.push(toIsoDate(d));
 	return days;
-}
-
-function dayKey(date: Date): string {
-	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function dayTitle(day: string): string {
-	const label = parseLocalDate(day).toLocaleDateString("pt-PT", {
-		weekday: "long",
-		day: "numeric",
-		month: "long",
-	});
-	return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 /** A family's agenda, day by day: trainings, games and meetings, and the days off. */
@@ -68,8 +55,8 @@ export function AgendaDays({
 				const list = byDay.get(day) ?? [];
 				const off = calendar.blackouts.filter((b) => b.startDate <= day && b.endDate >= day);
 				return (
-					<section key={day} aria-label={dayTitle(day)} className="space-y-1.5">
-						<h3 className="text-sm font-semibold text-on-surface-variant">{dayTitle(day)}</h3>
+					<section key={day} aria-label={dayHeading(day)} className="space-y-1.5">
+						<h3 className="text-sm font-semibold text-on-surface-variant">{dayHeading(day)}</h3>
 						{off.map((b) => (
 							<p
 								key={b.name}

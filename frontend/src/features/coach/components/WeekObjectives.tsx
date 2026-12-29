@@ -6,11 +6,11 @@ import { TextAreaField } from "@/components/form/TextAreaField";
 import { Alert } from "@/components/ui/Alert";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
-import { lisbonParts } from "../calendar/calendarDates";
+import { hourText, lisbonParts } from "../calendar/calendarDates";
 import { gameDetails, gameTitle } from "../calendar/eventStyle";
 import { eventHref } from "../plan/seasonPlan";
-import { dayTitle } from "./CalendarAgenda";
 import { GameResultText } from "./GameResultText";
 
 /** The most objectives ticked from the block for one week. */
@@ -175,7 +175,7 @@ export function WeekObjectives({
 									)}
 									<p className="first-letter:uppercase">
 										{dayTitle(date)},{" "}
-										{event.timeTbd ? t("coach.yearPlan.hint.timeTbd") : time.replace(":", "h")}
+										{event.timeTbd ? t("coach.yearPlan.hint.timeTbd") : hourText(time)}
 									</p>
 									{gameDetails(game).length > 0 && <p>{gameDetails(game).join(" · ")}</p>}
 									{(game.venue ?? event.location) && (
