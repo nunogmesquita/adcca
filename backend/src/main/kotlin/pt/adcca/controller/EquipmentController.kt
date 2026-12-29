@@ -41,7 +41,6 @@ import pt.adcca.controller.dto.PickupEmailResultResponse
 import pt.adcca.controller.dto.UpdateEquipmentItemRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderItemsRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderStatusRequest
-import pt.adcca.controller.dto.UpdateEquipmentPriceRequest
 import pt.adcca.controller.dto.UpdateKitGroupRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
@@ -166,13 +165,6 @@ class EquipmentController(
         val activities = equipmentService.activitiesByKit(groups.map { it.name }, seasonService.findActiveSeasonName())
         return groups.map { it.toResponse(activities[it.name].orEmpty()) }
     }
-
-    @PutMapping("/kit-groups/{name}/price")
-    @Transactional
-    fun updateKitGroupPrice(
-        @PathVariable name: String,
-        @Valid @RequestBody request: UpdateEquipmentPriceRequest,
-    ): KitGroupResponse = equipmentService.updateKitGroupPrice(name, request.price).toResponseWithActivities()
 
     @PostMapping("/kit-groups")
     @ResponseStatus(HttpStatus.CREATED)
