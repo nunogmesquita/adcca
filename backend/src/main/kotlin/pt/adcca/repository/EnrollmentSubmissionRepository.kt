@@ -8,7 +8,5 @@ interface EnrollmentSubmissionRepository : JpaRepository<EnrollmentSubmission, U
     fun findByIdempotencyKey(idempotencyKey: String): EnrollmentSubmission?
 
     fun findByAthleteId(athleteId: UUID): List<EnrollmentSubmission>
-    fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<EnrollmentSubmission>
-    fun findByParentId(parentId: UUID): List<EnrollmentSubmission>
     fun findBySeason(season: String): List<EnrollmentSubmission>
 }

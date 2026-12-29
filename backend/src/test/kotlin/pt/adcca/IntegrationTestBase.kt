@@ -1,6 +1,5 @@
 package pt.adcca
 
-import Profiles
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -16,7 +15,7 @@ import pt.adcca.config.TestSecurityConfiguration
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestSecurityConfiguration::class)
-@ActiveProfiles(Profiles.TEST)
+@ActiveProfiles("test")
 abstract class IntegrationTestBase {
 
     @Autowired

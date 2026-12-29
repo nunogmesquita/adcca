@@ -78,7 +78,7 @@ class InvoiceScheduler(
         }
 
         log.info("Invoices generated: {}, errors: {}", generated, errors)
-        return BatchResult(referenceMonth, generated, errors)
+        return BatchResult(generated, errors)
     }
 
     /**
@@ -116,7 +116,7 @@ class InvoiceScheduler(
         }
     }
 
-    data class BatchResult(val referenceMonth: String, val generated: Int, val errors: Int)
+    data class BatchResult(val generated: Int, val errors: Int)
 
     companion object {
         /** Stable token in the daily completion line; the metric filter in BackendStack matches it. */

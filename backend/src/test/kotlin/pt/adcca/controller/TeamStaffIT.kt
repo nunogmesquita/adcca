@@ -254,7 +254,7 @@ class TeamStaffIT : IntegrationTestBase() {
             jsonPath("$[?(@.name=='Staff Colleague')]") { isEmpty() }
         }
         mvc.delete("${staff()}/${me.id}") { with(coachJwt) }.andExpect { status { isBadRequest() } }
-        assertEquals(0, functionRepository.findByIdTeamIdAndIdCoachId(team.id!!, colleague.id!!).size)
+        assertEquals(0, functionsOf(colleague).size)
     }
 
     @Test
@@ -289,9 +289,9 @@ class TeamStaffIT : IntegrationTestBase() {
 
         teamService.assignCoaches(team.id!!, listOf(me.id!!, colleague.id!!, outsider.id!!))
 
-        val kept = functionRepository.findByIdTeamIdAndIdCoachId(team.id!!, colleague.id!!)
+        val kept = functionsOf(colleague)
         assertEquals(listOf("TREINADOR_GR"), kept.map { it.id.function.name })
-        val added = functionRepository.findByIdTeamIdAndIdCoachId(team.id!!, outsider.id!!)
+        val added = functionsOf(outsider)
         assertEquals(listOf("TREINADOR_ADJUNTO"), added.map { it.id.function.name })
     }
 
@@ -338,6 +338,8 @@ class TeamStaffIT : IntegrationTestBase() {
     }
 
     private fun staff() = "/api/v1/admin/coaches/my-teams/${team.id}/staff"
+
+    private fun functionsOf(coach: Coach) = functionRepository.findByIdTeamId(team.id!!).filter { it.id.coachId == coach.id }
 
     private fun post(path: String, body: String) = mvc.post(path) {
         with(adminJwt)

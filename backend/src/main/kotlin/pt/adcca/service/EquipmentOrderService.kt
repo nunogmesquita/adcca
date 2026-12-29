@@ -110,10 +110,6 @@ class EquipmentOrderService(
     fun listBillable(parentId: UUID, billingMonth: String): List<EquipmentOrder> =
         equipmentOrderRepository.findBillable(parentId, billingMonth)
 
-    @Transactional(readOnly = true)
-    fun listAll(): List<EquipmentOrder> =
-        equipmentOrderRepository.findAllByOrderByCreatedAtDesc()
-
     /**
      * Orders belonging to the given season. An order has no season column, so it is attributed by
      * its [EquipmentOrder.billingMonth] (yyyy-MM): the order belongs to the season whose financial

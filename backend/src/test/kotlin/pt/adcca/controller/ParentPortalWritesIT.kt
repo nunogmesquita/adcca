@@ -67,7 +67,7 @@ class ParentPortalWritesIT : IntegrationTestBase() {
         }.andExpect { status { isNoContent() } }
 
         assertThat(parentRepository.findById(parent.id!!).get().phone).isEqualTo("912345678")
-        val entry = changeLogRepository.findByParentIdOrderByCreatedAtDesc(parent.id!!).single()
+        val entry = changeLogRepository.findAll().single { it.parentId == parent.id }
         assertThat(entry.actor).isEqualTo(ParentChangeActor.PARENT)
         assertThat(entry.changes.map { it.field }).containsExactly("phone")
 
@@ -200,7 +200,7 @@ class ParentPortalWritesIT : IntegrationTestBase() {
             jsonPath("$.pendingEmailChange") { value(newEmail) }
         }
 
-        val request = changeLogRepository.findByParentIdOrderByCreatedAtDesc(parent.id!!).single()
+        val request = changeLogRepository.findAll().single { it.parentId == parent.id }
         mockMvc.get("/api/v1/admin/notifications") { with(adminJwt) }.andExpect {
             jsonPath("$.emailChangeRequests.items[0].requestedEmail") { value(newEmail) }
         }
@@ -222,7 +222,7 @@ class ParentPortalWritesIT : IntegrationTestBase() {
             contentType = MediaType.APPLICATION_JSON
             content = """{"email":"${other.email}"}"""
         }.andExpect { status { isNoContent() } }
-        val request = changeLogRepository.findByParentIdOrderByCreatedAtDesc(parent.id!!).single()
+        val request = changeLogRepository.findAll().single { it.parentId == parent.id }
 
         mockMvc.post("/api/v1/admin/parent-changes/${request.id}/apply") { with(adminJwt) }
             .andExpect { status { isBadRequest() } }
@@ -248,7 +248,7 @@ class ParentPortalWritesIT : IntegrationTestBase() {
             content = """{"name":"${parent.name}","email":"${parent.email}","phone":"914000000","relation":"MAE","whatsAppConsent":false}"""
         }.andExpect { status { isOk() } }
 
-        val entry = changeLogRepository.findByParentIdOrderByCreatedAtDesc(parent.id!!).single()
+        val entry = changeLogRepository.findAll().single { it.parentId == parent.id }
         assertThat(entry.actor).isEqualTo(ParentChangeActor.ADMIN)
         assertThat(entry.seenAt).isNotNull()
         assertThat(entry.changes.single().field).isEqualTo("phone")
@@ -276,7 +276,7 @@ class ParentPortalWritesIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, token) }.andExpect {
             jsonPath("$.consents.image") { value(false) }
         }
-        val kinds = changeLogRepository.findByParentIdOrderByCreatedAtDesc(parent.id!!).map { it.kind.name }
+        val kinds = changeLogRepository.findAll().filter { it.parentId == parent.id }.map { it.kind.name }
         assertThat(kinds).containsExactly("CONSENT", "CONSENT")
     }
 

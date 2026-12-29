@@ -49,9 +49,6 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
     )
     fun findLinkedSiblingIds(athleteId: UUID): List<UUID>
 
-    @Query("SELECT a FROM Athlete a WHERE LOWER(a.name) LIKE LOWER(CONCAT('%', :name, '%'))")
-    fun searchByName(name: String): List<Athlete>
-
     /**
      * Fetches potential identity-match candidates for duplicate detection. Matches when any strong
      * ID equals its normalized argument, OR when the first+last name key and birth date both match.

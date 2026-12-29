@@ -86,11 +86,6 @@ class FeeSuspensionService(
     }
 
     @Transactional(readOnly = true)
-    fun findById(suspensionId: UUID): FeeSuspension =
-        feeSuspensionRepository.findById(suspensionId)
-            .orElseThrow { NotFoundException(Messages.FEE_SUSPENSION_NOT_FOUND.format(suspensionId)) }
-
-    @Transactional(readOnly = true)
     fun listByParent(parentId: UUID): List<FeeSuspension> = feeSuspensionRepository.findByParentId(parentId)
 
     @Transactional(readOnly = true)

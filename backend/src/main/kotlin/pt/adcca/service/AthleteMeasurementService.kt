@@ -82,10 +82,6 @@ class AthleteMeasurementService(
         }
     }
 
-    @Transactional(readOnly = true)
-    fun history(athleteId: UUID, kind: MeasurementKind): List<AthleteMeasurement> =
-        measurementRepository.findByAthleteIdAndKindOrderByMeasuredOnDescCreatedAtDesc(athleteId, kind)
-
     private fun showLatest(athlete: Athlete, kind: MeasurementKind) {
         val latest = latest(athlete.id!!, kind)?.value?.let(::whole) ?: return
         when (kind) {

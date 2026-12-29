@@ -42,16 +42,6 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
         SELECT a FROM Activity a
         LEFT JOIN FETCH a.coach
         LEFT JOIN FETCH a.kit
-        WHERE a.season = :season AND a.sport = :sport
-        """,
-    )
-    fun findBySeasonAndSport(season: String, sport: String): List<Activity>
-
-    @Query(
-        """
-        SELECT a FROM Activity a
-        LEFT JOIN FETCH a.coach
-        LEFT JOIN FETCH a.kit
         WHERE a.season = :season AND a.sport = :sport AND a.level = :level
         """,
     )

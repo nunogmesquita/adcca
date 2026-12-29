@@ -149,7 +149,6 @@ class FeriasDesportivasEnrollmentService(
         return FeriasBookingResult(
             confirmed = confirmed,
             waitlisted = waiting,
-            addedDays = free.sorted(),
             waitlistedDays = full,
             merged = booked.isNotEmpty(),
         )
@@ -591,8 +590,6 @@ private fun FeriasDesportivasEnrollment.child() = ChildIdentity.Child(athlete?.i
 data class FeriasBookingResult(
     val confirmed: FeriasDesportivasEnrollment?,
     val waitlisted: FeriasDesportivasEnrollment?,
-    /** Days newly confirmed by this request. */
-    val addedDays: List<LocalDate>,
     /** Days that had no place and went to the waiting list. */
     val waitlistedDays: List<LocalDate>,
     /** True when the days were added to a booking the child already had. */

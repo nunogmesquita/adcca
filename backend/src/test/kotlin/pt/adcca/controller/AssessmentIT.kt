@@ -404,7 +404,7 @@ class AssessmentIT : IntegrationTestBase() {
         val height = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "ALTURA" }.id!!
         save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, height, "158.4"))}}""")
         assertEquals(158, athleteRepository.findById(ana.id!!).orElseThrow().height)
-        val kept = measurementRepository.findByAthleteIdIn(listOf(ana.id!!)).single()
+        val kept = measurementRepository.findAll().single { it.athleteId == ana.id }
         assertEquals(0, BigDecimal("158.4").compareTo(kept.value))
     }
 

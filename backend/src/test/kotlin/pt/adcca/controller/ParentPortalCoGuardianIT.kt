@@ -117,8 +117,8 @@ class ParentPortalCoGuardianIT : IntegrationTestBase() {
         }.andExpect { status { isNoContent() } }
 
         assertThat(athleteRepository.findById(child.id!!).get().name).isEqualTo("Tomás Costa")
-        assertThat(changeLogRepository.findByParentIdOrderByCreatedAtDesc(co.id!!)).hasSize(1)
-        assertThat(changeLogRepository.findByParentIdOrderByCreatedAtDesc(main.id!!)).isEmpty()
+        assertThat(changeLogRepository.findAll().filter { it.parentId == co.id }).hasSize(1)
+        assertThat(changeLogRepository.findAll().filter { it.parentId == main.id }).isEmpty()
     }
 
     @Test

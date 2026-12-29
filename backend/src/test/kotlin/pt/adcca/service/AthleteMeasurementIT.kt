@@ -13,6 +13,7 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.MeasurementKind
 import pt.adcca.model.enums.MeasurementSource
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteMeasurementRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ParentRepository
 
@@ -20,6 +21,7 @@ import pt.adcca.repository.ParentRepository
 class AthleteMeasurementIT : IntegrationTestBase() {
 
     @Autowired private lateinit var service: AthleteMeasurementService
+    @Autowired private lateinit var measurementRepository: AthleteMeasurementRepository
     @Autowired private lateinit var athleteRepository: AthleteRepository
     @Autowired private lateinit var parentRepository: ParentRepository
 
@@ -37,6 +39,9 @@ class AthleteMeasurementIT : IntegrationTestBase() {
 
     private fun reload() = athleteRepository.findById(athlete.id!!).get()
 
+    private fun history(kind: MeasurementKind) =
+        measurementRepository.findByAthleteIdAndKindOrderByMeasuredOnDescCreatedAtDesc(athlete.id!!, kind)
+
     @Test
     fun `a coach reading becomes what the athlete record shows`() {
         service.record(reload(), MeasurementKind.WEIGHT, BigDecimal(48), LocalDate.of(2026, 10, 1), MeasurementSource.COACH, null)
@@ -50,7 +55,7 @@ class AthleteMeasurementIT : IntegrationTestBase() {
         service.record(reload(), MeasurementKind.WEIGHT, BigDecimal(50), LocalDate.of(2026, 10, 10), MeasurementSource.COACH, null)
         service.record(reload(), MeasurementKind.WEIGHT, BigDecimal(45), LocalDate.of(2026, 9, 1), MeasurementSource.COACH, null)
         assertEquals(50, reload().weight)
-        assertEquals(listOf(50, 45), service.history(athlete.id!!, MeasurementKind.WEIGHT).map { it.value.toInt() })
+        assertEquals(listOf(50, 45), history(MeasurementKind.WEIGHT).map { it.value.toInt() })
     }
 
     @Test
@@ -58,20 +63,20 @@ class AthleteMeasurementIT : IntegrationTestBase() {
         athleteRepository.save(reload().apply { weight = 52 })
         service.reconcile(reload())
         service.reconcile(reload())
-        val history = service.history(athlete.id!!, MeasurementKind.WEIGHT)
+        val history = history(MeasurementKind.WEIGHT)
         assertEquals(listOf(52), history.map { it.value.toInt() })
         assertEquals(MeasurementSource.ENROLLMENT, history.single().source)
-        assertEquals(0, service.history(athlete.id!!, MeasurementKind.HEIGHT).size)
+        assertEquals(0, history(MeasurementKind.HEIGHT).size)
 
         athleteRepository.save(reload().apply { weight = 53 })
         service.reconcile(reload())
-        assertEquals(listOf(53, 52), service.history(athlete.id!!, MeasurementKind.WEIGHT).map { it.value.toInt() })
+        assertEquals(listOf(53, 52), history(MeasurementKind.WEIGHT).map { it.value.toInt() })
     }
 
     @Test
     fun `a form that agrees with the latest reading adds nothing`() {
         service.record(reload(), MeasurementKind.HEIGHT, BigDecimal(160), LocalDate.of(2026, 10, 1), MeasurementSource.COACH, null)
         service.reconcile(reload())
-        assertEquals(1, service.history(athlete.id!!, MeasurementKind.HEIGHT).size)
+        assertEquals(1, history(MeasurementKind.HEIGHT).size)
     }
 }
