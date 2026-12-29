@@ -26,6 +26,7 @@ import pt.adcca.model.gallery.GalleryItemStatus
 import pt.adcca.repository.GalleryAlbumRepository
 import pt.adcca.repository.GalleryItemRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.requireWithDetails
 import pt.adcca.service.CoachTeamAccess
 import pt.adcca.service.TeamAccess
 import pt.adcca.service.NoImageConsentAthlete
@@ -275,8 +276,7 @@ class GalleryService(
     }
 
     private fun requireTeam(teamId: UUID, viewer: GalleryViewer, access: TeamAccess): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        val team = teamRepository.requireWithDetails(teamId)
         if (viewer.isAdmin) return team
         coachTeamAccess.require(team, viewer.coachId ?: throw ForbiddenException(CoachTeamAccess.FORBIDDEN), access)
         return team

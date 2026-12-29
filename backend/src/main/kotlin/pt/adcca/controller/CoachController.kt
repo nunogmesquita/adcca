@@ -35,9 +35,6 @@ import pt.adcca.service.CoachTeamsService
 import pt.adcca.service.TeamAccess
 import pt.adcca.service.CoachSquadService
 import pt.adcca.service.TeamService
-import pt.adcca.error.Messages
-import pt.adcca.error.NotFoundException
-import pt.adcca.repository.TeamRepository
 
 @RestController
 @RequestMapping("/api/v1/admin/coaches")
@@ -50,7 +47,6 @@ class CoachController(
     private val coachCompetitionService: CoachCompetitionService,
     private val coachTeamsService: CoachTeamsService,
     private val coachTeamAccess: CoachTeamAccess,
-    private val teamRepository: TeamRepository,
 ) {
 
     @GetMapping
@@ -95,9 +91,7 @@ class CoachController(
     @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
     fun getAccess(@AuthenticationPrincipal jwt: Jwt?, @PathVariable teamId: UUID): MyTeamAccessResponse {
         val coachId = coachAuthService.resolveCoach(jwt).id!!
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.require(team, coachId, TeamAccess.READ)
+        val team = coachTeamAccess.open(teamId, coachId, TeamAccess.READ)
         return MyTeamAccessResponse(editable = coachTeamAccess.canWrite(team, coachId))
     }
 

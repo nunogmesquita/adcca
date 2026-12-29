@@ -26,7 +26,6 @@ import pt.adcca.repository.AssessmentRepository
 import pt.adcca.repository.AssessmentValueRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.MetricDefinitionRepository
-import pt.adcca.repository.TeamRepository
 
 /**
  * A team's dated testing sessions. Results can only be recorded for squad athletes. Weight and height
@@ -35,7 +34,6 @@ import pt.adcca.repository.TeamRepository
 @Service
 class AssessmentService(
     private val coachTeamAccess: CoachTeamAccess,
-    private val teamRepository: TeamRepository,
     private val assessmentRepository: AssessmentRepository,
     private val valueRepository: AssessmentValueRepository,
     private val exemptionRepository: AssessmentExemptionRepository,
@@ -197,10 +195,6 @@ class AssessmentService(
 
     private fun dateRequired() = BadRequestException(Messages.ASSESSMENT_DATE_REQUIRED)
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.requireFeature(team, coachId, Feature.PHYSICAL, access)
-        return team
-    }
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team =
+        coachTeamAccess.open(teamId, coachId, access, Feature.PHYSICAL)
 }

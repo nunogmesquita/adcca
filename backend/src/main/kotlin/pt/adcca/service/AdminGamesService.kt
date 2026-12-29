@@ -14,7 +14,6 @@ import pt.adcca.controller.dto.TeamEventRequest
 import pt.adcca.controller.dto.TeamEventResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
-import pt.adcca.error.NotFoundException
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.GameStatus
@@ -26,6 +25,8 @@ import pt.adcca.repository.MediaLinkRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.requireOfTeam
+import pt.adcca.repository.requireWithDetails
 import pt.adcca.service.TeamCalendarService.Companion.toResponse
 
 /**
@@ -136,9 +137,7 @@ class AdminGamesService(
     /** What deleting this game of [teamId] would also delete. */
     @Transactional(readOnly = true)
     fun atStake(teamId: UUID, eventId: UUID): GameAtStakeResponse {
-        if (eventRepository.findById(eventId).orElse(null)?.teamId != teamId) {
-            throw NotFoundException(Messages.EVENT_NOT_FOUND)
-        }
+        eventRepository.requireOfTeam(teamId, eventId)
         return atStake(eventId)
     }
 
@@ -166,8 +165,7 @@ class AdminGamesService(
             .sortedWith(compareBy({ it.activity.sport }, { it.activity.level }, { it.name }))
 
     private fun team(teamId: UUID): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        val team = teamRepository.requireWithDetails(teamId)
         if (team.activity.sport !in GAME_SPORTS) {
             throw BadRequestException(Messages.FEATURE_NOT_FOR_TEAM.format(team.activity.sport, team.activity.level))
         }

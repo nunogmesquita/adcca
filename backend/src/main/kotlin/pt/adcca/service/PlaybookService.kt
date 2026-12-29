@@ -18,13 +18,11 @@ import pt.adcca.model.Team
 import pt.adcca.model.TeamPlaybook
 import pt.adcca.repository.TacticalMoveRepository
 import pt.adcca.repository.TeamPlaybookRepository
-import pt.adcca.repository.TeamRepository
 
 /** A futsal team's Caderno Tático: its chapters and the library moves each one shows, read and saved whole. */
 @Service
 class PlaybookService(
     private val coachTeamAccess: CoachTeamAccess,
-    private val teamRepository: TeamRepository,
     private val repository: TeamPlaybookRepository,
     private val moveRepository: TacticalMoveRepository,
     private val moveService: TacticalMoveService,
@@ -145,15 +143,8 @@ class PlaybookService(
     private fun invalid(field: String) = Messages.PLAYBOOK_INVALID.format(field)
 
     private fun futsalTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
-        val team = accessibleTeam(teamId, coachId, access)
+        val team = coachTeamAccess.open(teamId, coachId, access)
         if (!TeamFeatures.of(team).playbook) throw BadRequestException(Messages.PLAYBOOK_FUTSAL_ONLY)
-        return team
-    }
-
-    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.require(team, coachId, access)
         return team
     }
 

@@ -22,13 +22,12 @@ import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.FunctionDocRepository
 import pt.adcca.repository.TeamEventRepository
-import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.requireOfTeam
 
 /** The "Funções de jogo" and "Funções de treino" documents of a team. */
 @Service
 class FunctionDocService(
     private val coachTeamAccess: CoachTeamAccess,
-    private val teamRepository: TeamRepository,
     private val coachRepository: CoachRepository,
     private val functionDocRepository: FunctionDocRepository,
     private val teamStaffService: TeamStaffService,
@@ -57,12 +56,8 @@ class FunctionDocService(
     }
 
     private fun checkGame(teamId: UUID, eventId: UUID) {
-        val event = eventRepository.findById(eventId).orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }
-        if (event.teamId != teamId || event.type != TeamEventType.GAME) {
-            throw NotFoundException(
-                Messages.EVENT_NOT_FOUND,
-            )
-        }
+        val event = eventRepository.requireOfTeam(teamId, eventId)
+        if (event.type != TeamEventType.GAME) throw NotFoundException(Messages.EVENT_NOT_FOUND)
     }
 
     @Transactional
@@ -192,10 +187,6 @@ class FunctionDocService(
         )
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.requireFeature(team, coachId, Feature.STAFF, access)
-        return team
-    }
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team =
+        coachTeamAccess.open(teamId, coachId, access, Feature.STAFF)
 }

@@ -11,7 +11,6 @@ import pt.adcca.controller.dto.SavePlanRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
-import pt.adcca.error.NotFoundException
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.UtGoal
@@ -19,14 +18,13 @@ import pt.adcca.model.UtPlan
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.TeamEventRepository
-import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.UtPlanRepository
+import pt.adcca.repository.requireOfTeam
 
 /** The plan of a training session: objectives, material, exercises in three parts, and the notes after. */
 @Service
 class UtPlanService(
     private val coachTeamAccess: CoachTeamAccess,
-    private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val planRepository: UtPlanRepository,
     private val coachRepository: CoachRepository,
@@ -138,18 +136,13 @@ class UtPlanService(
         )
 
     private fun training(teamId: UUID, eventId: UUID): TeamEvent {
-        val event = eventRepository.findById(eventId).orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }
-        if (event.teamId != teamId) throw NotFoundException(Messages.EVENT_NOT_FOUND)
+        val event = eventRepository.requireOfTeam(teamId, eventId)
         if (event.type != TeamEventType.TRAINING) throw BadRequestException(Messages.PLAN_ONLY_TRAINING)
         return event
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.requireFeature(team, coachId, Feature.PLANNING, access)
-        return team
-    }
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team =
+        coachTeamAccess.open(teamId, coachId, access, Feature.PLANNING)
 
     private companion object {
         val EMPTY = PlanResponse(false, null, null, null, null, emptyList(), null, null)

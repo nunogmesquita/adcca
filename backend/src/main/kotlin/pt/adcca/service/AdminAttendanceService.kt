@@ -18,6 +18,8 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.requireOfTeam
+import pt.adcca.repository.requireWithDetails
 
 /** The trainings of every team of the active season, for the admin to follow their attendance. */
 @Service
@@ -61,11 +63,9 @@ class AdminAttendanceService(
 
     @Transactional(readOnly = true)
     fun training(teamId: UUID, eventId: UUID): AdminTrainingResponse {
-        val event = eventRepository.findById(eventId).orElse(null)
-            ?.takeIf { it.teamId == teamId && it.type == TeamEventType.TRAINING }
-            ?: throw NotFoundException(Messages.EVENT_NOT_FOUND)
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        val event = eventRepository.requireOfTeam(teamId, eventId)
+        if (event.type != TeamEventType.TRAINING) throw NotFoundException(Messages.EVENT_NOT_FOUND)
+        val team = teamRepository.requireWithDetails(teamId)
         return response(team, event, AttendanceRules.counts(attendanceRepository.findByEventId(eventId))[eventId])
     }
 

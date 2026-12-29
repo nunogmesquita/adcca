@@ -11,11 +11,9 @@ import pt.adcca.controller.dto.WeekPlanResponse
 import pt.adcca.controller.dto.WeekSessionResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
-import pt.adcca.error.NotFoundException
 import pt.adcca.model.TeamWeekPlan
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.TeamEventRepository
-import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamWeekPlanRepository
 import pt.adcca.repository.UtPlanExerciseRepository
 import pt.adcca.repository.UtPlanRepository
@@ -24,7 +22,6 @@ import pt.adcca.repository.UtPlanRepository
 @Service
 class WeekPlanService(
     private val coachTeamAccess: CoachTeamAccess,
-    private val teamRepository: TeamRepository,
     private val weekRepository: TeamWeekPlanRepository,
     private val eventRepository: TeamEventRepository,
     private val planRepository: UtPlanRepository,
@@ -92,9 +89,7 @@ class WeekPlanService(
     private fun mondayOf(day: LocalDate) = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
     private fun requireAccess(teamId: UUID, coachId: UUID, access: TeamAccess) {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.requireFeature(team, coachId, Feature.PLANNING, access)
+        coachTeamAccess.open(teamId, coachId, access, Feature.PLANNING)
     }
 
     private companion object {

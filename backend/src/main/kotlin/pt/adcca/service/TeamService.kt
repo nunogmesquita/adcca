@@ -25,6 +25,7 @@ import pt.adcca.model.enums.StaffFunction
 import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.requireWithDetails
 import pt.adcca.service.gallery.GalleryService
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -103,8 +104,7 @@ class TeamService(
     }
 
     fun getTeamById(id: UUID): Team {
-        return teamRepository.findByIdWithDetails(id)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(id))
+        return teamRepository.requireWithDetails(id)
     }
 
     @Transactional
@@ -142,8 +142,7 @@ class TeamService(
         schedule: List<ScheduleSlotRequest>? = null,
         whatsappGroupLink: String? = null,
     ): Team {
-        val team = teamRepository.findByIdWithDetails(id)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(id))
+        val team = teamRepository.requireWithDetails(id)
 
         // Check for duplicate name within the same activity (excluding current team)
         if (name != team.name && teamRepository.existsByActivityIdAndName(
@@ -185,8 +184,7 @@ class TeamService(
 
     @Transactional
     fun addAthletes(teamId: UUID, athleteIds: List<UUID>): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        val team = teamRepository.requireWithDetails(teamId)
 
         val newIds = athleteIds.filterNot {
             teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(teamId = teamId, athleteId = it)
@@ -202,8 +200,7 @@ class TeamService(
 
     @Transactional
     fun removeAthlete(teamId: UUID, athleteId: UUID) {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        val team = teamRepository.requireWithDetails(teamId)
 
         val removed = team.teamAthletes.removeIf { it.id.athleteId == athleteId }
         if (!removed) throw notMember(athleteRepository, team, athleteId)
@@ -234,8 +231,7 @@ class TeamService(
         position: PlayerPosition?,
         editPosition: Boolean = true,
     ): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        val team = teamRepository.requireWithDetails(teamId)
         if (jerseyNumber != null) requireJerseyNumbers(team.activity.sport)
         if (editPosition && position != null && position !in TeamFeatures.of(team).positions) {
             throw BadRequestException(

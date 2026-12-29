@@ -3,6 +3,8 @@ package pt.adcca.repository
 import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
+import pt.adcca.error.Messages
+import pt.adcca.error.NotFoundException
 import pt.adcca.model.Team
 
 /**
@@ -172,3 +174,7 @@ interface TeamRepository : JpaRepository<Team, UUID> {
     )
     fun findSportsByCoachIdAndSeason(coachId: UUID, season: String): List<String>
 }
+
+/** The team [id] with its details, or a 404. */
+fun TeamRepository.requireWithDetails(id: UUID): Team =
+    findByIdWithDetails(id) ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(id))
