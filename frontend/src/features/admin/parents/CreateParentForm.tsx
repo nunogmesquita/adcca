@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import { type CreateParentRequest, createParent, type ParentDetail } from "@/api/admin.ts";
+import { type CreateParentRequest, createParent, type ParentDetail } from "@/api/parents";
 import {
 	CheckboxField,
 	Field,

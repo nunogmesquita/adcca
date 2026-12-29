@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { AdminActivity, EnrollmentSubmissionAdmin } from "@/api/admin";
+import type { AdminActivity } from "@/api/activities";
 import type { AdminNotifications } from "@/api/adminNotifications";
+import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import {
 	athleteCounts,
 	attentionGroups,

@@ -6,7 +6,8 @@ import { CreateCoachForm } from "./CreateCoachForm";
 const api = vi.hoisted(() => ({ createCoach: vi.fn(), fetchSports: vi.fn() }));
 const upload = vi.hoisted(() => ({ uploadStagedDocuments: vi.fn() }));
 
-vi.mock("@/api/admin.ts", () => api);
+vi.mock("@/api/activities", () => api);
+vi.mock("@/api/coaches", () => api);
 vi.mock("@/features/admin/shared/uploadStagedDocuments", () => upload);
 
 function show() {

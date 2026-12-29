@@ -7,7 +7,8 @@ import type { KitGroupResponse } from "@/api/equipment";
 import { ActivityFormFields } from "./ActivityFormFields";
 
 const api = vi.hoisted(() => ({ createCoach: vi.fn(), createSport: vi.fn() }));
-vi.mock("@/api/admin", () => api);
+vi.mock("@/api/activities", () => api);
+vi.mock("@/api/coaches", () => api);
 
 afterEach(cleanup);
 

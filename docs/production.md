@@ -315,5 +315,4 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
   - drop the legacy Férias tier path, now unused by the SPA;
   - pt-PT currency formatting in the SPA;
   - generic Colónias/Férias components;
-  - retire the `api/admin` barrel;
   - decide on the parent self-cancel API, which has no UI yet.

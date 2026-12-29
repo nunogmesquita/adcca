@@ -75,19 +75,19 @@ const ShopOrdersPage = lazyPage(
 	"ShopOrdersPage",
 );
 const CreateFeriasEnrollmentForm = lazyPage(
-	() => import("@/features/admin/ferias-desportivas"),
+	() => import("@/features/admin/ferias-desportivas/CreateFeriasEnrollmentForm"),
 	"CreateFeriasEnrollmentForm",
 );
 const FeriasDesportivasAdminPage = lazyPage(
-	() => import("@/features/admin/ferias-desportivas"),
+	() => import("@/features/admin/ferias-desportivas/FeriasDesportivasAdminPage"),
 	"FeriasDesportivasAdminPage",
 );
 const FeriasEditionForm = lazyPage(
-	() => import("@/features/admin/ferias-desportivas"),
+	() => import("@/features/admin/ferias-desportivas/FeriasEditionForm"),
 	"FeriasEditionForm",
 );
 const FeriasEnrollmentDetailPage = lazyPage(
-	() => import("@/features/admin/ferias-desportivas"),
+	() => import("@/features/admin/ferias-desportivas/FeriasEnrollmentDetailPage"),
 	"FeriasEnrollmentDetailPage",
 );
 const FinancialCategoriesPage = lazyPage(

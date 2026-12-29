@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import type { AthleteListItem } from "@/api/admin.ts";
-import { fetchAthleteById } from "@/api/admin.ts";
+import { type AthleteListItem, fetchAthleteById } from "@/api/athletes";
 import { Button, Dialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { useCheckboxSet } from "./useCheckboxSet.ts";

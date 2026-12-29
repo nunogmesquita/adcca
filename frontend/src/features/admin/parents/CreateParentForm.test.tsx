@@ -1,12 +1,12 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ParentDetail } from "@/api/admin.ts";
+import type { ParentDetail } from "@/api/parents";
 import { CreateParentForm } from "./CreateParentForm";
 
 const api = vi.hoisted(() => ({ createParent: vi.fn() }));
 const upload = vi.hoisted(() => ({ uploadStagedDocuments: vi.fn() }));
-vi.mock("@/api/admin.ts", () => api);
+vi.mock("@/api/parents", () => api);
 vi.mock("@/features/admin/shared/uploadStagedDocuments", () => upload);
 
 const saved = { id: "p1", name: "Ana" } as ParentDetail;

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { createCoach, createSport } from "@/api/admin";
-import type { Coach, Gender } from "@/api/coaches";
+import { createSport } from "@/api/activities";
+import { type Coach, createCoach, type Gender } from "@/api/coaches";
 import type { KitGroupResponse } from "@/api/equipment";
 import { CheckboxField, Field, SelectField } from "@/components/form";
 import { GenderField } from "@/components/form/GenderField";

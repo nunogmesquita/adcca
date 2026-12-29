@@ -1,8 +1,9 @@
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
-import { createAdminEnrollment, fetchLevelsBySport, fetchSports } from "@/api/admin.ts";
+import { fetchLevelsBySport, fetchSports } from "@/api/activities";
 import { fetchAthleteById } from "@/api/athletes";
 import type { Coach } from "@/api/coaches";
+import { createAdminEnrollment } from "@/api/enrollments";
 import {
 	CheckboxField,
 	CoachChildField,

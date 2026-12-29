@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { fetchLevelsBySport, fetchSports } from "@/api/activities";
 import {
 	deleteAdminEnrollment,
 	type EnrollmentSubmissionAdmin,
-	fetchLevelsBySport,
-	fetchSports,
 	updateAdminEnrollment,
-} from "@/api/admin.ts";
+} from "@/api/enrollments";
 import { CheckboxField, Field, IdDocumentFields, SelectField } from "@/components/form";
 import { DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";

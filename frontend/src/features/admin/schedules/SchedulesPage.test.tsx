@@ -12,8 +12,7 @@ vi.mock("@/api/seasons", () => ({
 }));
 // The page keeps its season in the address; these tests render it without a router.
 vi.mock("react-router", () => ({ useSearchParams: () => [new URLSearchParams(), vi.fn()] }));
-vi.mock("@/api/admin", () => ({
-	fetchSeasons: (...args: unknown[]) => mockFetchSeasons(...args),
+vi.mock("@/api/activities", () => ({
 	fetchAdminActivities: (...args: unknown[]) => mockFetchAdminActivities(...args),
 	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
 	fetchLocations: vi.fn().mockResolvedValue(["Pavilhão", "Ginásio Pequeno"]),

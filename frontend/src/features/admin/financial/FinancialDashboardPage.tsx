@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchSeasons } from "@/api/admin";
 import {
 	type FinancialDashboard,
 	type FinancialPeriod,
@@ -7,6 +6,7 @@ import {
 	fetchFinancialReportPdf,
 } from "@/api/dashboard";
 import { apiErrorMessage } from "@/api/http";
+import { fetchSeasons } from "@/api/seasons";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
 import { Button, LoadError, LoadingState, PageHeader } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";

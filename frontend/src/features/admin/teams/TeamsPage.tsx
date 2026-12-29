@@ -1,13 +1,8 @@
 import { DndContext, type DragEndEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import {
-	type AdminActivity,
-	type Coach,
-	fetchAdminActivities,
-	fetchCoaches,
-	fetchSports,
-} from "@/api/admin.ts";
+import { type AdminActivity, fetchAdminActivities, fetchSports } from "@/api/activities";
+import { type Coach, fetchCoaches } from "@/api/coaches";
 import {
 	type AvailableAthlete,
 	addAthletesToTeam,

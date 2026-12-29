@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
+import { fetchAdminActivities } from "@/api/activities";
 import {
 	activateSeason,
 	type CreateSeasonRequest,
 	createSeason,
 	deleteSeason,
-	fetchAdminActivities,
 	fetchSeasons,
 	type Season,
-} from "@/api/admin";
+} from "@/api/seasons";
 import { Badge, Button, ConfirmDialog } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { AdminActivity } from "@/api/admin";
+import type { AdminActivity } from "@/api/activities";
 import { CreateTeamDialog } from "./CreateTeamDialog";
 
 const mockCoaches = [

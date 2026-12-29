@@ -6,7 +6,7 @@ import {
 	fetchActivityAthletes,
 	fetchAdminActivity,
 	updateActivity,
-} from "@/api/admin.ts";
+} from "@/api/activities";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
 import {
 	Alert,

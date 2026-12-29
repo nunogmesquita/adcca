@@ -17,9 +17,11 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/auth/AuthContext", () => ({ useAuth: () => ({ user: { name: "Ana Silva" } }) }));
 vi.mock("@/api/seasons", () => ({ fetchActiveSeasonName: () => api.seasonName() }));
-vi.mock("@/api/admin.ts", () => ({
-	fetchAdminEnrollments: () => api.enrollments(),
+vi.mock("@/api/activities", () => ({
 	fetchAdminActivities: () => api.activities(),
+}));
+vi.mock("@/api/enrollments", () => ({
+	fetchAdminEnrollments: () => api.enrollments(),
 }));
 vi.mock("@/api/adminNotifications", () => ({ fetchAdminNotifications: () => api.notifications() }));
 vi.mock("@/api/dashboard", () => ({ fetchFinancialDashboard: () => api.financial() }));

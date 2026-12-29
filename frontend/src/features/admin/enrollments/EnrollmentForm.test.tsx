@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { EnrollmentSubmissionAdmin } from "@/api/admin.ts";
+import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import { EnrollmentForm } from "./EnrollmentForm";
 
 const api = vi.hoisted(() => ({
@@ -12,7 +12,8 @@ const api = vi.hoisted(() => ({
 	updateAdminEnrollment: vi.fn(),
 }));
 
-vi.mock("@/api/admin.ts", () => api);
+vi.mock("@/api/activities", () => api);
+vi.mock("@/api/enrollments", () => api);
 vi.mock("@/hooks/useActivityGroups", () => ({ useActivityGroups: () => ({ activities: [] }) }));
 
 const enrollment: EnrollmentSubmissionAdmin = {

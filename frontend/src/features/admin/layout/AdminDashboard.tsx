@@ -1,9 +1,10 @@
 import { useMemo } from "react";
-import { fetchAdminActivities, fetchAdminEnrollments } from "@/api/admin.ts";
+import { fetchAdminActivities } from "@/api/activities";
 import { fetchAdminNotifications } from "@/api/adminNotifications";
 import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { fetchCoaches } from "@/api/coaches";
 import { fetchFinancialDashboard } from "@/api/dashboard";
+import { fetchAdminEnrollments } from "@/api/enrollments";
 import { useAuth } from "@/auth/AuthContext";
 import { FestiveGreeting } from "@/components/festive";
 import { PageHeader, type PanelStatus } from "@/components/ui";

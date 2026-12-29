@@ -1,6 +1,6 @@
 import { useDraggable } from "@dnd-kit/core";
 import { useState } from "react";
-import { fetchAthleteById } from "@/api/admin.ts";
+import { fetchAthleteById } from "@/api/athletes";
 import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams.ts";
 import { ArchivedBadge, EntityLink, ICONS, Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";

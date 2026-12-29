@@ -2,14 +2,10 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchCoachById } from "@/api/admin";
+import { fetchCoachById } from "@/api/coaches";
 import { CoachDetailPage } from "./CoachDetailPage";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
-vi.mock("@/api/coaches", async (original) => ({
-	...(await original<typeof import("@/api/coaches")>()),
-	fetchCoachTeams: vi.fn().mockRejectedValue(new Error("not under test")),
-}));
 vi.mock("@/api/coachFamily", async (original) => ({
 	...(await original<typeof import("@/api/coachFamily")>()),
 	fetchCoachFamily: vi.fn().mockRejectedValue(new Error("not under test")),
@@ -61,7 +57,12 @@ vi.mock("@/api/coachPayments", () => ({
 const mockUpdateCoach = vi.fn();
 const mockDeleteCoach = vi.fn();
 
-vi.mock("@/api/admin", () => ({
+vi.mock("@/api/activities", () => ({
+	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez", "Dança"]),
+}));
+vi.mock("@/api/coaches", async (original) => ({
+	...(await original<typeof import("@/api/coaches")>()),
+	fetchCoachTeams: vi.fn().mockRejectedValue(new Error("not under test")),
 	fetchCoachById: vi.fn().mockResolvedValue({
 		id: "cc000001-0000-0000-0000-000000000005",
 		name: "Tiago Ferreira",
@@ -74,7 +75,6 @@ vi.mock("@/api/admin", () => ({
 		nif: "999888773",
 		cc: "11100005ZZ20",
 	}),
-	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez", "Dança"]),
 	fetchCoaches: vi.fn().mockResolvedValue([
 		{
 			id: "cc000001-0000-0000-0000-000000000001",

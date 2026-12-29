@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { deleteParentPermanently } from "@/api/athleteLifecycle";
+import type { DocumentInfo } from "@/api/documents";
 import {
 	deleteParent,
 	fetchParentById,
@@ -7,9 +9,7 @@ import {
 	restoreParent,
 	type UpdateParentRequest,
 	updateParent,
-} from "@/api/admin.ts";
-import { deleteParentPermanently } from "@/api/athleteLifecycle";
-import type { DocumentInfo } from "@/api/documents";
+} from "@/api/parents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import {
 	Alert,

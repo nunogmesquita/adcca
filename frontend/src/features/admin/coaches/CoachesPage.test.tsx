@@ -11,9 +11,11 @@ vi.mock("react-router", async (importOriginal) => ({
 	useNavigate: () => mockNavigate,
 }));
 
-vi.mock("@/api/admin", () => ({
-	deleteCoach: vi.fn(),
+vi.mock("@/api/activities", () => ({
 	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol"]),
+}));
+vi.mock("@/api/coaches", () => ({
+	deleteCoach: vi.fn(),
 	createCoach: vi.fn().mockResolvedValue({
 		id: "new-coach-id",
 		name: "Novo Treinador",
@@ -109,10 +111,6 @@ vi.mock("@/api/admin", () => ({
 		},
 	]),
 }));
-
-vi.mock("@/api/coaches", async () => {
-	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
-});
 
 afterEach(() => {
 	cleanup();
@@ -275,7 +273,7 @@ describe("AdminCoaches", () => {
 	});
 
 	it("should go back to the list on successful create", async () => {
-		const { createCoach } = await import("@/api/admin");
+		const { createCoach } = await import("@/api/coaches");
 		const user = userEvent.setup();
 		await renderAndWait();
 

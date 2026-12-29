@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
 import {
-	type AthletePaymentOverview,
 	clearAthleteFeeOverride,
-	clearEnrollmentFeeOverride,
-	type EnrollmentPayment,
 	fetchAthletePayments,
 	setAthleteFeeOverride,
-	setEnrollmentFeeOverride,
-} from "@/api/admin.ts";
+} from "@/api/athletes";
+import { clearEnrollmentFeeOverride, setEnrollmentFeeOverride } from "@/api/enrollments";
+import type { AthletePaymentOverview, EnrollmentPayment } from "@/api/payments";
 import { Badge, EmptyState, ICONS, Icon, LoadError, LoadingState } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/buttonStyles";
 import { FeeOverrideDialog } from "@/features/admin/shared/FeeOverrideDialog";

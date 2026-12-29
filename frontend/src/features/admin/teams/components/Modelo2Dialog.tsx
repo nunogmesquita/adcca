@@ -1,4 +1,4 @@
-import { fetchAthleteById } from "@/api/admin.ts";
+import { fetchAthleteById } from "@/api/athletes";
 import type { TeamAthlete } from "@/api/teams.ts";
 import { t } from "@/i18n";
 import {

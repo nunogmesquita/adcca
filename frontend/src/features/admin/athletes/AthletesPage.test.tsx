@@ -24,7 +24,7 @@ vi.mock("@/utils/fillExameMedico", () => ({
 	isEligibleForExameMedico: () => true,
 }));
 
-vi.mock("@/api/admin", () => ({
+vi.mock("@/api/athletes", () => ({
 	fetchAthletes: vi.fn().mockResolvedValue([
 		{
 			id: "ath-1",
@@ -78,10 +78,6 @@ vi.mock("@/api/admin", () => ({
 	]),
 	createAthlete: vi.fn(),
 }));
-
-vi.mock("@/api/athletes", async () => {
-	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
-});
 
 vi.mock("@/api/seasons", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s-1", name: "2026/2027", active: true }]),

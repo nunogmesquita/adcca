@@ -18,9 +18,8 @@ const api = vi.hoisted(() => ({
 	fetchActivityDeletionImpact: vi.fn(),
 }));
 
-vi.mock("@/api/admin.ts", () => api);
+vi.mock("@/api/coaches", () => api);
 vi.mock("@/api/activities", () => api);
-vi.mock("@/api/admin", () => api);
 vi.mock("@/api/equipment", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/api/equipment")>()),
 	fetchKitGroups: vi.fn().mockResolvedValue([]),

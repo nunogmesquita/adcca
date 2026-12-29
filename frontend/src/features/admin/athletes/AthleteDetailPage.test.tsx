@@ -117,7 +117,7 @@ const mockFetchAthletePayments = vi
 	.fn()
 	.mockResolvedValue({ athleteId: "ath-1", athleteName: "Diogo Mendes", enrollments: [] });
 
-vi.mock("@/api/admin", () => ({
+vi.mock("@/api/athletes", () => ({
 	fetchAthleteById: (...args: unknown[]) => mockFetchAthleteById(...args),
 	fetchAthleteTeams: (...args: unknown[]) => mockFetchAthleteTeams(...args),
 	updateAthlete: (...args: unknown[]) => mockUpdateAthlete(...args),
@@ -151,10 +151,6 @@ vi.mock("@/utils/fillExameMedico", () => ({
 		return year <= 2020;
 	},
 }));
-
-vi.mock("@/api/athletes", async () => {
-	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
-});
 
 vi.mock("@/api/athleteLifecycle", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/api/athleteLifecycle")>()),

@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import { createAthlete } from "@/api/admin.ts";
+import { createAthlete } from "@/api/athletes";
 import type { AthleteSearchResult } from "@/api/client";
 import type { Coach } from "@/api/coaches";
 import type { ParentSearchResult } from "@/api/parents";

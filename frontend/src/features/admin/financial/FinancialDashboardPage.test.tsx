@@ -9,7 +9,7 @@ vi.mock("@/api/dashboard", () => ({
 	fetchFinancialDashboard: vi.fn(),
 }));
 
-vi.mock("@/api/admin", () => ({
+vi.mock("@/api/seasons", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([
 		{ id: "s1", name: "2025/2026", active: true },
 		{ id: "s2", name: "2024/2025", active: false },

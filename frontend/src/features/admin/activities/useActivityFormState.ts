@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
-import { type Coach, fetchCoaches, fetchLocations, fetchPrograms, fetchSports } from "@/api/admin";
+import { fetchLocations, fetchPrograms, fetchSports } from "@/api/activities";
+import { type Coach, fetchCoaches } from "@/api/coaches";
 import { fetchKitGroups, type KitGroupResponse } from "@/api/equipment";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import type { ScheduleEntry } from "./scheduleEntries";

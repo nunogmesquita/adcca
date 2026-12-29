@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type AdminActivity, fetchAdminActivities } from "@/api/admin";
+import { type AdminActivity, fetchAdminActivities } from "@/api/activities";
 import { LoadingState } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { ChipGroup } from "@/components/ui/ChipGroup";

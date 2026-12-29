@@ -1,11 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchSeasons, fetchSettings, updateSettings } from "@/api/admin";
-import type { AssociationSettings } from "@/api/settings";
+import { fetchSeasons } from "@/api/seasons";
+import { type AssociationSettings, fetchSettings, updateSettings } from "@/api/settings";
 import { SettingsPage } from "./SettingsPage";
 
-vi.mock("@/api/admin", () => ({
+vi.mock("@/api/seasons", () => ({
 	fetchSeasons: vi.fn(),
+}));
+vi.mock("@/api/settings", () => ({
 	fetchSettings: vi.fn(),
 	updateSettings: vi.fn(),
 }));

@@ -1,7 +1,7 @@
 import type React from "react";
 import { useEffect, useState } from "react";
-import { createCoach, fetchSports } from "@/api/admin.ts";
-import type { CoachKind, Gender } from "@/api/coaches";
+import { fetchSports } from "@/api/activities";
+import { type CoachKind, createCoach, type Gender } from "@/api/coaches";
 import { STAFF_ROLES, type StaffFunctionEntry } from "@/api/coachTeams";
 import type { DocumentType } from "@/api/documents";
 import {

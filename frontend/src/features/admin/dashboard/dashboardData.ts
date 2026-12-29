@@ -1,6 +1,7 @@
-import type { AdminActivity, EnrollmentSubmissionAdmin } from "@/api/admin";
+import type { AdminActivity } from "@/api/activities";
 import type { AdminNotifications } from "@/api/adminNotifications";
 import type { Gender } from "@/api/coaches";
+import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import type { ResolvableKind } from "@/features/admin/notifications/ResolvableItems";
 import { ageAt, parseLocalDate, toIsoDate } from "@/utils/dateUtils";
 

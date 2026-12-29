@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { fetchSports } from "@/api/activities";
 import {
 	type CoachDetail,
 	deleteCoach,
 	fetchCoachById,
-	fetchSports,
 	type UpdateCoachRequest,
 	updateCoach,
-} from "@/api/admin.ts";
+} from "@/api/coaches";
 import { STAFF_ROLES } from "@/api/coachTeams";
 import type { DocumentInfo, DocumentType } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";

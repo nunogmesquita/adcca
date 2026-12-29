@@ -1,4 +1,4 @@
-import type { CreateAdminEnrollmentRequest } from "@/api/admin.ts";
+import type { CreateAdminEnrollmentRequest } from "@/api/enrollments";
 import type { IdDocumentType } from "@/utils/idDocuments";
 import type { SelectionEntry } from "./useSelections";
 

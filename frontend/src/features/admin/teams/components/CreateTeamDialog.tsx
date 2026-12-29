@@ -1,6 +1,7 @@
 import type React from "react";
 import { useMemo, useState } from "react";
-import type { AdminActivity, Coach } from "@/api/admin.ts";
+import type { AdminActivity } from "@/api/activities";
+import type { Coach } from "@/api/coaches";
 import type { ScheduleSlotRequest } from "@/api/teams.ts";
 import { TextField } from "@/components/form/TextField";
 import { Button, Dialog, DialogFooter } from "@/components/ui";

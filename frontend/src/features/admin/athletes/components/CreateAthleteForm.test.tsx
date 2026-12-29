@@ -9,11 +9,9 @@ vi.mock("@/api/coaches", () => ({
 	]),
 }));
 
-const api = vi.hoisted(() => ({ createAthlete: vi.fn() }));
+const api = vi.hoisted(() => ({ createAthlete: vi.fn(), searchAthletesAdmin: vi.fn() }));
 const upload = vi.hoisted(() => ({ uploadStagedDocuments: vi.fn() }));
-vi.mock("@/api/admin.ts", () => api);
-const athletes = vi.hoisted(() => ({ searchAthletesAdmin: vi.fn() }));
-vi.mock("@/api/athletes", () => athletes);
+vi.mock("@/api/athletes", () => api);
 vi.mock("@/features/admin/shared/uploadStagedDocuments", () => upload);
 
 const cc = new File(["x"], "cc.pdf", { type: "application/pdf" });
@@ -64,7 +62,7 @@ describe("CreateAthleteForm", () => {
 	});
 
 	it("shows the photo of a sibling picked from the search", async () => {
-		athletes.searchAthletesAdmin.mockResolvedValue([
+		api.searchAthletesAdmin.mockResolvedValue([
 			{
 				id: "s1",
 				name: "Vicente Ramos",

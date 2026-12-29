@@ -1,12 +1,7 @@
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import {
-	type AssociationSettings,
-	fetchSeasons,
-	fetchSettings,
-	type Season,
-	updateSettings,
-} from "@/api/admin";
+import { fetchSeasons, type Season } from "@/api/seasons";
+import { type AssociationSettings, fetchSettings, updateSettings } from "@/api/settings";
 import { LoadError, LoadingState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";

@@ -1,6 +1,6 @@
 import type React from "react";
 import { useEffect, useState } from "react";
-import { createActivity } from "@/api/admin";
+import { createActivity } from "@/api/activities";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { parseBirthYears } from "./birthYears";
