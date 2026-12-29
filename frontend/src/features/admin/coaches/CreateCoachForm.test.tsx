@@ -215,12 +215,12 @@ describe("CreateCoachForm", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
 		expect(await screen.findByRole("status")).toHaveTextContent(
-			"O treinador foi criado, mas não foi possível enviar: Fotografia",
+			"O registo foi criado, mas não foi possível enviar: Fotografia",
 		);
 		expect(onCreated).not.toHaveBeenCalled();
 		expect(onOpenCoach).not.toHaveBeenCalled();
 
-		await userEvent.click(screen.getByRole("button", { name: "Abrir treinador" }));
+		await userEvent.click(screen.getByRole("button", { name: "Abrir registo" }));
 
 		expect(onOpenCoach).toHaveBeenCalledWith("new-id");
 		expect(api.createCoach).toHaveBeenCalledTimes(1);

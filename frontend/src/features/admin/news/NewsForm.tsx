@@ -1,4 +1,3 @@
-import type React from "react";
 import { useEffect, useState } from "react";
 import { deleteDocument } from "@/api/documents";
 import {
@@ -13,7 +12,6 @@ import { FileField } from "@/components/form";
 import { DateInput } from "@/components/form/DateInput";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
-import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { NewsImageConsentNotice } from "./NewsImageConsentNotice";
@@ -36,7 +34,6 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 	const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null);
 	const [draftArticle, setDraftArticle] = useState<NewsArticle | null>(null);
 	const [uploadedImageDocumentId, setUploadedImageDocumentId] = useState<string | null>(null);
-	const saving = useAction(t("common.errorGeneric", { action: t("admin.news.form.saveAction") }));
 
 	useEffect(() => {
 		return () => {
@@ -56,35 +53,32 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 		};
 	}
 
-	async function handleSubmit(event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
-		event.preventDefault();
-		await saving.run(async () => {
-			let targetArticle = draftArticle;
-			if (!targetArticle) {
-				if (!selectedImage) {
-					onSaved(await createNewsArticle(buildRequest(null)));
-					return;
-				}
-				targetArticle = await createNewsArticle(buildRequest(null, false));
-				setDraftArticle(targetArticle);
+	async function save() {
+		let targetArticle = draftArticle;
+		if (!targetArticle) {
+			if (!selectedImage) {
+				onSaved(await createNewsArticle(buildRequest(null)));
+				return;
 			}
+			targetArticle = await createNewsArticle(buildRequest(null, false));
+			setDraftArticle(targetArticle);
+		}
 
-			let nextImageDocumentId: string | null = null;
-			if (selectedImage) {
-				if (uploadedImageDocumentId) {
-					nextImageDocumentId = uploadedImageDocumentId;
-				} else {
-					const document = await uploadNewsImage(targetArticle.id, selectedImage);
-					nextImageDocumentId = document.id;
-					setUploadedImageDocumentId(document.id);
-				}
+		let nextImageDocumentId: string | null = null;
+		if (selectedImage) {
+			if (uploadedImageDocumentId) {
+				nextImageDocumentId = uploadedImageDocumentId;
+			} else {
+				const document = await uploadNewsImage(targetArticle.id, selectedImage);
+				nextImageDocumentId = document.id;
+				setUploadedImageDocumentId(document.id);
 			}
+		}
 
-			const saved = await updateNewsArticle(targetArticle.id, buildRequest(nextImageDocumentId));
-			setDraftArticle(null);
-			setUploadedImageDocumentId(null);
-			onSaved(saved);
-		});
+		const saved = await updateNewsArticle(targetArticle.id, buildRequest(nextImageDocumentId));
+		setDraftArticle(null);
+		setUploadedImageDocumentId(null);
+		onSaved(saved);
 	}
 
 	function discardUploadedCandidate() {
@@ -120,10 +114,9 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 			title={t("admin.news.createTitle")}
 			backLabel={t("admin.news.backToNews")}
 			onBack={handleCancel}
-			onSubmit={handleSubmit}
+			onSubmit={save}
 			submitLabel={t("admin.news.submitLabel")}
-			loading={saving.busy}
-			error={saving.error}
+			submitError={t("common.errorGeneric", { action: t("admin.news.form.saveAction") })}
 		>
 			<section className="rounded-xl border border-border bg-surface p-5">
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

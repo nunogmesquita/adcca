@@ -47,12 +47,6 @@ function EditionForm({ edition }: Readonly<{ edition: ColoniasEdition | null }>)
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
 	const removal = useAction(t("common.errorGeneric", { action: t("common.errorActions.delete") }));
 
-	const saving = useAction(
-		t("common.errorGeneric", {
-			action: t(edition ? "common.errorActions.save" : "common.errorActions.create"),
-		}),
-	);
-
 	async function save() {
 		const request = {
 			name: values.name.trim(),
@@ -84,17 +78,15 @@ function EditionForm({ edition }: Readonly<{ edition: ColoniasEdition | null }>)
 				}
 				backLabel={t("admin.colonias.editionForm.backLabel")}
 				onBack={() => navigate("/admin/colonias")}
-				onSubmit={(e) => {
-					e.preventDefault();
-					void saving.run(save);
-				}}
+				onSubmit={save}
 				submitLabel={
 					edition
 						? t("admin.colonias.editionForm.submitEdit")
 						: t("admin.colonias.editionForm.submitCreate")
 				}
-				loading={saving.busy}
-				error={saving.error}
+				submitError={t("common.errorGeneric", {
+					action: t(edition ? "common.errorActions.save" : "common.errorActions.create"),
+				})}
 			>
 				<FormSection title={t("admin.colonias.editionForm.sectionDetails")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,4 +1,3 @@
-import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { fetchLevelsBySport, fetchSports } from "@/api/activities";
 import { fetchAthleteById } from "@/api/athletes";
@@ -12,6 +11,7 @@ import {
 	IdDocumentFields,
 	SelectField,
 } from "@/components/form";
+import { Alert } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { RELATION_OPTIONS } from "@/data/constants";
@@ -20,7 +20,6 @@ import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
 import { levelsOpenToAdmin, sportsOpenToAdmin } from "@/utils/activityEligibility";
 import { parseLocalDate } from "@/utils/dateUtils";
-import { errorMessage } from "@/utils/errorMessage";
 import {
 	type IdDocumentType,
 	type IdDocumentValue,
@@ -95,7 +94,6 @@ export function CreateEnrollmentForm({
 	const [observations, setObservations] = useState("");
 	const [imageConsent, setImageConsent] = useState(false);
 
-	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [sports, setSports] = useState<string[]>([]);
 	const [levelsBySport, setLevelsBySport] = useState<Record<string, string[]>>({});
@@ -177,15 +175,7 @@ export function CreateEnrollmentForm({
 		return checks.some(([value, validate]) => value && !validate(value));
 	}
 
-	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
-		e.preventDefault();
-		if (hasValidationErrors()) {
-			setError(msg.formHasErrors);
-			return;
-		}
-		setLoading(true);
-		setError(null);
-
+	async function create() {
 		const request = buildEnrollmentRequest({
 			athleteName,
 			birthDate,
@@ -222,19 +212,8 @@ export function CreateEnrollmentForm({
 			athleteId: athletePreselected ? preselectedAthleteId : undefined,
 		});
 
-		try {
-			await createAdminEnrollment(request, season);
-			onSave();
-		} catch (err) {
-			setError(
-				errorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.createEnrollment") }),
-				),
-			);
-		} finally {
-			setLoading(false);
-		}
+		await createAdminEnrollment(request, season);
+		onSave();
 	}
 
 	return (
@@ -243,11 +222,15 @@ export function CreateEnrollmentForm({
 			subtitle={t("admin.activities.season", { season })}
 			backLabel={t("admin.enrollments.backToEnrollments")}
 			onBack={onCancel}
-			onSubmit={handleSubmit}
+			check={() => (hasValidationErrors() ? msg.formHasErrors : null)}
+			onSubmit={create}
 			submitLabel={t("admin.enrollments.submitLabel")}
-			loading={loading}
-			error={error}
+			submitError={t("common.errorGeneric", {
+				action: t("common.errorActions.createEnrollment"),
+			})}
 		>
+			{error && <Alert>{error}</Alert>}
+
 			{/* Athlete section */}
 			<FormSection title={t("admin.enrollments.form.sectionAthlete")}>
 				{athletePreselected && (

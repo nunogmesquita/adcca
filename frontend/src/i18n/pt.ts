@@ -2231,11 +2231,6 @@ export const pt = {
 				functions: "Funções",
 				hasAccount: "Conta",
 			},
-			staged: {
-				partialFailure:
-					"O treinador foi criado, mas não foi possível enviar: {{documents}}. Envie-os na página do treinador.",
-				openCoach: "Abrir treinador",
-			},
 			account: {
 				invite: "Enviar convite",
 				inviting: "A enviar...",
@@ -3793,9 +3788,11 @@ export const pt = {
 			stagedCc: {
 				athlete: "Documento de identificação do atleta",
 				parent: "Documento de identificação do encarregado de educação",
-				partialFailure:
-					"O registo foi criado, mas não foi possível enviar: {{documents}}. Envie o documento na página do registo.",
-				openRecord: "Abrir registo",
+			},
+			savedWithout: {
+				message:
+					"O registo foi criado, mas não foi possível enviar: {{files}}. Envie o que falta na página do registo.",
+				open: "Abrir registo",
 			},
 			feeOverride: {
 				amountLabel: "Valor mensal (EUR)",

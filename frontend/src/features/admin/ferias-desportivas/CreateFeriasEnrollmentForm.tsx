@@ -1,4 +1,3 @@
-import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { createAdminFeriasEnrollment, fetchAdminFeriasEdition } from "@/api/adminFeriasDesportivas";
@@ -17,7 +16,6 @@ import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
 import { isFeriasAge } from "@/features/ferias-desportivas/feriasAge";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 import { yesterdayIso } from "@/utils/validation";
 
@@ -45,9 +43,6 @@ export function CreateFeriasEnrollmentForm() {
 	const [observations, setObservations] = useState("");
 	const [siblingDiscount, setSiblingDiscount] = useState(false);
 	const [educatorChild, setEducatorChild] = useState(false);
-
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
 
 	const [loadFailed, setLoadFailed] = useState(false);
 	const [attempt, setAttempt] = useState(0);
@@ -104,57 +99,39 @@ export function CreateFeriasEnrollmentForm() {
 		setChildNif("");
 	}
 
-	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
-		e.preventDefault();
-		if (!editionId) return;
+	function problem(): string | null {
 		if (isAdccaAthlete && !selectedAthleteId) {
-			setError(t("admin.feriasDesportivas.form.athleteRequired"));
-			return;
+			return t("admin.feriasDesportivas.form.athleteRequired");
 		}
 		// The camps take children from 6 to 13: told here rather than by the server.
 		if (edition && childBirthDate && !isFeriasAge(childBirthDate, edition.startDate)) {
-			setError(t("ferias.stepChildInfo.ageOutOfRange"));
-			return;
+			return t("ferias.stepChildInfo.ageOutOfRange");
 		}
-		if (selectedDays.length === 0) {
-			setError(t("admin.feriasDesportivas.form.noDaysSelected"));
-			return;
-		}
-		setLoading(true);
-		setError(null);
+		return selectedDays.length === 0 ? t("admin.feriasDesportivas.form.noDaysSelected") : null;
+	}
 
-		try {
-			await createAdminFeriasEnrollment({
-				editionId,
-				// An athlete is billed to their own guardian, whom the backend takes from the record.
-				athleteId: selectedAthleteId ?? undefined,
-				childName,
-				childBirthDate,
-				// Left empty for an athlete, whose NIF is on their record.
-				childNif: childNif || undefined,
-				isAdccaAthlete,
-				selectedDays,
-				observations: observations || undefined,
-				siblingDiscount,
-				// An athlete's answer is on their record.
-				educatorChild:
-					isAdccaAthlete || edition?.educatorDiscountPercent == null ? undefined : educatorChild,
-				// Anyone else's EE is the one typed in; an existing EE is reused, never overwritten.
-				parentName: isAdccaAthlete ? undefined : parentName,
-				parentEmail: isAdccaAthlete ? undefined : parentEmail,
-				parentPhone: !isAdccaAthlete && parentPhone ? parentPhone : undefined,
-			});
-			navigate("/admin/ferias-desportivas");
-		} catch (err) {
-			setError(
-				errorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.createEnrollment") }),
-				),
-			);
-		} finally {
-			setLoading(false);
-		}
+	async function create(editionId: string) {
+		await createAdminFeriasEnrollment({
+			editionId,
+			// An athlete is billed to their own guardian, whom the backend takes from the record.
+			athleteId: selectedAthleteId ?? undefined,
+			childName,
+			childBirthDate,
+			// Left empty for an athlete, whose NIF is on their record.
+			childNif: childNif || undefined,
+			isAdccaAthlete,
+			selectedDays,
+			observations: observations || undefined,
+			siblingDiscount,
+			// An athlete's answer is on their record.
+			educatorChild:
+				isAdccaAthlete || edition?.educatorDiscountPercent == null ? undefined : educatorChild,
+			// Anyone else's EE is the one typed in; an existing EE is reused, never overwritten.
+			parentName: isAdccaAthlete ? undefined : parentName,
+			parentEmail: isAdccaAthlete ? undefined : parentEmail,
+			parentPhone: !isAdccaAthlete && parentPhone ? parentPhone : undefined,
+		});
+		navigate("/admin/ferias-desportivas");
 	}
 
 	// Without an edition (a reload or a typed address) there is nothing to load: back to the list.
@@ -174,10 +151,12 @@ export function CreateFeriasEnrollmentForm() {
 			subtitle={edition.name}
 			backLabel={t("admin.feriasDesportivas.form.backLabel")}
 			onBack={() => navigate("/admin/ferias-desportivas")}
-			onSubmit={handleSubmit}
+			check={problem}
+			onSubmit={() => create(editionId)}
 			submitLabel={t("admin.feriasDesportivas.form.submitLabel")}
-			loading={loading}
-			error={error}
+			submitError={t("common.errorGeneric", {
+				action: t("common.errorActions.createEnrollment"),
+			})}
 		>
 			{/* Child section */}
 			<FormSection title={t("admin.feriasDesportivas.form.sectionChild")}>

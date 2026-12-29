@@ -1,4 +1,3 @@
-import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { createAdminColoniasEnrollment, fetchAdminColoniasEdition } from "@/api/adminColonias";
@@ -15,7 +14,6 @@ import { LoadError, LoadingState, Typeahead, type TypeaheadItem } from "@/compon
 import { SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { yesterdayIso } from "@/utils/validation";
 
@@ -39,9 +37,6 @@ export function CreateColoniasEnrollmentForm() {
 
 	// Resolved parent id from athlete
 	const [resolvedParentId, setResolvedParentId] = useState<string | null>(null);
-
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
 
 	const [loadFailed, setLoadFailed] = useState(false);
 	const [attempt, setAttempt] = useState(0);
@@ -129,40 +124,19 @@ export function CreateColoniasEnrollmentForm() {
 		setSelectedParentId(null);
 	}
 
-	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
-		e.preventDefault();
-		if (!editionId) return;
+	const parentId = isAthlete ? resolvedParentId : selectedParentId;
 
-		const parentId = isAthlete ? resolvedParentId : selectedParentId;
-		if (!parentId) {
-			setError(t("admin.colonias.form.parentRequired"));
-			return;
-		}
-
-		setLoading(true);
-		setError(null);
-
-		try {
-			await createAdminColoniasEnrollment({
-				editionId,
-				parentId,
-				athleteId: isAthlete ? (selectedAthleteId ?? undefined) : undefined,
-				childName,
-				childBirthDate,
-				schoolYear: schoolYear || undefined,
-				observations: observations || undefined,
-			});
-			navigate("/admin/colonias");
-		} catch (err) {
-			setError(
-				errorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.createEnrollment") }),
-				),
-			);
-		} finally {
-			setLoading(false);
-		}
+	async function create(editionId: string, parentId: string) {
+		await createAdminColoniasEnrollment({
+			editionId,
+			parentId,
+			athleteId: isAthlete ? (selectedAthleteId ?? undefined) : undefined,
+			childName,
+			childBirthDate,
+			schoolYear: schoolYear || undefined,
+			observations: observations || undefined,
+		});
+		navigate("/admin/colonias");
 	}
 
 	// Without an edition (a reload or a typed address) there is nothing to load: back to the list.
@@ -182,10 +156,12 @@ export function CreateColoniasEnrollmentForm() {
 			subtitle={edition.name}
 			backLabel={t("admin.colonias.form.backLabel")}
 			onBack={() => navigate("/admin/colonias")}
-			onSubmit={handleSubmit}
+			check={() => (parentId ? null : t("admin.colonias.form.parentRequired"))}
+			onSubmit={() => parentId && create(editionId, parentId)}
 			submitLabel={t("admin.colonias.form.submitLabel")}
-			loading={loading}
-			error={error}
+			submitError={t("common.errorGeneric", {
+				action: t("common.errorActions.createEnrollment"),
+			})}
 		>
 			{/* Mode toggle */}
 			<FormSection title={t("admin.colonias.form.sectionType")}>

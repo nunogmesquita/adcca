@@ -1,4 +1,3 @@
-import type React from "react";
 import { useEffect, useState } from "react";
 import { fetchSports } from "@/api/activities";
 import { type CoachKind, createCoach, type Gender } from "@/api/coaches";
@@ -18,8 +17,9 @@ import {
 } from "@/components/form";
 import { GenderField } from "@/components/form/GenderField";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
-import { Alert, MultiSelectChips } from "@/components/ui";
-import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { MultiSelectChips } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
+import { AdminEntityForm, type SavedWithout } from "@/features/admin/shared/AdminEntityForm";
 import {
 	type StagedFiles,
 	uploadStagedDocuments,
@@ -31,12 +31,11 @@ import {
 	LICENCE_DOCUMENTS,
 	SECURITY_DOCUMENTS,
 } from "@/utils/coachDocuments";
-import { errorMessage } from "@/utils/errorMessage";
 import { hasLicences } from "@/utils/sportRules";
 import {
+	formProblem,
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
-	validationMessages as msg,
 	normalizeIban,
 	validateEmail,
 	validateNif,
@@ -89,18 +88,16 @@ export function CreateCoachForm({
 	const [selectedSports, setSelectedSports] = useState<string[]>([]);
 	const [monthlyPayment, setMonthlyPayment] = useState("");
 	const [files, setFiles] = useState<StagedFiles>({});
-	const [created, setCreated] = useState<{ id: string; failed: string[] } | null>(null);
+	const [savedWithout, setSavedWithout] = useState<SavedWithout | null>(null);
 	const licences = hasLicences(kind, selectedSports);
 	const documents = coachDocumentsOf({ kind, sports: selectedSports, securityManager, staffRoles });
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
 
 	// The server only accepts sports from its own list, so offer exactly that list.
 	useEffect(() => {
 		fetchSports()
 			.then((sports) => setAllSports(sports.toSorted((a, b) => a.localeCompare(b, "pt"))))
-			.catch(() => setError(t("common.loadError")));
+			.catch(reportRequestFailure);
 	}, []);
 
 	function forgetLicences() {
@@ -124,74 +121,57 @@ export function CreateCoachForm({
 		if (!hasLicences(kind, next)) forgetLicences();
 	}
 
-	function hasValidationErrors(): boolean {
-		if (!gender) return true;
-		if (phone && !validatePhone(phone)) return true;
-		if (email && !validateEmail(email)) return true;
-		if (nif && !validateNif(nif)) return true;
-		if (iban && !isValidPtIban(iban)) return true;
-		if (details.postalCode && !validateZipCode(details.postalCode)) return true;
-		if (kind === "STAFF" && staffFunctionsProblem(staffRoles)) return true;
-		return false;
-	}
+	const problem = () =>
+		(kind === "STAFF" ? staffFunctionsProblem(staffRoles) : null) ??
+		formProblem(
+			[gender],
+			[
+				[phone, validatePhone],
+				[email, validateEmail],
+				[nif, validateNif],
+				[iban, isValidPtIban],
+				[details.postalCode, validateZipCode],
+			],
+		);
 
-	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
-		e.preventDefault();
-		// The coach exists but some files did not go up: the button now opens them instead.
-		if (created) {
-			onOpenCoach(created.id);
-			return;
-		}
-		if (hasValidationErrors()) {
-			setError(msg.formHasErrors);
-			return;
-		}
-		setLoading(true);
-		setError(null);
-		try {
-			const coach = await createCoach({
-				fullName,
-				kind,
-				staffRoles: kind === "STAFF" ? staffRoles : undefined,
-				birthDate: birthDate || undefined,
-				gender: gender || "M",
-				sports: selectedSports,
-				phone: phone || undefined,
-				email: email || undefined,
-				nif: nif || undefined,
-				cc: cc || undefined,
-				ccValidity: ccValidity || undefined,
-				iban: iban ? normalizeIban(iban) : undefined,
-				address: details.address || undefined,
-				postalCode: details.postalCode || undefined,
-				city: details.city || undefined,
-				profession: details.profession || undefined,
-				securityManager,
-				tptdNumber: license.tptdNumber || undefined,
-				tptdGrade: license.tptdGrade || undefined,
-				tptdValidity: license.tptdValidity || undefined,
-				uefaGrade: license.uefaGrade || undefined,
-				monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
-			});
-			// A Cédula Profissional staged before the Fisioterapeuta role was dropped is not sent.
-			const toUpload = documents.includes("PHYSIO_LICENCE")
-				? files
-				: without(files, new Set(["PHYSIO_LICENCE"]));
-			const failed =
-				Object.keys(toUpload).length > 0
-					? await uploadStagedDocuments("COACH", coach.id, toUpload)
-					: [];
-			if (failed.length === 0) {
-				onCreated();
-			} else {
-				const labels = documents.filter((d) => failed.includes(d)).map(coachDocumentLabel);
-				setCreated({ id: coach.id, failed: labels });
-			}
-		} catch (err) {
-			setError(errorMessage(err, t("admin.coaches.form.errorCreate")));
-		} finally {
-			setLoading(false);
-		}
+	async function create() {
+		const coach = await createCoach({
+			fullName,
+			kind,
+			staffRoles: kind === "STAFF" ? staffRoles : undefined,
+			birthDate: birthDate || undefined,
+			gender: gender || "M",
+			sports: selectedSports,
+			phone: phone || undefined,
+			email: email || undefined,
+			nif: nif || undefined,
+			cc: cc || undefined,
+			ccValidity: ccValidity || undefined,
+			iban: iban ? normalizeIban(iban) : undefined,
+			address: details.address || undefined,
+			postalCode: details.postalCode || undefined,
+			city: details.city || undefined,
+			profession: details.profession || undefined,
+			securityManager,
+			tptdNumber: license.tptdNumber || undefined,
+			tptdGrade: license.tptdGrade || undefined,
+			tptdValidity: license.tptdValidity || undefined,
+			uefaGrade: license.uefaGrade || undefined,
+			monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
+		});
+		// A Cédula Profissional staged before the Fisioterapeuta role was dropped is not sent.
+		const toUpload = documents.includes("PHYSIO_LICENCE")
+			? files
+			: without(files, new Set(["PHYSIO_LICENCE"]));
+		const failed =
+			Object.keys(toUpload).length > 0
+				? await uploadStagedDocuments("COACH", coach.id, toUpload)
+				: [];
+		if (failed.length === 0) return onCreated();
+		setSavedWithout({
+			files: documents.filter((d) => failed.includes(d)).map(coachDocumentLabel),
+			open: () => onOpenCoach(coach.id),
+		});
 	}
 
 	return (
@@ -199,112 +179,104 @@ export function CreateCoachForm({
 			title={t("admin.coaches.form.title")}
 			backLabel={t("admin.coaches.backToList")}
 			onBack={onCancel}
-			onSubmit={handleSubmit}
-			submitLabel={
-				created ? t("admin.coaches.staged.openCoach") : t("admin.coaches.form.createBtn")
-			}
-			loading={loading}
-			error={error}
+			check={problem}
+			onSubmit={create}
+			submitLabel={t("admin.coaches.form.createBtn")}
+			submitError={t("admin.coaches.form.errorCreate")}
+			savedWithout={savedWithout}
 			maxWidth="max-w-2xl"
 		>
-			{created && (
-				<Alert tone="warning" className="mb-6">
-					{t("admin.coaches.staged.partialFailure", { documents: created.failed.join(", ") })}
-				</Alert>
-			)}
-			<fieldset disabled={created !== null} className={created ? "opacity-60" : ""}>
-				<FormSection title={t("admin.coaches.form.sectionPersonal")}>
-					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-						<Field
-							label={t("admin.coaches.form.labelFullName")}
-							value={fullName}
-							onChange={setFullName}
-							required
-							maxLength={255}
+			<FormSection title={t("admin.coaches.form.sectionPersonal")}>
+				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+					<Field
+						label={t("admin.coaches.form.labelFullName")}
+						value={fullName}
+						onChange={setFullName}
+						required
+						maxLength={255}
+					/>
+					<Field
+						label={t("admin.coaches.form.labelBirthDate")}
+						value={birthDate}
+						type="date"
+						onChange={setBirthDate}
+					/>
+					<GenderField value={gender} onChange={setGender} required />
+					<PhoneField value={phone} onChange={setPhone} />
+					<EmailField value={email} onChange={setEmail} />
+					<NifField value={nif} onChange={setNif} />
+					<Field
+						label={t("admin.coaches.form.labelCc")}
+						value={cc}
+						onChange={setCc}
+						maxLength={14}
+					/>
+					<Field
+						label={t("admin.coaches.form.labelCcValidity")}
+						value={ccValidity}
+						type="date"
+						onChange={setCcValidity}
+					/>
+					<Field
+						label={t("admin.coaches.form.labelIban")}
+						value={iban}
+						onChange={setIban}
+						maxLength={IBAN_MAX_LENGTH}
+						validate={isValidPtIban}
+						errorMessage={t("admin.coaches.form.errorInvalidIban")}
+					/>
+					<Field
+						label={t("admin.coaches.form.labelMonthlyPayment")}
+						value={monthlyPayment}
+						type="number"
+						onChange={setMonthlyPayment}
+					/>
+					<CoachDetailsFields value={details} onChange={setDetails} />
+				</div>
+			</FormSection>
+
+			<FormSection title={t("admin.coaches.form.labelKind")}>
+				<CoachKindField value={kind} onChange={changeKind} />
+				{kind === "STAFF" && (
+					<div className="mt-4">
+						<StaffFunctionPicker
+							value={staffRoles}
+							onChange={setStaffRoles}
+							options={STAFF_ROLES}
+							legend={t("admin.coaches.staffRoles.title")}
+							hint={t("admin.coaches.staffRoles.hint")}
 						/>
-						<Field
-							label={t("admin.coaches.form.labelBirthDate")}
-							value={birthDate}
-							type="date"
-							onChange={setBirthDate}
-						/>
-						<GenderField value={gender} onChange={setGender} required />
-						<PhoneField value={phone} onChange={setPhone} />
-						<EmailField value={email} onChange={setEmail} />
-						<NifField value={nif} onChange={setNif} />
-						<Field
-							label={t("admin.coaches.form.labelCc")}
-							value={cc}
-							onChange={setCc}
-							maxLength={14}
-						/>
-						<Field
-							label={t("admin.coaches.form.labelCcValidity")}
-							value={ccValidity}
-							type="date"
-							onChange={setCcValidity}
-						/>
-						<Field
-							label={t("admin.coaches.form.labelIban")}
-							value={iban}
-							onChange={setIban}
-							maxLength={IBAN_MAX_LENGTH}
-							validate={isValidPtIban}
-							errorMessage={t("admin.coaches.form.errorInvalidIban")}
-						/>
-						<Field
-							label={t("admin.coaches.form.labelMonthlyPayment")}
-							value={monthlyPayment}
-							type="number"
-							onChange={setMonthlyPayment}
-						/>
-						<CoachDetailsFields value={details} onChange={setDetails} />
 					</div>
-				</FormSection>
-
-				<FormSection title={t("admin.coaches.form.labelKind")}>
-					<CoachKindField value={kind} onChange={changeKind} />
-					{kind === "STAFF" && (
-						<div className="mt-4">
-							<StaffFunctionPicker
-								value={staffRoles}
-								onChange={setStaffRoles}
-								options={STAFF_ROLES}
-								legend={t("admin.coaches.staffRoles.title")}
-								hint={t("admin.coaches.staffRoles.hint")}
-							/>
-						</div>
-					)}
-					<CheckboxField
-						label={t("admin.coaches.securityManager.label")}
-						info={{
-							title: t("admin.coaches.securityManager.label"),
-							text: t("admin.coaches.securityManager.info"),
-						}}
-						checked={securityManager}
-						onChange={changeSecurityManager}
-					/>
-				</FormSection>
-
-				{licences && (
-					<FormSection title={t("admin.coaches.sections.license")}>
-						<CoachLicenseFields value={license} onChange={setLicense} />
-					</FormSection>
 				)}
+				<CheckboxField
+					label={t("admin.coaches.securityManager.label")}
+					info={{
+						title: t("admin.coaches.securityManager.label"),
+						text: t("admin.coaches.securityManager.info"),
+					}}
+					checked={securityManager}
+					onChange={changeSecurityManager}
+				/>
+			</FormSection>
 
-				<FormSection title={t("admin.coaches.sections.documents")}>
-					<StagedDocuments
-						documents={documents}
-						files={files}
-						onChange={setFiles}
-						disabled={created !== null}
-					/>
+			{licences && (
+				<FormSection title={t("admin.coaches.sections.license")}>
+					<CoachLicenseFields value={license} onChange={setLicense} />
 				</FormSection>
+			)}
 
-				<FormSection title={t("admin.coaches.form.sportsLabel")}>
-					<MultiSelectChips options={allSports} selected={selectedSports} onChange={changeSports} />
-				</FormSection>
-			</fieldset>
+			<FormSection title={t("admin.coaches.sections.documents")}>
+				<StagedDocuments
+					documents={documents}
+					files={files}
+					onChange={setFiles}
+					disabled={savedWithout !== null}
+				/>
+			</FormSection>
+
+			<FormSection title={t("admin.coaches.form.sportsLabel")}>
+				<MultiSelectChips options={allSports} selected={selectedSports} onChange={changeSports} />
+			</FormSection>
 		</AdminEntityForm>
 	);
 }

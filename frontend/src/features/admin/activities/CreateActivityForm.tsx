@@ -1,8 +1,6 @@
-import type React from "react";
 import { useEffect } from "react";
 import { createActivity } from "@/api/activities";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
-import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { type ActivityFormValues, activityFormError, toActivityRequest } from "./activityForm";
 import { ActivityFormFields } from "./components/ActivityFormFields";
@@ -24,7 +22,6 @@ export function CreateActivityForm({
 	onSave,
 	onCancel,
 }: Readonly<CreateActivityFormProps>) {
-	const creation = useAction(t("common.errorGeneric", { action: t("common.errorActions.create") }));
 	const { keepsOverlaps, overlapQuestion } = useOverlapQuestion();
 	const form = useActivityForm({
 		program: "Regular",
@@ -37,15 +34,10 @@ export function CreateActivityForm({
 		loadLists();
 	}, [loadLists]);
 
-	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
-		e.preventDefault();
-		const problem = activityFormError(values);
-		creation.setError(problem);
-		if (problem || !(await keepsOverlaps(values.schedule))) return;
-		await creation.run(async () => {
-			await createActivity({ season, sport: values.sport, ...toActivityRequest(values) });
-			onSave();
-		});
+	async function create() {
+		if (!(await keepsOverlaps(values.schedule))) return;
+		await createActivity({ season, sport: values.sport, ...toActivityRequest(values) });
+		onSave();
 	}
 
 	return (
@@ -55,10 +47,10 @@ export function CreateActivityForm({
 				subtitle={t("admin.activities.season", { season })}
 				backLabel={t("admin.activities.backToActivities")}
 				onBack={onCancel}
-				onSubmit={handleSubmit}
+				check={() => activityFormError(values)}
+				onSubmit={create}
 				submitLabel={t("admin.activities.submitLabel")}
-				loading={creation.busy}
-				error={creation.error}
+				submitError={t("common.errorGeneric", { action: t("common.errorActions.create") })}
 			>
 				<ActivityFormFields form={form} isEdit={false} />
 			</AdminEntityForm>

@@ -21,7 +21,6 @@ import { PercentToggle } from "@/components/form/PercentToggle";
 import { Button, LoadError, LoadingState } from "@/components/ui";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
-import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
@@ -142,12 +141,6 @@ function EditionForm({ edition }: Readonly<{ edition: FeriasDesportivasEdition |
 		};
 	}, [startDate, endDate]);
 
-	const saving = useAction(
-		t("common.errorGeneric", {
-			action: t(isEdit ? "common.errorActions.save" : "common.errorActions.create"),
-		}),
-	);
-
 	async function save() {
 		// The poster is uploaded to an edition that exists, so a new edition is created first. If
 		// the upload then fails, trying again updates that edition instead of creating a second.
@@ -182,17 +175,15 @@ function EditionForm({ edition }: Readonly<{ edition: FeriasDesportivasEdition |
 			}
 			backLabel={t("admin.feriasDesportivas.editionForm.backLabel")}
 			onBack={() => navigate("/admin/ferias-desportivas")}
-			onSubmit={(e) => {
-				e.preventDefault();
-				void saving.run(save);
-			}}
+			onSubmit={save}
 			submitLabel={
 				isEdit
 					? t("admin.feriasDesportivas.editionForm.submitEdit")
 					: t("admin.feriasDesportivas.editionForm.submitCreate")
 			}
-			loading={saving.busy}
-			error={saving.error}
+			submitError={t("common.errorGeneric", {
+				action: t(isEdit ? "common.errorActions.save" : "common.errorActions.create"),
+			})}
 		>
 			{draftRestored && !isEdit && (
 				<div className="flex flex-wrap items-center justify-between gap-2 rounded border border-outline bg-surface-dim px-3 py-2 text-sm text-on-surface-variant">
