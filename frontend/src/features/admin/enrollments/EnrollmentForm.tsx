@@ -42,6 +42,7 @@ function toFields(e: EnrollmentSubmissionAdmin): EnrollmentFormFields {
 		athleteNif: e.athlete.nif ?? "",
 		athleteCc: e.athlete.cc ?? "",
 		athleteIdDocumentType: e.athlete.idDocumentType ?? "CITIZEN_CARD",
+		athleteCcValidity: e.athlete.ccValidity ?? "",
 		address: e.athlete.address ?? "",
 		zipCode: e.athlete.zipCode ?? "",
 		city: e.athlete.city ?? "",
@@ -323,6 +324,7 @@ function AthleteFields({ fields: f, onChange, onFile }: Readonly<SectionFieldsPr
 			athleteCc={f.athleteCc}
 			athleteIdDocumentType={f.athleteIdDocumentType}
 			athleteDocumentOnFile={onFile?.athlete}
+			athleteCcValidity={f.athleteCcValidity}
 			address={f.address}
 			zipCode={f.zipCode}
 			city={f.city}
@@ -339,6 +341,7 @@ function AthleteFields({ fields: f, onChange, onFile }: Readonly<SectionFieldsPr
 			onAthleteNif={(athleteNif) => set({ athleteNif })}
 			onAthleteCc={(athleteCc) => set({ athleteCc })}
 			onAthleteIdDocumentType={(athleteIdDocumentType) => set({ athleteIdDocumentType })}
+			onAthleteCcValidity={(athleteCcValidity) => set({ athleteCcValidity })}
 			onAddress={(address) => set({ address })}
 			onZipCode={(zipCode) => set({ zipCode })}
 			onCity={(city) => set({ city })}

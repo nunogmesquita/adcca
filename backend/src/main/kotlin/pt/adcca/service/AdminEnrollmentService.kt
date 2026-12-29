@@ -361,6 +361,7 @@ class AdminEnrollmentService(
                 nif = athlete.nif,
                 cc = athlete.cc,
                 idDocumentType = athlete.idDocumentType,
+                ccValidity = athlete.ccValidity?.toString(),
                 address = athlete.address,
                 zipCode = athlete.zipCode,
                 city = athlete.city,

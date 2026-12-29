@@ -27,6 +27,7 @@ interface AthleteFieldsGridProps {
 	athleteIdDocumentType: IdDocumentType;
 	/** The document on file: an unchanged CC is not held to the check digit. */
 	athleteDocumentOnFile?: IdDocumentValue | null;
+	athleteCcValidity: string;
 	address: string;
 	zipCode: string;
 	city: string;
@@ -46,6 +47,7 @@ interface AthleteFieldsGridProps {
 	onAthleteNif: (v: string) => void;
 	onAthleteCc: (v: string) => void;
 	onAthleteIdDocumentType: (v: IdDocumentType) => void;
+	onAthleteCcValidity: (v: string) => void;
 	onAddress: (v: string) => void;
 	onZipCode: (v: string) => void;
 	onCity: (v: string) => void;
@@ -65,6 +67,7 @@ export function AthleteFieldsGrid({
 	athleteCc,
 	athleteIdDocumentType,
 	athleteDocumentOnFile,
+	athleteCcValidity,
 	address,
 	zipCode,
 	city,
@@ -82,6 +85,7 @@ export function AthleteFieldsGrid({
 	onAthleteNif,
 	onAthleteCc,
 	onAthleteIdDocumentType,
+	onAthleteCcValidity,
 	onAddress,
 	onZipCode,
 	onCity,
@@ -146,6 +150,13 @@ export function AthleteFieldsGrid({
 				original={athleteDocumentOnFile}
 				editing={editing}
 				typeClassName={inDialog ? "sm:col-span-2" : "sm:col-span-2 lg:col-span-3"}
+			/>
+			<Field
+				label={t("components.idDocument.validityLabel")}
+				value={athleteCcValidity}
+				type="date"
+				editing={editing}
+				onChange={onAthleteCcValidity}
 			/>
 			<Field
 				label={t("admin.shared.fieldLabels.address")}

@@ -23,6 +23,7 @@ export interface AthleteAdmin {
 	nif: string | null;
 	cc: string | null;
 	idDocumentType?: IdDocumentType;
+	ccValidity: string | null;
 	address: string | null;
 	zipCode: string | null;
 	city: string | null;
@@ -65,6 +66,7 @@ export interface CreateAdminEnrollmentRequest {
 		nif?: string;
 		cc?: string;
 		idDocumentType?: IdDocumentType;
+		ccValidity?: string;
 		address?: string;
 		zipCode?: string;
 		city?: string;
