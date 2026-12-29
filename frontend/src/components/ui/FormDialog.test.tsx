@@ -74,6 +74,23 @@ describe("FormDialog", () => {
 		expect(onClose).toHaveBeenCalledTimes(2);
 	});
 
+	it("lets a button of its own act, and says why that failed", async () => {
+		const remove = vi.fn().mockRejectedValue(new Error("Este bloco já tem unidades de treino."));
+		const { onSubmit } = show({
+			footerStart: (run) => (
+				<button type="button" onClick={() => run(remove)}>
+					Eliminar
+				</button>
+			),
+		});
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar" }));
+
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"Este bloco já tem unidades de treino.",
+		);
+		expect(onSubmit).not.toHaveBeenCalled();
+	});
+
 	it("only shows the form when it is read-only", () => {
 		show({ readOnly: true });
 		expect(screen.getByLabelText("Nome")).toBeDisabled();

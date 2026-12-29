@@ -8,7 +8,7 @@ interface DeleteEventConfirmProps {
 	readonly event: TeamEvent;
 	/** What deleting a game would also delete, so a game with data asks for a typed word. */
 	readonly loadAtStake?: () => Promise<AtStake>;
-	readonly loading: boolean;
+	readonly loading?: boolean;
 	/** FOLLOWING also deletes the later events of its weekly series. */
 	readonly onConfirm: (scope: SeriesScope) => void;
 	readonly onCancel: () => void;
@@ -18,7 +18,7 @@ interface DeleteEventConfirmProps {
 export function DeleteEventConfirm({
 	event,
 	loadAtStake,
-	loading,
+	loading = false,
 	onConfirm,
 	onCancel,
 }: DeleteEventConfirmProps) {

@@ -22,8 +22,11 @@ export interface FormDialogProps {
 	/** What the button says while the form is sent; "A guardar..." when left out. */
 	submittingLabel?: string;
 	submitDisabled?: boolean;
-	/** On the left of the footer, e.g. a delete button or a link to the full record. */
-	footerStart?: ReactNode;
+	/**
+	 * On the left of the footer, e.g. a link to the full record. A button that does something of its
+	 * own, such as deleting, does it through `run`: the dialog then waits, and says why it failed.
+	 */
+	footerStart?: ReactNode | ((run: (work: () => unknown) => void) => ReactNode);
 	/** Leaves the checks to `check` instead of the browser's own. */
 	noValidate?: boolean;
 	/** Only shows the form: its fields are off, and Fechar replaces both buttons. */
@@ -55,29 +58,33 @@ function OpenFormDialog({
 	readOnly = false,
 	children,
 }: Readonly<Omit<FormDialogProps, "open">>) {
-	const [sending, setSending] = useState(false);
+	const [busy, setBusy] = useState<"submit" | "other" | null>(null);
 	const [problem, setProblem] = useState<ReactNode>(null);
 
-	async function submit(event: FormEvent) {
-		event.preventDefault();
-		if (readOnly) return;
-		const found = check?.();
-		setProblem(found);
-		if (found) return;
-		setSending(true);
+	async function run(work: () => unknown, what: "submit" | "other" = "other") {
+		setBusy(what);
+		setProblem(null);
 		try {
-			await onSubmit();
+			await work();
 		} catch (err) {
 			setProblem(errorMessage(err, t("common.requestError")));
 		} finally {
-			setSending(false);
+			setBusy(null);
 		}
+	}
+
+	async function submit(event: FormEvent) {
+		event.preventDefault();
+		if (readOnly || busy) return;
+		const found = check?.();
+		setProblem(found);
+		if (!found) await run(onSubmit, "submit");
 	}
 
 	return (
 		<Dialog
 			open
-			onClose={sending ? () => {} : onClose}
+			onClose={busy ? () => {} : onClose}
 			title={title}
 			description={description}
 			maxWidth={maxWidth}
@@ -88,16 +95,22 @@ function OpenFormDialog({
 				</fieldset>
 				{problem && <Alert className="mt-4">{problem}</Alert>}
 				<DialogFooter>
-					{footerStart && <div className="sm:mr-auto *:w-full sm:*:w-auto">{footerStart}</div>}
-					<Button variant="outline" onClick={onClose} disabled={sending}>
+					{footerStart && (
+						<fieldset disabled={busy !== null} className="min-w-0 sm:mr-auto *:w-full sm:*:w-auto">
+							{typeof footerStart === "function"
+								? footerStart((work) => void run(work))
+								: footerStart}
+						</fieldset>
+					)}
+					<Button variant="outline" onClick={onClose} disabled={busy !== null}>
 						{readOnly ? t("common.close") : t("common.cancel")}
 					</Button>
 					{!readOnly && (
 						<Button
 							type="submit"
-							loading={sending}
+							loading={busy === "submit"}
 							loadingText={submittingLabel}
-							disabled={submitDisabled}
+							disabled={submitDisabled || busy !== null}
 						>
 							{submitLabel}
 						</Button>

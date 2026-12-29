@@ -5902,8 +5902,6 @@ export const pt = {
 				save: "Adicionar",
 				saveEdit: "Guardar",
 				saving: "A guardar...",
-				cancel: "Cancelar",
-				errorSave: "Não foi possível guardar o documento.",
 				errorUpload: "Não foi possível carregar o ficheiro.",
 			},
 			edit: {
@@ -6539,7 +6537,6 @@ export const pt = {
 				expected: "O que esperar",
 				save: "Criar teste",
 				saveEdit: "Guardar teste",
-				error: "Não foi possível guardar o teste.",
 			},
 			test: {
 				explain: "Como se faz: {{name}}",

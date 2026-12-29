@@ -1,11 +1,8 @@
 import { useState } from "react";
 import type { StaffFunction, StaffFunctionEntry } from "@/api/coachTeams";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { FormDialog } from "@/components/ui/FormDialog";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 
 interface StaffFunctionsDialogProps {
 	readonly name: string;
@@ -26,43 +23,16 @@ export function StaffFunctionsDialog({
 	onClose,
 }: StaffFunctionsDialogProps) {
 	const [functions, setFunctions] = useState<StaffFunctionEntry[]>([...initial]);
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const problem = staffFunctionsProblem(functions);
-
-	const submit = async (e: React.SyntheticEvent) => {
-		e.preventDefault();
-		if (problem) return;
-		setSaving(true);
-		setError(null);
-		try {
-			await onSave(functions);
-		} catch (err) {
-			setError(errorMessage(err, t("coach.staff.errorSave")));
-		} finally {
-			setSaving(false);
-		}
-	};
 
 	return (
-		<Dialog open onClose={onClose} title={t("coach.staff.functionsFor", { name })}>
-			<form onSubmit={submit}>
-				{error && <Alert className="mb-3">{error}</Alert>}
-				<StaffFunctionPicker value={functions} onChange={setFunctions} options={options} />
-				<DialogFooter>
-					<Button type="button" variant="outline" onClick={onClose}>
-						{t("common.cancel")}
-					</Button>
-					<Button
-						type="submit"
-						loading={saving}
-						loadingText={t("common.saving")}
-						disabled={saving || problem !== null}
-					>
-						{t("coach.staff.saveFunctions")}
-					</Button>
-				</DialogFooter>
-			</form>
-		</Dialog>
+		<FormDialog
+			title={t("coach.staff.functionsFor", { name })}
+			submitLabel={t("coach.staff.saveFunctions")}
+			submitDisabled={staffFunctionsProblem(functions) !== null}
+			onSubmit={() => onSave(functions)}
+			onClose={onClose}
+		>
+			<StaffFunctionPicker value={functions} onChange={setFunctions} options={options} />
+		</FormDialog>
 	);
 }
