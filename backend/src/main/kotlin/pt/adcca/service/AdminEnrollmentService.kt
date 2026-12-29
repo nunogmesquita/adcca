@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.AdminParentRequest
 import pt.adcca.controller.dto.AthleteAdminResponse
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSelectionAdmin
@@ -100,17 +101,7 @@ class AdminEnrollmentService(
         val existing = request.athleteId?.let { id ->
             athleteRepository.findById(id).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
         }
-        val parent = existing?.parent ?: parentService.findOrCreate(
-            email = request.parent.email,
-            name = request.parent.name,
-            phone = request.parent.phone,
-            nif = request.parent.nif,
-            cc = request.parent.cc,
-            ccValidity = request.parent.ccValidity,
-            relation = ParentRelation.valueOf(request.parent.relation),
-            whatsAppConsent = request.parent.whatsAppConsent,
-            idDocumentType = request.parent.idDocumentType,
-        )
+        val parent = existing?.parent ?: guardianOf(request.parent)
         val athlete = if (existing != null) {
             // An existing athlete gets the new activities only: no second record, nothing to dedupe.
             requireNotAlreadyEnrolled(existing, season, request.selections)
@@ -157,6 +148,31 @@ class AdminEnrollmentService(
         )
 
         return mapToAdminResponse(saved)
+    }
+
+    /**
+     * The guardian of a new athlete. One already on file (same email) takes what was typed and keeps the
+     * rest: a field left blank or a consent left unticked changes nothing.
+     */
+    private fun guardianOf(typed: AdminParentRequest): Parent {
+        val onFile = parentRepository.findByEmailIncludingDeleted(typed.email.trim().lowercase()).orElse(null)
+        val before = onFile?.let { FamilyFields.of(it) }
+        val keepsDocument = onFile != null && typed.cc.isNullOrBlank()
+        val parent = parentService.findOrCreate(
+            email = typed.email,
+            name = typed.name,
+            phone = typed.phone,
+            nif = typed.nif?.ifBlank { null } ?: onFile?.nif,
+            cc = if (keepsDocument) onFile.cc else typed.cc,
+            ccValidity = typed.ccValidity ?: onFile?.ccValidity,
+            relation = ParentRelation.valueOf(typed.relation),
+            whatsAppConsent = typed.whatsAppConsent || onFile?.whatsAppConsent == true,
+            idDocumentType = if (keepsDocument) onFile.idDocumentType else typed.idDocumentType,
+        )
+        if (before != null) {
+            familyChangeLog.recordEdit(parent.id!!, null, ParentChangeActor.ADMIN, before, FamilyFields.of(parent))
+        }
+        return parent
     }
 
     private fun requireNotAlreadyEnrolled(
