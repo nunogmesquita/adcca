@@ -9,7 +9,6 @@ import java.util.UUID
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.controller.dto.BlackoutRequest
 import pt.adcca.controller.dto.BlackoutResponse
 import pt.adcca.controller.dto.GameDetailsResponse
 import pt.adcca.controller.dto.PeriodNoteResponse
@@ -25,11 +24,9 @@ import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.PeriodNote
-import pt.adcca.model.SeasonBlackout
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.TeamSeason
-import pt.adcca.model.enums.BlackoutKind
 import pt.adcca.model.enums.SeriesScope
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CoachRepository
@@ -286,33 +283,6 @@ class TeamCalendarService(
     private fun String?.orNullIfBlank(): String? = this?.trim()?.ifEmpty { null }
 
     private fun lisbonDay(instant: Instant): LocalDate = instant.atZone(CalendarRules.LISBON).toLocalDate()
-
-    @Transactional
-    fun addBlackout(teamId: UUID, coachId: UUID, request: BlackoutRequest): BlackoutResponse {
-        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
-        val start = request.startDate!!
-        val end = request.endDate!!
-        if (end.isBefore(start)) throw BadRequestException(Messages.BLACKOUT_DATES)
-        val blackout = SeasonBlackout(
-            team.activity.season,
-            teamId,
-            BlackoutKind.TEAM,
-            request.name!!.trim(),
-            start,
-            end,
-        )
-        return blackoutRepository.save(blackout).toResponse()
-    }
-
-    @Transactional
-    fun removeBlackout(teamId: UUID, blackoutId: UUID, coachId: UUID) {
-        accessibleTeam(teamId, coachId, TeamAccess.WRITE)
-        val blackout = blackoutRepository.findById(
-            blackoutId,
-        ).orElseThrow { NotFoundException(Messages.BLACKOUT_NOT_FOUND) }
-        if (blackout.teamId != teamId) throw NotFoundException(Messages.BLACKOUT_NOT_FOUND)
-        blackoutRepository.delete(blackout)
-    }
 
     /** Saves the objectives of a month; an empty note removes it. */
     @Transactional
