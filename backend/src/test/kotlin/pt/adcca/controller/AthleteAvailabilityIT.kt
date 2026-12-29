@@ -1,7 +1,6 @@
 package pt.adcca.controller
 
 import java.math.BigDecimal
-import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import org.junit.jupiter.api.BeforeEach
@@ -14,14 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.error.ForbiddenException
 import pt.adcca.service.CoachAuthService
@@ -57,7 +51,6 @@ import pt.adcca.repository.TeamRepository
 /** Whether an athlete is injured and how much they train, limited by who is looking. */
 class AthleteAvailabilityIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
@@ -72,7 +65,6 @@ class AthleteAvailabilityIT : IntegrationTestBase() {
     // With Cognito off in tests there is only ever one coach, so the caller is chosen by the token's subject.
     @MockitoBean private lateinit var coachAuthService: CoachAuthService
 
-    private lateinit var mvc: MockMvc
     private lateinit var current: Team
     private lateinit var past: Team
     private lateinit var ana: Athlete
@@ -87,7 +79,6 @@ class AthleteAvailabilityIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         coachRepository.findAll().forEach {
             it.cognitoSub = null
             coachRepository.save(it)

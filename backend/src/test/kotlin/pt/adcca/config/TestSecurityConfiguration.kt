@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
  * - a [JwtDecoder] that rejects every bearer token, since tests have no Cognito issuer and
  *   authenticate through `jwt()` request post-processors instead of real tokens;
  * - a MockMvc default request carrying an ADMIN JWT, so existing controller tests keep exercising
- *   admin endpoints. Tests about other roles build their own MockMvc without this default.
+ *   admin endpoints. Tests about other roles use [pt.adcca.IntegrationTestBase.mvc], which has no default.
  */
 @TestConfiguration(proxyBeanMethods = false)
 class TestSecurityConfiguration {

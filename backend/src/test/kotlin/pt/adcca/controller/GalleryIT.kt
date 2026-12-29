@@ -17,17 +17,12 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
@@ -61,7 +56,6 @@ import pt.adcca.service.StorageService
 /** The team gallery: who may open and change it, uploads, and what parents see. */
 class GalleryIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var tokenService: ParentVerificationTokenService
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var parentRepository: ParentRepository
@@ -76,7 +70,6 @@ class GalleryIT : IntegrationTestBase() {
     @Autowired private lateinit var documentRepository: DocumentRepository
     @MockitoBean private lateinit var storageService: StorageService
 
-    private lateinit var mvc: MockMvc
     private lateinit var me: Coach
     private lateinit var activity: Activity
     private lateinit var teamA: Team
@@ -90,7 +83,6 @@ class GalleryIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         seasonRepository.saveAndFlush(Season(name = season, isActive = true))
         coachRepository.findAll().forEach {
             it.cognitoSub = null

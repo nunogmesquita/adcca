@@ -9,12 +9,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
@@ -47,7 +42,6 @@ import pt.adcca.repository.TeamRepository
 /** `GET /athletes/{id}/teams`: an athlete on a Futsal team and a Ginástica team, plus an old season. */
 class AthleteTeamsIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
@@ -58,7 +52,6 @@ class AthleteTeamsIT : IntegrationTestBase() {
     @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var athlete: Athlete
     private lateinit var futsalTeam: Team
     private lateinit var gymTeam: Team
@@ -68,7 +61,6 @@ class AthleteTeamsIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
         seasonRepository.findByName(SEASON).orElseGet { seasonRepository.saveAndFlush(Season(name = SEASON)) }
             .also { it.isActive = true; seasonRepository.saveAndFlush(it) }

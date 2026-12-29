@@ -7,12 +7,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Coach
@@ -36,7 +31,6 @@ import pt.adcca.model.enums.HomeAway
 /** The coach's own training sessions across their teams, over HTTP. */
 class CoachSessionsIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
@@ -45,7 +39,6 @@ class CoachSessionsIT : IntegrationTestBase() {
     @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
     @Autowired private lateinit var gameDetailsRepository: GameDetailsRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var mine: Team
     private lateinit var taken: TeamEvent
 
@@ -53,7 +46,6 @@ class CoachSessionsIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
         val me = coachRepository.save(Coach(name = "Sessions Me").apply { cognitoSub = "coach-sessions-sub" })
         val other = coachRepository.save(Coach(name = "Sessions Other"))

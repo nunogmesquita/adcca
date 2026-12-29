@@ -1,19 +1,13 @@
 package pt.adcca.security
 
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 
 /**
@@ -22,17 +16,8 @@ import pt.adcca.IntegrationTestBase
  */
 class CoachAccessIT : IntegrationTestBase() {
 
-    @Autowired
-    private lateinit var context: WebApplicationContext
-
-    private lateinit var mvc: MockMvc
 
     private val coach = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-
-    @BeforeEach
-    fun buildMockMvc() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-    }
 
     @Test
     fun `coach cannot reach admin-only areas`() {

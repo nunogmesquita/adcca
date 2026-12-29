@@ -1,20 +1,14 @@
 package pt.adcca.controller
 
 import java.util.UUID
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.web.servlet.MockHttpServletRequestDsl
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
@@ -24,16 +18,9 @@ import pt.adcca.service.ParentVerificationTokenService
 /** How far each account has read the "Novidades": its own, per portal, and never backwards. */
 class WhatsNewReadIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var tokenService: ParentVerificationTokenService
     @Autowired private lateinit var parentRepository: ParentRepository
 
-    private lateinit var mvc: MockMvc
-
-    @BeforeEach
-    fun buildMockMvc() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-    }
 
     @Test
     fun `an account that never read any answers 0, then the last one it read`() {

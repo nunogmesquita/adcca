@@ -9,14 +9,9 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Coach
@@ -35,7 +30,6 @@ import pt.adcca.repository.TrainingBlockRepository
 /** A team's season plan and blocks over HTTP, as a coach of that team. */
 class SeasonPlanIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
@@ -43,7 +37,6 @@ class SeasonPlanIT : IntegrationTestBase() {
     @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var blockRepository: TrainingBlockRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var team: Team
     private lateinit var foreign: Team
 
@@ -52,7 +45,6 @@ class SeasonPlanIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         seasonRepository.saveAndFlush(Season(name = "2026/2027").apply { isActive = true })
         val me = coachRepository.save(Coach(name = "Plan Me").apply { cognitoSub = "season-plan-sub" })
         team = teamOf("Iniciados A", me)

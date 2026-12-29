@@ -7,12 +7,8 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.post
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Athlete
 import pt.adcca.model.Parent
@@ -25,7 +21,6 @@ import pt.adcca.repository.ParentRepository
 class CcRenewalControllerIT : IntegrationTestBase() {
 
     @Autowired private lateinit var mockMvc: MockMvc
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var parentRepository: ParentRepository
     @Autowired private lateinit var athleteRepository: AthleteRepository
 
@@ -71,8 +66,6 @@ class CcRenewalControllerIT : IntegrationTestBase() {
     @Test
     fun `a coach cannot ask`() {
         val athlete = athlete(ccValidity = LocalDate.of(2026, 12, 20))
-        val mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-
         mvc.post(url(athlete.id!!)) {
             with(jwt().authorities(SimpleGrantedAuthority("ROLE_COACH")))
         }.andExpect { status { isForbidden() } }

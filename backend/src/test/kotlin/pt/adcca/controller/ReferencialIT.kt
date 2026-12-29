@@ -2,32 +2,17 @@ package pt.adcca.controller
 
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsInAnyOrder
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 
 /** The vocabulary as the coaching course's slides give it. */
 class ReferencialIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
-
-    private lateinit var mvc: MockMvc
     private val coach = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
     private val url = "/api/v1/coach/referencial"
-
-    @BeforeEach
-    fun setUp() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-    }
 
     private fun fundamentosOf(principle: String) = "$.principles[?(@.code=='$principle')].fundamentos[*]"
 

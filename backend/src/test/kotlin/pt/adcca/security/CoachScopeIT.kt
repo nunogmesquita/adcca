@@ -7,12 +7,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
@@ -43,8 +38,6 @@ import pt.adcca.repository.TeamRepository
  */
 class CoachScopeIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
-
     @Autowired private lateinit var seasonRepository: SeasonRepository
 
     @Autowired private lateinit var coachRepository: CoachRepository
@@ -61,7 +54,6 @@ class CoachScopeIT : IntegrationTestBase() {
 
     @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var ownActivity: Activity
     private lateinit var otherActivity: Activity
     private lateinit var ownAthlete: Athlete
@@ -73,7 +65,6 @@ class CoachScopeIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
         coach = coachRepository.save(Coach(name = "Scoped Coach").apply { cognitoSub = "scoped-coach-sub" })
         ownActivity = activityRepository.save(activity("Futsal", coach))

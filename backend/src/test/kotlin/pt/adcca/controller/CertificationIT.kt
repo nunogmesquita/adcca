@@ -17,15 +17,10 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
@@ -81,7 +76,6 @@ import pt.adcca.service.StorageService
 @Suppress("LargeClass")
 class CertificationIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
     @Autowired private lateinit var parentRepository: ParentRepository
@@ -102,7 +96,6 @@ class CertificationIT : IntegrationTestBase() {
 
     @MockitoBean private lateinit var storageService: StorageService
 
-    private lateinit var mvc: MockMvc
     private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
     private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
 
@@ -118,7 +111,6 @@ class CertificationIT : IntegrationTestBase() {
         whenever(storageService.generatePresignedDownloadUrl(any(), any()))
             .thenReturn(URI("https://s3.example.com/download").toURL())
         whenever(storageService.readStart(any(), any())).thenAnswer { FileSamples.headOf(it.getArgument(0)) }
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         seasonRepository.findAll().forEach {
             it.isActive = false
             seasonRepository.save(it)

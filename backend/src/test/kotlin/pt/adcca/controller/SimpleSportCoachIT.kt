@@ -6,12 +6,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Coach
@@ -25,13 +20,11 @@ import pt.adcca.repository.TeamRepository
 /** What a coach can and cannot open on a team, by the team's sport. */
 class SimpleSportCoachIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
     @Autowired private lateinit var teamRepository: TeamRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var chess: Team
     private lateinit var futsal: Team
     private lateinit var volleyball: Team
@@ -40,7 +33,6 @@ class SimpleSportCoachIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
         val me = coachRepository.save(Coach(name = "Simple Me").apply { cognitoSub = "simple-sport-sub" })
         chess = teamOf("Xadrez A", "Xadrez", me)

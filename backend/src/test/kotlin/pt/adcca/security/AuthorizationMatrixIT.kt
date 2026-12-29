@@ -1,7 +1,6 @@
 package pt.adcca.security
 
 import java.util.UUID
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.fail
@@ -12,14 +11,9 @@ import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request
 import org.springframework.test.web.servlet.request.RequestPostProcessor
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 import pt.adcca.IntegrationTestBase
 import pt.adcca.error.Messages
@@ -38,21 +32,12 @@ import pt.adcca.error.Messages
 class AuthorizationMatrixIT : IntegrationTestBase() {
 
     @Autowired
-    private lateinit var context: WebApplicationContext
-
-    @Autowired
     @Qualifier("requestMappingHandlerMapping")
     private lateinit var handlerMapping: RequestMappingHandlerMapping
 
-    private lateinit var mvc: MockMvc
 
     private val admin = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
     private val coach = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-
-    @BeforeEach
-    fun buildMockMvc() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-    }
 
     @TestFactory
     fun `every endpoint has the expected access level`(): List<DynamicTest> {

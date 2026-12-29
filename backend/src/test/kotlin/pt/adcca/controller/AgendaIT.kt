@@ -11,12 +11,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.controller.dto.GameState
 import pt.adcca.model.Activity
@@ -52,7 +47,6 @@ import pt.adcca.service.AgendaService
  */
 class AgendaIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var agenda: AgendaService
     @Autowired private lateinit var adminGames: AdminGamesService
     @Autowired private lateinit var seasonRepository: SeasonRepository
@@ -65,7 +59,6 @@ class AgendaIT : IntegrationTestBase() {
     @Autowired private lateinit var lockRepository: GameRecordingLockRepository
     @Autowired private lateinit var logRepository: GameEventRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var futsal: Team
     private lateinit var volleyball: Team
     private lateinit var club: OpponentClub
@@ -74,7 +67,6 @@ class AgendaIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
         coach = coachRepository.save(Coach(name = "Agenda"))
         futsal = team("Infantis A", "Futsal", coach)

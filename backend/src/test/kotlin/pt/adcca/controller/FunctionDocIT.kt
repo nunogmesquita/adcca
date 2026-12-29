@@ -7,15 +7,10 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Coach
@@ -33,7 +28,6 @@ import pt.adcca.repository.TeamStaffFunctionRepository
 /** The Funções documents over HTTP, as a coach with a team this season and one from last season. */
 class FunctionDocIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
@@ -42,7 +36,6 @@ class FunctionDocIT : IntegrationTestBase() {
     @Autowired private lateinit var functionDocRepository: pt.adcca.repository.FunctionDocRepository
     @Autowired private lateinit var eventRepository: pt.adcca.repository.TeamEventRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var me: Coach
     private lateinit var colleague: Coach
     private lateinit var past: Coach
@@ -54,7 +47,6 @@ class FunctionDocIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         seasonRepository.saveAndFlush(Season(name = "2026/2027").apply { isActive = true })
         me = coachRepository.save(Coach(name = "Docs Me").apply { cognitoSub = "function-docs-sub" })
         colleague = coachRepository.save(Coach(name = "Docs Colleague"))

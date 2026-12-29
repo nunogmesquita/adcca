@@ -11,12 +11,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
@@ -54,7 +49,6 @@ import pt.adcca.repository.TeamRepository
 /** The aggregated club view, over HTTP, for the admin only. */
 class ClubViewIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
     @Autowired private lateinit var parentRepository: ParentRepository
@@ -67,14 +61,12 @@ class ClubViewIT : IntegrationTestBase() {
     @Autowired private lateinit var gameEventRepository: GameEventRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
 
-    private lateinit var mvc: MockMvc
     private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
     private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
     private val past = Instant.now().minus(30, ChronoUnit.DAYS)
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         seasonRepository.findAll().forEach {
             it.isActive = false
             seasonRepository.save(it)

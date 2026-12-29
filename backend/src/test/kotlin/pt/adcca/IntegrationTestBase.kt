@@ -6,9 +6,14 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.context.WebApplicationContext
 import org.testcontainers.containers.PostgreSQLContainer
 import pt.adcca.config.TestSecurityConfiguration
 
@@ -20,6 +25,14 @@ abstract class IntegrationTestBase {
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    private lateinit var webContext: WebApplicationContext
+
+    /** For tests about other roles: no user unless the request names one, where the injected MockMvc is an admin. */
+    protected val mvc: MockMvc by lazy {
+        MockMvcBuilders.webAppContextSetup(webContext).apply<DefaultMockMvcBuilder>(springSecurity()).build()
+    }
 
     companion object {
         // Singleton container — shared across ALL integration tests
