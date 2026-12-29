@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DetailField } from "@/components/ui/DetailField";
 import { EditDialog } from "@/components/ui/EditDialog";
+import { genderLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
@@ -212,10 +213,4 @@ export function AthleteDetailModal({
 function changed(typed: string, current: number | null): number | undefined {
 	const value = Number.parseInt(typed, 10);
 	return value > 0 && value !== current ? value : undefined;
-}
-
-function genderLabel(gender: string): string {
-	if (gender === "M") return t("coach.athleteModal.male");
-	if (gender === "F") return t("coach.athleteModal.female");
-	return "—";
 }

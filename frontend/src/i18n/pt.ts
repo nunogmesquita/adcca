@@ -5790,8 +5790,6 @@ export const pt = {
 			weightKg: "Peso (kg)",
 			saveError: "Não foi possível guardar as alterações.",
 			availabilityTitle: "Disponibilidade",
-			male: "Masculino",
-			female: "Feminino",
 		},
 		profile: {
 			title: "O meu perfil",
