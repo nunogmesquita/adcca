@@ -1,12 +1,12 @@
 package pt.adcca.service.letters
 
-import java.text.Normalizer
 import java.time.LocalDate
 import org.springframework.stereotype.Service
 import pt.adcca.config.LetterheadProperties
 import pt.adcca.model.LetterContent
 import pt.adcca.service.PdfTemplateSupport
 import pt.adcca.service.PdfTemplateSupport.esc
+import pt.adcca.service.identity.IdentityNormalizer
 
 /** What one ofício prints: its content, date and the values typed for its blanks. */
 data class LetterPrint(
@@ -75,13 +75,10 @@ class LetterPdfService(
     companion object {
         private const val TEMPLATE_PATH = "letterhead/letter.html"
         private val NON_ALNUM = Regex("[^a-z0-9]+")
-        private val MARKS = Regex("\\p{M}+")
 
         /** `assunto-AAAA-MM-DD.pdf`, ASCII only. */
         fun fileName(subject: String?, date: LocalDate): String {
-            val slug = Normalizer.normalize(subject.orEmpty(), Normalizer.Form.NFD)
-                .replace(MARKS, "")
-                .lowercase()
+            val slug = IdentityNormalizer.normalizeName(subject).orEmpty()
                 .replace(NON_ALNUM, "-")
                 .trim('-')
                 .take(MAX_SLUG)
