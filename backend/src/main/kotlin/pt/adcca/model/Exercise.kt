@@ -41,11 +41,6 @@ data class ExerciseDetails(
     val goalkeeper: Boolean = false,
 )
 
-/** Seconds as whole minutes, to the nearest: totals are shown in minutes. */
-fun roundedMinutes(seconds: Int): Int = (seconds + SECONDS_PER_MINUTE / 2) / SECONDS_PER_MINUTE
-
-private const val SECONDS_PER_MINUTE = 60
-
 /** What describes an exercise. It is a library exercise's current content, a saved version, and a plan's copy. */
 data class ExerciseContent(
     val name: String = "",
@@ -67,10 +62,7 @@ data class ExerciseContent(
     val materials: List<ExerciseMaterial> = emptyList(),
     /** The diagram as drawn in the app, to change it later; the document is then its picture. */
     val drawing: DiagramFrame? = null,
-) {
-    /** Seconds the exercise takes: one go times the number of goes. */
-    fun volumeSeconds(): Int = (durationSeconds ?: 0) * (repetitions ?: 1)
-}
+)
 
 @Entity
 @Table(name = "exercises")

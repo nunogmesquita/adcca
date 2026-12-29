@@ -21,7 +21,6 @@ object Messages {
     const val PARENT_ID_REQUIRED = "ID do encarregado de educação é obrigatório"
     const val CAPACITY_MIN = "Capacidade mínima é 1"
     const val END_DATE_REQUIRED = "Data de fim é obrigatória"
-    const val CAPACITY_REQUIRED = "Capacidade máxima é obrigatória"
     const val PHONE_INVALID = "Contacto inválido"
     const val CONTACT_PHONE_REQUIRED = "Contacto telefónico é obrigatório"
     const val CONTACT_EMAIL_INVALID = "Email inválido"
@@ -50,7 +49,6 @@ object Messages {
     const val OTP_TOO_MANY_ATTEMPTS = "Demasiadas tentativas. Peça um novo código."
     const val OTP_EMAIL_LOCKED = "Demasiadas tentativas. Por segurança, este email está bloqueado até às %s. " +
         "Tente novamente depois ou contacte info@adcca.pt."
-    const val OTP_TOO_MANY_REQUESTS = "Aguarde antes de pedir um novo código."
     const val PARENT_VERIFICATION_REQUIRED = "Verificação de email necessária"
     const val PARENT_EMAIL_NOT_VERIFIED = "O email indicado tem de ser o email que verificou com o código."
     const val PARENT_NOT_OWNER = "Não tem permissões para alterar as inscrições deste atleta"
@@ -135,7 +133,6 @@ object Messages {
 
     // Coach
     const val COACH_NOT_FOUND = "Treinador não encontrado: %s"
-    const val COACH_ID_REQUIRED = "ID do treinador é obrigatório"
     const val COACH_SPORT_INVALID = "Modalidade desconhecida: %s"
     const val COACH_EMAIL_INVALID = "Email inválido"
     const val LOGIN_EMAIL_TAKEN = "Este email já tem uma conta"
@@ -156,7 +153,6 @@ object Messages {
         "Não é possível eliminar este treinador: %s. Mude-o ou remova-o primeiro, ou desative-o em vez de o eliminar"
     const val COACH_IN_USE_ACTIVITIES = "é o treinador de %s"
     const val COACH_IN_USE_ORDERS = "tem encomendas de equipamento (%s)"
-    const val NON_NEGATIVE = "Não pode ser negativo"
     const val COMPETITION_POSITION = "A posição tem de ser 1 ou mais"
     const val COMPETITION_NOT_FOUND = "Esta competição não existe nesta equipa"
 
@@ -172,7 +168,6 @@ object Messages {
     const val ATTENDANCE_MINUTES = "Os minutos treinados não podem passar a duração do treino."
     const val ATTENDANCE_WELLNESS = "O bem-estar vai de 1 a 7, nas quatro perguntas."
     const val ATTENDANCE_TOO_MANY = "Demasiadas linhas nas presenças."
-    const val GAME_OPPONENT_REQUIRED = "Indique o adversário do jogo."
     const val GAME_HALF_MINUTES = "Cada parte dura 20, 25 ou 30 minutos."
     const val GAME_RESULT_INVALID = "O resultado não pode ter valores negativos."
     const val GAME_SETS_INVALID =
@@ -442,7 +437,6 @@ object Messages {
 
     // DTO validation — férias desportivas
     const val FERIAS_TYPE_REQUIRED = "Tipo é obrigatório"
-    const val FERIAS_SELECTIONS_REQUIRED = "Deve selecionar pelo menos um período"
 
     const val ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
     const val ENROLLMENT_NOT_CANCELLED = "A inscrição não está cancelada"
@@ -606,7 +600,6 @@ object Messages {
     const val GALLERY_VIDEO_INVALID = "Os vídeos têm de ser MP4, MOV ou WebM, até 5 minutos e 500 MB."
     const val GALLERY_THUMB_TOO_LARGE = "A miniatura tem de ter até 2 MB."
     const val GALLERY_COVER_NOT_PHOTO = "A capa tem de ser uma foto deste álbum."
-    const val GALLERY_STAFF_ONLY = "Só a equipa técnica e os administradores alteram a galeria."
 
     // Loja
     const val SHOP_ARTICLE_GONE = "Este artigo já não está à venda na Loja."

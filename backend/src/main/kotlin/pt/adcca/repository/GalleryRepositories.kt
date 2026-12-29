@@ -3,7 +3,6 @@ package pt.adcca.repository
 import java.time.Instant
 import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
-import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.gallery.GalleryAlbum
 import pt.adcca.model.gallery.GalleryItem
@@ -75,8 +74,4 @@ interface ParentGallerySeenRepository : JpaRepository<ParentGallerySeen, UUID> {
     fun findByParentId(parentId: UUID): List<ParentGallerySeen>
 
     fun findByParentIdAndTeamId(parentId: UUID, teamId: UUID): ParentGallerySeen?
-
-    @Modifying
-    @Query("DELETE FROM ParentGallerySeen s WHERE s.parentId = :parentId")
-    fun deleteByParentId(parentId: UUID)
 }

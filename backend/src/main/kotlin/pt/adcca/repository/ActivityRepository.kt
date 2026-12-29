@@ -64,10 +64,6 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
     @Query("SELECT DISTINCT a.level FROM Activity a WHERE a.sport = :sport ORDER BY a.level")
     fun findDistinctLevelsBySport(sport: String): List<String>
 
-    /** Activities whose head coach is [coachId] (used to scope the coach panel). */
-    @Query("SELECT a.id FROM Activity a WHERE a.coach.id = :coachId")
-    fun findIdsByCoachId(coachId: UUID): List<UUID>
-
     fun existsByCoachId(coachId: UUID): Boolean
 
     fun findByCoachId(coachId: UUID): List<Activity>
