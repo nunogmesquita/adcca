@@ -119,7 +119,7 @@ class CoachFamilyService(
 
     private fun coachesMatching(parent: Parent): List<Coach> {
         val byEmail = coachRepository.findByEmailIgnoreCase(parent.email.trim())
-        val byNif = parent.nif?.trim()?.ifBlank { null }?.let { coachRepository.findByNif(it) }.orEmpty()
+        val byNif = parent.nif.trimToNull()?.let { coachRepository.findByNif(it) }.orEmpty()
         return (byEmail + byNif).distinctBy { it.id }
     }
 
@@ -145,8 +145,8 @@ class CoachFamilyService(
         normalizedEmail?.equals(parent.email.trim(), ignoreCase = true) == true ||
             (normalizedNif != null && normalizedNif == parent.nif?.trim())
 
-    private val Coach.normalizedEmail get() = email?.trim()?.ifBlank { null }
-    private val Coach.normalizedNif get() = nif?.trim()?.ifBlank { null }
+    private val Coach.normalizedEmail get() = email.trimToNull()
+    private val Coach.normalizedNif get() = nif.trimToNull()
 
     private fun coach(id: UUID): Coach =
         coachRepository.findById(id).orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }

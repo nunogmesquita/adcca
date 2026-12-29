@@ -28,7 +28,7 @@ class MoveContentValidator(
         return MoveContent(
             title = title,
             moment = moment(request.moment),
-            tactic = text(request.tactic, MAX_TACTIC, "sistema"),
+            tactic = limitedText(request.tactic, MAX_TACTIC, invalid("sistema")),
             keyPoints = keyPoints(request.keyPoints.orEmpty()),
             frames = frames.map { diagrams.validate(it, exercise = false, invalid = ::refuse) },
             principles = principles(request.principles.orEmpty()),
@@ -64,7 +64,7 @@ class MoveContentValidator(
     }
 
     private fun keyPoints(points: List<String>): List<String> {
-        val kept = points.mapNotNull { it.trim().ifEmpty { null } }
+        val kept = points.mapNotNull { it.trimToNull() }
         if (kept.size > MAX_POINTS || kept.any { it.length > MAX_POINT }) {
             throw BadRequestException(
                 invalid("pontos-chave"),
@@ -76,12 +76,6 @@ class MoveContentValidator(
     private fun refuse(field: String): Nothing = throw BadRequestException(invalid(field))
 
     private fun invalid(field: String) = Messages.MOVE_FIELD_INVALID.format(field)
-
-    private fun text(value: String?, max: Int, field: String): String? {
-        val trimmed = value?.trim()?.ifBlank { null }
-        if (trimmed != null && trimmed.length > max) throw BadRequestException(invalid(field))
-        return trimmed
-    }
 
     private companion object {
         val SPEEDS = setOf(0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0)

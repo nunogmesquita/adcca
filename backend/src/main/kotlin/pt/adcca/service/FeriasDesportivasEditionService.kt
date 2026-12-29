@@ -57,7 +57,7 @@ class FeriasDesportivasEditionService(
             startDate = startDate,
             endDate = endDate,
             season = season,
-            observations = observations?.trim()?.ifBlank { null },
+            observations = observations.trimToNull(),
             maxCapacity = maxCapacity,
             waitlistEnabled = waitlistEnabled,
             isOpen = true,
@@ -76,7 +76,7 @@ class FeriasDesportivasEditionService(
                 FeriasDesportivasDailyProgram(
                     edition = edition,
                     date = dp.date,
-                    programName = dp.programName?.trim()?.ifBlank { null },
+                    programName = dp.programName.trimToNull(),
                     closed = dp.closed,
                 ),
             )
@@ -94,7 +94,7 @@ class FeriasDesportivasEditionService(
         edition.dailyPrograms.removeIf { it.date !in byDate }
         val existing = edition.dailyPrograms.associateBy { it.date }
         byDate.values.forEach { dp ->
-            val name = dp.programName?.trim()?.ifBlank { null }
+            val name = dp.programName.trimToNull()
             val day = existing[dp.date]
             if (day != null) {
                 day.programName = name
@@ -144,7 +144,7 @@ class FeriasDesportivasEditionService(
         edition.startDate = startDate
         edition.endDate = endDate
         edition.season = season
-        edition.observations = observations?.trim()?.ifBlank { null }
+        edition.observations = observations.trimToNull()
         edition.maxCapacity = maxCapacity
         // Omitted means "unchanged", not "off".
         edition.waitlistEnabled = waitlistEnabled ?: edition.waitlistEnabled

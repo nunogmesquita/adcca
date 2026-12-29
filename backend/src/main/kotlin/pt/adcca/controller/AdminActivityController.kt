@@ -44,6 +44,7 @@ import pt.adcca.service.CoachScopeService
 import pt.adcca.service.DeleteActivityResult
 import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.SeasonService
+import pt.adcca.service.trimToNull
 
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -108,12 +109,12 @@ class AdminActivityController(
             birthYears = request.birthYears,
             schoolYears = request.schoolYears,
             startDate = request.startDate,
-            note = request.note?.trim()?.ifBlank { null },
+            note = request.note.trimToNull(),
             insuranceFee = request.insuranceFee,
             annualEnrollmentFee = request.annualEnrollmentFee,
             extras = pt.adcca.service.ActivityExtras(
-                whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
-                googleCalendarLink = request.googleCalendarLink?.trim()?.ifBlank { null },
+                whatsappGroupLink = request.whatsappGroupLink.trimToNull(),
+                googleCalendarLink = request.googleCalendarLink.trimToNull(),
                 maxAthletes = request.maxAthletes,
                 waitlistEnabled = request.waitlistEnabled,
                 kitName = request.kitName,
@@ -146,12 +147,12 @@ class AdminActivityController(
             birthYears = request.birthYears,
             schoolYears = request.schoolYears,
             startDate = request.startDate,
-            note = request.note?.trim()?.ifBlank { null },
+            note = request.note.trimToNull(),
             insuranceFee = request.insuranceFee,
             annualEnrollmentFee = request.annualEnrollmentFee,
             extras = pt.adcca.service.ActivityExtras(
-                whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
-                googleCalendarLink = request.googleCalendarLink?.trim()?.ifBlank { null },
+                whatsappGroupLink = request.whatsappGroupLink.trimToNull(),
+                googleCalendarLink = request.googleCalendarLink.trimToNull(),
                 maxAthletes = request.maxAthletes,
                 waitlistEnabled = request.waitlistEnabled,
                 kitName = request.kitName,

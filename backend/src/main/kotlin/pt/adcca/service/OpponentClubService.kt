@@ -187,7 +187,7 @@ class OpponentClubService(
 
         /** A link must be https, so no `javascript:` reaches a public page. */
         fun mapsUrl(raw: String?): String? {
-            val url = raw?.trim()?.ifEmpty { null } ?: return null
+            val url = raw.trimToNull() ?: return null
             if (!url.startsWith("https://")) throw BadRequestException(Messages.CLUB_MAPS_URL_INVALID)
             return url
         }

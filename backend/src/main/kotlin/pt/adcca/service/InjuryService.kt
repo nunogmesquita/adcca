@@ -28,7 +28,7 @@ class InjuryService(
     @Transactional
     fun save(athleteId: UUID, coachId: UUID, request: InjuredRequest) {
         val open = injuryRepository.findByAthleteIdInAndEndedOnIsNull(listOf(athleteId))
-        val note = request.note?.trim()?.ifBlank { null }
+        val note = request.note.trimToNull()
         when {
             request.injured != true -> open.forEach { end(it, coachId) }
             open.isEmpty() -> start(athleteId, coachId, request.startedOn, note)

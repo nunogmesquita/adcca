@@ -110,7 +110,7 @@ class FeriasDesportivasEnrollmentService(
         val days = selectedDays.distinct()
         validateRequest(edition, days, childBirthDate, fromPublicForm)
 
-        val nif = childNif?.trim()?.ifBlank { null } ?: athlete?.nif
+        val nif = childNif.trimToNull() ?: athlete?.nif
         val child = ChildIdentity.Child(athleteId, childName, childBirthDate)
         val (existing, waitingBefore) = childBookings(edition, child, nif, parentId)
         val booked = (existing?.days().orEmpty() + waitingBefore?.days().orEmpty()).toSet()
@@ -130,7 +130,7 @@ class FeriasDesportivasEnrollmentService(
             totalAmount = BigDecimal.ZERO,
             billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
             waitlisted = waitlisted,
-            observations = observations?.trim()?.ifBlank { null },
+            observations = observations.trimToNull(),
         ).also { snapshotPrices(it, edition) }
 
         val confirmed = if (free.isEmpty()) existing else (existing ?: newBooking(waitlisted = false))
@@ -311,7 +311,7 @@ class FeriasDesportivasEnrollmentService(
     ) {
         booking.selectedDays = (booking.days() + days).distinct().sorted().map { it.toString() }
         if (healthDeclared) booking.healthDeclaredAt = Instant.now()
-        val note = observations?.trim()?.ifBlank { null }
+        val note = observations.trimToNull()
         if (booking.id != null && note != null && booking.observations?.contains(note) != true) {
             booking.observations = listOfNotNull(booking.observations, note).joinToString("\n")
         }
@@ -487,7 +487,7 @@ class FeriasDesportivasEnrollmentService(
     ): FeriasDesportivasEnrollment {
         val enrollment = findById(enrollmentId)
         requireEligibleAge(childBirthDate, enrollment.edition.startDate)
-        val nif = childNif?.trim()?.ifBlank { null }
+        val nif = childNif.trimToNull()
         val inEdition = enrollmentRepository.findByEditionId(enrollment.edition.id!!)
             .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
         // The child's other booking (days waiting for a place) changes with it, or it would count
@@ -505,7 +505,7 @@ class FeriasDesportivasEnrollmentService(
             it.childBirthDate = childBirthDate
             it.childNif = nif
         }
-        enrollment.observations = observations?.trim()?.ifBlank { null }
+        enrollment.observations = observations.trimToNull()
         enrollmentRepository.saveAll(sameChild)
         return enrollment
     }

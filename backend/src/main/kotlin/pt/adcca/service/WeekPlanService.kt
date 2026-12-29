@@ -48,8 +48,8 @@ class WeekPlanService(
         }
         val week = weekRepository.findByTeamIdAndWeekStart(teamId, monday) ?: TeamWeekPlan(teamId, monday)
         week.objectives = objectives
-        week.lastGameNotes = request.lastGameNotes?.trim()?.ifEmpty { null }
-        week.opponentNotes = request.opponentNotes?.trim()?.ifEmpty { null }
+        week.lastGameNotes = request.lastGameNotes.trimToNull()
+        week.opponentNotes = request.opponentNotes.trimToNull()
         weekRepository.save(week)
         return response(teamId, monday)
     }

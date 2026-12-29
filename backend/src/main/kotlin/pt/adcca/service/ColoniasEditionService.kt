@@ -50,7 +50,7 @@ class ColoniasEditionService(
         edition.maxCapacity = maxCapacity
         // Omitted means "unchanged", not "off".
         edition.waitlistEnabled = waitlistEnabled ?: edition.waitlistEnabled
-        edition.observations = observations?.trim()?.ifBlank { null }
+        edition.observations = observations.trimToNull()
         val saved = editionRepository.save(edition)
 
         if (capacityIncreased) {

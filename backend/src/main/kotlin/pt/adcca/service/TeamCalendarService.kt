@@ -268,9 +268,9 @@ class TeamCalendarService(
      * on [picked]; each one left as it was keeps the later event's own (say, its own notes).
      */
     private fun changesOnly(picked: TeamEvent, request: TeamEventRequest): (TeamEvent) -> TeamEventRequest {
-        val title = request.title.orNullIfBlank()
-        val location = request.location.orNullIfBlank()
-        val notes = request.notes.orNullIfBlank()
+        val title = request.title.trimToNull()
+        val location = request.location.trimToNull()
+        val notes = request.notes.trimToNull()
         // Read now: the picked event is saved, with the new values, before the later ones.
         val before = Triple(picked.title, picked.location, picked.notes)
         return { later ->
@@ -281,8 +281,6 @@ class TeamCalendarService(
             )
         }
     }
-
-    private fun String?.orNullIfBlank(): String? = this?.trim()?.ifEmpty { null }
 
     private fun lisbonDay(instant: Instant): LocalDate = instant.atZone(CalendarRules.LISBON).toLocalDate()
 
@@ -319,9 +317,9 @@ class TeamCalendarService(
             event.timeTbd = false
         }
         if (!event.endsAt.isAfter(event.startsAt)) throw BadRequestException(Messages.EVENT_TIMES)
-        event.title = request.title?.trim()?.ifEmpty { null }
-        event.location = request.location?.trim()?.ifEmpty { null }
-        event.notes = request.notes?.trim()?.ifEmpty { null }
+        event.title = request.title.trimToNull()
+        event.location = request.location.trimToNull()
+        event.notes = request.notes.trimToNull()
         event.updatedBy = editor.coachId
         event.updatedByAdmin = editor.admin
         event.automatic = false

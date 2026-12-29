@@ -209,7 +209,7 @@ class GameExtrasService(
     }
 
     private fun apply(link: MediaLink, request: MediaLinkRequest, event: TeamEvent): MediaLink {
-        link.label = request.label?.trim()?.ifEmpty { null }
+        link.label = request.label.trimToNull()
         val offset = request.kickoffOffsetSeconds
         if (offset != null && offset < 0) throw BadRequestException(Messages.MEDIA_OFFSET_INVALID)
         link.kickoffOffsetSeconds = if (event.type == TeamEventType.GAME) offset else null

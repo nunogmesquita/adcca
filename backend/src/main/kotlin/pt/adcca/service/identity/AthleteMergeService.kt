@@ -25,6 +25,7 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.AthleteArchivingService
 import pt.adcca.service.DocumentService
+import pt.adcca.service.trimToNull
 
 /**
  * Merges the two athletes of a suspected-duplicate pair into one, in a single transaction: the
@@ -231,9 +232,7 @@ class AthleteMergeService(
             if (normalised(read(from)) != null) write(from, to)
         }
 
-        private fun normalised(value: Any?): Any? = (value as? String)?.trim()?.ifBlank {
-            null
-        } ?: value.takeIf { it !is String }
+        private fun normalised(value: Any?): Any? = (value as? String).trimToNull() ?: value.takeIf { it !is String }
     }
 
     internal companion object {

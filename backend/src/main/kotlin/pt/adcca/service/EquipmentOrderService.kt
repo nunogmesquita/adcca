@@ -171,7 +171,7 @@ class EquipmentOrderService(
         val invoiced = order.paymentStatus != PaymentStatus.NOT_INVOICED
         if (invoiced) throw BadRequestException(Messages.EQUIPMENT_OVERRIDE_INVOICED)
         order.overrideAmount = amount
-        order.overrideReason = reason?.trim()?.ifBlank { null }
+        order.overrideReason = reason.trimToNull()
         return equipmentOrderRepository.save(order)
     }
 

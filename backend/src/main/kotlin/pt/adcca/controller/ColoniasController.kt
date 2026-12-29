@@ -29,6 +29,7 @@ import pt.adcca.service.ColoniasEditionService
 import pt.adcca.service.ColoniasEnrollmentService
 import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.PublicSubmitterResolver
+import pt.adcca.service.trimToNull
 
 @RestController
 @RequestMapping("/api/v1")
@@ -69,7 +70,7 @@ class ColoniasController(
                 price = request.price,
                 maxCapacity = request.maxCapacity,
                 waitlistEnabled = request.waitlistEnabled ?: false,
-                observations = request.observations?.trim()?.ifBlank { null },
+                observations = request.observations.trimToNull(),
                 isOpen = true,
             ),
         )

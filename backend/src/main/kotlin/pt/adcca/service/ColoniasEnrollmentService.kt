@@ -56,7 +56,7 @@ class ColoniasEnrollmentService(
         val athlete = athleteId?.let {
             athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
         }
-        val year = schoolYear?.trim()?.ifBlank { null } ?: athlete?.schoolYear
+        val year = schoolYear.trimToNull() ?: athlete?.schoolYear
         if (fromPublicForm) requirePublicSignUp(edition, year)
         val confirmedCount = enrollmentRepository
             .countByEditionIdAndWaitlistedFalseAndStatusNot(edition.id!!, ColoniasEnrollmentStatus.CANCELLED)
@@ -85,7 +85,7 @@ class ColoniasEnrollmentService(
             billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
             status = ColoniasEnrollmentStatus.PENDING,
             waitlisted = waitlisted,
-            observations = observations?.trim()?.ifBlank { null },
+            observations = observations.trimToNull(),
         )
 
         val saved = enrollmentRepository.save(enrollment)
@@ -153,8 +153,8 @@ class ColoniasEnrollmentService(
         val enrollment = findById(enrollmentId)
         enrollment.childName = childName.trim()
         enrollment.childBirthDate = childBirthDate
-        enrollment.schoolYear = schoolYear?.trim()?.ifBlank { null }
-        enrollment.observations = observations?.trim()?.ifBlank { null }
+        enrollment.schoolYear = schoolYear.trimToNull()
+        enrollment.observations = observations.trimToNull()
         return enrollmentRepository.save(enrollment)
     }
 

@@ -50,7 +50,7 @@ class GamePlanService(
         if (existing != null && existing.version != request.version) throw ConflictException(Messages.GAME_PLAN_STALE)
         val plan = existing ?: GamePlan(eventId)
         val frozen = existing?.moves.orEmpty().associate { it.moveId to it.frozen }
-        plan.opponentNote = text(request.opponentNote, MAX_OPPONENT, "adversário")
+        plan.opponentNote = limitedText(request.opponentNote, MAX_OPPONENT, invalid("adversário"))
         plan.moves = checkedMoves(request).map { it.copy(frozen = frozen[it.moveId]) }
         plan.updatedBy = coachId
         freezeIfStarted(plan, event)
@@ -80,7 +80,7 @@ class GamePlanService(
         val ids = moves.map { it.moveId ?: throw BadRequestException(invalid("jogadas")) }
         if (ids.size > MAX_MOVES || ids.toSet().size != ids.size) throw BadRequestException(invalid("jogadas"))
         if (moveService.contents(ids).size != ids.size) throw BadRequestException(invalid("jogadas"))
-        return moves.map { GamePlanMove(it.moveId, text(it.note, MAX_NOTE, "nota")) }
+        return moves.map { GamePlanMove(it.moveId, limitedText(it.note, MAX_NOTE, invalid("nota"))) }
     }
 
     private fun response(teamId: UUID, plan: GamePlan?): GamePlanResponse {
@@ -108,12 +108,6 @@ class GamePlanService(
         val event = eventRepository.requireOfTeam(teamId, eventId)
         if (event.type != TeamEventType.GAME) throw NotFoundException(Messages.EVENT_NOT_FOUND)
         return event
-    }
-
-    private fun text(value: String?, max: Int, field: String): String? {
-        val trimmed = value?.trim()?.ifBlank { null }
-        if (trimmed != null && trimmed.length > max) throw BadRequestException(invalid(field))
-        return trimmed
     }
 
     private fun invalid(field: String) = Messages.GAME_PLAN_INVALID.format(field)

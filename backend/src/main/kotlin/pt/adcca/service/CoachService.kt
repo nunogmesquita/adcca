@@ -124,7 +124,7 @@ class CoachService(
 
     /** Emails are logins, so two coaches can't share one (compared ignoring case). */
     private fun validateEmailFree(email: String?, ownId: UUID?) {
-        val normalized = email?.trim()?.ifBlank { null } ?: return
+        val normalized = email.trimToNull() ?: return
         val taken = if (ownId == null) {
             coachRepository.existsByEmailIgnoreCase(normalized)
         } else {

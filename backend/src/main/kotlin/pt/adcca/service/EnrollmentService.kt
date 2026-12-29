@@ -451,7 +451,7 @@ class EnrollmentService(
             Messages.CLAIMED_SIBLING_DISCOUNT.takeIf { request.hasSibling == true },
             Messages.CLAIMED_COACH_CHILD_DISCOUNT.takeIf { request.isCoachChild },
         )
-        val notes = listOfNotNull(request.observations?.trim()?.ifBlank { null }) + claims
+        val notes = listOfNotNull(request.observations.trimToNull()) + claims
         return notes.joinToString("\n").ifBlank { null }
     }
 

@@ -24,7 +24,7 @@ class DiagramValidator {
 
         fun frame(frame: DiagramFrame): DiagramFrame {
             if (frame.items.size > MAX_ITEMS) invalid("elementos do passo")
-            val note = frame.note?.trim()?.ifBlank { null }
+            val note = frame.note.trimToNull()
             if (note != null && note.length > MAX_NOTE) invalid("nota do passo")
             // A text left empty says nothing, so it is not kept.
             val items = frame.items.filterNot { it.kind == DiagramItemKind.TEXT && it.text.isNullOrBlank() }

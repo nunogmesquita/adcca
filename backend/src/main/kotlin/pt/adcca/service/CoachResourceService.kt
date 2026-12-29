@@ -57,7 +57,7 @@ class CoachResourceService(
                 title = request.title.trim(),
                 category = request.category,
                 kind = request.kind,
-                source = request.source?.trim()?.ifBlank { null },
+                source = request.source.trimToNull(),
                 url = url,
                 documentId = documentId,
                 authorId = coachId,
@@ -93,7 +93,7 @@ class CoachResourceService(
         resource.title = request.title.trim()
         resource.category = request.category
         resource.kind = request.kind
-        resource.source = request.source?.trim()?.ifBlank { null }
+        resource.source = request.source.trimToNull()
         resourceRepository.saveAndFlush(resource)
         if (previousDocumentId != null && previousDocumentId != resource.documentId) {
             documentService.deleteDocument(previousDocumentId)

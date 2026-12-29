@@ -45,7 +45,7 @@ class SeasonPlanService(
         val plan = planRepository.findByTeamId(teamId) ?: TeamSeasonPlan(teamId)
         plan.competitiveStart = start
         plan.competitiveEnd = end
-        plan.objectives = request.objectives?.trim()?.ifEmpty { null }
+        plan.objectives = request.objectives.trimToNull()
         planRepository.save(plan)
         return response(teamId)
     }

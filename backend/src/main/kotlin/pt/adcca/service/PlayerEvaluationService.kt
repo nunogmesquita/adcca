@@ -73,7 +73,7 @@ class PlayerEvaluationService(
         evaluation.autonomy = player.autonomy
         // A player who also plays up may have one from the older team: this team's page leaves it alone.
         if (withPerformance) evaluation.performance = player.performance
-        evaluation.comment = player.comment?.trim()?.ifEmpty { null }
+        evaluation.comment = player.comment.trimToNull()
     }
 
     private fun PlayerEvaluation.isEmpty() =

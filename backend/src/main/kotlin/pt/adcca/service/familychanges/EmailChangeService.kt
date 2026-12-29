@@ -19,6 +19,7 @@ import pt.adcca.repository.ParentRepository
 import pt.adcca.service.AthleteEventService
 import pt.adcca.service.EmailService
 import pt.adcca.service.runAfterCommit
+import pt.adcca.service.trimToNull
 
 /**
  * The sign-in email is the parent's identity in the portal, so a parent cannot change it alone: they
@@ -43,7 +44,7 @@ class EmailChangeService(
                 actor = ParentChangeActor.PARENT,
                 changes = listOf(FieldChange("email", parent.email, email)),
                 requestedEmail = email,
-                note = note?.trim()?.ifBlank { null },
+                note = note.trimToNull(),
                 status = ParentChangeStatus.PENDING,
             ),
         )
@@ -94,7 +95,7 @@ class EmailChangeService(
         val request = pendingRequest(requestId)
         val parent = parentRepository.findByIdIncludingDeleted(request.parentId)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(request.parentId)) }
-        val why = reason?.trim()?.ifBlank { null }
+        val why = reason.trimToNull()
         resolve(request, ParentChangeStatus.REJECTED, why)
         runAfterCommit {
             emailService.sendEmailChangeResult(

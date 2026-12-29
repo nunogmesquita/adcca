@@ -63,6 +63,7 @@ import pt.adcca.service.PublicSubmitterResolver
 import pt.adcca.service.identity.AthleteMatchService
 import pt.adcca.service.identity.MatchTier
 import pt.adcca.service.SeasonService
+import pt.adcca.service.trimToNull
 
 @RestController
 @RequestMapping("/api/v1")
@@ -425,7 +426,7 @@ class FeriasDesportivasController(
     private fun refuseRepeatedChildren(request: PublicFeriasDesportivasEnrollmentRequest, athleteNif: String?) {
         val siblings = request.siblings.orEmpty()
         if (siblings.isEmpty()) return
-        val nifs = listOfNotNull(request.childNif?.trim()?.ifBlank { null } ?: athleteNif) +
+        val nifs = listOfNotNull(request.childNif.trimToNull() ?: athleteNif) +
             siblings.map { it.childNif.trim() }
         val children = listOf(request.childName to request.childBirthDate) +
             siblings.map { it.childName to it.childBirthDate }

@@ -27,7 +27,7 @@ class MetricService(private val metricRepository: MetricDefinitionRepository) {
         val metric = MetricDefinition(
             code = uniqueCode(name),
             name = name,
-            unit = request.unit?.trim()?.ifBlank { null },
+            unit = request.unit.trimToNull(),
             higherIsBetter = request.higherIsBetter ?: throw BadRequestException(Messages.METRIC_NAME_REQUIRED),
             createdBy = coachId,
         ).explained(request)
@@ -43,23 +43,23 @@ class MetricService(private val metricRepository: MetricDefinitionRepository) {
             throw ForbiddenException(Messages.METRIC_ONLY_AUTHOR_EDITS)
         }
         metric.name = validName(request)
-        metric.unit = request.unit?.trim()?.ifBlank { null }
+        metric.unit = request.unit.trimToNull()
         metric.higherIsBetter = request.higherIsBetter ?: throw BadRequestException(Messages.METRIC_NAME_REQUIRED)
         return metricRepository.save(metric.explained(request)).toResponse(coachId)
     }
 
     private fun MetricDefinition.explained(request: MetricRequest) = apply {
-        purpose = request.purpose?.trim()?.ifBlank { null }
-        steps = request.steps?.trim()?.ifBlank { null }
-        material = request.material?.trim()?.ifBlank { null }
-        expected = request.expected?.trim()?.ifBlank { null }
+        purpose = request.purpose.trimToNull()
+        steps = request.steps.trimToNull()
+        material = request.material.trimToNull()
+        expected = request.expected.trimToNull()
     }
 
     private fun MetricDefinition.editableBy(coachId: UUID) =
         !builtin && (createdBy == null || createdBy == coachId)
 
     private fun validName(request: MetricRequest): String =
-        request.name?.trim()?.ifBlank { null } ?: throw BadRequestException(Messages.METRIC_NAME_REQUIRED)
+        request.name.trimToNull() ?: throw BadRequestException(Messages.METRIC_NAME_REQUIRED)
 
     private fun uniqueCode(name: String): String {
         val base = "CUSTOM_" + name.uppercase().replace(Regex("[^A-Z0-9]+"), "_").trim('_').take(MAX_SLUG)

@@ -58,9 +58,9 @@ class CallUpService(
         val callUp = existing ?: CallUp(event.id!!)
         callUp.maxPlayers = max
         callUp.meetingTime = request.meetingTime
-        callUp.meetingPlace = request.meetingPlace?.trim()?.ifEmpty { null }
-        callUp.kit = request.kit?.trim()?.ifEmpty { null }
-        callUp.notes = request.notes?.trim()?.ifEmpty { null }
+        callUp.meetingPlace = request.meetingPlace.trimToNull()
+        callUp.kit = request.kit.trimToNull()
+        callUp.notes = request.notes.trimToNull()
         callUp.updatedBy = coachId
         callUp.players.clear()
         callUp.players.addAll(players)

@@ -78,7 +78,7 @@ class AdminEnrollmentService(
         athlete = athlete,
         parent = parent,
         season = season,
-        observations = request.observations?.trim()?.ifBlank { null },
+        observations = request.observations.trimToNull(),
     ).also { submission ->
         // The club enrols only with the cancellation and data consents in hand, so they are recorded as
         // given (PAPER: taken by the club, not on a form). Image use is the admin's tick: a refusal
@@ -212,7 +212,7 @@ class AdminEnrollmentService(
         familyChangeLog.recordEdit(parent.id!!, null, ParentChangeActor.ADMIN, parentBefore, FamilyFields.of(parent))
 
         // Update submission fields
-        submission.observations = request.observations?.trim()?.ifBlank { null }
+        submission.observations = request.observations.trimToNull()
 
         val diff = replaceEnrollments(submission, athlete, request.selections)
 

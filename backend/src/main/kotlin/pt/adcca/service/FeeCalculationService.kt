@@ -61,7 +61,7 @@ class FeeCalculationService(
         val athlete = athleteRepository.findById(athleteId)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
         athlete.feeOverrideAmount = amount
-        athlete.feeOverrideNote = note?.trim()?.ifBlank { null }
+        athlete.feeOverrideNote = note.trimToNull()
         athleteRepository.save(athlete)
     }
 
@@ -79,7 +79,7 @@ class FeeCalculationService(
         val enrollment = enrollmentRepository.findById(enrollmentId)
             .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
         enrollment.feeOverrideAmount = amount
-        enrollment.feeOverrideNote = note?.trim()?.ifBlank { null }
+        enrollment.feeOverrideNote = note.trimToNull()
         enrollmentRepository.save(enrollment)
         return enrollment.athlete.id!!
     }

@@ -20,6 +20,7 @@ import pt.adcca.repository.ActivityRepository
 import pt.adcca.service.ActivityService
 import pt.adcca.service.HttpsLinks
 import pt.adcca.service.SeasonService
+import pt.adcca.service.trimToNull
 
 /** The links each activity keeps for its families, listed and edited in Configurações. */
 @RestController
@@ -54,7 +55,7 @@ class AdminActivityLinksController(
         @Valid @RequestBody request: UpdateWhatsAppLinkRequest,
     ): WhatsAppLinkResponse {
         val activity = activityService.getActivityById(id)
-        activity.whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null }
+        activity.whatsappGroupLink = request.whatsappGroupLink.trimToNull()
         activityRepository.save(activity)
         return WhatsAppLinkResponse(
             activityId = activity.id.toString(),

@@ -95,7 +95,7 @@ class CoachCompetitionService(
 
     private fun TeamCompetition.apply(request: CompetitionRequest) {
         competitionName = request.name.trim()
-        phase = request.phase?.trim()?.ifEmpty { null }
+        phase = request.phase.trimToNull()
         kind = request.kind ?: CompetitionKind.LEAGUE
         resultsUrl = HttpsLinks.optional(request.resultsUrl)
         position = request.position.takeIf { kind == CompetitionKind.LEAGUE }

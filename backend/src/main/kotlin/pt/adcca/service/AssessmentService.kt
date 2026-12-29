@@ -98,7 +98,7 @@ class AssessmentService(
     ): AssessmentResponse {
         val rows = withDecrement(results.values(team, request.values.orEmpty()))
         val exempt = results.exemptions(team, request.notApplicable.orEmpty(), rows)
-        assessment.title = request.title?.trim()?.ifBlank { null }
+        assessment.title = request.title.trimToNull()
         assessment.window = request.window
         assessment.retestOf = validRetest(team, assessment, request)
         assessment.protocol = request.protocol?.toModel()

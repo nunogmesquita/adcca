@@ -169,7 +169,7 @@ class AttendanceService(
         // Someone who came has nothing to explain; otherwise the reason says how the absence counts.
         val reason = row.absenceReason.takeIf { !sent.trained }
         val status = reason?.status ?: sent
-        val trial = row.trialName?.trim()?.ifEmpty { null }
+        val trial = row.trialName.trimToNull()
         checkWho(row, trial, squadIds, known)
         val rpe = if (status.trained && trial == null) row.rpe else null
         if (rpe != null && rpe !in 0..AttendanceRules.MAX_RPE) throw BadRequestException(Messages.ATTENDANCE_RPE)
@@ -183,7 +183,7 @@ class AttendanceService(
             trialName = trial,
             guest = row.guest == true && row.athleteId != null,
             status = status,
-            note = row.note?.trim()?.ifEmpty { null },
+            note = row.note.trimToNull(),
             absenceReason = reason,
             rpe = rpe,
             minutes = minutes,
