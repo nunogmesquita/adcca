@@ -72,7 +72,7 @@ export function PresencesPage() {
 					action={
 						readOnly ? undefined : (
 							<Button onClick={() => setEdit({ date: today })}>
-								<Icon name="add" size={20} />
+								<Icon name="add" />
 								{t("coach.trainings.add")}
 							</Button>
 						)

@@ -221,7 +221,6 @@ export function ColoniasEditionForm() {
 					title={t("admin.colonias.editionForm.deleteTitle")}
 					message={t("admin.colonias.editionForm.deleteMessage")}
 					confirmLabel={t("admin.colonias.editionForm.deleteConfirm")}
-					variant="danger"
 					onConfirm={handleDelete}
 					onCancel={() => setShowDelete(false)}
 				/>

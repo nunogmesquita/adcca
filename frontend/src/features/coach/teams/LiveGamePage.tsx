@@ -764,7 +764,6 @@ export function LiveGamePage() {
 
 				<ConfirmDialog
 					open={confirmRestart}
-					variant="danger"
 					title={t("coach.live.restartTitle")}
 					message={t("coach.live.restartBody")}
 					confirmLabel={t("coach.live.restart")}

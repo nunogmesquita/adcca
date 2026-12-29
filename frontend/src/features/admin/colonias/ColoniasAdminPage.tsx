@@ -91,7 +91,7 @@ export function ColoniasAdminPage() {
 					className="mt-4"
 					onClick={() => navigate(`/admin/colonias/editions/new?season=${selectedSeason}`)}
 				>
-					<Icon name="add" size={20} />
+					<Icon name="add" />
 					{t("admin.colonias.createEdition")}
 				</Button>
 			</div>

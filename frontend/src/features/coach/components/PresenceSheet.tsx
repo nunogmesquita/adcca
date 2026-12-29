@@ -170,7 +170,7 @@ export function PresenceSheet({ teamId, eventId, onSaved, api = COACH_API }: Pre
 
 			{!readOnly && (
 				<Button variant="link" onClick={() => setAdding(true)} className="min-h-11">
-					<Icon name="add" size={20} />
+					<Icon name="add" />
 					{t("coach.presences.add")}
 				</Button>
 			)}

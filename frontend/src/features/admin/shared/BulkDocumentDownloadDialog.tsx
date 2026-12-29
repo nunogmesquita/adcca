@@ -112,7 +112,7 @@ export function BulkDocumentDownloadDialog({
 	const busy = loadingUrls || downloading;
 
 	return (
-		<Dialog open={true} onClose={onClose} title={title} description={subtitle} maxWidth="max-w-lg">
+		<Dialog open={true} onClose={onClose} title={title} description={subtitle}>
 			{/* Global controls */}
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<label className="flex items-center gap-2 text-xs font-semibold text-text-light cursor-pointer">

@@ -44,12 +44,7 @@ export function StaffFunctionsDialog({
 	};
 
 	return (
-		<Dialog
-			open
-			onClose={onClose}
-			title={t("coach.staff.functionsFor", { name })}
-			maxWidth="max-w-lg"
-		>
+		<Dialog open onClose={onClose} title={t("coach.staff.functionsFor", { name })}>
 			<form onSubmit={submit}>
 				{error && <Alert className="mb-3">{error}</Alert>}
 				<StaffFunctionPicker value={functions} onChange={setFunctions} options={options} />

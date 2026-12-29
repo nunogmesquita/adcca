@@ -104,7 +104,6 @@ export function TrainingDialog({
 			open
 			onClose={onClose}
 			title={t(training ? "coach.trainings.edit" : "coach.trainings.add")}
-			maxWidth="max-w-lg"
 		>
 			<form onSubmit={submit} className="space-y-3">
 				{error && <Alert>{error}</Alert>}

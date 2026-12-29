@@ -129,7 +129,6 @@ export function SchedulesContentSection({
 				open={deleteIndex !== null}
 				title={t("admin.settings.schedulesContent.deleteTitle")}
 				message={t("admin.settings.schedulesContent.deleteConfirmMsg")}
-				variant="danger"
 				onConfirm={confirmDelete}
 				onCancel={() => setDeleteIndex(null)}
 			/>

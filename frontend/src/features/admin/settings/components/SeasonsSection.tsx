@@ -272,7 +272,6 @@ export function SeasonsSection() {
 						: t("admin.settings.seasons.deleteConfirmMsg", { name: confirmDelete?.name ?? "" })
 				}
 				confirmLabel={t("common.delete")}
-				variant="danger"
 				loading={deleteLoading || (confirmDelete !== null && deleteActivities === null)}
 				onConfirm={handleDelete}
 				onCancel={() => setConfirmDelete(null)}

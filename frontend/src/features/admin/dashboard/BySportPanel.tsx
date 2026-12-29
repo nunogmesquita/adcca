@@ -28,7 +28,6 @@ export function BySportPanel({ sports, status, onRetry }: Readonly<BySportPanelP
 						{/* Scaled to the largest sport, so the bars compare sports with each other. */}
 						<Meter
 							value={top > 0 ? count / top : 0}
-							tone="primary"
 							label={t("admin.dashboard.bySport.shareLabel", { sport })}
 							className="mt-1.5"
 						/>

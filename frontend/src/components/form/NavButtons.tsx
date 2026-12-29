@@ -82,7 +82,7 @@ export function NavButtons({
 						loadingText={loadingText}
 					>
 						{nextLabel}
-						{nextLabel === t("common.continue") && <Icon name={ICONS.forward} size={20} />}
+						{nextLabel === t("common.continue") && <Icon name={ICONS.forward} />}
 					</Button>
 				)}
 			</div>

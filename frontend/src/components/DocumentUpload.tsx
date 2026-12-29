@@ -143,12 +143,7 @@ export function DocumentUpload({
 
 			{/* Image preview dialog */}
 			{showImagePreview && currentDocument?.downloadUrl && (
-				<Dialog
-					open={showImagePreview}
-					onClose={() => setShowImagePreview(false)}
-					title={label}
-					maxWidth="max-w-lg"
-				>
+				<Dialog open={showImagePreview} onClose={() => setShowImagePreview(false)} title={label}>
 					<div className="flex justify-center">
 						<img
 							src={currentDocument.downloadUrl}

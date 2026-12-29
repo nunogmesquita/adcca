@@ -115,7 +115,6 @@ export function CoachFamilySection({ coach }: Readonly<{ coach: Coach }>) {
 					},
 				)}
 				confirmLabel={t("admin.coachFamily.unlinkBtn")}
-				variant="danger"
 				onConfirm={handleRemove}
 				onCancel={() => setRemoving(null)}
 			/>

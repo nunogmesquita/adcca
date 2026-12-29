@@ -80,7 +80,7 @@ export function GuestDialog({ search, onAdd, onClose, allowTrial = true }: Guest
 	};
 
 	return (
-		<Dialog open onClose={onClose} title={t("coach.attendance.guestTitle")} maxWidth="max-w-lg">
+		<Dialog open onClose={onClose} title={t("coach.attendance.guestTitle")}>
 			<form onSubmit={submit} className="space-y-4">
 				{allowTrial && (
 					<SegmentedControl

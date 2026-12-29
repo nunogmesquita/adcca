@@ -69,7 +69,6 @@ export function SettleInvoicesDialog({
 			open
 			onClose={onClose}
 			title={t("admin.notifications.settle.title", { name: athleteName })}
-			maxWidth="max-w-lg"
 		>
 			<div className="space-y-4">
 				<p className="text-sm text-text-light">

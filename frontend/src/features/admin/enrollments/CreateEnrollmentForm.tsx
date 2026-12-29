@@ -387,7 +387,6 @@ export function CreateEnrollmentForm({
 					<CheckboxField
 						label={t("admin.enrollments.form.imageConsent")}
 						checked={imageConsent}
-						editing
 						onChange={setImageConsent}
 					/>
 					<Field label={t("common.observations")} value={observations} onChange={setObservations} />

@@ -60,7 +60,6 @@ export function CurrentWeekObjectives({
 				{!readOnly && (
 					<IconButton
 						icon="edit"
-						size="sm"
 						label={t("coach.units.editObjectives")}
 						onClick={() => setEditing(true)}
 					/>

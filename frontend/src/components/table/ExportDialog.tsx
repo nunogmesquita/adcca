@@ -155,13 +155,7 @@ export function ExportDialog({
 	}
 
 	return (
-		<Dialog
-			open={true}
-			onClose={onClose}
-			title={t("table.exportTitle")}
-			description={title}
-			maxWidth="max-w-lg"
-		>
+		<Dialog open={true} onClose={onClose} title={t("table.exportTitle")} description={title}>
 			{/* Format selection */}
 			<div className="flex gap-3">
 				<label className="flex items-center gap-2 text-sm font-medium text-on-surface cursor-pointer">

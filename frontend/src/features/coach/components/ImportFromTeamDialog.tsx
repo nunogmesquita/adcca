@@ -68,7 +68,7 @@ export function ImportFromTeamDialog({
 	const seasons = [...new Set((sources ?? []).map((s) => s.season))];
 
 	return (
-		<Dialog open onClose={onClose} title={t("coach.importTeam.title")} maxWidth="max-w-lg">
+		<Dialog open onClose={onClose} title={t("coach.importTeam.title")}>
 			<form onSubmit={submit}>
 				<p className="text-sm text-text-light">{hint}</p>
 				{error && <Alert className="mt-3">{error}</Alert>}

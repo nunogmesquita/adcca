@@ -28,7 +28,6 @@ export function RentalPage() {
 				title={pt.pages.rental.galleryTitle}
 				subtitle={pt.pages.rental.gallerySubtitle}
 				images={galleryImages}
-				columns={3}
 			/>
 			<ContactForm
 				subject={t("pages.rental.contactSubject")}

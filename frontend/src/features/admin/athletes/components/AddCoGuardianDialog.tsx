@@ -56,12 +56,7 @@ export function AddCoGuardianDialog({
 	}
 
 	return (
-		<Dialog
-			open
-			onClose={onClose}
-			title={t("admin.athletes.coGuardians.addTitle")}
-			maxWidth="max-w-lg"
-		>
+		<Dialog open onClose={onClose} title={t("admin.athletes.coGuardians.addTitle")}>
 			<div className="space-y-4 text-sm text-text-light">
 				<ChipGroup
 					legend={t("admin.athletes.coGuardians.addTitle")}

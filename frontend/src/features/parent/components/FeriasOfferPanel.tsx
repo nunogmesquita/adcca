@@ -80,7 +80,6 @@ export function FeriasOfferPanel({
 					title={t("parent.camps.offerRefuseTitle")}
 					message={t("parent.camps.offerRefuseMessage")}
 					confirmLabel={t("parent.camps.offerRefuseAll")}
-					variant="danger"
 					onConfirm={answer}
 					onCancel={() => setConfirmingRefusal(false)}
 				/>

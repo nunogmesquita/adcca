@@ -287,7 +287,7 @@ function ClubDialog({
 	};
 
 	return (
-		<Dialog open onClose={onClose} title={t("games.clubs.editTitle")} maxWidth="max-w-lg">
+		<Dialog open onClose={onClose} title={t("games.clubs.editTitle")}>
 			<div className="space-y-4">
 				<FileField
 					label={t("games.club.crest")}
@@ -329,7 +329,6 @@ function ClubDialog({
 			</div>
 			<ConfirmDialog
 				open={confirmingDelete}
-				variant="danger"
 				title={t("games.clubs.deleteTitle", { name: club.name })}
 				message={
 					club.games > 0

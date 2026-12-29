@@ -267,7 +267,7 @@ export function GameCallUpPage() {
 					/>
 					{(pdf || !sendError) && (
 						<p className="flex items-center gap-2 border border-border px-3 py-2.5 text-sm text-on-surface">
-							<Icon name={ICONS.document} size={20} className="text-primary" />
+							<Icon name={ICONS.document} className="text-primary" />
 							<span className="min-w-0 break-words">{pdf?.name ?? t("coach.print.making")}</span>
 						</p>
 					)}

@@ -132,12 +132,7 @@ export function EquipmentExportDialog({
 	}
 
 	return (
-		<Dialog
-			open={open}
-			onClose={onClose}
-			title={t("admin.equipment.exportTitle")}
-			maxWidth="max-w-lg"
-		>
+		<Dialog open={open} onClose={onClose} title={t("admin.equipment.exportTitle")}>
 			<div className="space-y-4">
 				{/* Mode selection */}
 				<div className="space-y-2">

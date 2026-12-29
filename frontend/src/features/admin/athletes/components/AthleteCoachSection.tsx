@@ -86,7 +86,6 @@ export function AthleteCoachSection({
 					coach: removing?.name ?? "",
 				})}
 				confirmLabel={t("admin.coachFamily.unlinkBtn")}
-				variant="danger"
 				onConfirm={handleRemove}
 				onCancel={() => setRemoving(null)}
 			/>

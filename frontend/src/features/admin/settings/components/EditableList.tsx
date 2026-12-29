@@ -129,7 +129,6 @@ export function EditableList({
 						: t("admin.shared.editableList.deleteConfirmMsg", { name: confirmDeleteItem ?? "" })
 				}
 				confirmLabel={t("common.delete")}
-				variant="danger"
 				onConfirm={handleDeleteConfirmed}
 				onCancel={() => setConfirmDeleteItem(null)}
 			/>

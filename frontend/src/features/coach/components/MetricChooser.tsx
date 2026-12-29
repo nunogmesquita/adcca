@@ -53,7 +53,7 @@ export function MetricChooser({
 					onClick={() => onExplain(m)}
 					className={`flex w-11 shrink-0 cursor-pointer items-center justify-center border-l transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${on ? "border-on-navy-fill/30 hover:bg-on-navy-fill/10" : "border-border hover:bg-surface-dim"}`}
 				>
-					<Icon name="info" size={20} />
+					<Icon name="info" />
 				</button>
 			</span>
 		);

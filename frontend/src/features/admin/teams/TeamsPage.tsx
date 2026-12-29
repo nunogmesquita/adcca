@@ -388,12 +388,7 @@ export function TeamsPage() {
 						{teams.length === 0 ? (
 							<div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
 								<EmptyState variant="section" message={t("admin.teams.emptyState")} />
-								<Button
-									onClick={() => setShowCreateDialog(true)}
-									variant="link"
-									size="md"
-									className="mt-3"
-								>
+								<Button onClick={() => setShowCreateDialog(true)} variant="link" className="mt-3">
 									{t("admin.teams.createFirst")}
 								</Button>
 							</div>

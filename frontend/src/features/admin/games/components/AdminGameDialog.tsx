@@ -117,7 +117,6 @@ export function AdminGameDialog({
 			open
 			onClose={onClose}
 			title={event ? t("games.admin.dialogEdit") : t("games.admin.dialogNew")}
-			maxWidth="max-w-lg"
 		>
 			<div className="space-y-3">
 				{error && <Alert>{error}</Alert>}

@@ -279,7 +279,6 @@ export function MoveEditorPage() {
 				open={confirmDelete}
 				title={t("coach.moves.delete")}
 				message={t("coach.moves.deleteConfirm", { title: move?.title ?? "" })}
-				variant="danger"
 				loading={busy}
 				onCancel={() => setConfirmDelete(false)}
 				onConfirm={() =>

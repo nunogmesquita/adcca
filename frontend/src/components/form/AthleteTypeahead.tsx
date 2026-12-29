@@ -50,7 +50,6 @@ export function AthleteTypeahead({
 			onSelect={(item) => onSelect(item.data as AthleteSearchResult)}
 			noResultsText={noResultsText}
 			loadingText={t("athleteSearch.loading")}
-			minChars={3}
 			value={value ? toItem(value) : null}
 			onClear={onClear}
 			clearLabel={t("athleteSearch.clear")}

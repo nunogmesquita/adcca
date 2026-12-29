@@ -92,9 +92,7 @@ export function FeeOverrideDialog({
 						<Button variant="outline" onClick={onCancel}>
 							{t("common.cancel")}
 						</Button>
-						<Button variant="primary" onClick={handleConfirm}>
-							{t("common.confirm")}
-						</Button>
+						<Button onClick={handleConfirm}>{t("common.confirm")}</Button>
 					</div>
 				</div>
 			</DialogFooter>

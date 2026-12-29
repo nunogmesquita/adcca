@@ -75,7 +75,6 @@ export function LibraryExerciseEditor({ exercise, copyOf, sport }: LibraryExerci
 							title={t("coach.library.deleteTitle")}
 							message={t("coach.library.deleteBody")}
 							confirmLabel={t("coach.library.delete")}
-							variant="danger"
 							onCancel={() => setConfirming(false)}
 							onConfirm={() => void remove()}
 						/>

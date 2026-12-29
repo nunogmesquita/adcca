@@ -97,7 +97,6 @@ export function SiblingsSection({
 					setTimeout(() => siblingSearchRef.current?.focus(), 50);
 				}}
 				variant="link"
-				size="md"
 			>
 				{showLinkSibling
 					? t("admin.athletes.siblings.cancelLink")

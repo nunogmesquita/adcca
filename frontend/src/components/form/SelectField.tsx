@@ -103,7 +103,6 @@ export function SelectField({
 						</select>
 						<Icon
 							name={ICONS.expand}
-							size={20}
 							className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant in-[.public-site]:hidden"
 						/>
 						<Icon

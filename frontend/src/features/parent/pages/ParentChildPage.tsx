@@ -153,7 +153,6 @@ function ActivitiesSection({
 						aria-expanded={showEarlier}
 						onClick={() => setShowEarlier((v) => !v)}
 						variant="link"
-						size="md"
 					>
 						{showEarlier ? t("parent.child.hideEarlierSeasons") : t("parent.child.earlierSeasons")}
 					</Button>

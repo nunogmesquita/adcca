@@ -140,7 +140,7 @@ export function FeriasDesportivasAdminPage() {
 						)
 					}
 				>
-					<Icon name="add" size={20} />
+					<Icon name="add" />
 					{t("admin.feriasDesportivas.createEdition")}
 				</Button>
 			</div>
@@ -320,7 +320,6 @@ export function FeriasDesportivasAdminPage() {
 					title={t("admin.feriasDesportivas.editionForm.deleteTitle")}
 					message={t("admin.feriasDesportivas.editionForm.deleteMessage")}
 					confirmLabel={t("admin.feriasDesportivas.editionForm.deleteConfirm")}
-					variant="danger"
 					onConfirm={async () => {
 						try {
 							await deleteFeriasEdition(currentEdition.id);

@@ -230,7 +230,6 @@ export function NewsDetailPage() {
 							label={t("admin.news.form.summary")}
 							value={text.draft.summary}
 							maxLength={500}
-							rows={3}
 							onChange={(summary) => text.draft && text.setDraft({ ...text.draft, summary })}
 						/>
 					</div>

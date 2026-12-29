@@ -73,7 +73,6 @@ export function ActivityCard({
 				{enrollTo && (
 					<ButtonLink
 						to={enrollTo}
-						size="md"
 						aria-label={t("components.activityCard.enrollIn", {
 							activity: `${activity.sport} ${activity.level}`,
 						})}

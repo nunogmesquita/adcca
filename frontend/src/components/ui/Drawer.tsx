@@ -34,7 +34,7 @@ export function Drawer({ open, onClose, title, closeLabel, footer, children }: D
 							aria-label={closeLabel}
 							className="inline-flex size-12 items-center justify-center bg-surface-container"
 						>
-							<Icon name="close" size={20} />
+							<Icon name="close" />
 						</DialogPrimitive.Close>
 					</div>
 					<div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">{children}</div>

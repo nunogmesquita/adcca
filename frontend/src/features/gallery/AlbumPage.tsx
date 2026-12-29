@@ -130,7 +130,7 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 				{!readOnly && (
 					<div className="flex items-center gap-2">
 						<Button onClick={() => setAdding(true)}>
-							<Icon name="add" size={20} />
+							<Icon name="add" />
 							{t("gallery.album.add")}
 						</Button>
 						<ActionMenu
@@ -223,7 +223,6 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 				title={t("gallery.album.deleteTitle")}
 				message={t("gallery.album.deleteMessage", { title: album.title })}
 				confirmLabel={t("gallery.album.delete")}
-				variant="danger"
 				loading={saving}
 				onConfirm={removeAlbum}
 				onCancel={() => setDeletingAlbum(false)}
@@ -233,7 +232,6 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 				title={t("gallery.album.deleteItemTitle")}
 				message={t("gallery.album.deleteItemMessage")}
 				confirmLabel={t("gallery.album.deleteItem")}
-				variant="danger"
 				loading={saving}
 				onConfirm={removeItem}
 				onCancel={() => setDeletingItem(null)}

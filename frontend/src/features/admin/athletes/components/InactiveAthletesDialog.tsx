@@ -61,12 +61,7 @@ export function InactiveAthletesDialog({
 	}
 
 	return (
-		<Dialog
-			open
-			onClose={onClose}
-			title={t("admin.athletes.inactive.title", { season })}
-			maxWidth="max-w-lg"
-		>
+		<Dialog open onClose={onClose} title={t("admin.athletes.inactive.title", { season })}>
 			<div className="space-y-3 text-sm text-text-light">
 				<p>{t("admin.athletes.inactive.intro", { season })}</p>
 				{athletes === null && !error && <LoadingState />}

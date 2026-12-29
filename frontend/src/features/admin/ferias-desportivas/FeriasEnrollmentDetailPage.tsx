@@ -530,7 +530,6 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 					title={t("admin.feriasDesportivas.detail.rejectTitle")}
 					message={t("admin.feriasDesportivas.detail.rejectMessage")}
 					confirmLabel={t("admin.feriasDesportivas.detail.rejectSiblings")}
-					variant="danger"
 					onConfirm={reject}
 					onCancel={() => setRejecting(false)}
 				/>

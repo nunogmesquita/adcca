@@ -31,12 +31,7 @@ export function FestiveGreeting({ festivity, name, random, className = "" }: Fes
 		<div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${className}`}>
 			<p className="text-sm font-semibold text-on-surface">{line}</p>
 			{festivity === "natal" ? (
-				<BoloRei
-					random={random}
-					className="h-9 w-9"
-					statusClassName=""
-					messageClassName={message}
-				/>
+				<BoloRei random={random} className="h-9 w-9" messageClassName={message} />
 			) : (
 				<>
 					<HiddenEgg

@@ -244,7 +244,6 @@ export function EventDialog({
 			open
 			onClose={onClose}
 			title={event ? t("coach.calendar.eventEdit") : (newTitle ?? t("coach.calendar.eventNew"))}
-			maxWidth="max-w-lg"
 		>
 			<form onSubmit={submit} className="space-y-3">
 				{error && <Alert>{error}</Alert>}

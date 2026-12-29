@@ -68,7 +68,6 @@ export function EmailChangeRequestItem({
 				title={t("admin.notifications.rejectTitle", { name: request.parentName })}
 				message=""
 				confirmLabel={t("admin.notifications.rejectConfirm")}
-				variant="danger"
 				loading={busy}
 				onCancel={() => setRejecting(false)}
 				onConfirm={() => void act(() => onReject(reason))}

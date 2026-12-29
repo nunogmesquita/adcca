@@ -75,7 +75,7 @@ export function ChangeGuardianDialog({
 	}
 
 	return (
-		<Dialog open onClose={onClose} title={t("admin.athletes.guardian.title")} maxWidth="max-w-lg">
+		<Dialog open onClose={onClose} title={t("admin.athletes.guardian.title")}>
 			<div className="space-y-4 text-sm text-text-light">
 				<p>{t("admin.athletes.guardian.current", { name: currentParentName })}</p>
 				<ChipGroup

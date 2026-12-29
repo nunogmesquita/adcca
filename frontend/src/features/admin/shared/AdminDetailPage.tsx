@@ -115,7 +115,7 @@ export function AdminDetailPage({
 			{/* Header with avatar */}
 			{(avatarInitial || avatarContent || title) && (
 				<div className="mb-6 flex items-center gap-4 sm:mb-8 sm:gap-6">
-					{avatarContent ?? (avatarInitial && <Avatar initial={avatarInitial} size="lg" />)}
+					{avatarContent ?? (avatarInitial && <Avatar initial={avatarInitial} />)}
 					<div className="min-w-0">
 						<h1 className="font-display text-3xl font-extrabold uppercase leading-none tracking-wide break-words text-on-surface sm:text-4xl">
 							{title}

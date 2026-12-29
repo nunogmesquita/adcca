@@ -268,7 +268,6 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 					title={config.cancelDialogTitle}
 					message={config.cancelDialogMessage}
 					confirmLabel={config.cancelDialogConfirm}
-					variant="danger"
 					onConfirm={handleCancelEnrollment}
 					onCancel={() => setShowCancel(false)}
 				>
@@ -282,7 +281,6 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 					title={config.deleteDialogTitle}
 					message={config.deleteDialogMessage}
 					confirmLabel={config.deleteDialogConfirm}
-					variant="danger"
 					onConfirm={handleDelete}
 					onCancel={() => setShowDelete(false)}
 				/>

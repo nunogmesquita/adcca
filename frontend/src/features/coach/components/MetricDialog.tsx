@@ -55,7 +55,6 @@ export function MetricDialog({ metric, onSave, onClose }: MetricDialogProps) {
 		<Dialog
 			open
 			onClose={onClose}
-			maxWidth="max-w-lg"
 			title={t(metric ? "coach.physical.metric.editTitle" : "coach.physical.metric.title")}
 		>
 			<form

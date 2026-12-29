@@ -79,7 +79,6 @@ export function ChapterOrganiser({ chapters, onChange, onDone, disabled }: Chapt
 				open={removing != null}
 				title={t("coach.playbook.removeChapter")}
 				message={t("coach.playbook.removeChapterConfirm", { title: removing?.title ?? "" })}
-				variant="danger"
 				onCancel={() => setRemoving(null)}
 				onConfirm={() => {
 					onChange(chapters.filter((c) => c.id !== removing?.id));

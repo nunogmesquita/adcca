@@ -65,7 +65,6 @@ export function DeleteGameConfirm({
 	return (
 		<ConfirmDialog
 			open
-			variant="danger"
 			title={t("games.atStake.title")}
 			message={t("games.atStake.message")}
 			confirmLabel={t("games.atStake.confirm")}

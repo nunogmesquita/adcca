@@ -59,7 +59,6 @@ export function CancelEnrollmentDialog({
 			message={t("parent.cancel.text", { name: firstName, activity })}
 			confirmLabel={t("parent.cancel.confirm")}
 			cancelLabel={t("parent.cancel.keep")}
-			variant="danger"
 			loading={save.busy}
 			onConfirm={() => void cancel()}
 			onCancel={onClose}

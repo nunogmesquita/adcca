@@ -38,7 +38,6 @@ export function BirthdaysPanel({ birthdays, status, onRetry }: Readonly<Birthday
 							>
 								<Icon
 									name="cake"
-									size={20}
 									className={`${b.inDays === 0 ? "text-primary" : "text-text-light"}`}
 								/>
 								<span className="min-w-0 flex-1">

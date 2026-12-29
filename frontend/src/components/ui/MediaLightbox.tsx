@@ -82,12 +82,7 @@ export function MediaLightbox({
 										</a>
 									)}
 									{menu.length > 0 && (
-										<ActionMenu
-											label={t("components.media.more")}
-											actions={menu}
-											tone="inverse"
-											align="right"
-										/>
+										<ActionMenu label={t("components.media.more")} actions={menu} tone="inverse" />
 									)}
 									<DialogPrimitive.Close
 										className={roundButton}

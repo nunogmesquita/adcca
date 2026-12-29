@@ -69,11 +69,7 @@ export function ContactsPage() {
 				</p>
 			</Section>
 
-			<PhotoGallery
-				title={t("pages.contacts.facilitiesTitle")}
-				images={FACILITY_PHOTOS}
-				columns={3}
-			/>
+			<PhotoGallery title={t("pages.contacts.facilitiesTitle")} images={FACILITY_PHOTOS} />
 		</div>
 	);
 }

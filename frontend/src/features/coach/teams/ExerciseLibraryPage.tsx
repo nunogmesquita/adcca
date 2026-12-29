@@ -318,7 +318,6 @@ export function ExerciseLibraryPage() {
 						? t("coach.library.delete")
 						: t("coach.library.deleteSelected", { count: String(deleting.length) })
 				}
-				variant="danger"
 				loading={busy}
 				onConfirm={() => void remove()}
 				onCancel={() => setDeleting([])}

@@ -89,7 +89,6 @@ export function ArchiveAthleteDialog({
 			open
 			onClose={onClose}
 			title={t(`${k}.title`, { name: athleteName, season: season ?? "" })}
-			maxWidth="max-w-lg"
 		>
 			<div className="space-y-4 text-sm text-text-light">
 				{!preview && !error && <LoadingState />}

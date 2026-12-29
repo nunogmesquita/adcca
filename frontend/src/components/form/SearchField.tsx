@@ -51,7 +51,6 @@ export function SearchField({
 			<div className="relative">
 				<Icon
 					name="search"
-					size={20}
 					className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
 				/>
 				<input

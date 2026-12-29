@@ -115,7 +115,6 @@ export function CoGuardianSection({
 					athlete: athleteName,
 				})}
 				confirmLabel={t("admin.athletes.coGuardians.removeBtn")}
-				variant="danger"
 				onConfirm={() => {
 					const target = removing;
 					setRemoving(null);
