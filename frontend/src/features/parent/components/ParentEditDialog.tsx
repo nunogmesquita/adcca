@@ -5,6 +5,8 @@ import {
 	CheckboxField,
 	Field,
 	IdDocumentFields,
+	NifField,
+	PhoneField,
 	SelectField,
 } from "@/components/form";
 import { Alert, EditDialog } from "@/components/ui";
@@ -91,16 +93,7 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 						autoComplete="name"
 					/>
 				)}
-				<Field
-					label={t("parent.fields.phone")}
-					value={form.phone}
-					onChange={set("phone")}
-					digitsOnly
-					maxLength={9}
-					validate={validatePhone}
-					errorMessage={msg.invalidPhone}
-					autoComplete="tel-national"
-				/>
+				<PhoneField value={form.phone} onChange={set("phone")} autoComplete="tel-national" />
 				{!identityLocked && (
 					<SelectField
 						label={t("parent.fields.relation")}
@@ -114,14 +107,9 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 				)}
 				{!identityLocked && (
 					<>
-						<Field
-							label={t("parent.fields.nif")}
+						<NifField
 							value={form.nif}
 							onChange={set("nif")}
-							digitsOnly
-							maxLength={9}
-							validate={validateNif}
-							errorMessage={msg.invalidNif}
 							hint={t("parent.edit.nifHint")}
 							colSpan={2}
 						/>

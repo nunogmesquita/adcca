@@ -7,6 +7,7 @@ import {
 	type StaffFunctionEntry,
 	teamStaffFunctions,
 } from "@/api/coachTeams";
+import { PhoneField } from "@/components/form";
 import { Field } from "@/components/form/Field";
 import { SearchField } from "@/components/form/SearchField";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
@@ -19,9 +20,9 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
+import { validatePhone } from "@/utils/validation";
 
 const NAME_MAX = 255;
-const PHONE_LENGTH = 9;
 
 type Mode = "existing" | "new";
 
@@ -84,7 +85,7 @@ export function AddStaffDialog({
 
 	const problem = staffFunctionsProblem(functions);
 	const missingPerson = mode === "existing" ? picked === null : fullName.trim() === "";
-	const phoneInvalid = mode === "new" && phone !== "" && !/^9\d{8}$/.test(phone);
+	const phoneInvalid = mode === "new" && phone !== "" && !validatePhone(phone);
 
 	const submit = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
@@ -181,14 +182,7 @@ export function AddStaffDialog({
 							maxLength={NAME_MAX}
 							required
 						/>
-						<Field
-							label={t("coach.staff.phone")}
-							value={phone}
-							onChange={setPhone}
-							digitsOnly
-							maxLength={PHONE_LENGTH}
-							type="tel"
-						/>
+						<PhoneField value={phone} onChange={setPhone} />
 					</div>
 				)}
 

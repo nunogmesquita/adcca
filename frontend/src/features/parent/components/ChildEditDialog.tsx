@@ -1,6 +1,14 @@
 import { useState } from "react";
 import { type PortalAthlete, updatePortalAthlete } from "@/api/parentPortal";
-import { CcValidityWarning, Field, IdDocumentFields, SelectField } from "@/components/form";
+import {
+	CcValidityWarning,
+	Field,
+	IdDocumentFields,
+	NifField,
+	PhoneField,
+	SelectField,
+	ZipCodeField,
+} from "@/components/form";
 import { EditDialog } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
@@ -118,25 +126,8 @@ export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditD
 					nullable
 					options={SCHOOL_YEARS.map((y) => ({ value: y.key, label: y.label }))}
 				/>
-				<Field
-					label={t("parent.fields.phone")}
-					value={form.phone}
-					onChange={set("phone")}
-					digitsOnly
-					maxLength={9}
-					validate={validatePhone}
-					errorMessage={msg.invalidPhone}
-					autoComplete="tel-national"
-				/>
-				<Field
-					label={t("parent.fields.nif")}
-					value={form.nif}
-					onChange={set("nif")}
-					digitsOnly
-					maxLength={9}
-					validate={validateNif}
-					errorMessage={msg.invalidNif}
-				/>
+				<PhoneField value={form.phone} onChange={set("phone")} autoComplete="tel-national" />
+				<NifField value={form.nif} onChange={set("nif")} />
 				<IdDocumentFields
 					name="child-document"
 					type={form.idDocumentType}
@@ -161,14 +152,7 @@ export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditD
 					onChange={set("address")}
 					colSpan={2}
 				/>
-				<Field
-					label={t("parent.fields.zipCode")}
-					value={form.zipCode}
-					onChange={set("zipCode")}
-					zipCode
-					validate={validateZipCode}
-					errorMessage={msg.invalidZipCode}
-				/>
+				<ZipCodeField value={form.zipCode} onChange={set("zipCode")} />
 				<Field label={t("parent.fields.city")} value={form.city} onChange={set("city")} />
 			</div>
 		</EditDialog>

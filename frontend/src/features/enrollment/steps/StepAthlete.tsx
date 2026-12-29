@@ -8,14 +8,17 @@ import {
 	GenderField,
 	IdDocumentFields,
 	NavButtons,
+	NifField,
+	PhoneField,
 	YesNoField,
+	ZipCodeField,
 } from "@/components/form";
 import { DateInput } from "@/components/form/DateInput";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
 import { type IdDocumentValue, validateIdDocument } from "@/utils/idDocuments";
-import { normalizePhone, validateNif, validatePhone, validateZipCode } from "@/utils/validation";
+import { validateNif, validatePhone, validateZipCode } from "@/utils/validation";
 import { DuplicateMatchDialog } from "../components/DuplicateMatchDialog";
 import type { AthleteAnswers } from "../enrollmentAnswers";
 
@@ -95,15 +98,10 @@ export function StepAthlete({
 			</FieldGroup>
 
 			<FieldGroup legend={t("enrollment.stepAthlete.groupDocuments")} className="sm:grid-cols-2">
-				<Field
-					label={t("enrollment.stepAthlete.nif")}
+				<NifField
 					value={value.nif}
 					onChange={(nif) => onChange({ nif })}
 					hint={t("enrollment.hints.nif")}
-					validate={validateNif}
-					errorMessage={t("enrollment.validation.invalidNif")}
-					digitsOnly
-					maxLength={9}
 					autoComplete="off"
 				/>
 				<IdDocumentFields
@@ -139,14 +137,10 @@ export function StepAthlete({
 					autoComplete="street-address"
 					colSpan={2}
 				/>
-				<Field
-					label={t("enrollment.stepAthlete.zipCode")}
+				<ZipCodeField
 					value={value.zipCode}
 					onChange={(zipCode) => onChange({ zipCode })}
 					hint={t("enrollment.hints.zipCode")}
-					validate={validateZipCode}
-					errorMessage={t("enrollment.validation.invalidZipCode")}
-					zipCode
 				/>
 				<Field
 					label={t("enrollment.stepAthlete.city")}
@@ -155,16 +149,11 @@ export function StepAthlete({
 					maxLength={60}
 					autoComplete="address-level2"
 				/>
-				<Field
+				<PhoneField
 					label={t(`gendered.${genderKey(gender)}.phone`)}
-					type="tel"
 					value={value.phone}
 					onChange={(phone) => onChange({ phone })}
-					inputFilter={normalizePhone}
 					hint={t("enrollment.hints.mobile")}
-					validate={validatePhone}
-					errorMessage={t("enrollment.validation.invalidPhone")}
-					maxLength={17}
 					autoComplete="off"
 				/>
 			</FieldGroup>

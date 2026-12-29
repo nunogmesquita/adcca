@@ -1,16 +1,19 @@
 import {
+	EmailField,
 	Field,
 	FieldGroup,
 	FormStep,
 	IdDocumentFields,
 	NavButtons,
+	NifField,
+	PhoneField,
 	SelectField,
 	YesNoField,
 } from "@/components/form";
 import { RELATIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import type { IdDocumentValue } from "@/utils/idDocuments";
-import { normalizePhone, validateEmail, validateNif, validatePhone } from "@/utils/validation";
+import { validateEmail, validatePhone } from "@/utils/validation";
 import type { ParentAnswers } from "../enrollmentAnswers";
 
 const RELATION_OPTIONS = RELATIONS.map((r) => ({ value: r.key, label: r.label }));
@@ -57,27 +60,17 @@ export function StepParent({
 					placeholder={t("common.select")}
 					required
 				/>
-				<Field
-					label={t("enrollment.stepParent.phone")}
-					type="tel"
+				<PhoneField
 					value={value.phone}
 					onChange={(phone) => onChange({ phone })}
-					inputFilter={normalizePhone}
 					hint={t("enrollment.hints.mobile")}
-					validate={validatePhone}
-					errorMessage={t("enrollment.validation.invalidPhone")}
-					maxLength={17}
 					autoComplete="tel-national"
 					required
 				/>
-				<Field
-					label={t("enrollment.stepParent.email")}
-					type="email"
+				<EmailField
 					value={value.email}
 					onChange={(email) => onChange({ email })}
 					hint={t("enrollment.hints.email")}
-					validate={validateEmail}
-					errorMessage={t("enrollment.validation.invalidEmail")}
 					autoComplete="email"
 					required
 					colSpan={2}
@@ -85,15 +78,10 @@ export function StepParent({
 			</FieldGroup>
 
 			<FieldGroup legend={t("enrollment.stepAthlete.groupDocuments")} className="sm:grid-cols-2">
-				<Field
-					label={t("enrollment.stepParent.nif")}
+				<NifField
 					value={value.nif}
 					onChange={(nif) => onChange({ nif })}
 					hint={t("enrollment.hints.nif")}
-					validate={validateNif}
-					errorMessage={t("enrollment.validation.invalidNif")}
-					digitsOnly
-					maxLength={9}
 				/>
 				<IdDocumentFields
 					name="parent-document"

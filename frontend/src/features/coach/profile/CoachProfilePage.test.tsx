@@ -126,7 +126,7 @@ describe("CoachProfilePage", () => {
 
 		const alert = await screen.findByRole("alert");
 		expect(alert).toHaveTextContent("Indique o seu nome completo");
-		expect(alert).toHaveTextContent("Telemóvel inválido");
+		expect(alert).toHaveTextContent("Contacto inválido");
 		expect(mocks.updateMyProfile).not.toHaveBeenCalled();
 		expect(screen.getByRole("dialog")).toBeInTheDocument();
 	});

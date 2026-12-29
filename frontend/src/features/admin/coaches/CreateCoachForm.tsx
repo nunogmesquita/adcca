@@ -10,8 +10,11 @@ import {
 	CoachKindField,
 	CoachLicenseFields,
 	type CoachLicenseValue,
+	EmailField,
 	Field,
 	FormSection,
+	NifField,
+	PhoneField,
 } from "@/components/form";
 import { GenderField } from "@/components/form/GenderField";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
@@ -226,32 +229,9 @@ export function CreateCoachForm({
 							onChange={setBirthDate}
 						/>
 						<GenderField value={gender} onChange={setGender} required />
-						<Field
-							label={t("admin.coaches.form.labelPhone")}
-							value={phone}
-							onChange={setPhone}
-							maxLength={9}
-							digitsOnly
-							validate={validatePhone}
-							errorMessage={msg.invalidPhone}
-						/>
-						<Field
-							label={t("admin.coaches.form.labelEmail")}
-							value={email}
-							type="email"
-							onChange={setEmail}
-							validate={validateEmail}
-							errorMessage={msg.invalidEmail}
-						/>
-						<Field
-							label={t("admin.coaches.form.labelNif")}
-							value={nif}
-							onChange={setNif}
-							maxLength={9}
-							digitsOnly
-							validate={validateNif}
-							errorMessage={msg.invalidNif}
-						/>
+						<PhoneField value={phone} onChange={setPhone} />
+						<EmailField value={email} onChange={setEmail} />
+						<NifField value={nif} onChange={setNif} />
 						<Field
 							label={t("admin.coaches.form.labelCc")}
 							value={cc}

@@ -3,7 +3,7 @@ import { formatZipCode, ZIP_CODE_PLACEHOLDER } from "@/utils/validation";
 import { FormField } from "./FormField";
 import { useFormStep } from "./FormStepContext";
 
-interface FieldProps {
+export interface FieldProps {
 	label: string;
 	value: string;
 	type?: string;

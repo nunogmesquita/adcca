@@ -16,7 +16,10 @@ import {
 	CoachKindField,
 	CoachLicenseFields,
 	DropLicencesDialog,
+	EmailField,
 	Field,
+	NifField,
+	PhoneField,
 } from "@/components/form";
 import { GenderField } from "@/components/form/GenderField";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
@@ -353,34 +356,20 @@ export function CoachDetailPage() {
 						editing={editing}
 						onChange={(gender) => setForm({ ...f, gender })}
 					/>
-					<Field
-						label={t("admin.coaches.form.labelPhone")}
+					<PhoneField
 						value={f.phone ?? ""}
-						digitsOnly
 						editing={editing}
 						onChange={(v) => setForm({ ...f, phone: v || null })}
-						maxLength={9}
-						validate={(v) => /^9\d{8}$/.test(v)}
-						errorMessage={t("admin.coaches.form.errorInvalidPhone")}
 					/>
-					<Field
-						label={t("admin.coaches.form.labelEmail")}
+					<EmailField
 						value={f.email ?? ""}
-						type="email"
 						editing={editing}
 						onChange={(v) => setForm({ ...f, email: v || null })}
-						validate={(v) => /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)}
-						errorMessage={t("admin.coaches.form.errorInvalidEmail")}
 					/>
-					<Field
-						label={t("admin.coaches.form.labelNif")}
+					<NifField
 						value={f.nif ?? ""}
-						digitsOnly
 						editing={editing}
 						onChange={(v) => setForm({ ...f, nif: v || null })}
-						maxLength={9}
-						validate={validateNif}
-						errorMessage={t("admin.coaches.form.errorInvalidNif")}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelCc")}

@@ -1,5 +1,5 @@
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import { Field, FormStep, NavButtons } from "@/components/form";
+import { Field, FormStep, NavButtons, NifField } from "@/components/form";
 import { YesNoField } from "@/components/form/YesNoField";
 import { Button } from "@/components/ui";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
@@ -74,14 +74,10 @@ export function StepChildInfo({
 					hint={t("ferias.stepChildInfo.birthDateHint")}
 					required
 				/>
-				<Field
+				<NifField
 					label={t("ferias.stepChildInfo.nif")}
 					value={childNif}
 					onChange={(nif) => onChange({ childNif: nif })}
-					digitsOnly
-					maxLength={9}
-					validate={validateNif}
-					errorMessage={t("enrollment.validation.invalidNif")}
 					hint={t("enrollment.hints.nif")}
 					required
 				/>

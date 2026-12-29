@@ -4,6 +4,7 @@ export { AttachmentList } from "./AttachmentList";
 export { CalendarLinks } from "./CalendarLinks";
 export { CcValidityWarning } from "./CcValidityWarning";
 export { CheckboxField } from "./CheckboxField";
+export { EmailField, NifField, PhoneField, ZipCodeField } from "./CheckedFields";
 export type { ChoiceCardOption } from "./ChoiceCards";
 export { ChoiceCards } from "./ChoiceCards";
 export { CoachChildField } from "./CoachChildField";

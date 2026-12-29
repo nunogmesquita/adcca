@@ -3,6 +3,7 @@ import type { CoachProfile, CoachProfileUpdate } from "@/api/coachProfile";
 import { t } from "@/i18n";
 import {
 	isValidPtIban,
+	validationMessages as msg,
 	normalizeIban,
 	validateCc,
 	validateNif,
@@ -85,12 +86,12 @@ export function toUpdateRequest(
 export function profileErrors(value: CoachProfileFormValue): Partial<Record<ProfileField, string>> {
 	const errors: Partial<Record<ProfileField, string>> = {};
 	if (!value.fullName.trim()) errors.fullName = t("coach.profile.errors.fullName");
-	if (value.phone && !validatePhone(value.phone)) errors.phone = t("coach.profile.errors.phone");
-	if (value.nif && !validateNif(value.nif)) errors.nif = t("coach.profile.errors.nif");
+	if (value.phone && !validatePhone(value.phone)) errors.phone = msg.invalidPhone;
+	if (value.nif && !validateNif(value.nif)) errors.nif = msg.invalidNif;
 	if (value.cc.trim() && !validateCc(value.cc.trim())) errors.cc = t("coach.profile.errors.cc");
 	if (value.iban.trim() && !isValidPtIban(value.iban)) errors.iban = t("coach.profile.errors.iban");
 	if (value.postalCode && !validateZipCode(value.postalCode)) {
-		errors.postalCode = t("coach.profile.errors.postalCode");
+		errors.postalCode = msg.invalidZipCode;
 	}
 	return errors;
 }

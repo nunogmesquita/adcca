@@ -6,20 +6,16 @@ import {
 	CoachLicenseFields,
 	DropLicencesDialog,
 	Field,
+	GenderField,
+	NifField,
+	PhoneField,
 } from "@/components/form";
-import { GenderField } from "@/components/form/GenderField";
 import { EmptyState, MultiSelectChips } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { coachDocumentLabel, coachDocumentsOf } from "@/utils/coachDocuments";
 import { hasLicences } from "@/utils/sportRules";
-import {
-	IBAN_MAX_LENGTH,
-	isValidPtIban,
-	validateCc,
-	validateNif,
-	validatePhone,
-} from "@/utils/validation";
+import { IBAN_MAX_LENGTH, isValidPtIban, validateCc } from "@/utils/validation";
 import type { CoachProfileFormValue } from "./profileForm";
 
 interface FieldsProps {
@@ -58,28 +54,14 @@ export function PersonalFields({
 				onChange={(birthDate) => set({ birthDate })}
 			/>
 			<GenderField editing={editing} value={value.gender} onChange={(gender) => set({ gender })} />
-			<Field
+			<PhoneField
 				editing={editing}
-				label={t("coach.profile.phone")}
 				required
 				value={value.phone}
-				digitsOnly
-				maxLength={9}
 				autoComplete="tel-national"
-				validate={validatePhone}
-				errorMessage={t("coach.profile.errors.phone")}
 				onChange={(phone) => set({ phone })}
 			/>
-			<Field
-				editing={editing}
-				label={t("coach.profile.nif")}
-				value={value.nif}
-				digitsOnly
-				maxLength={9}
-				validate={validateNif}
-				errorMessage={t("coach.profile.errors.nif")}
-				onChange={(nif) => set({ nif })}
-			/>
+			<NifField editing={editing} value={value.nif} onChange={(nif) => set({ nif })} />
 			<Field
 				editing={editing}
 				label={t("coach.profile.cc")}

@@ -1,6 +1,6 @@
-import { Field, FormStep, NavButtons } from "@/components/form";
+import { EmailField, Field, FormStep, NavButtons, PhoneField } from "@/components/form";
 import { t } from "@/i18n";
-import { normalizePhone, validateEmail, validatePhone } from "@/utils/validation";
+import { validateEmail, validatePhone } from "@/utils/validation";
 import type { CampParent } from "../campAnswers";
 
 interface StepParentInfoProps {
@@ -26,26 +26,17 @@ export function StepParentInfo({ value, onChange, onBack, onNext }: Readonly<Ste
 					colSpan={2}
 					autoComplete="name"
 				/>
-				<Field
-					label={t("shared.parentForm.emailLabel")}
+				<EmailField
 					value={value.email}
-					type="email"
 					onChange={(email) => onChange({ email })}
 					required
-					validate={validateEmail}
-					errorMessage={t("shared.parentForm.emailError")}
 					hint={t("enrollment.hints.email")}
 					autoComplete="email"
 				/>
-				<Field
-					label={t("shared.parentForm.phoneLabel")}
+				<PhoneField
 					value={value.phone}
 					onChange={(phone) => onChange({ phone })}
-					inputFilter={normalizePhone}
 					required
-					maxLength={17}
-					validate={validatePhone}
-					errorMessage={t("shared.parentForm.phoneError")}
 					hint={t("enrollment.hints.mobile")}
 					autoComplete="tel-national"
 				/>

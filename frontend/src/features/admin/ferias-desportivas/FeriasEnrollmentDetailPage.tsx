@@ -21,7 +21,7 @@ import type {
 	FeriasDesportivasEnrollmentResponse,
 	FeriasSiblingRef,
 } from "@/api/feriasDesportivas";
-import { CheckboxField, Field } from "@/components/form";
+import { CheckboxField, Field, NifField } from "@/components/form";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
 import {
 	Alert,
@@ -47,7 +47,7 @@ import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatDayShort, formatMonth } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
-import { validateNif, yesterdayIso } from "@/utils/validation";
+import { yesterdayIso } from "@/utils/validation";
 import { BookingInvoices } from "./BookingInvoices";
 import { FeriasPaymentPreview } from "./FeriasPaymentPreview";
 
@@ -264,14 +264,10 @@ function ChildSection({
 							onChange={(childBirthDate) => setDraft({ ...draft, childBirthDate })}
 							required
 						/>
-						<Field
+						<NifField
 							label={t("admin.feriasDesportivas.detail.childNif")}
 							value={draft.childNif}
 							onChange={(childNif) => setDraft({ ...draft, childNif })}
-							digitsOnly
-							maxLength={9}
-							validate={validateNif}
-							errorMessage={t("enrollment.validation.invalidNif")}
 						/>
 					</div>
 				)}

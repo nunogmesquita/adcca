@@ -50,7 +50,7 @@ describe("PersonalFields", () => {
 			<PersonalFields value={{ ...value, phone: "12345" }} onChange={onChange} email={null} />,
 		);
 
-		expect(screen.getByText("Telemóvel inválido (9 dígitos, começando por 9)")).toBeInTheDocument();
+		expect(screen.getByText("Contacto inválido (9 dígitos, começando por 9)")).toBeInTheDocument();
 		fireEvent.change(screen.getByLabelText(/Telemóvel/), { target: { value: "91 234-5678" } });
 		expect(onChange).toHaveBeenCalledWith({ ...value, phone: "912345678" });
 	});

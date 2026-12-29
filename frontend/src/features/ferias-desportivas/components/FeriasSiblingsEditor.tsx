@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import { Field } from "@/components/form";
+import { Field, NifField } from "@/components/form";
 import { YesNoField } from "@/components/form/YesNoField";
 import { Alert, Button } from "@/components/ui";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
 import { tomorrowIso } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { validateNif, yesterdayIso } from "@/utils/validation";
+import { yesterdayIso } from "@/utils/validation";
 import { isFeriasAge } from "../feriasAge";
 import { type FeriasSiblingDraft, newSiblingDraft, siblingPricing } from "../siblingDrafts";
 import { FeriasDayPicker } from "./FeriasDayPicker";
@@ -125,14 +125,10 @@ function SiblingCard({
 					errorMessage={t("ferias.stepChildInfo.ageOutOfRange")}
 					required
 				/>
-				<Field
+				<NifField
 					label={t("ferias.stepChildInfo.nif")}
 					value={sibling.childNif}
 					onChange={(childNif) => onChange({ childNif })}
-					digitsOnly
-					maxLength={9}
-					validate={validateNif}
-					errorMessage={t("enrollment.validation.invalidNif")}
 					required
 				/>
 			</div>

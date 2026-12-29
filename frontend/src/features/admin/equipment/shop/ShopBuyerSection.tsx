@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { type ShopOrder, type ShopOrderDetail, updateShopOrderContact } from "@/api/shopOrders";
-import { Field } from "@/components/form";
+import { EmailField, Field, PhoneField } from "@/components/form";
 import {
 	DetailField,
 	DetailSection,
@@ -11,7 +11,7 @@ import {
 } from "@/components/ui";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
-import { normalizePhone, validateEmail, validatePhone } from "@/utils/validation";
+import { validateEmail, validatePhone } from "@/utils/validation";
 
 interface BuyerDraft {
 	name: string;
@@ -102,24 +102,14 @@ export function ShopBuyerSection({ order, onUpdate }: Readonly<ShopBuyerSectionP
 							maxLength={255}
 							onChange={(name) => setDraft({ ...draft, name })}
 						/>
-						<Field
-							label={t("admin.equipment.shopOrders.email")}
-							type="email"
+						<EmailField
 							value={draft.email}
 							required
-							maxLength={255}
-							validate={(v) => validateEmail(v.trim())}
-							errorMessage={t("admin.equipment.shopOrders.emailInvalid")}
 							onChange={(email) => setDraft({ ...draft, email })}
 						/>
-						<Field
-							label={t("admin.equipment.shopOrders.phone")}
-							type="tel"
+						<PhoneField
 							value={draft.phone}
 							required
-							inputFilter={normalizePhone}
-							validate={validatePhone}
-							errorMessage={t("admin.equipment.shopOrders.phoneInvalid")}
 							onChange={(phone) => setDraft({ ...draft, phone })}
 						/>
 					</div>

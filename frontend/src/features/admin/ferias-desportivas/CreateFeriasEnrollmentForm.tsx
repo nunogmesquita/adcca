@@ -4,7 +4,14 @@ import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { createAdminFeriasEnrollment, fetchAdminFeriasEdition } from "@/api/adminFeriasDesportivas";
 import { type AthleteListItem, fetchAthletes, filterAthletesBySearch } from "@/api/athletes";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import { CheckboxField, Field, FormSection } from "@/components/form";
+import {
+	CheckboxField,
+	EmailField,
+	Field,
+	FormSection,
+	NifField,
+	PhoneField,
+} from "@/components/form";
 import { LoadError, LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
@@ -12,7 +19,7 @@ import { isFeriasAge } from "@/features/ferias-desportivas/feriasAge";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
-import { validateNif, yesterdayIso } from "@/utils/validation";
+import { yesterdayIso } from "@/utils/validation";
 
 export function CreateFeriasEnrollmentForm() {
 	const navigate = useNavigate();
@@ -211,14 +218,10 @@ export function CreateFeriasEnrollmentForm() {
 							max={yesterdayIso()}
 							required
 						/>
-						<Field
+						<NifField
 							label={t("admin.feriasDesportivas.form.childNif")}
 							value={childNif}
 							onChange={setChildNif}
-							digitsOnly
-							maxLength={9}
-							validate={validateNif}
-							errorMessage={t("enrollment.validation.invalidNif")}
 						/>
 					</div>
 				)}
@@ -234,14 +237,13 @@ export function CreateFeriasEnrollmentForm() {
 							onChange={setParentName}
 							required
 						/>
-						<Field
+						<EmailField
 							label={t("admin.feriasDesportivas.form.parentEmail")}
 							value={parentEmail}
-							type="email"
 							onChange={setParentEmail}
 							required
 						/>
-						<Field
+						<PhoneField
 							label={t("admin.feriasDesportivas.form.parentPhone")}
 							value={parentPhone}
 							onChange={setParentPhone}
