@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import type { TeamCompetition } from "@/api/coachTeams";
-import type { AgeRules, Nivel, TeamFeatures } from "@/api/teams";
+import type { Nivel, TeamFeatures } from "@/api/teams";
 import type { HeaderPerson } from "../components/TeamHubHeader";
 import { featuresOfSport } from "./teamFeatures";
 
@@ -11,8 +11,6 @@ export interface TeamContextValue {
 	level: string;
 	/** Null for other sports and the youngest escalões. Unknown when opened with no connection. */
 	nivel?: Nivel | null;
-	/** What the team's escalão records. Unknown when opened with no connection. */
-	ageRules?: AgeRules | null;
 	/** What the coach portal has for this team; read it with `useTeamFeatures`. */
 	features?: TeamFeatures;
 	/** The tactics it plays. Unknown when opened with no connection. */

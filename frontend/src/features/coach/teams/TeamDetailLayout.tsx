@@ -79,7 +79,6 @@ export function TeamDetailLayout() {
 					sport: team.sport,
 					level: team.level,
 					nivel: team.nivel,
-					ageRules: team.ageRules,
 					features: team.features,
 					tactics: team.tactics,
 					schedule: team.schedule,

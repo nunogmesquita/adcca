@@ -74,17 +74,6 @@ interface InvoiceRepository : JpaRepository<Invoice, UUID> {
         SELECT i.referenceMonth, SUM(i.netAmount)
         FROM Invoice i
         WHERE i.status = 'PAID'
-        GROUP BY i.referenceMonth
-        ORDER BY i.referenceMonth DESC
-        """,
-    )
-    fun getRevenuePerMonth(): List<Array<Any>>
-
-    @Query(
-        """
-        SELECT i.referenceMonth, SUM(i.netAmount)
-        FROM Invoice i
-        WHERE i.status = 'PAID'
         AND i.referenceMonth >= :monthFrom
         AND i.referenceMonth <= :monthTo
         GROUP BY i.referenceMonth

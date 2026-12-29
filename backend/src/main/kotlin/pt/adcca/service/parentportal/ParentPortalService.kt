@@ -22,7 +22,6 @@ import pt.adcca.model.FeriasOfferStatus
 import pt.adcca.controller.dto.PortalCampKind
 import pt.adcca.controller.dto.PortalChildSummary
 import pt.adcca.controller.dto.PortalConsents
-import pt.adcca.controller.dto.PortalCredit
 import pt.adcca.controller.dto.PortalCreditsResponse
 import pt.adcca.controller.dto.PortalDocument
 import pt.adcca.controller.dto.PortalEmd
@@ -199,7 +198,7 @@ class ParentPortalService(
                 .sortedWith(compareByDescending<Enrollment> { it.activity.season }.thenBy { it.activity.sport })
                 .map { e ->
                     val pending = e.activity.id in withTeams && e.activity.id !in placed
-                    e.toPortal(teamSchedules[e.activity.id], pending, fees[e.id], main)
+                    e.toPortal(teamSchedules[e.activity.id], pending, fees[e.id])
                 },
             teams = season?.let { s ->
                 teamAthleteRepository.findByAthleteIdAndSeason(id, s).map {
@@ -258,13 +257,7 @@ class ParentPortalService(
     }
 
     @Transactional(readOnly = true)
-    fun credits(parent: Parent): PortalCreditsResponse {
-        val credits = creditRepository.findByParentId(parent.id!!).sortedByDescending { it.createdAt }
-        return PortalCreditsResponse(
-            available = credits.fold(BigDecimal.ZERO) { sum, c -> sum + c.remaining },
-            credits = credits.map { PortalCredit(it.amount, it.remaining, it.reason, it.createdAt) },
-        )
-    }
+    fun credits(parent: Parent) = PortalCreditsResponse(creditRepository.getAvailableBalance(parent.id!!))
 
     @Transactional(readOnly = true)
     fun equipmentOrders(parent: Parent): List<PortalEquipmentOrder> {
@@ -408,12 +401,8 @@ class ParentPortalService(
         teamSchedule: List<pt.adcca.model.ScheduleSlot>?,
         teamPending: Boolean,
         billedFee: java.math.BigDecimal?,
-        main: Boolean,
     ) = PortalEnrollment(
         id = id!!,
-        submissionId = submission.id!!,
-        // The original form holds the main guardian's own details: theirs to see only.
-        hasOriginal = main && submission.snapshot != null,
         season = activity.season,
         activity = label(),
         status = status.name,
@@ -429,7 +418,6 @@ class ParentPortalService(
         location = activity.location,
         startDate = effectiveStartDate,
         cancelledAt = cancelledAt,
-        submittedAt = submission.createdAt,
     )
 
     /** A kit counts as delivered once all its articles are, on the day the last one was. */

@@ -46,8 +46,6 @@ data class CoachProfileResponse(
     val photoUrl: String?,
     val documents: List<CoachDocumentResponse>,
     val profileComplete: Boolean,
-    /** What is still needed before the profile can be marked complete. */
-    val missingFields: List<String>,
 )
 
 data class UpdateCoachProfileRequest(

@@ -34,8 +34,6 @@ export interface CoachProfile {
 	photoUrl: string | null;
 	documents: DocumentInfo[];
 	profileComplete: boolean;
-	/** What is still needed before the profile counts as complete ("phone", "birthDate"). */
-	missingFields: string[];
 }
 
 export interface CoachProfileUpdate {

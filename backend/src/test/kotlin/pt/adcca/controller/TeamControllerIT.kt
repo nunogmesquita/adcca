@@ -329,13 +329,7 @@ class TeamControllerIT : IntegrationTestBase() {
         enroll(athlete1)
         enroll(athlete2)
 
-        val request = mapOf(
-            "athleteIds" to listOf(athlete1.id.toString(), athlete2.id.toString()),
-            "jerseyNumbers" to mapOf(
-                athlete1.id.toString() to 7,
-                athlete2.id.toString() to 10,
-            ),
-        )
+        val request = mapOf("athleteIds" to listOf(athlete1.id.toString(), athlete2.id.toString()))
 
         // When / Then
         mockMvc.post("/api/v1/admin/teams/${team.id}/athletes") {
@@ -344,8 +338,6 @@ class TeamControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isOk() }
             jsonPath("$.athletes.length()") { value(2) }
-            jsonPath("$.athletes[?(@.jerseyNumber == 7)]") { exists() }
-            jsonPath("$.athletes[?(@.jerseyNumber == 10)]") { exists() }
         }
     }
 

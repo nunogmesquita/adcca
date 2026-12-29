@@ -108,13 +108,12 @@ class CoachProfileServiceTest {
     }
 
     @Test
-    fun `the profile never shows pay, kind or account state and says what is missing`() {
+    fun `the profile never shows pay, kind or account state`() {
         stub(coach())
 
         val profile = service.get(id)
 
         assertEquals("rita@adcca.pt", profile.email)
-        assertEquals(listOf("phone", "birthDate"), profile.missingFields)
         assertEquals(listOf("Futsal", "Xadrez"), profile.availableSports)
         assertFalse(profile.profileComplete)
     }
@@ -124,7 +123,7 @@ class CoachProfileServiceTest {
         val coach = coach().apply { monthlyPayment = java.math.BigDecimal("500.00") }
         stub(coach)
 
-        val profile = service.update(id, request())
+        service.update(id, request())
 
         assertEquals("Rita", coach.givenName)
         assertEquals("Costa", coach.familyName)
@@ -135,7 +134,6 @@ class CoachProfileServiceTest {
         assertEquals(UefaGrade.B, coach.uefaGrade)
         assertEquals("rita@adcca.pt", coach.email)
         assertEquals(java.math.BigDecimal("500.00"), coach.monthlyPayment)
-        assertEquals(emptyList<String>(), profile.missingFields)
         assertNull(coach.profileCompletedAt)
         verify(coachService).validateSports(listOf("Futsal"))
     }

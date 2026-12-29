@@ -26,7 +26,6 @@ const profile: CoachProfile = {
 	photoUrl: null,
 	documents: [],
 	profileComplete: false,
-	missingFields: [],
 };
 
 const empty: CoachProfileFormValue = {

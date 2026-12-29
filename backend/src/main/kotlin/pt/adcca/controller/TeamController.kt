@@ -126,11 +126,7 @@ class TeamController(
         @PathVariable id: UUID,
         @Valid @RequestBody request: AddAthletesRequest,
     ): TeamResponse {
-        teamService.addAthletes(
-            teamId = id,
-            athleteIds = request.athleteIds,
-            jerseyNumbers = request.jerseyNumbers,
-        )
+        teamService.addAthletes(id, request.athleteIds)
         return teamService.getTeamById(id).toResponse(suspensionChecker())
     }
 

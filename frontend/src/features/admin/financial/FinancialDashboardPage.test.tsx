@@ -24,7 +24,6 @@ const mockDashboard = {
 	paymentRate: { paid: 80, overdue: 10, pending: 10, total: 100 },
 	suspendedAthleteCount: 2,
 	creditBalanceOutstanding: 45,
-	revenuePerMonth: [{ month: "2024-01", revenue: 1000 }],
 	revenuePerSport: [{ sport: "Futsal", revenue: 800 }],
 	topDebtors: [{ parentId: "p1", parentName: "João", amountOwed: 100 }],
 	unifiedMetrics: {

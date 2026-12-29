@@ -29,7 +29,6 @@ beforeEach(() => {
 				photoUrl: "https://files/ana.jpg",
 			},
 		],
-		discountApplies: false,
 	});
 	api.linkCoachChild.mockReset().mockResolvedValue(undefined);
 	api.unlinkCoachChild.mockReset().mockResolvedValue(undefined);

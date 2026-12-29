@@ -35,7 +35,7 @@ class ParentGalleryService(
         val seen = seenRepository.findByParentId(parent.id!!).associate { it.teamId to it.seenAt }
         return seatsByTeam(parent).map { (teamId, seats) ->
             val albums = albumRepository.findByTeamId(teamId)
-            val cards = galleryService.cards(albums.take(PREVIEW_COUNT), canManage = false)
+            val cards = galleryService.cards(albums.take(PREVIEW_COUNT))
             PortalGalleryTeam(
                 teamId = teamId,
                 teamName = seats.first().team.name,
@@ -54,7 +54,7 @@ class ParentGalleryService(
         val previous = seenRepository.findByParentIdAndTeamId(parent.id!!, teamId)?.seenAt
         val albums = albumRepository.findByTeamId(teamId)
         val byId = albums.associateBy { it.id }
-        val cards = galleryService.cards(albums, canManage = false).map { card ->
+        val cards = galleryService.cards(albums).map { card ->
             PortalGalleryAlbum(
                 id = card.id,
                 title = card.title,
@@ -88,7 +88,7 @@ class ParentGalleryService(
     @Transactional(readOnly = true)
     fun album(parent: Parent, teamId: UUID, albumId: UUID): GalleryAlbumDetail {
         seatsOf(parent, teamId)
-        return galleryService.detail(galleryService.albumOf(teamId, albumId), canManage = false)
+        return galleryService.detail(galleryService.albumOf(teamId, albumId))
     }
 
     private fun seatsByTeam(parent: Parent): Map<UUID, List<TeamAthlete>> =

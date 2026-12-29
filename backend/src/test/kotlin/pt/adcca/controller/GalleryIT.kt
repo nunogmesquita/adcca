@@ -168,9 +168,6 @@ class GalleryIT : IntegrationTestBase() {
     fun `a coach sees a sibling team's gallery, but neither changes it nor shares with it`() {
         createAlbum(teamA, listOf(teamA.id!!)).andExpect { status { isCreated() } }
         mvc.get("${base(teamB)}/albums") { with(coachJwt) }.andExpect { status { isOk() } }
-        mvc.get("${base(teamA)}/albums") { with(coachJwt) }.andExpect {
-            jsonPath("$[0].canManage") { value(true) }
-        }
         createAlbum(teamB, listOf(teamB.id!!)).andExpect { status { isForbidden() } }
         createAlbum(teamA, listOf(teamA.id!!, teamB.id!!)).andExpect { status { isBadRequest() } }
     }
@@ -339,7 +336,6 @@ class GalleryIT : IntegrationTestBase() {
         mvc.get("/api/v1/parent/gallery/teams/${teamA.id}/albums/${album.id}") { header(HEADER, token) }.andExpect {
             status { isOk() }
             jsonPath("$.items.length()") { value(1) }
-            jsonPath("$.album.canManage") { value(false) }
         }
     }
 

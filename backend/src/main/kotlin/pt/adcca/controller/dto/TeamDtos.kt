@@ -33,7 +33,6 @@ data class TeamResponse(
     val schedule: List<TeamScheduleSlotResponse>,
     val nivel: Nivel? = null,
     /** What the team's escalão records; null for other sports. */
-    val ageRules: AgeRules? = null,
     /** What the coach portal shows and records for this team. */
     val features: TeamFeatures = TeamFeatures.of(sport, level),
     val tactics: List<String> = emptyList(),
@@ -102,9 +101,6 @@ data class MoveAthleteRequest(
 data class AddAthletesRequest(
     @field:NotEmpty
     val athleteIds: List<UUID>,
-
-    /** Map of athleteId → jerseyNumber (optional) */
-    val jerseyNumbers: Map<UUID, Int?>? = null,
 )
 
 data class UpdateTeamRosterEntryRequest(
@@ -143,7 +139,6 @@ fun Team.toResponse(isSuspended: ((TeamAthlete) -> Boolean)? = null): TeamRespon
             .sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime }))
             .map { it.toScheduleResponse() },
         nivel = AgeRules.nivelOf(this),
-        ageRules = AgeRules.of(this),
         features = TeamFeatures.of(this),
         tactics = this.tactics,
         whatsappGroupLink = this.whatsappGroupLink,

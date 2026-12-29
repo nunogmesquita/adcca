@@ -42,7 +42,7 @@ beforeEach(() => {
 		],
 		guardianRecords: [{ parentId: "p1", name: "Rui Sá" }],
 	});
-	api.fetchAthleteCoachFamily.mockReset().mockResolvedValue({ coaches: [], discountApplies: true });
+	api.fetchAthleteCoachFamily.mockReset().mockResolvedValue({ coaches: [] });
 	api.linkCoachChild.mockReset().mockResolvedValue(undefined);
 	api.unlinkCoachChild.mockReset().mockResolvedValue(undefined);
 });

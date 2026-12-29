@@ -77,7 +77,6 @@ describe("TeamDetailLayout", () => {
 			coaches: [],
 			schedule: [],
 			nivel: "INTERMEDIARIO",
-			ageRules: null,
 		});
 		show();
 		const header = await screen.findByRole("banner");
@@ -98,7 +97,6 @@ describe("TeamDetailLayout", () => {
 			coaches: [],
 			schedule: [],
 			nivel: null,
-			ageRules: null,
 			features: featuresOfSport("Voleibol"),
 		});
 		show();

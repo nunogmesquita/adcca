@@ -108,7 +108,6 @@ class CoachProfileService(
 
     private fun toResponse(coach: Coach): CoachProfileResponse {
         val full = coach.toResponse(documentService)
-        val missing = missingFields(coach)
         return CoachProfileResponse(
             id = full.id,
             fullName = coach.fullName,
@@ -135,7 +134,6 @@ class CoachProfileService(
             photoUrl = full.photoUrl,
             documents = full.documents,
             profileComplete = coach.profileCompletedAt != null,
-            missingFields = missing,
         )
     }
 

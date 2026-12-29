@@ -8,11 +8,6 @@ export interface PaymentRate {
 	total: number;
 }
 
-export interface MonthlyRevenue {
-	month: string;
-	revenue: number;
-}
-
 export interface SportRevenue {
 	sport: string;
 	revenue: number;
@@ -78,7 +73,6 @@ export interface FinancialDashboard {
 	paymentRate: PaymentRate;
 	suspendedAthleteCount: number;
 	creditBalanceOutstanding: number;
-	revenuePerMonth: MonthlyRevenue[];
 	revenuePerSport: SportRevenue[];
 	topDebtors: Debtor[];
 	unifiedMetrics: UnifiedFinancialMetrics | null;

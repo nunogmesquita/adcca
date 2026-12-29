@@ -184,13 +184,10 @@ class TeamService(
     }
 
     @Transactional
-    fun addAthletes(teamId: UUID, athleteIds: List<UUID>, jerseyNumbers: Map<UUID, Int?>? = null): Team {
+    fun addAthletes(teamId: UUID, athleteIds: List<UUID>): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
-        if (jerseyNumbers.orEmpty().values.any { it != null }) {
-            requireSportUses(team.activity.sport, jerseyNumbers = true)
-        }
         val newIds = athleteIds.filterNot {
             teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(teamId = teamId, athleteId = it)
         } // already assigned athletes are skipped
@@ -199,19 +196,7 @@ class TeamService(
         }
         requireEligible(enrollmentRepository, team, athletes)
 
-        for (athlete in athletes) {
-            val athleteId = athlete.id!!
-            val jerseyNumber = jerseyNumbers?.get(athleteId)
-
-            val teamAthlete = TeamAthlete(
-                id = TeamAthleteId(teamId = teamId, athleteId = athleteId),
-                team = team,
-                athlete = athlete,
-                jerseyNumber = jerseyNumber,
-            )
-            team.teamAthletes.add(teamAthlete)
-        }
-
+        athletes.mapTo(team.teamAthletes) { TeamAthlete(TeamAthleteId(teamId, it.id!!), team, it) }
         return teamRepository.save(team)
     }
 
@@ -251,7 +236,7 @@ class TeamService(
     ): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        requireSportUses(team.activity.sport, jerseyNumber != null)
+        if (jerseyNumber != null) requireJerseyNumbers(team.activity.sport)
         if (editPosition && position != null && position !in TeamFeatures.of(team).positions) {
             throw BadRequestException(
                 Messages.ROSTER_POSITION_NOT_USED.format(team.activity.sport, team.activity.level),
@@ -413,8 +398,7 @@ class TeamService(
 
         return teams.map { team ->
             val active = activeAthletes[team.activity.sport].orEmpty()
-            val ids = team.teamAthletes.mapNotNull { it.athlete.id }.filter { it in active }
-            team.toMyTeamResponse(competition = competitions[team.id], athleteIds = ids)
+            team.toMyTeamResponse(competitions[team.id], team.teamAthletes.count { it.athlete.id in active })
         }
     }
 
@@ -475,8 +459,8 @@ private fun requireEligible(enrollmentRepository: EnrollmentRepository, team: Te
     }
 }
 
-private fun requireSportUses(sport: String, jerseyNumbers: Boolean) {
-    if (jerseyNumbers && !SportRules.hasJerseyNumbers(sport)) {
+private fun requireJerseyNumbers(sport: String) {
+    if (!SportRules.hasJerseyNumbers(sport)) {
         throw BadRequestException(Messages.ROSTER_SPORT_NO_JERSEY_NUMBERS.format(sport))
     }
 }

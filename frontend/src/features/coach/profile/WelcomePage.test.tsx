@@ -44,7 +44,6 @@ function profile(overrides: Partial<CoachProfile> = {}): CoachProfile {
 		photoUrl: null,
 		documents: [],
 		profileComplete: false,
-		missingFields: ["phone", "birthDate"],
 		...overrides,
 	};
 }

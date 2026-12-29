@@ -510,13 +510,10 @@ class TeamServiceTest {
         val result = teamService.addAthletes(
             teamId = team.id!!,
             athleteIds = listOf(athlete1.id!!, athlete2.id!!),
-            jerseyNumbers = mapOf(athlete1.id!! to 7, athlete2.id!! to 10),
         )
 
         // Then
-        assertEquals(2, result.teamAthletes.size)
-        assertEquals(7, result.teamAthletes[0].jerseyNumber)
-        assertEquals(10, result.teamAthletes[1].jerseyNumber)
+        assertEquals(listOf(athlete1, athlete2), result.teamAthletes.map { it.athlete })
     }
 
     @Test
@@ -766,19 +763,6 @@ class TeamServiceTest {
         // When / Then
         assertThrows(BadRequestException::class.java) {
             teamService.updateRosterEntry(team.id!!, athlete.id!!, jerseyNumber = 4, position = null)
-        }
-    }
-
-    @Test
-    fun `Should refuse jersey numbers when adding athletes to a sport without numbered shirts`() {
-        // Given
-        val team = createTeam(activity = createActivity(sport = "Xadrez"))
-        val athlete = createAthlete()
-        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
-
-        // When / Then
-        assertThrows(BadRequestException::class.java) {
-            teamService.addAthletes(team.id!!, listOf(athlete.id!!), mapOf(athlete.id!! to 4))
         }
     }
 

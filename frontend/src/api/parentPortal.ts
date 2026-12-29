@@ -74,8 +74,6 @@ export interface PortalScheduleSlot {
 
 export interface PortalEnrollment {
 	id: string;
-	submissionId: string;
-	hasOriginal: boolean;
 	season: string;
 	activity: string;
 	status: string;
@@ -86,7 +84,6 @@ export interface PortalEnrollment {
 	location: string;
 	startDate: string;
 	cancelledAt: string | null;
-	submittedAt: string | null;
 }
 
 export type EmdStatus = "TODO" | "UNSIGNED" | "DONE";
@@ -194,7 +191,6 @@ export interface PortalInvoiceDetail {
 
 export interface PortalCredits {
 	available: number;
-	credits: { amount: number; remaining: number; reason: string; createdAt: string | null }[];
 }
 
 export interface PortalEquipmentOrder {

@@ -73,13 +73,12 @@ class CoachProfileIT : IntegrationTestBase() {
     """.trimIndent()
 
     @Test
-    fun `the first look shows a profile with what is missing and no pay or account fields`() {
+    fun `the first look shows an incomplete profile and no pay or account fields`() {
         mvc.get("/api/v1/coach/me") { with(coachJwt) }.andExpect {
             status { isOk() }
             jsonPath("$.fullName") { value("Rita Costa") }
             jsonPath("$.email") { value("rita-profile@adcca.pt") }
             jsonPath("$.profileComplete") { value(false) }
-            jsonPath("$.missingFields[0]") { value("phone") }
             jsonPath("$.monthlyPayment") { doesNotExist() }
             jsonPath("$.accountStatus") { doesNotExist() }
         }
@@ -123,7 +122,6 @@ class CoachProfileIT : IntegrationTestBase() {
             jsonPath("$.profession") { value("Professora") }
             jsonPath("$.uefaGrade") { value("B") }
             jsonPath("$.profileComplete") { value(false) }
-            jsonPath("$.missingFields.length()") { value(0) }
         }
         mvc.put("/api/v1/coach/me") {
             with(coachJwt)

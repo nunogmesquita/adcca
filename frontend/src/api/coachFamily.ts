@@ -41,8 +41,6 @@ export interface FamilyCoach {
 
 export interface AthleteCoachFamily {
 	coaches: FamilyCoach[];
-	/** Whether the athlete's guardian already gets the coach-child discount. */
-	discountApplies: boolean;
 }
 
 export interface GuardianCoaches {

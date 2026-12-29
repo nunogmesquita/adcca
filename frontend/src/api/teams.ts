@@ -30,22 +30,6 @@ export interface TeamScheduleSlot {
 export const NIVELS = ["BASICO", "ELEMENTAR", "INTERMEDIARIO", "ESPECIALIZACAO"] as const;
 export type Nivel = (typeof NIVELS)[number];
 
-/** What a futsal team's escalão records; the backend owns these rules. */
-export interface AgeRules {
-	ageBand: "U7" | "U9" | "U11" | "U13" | "U15" | "U17" | "U19";
-	tagging: boolean;
-	planning: "NONE" | "OPTIONAL" | "REQUIRED";
-	effortScale: "NONE" | "OMNI" | "CR10";
-	loadNumbers: boolean;
-	wellness: boolean;
-	positions: boolean;
-	tactics: boolean;
-	goalkeeperEvents: boolean;
-	competitiveStats: boolean;
-	/** The test battery of the escalão, by metric code. */
-	fitnessTests?: string[];
-}
-
 /** What the coach portal shows and records for a team, worked out by the backend from its sport and escalão. */
 export interface TeamFeatures {
 	full: boolean;
@@ -82,7 +66,6 @@ export interface Team {
 	schedule: TeamScheduleSlot[];
 	nivel: Nivel | null;
 	/** Null for other sports. */
-	ageRules: AgeRules | null;
 	features: TeamFeatures;
 	tactics: string[];
 	/** The team's own WhatsApp group; null or missing when it follows the activity's. */
@@ -114,7 +97,6 @@ export interface UpdateTeamRequest {
 
 export interface AddAthletesRequest {
 	athleteIds: string[];
-	jerseyNumbers?: Record<string, number | null>;
 }
 
 /** What an admin can change on a roster entry; the position is the coach's. */

@@ -45,7 +45,6 @@ const profile: CoachProfile = {
 	photoUrl: null,
 	documents: [],
 	profileComplete: true,
-	missingFields: [],
 };
 
 /** Inside the coach panel, which is read-only for the admin pages it reuses. */

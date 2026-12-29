@@ -34,7 +34,6 @@ class CoachFamilyService(
     private val coachRepository: CoachRepository,
     private val athleteRepository: AthleteRepository,
     private val parentRepository: ParentRepository,
-    private val coachChildRule: CoachChildRule,
     private val documentService: DocumentService,
 ) {
 
@@ -73,7 +72,6 @@ class CoachFamilyService(
         val guardians = coachesMatching(athlete.parent)
         return AthleteCoachFamilyResponse(
             coaches = familyCoaches(linked, guardians),
-            discountApplies = coachChildRule.applies(athlete.parent),
         )
     }
 

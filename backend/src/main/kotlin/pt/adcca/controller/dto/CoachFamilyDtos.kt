@@ -42,8 +42,6 @@ data class FamilyCoachResponse(
 
 data class AthleteCoachFamilyResponse(
     val coaches: List<FamilyCoachResponse>,
-    /** Whether the athlete's guardian already gets the coach-child discount. */
-    val discountApplies: Boolean,
 )
 
 /** A guardian who is also a coach, for the guardians list. */

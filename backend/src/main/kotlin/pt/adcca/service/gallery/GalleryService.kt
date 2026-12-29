@@ -65,14 +65,14 @@ class GalleryService(
 
     @Transactional(readOnly = true)
     fun albums(teamId: UUID, viewer: GalleryViewer): List<GalleryAlbumResponse> {
-        val team = requireTeam(teamId, viewer, TeamAccess.READ)
-        return cards(albumRepository.findByTeamId(teamId), canManage = reaches(team, viewer, TeamAccess.WRITE))
+        requireTeam(teamId, viewer, TeamAccess.READ)
+        return cards(albumRepository.findByTeamId(teamId))
     }
 
     @Transactional(readOnly = true)
     fun album(teamId: UUID, albumId: UUID, viewer: GalleryViewer): GalleryAlbumDetail {
-        val team = requireTeam(teamId, viewer, TeamAccess.READ)
-        return detail(albumOf(teamId, albumId), canManage = reaches(team, viewer, TeamAccess.WRITE))
+        requireTeam(teamId, viewer, TeamAccess.READ)
+        return detail(albumOf(teamId, albumId))
     }
 
     @Transactional
@@ -86,7 +86,7 @@ class GalleryService(
                 createdByName = viewer.name,
             ),
         )
-        return cards(listOf(album), canManage = true).single()
+        return cards(listOf(album)).single()
     }
 
     /** Renames, re-dates or re-shares an album; teams the viewer cannot reach stay as they were. */
@@ -103,7 +103,7 @@ class GalleryService(
         album.title = request.title.trim()
         album.takenOn = request.takenOn
         album.teams = chosenTeams(team, viewer, request.teamIds, kept.toSet()).toMutableSet()
-        return cards(listOf(albumRepository.save(album)), canManage = true).single()
+        return cards(listOf(albumRepository.save(album))).single()
     }
 
     @Transactional
@@ -204,14 +204,14 @@ class GalleryService(
             throw BadRequestException(Messages.GALLERY_COVER_NOT_PHOTO)
         }
         album.coverItemId = item.id
-        return cards(listOf(albumRepository.save(album)), canManage = true).single()
+        return cards(listOf(albumRepository.save(album))).single()
     }
 
     // ---- Shared with the parent portal ----
 
     /** Album cards with their counts and cover, in the order given. */
     @Transactional(readOnly = true)
-    fun cards(albums: List<GalleryAlbum>, canManage: Boolean): List<GalleryAlbumResponse> {
+    fun cards(albums: List<GalleryAlbum>): List<GalleryAlbumResponse> {
         if (albums.isEmpty()) return emptyList()
         val ids = albums.map { it.id!! }
         val counts = itemRepository.countsByAlbum(ids).associateBy { it.albumId }
@@ -235,15 +235,14 @@ class GalleryService(
                 coverUrl = covers[album.id]?.let { urls[it] },
                 createdByName = album.createdByName,
                 createdAt = album.createdAt!!,
-                canManage = canManage,
             )
         }
     }
 
     @Transactional(readOnly = true)
-    fun detail(album: GalleryAlbum, canManage: Boolean): GalleryAlbumDetail {
+    fun detail(album: GalleryAlbum): GalleryAlbumDetail {
         val items = itemRepository.findByAlbumIdAndStatusOrderByCreatedAtAsc(album.id!!, GalleryItemStatus.ACTIVE)
-        return GalleryAlbumDetail(cards(listOf(album), canManage).single(), items(album, items))
+        return GalleryAlbumDetail(cards(listOf(album)).single(), items(album, items))
     }
 
     /** [albumId] when it is shared with [teamId]; 404 otherwise, so ids of other teams cannot be probed. */
