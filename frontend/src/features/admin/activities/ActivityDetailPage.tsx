@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
-	type ActivityEnrolledAthlete,
 	type AdminActivity,
 	fetchActivityAthletes,
 	fetchAdminActivity,
@@ -27,8 +26,10 @@ import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { genderLabel, weekdayLabel } from "@/data/constants";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { AthleteCountBadge } from "@/features/admin/shared/AthleteCountBadge";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 import { money } from "@/utils/money";
 import { formatSchoolYear } from "@/utils/schoolYear";
@@ -78,73 +79,61 @@ function LinkField({ label, href, text }: Readonly<{ label: string; href: string
 
 export function ActivityDetailPage() {
 	const readOnly = useReadOnly();
-	const { id } = useParams<{ id: string }>();
+	const { id = "" } = useParams<{ id: string }>();
 	const navigate = useNavigate();
 	const panelBase = usePanelBase();
-	const [activity, setActivity] = useState<AdminActivity | null>(null);
-	const [athletes, setAthletes] = useState<ActivityEnrolledAthlete[]>([]);
-	const [loading, setLoading] = useState(true);
+	const loaded = useAsync(async () => {
+		const [activity, athletes] = await Promise.all([
+			fetchAdminActivity(id),
+			fetchActivityAthletes(id),
+		]);
+		return { activity, athletes };
+	}, [id]);
 	// The form as it was when the edit dialog opened; null while it is closed.
 	const [openedKey, setOpenedKey] = useState<string | null>(null);
 	const [duplicating, setDuplicating] = useState(false);
-	const [error, setError] = useState<string | null>(null);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
 	const form = useActivityForm();
 	const { values } = form;
 	const { keepsOverlaps, overlapQuestion } = useOverlapQuestion();
 
-	useEffect(() => {
-		if (!id) return;
-		setLoading(true);
-		setError(null);
+	if (loaded.status === "loading") return <LoadingState />;
 
-		Promise.all([fetchAdminActivity(id), fetchActivityAthletes(id)])
-			.then(([act, enrolledAthletes]) => {
-				setActivity(act);
-				setAthletes(enrolledAthletes);
-			})
-			.catch((err) =>
-				setError(
-					err.message ||
+	if (loaded.status === "error") {
+		return (
+			<div>
+				<BackLink onClick={() => navigate(activitiesUrl(panelBase))} className="mb-4">
+					{t("admin.activities.backToActivities")}
+				</BackLink>
+				<Alert>
+					{errorMessage(
+						loaded.error,
 						t("common.errorGeneric", { action: t("common.errorActions.loadActivity") }),
-				),
-			)
-			.finally(() => setLoading(false));
-	}, [id]);
+					)}
+				</Alert>
+			</div>
+		);
+	}
+
+	const { activity, athletes } = loaded.data;
+	const toList = () => navigate(activitiesUrl(panelBase, activity.season));
 
 	function openEdit() {
-		if (!activity) return;
 		const current = activityToForm(activity);
 		form.change(current);
 		setOpenedKey(activityFormKey(current));
 		form.loadLists();
 	}
 
-	if (duplicating && activity) {
+	if (duplicating) {
 		return (
 			<CreateActivityForm
 				season={activity.season}
 				prefill={{ ...activityToForm(activity), schedule: [] }}
-				onSave={() => navigate(activitiesUrl(panelBase, activity?.season))}
+				onSave={toList}
 				onCancel={() => setDuplicating(false)}
 			/>
-		);
-	}
-
-	if (loading) return <LoadingState />;
-
-	if (error || !activity) {
-		return (
-			<div>
-				<BackLink
-					onClick={() => navigate(activitiesUrl(panelBase, activity?.season))}
-					className="mb-4"
-				>
-					{t("admin.activities.backToActivities")}
-				</BackLink>
-				<Alert>{error ?? t("admin.activities.notFound")}</Alert>
-			</div>
 		);
 	}
 
@@ -160,7 +149,7 @@ export function ActivityDetailPage() {
 		<>
 			<AdminDetailPage
 				backLabel={t("admin.activities.backToActivities")}
-				onBack={() => navigate(activitiesUrl(panelBase, activity?.season))}
+				onBack={toList}
 				title={`${activity.sport} — ${activity.level}`}
 				subtitle={subtitle}
 				onDelete={() => setShowDeleteDialog(true)}
@@ -177,7 +166,6 @@ export function ActivityDetailPage() {
 						{t("admin.activities.form.duplicate")}
 					</Button>
 				}
-				error={error}
 			>
 				<DetailSection title={t("admin.activities.detail.title")} onEdit={openEdit}>
 					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -399,9 +387,10 @@ export function ActivityDetailPage() {
 				maxWidth="max-w-2xl"
 				check={() => activityFormError(values)}
 				beforeSave={() => keepsOverlaps(values.schedule)}
-				onSave={async () =>
-					setActivity(await updateActivity(activity.id, toActivityRequest(values)))
-				}
+				onSave={async () => {
+					const updated = await updateActivity(activity.id, toActivityRequest(values));
+					loaded.setData({ activity: updated, athletes });
+				}}
 				onClose={() => setOpenedKey(null)}
 			>
 				<ActivityFormFields form={form} isEdit />
@@ -410,7 +399,7 @@ export function ActivityDetailPage() {
 			{showDeleteDialog && (
 				<ActivityDeleteDialog
 					activity={activity}
-					onDeleted={() => navigate(activitiesUrl(panelBase, activity?.season))}
+					onDeleted={toList}
 					onCancel={() => setShowDeleteDialog(false)}
 				/>
 			)}

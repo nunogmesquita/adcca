@@ -59,7 +59,7 @@ export function ColoniasEditionForm() {
 				setWaitlistEnabled(edition.waitlistEnabled ?? false);
 				setObservations(edition.observations ?? "");
 			})
-			.catch((err) => setError(err.message))
+			.catch((err) => setError(errorMessage(err, t("common.loadError"))))
 			.finally(() => setLoadingData(false));
 	}, [id]);
 

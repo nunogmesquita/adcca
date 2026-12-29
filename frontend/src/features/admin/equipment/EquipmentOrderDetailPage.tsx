@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
 	deleteEquipmentOrder,
@@ -32,6 +32,7 @@ import {
 } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { formatDateTime, formatMonth } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
@@ -52,28 +53,20 @@ import { OrderStatusSelect } from "./OrderStatusSelect";
 import { PickupEmailControl } from "./PickupEmailControl";
 
 export function EquipmentOrderDetailPage() {
-	const { id } = useParams<{ id: string }>();
+	const { id = "" } = useParams<{ id: string }>();
 	const navigate = useNavigate();
-	const [order, setOrder] = useState<EquipmentOrderResponse | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
+	const loaded = useAsync(() => fetchEquipmentOrderById(id), [id]);
+	const { data: order, setData: setOrder } = loaded;
 	const [updating, setUpdating] = useState(false);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
 	const [deleting, setDeleting] = useState(false);
-	const [deleteError, setDeleteError] = useState<string | null>(null);
-
-	useEffect(() => {
-		if (!id) return;
-		setLoading(true);
-		fetchEquipmentOrderById(id)
-			.then(setOrder)
-			.catch((err) => setError(err.message))
-			.finally(() => setLoading(false));
-	}, [id]);
+	/** Why the last change of status, or the deletion, failed. */
+	const [error, setError] = useState<string | null>(null);
 
 	async function handleStatusChange(newStatus: string) {
-		if (!id || !order || newStatus === order.status) return;
+		if (!order || newStatus === order.status) return;
 		setUpdating(true);
+		setError(null);
 		try {
 			const updated = await updateEquipmentOrderStatus(id, newStatus);
 			setOrder(updated);
@@ -90,21 +83,20 @@ export function EquipmentOrderDetailPage() {
 	}
 
 	async function handleDelete() {
-		if (!id) return;
 		setDeleting(true);
-		setDeleteError(null);
+		setError(null);
 		try {
 			await deleteEquipmentOrder(id);
 			navigate("/admin/equipamentos");
 		} catch (err) {
-			setDeleteError(errorMessage(err, t("common.requestError")));
+			setError(errorMessage(err, t("common.requestError")));
 			setConfirmingDelete(false);
 		} finally {
 			setDeleting(false);
 		}
 	}
 
-	if (loading) {
+	if (loaded.status === "loading") {
 		return (
 			<div className="max-w-4xl">
 				<LoadingState />
@@ -112,13 +104,13 @@ export function EquipmentOrderDetailPage() {
 		);
 	}
 
-	if (error || !order) {
+	if (!order) {
 		return (
 			<div className="max-w-4xl">
 				<BackLink onClick={() => navigate("/admin/equipamentos")}>
 					{t("admin.equipment.backLabel")}
 				</BackLink>
-				<Alert className="mt-4">{error ?? t("admin.equipment.notFound")}</Alert>
+				<Alert className="mt-4">{errorMessage(loaded.error, t("admin.equipment.notFound"))}</Alert>
 			</div>
 		);
 	}
@@ -137,7 +129,7 @@ export function EquipmentOrderDetailPage() {
 			title={t("admin.equipment.orderTitle", { name: recipientName })}
 			subtitle={t("admin.equipment.createdAt", { date: formatDateTime(order.createdAt, "—") })}
 			onDelete={hasDeliveries ? undefined : () => setConfirmingDelete(true)}
-			error={deleteError}
+			error={error}
 		>
 			<ConfirmDialog
 				open={confirmingDelete}

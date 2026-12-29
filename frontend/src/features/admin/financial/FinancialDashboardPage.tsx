@@ -52,7 +52,7 @@ export function FinancialDashboardPage() {
 		const seasonArg = period === "BY_SEASON" ? season : undefined;
 		fetchFinancialDashboard(period, from, to, seasonArg)
 			.then(setData)
-			.catch((err) => setError(err.message))
+			.catch((err) => setError(errorMessage(err, t("common.loadError"))))
 			.finally(() => setLoading(false));
 	}, [period, customFrom, customTo, season]);
 

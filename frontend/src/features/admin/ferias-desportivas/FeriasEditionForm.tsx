@@ -242,7 +242,7 @@ export function FeriasEditionForm() {
 				setDailyPrograms(programs);
 				setClosedDays((edition.dailyPrograms ?? []).filter((dp) => dp.closed).map((dp) => dp.date));
 			})
-			.catch((err) => setError(err.message))
+			.catch((err) => setError(errorMessage(err, t("common.loadError"))))
 			.finally(() => setLoadingData(false));
 	}, [id]);
 

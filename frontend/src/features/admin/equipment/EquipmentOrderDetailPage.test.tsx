@@ -92,6 +92,26 @@ describe("EquipmentOrderDetailPage delete", () => {
 	});
 });
 
+describe("EquipmentOrderDetailPage status", () => {
+	it("keeps the order on the page and says why when the status can't change", async () => {
+		api.updateEquipmentOrderStatus.mockRejectedValue(new Error("Esta encomenda já foi entregue."));
+		show();
+
+		const status = await screen.findByRole("combobox", { name: "Encomenda:" });
+		await userEvent.selectOptions(status, "CANCELLED");
+
+		expect(await screen.findByRole("alert")).toHaveTextContent("Esta encomenda já foi entregue.");
+		expect(screen.getByRole("combobox", { name: "Encomenda:" })).toHaveValue("PENDING");
+	});
+
+	it("says in Portuguese that the order could not be loaded", async () => {
+		api.fetchEquipmentOrderById.mockRejectedValue(new TypeError("x is undefined"));
+		show();
+
+		expect(await screen.findByRole("alert")).toHaveTextContent("Encomenda não encontrada");
+	});
+});
+
 describe("EquipmentOrderDetailPage sections", () => {
 	const withItem = {
 		...order,

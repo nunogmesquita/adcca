@@ -25,6 +25,7 @@ import {
 } from "@/components/ui";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { formatLongDate } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
@@ -46,13 +47,13 @@ function toRequest(article: NewsArticle): NewsArticleRequest {
 }
 
 export function NewsDetailPage() {
-	const { id } = useParams<{ id: string }>();
+	const { id = "" } = useParams<{ id: string }>();
 	const navigate = useNavigate();
-	const [article, setArticle] = useState<NewsArticle | null>(null);
-	const [loading, setLoading] = useState(true);
+	const loaded = useAsync(() => fetchAdminNewsArticle(id), [id]);
+	const { data: article, setData: setArticle } = loaded;
 	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const [deleteError, setDeleteError] = useState<string | null>(null);
 
 	const text = useSectionEdit(article && { title: article.title, summary: article.summary });
 	const body = useSectionEdit(article?.body ?? "");
@@ -64,24 +65,15 @@ export function NewsDetailPage() {
 		},
 	);
 
-	useEffect(() => {
-		if (!id) return;
-		setLoading(true);
-		fetchAdminNewsArticle(id)
-			.then(setArticle)
-			.catch((err) => setError(errorMessage(err, t("admin.news.errorLoading"))))
-			.finally(() => setLoading(false));
-	}, [id]);
-
 	async function handleDelete() {
 		if (!article) return;
 		setDeleting(true);
-		setError(null);
+		setDeleteError(null);
 		try {
 			await deleteNewsArticle(article.id);
 			navigate("/admin/noticias");
 		} catch (err) {
-			setError(errorMessage(err, t("admin.news.errorDeleting")));
+			setDeleteError(errorMessage(err, t("admin.news.errorDeleting")));
 			setShowDeleteDialog(false);
 		} finally {
 			setDeleting(false);
@@ -94,15 +86,15 @@ export function NewsDetailPage() {
 		setArticle(await updateNewsArticle(article.id, { ...toRequest(article), ...changes }));
 	}
 
-	if (loading) return <LoadingState />;
+	if (loaded.status === "loading") return <LoadingState />;
 
-	if (error || !article) {
+	if (!article) {
 		return (
 			<div>
 				<BackLink onClick={() => navigate("/admin/noticias")} className="mb-4">
 					{t("admin.news.backToNews")}
 				</BackLink>
-				<Alert>{error ?? t("admin.news.notFound")}</Alert>
+				<Alert>{errorMessage(loaded.error, t("admin.news.errorLoading"))}</Alert>
 			</div>
 		);
 	}
@@ -125,7 +117,7 @@ export function NewsDetailPage() {
 					) : undefined
 				}
 				onDelete={() => setShowDeleteDialog(true)}
-				error={error}
+				error={deleteError}
 			>
 				<DetailSection title={textTitle} onEdit={text.open}>
 					<p className="whitespace-pre-wrap text-sm leading-6 text-on-surface">{article.summary}</p>

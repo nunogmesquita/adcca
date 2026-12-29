@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { type EquipmentOrderResponse, fetchAllEquipmentOrders } from "@/api/equipment";
+import { fetchAllEquipmentOrders } from "@/api/equipment";
 import { EmptyState, LoadError, LoadingState } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";
@@ -20,30 +21,26 @@ export function EquipmentOrdersSection({
 	parentId,
 	coachId,
 }: Readonly<EquipmentOrdersSectionProps>) {
-	const [orders, setOrders] = useState<EquipmentOrderResponse[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
+	// Must have at least one filter: never fetch all orders.
+	const filtered = Boolean(athleteId || parentId || coachId);
+	const loaded = useAsync(
+		() => fetchAllEquipmentOrders({ athleteId, parentId, coachId }),
+		[athleteId, parentId, coachId],
+		filtered,
+	);
+	const orders = loaded.data ?? [];
 
-	useEffect(() => {
-		// Must have at least one filter — never fetch all orders
-		if (!athleteId && !parentId && !coachId) {
-			setOrders([]);
-			setLoading(false);
-			return;
-		}
-		setLoading(true);
-		fetchAllEquipmentOrders({ athleteId, parentId, coachId })
-			.then(setOrders)
-			.catch((err) => setError(err.message))
-			.finally(() => setLoading(false));
-	}, [athleteId, parentId, coachId]);
-
-	if (loading) {
+	if (filtered && loaded.status === "loading") {
 		return <LoadingState />;
 	}
 
-	if (error) {
-		return <LoadError message={error} />;
+	if (loaded.status === "error") {
+		return (
+			<LoadError
+				message={errorMessage(loaded.error, t("common.loadError"))}
+				onRetry={loaded.reload}
+			/>
+		);
 	}
 
 	if (orders.length === 0) {

@@ -88,6 +88,19 @@ describe("NewsDetailPage", () => {
 		globalThis.URL.revokeObjectURL = vi.fn();
 	});
 
+	it("keeps the article on the page and says why when it can't be deleted", async () => {
+		const user = userEvent.setup();
+		api.deleteNewsArticle.mockRejectedValue(new Error("Sem ligação ao servidor."));
+		await renderPage();
+
+		await user.click(screen.getByRole("button", { name: "Eliminar" }));
+		const dialog = await screen.findByRole("dialog", { name: "Eliminar notícia" });
+		await user.click(within(dialog).getByRole("button", { name: "Eliminar" }));
+
+		expect(await screen.findByRole("alert")).toHaveTextContent("Sem ligação ao servidor.");
+		expect(screen.getByRole("heading", { name: article.title })).toBeInTheDocument();
+	});
+
 	it("has no whole-page edit button", async () => {
 		await renderPage();
 
