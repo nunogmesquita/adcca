@@ -1,4 +1,5 @@
 import type { IdDocumentType } from "@/utils/idDocuments";
+import { downloadBlob } from "@/utils/pdfUtils";
 import type { GalleryAlbumDetail } from "./gallery";
 import { API_BASE_URL, ApiError, networkFetch, throwIfNotOk } from "./http";
 import { getParentVerificationToken, setParentVerificationToken } from "./parentVerification";
@@ -362,15 +363,9 @@ export async function downloadPortalInvoicePdf(
 	const response = await portalFetch(`/invoices/${id}/${kind}.pdf`, {
 		headers: { Accept: "application/pdf" },
 	});
-	const blob = await response.blob();
 	const disposition = response.headers.get("Content-Disposition") ?? "";
 	const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? `${kind}.pdf`;
-	const url = URL.createObjectURL(blob);
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = name;
-	link.click();
-	URL.revokeObjectURL(url);
+	downloadBlob(await response.blob(), name);
 }
 
 /** The number of the last Novidades entry the parent read; 0 when they never read any. */

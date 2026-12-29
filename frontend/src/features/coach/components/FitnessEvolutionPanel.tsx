@@ -10,10 +10,10 @@ import { Alert, Badge, Button, ChipGroup, EmptyState, LoadingState } from "@/com
 import { Avatar } from "@/components/ui/Avatar";
 import { t } from "@/i18n";
 import { initials } from "@/utils/initials";
+import { downloadBlob } from "@/utils/pdfUtils";
 import { shortName } from "@/utils/shortName";
 import { changeText, decimalsIn, resultText, verdictLabel } from "../physical/fitness";
 import { a4Assets } from "../print/a4Assets";
-import { downloadPdf } from "../print/a4Output";
 import { evolutionSheet } from "../print/evolutionSheet";
 import { pdfSheet } from "../print/pdfSheet";
 import { PlayerTrendChart } from "./PlayerTrendChart";
@@ -67,7 +67,7 @@ export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPane
 		try {
 			const sheet = await pdfSheet(true, await a4Assets());
 			evolutionSheet(sheet, { team: teamName, metric: shown });
-			downloadPdf(sheet.blob(), `evolucao-${shown.code.toLowerCase()}.pdf`);
+			downloadBlob(sheet.blob(), `evolucao-${shown.code.toLowerCase()}.pdf`);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.print.error"));
 		} finally {

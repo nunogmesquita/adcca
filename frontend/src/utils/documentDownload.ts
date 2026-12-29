@@ -1,4 +1,4 @@
-import { downloadBlob, triggerDownload } from "./pdfUtils";
+import { downloadBlob } from "./pdfUtils";
 
 /**
  * Fetches a stored document. Never from the HTTP cache: a photo already shown in an <img> is cached
@@ -85,5 +85,6 @@ export async function downloadFilesZip(
 	zipName: string,
 ): Promise<void> {
 	const { zipSync } = await import("fflate");
-	triggerDownload(zipSync(files), zipName);
+	const zip = zipSync(files) as Uint8Array<ArrayBuffer>;
+	downloadBlob(new Blob([zip], { type: "application/zip" }), zipName);
 }

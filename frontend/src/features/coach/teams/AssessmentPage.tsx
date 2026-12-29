@@ -23,6 +23,7 @@ import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/u
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
+import { downloadBlob } from "@/utils/pdfUtils";
 import { seasonOfDate } from "@/utils/seasonBounds";
 import { lisbonParts } from "../calendar/calendarDates";
 import { AssessmentGrid } from "../components/AssessmentGrid";
@@ -39,7 +40,6 @@ import {
 } from "../physical/fitness";
 import { gridFromValues, type ResultGrid, valuesFromGrid } from "../physical/physical";
 import { a4Assets } from "../print/a4Assets";
-import { downloadPdf } from "../print/a4Output";
 import { assessmentSheet } from "../print/assessmentSheet";
 import { pdfSheet } from "../print/pdfSheet";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -187,7 +187,7 @@ export function AssessmentPage() {
 				metrics: shown,
 				grid,
 			});
-			downloadPdf(sheet.blob(), `avaliacao-${date}.pdf`);
+			downloadBlob(sheet.blob(), `avaliacao-${date}.pdf`);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.print.error"));
 		} finally {

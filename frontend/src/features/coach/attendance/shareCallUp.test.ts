@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { canSharePdf, saveCallUpAndOpen, shareCallUp } from "./shareCallUp";
 
-const output = vi.hoisted(() => ({ downloadPdf: vi.fn() }));
-vi.mock("../print/a4Output", () => output);
+const output = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
+vi.mock("@/utils/pdfUtils", async (original) => ({
+	...(await original<typeof import("@/utils/pdfUtils")>()),
+	...output,
+}));
 
 const file = new File(["pdf"], "convocatoria.pdf", { type: "application/pdf" });
 const share = vi.fn();
@@ -15,7 +18,7 @@ beforeEach(() => {
 	userAgent = "Android";
 	share.mockReset().mockResolvedValue(undefined);
 	writeText.mockReset().mockResolvedValue(undefined);
-	output.downloadPdf.mockReset();
+	output.downloadBlob.mockReset();
 	vi.stubGlobal("window", globalThis);
 	vi.stubGlobal("matchMedia", () => ({ matches: touch }));
 	vi.stubGlobal("navigator", {
@@ -68,12 +71,12 @@ describe("saveCallUpAndOpen", () => {
 		const open = vi.fn();
 		vi.stubGlobal("open", open);
 		expect(await saveCallUpAndOpen(file, "Olá", "https://chat.whatsapp.com/a")).toBe(true);
-		expect(output.downloadPdf).toHaveBeenCalledWith(file, "convocatoria.pdf");
+		expect(output.downloadBlob).toHaveBeenCalledWith(file, "convocatoria.pdf");
 		expect(open).toHaveBeenCalledWith("https://chat.whatsapp.com/a", "_blank", expect.any(String));
 		open.mockClear();
 		writeText.mockRejectedValueOnce(new Error("denied"));
 		expect(await saveCallUpAndOpen(file, "Olá", null)).toBe(false);
-		expect(output.downloadPdf).toHaveBeenCalledTimes(2);
+		expect(output.downloadBlob).toHaveBeenCalledTimes(2);
 		expect(open).not.toHaveBeenCalled();
 	});
 });

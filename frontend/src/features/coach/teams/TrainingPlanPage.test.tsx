@@ -43,8 +43,11 @@ vi.mock("@/api/coachLibrary", async (original) => ({
 	...library,
 }));
 vi.mock("../hooks/useTeamCalendar", () => calendar);
-const pdf = vi.hoisted(() => ({ downloadPdf: vi.fn(), sessionSheet: vi.fn() }));
-vi.mock("../print/a4Output", () => ({ downloadPdf: pdf.downloadPdf, printPdf: vi.fn() }));
+const pdf = vi.hoisted(() => ({ downloadBlob: vi.fn(), sessionSheet: vi.fn() }));
+vi.mock("@/utils/pdfUtils", async (original) => ({
+	...(await original<typeof import("@/utils/pdfUtils")>()),
+	downloadBlob: pdf.downloadBlob,
+}));
 vi.mock("../print/a4Assets", () => ({ a4Assets: async () => ({}) }));
 vi.mock("../print/pdfSheet", () => ({
 	pdfSheet: async () => ({ blob: () => new Blob(["pdf"]) }),
@@ -193,8 +196,8 @@ describe("TrainingPlanPage", () => {
 		});
 		show();
 		await userEvent.click(await screen.findByRole("button", { name: "Descarregar" }));
-		await waitFor(() => expect(pdf.downloadPdf).toHaveBeenCalled());
-		expect(pdf.downloadPdf.mock.calls[0]?.[1]).toBe("ut-12.pdf");
+		await waitFor(() => expect(pdf.downloadBlob).toHaveBeenCalled());
+		expect(pdf.downloadBlob.mock.calls[0]?.[1]).toBe("ut-12.pdf");
 		expect(pdf.sessionSheet.mock.calls[0]?.[2]).toEqual({ diagrams: true });
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});

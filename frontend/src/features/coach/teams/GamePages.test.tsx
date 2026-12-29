@@ -30,9 +30,13 @@ vi.mock("@/api/coachCalendar", async (original) => ({
 vi.mock("@/api/coachGames", () => games);
 vi.mock("@/api/coachAttendance", () => att);
 vi.mock("@/api/coachTeams", () => teams);
-const pdf = vi.hoisted(() => ({ callUpPdf: vi.fn(), printPdf: vi.fn(), downloadPdf: vi.fn() }));
+const pdf = vi.hoisted(() => ({ callUpPdf: vi.fn(), printPdf: vi.fn(), downloadBlob: vi.fn() }));
 vi.mock("../print/callUpSheet", () => ({ callUpPdf: pdf.callUpPdf }));
-vi.mock("../print/a4Output", () => ({ printPdf: pdf.printPdf, downloadPdf: pdf.downloadPdf }));
+vi.mock("@/utils/pdfUtils", async (original) => ({
+	...(await original<typeof import("@/utils/pdfUtils")>()),
+	printPdf: pdf.printPdf,
+	downloadBlob: pdf.downloadBlob,
+}));
 // Saving a coming game for offline fetches more, and has its own tests.
 vi.mock("../live/useGameSnapshot", () => ({ useGameSnapshot: () => ({ wanted: false }) }));
 vi.mock("@/api/opponentClubs", () => ({
@@ -333,7 +337,7 @@ describe("GameCallUpPage", () => {
 			);
 			expect(await within(dialog).findByText(/Mensagem copiada e PDF descarregado/)).toBeVisible();
 			expect(await navigator.clipboard.readText()).toMatch(/Tragam água\.$/);
-			expect(pdf.downloadPdf).toHaveBeenCalled();
+			expect(pdf.downloadBlob).toHaveBeenCalled();
 			expect(open.mock.lastCall?.[0]).toBe("https://chat.whatsapp.com/abc");
 			open.mockRestore();
 		});

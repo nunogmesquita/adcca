@@ -12,7 +12,7 @@ import { Button, LoadError, LoadingState, PageHeader } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { pt, t } from "@/i18n";
 import { money } from "@/utils/money";
-import { downloadBlob, printPdfBlob } from "@/utils/pdfUtils";
+import { downloadBlob, printPdf } from "@/utils/pdfUtils";
 import { DashboardCards } from "./components/DashboardCards";
 import { FinancialReportExportDialog } from "./components/FinancialReportExportDialog";
 import { PeriodFilter } from "./components/PeriodFilter";
@@ -80,7 +80,7 @@ export function FinancialDashboardPage() {
 			if (mode === "download") {
 				downloadBlob(blob, "relatorio-financeiro.pdf");
 			} else {
-				printPdfBlob(blob);
+				printPdf(blob);
 			}
 		} catch (err) {
 			setError(apiErrorMessage(err, t("admin.financial.report.error")));

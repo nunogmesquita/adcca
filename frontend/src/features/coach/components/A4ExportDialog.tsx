@@ -5,8 +5,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { downloadBlob, printPdf } from "@/utils/pdfUtils";
 import { a4Assets } from "../print/a4Assets";
-import { downloadPdf, printPdf } from "../print/a4Output";
 import type { A4Sheet, SheetOptions } from "../print/a4Sheet";
 import { pdfSheet } from "../print/pdfSheet";
 
@@ -153,7 +153,7 @@ export function A4ExportDialog({ sheets, initial, onClose }: A4ExportDialogProps
 					<Button variant="outline" disabled={busy} onClick={() => make((blob) => printPdf(blob))}>
 						{t("coach.print.print")}
 					</Button>
-					<Button disabled={busy} onClick={() => make(downloadPdf)}>
+					<Button disabled={busy} onClick={() => make(downloadBlob)}>
 						{t("coach.print.download")}
 					</Button>
 				</DialogFooter>

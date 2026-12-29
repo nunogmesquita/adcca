@@ -1,5 +1,6 @@
 import type { IdDocumentType } from "@/utils/idDocuments";
-import { mergeAndPrint, safeName, triggerDownload } from "./pdfUtils";
+import { downloadForm, downloadFormsZip, openPdfForm, printForms } from "./pdfForms";
+import { safeName } from "./pdfUtils";
 
 export interface Modelo2Data {
 	athleteName: string;
@@ -27,30 +28,7 @@ export const MODELO2_DOCUMENT_CODES: Record<IdDocumentType, string> = {
 };
 
 export async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
-	const response = await fetch("/docs/modelo2.pdf");
-	const pdfBytes = await response.arrayBuffer();
-	const pdfDoc = await (await import("pdf-lib")).PDFDocument.load(pdfBytes);
-	const form = pdfDoc.getForm();
-
-	const setText = (name: string, value: string | null | undefined) => {
-		if (!value) return;
-		try {
-			const field = form.getTextField(name);
-			field.setText(value);
-		} catch {
-			// field not found — ignore
-		}
-	};
-
-	const setCheckBox = (name: string, checked: boolean) => {
-		try {
-			const cb = form.getCheckBox(name);
-			if (checked) cb.check();
-			else cb.uncheck();
-		} catch {
-			// ignore
-		}
-	};
+	const { setText, setCheckBox, save } = await openPdfForm("/docs/modelo2.pdf");
 
 	const [year, month, day] = data.birthDate.split("-");
 
@@ -130,31 +108,18 @@ export async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
 		if (checkboxName) setCheckBox(checkboxName, true);
 	}
 
-	return pdfDoc.save();
+	return save();
 }
 
 export async function downloadModelo2(data: Modelo2Data, filename?: string): Promise<void> {
-	const pdfBytes = await fillModelo2(data);
-	triggerDownload(pdfBytes, filename ?? `modelo2_${safeName(data.athleteName)}.pdf`);
+	downloadForm(await fillModelo2(data), filename ?? `modelo2_${safeName(data.athleteName)}.pdf`);
 }
 
-export async function printModelo2(data: Modelo2Data): Promise<void> {
-	await printModelo2Bulk([data]);
-}
+export const printModelo2 = (data: Modelo2Data) => printModelo2Bulk([data]);
 
-export async function printModelo2Bulk(dataList: Modelo2Data[]): Promise<void> {
-	await mergeAndPrint(dataList, (data) => fillModelo2(data as Modelo2Data));
-}
+export const printModelo2Bulk = (dataList: Modelo2Data[]) => printForms(dataList, fillModelo2);
 
-export async function downloadModelo2Zip(
+export const downloadModelo2Zip = (
 	entries: { data: Modelo2Data; filename: string }[],
-	zipName = "modelo2.zip",
-): Promise<void> {
-	const files: Record<string, Uint8Array> = {};
-	for (const entry of entries) {
-		files[entry.filename] = await fillModelo2(entry.data);
-	}
-	const { zipSync } = await import("fflate");
-	const zipped = zipSync(files);
-	triggerDownload(zipped, zipName);
-}
+	zipName: string,
+) => downloadFormsZip(entries, fillModelo2, zipName);

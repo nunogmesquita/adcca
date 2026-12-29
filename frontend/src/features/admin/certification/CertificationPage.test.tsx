@@ -16,11 +16,14 @@ const pdfs = vi.hoisted(() => ({
 	injuryRegisterPdf: vi.fn(),
 	weekMapPdf: vi.fn(),
 }));
-const output = vi.hoisted(() => ({ downloadPdf: vi.fn() }));
+const output = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/api/certification", () => api);
 vi.mock("@/api/seasons", () => seasons);
 vi.mock("./print/certificationPdfs", () => pdfs);
-vi.mock("@/features/coach/print/a4Output", () => output);
+vi.mock("@/utils/pdfUtils", async (original) => ({
+	...(await original<typeof import("@/utils/pdfUtils")>()),
+	...output,
+}));
 
 const file = new File(["x"], "ficheiro.pdf", { type: "application/pdf" });
 
@@ -61,7 +64,7 @@ describe("CertificationPage", () => {
 		await userEvent.click(teams.getByRole("button", { name: "Criar o dossier de Iniciados A" }));
 		const dialog = within(screen.getByRole("dialog"));
 		await userEvent.click(dialog.getByRole("button", { name: "Descarregar para rever" }));
-		await waitFor(() => expect(output.downloadPdf).toHaveBeenCalledWith(file, "ficheiro.pdf"));
+		await waitFor(() => expect(output.downloadBlob).toHaveBeenCalledWith(file, "ficheiro.pdf"));
 		expect(pdfs.dossierPdf).toHaveBeenCalledWith(
 			"t1",
 			expect.objectContaining({ from: "2026-08-01", diagrams: true }),

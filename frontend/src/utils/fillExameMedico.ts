@@ -1,5 +1,6 @@
 import { ageAt } from "./dateUtils";
-import { mergeAndPrint, safeName, triggerDownload } from "./pdfUtils";
+import { downloadForm, downloadFormsZip, openPdfForm, printForms } from "./pdfForms";
+import { safeName } from "./pdfUtils";
 
 export interface ExameMedicoData {
 	athleteName: string;
@@ -21,20 +22,7 @@ export function isEligibleForExameMedico(birthDate: string): boolean {
 }
 
 export async function fillExameMedico(data: ExameMedicoData): Promise<Uint8Array> {
-	const response = await fetch("/docs/exame_medico.pdf");
-	const pdfBytes = await response.arrayBuffer();
-	const pdfDoc = await (await import("pdf-lib")).PDFDocument.load(pdfBytes);
-	const form = pdfDoc.getForm();
-
-	const setText = (name: string, value: string | null | undefined) => {
-		if (!value) return;
-		try {
-			const field = form.getTextField(name);
-			field.setText(value);
-		} catch {
-			// field not found — ignore
-		}
-	};
+	const { setText, save } = await openPdfForm("/docs/exame_medico.pdf");
 
 	const [year, month, day] = data.birthDate.split("-");
 
@@ -55,31 +43,22 @@ export async function fillExameMedico(data: ExameMedicoData): Promise<Uint8Array
 	const yyyy = today.getFullYear();
 	setText("data", `${dd}/${mm}/${yyyy}`);
 
-	return pdfDoc.save();
+	return save();
 }
 
 export async function downloadExameMedico(data: ExameMedicoData, filename?: string): Promise<void> {
-	const pdfBytes = await fillExameMedico(data);
-	triggerDownload(pdfBytes, filename ?? `exame_medico_${safeName(data.athleteName)}.pdf`);
+	downloadForm(
+		await fillExameMedico(data),
+		filename ?? `exame_medico_${safeName(data.athleteName)}.pdf`,
+	);
 }
 
-export async function printExameMedico(data: ExameMedicoData): Promise<void> {
-	await printExameMedicoBulk([data]);
-}
+export const printExameMedico = (data: ExameMedicoData) => printExameMedicoBulk([data]);
 
-export async function printExameMedicoBulk(dataList: ExameMedicoData[]): Promise<void> {
-	await mergeAndPrint(dataList, (data) => fillExameMedico(data as ExameMedicoData));
-}
+export const printExameMedicoBulk = (dataList: ExameMedicoData[]) =>
+	printForms(dataList, fillExameMedico);
 
-export async function downloadExameMedicoZip(
+export const downloadExameMedicoZip = (
 	entries: { data: ExameMedicoData; filename: string }[],
-	zipName = "exame_medico.zip",
-): Promise<void> {
-	const files: Record<string, Uint8Array> = {};
-	for (const entry of entries) {
-		files[entry.filename] = await fillExameMedico(entry.data);
-	}
-	const { zipSync } = await import("fflate");
-	const zipped = zipSync(files);
-	triggerDownload(zipped, zipName);
-}
+	zipName: string,
+) => downloadFormsZip(entries, fillExameMedico, zipName);

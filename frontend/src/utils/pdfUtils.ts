@@ -1,74 +1,49 @@
-// pdf-lib is loaded only when a PDF is built, so the pages that merely link to one stay light.
-
-export function triggerDownload(bytes: Uint8Array, filename: string) {
-	const blob = new Blob([bytes.buffer as ArrayBuffer], {
-		type: filename.endsWith(".zip") ? "application/zip" : "application/pdf",
-	});
-	const url = URL.createObjectURL(blob);
-	const a = document.createElement("a");
-	a.href = url;
-	a.download = filename;
-	a.click();
-	URL.revokeObjectURL(url);
-}
-
+/** A name as part of a file name, in its own capitals: "Rui Costa" becomes "Rui_Costa". */
 export function safeName(name: string) {
 	return name.replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_-]/g, "");
 }
 
-export async function mergeAndPrint(
-	dataList: unknown[],
-	fillFn: (data: unknown) => Promise<Uint8Array>,
-): Promise<void> {
-	const merged = await (await import("pdf-lib")).PDFDocument.create();
-	for (const data of dataList) {
-		const bytes = await fillFn(data);
-		const src = await (await import("pdf-lib")).PDFDocument.load(bytes);
-		const pages = await merged.copyPages(src, src.getPageIndices());
-		for (const page of pages) merged.addPage(page);
-	}
-	const mergedBytes = await merged.save();
-	const blob = new Blob([mergedBytes.buffer as ArrayBuffer], { type: "application/pdf" });
-	const url = URL.createObjectURL(blob);
-	const iframe = document.createElement("iframe");
-	iframe.style.display = "none";
-	iframe.src = url;
-	document.body.appendChild(iframe);
-	iframe.onload = () => {
-		iframe.contentWindow?.print();
-		setTimeout(() => {
-			iframe.remove();
-			URL.revokeObjectURL(url);
-		}, 2000);
-	};
-}
+/** A name as part of a file name: "Infantis A" becomes "infantis-a". */
+export const slug = (value: string) =>
+	value
+		.normalize("NFD")
+		.replace(/[̀-ͯ]/g, "")
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "");
 
-/** Downloads a PDF/blob under the given filename. */
+/** Saves a file under [filename]. */
 export function downloadBlob(blob: Blob, filename: string) {
 	const url = URL.createObjectURL(blob);
-	const a = document.createElement("a");
-	a.href = url;
-	a.download = filename;
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = filename;
 	// Firefox only follows a link that is in the document.
-	document.body.appendChild(a);
-	a.click();
-	a.remove();
-	URL.revokeObjectURL(url);
+	document.body.append(link);
+	link.click();
+	link.remove();
+	// Some phones read the file after the click.
+	setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** Opens the browser print dialog for a PDF blob via a hidden iframe. */
-export function printPdfBlob(blob: Blob): void {
+/** Prints the PDF itself, so the page is exact on every device. */
+export function printPdf(blob: Blob) {
 	const url = URL.createObjectURL(blob);
-	const iframe = document.createElement("iframe");
-	iframe.style.display = "none";
-	iframe.src = url;
-	document.body.appendChild(iframe);
-	iframe.onload = () => {
-		iframe.contentWindow?.focus();
-		iframe.contentWindow?.print();
-		setTimeout(() => {
-			iframe.remove();
-			URL.revokeObjectURL(url);
-		}, 2000);
+	const frame = document.createElement("iframe");
+	frame.style.display = "none";
+	frame.src = url;
+	frame.onload = () => {
+		try {
+			frame.contentWindow?.focus();
+			frame.contentWindow?.print();
+		} catch {
+			// Some phones can't print a framed PDF: open it, and print from there.
+			window.open(url, "_blank");
+		}
 	};
+	document.body.append(frame);
+	setTimeout(() => {
+		frame.remove();
+		URL.revokeObjectURL(url);
+	}, 120_000);
 }

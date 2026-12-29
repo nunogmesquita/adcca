@@ -17,6 +17,7 @@ import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { useAutosave } from "@/hooks/useAutosave";
 import { t } from "@/i18n";
 import { minutesText } from "@/utils/duration";
+import { downloadBlob } from "@/utils/pdfUtils";
 import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
 import { AutosaveBar } from "../components/AutosaveBar";
@@ -63,7 +64,6 @@ import {
 	volumes,
 } from "../plan/utPlan";
 import { a4Assets, imageAsPng } from "../print/a4Assets";
-import { downloadPdf } from "../print/a4Output";
 import { pdfSheet } from "../print/pdfSheet";
 import { sessionSheet } from "../print/sessionSheet";
 import { useReferencial } from "../referencial/useReferencial";
@@ -285,7 +285,7 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 				},
 				{ diagrams: true },
 			);
-			downloadPdf(sheet.blob(), `ut-${event.utNumber ?? start.date}.pdf`);
+			downloadBlob(sheet.blob(), `ut-${event.utNumber ?? start.date}.pdf`);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.print.error"));
 		} finally {

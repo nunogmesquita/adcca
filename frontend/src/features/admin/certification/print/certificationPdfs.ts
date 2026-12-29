@@ -16,7 +16,6 @@ import { matchDayLabel } from "@/features/coach/plan/matchDay";
 import { weekNumber } from "@/features/coach/plan/seasonPlan";
 import { draftFromPlan } from "@/features/coach/plan/utPlan";
 import { a4Assets, imageAsPng } from "@/features/coach/print/a4Assets";
-import { slug } from "@/features/coach/print/a4Output";
 import type { A4Sheet } from "@/features/coach/print/a4Sheet";
 import { monthSheet } from "@/features/coach/print/monthSheet";
 import { pdfSheet } from "@/features/coach/print/pdfSheet";
@@ -25,6 +24,7 @@ import { sessionSheet } from "@/features/coach/print/sessionSheet";
 import { weekSheet } from "@/features/coach/print/weekSheet";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { slug } from "@/utils/pdfUtils";
 import { injurySheet, weekMapSheet } from "./clubSheets";
 import {
 	attendanceSheet,

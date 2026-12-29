@@ -15,13 +15,13 @@ import {
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { useOnline } from "@/hooks/useOnline";
 import { t } from "@/i18n";
+import { printPdf } from "@/utils/pdfUtils";
 import { shortName } from "@/utils/shortName";
 import { type CallUpDraft, copyFrom, isDirty, toDraft, toInput } from "../attendance/callUpDraft";
 import { callUpMessage, canSendCallUp } from "../attendance/callUpMessage";
 import { canSharePdf, saveCallUpAndOpen, shareCallUp } from "../attendance/shareCallUp";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
 import { CallUpEditor } from "../components/CallUpEditor";
-import { printPdf } from "../print/a4Output";
 import { callUpPdf } from "../print/callUpSheet";
 import { useGame } from "./GameContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
