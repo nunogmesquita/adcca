@@ -18,8 +18,6 @@
     <springProfile name="prod">
         <appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
             <encoder class="net.logstash.logback.encoder.LogstashEncoder">
-                <!-- Include caller info (class, method, line) only for ERROR+ to limit overhead -->
-                <includeCallerData>false</includeCallerData>
                 <!-- Shorter field names to reduce log volume -->
                 <fieldNames>
                     <timestamp>ts</timestamp>

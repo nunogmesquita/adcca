@@ -1,15 +1,4 @@
-server:
-  port: 0
-
 spring:
-  flyway:
-    enabled: true
-    schemas: public
-    locations: classpath:db/migration
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: none
   datasource:
     hikari:
       maximum-pool-size: 5
@@ -18,7 +7,6 @@ spring:
 cognito:
   enabled: false
   user-pool-id: test-pool-id
-  region: eu-west-1
 
 web:
   cors:
@@ -34,20 +22,12 @@ app:
     enabled: false
   storage:
     bucket-name: test-documents
-    region: eu-west-1
     endpoint: http://localhost:4566
 
   ifthenpay:
-    enabled: false
     mb-key: test-mb-key
     mbway-key: test-mbway-key
     backoffice-key: test-backoffice-key
     gateway-key: test-gateway-key
     anti-phishing-key: test-apk
-    success-url: http://localhost/success
-    error-url: http://localhost/error
-    cancel-url: http://localhost/cancel
     api-base-url: http://localhost:9999
-  email:
-    enabled: false
-    sender: test@adcca.pt
