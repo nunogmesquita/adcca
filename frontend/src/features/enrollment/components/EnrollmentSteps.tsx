@@ -69,8 +69,6 @@ interface Props {
 	setSelections: (v: { sport: string; level: string }[]) => void;
 	hasSibling: boolean | null;
 	setHasSibling: (v: boolean | null) => void;
-	siblingName: string;
-	setSiblingName: (v: string) => void;
 	isCoachChild: boolean | null;
 	setIsCoachChild: (v: boolean | null) => void;
 	parent: {
@@ -135,8 +133,6 @@ export function EnrollmentSteps({
 	setSelections,
 	hasSibling,
 	setHasSibling,
-	siblingName,
-	setSiblingName,
 	isCoachChild,
 	setIsCoachChild,
 	parent,
@@ -236,8 +232,6 @@ export function EnrollmentSteps({
 				<StepExtra
 					hasSibling={hasSibling}
 					setHasSibling={setHasSibling}
-					siblingName={siblingName}
-					setSiblingName={setSiblingName}
 					isCoachChild={isCoachChild}
 					setIsCoachChild={setIsCoachChild}
 					athleteName={athlete.shortName}

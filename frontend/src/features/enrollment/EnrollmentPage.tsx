@@ -15,9 +15,7 @@ export function EnrollmentPage() {
 	const navigate = useNavigate();
 	const forward = useForwardPreselection();
 	const { season } = useActiveSeason();
-	const { nav, athleteForm, formState } = useEnrollmentPageState({
-		storageKey: "enrollment:new",
-	});
+	const { nav, athleteForm, formState } = useEnrollmentPageState();
 
 	const stepsProps = buildEnrollmentStepsProps({
 		nav,

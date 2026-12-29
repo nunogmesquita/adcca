@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	fetchAllFeriasDesportivasEditions,
 	fetchOpenFeriasDesportivasEditions,
@@ -39,66 +39,6 @@ async function renderPage() {
 	);
 	await act(async () => {});
 }
-
-describe("FeriasDesportivasEnrollmentPage - persistence", () => {
-	beforeEach(() => {
-		sessionStorage.clear();
-		vi.useFakeTimers();
-	});
-
-	afterEach(() => {
-		cleanup();
-		vi.useRealTimers();
-	});
-
-	it("renders at initial step when no persisted data", async () => {
-		await renderPage();
-
-		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
-	});
-
-	it("does not restore step from sessionStorage on fresh mount", async () => {
-		const stored = {
-			step: "parent",
-			isAdccaAthlete: false,
-			childName: "Pedro",
-			childBirthDate: "2017-08-15",
-			parentName: "",
-			parentEmail: "",
-			parentPhone: "",
-			selectedEditionId: null,
-			tierSelections: [],
-			observations: "",
-		};
-		sessionStorage.setItem("enrollment:ferias", JSON.stringify(stored));
-
-		await renderPage();
-
-		// Should show the first step (edition cards), not the persisted parent step
-		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
-	});
-
-	it("does not restore success step from sessionStorage", async () => {
-		const stored = {
-			step: "success",
-			isAdccaAthlete: false,
-			childName: "Pedro",
-			childBirthDate: "2017-08-15",
-			parentName: "",
-			parentEmail: "",
-			parentPhone: "",
-			selectedEditionId: null,
-			tierSelections: [],
-			observations: "",
-		};
-		sessionStorage.setItem("enrollment:ferias", JSON.stringify(stored));
-
-		await renderPage();
-
-		// Should fall back to editionCards (initial step)
-		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
-	});
-});
 
 describe("FeriasDesportivasEnrollmentPage - editions", () => {
 	afterEach(cleanup);

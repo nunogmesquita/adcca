@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
 import type { PublicEditionEnrollmentResponse } from "@/api/colonias";
@@ -21,7 +21,6 @@ import { VerifyEmailDialog } from "@/features/shared/components/VerifyEmailDialo
 import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useAsync } from "@/hooks/useAsync";
-import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
@@ -55,24 +54,6 @@ async function loadEditions() {
 		fetchOpenFeriasDesportivasEditions(),
 	]);
 	return { all, open };
-}
-
-interface FeriasFormState {
-	step: Step;
-	isAdccaAthlete: boolean;
-	athleteId: string | null;
-	childName: string;
-	childBirthDate: string;
-	childNif: string;
-	parentName: string;
-	parentEmail: string;
-	parentPhone: string;
-	selectedEditionId: string | null;
-	selectedDays: string[];
-	observations: string;
-	siblingDiscount?: boolean;
-	educatorChild?: boolean | null;
-	siblings?: FeriasSiblingDraft[];
 }
 
 export function FeriasDesportivasEnrollmentPage() {
@@ -113,7 +94,6 @@ export function FeriasDesportivasEnrollmentPage() {
 	const [siblingDiscount, setSiblingDiscount] = useState(false);
 	const [educatorChild, setEducatorChild] = useState<boolean | null>(null);
 	const [siblings, setSiblings] = useState<FeriasSiblingDraft[]>([]);
-	// Not kept in the saved draft: the guardian declares again each time.
 	const [healthFit, setHealthFit] = useState(false);
 	const [healthNoContraindication, setHealthNoContraindication] = useState(false);
 
@@ -121,69 +101,6 @@ export function FeriasDesportivasEnrollmentPage() {
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [result, setResult] = useState<PublicEditionEnrollmentResponse | null>(null);
-
-	// Persistence
-	const formState: FeriasFormState = useMemo(
-		() => ({
-			step,
-			isAdccaAthlete,
-			athleteId,
-			childName,
-			childBirthDate,
-			childNif,
-			parentName,
-			parentEmail,
-			parentPhone,
-			selectedEditionId,
-			selectedDays,
-			observations,
-			siblingDiscount,
-			educatorChild,
-			siblings,
-		}),
-		[
-			step,
-			isAdccaAthlete,
-			athleteId,
-			childName,
-			childBirthDate,
-			childNif,
-			parentName,
-			parentEmail,
-			parentPhone,
-			selectedEditionId,
-			selectedDays,
-			observations,
-			siblingDiscount,
-			educatorChild,
-			siblings,
-		],
-	);
-
-	const restoreState = useCallback((data: FeriasFormState) => {
-		if (data.step && data.step !== "success") setStep(data.step);
-		setIsAdccaAthlete(data.isAdccaAthlete ?? false);
-		setAthleteId(data.athleteId ?? null);
-		setChildName(data.childName ?? "");
-		setChildBirthDate(data.childBirthDate ?? "");
-		setChildNif(data.childNif ?? "");
-		setParentName(data.parentName ?? "");
-		setParentEmail(data.parentEmail ?? "");
-		setParentPhone(data.parentPhone ?? "");
-		setSelectedEditionId(data.selectedEditionId ?? null);
-		setSelectedDays(data.selectedDays ?? []);
-		setObservations(data.observations ?? "");
-		setSiblingDiscount(data.siblingDiscount ?? false);
-		setEducatorChild(data.educatorChild ?? null);
-		setSiblings(data.siblings ?? []);
-	}, []);
-
-	const { clearPersistedState } = useFormPersistence<FeriasFormState>(
-		"enrollment:ferias",
-		formState,
-		restoreState,
-		{ enabled: step !== "editionCards" },
-	);
 
 	function handleEditionCardSelect(edition: FeriasDesportivasEdition) {
 		setSelectedEditionId(edition.id);
@@ -246,7 +163,6 @@ export function FeriasDesportivasEnrollmentPage() {
 				getParentVerificationToken(),
 			);
 			setResult(response);
-			clearPersistedState();
 			setStep("success");
 		} catch (err) {
 			setSubmitError(errorMessage(err, t("ferias.stepSummary.submitError")));

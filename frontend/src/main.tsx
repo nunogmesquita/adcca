@@ -5,8 +5,10 @@ import { App } from "./App";
 import { ScrollToTop } from "./components/ScrollToTop";
 import "./styles/global.css";
 import { installGlobalErrorReporting } from "./utils/clientErrors";
+import { purgeSavedDrafts } from "./utils/savedDrafts";
 
 installGlobalErrorReporting();
+purgeSavedDrafts();
 
 createRoot(document.getElementById("root") as HTMLElement).render(
 	<StrictMode>

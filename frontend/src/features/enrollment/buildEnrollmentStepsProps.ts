@@ -68,8 +68,6 @@ export function buildEnrollmentStepsProps({
 		athleteShortName,
 		hasSibling,
 		setHasSibling,
-		siblingName,
-		setSiblingName,
 		isCoachChild,
 		setIsCoachChild,
 		parentName,
@@ -158,8 +156,6 @@ export function buildEnrollmentStepsProps({
 		setSelections,
 		hasSibling,
 		setHasSibling,
-		siblingName,
-		setSiblingName,
 		isCoachChild,
 		setIsCoachChild,
 		parent: {

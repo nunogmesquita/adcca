@@ -30,7 +30,6 @@ export function useEnrollmentFormState({
 	})();
 
 	const [hasSibling, setHasSibling] = useState<boolean | null>(null);
-	const [siblingName, setSiblingName] = useState("");
 	const [isCoachChild, setIsCoachChild] = useState<boolean | null>(null);
 
 	const [parentName, setParentName] = useState("");
@@ -82,8 +81,6 @@ export function useEnrollmentFormState({
 
 		hasSibling,
 		setHasSibling,
-		siblingName,
-		setSiblingName,
 		isCoachChild,
 		setIsCoachChild,
 

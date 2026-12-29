@@ -18,8 +18,6 @@ function renderStepExtra(overrides: Partial<Parameters<typeof StepExtra>[0]> = {
 	const defaults = {
 		hasSibling: null,
 		setHasSibling: vi.fn(),
-		siblingName: "",
-		setSiblingName: vi.fn(),
 		isCoachChild: null,
 		setIsCoachChild: vi.fn(),
 		athleteName: "João",

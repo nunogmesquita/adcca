@@ -7,8 +7,6 @@ import { genderKey } from "@/utils/genderKey";
 interface StepExtraProps {
 	hasSibling: boolean | null;
 	setHasSibling: (v: boolean) => void;
-	siblingName: string;
-	setSiblingName: (v: string) => void;
 	isCoachChild: boolean | null;
 	setIsCoachChild: (v: boolean) => void;
 	athleteName: string;

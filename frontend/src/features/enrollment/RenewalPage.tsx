@@ -21,14 +21,11 @@ export function RenewalPage() {
 	const forward = useForwardPreselection();
 	const portal = usePortalReturn();
 	const { season } = useActiveSeason();
-	const { nav, athleteForm, formState, hydrated } = useEnrollmentPageState({
-		storageKey: `enrollment:renewal:${id}`,
+	const { nav, athleteForm, formState } = useEnrollmentPageState({
 		renewalAthleteId: id,
 	});
 
-	const { step } = nav;
 	const { setForm } = athleteForm;
-	const athleteName = athleteForm.name;
 
 	const {
 		setParentName,
@@ -53,15 +50,8 @@ export function RenewalPage() {
 		import("@/api/client").DocumentSummary[]
 	>([]);
 
-	// Load renewal data from API only if nothing was restored from localStorage
 	useEffect(() => {
-		if (!id || !hydrated) return;
-
-		// If persistence restored data (past the first step), skip API fetch
-		if (step !== "activities" || athleteName) {
-			setLoadingData(false);
-			return;
-		}
+		if (!id) return;
 
 		// The record is only served to its verified parent; without a live token, verify again.
 		const token = getParentVerificationToken();
@@ -119,9 +109,6 @@ export function RenewalPage() {
 	}, [
 		id,
 		navigate,
-		hydrated,
-		step,
-		athleteName,
 		setForm,
 		setParentName,
 		setParentEmail,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
 import {
@@ -12,7 +12,6 @@ import { BackButton } from "@/components/ui";
 import { AthletePicker, activeAthletes } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { usePortalReturn } from "@/features/parent/usePortalReturn";
-import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
@@ -31,13 +30,6 @@ const ORDER_STEPS: StepperStep<Exclude<Step, "success">>[] = [
 	{ key: "items", label: t("equipment.steps.items") },
 	{ key: "summary", label: t("equipment.steps.summary") },
 ];
-
-interface EquipmentFormState {
-	step: Step;
-	athleteId: string;
-	athleteName: string;
-	selection: OrderSelection;
-}
 
 export function EquipmentOrderPage() {
 	usePageMeta({ title: t("equipment.pageTitle"), description: t("equipment.pageSubtitle") });
@@ -63,28 +55,6 @@ export function EquipmentOrderPage() {
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
-
-	// Persistence (only once past the gated steps; never restore back into verify/pick)
-	const formState: EquipmentFormState = useMemo(
-		() => ({ step, athleteId, athleteName, selection }),
-		[step, athleteId, athleteName, selection],
-	);
-
-	const restoreState = useCallback((data: EquipmentFormState) => {
-		// Only restore the in-progress order steps; verification is session-scoped and not persisted.
-		const restorableSteps: Step[] = ["info", "items", "summary"];
-		if (data.step && restorableSteps.includes(data.step)) setStep(data.step);
-		if (data.athleteId) setAthleteId(data.athleteId);
-		if (data.athleteName) setAthleteName(data.athleteName);
-		if (data.selection) setSelection(data.selection);
-	}, []);
-
-	const { clearPersistedState } = useFormPersistence<EquipmentFormState>(
-		"enrollment:equipment:v2",
-		formState,
-		restoreState,
-		{ enabled: step === "info" || step === "items" || step === "summary" },
-	);
 
 	function loadItemsFor(id: string, name: string) {
 		setLoadError(null);
@@ -118,21 +88,6 @@ export function EquipmentOrderPage() {
 		loadItemsFor(id, picked?.name ?? "");
 	}
 
-	// Re-load items after a persistence restore that put us past the gate without itemsData in memory.
-	useEffect(() => {
-		if (!itemsData && athleteId && (step === "info" || step === "items" || step === "summary")) {
-			fetchEquipmentItemsForAthlete(athleteId)
-				.then((data) => {
-					setItemsData(data);
-					if (selection.extras.length === 0) setSelection(emptySelection(data.extras));
-				})
-				.catch((err) => {
-					setLoadError(errorMessage(err, t("equipment.errorLoading")));
-					setStep("verify");
-				});
-		}
-	}, [itemsData, athleteId, step, selection.extras.length]);
-
 	async function handleSubmit() {
 		setSubmitting(true);
 		setSubmitError(null);
@@ -141,7 +96,6 @@ export function EquipmentOrderPage() {
 				{ athleteId, ...toOrderLines(selection) },
 				getParentVerificationToken(),
 			);
-			clearPersistedState();
 			setStep("success");
 		} catch (err) {
 			setSubmitError(errorMessage(err, t("equipment.stepSummary.submitError")));
