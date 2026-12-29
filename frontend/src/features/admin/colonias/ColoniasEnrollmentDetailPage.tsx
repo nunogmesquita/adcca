@@ -101,12 +101,7 @@ export function ColoniasEnrollmentDetailPage() {
 }
 
 /** The child's name, birth date and school year, edited in a dialog. */
-function ChildSection({
-	enrollment,
-	saveSection,
-	sectionError,
-	clearSectionError,
-}: Readonly<SectionProps>) {
+function ChildSection({ enrollment, saveSection }: Readonly<SectionProps>) {
 	const child = useSectionEdit({
 		childName: enrollment.childName,
 		childBirthDate: enrollment.childBirthDate,
@@ -132,9 +127,7 @@ function ChildSection({
 			<SectionEditDialog
 				edit={child}
 				title={editTitle(sectionTitle)}
-				error={sectionError}
 				onSave={(draft) => saveSection({ ...draft, schoolYear: draft.schoolYear || undefined })}
-				onClose={clearSectionError}
 			>
 				{(draft, setDraft) => (
 					<div className="grid grid-cols-1 gap-4">

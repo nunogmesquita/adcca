@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	formatZipCode,
+	formProblem,
 	isValidPtIban,
 	normalizeIban,
 	timesOverlap,
@@ -351,5 +352,29 @@ describe("normalizePhone", () => {
 		expect(type("+351 912 345 678")).toBe("912345678");
 		expect(type("00351912345678")).toBe("912345678");
 		expect(type("912345678")).toBe("912345678");
+	});
+});
+
+describe("formProblem", () => {
+	const message = "Existem campos com erros de validação.";
+
+	it("finds a required text left empty or blank", () => {
+		expect(formProblem(["Ana", ""])).toBe(message);
+		expect(formProblem(["Ana", "  "])).toBe(message);
+		expect(formProblem(["Ana"])).toBeNull();
+	});
+
+	it("checks only the values that were filled in", () => {
+		expect(formProblem([], [["123", validateNif]])).toBe(message);
+		expect(
+			formProblem(
+				[],
+				[
+					["", validateNif],
+					[null, validatePhone],
+					["912345678", validatePhone],
+				],
+			),
+		).toBeNull();
 	});
 });

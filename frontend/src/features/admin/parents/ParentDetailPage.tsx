@@ -41,12 +41,7 @@ import { idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";
-import {
-	validationMessages as msg,
-	validateEmail,
-	validateNif,
-	validatePhone,
-} from "@/utils/validation";
+import { formProblem, validateEmail, validateNif, validatePhone } from "@/utils/validation";
 import { ArchivedAthletesList } from "./components/ArchivedAthletesList";
 import { CoGuardedAthletesList } from "./components/CoGuardedAthletesList";
 import { ParentCoachLinks } from "./ParentCoachLinks";
@@ -76,7 +71,6 @@ export function ParentDetailPage() {
 	const readOnly = useReadOnly();
 	const [detail, setDetail] = useState<ParentDetail | null>(null);
 	const [loading, setLoading] = useState(true);
-	const [editError, setEditError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -116,38 +110,25 @@ export function ParentDetailPage() {
 
 	const documentOnFile = idDocumentOnFile(detail);
 
-	function hasValidationErrors(draft: SaveParentRequest): boolean {
-		const checks: [string | undefined, (v: string) => boolean][] = [
-			[draft.phone, validatePhone],
-			[draft.email, validateEmail],
-			[draft.nif, validateNif],
+	const problem = (draft: SaveParentRequest) =>
+		formProblem(
+			[],
 			[
-				draft.cc,
-				(v) => validateIdDocument(draft.idDocumentType ?? "CITIZEN_CARD", v, documentOnFile),
+				[draft.phone, validatePhone],
+				[draft.email, validateEmail],
+				[draft.nif, validateNif],
+				[
+					draft.cc,
+					(v) => validateIdDocument(draft.idDocumentType ?? "CITIZEN_CARD", v, documentOnFile),
+				],
 			],
-		];
-		return checks.some(([value, validate]) => value && !validate(value));
-	}
+		);
 
-	/** Saves the personal-data draft; the dialog closes when this resolves true. */
-	async function saveDraft(draft: SaveParentRequest): Promise<boolean> {
-		if (!id) return false;
-		if (hasValidationErrors(draft)) {
-			setEditError(msg.formHasErrors);
-			return false;
-		}
-		setEditError(null);
-		try {
-			const updated = await updateParent(id, draft);
-			setDetail(updated);
-			setForm(buildFormFromParent(updated));
-			return true;
-		} catch (err) {
-			setEditError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
-			);
-			return false;
-		}
+	async function saveDraft(draft: SaveParentRequest) {
+		if (!id) return;
+		const updated = await updateParent(id, draft);
+		setDetail(updated);
+		setForm(buildFormFromParent(updated));
 	}
 
 	async function handleDelete() {
@@ -299,10 +280,9 @@ export function ParentDetailPage() {
 			<SectionEditDialog
 				edit={personal}
 				title={editTitle(t("admin.parents.sections.personalInfo"))}
-				error={editError}
 				maxWidth="max-w-2xl"
+				check={problem}
 				onSave={saveDraft}
-				onClose={() => setEditError(null)}
 			>
 				{(draft, setDraft) => (
 					<ParentFields

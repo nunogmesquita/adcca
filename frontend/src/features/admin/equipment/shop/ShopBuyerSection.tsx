@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { type ShopOrder, type ShopOrderDetail, updateShopOrderContact } from "@/api/shopOrders";
 import { EmailField, Field, PhoneField } from "@/components/form";
 import {
@@ -10,7 +9,6 @@ import {
 	useSectionEdit,
 } from "@/components/ui";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { validateEmail, validatePhone } from "@/utils/validation";
 
 interface BuyerDraft {
@@ -34,24 +32,16 @@ export function ShopBuyerSection({ order, onUpdate }: Readonly<ShopBuyerSectionP
 		email: order.buyerEmail ?? "",
 		phone: order.buyerPhone ?? "",
 	});
-	const [error, setError] = useState<string | null>(null);
 	const title = t("admin.equipment.shopOrders.sectionBuyer");
 
-	async function save(draft: BuyerDraft): Promise<boolean> {
-		setError(null);
-		try {
-			onUpdate(
-				await updateShopOrderContact(order.id, {
-					name: draft.name.trim(),
-					email: draft.email.trim(),
-					phone: draft.phone,
-				}),
-			);
-			return true;
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-			return false;
-		}
+	async function save(draft: BuyerDraft) {
+		onUpdate(
+			await updateShopOrderContact(order.id, {
+				name: draft.name.trim(),
+				email: draft.email.trim(),
+				phone: draft.phone,
+			}),
+		);
 	}
 
 	return (
@@ -88,10 +78,8 @@ export function ShopBuyerSection({ order, onUpdate }: Readonly<ShopBuyerSectionP
 				edit={edit}
 				title={editTitle(title)}
 				description={t("admin.equipment.shopOrders.contactHint")}
-				error={error}
-				saveDisabled={!edit.draft || !isValid(edit.draft)}
+				submitDisabled={!edit.draft || !isValid(edit.draft)}
 				onSave={save}
-				onClose={() => setError(null)}
 			>
 				{(draft, setDraft) => (
 					<div className="grid gap-4">

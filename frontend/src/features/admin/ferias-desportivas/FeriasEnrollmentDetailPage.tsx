@@ -17,7 +17,6 @@ import {
 	updateFeriasEnrollment,
 } from "@/api/adminFeriasDesportivas";
 import type {
-	FeriasDesportivasEdition,
 	FeriasDesportivasEnrollmentResponse,
 	FeriasSiblingRef,
 } from "@/api/feriasDesportivas";
@@ -30,6 +29,7 @@ import {
 	DetailSection,
 	EditDialog,
 	editTitle,
+	LoadError,
 	SectionEditDialog,
 	useSectionEdit,
 } from "@/components/ui";
@@ -43,6 +43,8 @@ import {
 } from "@/features/admin/shared/EnrollmentDetailShell";
 import { ParentDetailSection } from "@/features/admin/shared/ParentDetailSection";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
+import { useAsync } from "@/hooks/useAsync";
+import { useQuestion } from "@/hooks/useQuestion";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatDayShort, formatMonth } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
@@ -210,12 +212,7 @@ export function FeriasEnrollmentDetailPage() {
 }
 
 /** The child's name, birth date and whether they are an ADCCA athlete, edited in a dialog. */
-function ChildSection({
-	enrollment,
-	saveSection,
-	sectionError,
-	clearSectionError,
-}: Readonly<SectionProps>) {
+function ChildSection({ enrollment, saveSection }: Readonly<SectionProps>) {
 	const child = useSectionEdit({
 		childName: enrollment.childName,
 		childBirthDate: enrollment.childBirthDate,
@@ -241,13 +238,7 @@ function ChildSection({
 					/>
 				</div>
 			</DetailSection>
-			<SectionEditDialog
-				edit={child}
-				title={editTitle(sectionTitle)}
-				error={sectionError}
-				onSave={saveSection}
-				onClose={clearSectionError}
-			>
+			<SectionEditDialog edit={child} title={editTitle(sectionTitle)} onSave={saveSection}>
 				{(draft, setDraft) => (
 					<div className="grid grid-cols-1 gap-4">
 						<Field
@@ -281,116 +272,75 @@ function ChildSection({
  * more or gets back; on confirming, the booking is repriced and the family emailed.
  */
 function DaysSection({ enrollment, replaceEnrollment }: Readonly<SectionProps>) {
-	const [edition, setEdition] = useState<FeriasDesportivasEdition | null>(null);
-	const [days, setDays] = useState<string[]>([]);
-	const [athleteRate, setAthleteRate] = useState(false);
-	const [editing, setEditing] = useState(false);
-	const [preview, setPreview] = useState<Preview | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const { id, editionId, selectedDays, isAdccaAthlete } = enrollment;
+	const days = useSectionEdit({ selectedDays, isAdccaAthlete });
+	const editing = days.draft !== null;
+	const edition = useAsync(() => fetchAdminFeriasEdition(editionId), [editionId], editing);
+	const change = useQuestion<Preview>();
 	const editable = enrollment.status !== "CANCELLED" && !enrollment.waitlisted;
-
-	async function open() {
-		setError(null);
-		setDays(enrollment.selectedDays);
-		setAthleteRate(enrollment.isAdccaAthlete);
-		setEditing(true);
-		try {
-			setEdition(await fetchAdminFeriasEdition(enrollment.editionId));
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-		}
-	}
-
-	async function review(): Promise<boolean> {
-		setError(null);
-		try {
-			setPreview(
-				await previewFeriasChange(enrollment.id, {
-					selectedDays: days,
-					isAdccaAthlete: athleteRate,
-				}),
-			);
-			return true;
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-			return false;
-		}
-	}
-
-	async function confirm() {
-		try {
-			replaceEnrollment(
-				await applyFeriasChange(enrollment.id, { selectedDays: days, isAdccaAthlete: athleteRate }),
-			);
-			setPreview(null);
-			setEditing(false);
-		} catch (err) {
-			setPreview(null);
-			setError(errorMessage(err, t("common.requestError")));
-		}
-	}
 
 	const sectionTitle = t("admin.feriasDesportivas.detail.sectionDays");
 	return (
 		<>
 			<DetailSection
 				title={sectionTitle}
-				count={enrollment.selectedDays.length}
-				onEdit={editable ? open : undefined}
+				count={selectedDays.length}
+				onEdit={editable ? days.open : undefined}
 			>
 				<div className="space-y-3">
 					<DetailField
 						label={t("admin.feriasDesportivas.detail.isAdccaAthlete")}
-						value={enrollment.isAdccaAthlete ? t("common.yes") : t("common.no")}
+						value={isAdccaAthlete ? t("common.yes") : t("common.no")}
 					/>
 					<div className="flex flex-wrap gap-1.5">
-						{enrollment.selectedDays.map((day) => (
+						{selectedDays.map((day) => (
 							<Badge key={day}>{formatDayShort(day)}</Badge>
 						))}
 					</div>
 				</div>
 			</DetailSection>
-			<EditDialog
-				open={editing && preview === null}
+			<SectionEditDialog
+				edit={days}
 				title={t("admin.feriasDesportivas.detail.editDays")}
-				dirty
-				error={error}
-				saveLabel={t("admin.feriasDesportivas.detail.reviewChange")}
-				onSave={async () => {
-					await review();
-					return false;
-				}}
-				onClose={() => setEditing(false)}
+				submitLabel={t("admin.feriasDesportivas.detail.reviewChange")}
+				beforeSave={async (draft) => change.ask(await previewFeriasChange(id, draft))}
+				onSave={async (draft) => replaceEnrollment(await applyFeriasChange(id, draft))}
 			>
-				<CheckboxField
-					label={t("admin.feriasDesportivas.detail.rateLabel")}
-					checked={athleteRate}
-					onChange={setAthleteRate}
-				/>
-				{edition && (
-					<FeriasDayPicker
-						edition={edition}
-						isAdccaAthlete={athleteRate}
-						selectedDays={days}
-						setSelectedDays={setDays}
-						ownDays={enrollment.selectedDays}
-						// The booking's own rates and discount apply: the review step shows the price.
-						showPricing={false}
-					/>
+				{(draft, setDraft) => (
+					<>
+						<CheckboxField
+							label={t("admin.feriasDesportivas.detail.rateLabel")}
+							checked={draft.isAdccaAthlete}
+							onChange={(on) => setDraft({ ...draft, isAdccaAthlete: on })}
+						/>
+						{edition.status === "error" && <LoadError onRetry={edition.reload} />}
+						{edition.data && (
+							<FeriasDayPicker
+								edition={edition.data}
+								isAdccaAthlete={draft.isAdccaAthlete}
+								selectedDays={draft.selectedDays}
+								setSelectedDays={(chosen) => setDraft({ ...draft, selectedDays: chosen })}
+								ownDays={selectedDays}
+								// The booking's own rates and discount apply: the review step shows the price.
+								showPricing={false}
+							/>
+						)}
+					</>
 				)}
-			</EditDialog>
-			{preview && (
+			</SectionEditDialog>
+			{change.asked && (
 				<ConfirmDialog
 					open
 					title={t("admin.feriasDesportivas.detail.confirmChangeTitle")}
 					message={t("admin.feriasDesportivas.detail.confirmChangeMessage", {
-						count: String(days.length),
+						count: String(days.draft?.selectedDays.length ?? 0),
 					})}
 					confirmLabel={t("admin.feriasDesportivas.detail.confirmChange")}
-					onConfirm={preview.fullDays.length > 0 ? () => setPreview(null) : confirm}
-					onCancel={() => setPreview(null)}
+					// A day with no place left would be refused: back to the days instead.
+					onConfirm={() => change.answer(change.asked?.fullDays.length === 0)}
+					onCancel={() => change.answer(false)}
 				>
-					<FeriasPaymentPreview preview={preview} />
+					<FeriasPaymentPreview preview={change.asked} />
 				</ConfirmDialog>
 			)}
 		</>
@@ -435,17 +385,6 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 		}
 	}
 
-	async function link(): Promise<boolean> {
-		try {
-			replaceEnrollment(await linkFeriasSiblings(enrollment.id, picked));
-			setCandidates(null);
-			return true;
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-			return false;
-		}
-	}
-
 	async function reject() {
 		try {
 			replaceEnrollment(await rejectFeriasSiblings(enrollment.id));
@@ -486,9 +425,8 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 				open={candidates !== null}
 				title={t("admin.feriasDesportivas.detail.linkSiblings")}
 				dirty={picked.length > 0}
-				error={error}
-				saveDisabled={picked.length === 0}
-				onSave={link}
+				submitDisabled={picked.length === 0}
+				onSave={async () => replaceEnrollment(await linkFeriasSiblings(enrollment.id, picked))}
 				onClose={() => setCandidates(null)}
 			>
 				<p className="text-sm text-text-muted">

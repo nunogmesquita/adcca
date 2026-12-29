@@ -4,7 +4,6 @@ export interface SectionEdit<T> {
 	/** What the dialog is editing; null while it is closed. */
 	draft: T | null;
 	setDraft: (next: T) => void;
-	isOpen: boolean;
 	/** Whether closing would throw changes away. */
 	dirty: boolean;
 	open: () => void;
@@ -20,7 +19,6 @@ export function useSectionEdit<T>(saved: T | null): SectionEdit<T> {
 	return {
 		draft,
 		setDraft: (next) => setDraft(next),
-		isOpen: draft !== null,
 		dirty: draft !== null && JSON.stringify(draft) !== JSON.stringify(saved),
 		open: () => setDraft(structuredClone(saved)),
 		close: () => setDraft(null),

@@ -10,11 +10,10 @@ afterEach(cleanup);
 
 interface Props {
 	saved?: { name: string } | null;
-	onSave?: (draft: { name: string }) => Promise<boolean>;
-	onClose?: () => void;
+	onSave?: (draft: { name: string }) => Promise<unknown>;
 }
 
-function Section({ saved = { name: "Ana" }, onSave = async () => true, onClose = vi.fn() }: Props) {
+function Section({ saved = { name: "Ana" }, onSave = async () => undefined }: Props) {
 	const edit = useSectionEdit(saved);
 	return (
 		<>
@@ -24,8 +23,8 @@ function Section({ saved = { name: "Ana" }, onSave = async () => true, onClose =
 			<SectionEditDialog
 				edit={edit}
 				title={editTitle("Dados Pessoais")}
+				check={(draft) => (draft.name === "" ? "Falta o nome." : null)}
 				onSave={onSave}
-				onClose={onClose}
 			>
 				{(draft, setDraft) => (
 					<input
@@ -49,25 +48,40 @@ describe("SectionEditDialog", () => {
 	});
 
 	it("saves what was typed and closes", async () => {
-		const onSave = vi.fn(async () => true);
-		const onClose = vi.fn();
-		render(<Section onSave={onSave} onClose={onClose} />);
+		const onSave = vi.fn(async () => undefined);
+		render(<Section onSave={onSave} />);
 		await openDialog();
 		await userEvent.type(screen.getByLabelText("Nome"), " Costa");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
 		expect(onSave).toHaveBeenCalledWith({ name: "Ana Costa" });
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-		expect(onClose).toHaveBeenCalledOnce();
 	});
 
-	it("keeps the draft when the save fails", async () => {
-		render(<Section onSave={async () => false} />);
+	it("checks the draft before saving it", async () => {
+		const onSave = vi.fn(async () => undefined);
+		render(<Section onSave={onSave} />);
+		await openDialog();
+		await userEvent.clear(screen.getByLabelText("Nome"));
+		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+		expect(screen.getByRole("alert")).toHaveTextContent("Falta o nome.");
+		expect(onSave).not.toHaveBeenCalled();
+	});
+
+	it("keeps the draft when the save fails, and forgets the error once closed", async () => {
+		render(<Section onSave={() => Promise.reject(new Error("Sem ligação."))} />);
 		await openDialog();
 		await userEvent.type(screen.getByLabelText("Nome"), " Costa");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
+		expect(await screen.findByRole("alert")).toHaveTextContent("Sem ligação.");
 		expect(screen.getByLabelText("Nome")).toHaveValue("Ana Costa");
+
+		await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Descartar" }));
+		await openDialog();
+		expect(screen.queryByRole("alert")).toBeNull();
 	});
 
 	it("asks before throwing changes away, and starts from the saved value next time", async () => {

@@ -271,7 +271,6 @@ function ItemsSection({
 	const [catalog, setCatalog] = useState<EquipmentItem[]>([]);
 	const [kitGroups, setKitGroups] = useState<KitGroupResponse[]>([]);
 	const [addItemId, setAddItemId] = useState("");
-	const [error, setError] = useState<string | null>(null);
 
 	// The order's lines of a kit belong to the kit; the rest were bought on their own.
 	const orderKitNames = new Set(order.kits.map((k) => k.group));
@@ -311,13 +310,11 @@ function ItemsSection({
 		setDraft(opened);
 		setOpenedKey(JSON.stringify(opened));
 		setAddItemId("");
-		setError(null);
 	}
 
 	function closeEdit() {
 		setDraft(null);
 		setOpenedKey(null);
-		setError(null);
 	}
 
 	function getCatalogItem(itemId: string): EquipmentItem | undefined {
@@ -345,21 +342,9 @@ function ItemsSection({
 		(filteredItems.length > 0 || orderedKitLines(editKits).length > 0) &&
 		kitSizesComplete(editKits, kitGroups, catalog);
 
-	async function handleSave(): Promise<boolean> {
-		if (!canSave) return false;
-		setError(null);
-		try {
-			onUpdate(
-				await updateEquipmentOrderItems(order.id, {
-					kits: toKitDtos(editKits),
-					items: filteredItems,
-				}),
-			);
-			return true;
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-			return false;
-		}
+	async function handleSave() {
+		const kits = toKitDtos(editKits);
+		onUpdate(await updateEquipmentOrderItems(order.id, { kits, items: filteredItems }));
 	}
 
 	// Available items not yet bought on their own in the order
@@ -492,8 +477,7 @@ function ItemsSection({
 				open={draft !== null}
 				title={editTitle(sectionTitle)}
 				dirty={draft !== null && JSON.stringify(draft) !== openedKey}
-				error={error}
-				saveDisabled={!canSave}
+				submitDisabled={!canSave}
 				maxWidth="max-w-2xl"
 				onSave={handleSave}
 				onClose={closeEdit}
@@ -623,25 +607,17 @@ function OverrideSection({
 		amount: order.overrideAmount != null ? String(order.overrideAmount) : "",
 		reason: order.overrideReason ?? "",
 	});
-	const [error, setError] = useState<string | null>(null);
 	const sectionTitle = t("admin.equipment.sectionOverride");
 
-	async function handleSave(draft: { amount: string; reason: string }): Promise<boolean> {
-		setError(null);
+	async function handleSave(draft: { amount: string; reason: string }) {
 		const amount = draft.amount.trim();
-		try {
-			onUpdate(
-				await overrideEquipmentOrderAmount(
-					order.id,
-					amount ? Number(amount) : null,
-					amount ? draft.reason.trim() || null : null,
-				),
-			);
-			return true;
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-			return false;
-		}
+		onUpdate(
+			await overrideEquipmentOrderAmount(
+				order.id,
+				amount ? Number(amount) : null,
+				amount ? draft.reason.trim() || null : null,
+			),
+		);
 	}
 
 	return (
@@ -667,13 +643,7 @@ function OverrideSection({
 					<EmptyState variant="section" message={t("admin.equipment.noOverride")} />
 				)}
 			</DetailSection>
-			<SectionEditDialog
-				edit={override}
-				title={editTitle(sectionTitle)}
-				error={error}
-				onSave={handleSave}
-				onClose={() => setError(null)}
-			>
+			<SectionEditDialog edit={override} title={editTitle(sectionTitle)} onSave={handleSave}>
 				{(draft, setDraft) => (
 					<div className="grid grid-cols-1 gap-4">
 						<div>

@@ -377,7 +377,9 @@ export async function savePortalLastRead(lastEntry: number): Promise<void> {
 
 // --- Edits (each save sends the version it loaded; a change the club made meanwhile answers 409) ---
 
-export const PORTAL_STALE = "PORTAL_STALE";
+/** The club changed the record since the parent loaded it: they must reload before saving again. */
+export const isPortalStale = (error: unknown) =>
+	error instanceof ApiError && error.code === "PORTAL_STALE";
 
 export interface PortalParentUpdate {
 	version: number;

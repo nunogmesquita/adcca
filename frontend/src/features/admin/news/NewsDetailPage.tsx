@@ -28,7 +28,7 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
 import { formatLongDate } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
-import { validationMessages as msg } from "@/utils/validation";
+import { formProblem } from "@/utils/validation";
 import { NewsImageConsentNotice } from "./NewsImageConsentNotice";
 import { VisibilityBadge } from "./news.config";
 
@@ -53,7 +53,6 @@ export function NewsDetailPage() {
 	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [editError, setEditError] = useState<string | null>(null);
 
 	const text = useSectionEdit(article && { title: article.title, summary: article.summary });
 	const body = useSectionEdit(article?.body ?? "");
@@ -89,28 +88,10 @@ export function NewsDetailPage() {
 		}
 	}
 
-	/** Saves a section's fields over the rest of the article; resolves true when it worked. */
-	async function saveSection(changes: Partial<NewsArticleRequest>): Promise<boolean> {
-		if (!article) return false;
-		setEditError(null);
-		try {
-			setArticle(await updateNewsArticle(article.id, { ...toRequest(article), ...changes }));
-			return true;
-		} catch (err) {
-			setEditError(
-				errorMessage(err, t("common.errorGeneric", { action: t("admin.news.form.saveAction") })),
-			);
-			return false;
-		}
-	}
-
-	/** Saves with required text checked first, so an empty field keeps the dialog open. */
-	function saveRequired(changes: Partial<NewsArticleRequest>, required: string[]) {
-		if (required.some((v) => !v.trim())) {
-			setEditError(msg.formHasErrors);
-			return Promise.resolve(false);
-		}
-		return saveSection(changes);
+	/** Saves a section's fields over the rest of the article. */
+	async function saveSection(changes: Partial<NewsArticleRequest>) {
+		if (!article) return;
+		setArticle(await updateNewsArticle(article.id, { ...toRequest(article), ...changes }));
 	}
 
 	if (loading) return <LoadingState />;
@@ -130,7 +111,6 @@ export function NewsDetailPage() {
 	const bodyTitle = t("admin.news.detail.body");
 	const imageTitle = t("admin.news.form.image");
 	const detailsTitle = t("admin.news.detail.details");
-	const clearEditError = () => setEditError(null);
 
 	return (
 		<>
@@ -199,12 +179,11 @@ export function NewsDetailPage() {
 			<SectionEditDialog
 				edit={text}
 				title={editTitle(textTitle)}
-				error={editError}
 				maxWidth="max-w-2xl"
+				check={({ title, summary }) => formProblem([title, summary])}
 				onSave={({ title, summary }) =>
-					saveRequired({ title: title.trim(), summary: summary.trim() }, [title, summary])
+					saveSection({ title: title.trim(), summary: summary.trim() })
 				}
-				onClose={clearEditError}
 			>
 				{(draft, setDraft) => (
 					<div className="grid grid-cols-1 gap-4">
@@ -228,10 +207,9 @@ export function NewsDetailPage() {
 			<SectionEditDialog
 				edit={body}
 				title={editTitle(bodyTitle)}
-				error={editError}
 				maxWidth="max-w-3xl"
-				onSave={(draft) => saveRequired({ body: draft.trim() }, [draft])}
-				onClose={clearEditError}
+				check={(draft) => formProblem([draft])}
+				onSave={(draft) => saveSection({ body: draft.trim() })}
 			>
 				{(draft, setDraft) => <RichTextEditor value={draft} onChange={setDraft} />}
 			</SectionEditDialog>
@@ -239,13 +217,10 @@ export function NewsDetailPage() {
 			<SectionEditDialog
 				edit={details}
 				title={editTitle(detailsTitle)}
-				error={editError}
-				onSave={({ publishedAt, externalLink, visible }) =>
-					saveRequired({ publishedAt, externalLink: externalLink.trim() || null, visible }, [
-						publishedAt,
-					])
+				check={({ publishedAt }) => formProblem([publishedAt])}
+				onSave={(draft) =>
+					saveSection({ ...draft, externalLink: draft.externalLink.trim() || null })
 				}
-				onClose={clearEditError}
 			>
 				{(draft, setDraft) => (
 					<div className="grid grid-cols-1 gap-4">
@@ -300,7 +275,6 @@ function ImageSection({
 	const [preview, setPreview] = useState<string | null>(null);
 	// A ref, not state: the dialog closes right after a save, before a re-render.
 	const uploadedId = useRef<string | null>(null);
-	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		return () => {
@@ -333,30 +307,17 @@ function ImageSection({
 		setFile(null);
 		setRemoved(false);
 		setPreview(null);
-		setError(null);
 	}
 
-	async function save(): Promise<boolean> {
-		setError(null);
-		try {
-			let imageDocumentId: string | null = removed ? null : article.imageDocumentId;
-			if (file) {
-				uploadedId.current ??= (await uploadNewsImage(article.id, file)).id;
-				imageDocumentId = uploadedId.current;
-			}
-			onSaved(await updateNewsArticle(article.id, { ...toRequest(article), imageDocumentId }));
-			// Saved: the upload now belongs to the article, so closing must not delete it.
-			uploadedId.current = null;
-			setFile(null);
-			setRemoved(false);
-			setPreview(null);
-			return true;
-		} catch (err) {
-			setError(
-				errorMessage(err, t("common.errorGeneric", { action: t("admin.news.form.saveAction") })),
-			);
-			return false;
+	async function save() {
+		let imageDocumentId: string | null = removed ? null : article.imageDocumentId;
+		if (file) {
+			uploadedId.current ??= (await uploadNewsImage(article.id, file)).id;
+			imageDocumentId = uploadedId.current;
 		}
+		onSaved(await updateNewsArticle(article.id, { ...toRequest(article), imageDocumentId }));
+		// Saved: the upload now belongs to the article, so closing must not delete it.
+		uploadedId.current = null;
 	}
 
 	const shownUrl = preview ?? (removed ? null : article.imageUrl);
@@ -378,7 +339,6 @@ function ImageSection({
 				open={open}
 				title={editTitle(title)}
 				dirty={file !== null || removed}
-				error={error}
 				onSave={save}
 				onClose={close}
 			>

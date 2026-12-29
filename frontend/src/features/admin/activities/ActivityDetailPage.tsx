@@ -29,7 +29,6 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { AthleteCountBadge } from "@/features/admin/shared/AthleteCountBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
-import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 import { money } from "@/utils/money";
 import { formatSchoolYear } from "@/utils/schoolYear";
@@ -87,7 +86,6 @@ export function ActivityDetailPage() {
 	const [loading, setLoading] = useState(true);
 	// The form as it was when the edit dialog opened; null while it is closed.
 	const [openedKey, setOpenedKey] = useState<string | null>(null);
-	const [editError, setEditError] = useState<string | null>(null);
 	const [duplicating, setDuplicating] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -120,31 +118,7 @@ export function ActivityDetailPage() {
 		const current = activityToForm(activity);
 		form.change(current);
 		setOpenedKey(activityFormKey(current));
-		setEditError(null);
 		form.loadLists();
-	}
-
-	function closeEdit() {
-		setOpenedKey(null);
-		setEditError(null);
-	}
-
-	/** Saves the edit dialog; it closes when this resolves true. */
-	async function saveEdit(): Promise<boolean> {
-		if (!activity) return false;
-		const problem = activityFormError(values);
-		setEditError(problem);
-		if (problem || !(await keepsOverlaps(values.schedule))) return false;
-		try {
-			const updated = await updateActivity(activity.id, toActivityRequest(values));
-			setActivity(updated);
-			return true;
-		} catch (err) {
-			setEditError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
-			);
-			return false;
-		}
 	}
 
 	if (duplicating && activity) {
@@ -422,10 +396,13 @@ export function ActivityDetailPage() {
 				open={openedKey !== null}
 				title={editTitle(t("admin.activities.detail.title"))}
 				dirty={openedKey !== null && activityFormKey(values) !== openedKey}
-				error={editError}
 				maxWidth="max-w-2xl"
-				onSave={saveEdit}
-				onClose={closeEdit}
+				check={() => activityFormError(values)}
+				beforeSave={() => keepsOverlaps(values.schedule)}
+				onSave={async () =>
+					setActivity(await updateActivity(activity.id, toActivityRequest(values)))
+				}
+				onClose={() => setOpenedKey(null)}
 			>
 				<ActivityFormFields form={form} isEdit />
 			</EditDialog>

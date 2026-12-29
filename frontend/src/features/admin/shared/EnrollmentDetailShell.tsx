@@ -69,11 +69,8 @@ interface EnrollmentDetailShellConfig<T extends BaseEnrollment, R extends BaseUp
 /** What a page's sections get to edit the enrollment, one section at a time. */
 export interface EnrollmentSectionProps<T, R> {
 	enrollment: T;
-	/** Saves the section's fields over the rest of the enrollment; resolves true when it worked. */
-	saveSection: (changes: Partial<R>) => Promise<boolean>;
-	/** Why the last save failed, for the open EditDialog. */
-	sectionError: string | null;
-	clearSectionError: () => void;
+	/** Saves the section's fields over the rest of the enrollment. */
+	saveSection: (changes: Partial<R>) => Promise<void>;
 	/** Shows the enrollment a section's own request returned (e.g. after a change of days). */
 	replaceEnrollment: (enrollment: T) => void;
 }
@@ -93,7 +90,6 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 	const [enrollment, setEnrollment] = useState<T | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const [sectionError, setSectionError] = useState<string | null>(null);
 	const [showCancel, setShowCancel] = useState(false);
 	const [showDelete, setShowDelete] = useState(false);
 	const [cancelDetails, setCancelDetails] = useState<ReactNode>(null);
@@ -118,18 +114,9 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 			.finally(() => setLoading(false));
 	}, [id, config, attempt]);
 
-	async function saveSection(changes: Partial<R>): Promise<boolean> {
-		if (!id || !enrollment) return false;
-		setSectionError(null);
-		try {
-			setEnrollment(await config.updateFn(id, { ...config.toRequest(enrollment), ...changes }));
-			return true;
-		} catch (err) {
-			setSectionError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
-			);
-			return false;
-		}
+	async function saveSection(changes: Partial<R>) {
+		if (!id || !enrollment) return;
+		setEnrollment(await config.updateFn(id, { ...config.toRequest(enrollment), ...changes }));
 	}
 
 	function openCancel() {
@@ -220,13 +207,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 				}
 				error={error}
 			>
-				{children({
-					enrollment,
-					saveSection,
-					sectionError,
-					clearSectionError: () => setSectionError(null),
-					replaceEnrollment: setEnrollment,
-				})}
+				{children({ enrollment, saveSection, replaceEnrollment: setEnrollment })}
 
 				<DetailSection title={config.observationsTitle} onEdit={observations.open}>
 					{enrollment.observations ? (
@@ -240,9 +221,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 			<SectionEditDialog
 				edit={observations}
 				title={editTitle(config.observationsTitle)}
-				error={sectionError}
 				onSave={(draft) => saveSection({ observations: draft } as Partial<R>)}
-				onClose={() => setSectionError(null)}
 			>
 				{(draft, setDraft) => (
 					<TextAreaField

@@ -24,7 +24,12 @@ import { formatDate, parseLocalDate } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
 import { idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
 import { formatSchoolYear } from "@/utils/schoolYear";
-import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
+import {
+	formProblem,
+	validationMessages as msg,
+	validateNif,
+	validatePhone,
+} from "@/utils/validation";
 import { ActivitySelectionsField } from "./ActivitySelectionsField";
 import { AthleteFieldsGrid } from "./AthleteFieldsGrid";
 import { buildEnrollmentRequest, type EnrollmentFormFields } from "./buildEnrollmentRequest";
@@ -80,21 +85,26 @@ function documentsOnFile(e: EnrollmentSubmissionAdmin) {
 }
 
 /** A required field left empty, or a filled one in the wrong format. */
-function hasErrors(f: EnrollmentFormFields, saved: EnrollmentSubmissionAdmin): boolean {
+function problem(f: EnrollmentFormFields, saved: EnrollmentSubmissionAdmin): string | null {
 	const onFile = documentsOnFile(saved);
-	const required = [f.athleteName, f.birthDate, f.gender, f.parentName, f.parentEmail, f.relation];
-	const formats: [string, (v: string) => boolean][] = [
-		[f.athletePhone, validatePhone],
-		[f.athleteNif, validateNif],
-		[f.athleteCc, (v) => validateIdDocument(f.athleteIdDocumentType, v, onFile.athlete)],
-		[f.parentPhone, validatePhone],
-		[f.parentNif, validateNif],
-		[f.parentCc, (v) => validateIdDocument(f.parentIdDocumentType, v, onFile.parent)],
-	];
-	return (
-		required.some((v) => !v.trim()) ||
-		formats.some(([v, valid]) => v && !valid(v)) ||
-		f.selections.some((s) => !s.sport || !s.level)
+	return formProblem(
+		[
+			f.athleteName,
+			f.birthDate,
+			f.gender,
+			f.parentName,
+			f.parentEmail,
+			f.relation,
+			...f.selections.flatMap((s) => [s.sport, s.level]),
+		],
+		[
+			[f.athletePhone, validatePhone],
+			[f.athleteNif, validateNif],
+			[f.athleteCc, (v) => validateIdDocument(f.athleteIdDocumentType, v, onFile.athlete)],
+			[f.parentPhone, validatePhone],
+			[f.parentNif, validateNif],
+			[f.parentCc, (v) => validateIdDocument(f.parentIdDocumentType, v, onFile.parent)],
+		],
 	);
 }
 
@@ -106,7 +116,6 @@ export function EnrollmentForm({ season, enrollment, onClose }: Readonly<Enrollm
 	const [current, setCurrent] = useState(enrollment);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [editError, setEditError] = useState<string | null>(null);
 	const [sports, setSports] = useState<string[]>([]);
 	const [levelsBySport, setLevelsBySport] = useState<Record<string, string[]>>({});
 
@@ -165,22 +174,8 @@ export function EnrollmentForm({ season, enrollment, onClose }: Readonly<Enrollm
 		}
 	}
 
-	/** Saves one section's draft; the dialog closes when this resolves true. */
-	async function saveDraft(draft: EnrollmentFormFields): Promise<boolean> {
-		if (hasErrors(draft, current)) {
-			setEditError(msg.formHasErrors);
-			return false;
-		}
-		setEditError(null);
-		try {
-			setCurrent(await updateAdminEnrollment(current.id, buildEnrollmentRequest(draft)));
-			return true;
-		} catch (err) {
-			setEditError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
-			);
-			return false;
-		}
+	async function saveDraft(draft: EnrollmentFormFields) {
+		setCurrent(await updateAdminEnrollment(current.id, buildEnrollmentRequest(draft)));
 	}
 
 	/** The props every section's dialog shares. */
@@ -188,10 +183,9 @@ export function EnrollmentForm({ season, enrollment, onClose }: Readonly<Enrollm
 		return {
 			edit,
 			title: editTitle(title),
-			error: editError,
 			maxWidth: "max-w-2xl",
+			check: (draft: EnrollmentFormFields) => problem(draft, current),
 			onSave: saveDraft,
-			onClose: () => setEditError(null),
 		};
 	}
 

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { fetchSports } from "@/api/activities";
 import {
 	type Coach,
+	type CoachKind,
 	deleteCoach,
 	fetchCoachById,
 	type SaveCoachRequest,
@@ -34,7 +35,6 @@ import {
 	ICONS,
 	Icon,
 	LoadingState,
-	showSuccess,
 } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
@@ -45,7 +45,8 @@ import { CoachTeamsSection } from "@/features/admin/coaches/components/CoachTeam
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
-import { t } from "@/i18n/t";
+import { useQuestion } from "@/hooks/useQuestion";
+import { t } from "@/i18n";
 import {
 	coachDocumentLabel,
 	coachDocumentsOf,
@@ -58,11 +59,14 @@ import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
 import { FUTSAL, hasLicences } from "@/utils/sportRules";
 import {
+	formProblem,
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
 	normalizeIban,
 	validateCc,
+	validateEmail,
 	validateNif,
+	validatePhone,
 	validateZipCode,
 	yesterdayIso,
 } from "@/utils/validation";
@@ -103,16 +107,16 @@ export function CoachDetailPage() {
 	const [loading, setLoading] = useState(true);
 	/** The section whose dialog is open; `form` is its draft. */
 	const [section, setSection] = useState<CoachSection | null>(null);
-	const [editError, setEditError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [confirmingDropFutsal, setConfirmingDropFutsal] = useState(false);
-	const [confirmingKindChange, setConfirmingKindChange] = useState(false);
 	const [confirmingDropSecurity, setConfirmingDropSecurity] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<SaveCoachRequest | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
 	const [showPayment, setShowPayment] = useState(false);
+	/** Asks before a person goes from coach to staff or back. */
+	const kindChange = useQuestion<CoachKind>();
 
 	useEffect(() => {
 		fetchSports()
@@ -149,86 +153,57 @@ export function CoachDetailPage() {
 		fetchCoachById(id).then(setCoach).catch(reportRequestFailure);
 	}
 
-	function hasValidationErrors(): boolean {
-		if (!form) return true;
-		if (form.phone && !/^9\d{8}$/.test(form.phone)) return true;
-		if (form.nif && !validateNif(form.nif)) return true;
-		if (form.cc && !validateCc(form.cc)) return true;
-		if (form.iban && !isValidPtIban(form.iban)) return true;
-		if (form.postalCode && !validateZipCode(form.postalCode)) return true;
-		if (form.email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(form.email))
-			return true;
-		return false;
+	/** An invalid field, or a member of the staff without a function. */
+	function problem(draft: SaveCoachRequest): string | null {
+		const invalid = formProblem(
+			[],
+			[
+				[draft.phone, validatePhone],
+				[draft.email, validateEmail],
+				[draft.nif, validateNif],
+				[draft.cc, validateCc],
+				[draft.iban, isValidPtIban],
+				[draft.postalCode, validateZipCode],
+			],
+		);
+		if (invalid) return invalid;
+		return draft.kind === "STAFF" ? staffFunctionsProblem(draft.staffRoles ?? []) : null;
 	}
 
-	/** Checks the draft, asks about a coach/staff switch, then saves; true when it was saved. */
-	async function requestSave(): Promise<boolean> {
-		if (!form) return false;
-		if (hasValidationErrors()) {
-			setEditError(t("admin.coaches.validationErrors"));
-			return false;
-		}
-		const rolesProblem =
-			form.kind === "STAFF" ? staffFunctionsProblem(form.staffRoles ?? []) : null;
-		if (rolesProblem) {
-			setEditError(rolesProblem);
-			return false;
-		}
-		// Moving between coach and staff changes who can sign in, so it is confirmed first.
-		if (form.kind !== coach?.kind) {
-			setConfirmingKindChange(true);
-			return false;
-		}
-		return save();
+	/** Moving between coach and staff changes who can sign in, so it is confirmed first. */
+	async function keepsKind(kind: CoachKind = "COACH"): Promise<boolean> {
+		return kind === coach?.kind || kindChange.ask(kind);
 	}
 
-	async function save(): Promise<boolean> {
-		if (!id || !form) return false;
-		setConfirmingKindChange(false);
-		setEditError(null);
-		try {
-			const cleaned: SaveCoachRequest = {
-				...form,
-				birthDate: form.birthDate || null,
-				phone: form.phone || null,
-				email: form.email || null,
-				nif: form.nif || null,
-				cc: form.cc || null,
-				ccValidity: form.ccValidity || null,
-				iban: form.iban ? normalizeIban(form.iban) : null,
-				address: form.address || null,
-				postalCode: form.postalCode || null,
-				city: form.city || null,
-				profession: form.profession || null,
-				tptdNumber: form.tptdNumber || null,
-				tptdGrade: form.tptdGrade || null,
-				tptdValidity: form.tptdValidity || null,
-				uefaGrade: form.uefaGrade || null,
-				monthlyPayment: form.monthlyPayment ?? null,
-				staffRoles: form.kind === "STAFF" ? form.staffRoles : undefined,
-			};
-			const updated = await updateCoach(id, cleaned);
-			setCoach(updated);
-			setForm(buildFormFromCoach(updated));
-			return true;
-		} catch (err) {
-			setEditError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
-			);
-			return false;
-		}
+	async function save(draft: SaveCoachRequest) {
+		if (!id) return;
+		const updated = await updateCoach(id, {
+			...draft,
+			birthDate: draft.birthDate || null,
+			phone: draft.phone || null,
+			email: draft.email || null,
+			nif: draft.nif || null,
+			cc: draft.cc || null,
+			ccValidity: draft.ccValidity || null,
+			iban: draft.iban ? normalizeIban(draft.iban) : null,
+			address: draft.address || null,
+			postalCode: draft.postalCode || null,
+			city: draft.city || null,
+			profession: draft.profession || null,
+			tptdNumber: draft.tptdNumber || null,
+			tptdGrade: draft.tptdGrade || null,
+			tptdValidity: draft.tptdValidity || null,
+			uefaGrade: draft.uefaGrade || null,
+			monthlyPayment: draft.monthlyPayment ?? null,
+			staffRoles: draft.kind === "STAFF" ? draft.staffRoles : undefined,
+		});
+		setCoach(updated);
+		setForm(buildFormFromCoach(updated));
 	}
 
 	function openSection(next: CoachSection) {
 		if (coach) setForm(buildFormFromCoach(coach));
-		setEditError(null);
 		setSection(next);
-	}
-
-	function closeSection() {
-		if (coach) setForm(buildFormFromCoach(coach));
-		setEditError(null);
-		setSection(null);
 	}
 
 	async function handleDelete() {
@@ -619,10 +594,11 @@ export function CoachDetailPage() {
 				open={section !== null}
 				title={section ? editTitle(t(`admin.coaches.sections.${section}`)) : ""}
 				dirty={section !== null && JSON.stringify(form) !== JSON.stringify(saved)}
-				error={editError}
 				maxWidth="max-w-2xl"
-				onSave={requestSave}
-				onClose={closeSection}
+				check={() => problem(form)}
+				beforeSave={() => keepsKind(form.kind)}
+				onSave={() => save(form)}
+				onClose={() => setSection(null)}
 			>
 				{section === "personalData" && renderPersonal(form, true)}
 				{section === "license" && renderLicense(form, true)}
@@ -670,26 +646,21 @@ export function CoachDetailPage() {
 			</DetailSection>
 
 			<ConfirmDialog
-				open={confirmingKindChange}
+				open={kindChange.asked !== null}
 				variant="primary"
 				title={t(
-					form.kind === "STAFF"
+					kindChange.asked === "STAFF"
 						? "admin.coaches.kindChange.toStaffTitle"
 						: "admin.coaches.kindChange.toCoachTitle",
 				)}
 				message={t(
-					form.kind === "STAFF"
+					kindChange.asked === "STAFF"
 						? "admin.coaches.kindChange.toStaffMessage"
 						: "admin.coaches.kindChange.toCoachMessage",
 				)}
 				confirmLabel={t("admin.coaches.kindChange.confirm")}
-				onConfirm={async () => {
-					if (await save()) {
-						setSection(null);
-						showSuccess();
-					}
-				}}
-				onCancel={() => setConfirmingKindChange(false)}
+				onConfirm={() => kindChange.answer(true)}
+				onCancel={() => kindChange.answer(false)}
 			/>
 			<ConfirmDialog
 				open={confirmingDropSecurity}

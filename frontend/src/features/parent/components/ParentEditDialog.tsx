@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type PortalMe, updatePortalMe } from "@/api/parentPortal";
+import { isPortalStale, type PortalMe, updatePortalMe } from "@/api/parentPortal";
 import {
 	CcValidityWarning,
 	CheckboxField,
@@ -13,8 +13,7 @@ import { Alert, EditDialog } from "@/components/ui";
 import { RELATION_OPTIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import { type IdDocumentType, idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
-import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
-import { useSaveState } from "./useSaveState";
+import { formProblem, validateNif, validatePhone } from "@/utils/validation";
 
 interface ParentEditDialogProps {
 	me: PortalMe;
@@ -35,45 +34,44 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 		whatsAppConsent: me.whatsAppConsent,
 	}));
 	const [form, setForm] = useState(initial);
-	const [invalid, setInvalid] = useState(false);
-	const save = useSaveState();
+	const [stale, setStale] = useState(false);
 	const documentOnFile = idDocumentOnFile(me);
 	const set = (field: keyof typeof form) => (value: string) =>
 		setForm((f) => ({ ...f, [field]: value }));
 	const identityLocked = me.archived;
 
-	async function submit(): Promise<boolean> {
-		const checks: [string, (v: string) => boolean][] = [
-			[form.phone, validatePhone],
-			[form.nif, validateNif],
-			[form.cc, (v) => validateIdDocument(form.idDocumentType, v, documentOnFile)],
-		];
-		const hasErrors = !form.name.trim() || checks.some(([v, ok]) => v && !ok(v));
-		setInvalid(hasErrors);
-		if (hasErrors) return false;
-		const ok = await save.run(() =>
-			updatePortalMe({
-				version: me.version,
-				...form,
-				phone: form.phone || null,
-				nif: form.nif || null,
-				cc: form.cc || null,
-				idDocumentType: form.idDocumentType,
-				ccValidity: form.ccValidity || null,
-			}),
+	const problem = () =>
+		formProblem(
+			[form.name],
+			[
+				[form.phone, validatePhone],
+				[form.nif, validateNif],
+				[form.cc, (v) => validateIdDocument(form.idDocumentType, v, documentOnFile)],
+			],
 		);
-		if (ok) onSaved();
-		return ok;
+
+	async function save() {
+		await updatePortalMe({
+			version: me.version,
+			...form,
+			phone: form.phone || null,
+			nif: form.nif || null,
+			cc: form.cc || null,
+			ccValidity: form.ccValidity || null,
+		}).catch((err) => {
+			setStale(isPortalStale(err));
+			throw err;
+		});
+		onSaved();
 	}
 
 	return (
 		<EditDialog
-			open
 			title={t("parent.edit.editParent")}
 			dirty={JSON.stringify(form) !== JSON.stringify(initial)}
-			error={invalid ? msg.formHasErrors : save.error}
-			saveDisabled={save.stale}
-			onSave={submit}
+			check={problem}
+			submitDisabled={stale}
+			onSave={save}
 			onClose={onClose}
 		>
 			{identityLocked && (

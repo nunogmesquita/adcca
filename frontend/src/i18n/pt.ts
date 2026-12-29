@@ -4172,7 +4172,6 @@ export const pt = {
 		},
 		edit: {
 			cancel: "Cancelar",
-			stale: "Os dados foram alterados entretanto. Recarregue a página e volte a guardar.",
 			editParent: "Editar dados pessoais",
 			editChild: "Editar dados de {{name}}",
 			nifHint: "Um NIF novo aparece a partir da próxima fatura. Os recibos já emitidos não mudam.",
@@ -4935,7 +4934,6 @@ export const pt = {
 			statsLine:
 				"{{played}}J {{wins}}V {{draws}}E {{losses}}D · GM {{goalsFor}} GS {{goalsAgainst}}",
 			statsLineSets: "{{played}}J {{wins}}V {{losses}}D · Sets {{goalsFor}}-{{goalsAgainst}}",
-			errorSave: "Não foi possível guardar a competição.",
 			errorDelete: "Não foi possível remover a competição.",
 			pick: "Competição",
 			other: "Outra…",
@@ -5788,7 +5786,6 @@ export const pt = {
 			measuresTitle: "Altura e peso",
 			heightCm: "Altura (cm)",
 			weightKg: "Peso (kg)",
-			saveError: "Não foi possível guardar as alterações.",
 			availabilityTitle: "Disponibilidade",
 		},
 		profile: {

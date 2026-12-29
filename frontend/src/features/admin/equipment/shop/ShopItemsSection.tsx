@@ -131,27 +131,13 @@ function LineSizeDialog({
 	onClose: () => void;
 }>) {
 	const [size, setSize] = useState(line.size ?? "");
-	const [error, setError] = useState<string | null>(null);
-
-	async function submit(): Promise<boolean> {
-		setError(null);
-		try {
-			onSaved(await save(size));
-			return true;
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-			return false;
-		}
-	}
 
 	return (
 		<EditDialog
-			open
 			title={t("admin.equipment.shopOrders.changeSizeOf", { name: line.name })}
 			dirty={size !== (line.size ?? "")}
-			error={error}
-			saveDisabled={!size || size === line.size}
-			onSave={submit}
+			submitDisabled={!size || size === line.size}
+			onSave={async () => onSaved(await save(size))}
 			onClose={onClose}
 		>
 			<SelectField

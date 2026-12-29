@@ -35,6 +35,7 @@ export { ErrorBoundary } from "./ErrorBoundary";
 export { ErrorFallback } from "./ErrorFallback";
 export { ErrorToast, reportRequestFailure } from "./ErrorToast";
 export { editTitle } from "./editTitle";
+export { FormDialog } from "./FormDialog";
 export { FullScreenDialog } from "./FullScreenDialog";
 export { HtmlContent } from "./HtmlContent";
 export { ICONS, Icon } from "./Icon";

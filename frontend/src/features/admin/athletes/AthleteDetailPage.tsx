@@ -50,7 +50,7 @@ import { initials } from "@/utils/initials";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
 import {
-	validationMessages as msg,
+	formProblem,
 	validateEmail,
 	validateNif,
 	validatePhone,
@@ -158,7 +158,6 @@ export function AthleteDetailPage() {
 		viewedSeason && activeSeason && viewedSeason !== activeSeason ? viewedSeason : undefined;
 	const [athlete, setAthlete] = useState<AthleteDetail | null>(null);
 	const [loading, setLoading] = useState(true);
-	const [editError, setEditError] = useState<string | null>(null);
 	const [restoring, setRestoring] = useState(false);
 	const [showArchiveDialog, setShowArchiveDialog] = useState(false);
 	const [showGuardianDialog, setShowGuardianDialog] = useState(false);
@@ -246,46 +245,33 @@ export function AthleteDetailPage() {
 	const athleteDocument = idDocumentOnFile(athlete);
 	const parentDocument = idDocumentOnFile(athlete?.parent);
 
-	function hasValidationErrors(draft: UpdateAthleteRequest): boolean {
-		const checks: [string | null | undefined, (v: string) => boolean][] = [
-			[draft.phone, validatePhone],
-			[draft.nif, validateNif],
+	const problem = (draft: UpdateAthleteRequest) =>
+		formProblem(
+			[],
 			[
-				draft.cc,
-				(v) => validateIdDocument(draft.idDocumentType ?? "CITIZEN_CARD", v, athleteDocument),
+				[draft.phone, validatePhone],
+				[draft.nif, validateNif],
+				[
+					draft.cc,
+					(v) => validateIdDocument(draft.idDocumentType ?? "CITIZEN_CARD", v, athleteDocument),
+				],
+				[
+					draft.parent?.cc,
+					(v) =>
+						validateIdDocument(draft.parent?.idDocumentType ?? "CITIZEN_CARD", v, parentDocument),
+				],
+				[draft.zipCode, validateZipCode],
+				[draft.parent?.email, validateEmail],
+				[draft.parent?.phone, validatePhone],
+				[draft.parent?.nif, validateNif],
 			],
-			[
-				draft.parent?.cc,
-				(v) =>
-					validateIdDocument(draft.parent?.idDocumentType ?? "CITIZEN_CARD", v, parentDocument),
-			],
-			[draft.zipCode, validateZipCode],
-			[draft.parent?.email, validateEmail],
-			[draft.parent?.phone, validatePhone],
-			[draft.parent?.nif, validateNif],
-		];
-		return checks.some(([value, validate]) => value && !validate(value));
-	}
+		);
 
-	/** Saves one section's draft; the dialog closes when this resolves true. */
-	async function saveDraft(draft: UpdateAthleteRequest): Promise<boolean> {
-		if (!id) return false;
-		if (hasValidationErrors(draft)) {
-			setEditError(msg.formHasErrors);
-			return false;
-		}
-		setEditError(null);
-		try {
-			const updated = await updateAthlete(id, cleanFormForSubmission(draft));
-			setAthlete(updated);
-			setForm(buildFormFromAthlete(updated));
-			return true;
-		} catch (err) {
-			setEditError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
-			);
-			return false;
-		}
+	async function saveDraft(draft: UpdateAthleteRequest) {
+		if (!id) return;
+		const updated = await updateAthlete(id, cleanFormForSubmission(draft));
+		setAthlete(updated);
+		setForm(buildFormFromAthlete(updated));
 	}
 
 	async function handleRestore() {
@@ -567,10 +553,9 @@ export function AthleteDetailPage() {
 			<SectionEditDialog
 				edit={personal}
 				title={editTitle(t("admin.athletes.form.personalData"))}
-				error={editError}
 				maxWidth="max-w-2xl"
+				check={problem}
 				onSave={saveDraft}
-				onClose={() => setEditError(null)}
 			>
 				{(draft, setDraft) => (
 					<AthletePersonalFields
@@ -585,10 +570,9 @@ export function AthleteDetailPage() {
 			<SectionEditDialog
 				edit={guardian}
 				title={editTitle(t("admin.athletes.form.parent"))}
-				error={editError}
 				maxWidth="max-w-2xl"
+				check={problem}
 				onSave={saveDraft}
-				onClose={() => setEditError(null)}
 			>
 				{(draft, setDraft) => (
 					<AthleteGuardianFields

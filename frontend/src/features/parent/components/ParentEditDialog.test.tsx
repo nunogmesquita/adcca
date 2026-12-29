@@ -52,7 +52,9 @@ describe("ParentEditDialog", () => {
 	});
 
 	it("says the data changed meanwhile when the club saved first", async () => {
-		vi.mocked(updatePortalMe).mockRejectedValue(new ApiError("x", 409, "PORTAL_STALE"));
+		vi.mocked(updatePortalMe).mockRejectedValue(
+			new ApiError("Os dados foram alterados entretanto.", 409, "PORTAL_STALE"),
+		);
 		render(<ParentEditDialog me={me} onClose={vi.fn()} onSaved={vi.fn()} />);
 
 		fireEvent.click(screen.getByRole("button", { name: "Guardar" }));

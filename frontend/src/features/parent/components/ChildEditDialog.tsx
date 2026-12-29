@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type PortalAthlete, updatePortalAthlete } from "@/api/parentPortal";
+import { isPortalStale, type PortalAthlete, updatePortalAthlete } from "@/api/parentPortal";
 import {
 	CcValidityWarning,
 	Field,
@@ -14,13 +14,12 @@ import { GENDER_OPTIONS, SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import { type IdDocumentType, idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
 import {
-	validationMessages as msg,
+	formProblem,
 	validateNif,
 	validatePhone,
 	validateZipCode,
 	yesterdayIso,
 } from "@/utils/validation";
-import { useSaveState } from "./useSaveState";
 
 interface ChildEditDialogProps {
 	child: PortalAthlete;
@@ -45,52 +44,52 @@ export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditD
 		phone: child.phone ?? "",
 	}));
 	const [form, setForm] = useState(initial);
-	const [invalid, setInvalid] = useState(false);
-	const save = useSaveState();
+	const [stale, setStale] = useState(false);
 	const documentOnFile = idDocumentOnFile(child);
 	const set = (field: keyof typeof form) => (value: string) =>
 		setForm((f) => ({ ...f, [field]: value }));
 
-	async function submit(): Promise<boolean> {
-		const checks: [string, (v: string) => boolean][] = [
-			[form.phone, validatePhone],
-			[form.nif, validateNif],
-			[form.cc, (v) => validateIdDocument(form.idDocumentType, v, documentOnFile)],
-			[form.zipCode, validateZipCode],
-		];
-		const hasErrors = !form.name.trim() || checks.some(([v, ok]) => v && !ok(v));
-		setInvalid(hasErrors);
-		if (hasErrors) return false;
-		const blank = (v: string) => v.trim() || null;
-		const ok = await save.run(() =>
-			updatePortalAthlete(child.id, {
-				version: child.version,
-				name: form.name,
-				birthDate: form.birthDate,
-				gender: form.gender,
-				schoolYear: blank(form.schoolYear),
-				nif: blank(form.nif),
-				cc: blank(form.cc),
-				idDocumentType: form.idDocumentType,
-				ccValidity: blank(form.ccValidity),
-				address: blank(form.address),
-				zipCode: blank(form.zipCode),
-				city: blank(form.city),
-				phone: blank(form.phone),
-			}),
+	const problem = () =>
+		formProblem(
+			[form.name],
+			[
+				[form.phone, validatePhone],
+				[form.nif, validateNif],
+				[form.cc, (v) => validateIdDocument(form.idDocumentType, v, documentOnFile)],
+				[form.zipCode, validateZipCode],
+			],
 		);
-		if (ok) onSaved();
-		return ok;
+
+	async function save() {
+		const blank = (v: string) => v.trim() || null;
+		await updatePortalAthlete(child.id, {
+			version: child.version,
+			name: form.name,
+			birthDate: form.birthDate,
+			gender: form.gender,
+			schoolYear: blank(form.schoolYear),
+			nif: blank(form.nif),
+			cc: blank(form.cc),
+			idDocumentType: form.idDocumentType,
+			ccValidity: blank(form.ccValidity),
+			address: blank(form.address),
+			zipCode: blank(form.zipCode),
+			city: blank(form.city),
+			phone: blank(form.phone),
+		}).catch((err) => {
+			setStale(isPortalStale(err));
+			throw err;
+		});
+		onSaved();
 	}
 
 	return (
 		<EditDialog
-			open
 			title={t("parent.edit.editChild", { name: child.name.split(" ")[0] ?? child.name })}
 			dirty={JSON.stringify(form) !== JSON.stringify(initial)}
-			error={invalid ? msg.formHasErrors : save.error}
-			saveDisabled={save.stale}
-			onSave={submit}
+			check={problem}
+			submitDisabled={stale}
+			onSave={save}
 			onClose={onClose}
 		>
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

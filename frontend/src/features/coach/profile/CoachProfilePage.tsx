@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { coachDocumentSource, updateMyProfile } from "@/api/coachProfile";
 import { ChangePasswordSection } from "@/components/account/ChangePasswordSection";
 import { PhotoAvatar } from "@/components/PhotoAvatar";
@@ -13,7 +12,6 @@ import {
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { hasAnyOf, LICENCE_DOCUMENTS } from "@/utils/coachDocuments";
-import { errorMessage } from "@/utils/errorMessage";
 import { initials } from "@/utils/initials";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { useCoachProfile } from "./CoachProfileContext";
@@ -34,37 +32,28 @@ export function CoachProfilePage() {
 	const saved = profile ? toFormValue(profile) : null;
 	const personal = useSectionEdit(saved);
 	const qualifications = useSectionEdit(saved);
-	const [problems, setProblems] = useState<string[]>([]);
 
 	if (status === "not-a-coach") return <NotACoachNotice />;
 	if (!profile || !saved) {
 		return <Alert>{error ?? t("coach.profile.errorLoad")}</Alert>;
 	}
 
-	async function save(draft: CoachProfileFormValue): Promise<boolean> {
-		const found = Object.values(profileErrors(draft)).filter(Boolean) as string[];
-		if (found.length > 0) {
-			setProblems(found);
-			return false;
-		}
-		setProblems([]);
-		try {
-			setProfile(await updateMyProfile(toUpdateRequest(draft)));
-			return true;
-		} catch (err) {
-			setProblems([errorMessage(err, t("coach.profile.errorSave"))]);
-			return false;
-		}
-	}
-
-	const problemList =
-		problems.length > 0 ? (
+	/** What is wrong with the draft, one line each. */
+	function problems(draft: CoachProfileFormValue) {
+		const found = Object.values(profileErrors(draft)).filter(Boolean);
+		if (found.length === 0) return null;
+		return (
 			<ul className="list-disc pl-4">
-				{problems.map((message) => (
+				{found.map((message) => (
 					<li key={message}>{message}</li>
 				))}
 			</ul>
-		) : null;
+		);
+	}
+
+	async function save(draft: CoachProfileFormValue) {
+		setProfile(await updateMyProfile(toUpdateRequest(draft)));
+	}
 
 	// The coach panel is read-only for the admin pages it reuses; this page is the coach's own.
 	return (
@@ -112,10 +101,9 @@ export function CoachProfilePage() {
 				<SectionEditDialog
 					edit={personal}
 					title={editTitle(t("coach.profile.sectionPersonal"))}
-					error={problemList}
 					maxWidth="max-w-2xl"
+					check={problems}
 					onSave={save}
-					onClose={() => setProblems([])}
 				>
 					{(draft, setDraft) => (
 						<PersonalFields value={draft} onChange={setDraft} email={profile.email} />
@@ -124,10 +112,9 @@ export function CoachProfilePage() {
 				<SectionEditDialog
 					edit={qualifications}
 					title={editTitle(t("coach.profile.sectionQualifications"))}
-					error={problemList}
 					maxWidth="max-w-2xl"
+					check={problems}
 					onSave={save}
-					onClose={() => setProblems([])}
 				>
 					{(draft, setDraft) => (
 						<QualificationFields

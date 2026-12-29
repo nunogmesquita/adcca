@@ -18,7 +18,6 @@ import {
 import { PaymentInstrumentList } from "@/features/admin/shared/PaymentInstrumentList";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/dateUtils";
-import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
 
 interface ShopPaymentSectionProps {
@@ -41,22 +40,10 @@ export function ShopPaymentSection({
 	const { order, payments, refunds, refundable } = detail;
 	const [marking, setMarking] = useState<ShopRefund | null>(null);
 	const back = useSectionEdit(EMPTY_RETURN);
-	const [error, setError] = useState<string | null>(null);
 	const { draft } = back;
 	const amount = Number(draft?.amount.replace(",", "."));
 	const valid = draft !== null && amount > 0 && amount <= refundable && draft.reason.trim() !== "";
 	const canReturn = order.paidAt !== null && order.status !== "CANCELLED" && refundable > 0;
-
-	async function saveReturn({ reason }: typeof EMPTY_RETURN): Promise<boolean> {
-		setError(null);
-		try {
-			onUpdate(await recordShopReturn(order.id, amount, reason.trim()));
-			return true;
-		} catch (err) {
-			setError(errorMessage(err, t("common.requestError")));
-			return false;
-		}
-	}
 
 	return (
 		<DetailSection
@@ -147,10 +134,10 @@ export function ShopPaymentSection({
 				edit={back}
 				title={t("admin.equipment.shopOrders.recordReturn")}
 				description={t("admin.equipment.shopOrders.returnHint", { amount: money(refundable) })}
-				error={error}
-				saveDisabled={!valid}
-				onSave={saveReturn}
-				onClose={() => setError(null)}
+				submitDisabled={!valid}
+				onSave={async ({ reason }) =>
+					onUpdate(await recordShopReturn(order.id, amount, reason.trim()))
+				}
 			>
 				{(draft, setDraft) => (
 					<div className="grid gap-4">
