@@ -295,66 +295,8 @@ export function ExportDialog({
 
 // --- Print utility (uses hidden iframe, no new tab) ---
 
-export function printTable(title: string, columns: ExportColumn[], data: Record<string, string>[]) {
-	const headerCells = columns.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("");
-	const bodyRows = data
-		.map((row) => {
-			const cells = columns.map((c) => `<td>${escapeHtml(row[c.key] ?? "")}</td>`).join("");
-			return `<tr>${cells}</tr>`;
-		})
-		.join("");
-	const printDate = new Date().toLocaleDateString("pt-PT");
-
-	const html = `
-		<!DOCTYPE html>
-		<html lang="pt">
-		<head>
-			<meta charset="UTF-8" />
-			<title>${escapeHtml(title)}</title>
-			<style>
-				body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 20px; }
-				.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
-				.header-left h1 { font-size: 18px; margin: 0 0 4px 0; }
-				.header-left .subtitle { font-size: 11px; color: #666; margin: 0; }
-				.header-logo { width: 50px; height: 50px; object-fit: contain; }
-				table { width: 100%; border-collapse: collapse; font-size: 11px; }
-				th { background: #f3f4f6; text-align: left; padding: 6px 8px; border: 1px solid #e5e7eb; font-weight: 600; }
-				td { padding: 5px 8px; border: 1px solid #e5e7eb; }
-				tr:nth-child(even) { background: #f9fafb; }
-				@media print {
-					body { padding: 0; }
-					@page { margin: 1cm; }
-				}
-			</style>
-		</head>
-		<body>
-			<div class="header">
-				<div class="header-left">
-					<h1>${escapeHtml(title)}</h1>
-					<p class="subtitle">${t("table.exportPrintedAt", { date: printDate, count: String(data.length) })}</p>
-				</div>
-				<img src="/images/logo-adcca.png" class="header-logo" alt="ADCCA" />
-			</div>
-			<table>
-				<thead>
-					<tr>${headerCells}</tr>
-				</thead>
-				<tbody>
-					${bodyRows}
-				</tbody>
-			</table>
-		</body>
-		</html>
-	`;
-
-	printViaIframe(html);
-}
-
-/**
- * Print utility with image support. Columns with keys listed in `imageColumns`
- * will be rendered as <img> thumbnails (40x40) instead of text.
- */
-export function printTableWithImages(
+/** Prints a table. The columns in [imageColumns] show their picture (40x40) instead of its address. */
+export function printTable(
 	title: string,
 	columns: ExportColumn[],
 	data: Record<string, string>[],

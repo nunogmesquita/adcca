@@ -1,11 +1,7 @@
 import { useMemo, useState } from "react";
 import type { EquipmentOrderResponse } from "@/api/equipment";
 import { downloadCsv } from "@/components/table/csv";
-import {
-	type ExportColumn,
-	printTable,
-	printTableWithImages,
-} from "@/components/table/ExportDialog";
+import { type ExportColumn, printTable } from "@/components/table/ExportDialog";
 import { Button } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -112,11 +108,7 @@ export function EquipmentExportDialog({
 	function handleExport() {
 		const columns = mode === "per-order" ? perOrderColumns : perItemColumns;
 		const data: Record<string, string>[] = mode === "per-order" ? perOrderData : perItemData;
-		if (mode === "per-item") {
-			printTableWithImages(t("admin.equipment.title"), columns, data, ["imageUrl"]);
-		} else {
-			printTable(t("admin.equipment.title"), columns, data);
-		}
+		printTable(t("admin.equipment.title"), columns, data, ["imageUrl"]);
 		onClose();
 	}
 

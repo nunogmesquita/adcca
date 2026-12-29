@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { printTable, printTableWithImages } from "@/components/table/ExportDialog";
+import { printTable } from "@/components/table/ExportDialog";
 import { EquipmentExportDialog } from "./EquipmentExportDialog";
 
 vi.mock("@/components/table/ExportDialog", async () => {
@@ -9,12 +9,10 @@ vi.mock("@/components/table/ExportDialog", async () => {
 	return {
 		...actual,
 		printTable: vi.fn(),
-		printTableWithImages: vi.fn(),
 	};
 });
 
 const mockPrintTable = printTable as ReturnType<typeof vi.fn>;
-const mockPrintTableWithImages = printTableWithImages as ReturnType<typeof vi.fn>;
 
 afterEach(() => {
 	cleanup();
@@ -71,25 +69,26 @@ describe("EquipmentExportDialog", () => {
 		expect(screen.getByText("Por artigo (agregado)")).toBeInTheDocument();
 	});
 
-	it("uses printTable for per-order mode", async () => {
+	it("prints no pictures in per-order mode", async () => {
 		const user = userEvent.setup();
 		render(<EquipmentExportDialog open={true} onClose={vi.fn()} orders={mockOrders} />);
 
 		await user.click(screen.getByText("Imprimir"));
 
 		expect(mockPrintTable).toHaveBeenCalledTimes(1);
-		expect(mockPrintTableWithImages).not.toHaveBeenCalled();
+		const [, columns] = mockPrintTable.mock.calls[0];
+		expect(columns.map((c: { key: string }) => c.key)).not.toContain("imageUrl");
 	});
 
-	it("uses printTableWithImages for per-item mode with imageUrl column", async () => {
+	it("prints the pictures in per-item mode", async () => {
 		const user = userEvent.setup();
 		render(<EquipmentExportDialog open={true} onClose={vi.fn()} orders={mockOrders} />);
 
 		await user.click(screen.getByText("Por artigo (agregado)"));
 		await user.click(screen.getByText("Imprimir"));
 
-		expect(mockPrintTableWithImages).toHaveBeenCalledTimes(1);
-		const [title, columns, data, imageColumns] = mockPrintTableWithImages.mock.calls[0];
+		expect(mockPrintTable).toHaveBeenCalledTimes(1);
+		const [title, columns, data, imageColumns] = mockPrintTable.mock.calls[0];
 		expect(title).toBe("Equipamentos");
 		expect(imageColumns).toEqual(["imageUrl"]);
 
@@ -157,7 +156,7 @@ describe("EquipmentExportDialog", () => {
 		await user.click(screen.getByText("Por artigo (agregado)"));
 		await user.click(screen.getByText("Imprimir"));
 
-		const [, , data] = mockPrintTableWithImages.mock.calls[0];
+		const [, , data] = mockPrintTable.mock.calls[0];
 		const tshirt = data.find((d: Record<string, string>) => d.name === "T-shirt de jogo");
 		expect(tshirt.quantity).toBe("5"); // 2 + 3
 	});
