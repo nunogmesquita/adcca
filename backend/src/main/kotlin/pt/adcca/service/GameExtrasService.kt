@@ -68,15 +68,9 @@ class GameExtrasService(
 
     /**
      * Players hurt in this team's live games who have no injury open on that day or since, and whom the
-     * coach did not waive: each stays an alert until one or the other.
+     * coach did not waive: each stays an alert until one or the other. For the coach's own alerts, so without
+     * an access check.
      */
-    @Transactional(readOnly = true)
-    fun injuriesToRecord(teamId: UUID, coachId: UUID): List<InjuryToRecordResponse> {
-        accessibleTeam(teamId, coachId, Feature.LIVE_GAME, TeamAccess.READ)
-        return injuriesToRecordOf(teamId)
-    }
-
-    /** [injuriesToRecord] without the access check, for the coach's own alerts. */
     @Transactional(readOnly = true)
     fun injuriesToRecordOf(teamId: UUID): List<InjuryToRecordResponse> {
         val games = eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.GAME)

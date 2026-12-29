@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import pt.adcca.controller.dto.InjuryToRecordResponse
 import pt.adcca.controller.dto.MediaLinkRequest
 import pt.adcca.controller.dto.MediaLinkResponse
 import pt.adcca.controller.dto.SeasonGameLogResponse
@@ -84,10 +83,6 @@ class GameExtrasController(
         @PathVariable eventId: UUID,
         @RequestBody request: StatOverridesDto,
     ): StatOverridesDto = service.saveStatOverrides(teamId, eventId, me(jwt), request)
-
-    @GetMapping("/games/injuries-to-record")
-    fun injuriesToRecord(@AuthenticationPrincipal jwt: Jwt?, @PathVariable teamId: UUID): List<InjuryToRecordResponse> =
-        service.injuriesToRecord(teamId, me(jwt))
 
     @PostMapping("/calendar/events/{eventId}/injuries/{athleteId}/waive")
     @ResponseStatus(HttpStatus.NO_CONTENT)

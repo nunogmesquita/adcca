@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import java.math.BigDecimal
 import java.time.LocalDate
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -61,6 +62,7 @@ class GameExtrasIT : IntegrationTestBase() {
     @Autowired private lateinit var teamSeasonRepository: TeamSeasonRepository
     @Autowired private lateinit var gameDetailsRepository: pt.adcca.repository.GameDetailsRepository
     @Autowired private lateinit var injuryRepository: pt.adcca.repository.AthleteInjuryRepository
+    @Autowired private lateinit var gameExtrasService: pt.adcca.service.GameExtrasService
 
     private lateinit var mvc: MockMvc
     private lateinit var team: Team
@@ -207,21 +209,19 @@ class GameExtrasIT : IntegrationTestBase() {
             contentType = MediaType.APPLICATION_JSON
             content = """{"deviceId":"d","events":[${hurt(ana)},${hurt(rui)}]}"""
         }.andExpect { status { isOk() } }
-        val toRecord = "/api/v1/admin/coaches/my-teams/${team.id}/games/injuries-to-record"
-        mvc.get(toRecord) { with(coachJwt) }.andExpect {
-            jsonPath("$.length()") { value(2) }
-            jsonPath("$[0].opponent") { value("Rival") }
-            jsonPath("$[0].half") { value(2) }
-        }
+        val toRecord = { gameExtrasService.injuriesToRecordOf(team.id!!) }
+        assertEquals(2, toRecord().size)
+        assertEquals("Rival", toRecord()[0].opponent)
+        assertEquals(2, toRecord()[0].half)
 
         // One over before the game says nothing about it; one recorded days later does.
         val day = java.time.LocalDate.parse("2026-10-17")
         injuryRepository.saveAndFlush(pt.adcca.model.AthleteInjury(ana.id!!, day.minusDays(9), day.minusDays(1)))
-        mvc.get(toRecord) { with(coachJwt) }.andExpect { jsonPath("$.length()") { value(2) } }
+        assertEquals(2, toRecord().size)
         injuryRepository.saveAndFlush(pt.adcca.model.AthleteInjury(ana.id!!, day.plusDays(2)))
         mvc.post("${base(game)}/injuries/${rui.id}/waive") { with(coachJwt) }
             .andExpect { status { isNoContent() } }
-        mvc.get(toRecord) { with(coachJwt) }.andExpect { jsonPath("$.length()") { value(0) } }
+        assertEquals(0, toRecord().size)
     }
 
     @Test
