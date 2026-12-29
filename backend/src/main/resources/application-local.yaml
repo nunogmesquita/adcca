@@ -35,10 +35,7 @@ web:
 app:
   storage:
     endpoint: http://localhost:4566
-  # ifthenpay — disabled locally by default.
-  # To test locally with WireMock:
-  #   1. docker run -d -p 8089:8080 -v $(pwd)/backend/src/test/resources/wiremock:/home/wiremock wiremock/wiremock
-  #   2. Set enabled: true and api-base-url: http://localhost:8089
+  # Off locally; IfthenpayProperties says how to try payments against the fake ifthenpay.
   ifthenpay:
     enabled: false
     mb-key: test-mb-key
