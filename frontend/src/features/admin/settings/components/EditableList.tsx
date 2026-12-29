@@ -9,7 +9,6 @@ interface EditableListProps {
 	onAdd: (name: string) => Promise<void>;
 	onDelete: (name: string) => Promise<void>;
 	placeholder: string;
-	deleteWarning?: string;
 	/**
 	 * Replaces the plain delete confirmation, for items whose delete needs more (counts, a typed
 	 * name). It deletes by itself and calls [close] when done or cancelled.
@@ -23,7 +22,6 @@ export function EditableList({
 	onAdd,
 	onDelete,
 	placeholder,
-	deleteWarning,
 	renderDeleteDialog,
 }: Readonly<EditableListProps>) {
 	const [newItem, setNewItem] = useState("");
@@ -123,11 +121,7 @@ export function EditableList({
 				title={t("admin.shared.editableList.deleteConfirmTitle", {
 					item: title.toLowerCase().slice(0, -1),
 				})}
-				message={
-					deleteWarning
-						? `${t("admin.shared.editableList.deleteConfirmMsg", { name: confirmDeleteItem ?? "" })} ${deleteWarning}`
-						: t("admin.shared.editableList.deleteConfirmMsg", { name: confirmDeleteItem ?? "" })
-				}
+				message={t("admin.shared.editableList.deleteConfirmMsg", { name: confirmDeleteItem ?? "" })}
 				confirmLabel={t("common.delete")}
 				onConfirm={handleDeleteConfirmed}
 				onCancel={() => setConfirmDeleteItem(null)}

@@ -34,26 +34,17 @@ interface AdminGameDialogProps {
 	readonly team: Pick<GameTeam, "id" | "name" | "sport">;
 	/** The game being edited, or null for a new one. */
 	readonly game: AdminGame | null;
-	/** A new game's day. */
-	readonly date?: string;
 	readonly onSave: (input: TeamEventInput) => Promise<void>;
 	readonly onDeleted: () => void;
 	readonly onClose: () => void;
 }
 
 /** One game, as the admin sets it: when, against whom, where, its status and its score. */
-export function AdminGameDialog({
-	team,
-	game,
-	date: newDate = "",
-	onSave,
-	onDeleted,
-	onClose,
-}: AdminGameDialogProps) {
+export function AdminGameDialog({ team, game, onSave, onDeleted, onClose }: AdminGameDialogProps) {
 	const event = game?.event ?? null;
 	const when = event ? lisbonParts(event.startsAt) : null;
 	const volleyball = team.sport === "Voleibol";
-	const [date, setDate] = useState(when?.date ?? newDate);
+	const [date, setDate] = useState(when?.date ?? "");
 	const [time, setTime] = useState(event?.timeTbd ? "" : (when?.time ?? ""));
 	const [timeTbd, setTimeTbd] = useState(event?.timeTbd ?? false);
 	const [form, setForm] = useState<GameForm>(() =>

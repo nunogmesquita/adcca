@@ -23,9 +23,6 @@ interface SectionProps {
 	readonly titleStyle?: "display" | "plain";
 	readonly tone?: SectionTone;
 	readonly spacing?: SectionSpacing;
-	/** Extra classes for the content container, e.g. a narrower max width. */
-	readonly className?: string;
-	readonly id?: string;
 	readonly children: ReactNode;
 }
 
@@ -36,18 +33,15 @@ export function Section({
 	titleStyle = "display",
 	tone = "surface",
 	spacing = "lg",
-	className = "",
-	id,
 	children,
 }: SectionProps) {
 	const headingId = useId();
 	return (
 		<section
-			id={id}
 			aria-labelledby={title ? headingId : undefined}
 			className={`${TONES[tone]} ${SPACING[spacing]}`}
 		>
-			<div className={`container ${className}`}>
+			<div className="container">
 				{title && (
 					<SectionHeader
 						id={headingId}

@@ -183,12 +183,8 @@ export function GameLayout() {
 					<GameScoreEditor
 						homeName={game.homeAway === "HOME" ? CLUB_NAME : game.opponent}
 						awayName={game.homeAway === "HOME" ? game.opponent : CLUB_NAME}
-						score={score}
-						result={result}
-						setsLine={sets}
 						sets={features.setScores}
 						value={form}
-						onOpen={() => undefined}
 						onChange={setForm}
 						onCancel={() => setForm(null)}
 						onSave={() => void saveResult()}

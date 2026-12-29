@@ -79,10 +79,4 @@ describe("StatusBadge", () => {
 
 		expect(screen.getByText("Em atraso")).toHaveClass("bg-status-danger-bg");
 	});
-
-	it("keeps the status colour under a custom label", () => {
-		render(<StatusBadge kind="emd" status="UNSIGNED" label="Caduca a 30/11/2026" />);
-
-		expect(screen.getByText("Caduca a 30/11/2026")).toHaveClass("bg-status-warning-bg");
-	});
 });

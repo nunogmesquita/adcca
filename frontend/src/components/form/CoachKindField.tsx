@@ -6,8 +6,6 @@ interface CoachKindFieldProps {
 	onChange: (value: CoachKind) => void;
 	/** Read-only text when false. */
 	editing?: boolean;
-	/** Groups the radios; unique per form on a page. */
-	name?: string;
 }
 
 const KINDS: CoachKind[] = ["COACH", "STAFF"];
@@ -17,12 +15,7 @@ export function coachKindLabel(kind: CoachKind): string {
 }
 
 /** Whether the person is a coach (may have a login) or staff (never does). */
-export function CoachKindField({
-	value,
-	onChange,
-	editing = true,
-	name = "coach-kind",
-}: Readonly<CoachKindFieldProps>) {
+export function CoachKindField({ value, onChange, editing = true }: Readonly<CoachKindFieldProps>) {
 	if (!editing) {
 		return (
 			<div>
@@ -47,7 +40,7 @@ export function CoachKindField({
 					>
 						<input
 							type="radio"
-							name={name}
+							name="coach-kind"
 							value={kind}
 							checked={value === kind}
 							onChange={() => onChange(kind)}

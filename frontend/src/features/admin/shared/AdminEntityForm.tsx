@@ -10,20 +10,14 @@ interface AdminEntityFormProps {
 	subtitle?: string;
 	/** Back button label */
 	backLabel: string;
-	/** Back button handler */
+	/** Runs for the back button and for "Cancelar" */
 	onBack: () => void;
 	/** Form submit handler */
 	onSubmit: (e: SyntheticEvent<HTMLFormElement, SubmitEvent>) => void;
 	/** Submit button label */
 	submitLabel?: string;
-	/** Cancel button label (defaults to "Cancelar") */
-	cancelLabel?: string;
-	/** Cancel handler (defaults to onBack) */
-	onCancel?: () => void;
 	/** Loading state for submit button */
 	loading?: boolean;
-	/** Loading text for submit button */
-	loadingText?: string;
 	/** Error message to display */
 	error?: string | null;
 	/** Max width class (default: "max-w-4xl") */
@@ -43,10 +37,7 @@ export function AdminEntityForm({
 	onBack,
 	onSubmit,
 	submitLabel,
-	cancelLabel,
-	onCancel,
 	loading = false,
-	loadingText,
 	error,
 	maxWidth = "max-w-4xl",
 	children,
@@ -70,11 +61,11 @@ export function AdminEntityForm({
 
 				{/* Submit / Cancel row */}
 				<div className="flex gap-3">
-					<Button type="submit" loading={loading} loadingText={loadingText ?? t("common.saving")}>
+					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
 						{submitLabel ?? t("common.save")}
 					</Button>
-					<Button variant="outline" onClick={onCancel ?? onBack} disabled={loading}>
-						{cancelLabel ?? t("common.cancel")}
+					<Button variant="outline" onClick={onBack} disabled={loading}>
+						{t("common.cancel")}
 					</Button>
 				</div>
 			</form>

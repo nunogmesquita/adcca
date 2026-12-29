@@ -12,8 +12,6 @@ interface SearchFieldProps {
 	/** Shows the label above the box, beside other labelled fields. */
 	readonly showLabel?: boolean;
 	readonly id?: string;
-	readonly autoFocus?: boolean;
-	readonly disabled?: boolean;
 	readonly className?: string;
 	/** Marks the label with an asterisk; the form itself checks that something was picked. */
 	readonly required?: boolean;
@@ -33,8 +31,6 @@ export function SearchField({
 	describedBy,
 	inputRef,
 	id,
-	autoFocus,
-	disabled,
 	className = "",
 }: SearchFieldProps) {
 	const ownId = useId();
@@ -59,9 +55,6 @@ export function SearchField({
 					value={value}
 					onChange={(e) => onChange(e.target.value)}
 					placeholder={placeholder}
-					// biome-ignore lint/a11y/noAutofocus: only where the box is what the person just opened
-					autoFocus={autoFocus}
-					disabled={disabled}
 					autoComplete="off"
 					aria-describedby={describedBy}
 					ref={inputRef}

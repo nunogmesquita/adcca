@@ -14,7 +14,6 @@ describe("LinkCard", () => {
 				<LinkCard
 					to="/inscricoes/equipamentos"
 					icon="apparel"
-					eyebrow="Loja online"
 					title="Equipamentos"
 					description="Kit de treino e de jogo."
 					action="Encomendar"

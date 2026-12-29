@@ -2,7 +2,6 @@ import type { ReactNode, Ref, SVGProps } from "react";
 import type { DiagramFrame } from "@/api/coachMoves";
 import {
 	courtOps,
-	type DiagramTheme,
 	type DrawOp,
 	frameBox,
 	frameOps,
@@ -13,7 +12,6 @@ import {
 
 interface CourtDiagramProps {
 	readonly frame: DiagramFrame;
-	readonly theme?: DiagramTheme;
 	/** What the diagram shows, read out in place of the picture; omit when a caption beside it says it. */
 	readonly label?: string;
 	readonly className?: string;
@@ -27,14 +25,13 @@ interface CourtDiagramProps {
 /** A step of a move drawn on the court, from the same shapes the printed caderno uses. */
 export function CourtDiagram({
 	frame,
-	theme = "screen",
 	label,
 	className = "",
 	children,
 	svgRef,
 	svgProps,
 }: CourtDiagramProps) {
-	const palette = PALETTES[theme];
+	const palette = PALETTES.screen;
 	const box = frameBox(frame);
 	return (
 		<svg

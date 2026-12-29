@@ -22,7 +22,6 @@ interface IdDocumentFieldsProps {
 	/** The document on file, if any: an unchanged CC is not held to the check digit. */
 	readonly original?: IdDocumentValue | null;
 	readonly editing?: boolean;
-	readonly required?: boolean;
 	/** Classes for the chips, e.g. "sm:col-span-2" to take a whole row of a two-column grid. */
 	readonly typeClassName?: string;
 }
@@ -40,7 +39,6 @@ export function IdDocumentFields({
 	onNumberChange,
 	original,
 	editing = true,
-	required,
 	typeClassName = "",
 }: IdDocumentFieldsProps) {
 	const text = idDocumentNumberText(type);
@@ -79,7 +77,6 @@ export function IdDocumentFields({
 				label={text.label}
 				value={number}
 				onChange={(v) => onNumberChange(normalizeIdDocument(type, v))}
-				required={required}
 				maxLength={idDocumentMaxLength(type)}
 				validate={(v) => validateIdDocument(type, v, original)}
 				errorMessage={text.invalid}

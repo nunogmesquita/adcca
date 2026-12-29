@@ -25,9 +25,7 @@ function setup(props: Partial<React.ComponentProps<typeof Typeahead>> = {}) {
 	const onSearch = vi.fn().mockResolvedValue(mockResults);
 	const onSelect = vi.fn();
 	const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-	render(
-		<Typeahead onSearch={onSearch} onSelect={onSelect} minChars={3} debounceMs={300} {...props} />,
-	);
+	render(<Typeahead onSearch={onSearch} onSelect={onSelect} minChars={3} {...props} />);
 	return { onSearch, onSelect, user };
 }
 
@@ -79,7 +77,6 @@ describe("Typeahead", () => {
 				])}
 				onSelect={vi.fn()}
 				minChars={3}
-				debounceMs={300}
 			/>,
 		);
 
@@ -227,7 +224,7 @@ describe("Typeahead", () => {
 			)
 			.mockResolvedValueOnce(fresh);
 		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} debounceMs={300} />);
+		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} />);
 
 		// When: type "abc" (slow, in-flight), then "abcd" (fast, resolves first)
 		await user.type(screen.getByRole("combobox"), "abc");
@@ -292,59 +289,6 @@ describe("Typeahead - Entity Picker Mode", () => {
 		// Simulate parent clearing the value
 		rerender(<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} value={null} onClear={onClear} />);
 		expect(screen.getByRole("combobox")).toBeInTheDocument();
-	});
-
-	it("should render custom selected card via renderSelected", () => {
-		// Given / When
-		render(
-			<Typeahead
-				onSearch={vi.fn()}
-				onSelect={vi.fn()}
-				value={selectedItem}
-				onClear={vi.fn()}
-				renderSelected={(item, clear) => (
-					<div data-testid="custom-card">
-						<span>{item.label}</span>
-						<button type="button" onClick={clear}>
-							X
-						</button>
-					</div>
-				)}
-			/>,
-		);
-
-		// Then
-		expect(screen.getByTestId("custom-card")).toBeInTheDocument();
-		expect(screen.getByText("João Silva")).toBeInTheDocument();
-		expect(screen.getByText("X")).toBeInTheDocument();
-	});
-
-	it("should call onClear via custom renderSelected clear callback", async () => {
-		// Given
-		const onClear = vi.fn();
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		render(
-			<Typeahead
-				onSearch={vi.fn()}
-				onSelect={vi.fn()}
-				value={selectedItem}
-				onClear={onClear}
-				renderSelected={(item, clear) => (
-					<div>
-						<span>{item.label}</span>
-						<button type="button" onClick={clear}>
-							X
-						</button>
-					</div>
-				)}
-			/>,
-		);
-
-		// When
-		await user.click(screen.getByText("X"));
-
-		// Then
-		expect(onClear).toHaveBeenCalledTimes(1);
 	});
 
 	it("should not render search input when value is provided", () => {

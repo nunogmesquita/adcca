@@ -10,8 +10,6 @@ interface NumberInputProps
 	onChange: (value: number) => void;
 	min?: number;
 	max?: number;
-	/** Spinner step; whole units unless a field says otherwise. */
-	step?: number;
 }
 
 /** "007" becomes "7"; a lone "0" and decimals such as "0.5" are kept. */
@@ -29,7 +27,6 @@ export function NumberInput({
 	onChange,
 	min,
 	max,
-	step = 1,
 	onBlur,
 	...props
 }: Readonly<NumberInputProps>) {
@@ -51,7 +48,6 @@ export function NumberInput({
 			type="number"
 			min={min}
 			max={max}
-			step={step}
 			value={draft}
 			onChange={(e) => {
 				const next = withoutLeadingZeros(e.target.value);

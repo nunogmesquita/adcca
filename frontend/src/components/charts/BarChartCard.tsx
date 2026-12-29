@@ -22,22 +22,9 @@ interface BarChartCardProps {
 	title: string;
 	data: BarChartDataPoint[];
 	colors: Record<string, string>;
-	/** How a value reads in the tooltip; euros unless told otherwise. */
-	formatValue?: (value: number) => string;
-	/** How an axis tick reads; euros unless told otherwise. */
-	formatTick?: (value: number) => string;
-	/** Names each series under the chart; a single unnamed series does not need it. */
-	legend?: boolean;
 }
 
-export function BarChartCard({
-	title,
-	data,
-	colors,
-	formatValue = money,
-	formatTick = (v) => `${v}€`,
-	legend = true,
-}: Readonly<BarChartCardProps>) {
+export function BarChartCard({ title, data, colors }: Readonly<BarChartCardProps>) {
 	const keys = Object.keys(colors);
 	const ct = useChartTheme();
 
@@ -63,13 +50,10 @@ export function BarChartCard({
 							tick={{ fontSize: 11, fill: ct.tickFill }}
 							tickLine={false}
 							axisLine={false}
-							tickFormatter={(v) => formatTick(Number(v))}
+							tickFormatter={(v) => `${v}€`}
 						/>
-						<Tooltip
-							{...tooltipRow(formatValue, keys.length > 1)}
-							contentStyle={tooltipStyle(ct)}
-						/>
-						{legend && <Legend wrapperStyle={{ fontSize: 11, color: ct.tickFill }} />}
+						<Tooltip {...tooltipRow(money, keys.length > 1)} contentStyle={tooltipStyle(ct)} />
+						<Legend wrapperStyle={{ fontSize: 11, color: ct.tickFill }} />
 						{keys.map((key) => (
 							<Bar key={key} dataKey={key} fill={colors[key]} radius={[3, 3, 0, 0]} />
 						))}

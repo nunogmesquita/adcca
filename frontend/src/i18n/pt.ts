@@ -2528,9 +2528,7 @@ export const pt = {
 			},
 			form: {
 				sectionPersonal: "Dados pessoais",
-				backCancel: "Cancelar edição",
 				backToList: "Voltar aos encarregados de educação",
-				titleEdit: "Editar encarregado de educação",
 				titleCreate: "Novo encarregado de educação",
 				nameLabel: "Nome",
 				emailLabel: "Email",
@@ -2542,7 +2540,6 @@ export const pt = {
 				coachChildDiscount: "Desconto filho de treinador",
 				coachChildRule:
 					"Automático: aplica-se quando o encarregado de educação é treinador ou staff ativo, ou um dos seus atletas está associado a um treinador ou staff ativo.",
-				saveEdit: "Guardar alterações",
 				saveCreate: "Criar EE",
 				errorSave: "Erro ao guardar",
 			},

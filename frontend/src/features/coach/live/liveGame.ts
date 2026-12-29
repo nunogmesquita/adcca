@@ -291,7 +291,6 @@ export interface CourtState {
 	penalties: Penalty[];
 	/** Of our penalties that have ended, how many players have not yet been put back on. */
 	pendingReturns: number;
-	yellowsByAthlete: Record<string, number>;
 }
 
 /** Plays the log up to [untilTime] (game time) and returns who is where. */
@@ -356,7 +355,6 @@ export function courtOf(
 		injured: [...injured],
 		penalties,
 		pendingReturns: Math.max(0, endedUs - returns),
-		yellowsByAthlete: yellows,
 	};
 }
 

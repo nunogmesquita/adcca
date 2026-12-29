@@ -25,8 +25,6 @@ interface DocumentRowProps {
 	onUpload?: () => void;
 	hasFile?: boolean;
 	onDelete?: () => void;
-	/** Something that is not a button, e.g. a consent switch. */
-	extra?: ReactNode;
 	/** "div" when the row sits inside a list item of its own (with an error line under it). */
 	as?: "li" | "div";
 }
@@ -48,7 +46,6 @@ export function DocumentRow({
 	onUpload,
 	hasFile = false,
 	onDelete,
-	extra,
 	as: Root = "li",
 }: Readonly<DocumentRowProps>) {
 	const readOnly = useReadOnly();
@@ -64,7 +61,7 @@ export function DocumentRow({
 				{detail && <p className="text-xs text-text-light">{detail}</p>}
 			</div>
 			{badge}
-			{(onDownload || downloadHref || canUpload || canDelete || extra) && (
+			{(onDownload || downloadHref || canUpload || canDelete) && (
 				<div className="flex flex-wrap items-center gap-1">
 					{downloadHref && hasFile && (
 						<a
@@ -106,7 +103,6 @@ export function DocumentRow({
 							{t("common.delete")}
 						</Button>
 					)}
-					{extra}
 				</div>
 			)}
 		</Root>

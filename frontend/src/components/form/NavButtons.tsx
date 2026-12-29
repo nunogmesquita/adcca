@@ -11,7 +11,6 @@ interface NavButtonsProps {
 	canProceed: boolean;
 	/** What to say above the button when "Continuar" is pressed on an incomplete step; the default says fields are missing. */
 	incompleteMessage?: string;
-	backLabel?: string;
 	nextLabel?: string;
 	hideNext?: boolean;
 	/** While submitting: both buttons wait and Continue shows loadingText. */
@@ -32,7 +31,6 @@ export function NavButtons({
 	onNext,
 	canProceed,
 	incompleteMessage = t("components.formField.stepIncomplete"),
-	backLabel = t("common.back"),
 	nextLabel = t("common.continue"),
 	hideNext = false,
 	loading = false,
@@ -72,7 +70,7 @@ export function NavButtons({
 				</p>
 			)}
 			<div className="flex items-center justify-between gap-4">
-				<BackButton onClick={onBack} disabled={loading} label={backLabel} />
+				<BackButton onClick={onBack} disabled={loading} label={t("common.back")} />
 				{!hideNext && (
 					<Button
 						onClick={handleNext}

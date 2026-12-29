@@ -14,12 +14,8 @@ interface ActionMenuProps {
 	actions: MenuAction[] | (() => MenuAction[]);
 	/** Trigger icon; defaults to a vertical ellipsis. */
 	icon?: string;
-	/** Shows the label next to the icon instead of only as its accessible name. */
-	showLabel?: boolean;
 	/** Trigger look: outlined on light surfaces, translucent white on the navy selection bar. */
 	tone?: "default" | "inverse";
-	/** Which edge of the trigger the popover lines up with. */
-	align?: "left" | "right";
 }
 
 const TRIGGER_TONES = {
@@ -35,9 +31,7 @@ export function ActionMenu({
 	label,
 	actions: actionsProp,
 	icon = "more_vert",
-	showLabel = false,
 	tone = "default",
-	align = "right",
 }: Readonly<ActionMenuProps>) {
 	const [open, setOpen] = useState(false);
 	const isPhone = useIsPhone();
@@ -66,15 +60,12 @@ export function ActionMenu({
 			<button
 				type="button"
 				onClick={() => setOpen((o) => !o)}
-				aria-label={showLabel ? undefined : label}
+				aria-label={label}
 				aria-expanded={open}
 				aria-controls={open ? menuId : undefined}
-				className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-					showLabel ? "px-3" : ""
-				} ${TRIGGER_TONES[tone]}`}
+				className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${TRIGGER_TONES[tone]}`}
 			>
 				<Icon name={icon} />
-				{showLabel && label}
 			</button>
 			{isPhone ? (
 				<Dialog open={open} onClose={() => setOpen(false)} title={label}>
@@ -90,11 +81,7 @@ export function ActionMenu({
 							aria-hidden="true"
 							tabIndex={-1}
 						/>
-						<div
-							className={`absolute top-full z-30 mt-1 rounded-lg border border-border bg-surface p-1 shadow-lg ${
-								align === "right" ? "right-0" : "left-0"
-							}`}
-						>
+						<div className="absolute top-full right-0 z-30 mt-1 rounded-lg border border-border bg-surface p-1 shadow-lg">
 							{list}
 						</div>
 					</>

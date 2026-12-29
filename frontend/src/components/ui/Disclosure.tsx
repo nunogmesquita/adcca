@@ -14,8 +14,6 @@ interface DisclosureProps {
 	 * grid line up whatever their length. Default: centred.
 	 */
 	readonly align?: "center" | "start";
-	/** Accessible name for the button when `summary` alone is not a good one. */
-	readonly label?: string;
 	readonly children: ReactNode;
 	readonly className?: string;
 }
@@ -25,7 +23,6 @@ export function Disclosure({
 	summary,
 	aside,
 	align = "center",
-	label,
 	children,
 	className = "",
 }: Readonly<DisclosureProps>) {
@@ -40,7 +37,6 @@ export function Disclosure({
 					type="button"
 					aria-expanded={open}
 					aria-controls={panelId}
-					aria-label={label}
 					onClick={() => setOpen((value) => !value)}
 					className="min-h-11 min-w-0 flex-1 cursor-pointer py-4 text-start after:absolute after:inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy-ink"
 				>

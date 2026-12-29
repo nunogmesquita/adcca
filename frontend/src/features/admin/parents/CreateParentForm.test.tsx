@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ParentDetail } from "@/api/admin.ts";
 import { CreateParentForm } from "./CreateParentForm";
 
-const api = vi.hoisted(() => ({ createParent: vi.fn(), updateParent: vi.fn() }));
+const api = vi.hoisted(() => ({ createParent: vi.fn() }));
 const upload = vi.hoisted(() => ({ uploadStagedDocuments: vi.fn() }));
 vi.mock("@/api/admin.ts", () => api);
 vi.mock("@/features/admin/shared/uploadStagedDocuments", () => upload);
@@ -15,7 +15,6 @@ const LABEL = "Documento de identificação do encarregado de educação";
 
 beforeEach(() => {
 	api.createParent.mockReset().mockResolvedValue(saved);
-	api.updateParent.mockReset().mockResolvedValue(saved);
 	upload.uploadStagedDocuments.mockReset().mockResolvedValue([]);
 });
 
@@ -72,11 +71,5 @@ describe("CreateParentForm", () => {
 
 		expect(onSave).toHaveBeenCalledWith(saved);
 		expect(api.createParent).toHaveBeenCalledTimes(1);
-	});
-
-	it("offers no CC when editing", () => {
-		render(<CreateParentForm initial={saved} onSave={vi.fn()} onCancel={vi.fn()} />);
-
-		expect(screen.queryByLabelText(LABEL)).toBeNull();
 	});
 });

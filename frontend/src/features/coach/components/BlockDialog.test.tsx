@@ -19,8 +19,9 @@ describe("BlockDialog", () => {
 	it("saves a block with at most two princípios", async () => {
 		const onSave = vi.fn().mockResolvedValue(undefined);
 		const onClose = vi.fn();
-		render(<BlockDialog block={null} start="2026-09-07" onSave={onSave} onClose={onClose} />);
+		render(<BlockDialog block={null} onSave={onSave} onClose={onClose} />);
 		await userEvent.type(screen.getByLabelText(/Nome do bloco/), "Contenção");
+		await userEvent.type(screen.getByLabelText(/^Início/), "2026-09-07");
 		await userEvent.type(screen.getByLabelText(/^Fim/), "2026-10-04");
 		for (const name of ["Progressão", "Contenção", "Mobilidade"]) {
 			await userEvent.click(screen.getByRole("button", { name }));

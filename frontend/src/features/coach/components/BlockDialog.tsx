@@ -14,17 +14,16 @@ const MAX_PRINCIPLES = 2;
 interface BlockDialogProps {
 	/** Null for a new block. */
 	readonly block: TrainingBlock | null;
-	readonly start?: string;
 	readonly onSave: (block: TrainingBlockInput) => Promise<void>;
 	readonly onDelete?: () => Promise<void>;
 	readonly onClose: () => void;
 }
 
 /** A block's name, dates, up to two princípios and the objectives its weeks pick from. */
-export function BlockDialog({ block, start = "", onSave, onDelete, onClose }: BlockDialogProps) {
+export function BlockDialog({ block, onSave, onDelete, onClose }: BlockDialogProps) {
 	const referencial = useReferencial();
 	const [name, setName] = useState(block?.name ?? "");
-	const [startsOn, setStartsOn] = useState(block?.startsOn ?? start);
+	const [startsOn, setStartsOn] = useState(block?.startsOn ?? "");
 	const [endsOn, setEndsOn] = useState(block?.endsOn ?? "");
 	const [principles, setPrinciples] = useState<string[]>(block?.principles ?? []);
 	const [objectives, setObjectives] = useState<string[]>(block?.objectives ?? [""]);

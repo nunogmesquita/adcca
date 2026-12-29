@@ -26,8 +26,6 @@ interface FileFieldProps {
 	/** While the file is being sent. */
 	readonly busy?: boolean;
 	readonly required?: boolean;
-	/** Replaces the formats-and-limit line. */
-	readonly hint?: string;
 	/** What went wrong outside the picker, e.g. the upload failed. */
 	readonly error?: string | null;
 	/** Describes the image preview; the label by default. */
@@ -65,7 +63,6 @@ export function FileField({
 	disabled = false,
 	busy = false,
 	required = false,
-	hint,
 	error = null,
 	previewAlt,
 	compact = false,
@@ -173,7 +170,6 @@ export function FileField({
 					onFile={onPick}
 					disabled={disabled}
 					busy={busy}
-					hint={hint}
 					error={error}
 					compact={compact}
 				/>

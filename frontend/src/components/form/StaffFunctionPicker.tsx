@@ -12,8 +12,6 @@ interface StaffFunctionPickerProps {
 	/** Replaces the default "Funções" heading and hint, e.g. for a person's roles. */
 	readonly legend?: string;
 	readonly hint?: string;
-	/** Why the current choice can't be saved, shown under the options. */
-	readonly error?: string | null;
 }
 
 /** The functions a person holds on a team: any number of them, "Outro" with its own name. */
@@ -23,7 +21,6 @@ export function StaffFunctionPicker({
 	options = STAFF_FUNCTIONS,
 	legend,
 	hint,
-	error,
 }: StaffFunctionPickerProps) {
 	const chosen = new Map(value.map((entry) => [entry.function, entry]));
 
@@ -71,11 +68,6 @@ export function StaffFunctionPicker({
 						className="form-input"
 					/>
 				</label>
-			)}
-			{error && (
-				<p role="alert" className="mt-2 text-xs text-status-danger-text">
-					{error}
-				</p>
 			)}
 		</fieldset>
 	);

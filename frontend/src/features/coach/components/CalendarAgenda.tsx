@@ -26,7 +26,6 @@ interface CalendarAgendaProps {
 	readonly onSelectEvent: (event: TeamEvent) => void;
 	/** Days to list even when they have nothing on, e.g. the day picked in the month grid. */
 	readonly alwaysShow?: readonly string[];
-	readonly emptyMessage?: string;
 }
 
 /** Events as a list grouped by day: the phone-friendly view, and the panel under the month grid. */
@@ -35,7 +34,6 @@ export function CalendarAgenda({
 	blackouts,
 	onSelectEvent,
 	alwaysShow = [],
-	emptyMessage = t("coach.calendar.emptyAgenda"),
 }: CalendarAgendaProps) {
 	const byDay = new Map<string, TeamEvent[]>();
 	for (const day of alwaysShow) byDay.set(day, []);
@@ -48,7 +46,7 @@ export function CalendarAgenda({
 	if (days.length === 0) {
 		return (
 			<p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-text-light">
-				{emptyMessage}
+				{t("coach.calendar.emptyAgenda")}
 			</p>
 		);
 	}

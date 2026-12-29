@@ -21,7 +21,6 @@ interface ClubPickerProps {
 	readonly value: PickedClub | null;
 	/** A club picked from the list or just created; null when "Trocar" clears it. */
 	readonly onChange: (club: OpponentClub | null) => void;
-	readonly label?: string;
 	readonly errorMessage?: string;
 }
 
@@ -30,12 +29,7 @@ interface ClubPickerProps {
  * small, so it loads once, shows every club in a scrolling list, and filters as the name is typed,
  * ignoring case and accents.
  */
-export function ClubPicker({
-	value,
-	onChange,
-	label = t("games.club.label"),
-	errorMessage,
-}: ClubPickerProps) {
+export function ClubPicker({ value, onChange, errorMessage }: ClubPickerProps) {
 	const id = useId();
 	const clubs = useAsync(fetchClubs, []);
 	const [query, setQuery] = useState("");
@@ -55,7 +49,7 @@ export function ClubPicker({
 		const full = all.find((c) => c.id === value.id);
 		return (
 			<div>
-				<p className="text-label mb-1 text-on-surface-variant">{label}</p>
+				<p className="text-label mb-1 text-on-surface-variant">{t("games.club.label")}</p>
 				<div className="flex min-h-12 items-center gap-3 rounded-lg border border-border px-3 py-2">
 					<ClubCrest
 						name={value.name}
@@ -109,7 +103,7 @@ export function ClubPicker({
 		<div>
 			<SearchField
 				id={id}
-				label={label}
+				label={t("games.club.label")}
 				showLabel
 				required
 				value={query}

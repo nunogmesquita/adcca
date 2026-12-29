@@ -220,7 +220,7 @@ describe("who is on court", () => {
 		const yellow = (second: number) => ev({ type: "YELLOW", team: "US", athleteId: "a", second });
 		const first = courtOf([...starters("a", "b", "c", "d", "e"), yellow(50)], called, 25, 50);
 		expect(first.onCourt).toContain("a");
-		expect(first.yellowsByAthlete.a).toBe(1);
+		expect(first.sentOff).toEqual([]);
 		const second = courtOf(
 			[...starters("a", "b", "c", "d", "e"), yellow(50), yellow(400)],
 			called,

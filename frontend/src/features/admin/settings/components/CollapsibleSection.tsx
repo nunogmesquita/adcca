@@ -28,19 +28,13 @@ export function CollapsibleGroup({ children }: Readonly<{ children: ReactNode }>
 
 interface CollapsibleSectionProps {
 	title: string;
-	/** Only outside a group; a group starts with every section closed. */
-	defaultOpen?: boolean;
 	children: ReactNode;
 }
 
-export function CollapsibleSection({
-	title,
-	defaultOpen = false,
-	children,
-}: Readonly<CollapsibleSectionProps>) {
+export function CollapsibleSection({ title, children }: Readonly<CollapsibleSectionProps>) {
 	const id = useId();
 	const group = useContext(CollapsibleGroupContext);
-	const [ownOpen, setOwnOpen] = useState(defaultOpen);
+	const [ownOpen, setOwnOpen] = useState(false);
 	const open = group ? group.openId === id : ownOpen;
 	const sectionRef = useRef<HTMLElement>(null);
 	const openedByClick = useRef(false);

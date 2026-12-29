@@ -5,8 +5,6 @@ interface ErrorBoundaryProps {
 	children: ReactNode;
 	/** Called once for each caught error, e.g. to report it. Must not throw. */
 	onError?: (error: Error, info: ErrorInfo) => void;
-	/** Shown instead of the children after a crash; defaults to the full-page ErrorFallback. */
-	fallback?: ReactNode;
 	/** When this changes the boundary tries its children again, e.g. the route, so navigating away recovers. */
 	resetKey?: string;
 }
@@ -34,7 +32,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 	}
 
 	render() {
-		if (this.state.error) return this.props.fallback ?? <ErrorFallback />;
+		if (this.state.error) return <ErrorFallback />;
 		return this.props.children;
 	}
 }

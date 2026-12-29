@@ -1,11 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import {
-	type CreateParentRequest,
-	createParent,
-	type ParentDetail,
-	updateParent,
-} from "@/api/admin.ts";
+import { type CreateParentRequest, createParent, type ParentDetail } from "@/api/admin.ts";
 import {
 	CheckboxField,
 	Field,
@@ -28,37 +23,30 @@ import {
 } from "@/utils/validation";
 
 interface CreateParentFormProps {
-	initial?: ParentDetail;
 	onSave: (saved: ParentDetail) => void;
 	onCancel: () => void;
 }
 
-export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateParentFormProps>) {
-	const isEdit = !!initial;
-	const [name, setName] = useState(initial?.name ?? "");
-	const [email, setEmail] = useState(initial?.email ?? "");
-	const [phone, setPhone] = useState(initial?.phone ?? "");
-	const [nif, setNif] = useState(initial?.nif ?? "");
-	const [cc, setCc] = useState(initial?.cc ?? "");
-	const [idDocumentType, setIdDocumentType] = useState<IdDocumentType>(
-		initial?.idDocumentType ?? "CITIZEN_CARD",
-	);
-	const [ccValidity, setCcValidity] = useState(initial?.ccValidity ?? "");
-	const [relation, setRelation] = useState(initial?.relation ?? "");
-	const [whatsAppConsent, setWhatsAppConsent] = useState(initial?.whatsAppConsent ?? false);
+export function CreateParentForm({ onSave, onCancel }: Readonly<CreateParentFormProps>) {
+	const [name, setName] = useState("");
+	const [email, setEmail] = useState("");
+	const [phone, setPhone] = useState("");
+	const [nif, setNif] = useState("");
+	const [cc, setCc] = useState("");
+	const [idDocumentType, setIdDocumentType] = useState<IdDocumentType>("CITIZEN_CARD");
+	const [ccValidity, setCcValidity] = useState("");
+	const [relation, setRelation] = useState("");
+	const [whatsAppConsent, setWhatsAppConsent] = useState(false);
 	const [ccFile, setCcFile] = useState<File | undefined>();
 	const [createdWithoutCc, setCreatedWithoutCc] = useState<ParentDetail | null>(null);
 	const [loading, setLoading] = useState(false);
-	const documentOnFile = initial?.cc
-		? { type: initial.idDocumentType ?? "CITIZEN_CARD", number: initial.cc }
-		: null;
 	const [error, setError] = useState<string | null>(null);
 
 	function hasValidationErrors(): boolean {
 		if (phone && !validatePhone(phone)) return true;
 		if (email && !validateEmail(email)) return true;
 		if (nif && !validateNif(nif)) return true;
-		if (cc && !validateIdDocument(idDocumentType, cc, documentOnFile)) return true;
+		if (cc && !validateIdDocument(idDocumentType, cc)) return true;
 		return false;
 	}
 
@@ -89,7 +77,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 		};
 
 		try {
-			const saved = isEdit ? await updateParent(initial.id, request) : await createParent(request);
+			const saved = await createParent(request);
 			const failed = ccFile
 				? await uploadStagedDocuments("PARENT", saved.id, { CITIZEN_CARD: ccFile })
 				: [];
@@ -102,18 +90,15 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 		}
 	}
 
-	function submitLabel() {
-		if (createdWithoutCc) return t("admin.shared.stagedCc.openRecord");
-		return isEdit ? t("admin.parents.form.saveEdit") : t("admin.parents.form.saveCreate");
-	}
-
 	return (
 		<AdminEntityForm
-			title={isEdit ? t("admin.parents.form.titleEdit") : t("admin.parents.form.titleCreate")}
-			backLabel={isEdit ? t("admin.parents.form.backCancel") : t("admin.parents.form.backToList")}
+			title={t("admin.parents.form.titleCreate")}
+			backLabel={t("admin.parents.form.backToList")}
 			onBack={onCancel}
 			onSubmit={handleSubmit}
-			submitLabel={submitLabel()}
+			submitLabel={t(
+				createdWithoutCc ? "admin.shared.stagedCc.openRecord" : "admin.parents.form.saveCreate",
+			)}
 			loading={loading}
 			error={error}
 			maxWidth="max-w-2xl"
@@ -170,7 +155,6 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 							number={cc}
 							onTypeChange={setIdDocumentType}
 							onNumberChange={setCc}
-							original={documentOnFile}
 							typeClassName="sm:col-span-2 lg:col-span-3"
 						/>
 						<Field
@@ -193,18 +177,16 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 							onChange={setWhatsAppConsent}
 						/>
 					</div>
-					{!isEdit && (
-						<div className="mt-4">
-							<FileField
-								kind="document"
-								label={t("admin.shared.stagedCc.parent")}
-								file={ccFile}
-								disabled={createdWithoutCc !== null}
-								onPick={setCcFile}
-								onRemove={() => setCcFile(undefined)}
-							/>
-						</div>
-					)}
+					<div className="mt-4">
+						<FileField
+							kind="document"
+							label={t("admin.shared.stagedCc.parent")}
+							file={ccFile}
+							disabled={createdWithoutCc !== null}
+							onPick={setCcFile}
+							onRemove={() => setCcFile(undefined)}
+						/>
+					</div>
 				</FormSection>
 			</fieldset>
 		</AdminEntityForm>

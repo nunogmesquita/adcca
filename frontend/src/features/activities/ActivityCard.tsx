@@ -11,16 +11,10 @@ interface ActivityCardProps {
 	readonly tone?: "regular" | "hoopi";
 	/** Where "Inscrever" leads; the button is left out when not set. */
 	readonly enrollTo?: string;
-	readonly headingLevel?: "h3" | "h4";
 }
 
 /** One activity (sport + level): who it is for, when and where it trains, and its price. */
-export function ActivityCard({
-	activity,
-	tone = "regular",
-	enrollTo,
-	headingLevel: Heading = "h3",
-}: ActivityCardProps) {
+export function ActivityCard({ activity, tone = "regular", enrollTo }: ActivityCardProps) {
 	const accent = tone === "hoopi" ? "text-secondary-ink" : "text-primary";
 	const years = formatBirthYears(activity.birthYears);
 
@@ -35,7 +29,7 @@ export function ActivityCard({
 						</span>
 					)}
 				</div>
-				<Heading className="text-headline-sm mt-2 text-on-surface">{activity.level}</Heading>
+				<h3 className="text-headline-sm mt-2 text-on-surface">{activity.level}</h3>
 			</header>
 
 			<ul className="mt-5 flex flex-col">

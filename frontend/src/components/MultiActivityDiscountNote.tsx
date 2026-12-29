@@ -7,11 +7,11 @@ import { formatPercent } from "@/utils/formatPercent";
  * The discount for athletes in more than one activity, as set by the admin under Definições →
  * Descontos. Waits for that setting to load rather than flashing a default percentage.
  */
-export function MultiActivityDiscountNote({ className = "" }: Readonly<{ className?: string }>) {
+export function MultiActivityDiscountNote() {
 	const { content, loading } = useSchedulesContent();
 	if (loading || content.multiActivityDiscount <= 0) return null;
 	return (
-		<Alert tone="info" className={className}>
+		<Alert tone="info">
 			<p className="font-semibold">
 				{t("components.multiActivityDiscount.lead", {
 					percent: formatPercent(content.multiActivityDiscount),

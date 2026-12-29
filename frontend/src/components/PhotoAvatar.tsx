@@ -1,15 +1,7 @@
 import { useState } from "react";
 import type { DocumentInfo, DocumentSource, EntityType } from "@/api/documents";
 import { adminDocumentSource, uploadDocument } from "@/api/uploadDocument";
-import {
-	Avatar,
-	type AvatarSize,
-	Button,
-	ConfirmDialog,
-	Dialog,
-	DialogFooter,
-	Icon,
-} from "@/components/ui";
+import { Avatar, Button, ConfirmDialog, Dialog, DialogFooter, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { downloadDocument } from "@/utils/documentDownload";
 import { FileUploadDialog } from "./FileUploadDialog";
@@ -22,9 +14,6 @@ interface PhotoAvatarProps {
 	entityType: EntityType;
 	entityId: string;
 	onPhotoChange?: (doc: DocumentInfo | null) => void;
-	/** The same sizes as Avatar, so a photo looks the same whether it can be changed or not. */
-	size?: AvatarSize;
-	disabled?: boolean;
 	/** Where the photo is sent; the admin routes unless a page says otherwise. */
 	source?: DocumentSource;
 }
@@ -42,8 +31,6 @@ export function PhotoAvatar({
 	entityType,
 	entityId,
 	onPhotoChange,
-	size = "lg",
-	disabled = false,
 	source = adminDocumentSource,
 }: Readonly<PhotoAvatarProps>) {
 	const [deleting, setDeleting] = useState(false);
@@ -90,8 +77,7 @@ export function PhotoAvatar({
 			<button
 				type="button"
 				onClick={handleAvatarClick}
-				disabled={disabled}
-				className="group relative block cursor-pointer overflow-hidden rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-default"
+				className="group relative block cursor-pointer overflow-hidden rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
 				title={
 					photoUrl ? t("components.photoAvatar.viewPhoto") : t("components.photoAvatar.addPhoto")
 				}
@@ -99,15 +85,13 @@ export function PhotoAvatar({
 					photoUrl ? t("components.photoAvatar.viewPhoto") : t("components.photoAvatar.addPhoto")
 				}
 			>
-				<Avatar initial={initial} photoUrl={photoUrl} alt={initial} size={size} />
-				{!disabled && (
-					<span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 transition group-hover:bg-black/30 group-focus-visible:bg-black/30">
-						<Icon
-							name="photo_camera"
-							className="text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
-						/>
-					</span>
-				)}
+				<Avatar initial={initial} photoUrl={photoUrl} alt={initial} />
+				<span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 transition group-hover:bg-black/30 group-focus-visible:bg-black/30">
+					<Icon
+						name="photo_camera"
+						className="text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
+					/>
+				</span>
 			</button>
 
 			{error && (

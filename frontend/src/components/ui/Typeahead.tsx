@@ -1,9 +1,12 @@
 import type React from "react";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { Avatar } from "./Avatar";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
+
+/** How long after the last key the search starts. */
+const DEBOUNCE_MS = 300;
 
 export interface TypeaheadItem {
 	id: string;
@@ -17,7 +20,6 @@ export interface TypeaheadItem {
 interface TypeaheadProps {
 	placeholder?: string;
 	minChars?: number;
-	debounceMs?: number;
 	onSearch: (query: string) => Promise<TypeaheadItem[]>;
 	onSelect: (item: TypeaheadItem) => void;
 	noResultsText?: string;
@@ -26,23 +28,19 @@ interface TypeaheadProps {
 	value?: TypeaheadItem | null;
 	/** Callback to clear the selected value and return to search mode */
 	onClear?: () => void;
-	/** Custom render for the selected entity card. Falls back to a default card layout. */
-	renderSelected?: (item: TypeaheadItem, onClear: () => void) => ReactNode;
-	/** Label for the clear/remove button in the default selected card */
+	/** Label for the clear/remove button in the selected card */
 	clearLabel?: string;
 }
 
 export function Typeahead({
 	placeholder = t("common.searchPlaceholder"),
 	minChars = 3,
-	debounceMs = 300,
 	onSearch,
 	onSelect,
 	noResultsText = t("common.noResultsShort"),
 	loadingText = t("common.searching"),
 	value,
 	onClear,
-	renderSelected,
 	clearLabel = t("common.remove"),
 }: Readonly<TypeaheadProps>) {
 	const [query, setQuery] = useState("");
@@ -84,11 +82,11 @@ export function Typeahead({
 
 	useEffect(() => {
 		if (timerRef.current) clearTimeout(timerRef.current);
-		timerRef.current = setTimeout(() => doSearch(query), debounceMs);
+		timerRef.current = setTimeout(() => doSearch(query), DEBOUNCE_MS);
 		return () => {
 			if (timerRef.current) clearTimeout(timerRef.current);
 		};
-	}, [query, debounceMs, doSearch]);
+	}, [query, doSearch]);
 
 	useEffect(() => {
 		function handleClickOutside(e: MouseEvent) {
@@ -135,9 +133,6 @@ export function Typeahead({
 
 	// If a value is provided, show the selected entity card
 	if (value) {
-		if (renderSelected) {
-			return <>{renderSelected(value, handleClear)}</>;
-		}
 		return (
 			<div className="flex items-center gap-3 border border-outline bg-surface px-4 py-3">
 				{value.avatar && (

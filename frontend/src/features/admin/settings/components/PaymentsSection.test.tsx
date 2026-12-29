@@ -124,9 +124,8 @@ describe("DiscountsSection", () => {
 		// Then
 		expect(screen.queryByLabelText(t("admin.settings.payments.paymentDayLabel"))).toBeNull();
 		expect(screen.queryByLabelText(/dias até ao vencimento/i)).toBeNull();
-		expect(screen.getByLabelText(t("admin.settings.discounts.siblingDiscount"))).toHaveAttribute(
-			"step",
-			"1",
-		);
+		expect(
+			screen.getByLabelText(t("admin.settings.discounts.siblingDiscount")),
+		).toBeInTheDocument();
 	});
 });
