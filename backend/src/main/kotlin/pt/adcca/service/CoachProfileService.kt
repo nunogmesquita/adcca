@@ -22,6 +22,7 @@ import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SportRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 
 /** What a coach sees and edits about themselves, and the documents they upload for their profile. */
 @Service
@@ -102,9 +103,9 @@ class CoachProfileService(
     }
 
     private fun teamSports(coach: Coach): List<String> =
-        seasonRepository.findByIsActiveTrue()
-            .map { teamRepository.findSportsByCoachIdAndSeason(coach.id!!, it.name).sorted() }
-            .orElse(emptyList())
+        seasonRepository.findActiveName()
+            ?.let { teamRepository.findSportsByCoachIdAndSeason(coach.id!!, it).sorted() }
+            .orEmpty()
 
     private fun toResponse(coach: Coach): CoachProfileResponse {
         val full = coach.toResponse(documentService)

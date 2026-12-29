@@ -23,6 +23,7 @@ import pt.adcca.repository.DocumentRepository
 import pt.adcca.repository.DuplicateReviewRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.findActiveName
 import pt.adcca.service.AthleteArchivingService
 import pt.adcca.service.DocumentService
 import pt.adcca.service.trimToNull
@@ -82,7 +83,7 @@ class AthleteMergeService(
         repoint(keepId, otherId)
         closeReviews(otherId)
         jdbc.update("DELETE FROM athletes WHERE id = ?", otherId)
-        seasonRepository.findByIsActiveTrue().ifPresent { athleteArchivingService.syncArchiveState(keepId, it.name) }
+        seasonRepository.findActiveName()?.let { athleteArchivingService.syncArchiveState(keepId, it) }
     }
 
     private fun findReview(id: UUID): DuplicateReview = duplicateReviewRepository.findById(id)

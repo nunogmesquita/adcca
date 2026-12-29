@@ -15,3 +15,6 @@ interface SeasonRepository : JpaRepository<Season, UUID> {
     @Query("UPDATE Season s SET s.isActive = false WHERE s.isActive = true")
     fun deactivateAll()
 }
+
+/** The active season's name, or null before any season is active. */
+fun SeasonRepository.findActiveName(): String? = findByIsActiveTrue().map { it.name }.orElse(null)

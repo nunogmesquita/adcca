@@ -21,6 +21,7 @@ import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.findActiveName
 
 /**
  * What a change of activities would cost, before the parent confirms it: the monthly fee before and
@@ -47,11 +48,7 @@ class ChangePreviewService(
         removals: List<ActivitySelectionRequest>,
         today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID),
     ): ChangePreviewResponse {
-        val season = seasonRepository.findByIsActiveTrue().orElseThrow {
-            BadRequestException(
-                Messages.SEASON_NO_ACTIVE,
-            )
-        }.name
+        val season = seasonRepository.findActiveName() ?: throw BadRequestException(Messages.SEASON_NO_ACTIVE)
         val live = enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athleteId, season)
             .filter { it.status == EnrollmentStatus.ACTIVE }
         val removedKeys = removals.map { "${it.sport}::${it.level}" }.toSet()

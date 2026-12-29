@@ -13,6 +13,7 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
+import pt.adcca.repository.findActiveName
 import pt.adcca.service.identity.DuplicateCheck
 import pt.adcca.service.identity.DuplicateReviewService
 
@@ -107,8 +108,8 @@ class AthleteArchivingService(
 
     /** Current rosters only: past seasons' teams keep the athlete as history. */
     private fun leaveActiveSeasonTeams(athleteId: UUID) {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return
-        val seats = teamAthleteRepository.findByAthleteIdAndSeason(athleteId, season.name)
+        val season = seasonRepository.findActiveName() ?: return
+        val seats = teamAthleteRepository.findByAthleteIdAndSeason(athleteId, season)
         seats.forEach { it.team.teamAthletes.remove(it) }
         teamAthleteRepository.deleteAll(seats)
     }

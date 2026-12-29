@@ -62,6 +62,7 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamEventRepository
+import pt.adcca.repository.findActiveName
 import pt.adcca.service.EmdService
 import pt.adcca.service.DocumentService
 import pt.adcca.service.SportRules
@@ -345,7 +346,7 @@ class ParentPortalService(
     /** The children [parent] is the main guardian of: the only ones they can buy something for. */
     fun mainChildren(parent: Parent): List<Athlete> = children(parent).filter { auth.isMain(parent, it) }
 
-    fun activeSeason(): String? = seasonRepository.findByIsActiveTrue().map { it.name }.orElse(null)
+    fun activeSeason(): String? = seasonRepository.findActiveName()
 
     private fun alerts(children: List<Athlete>): List<PortalAlert> {
         val today = LocalDate.now(BusinessTime.ZONE_ID)

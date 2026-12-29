@@ -17,6 +17,7 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 
 /** The coach's events across their teams of the active season, for the home screen. */
 @Service
@@ -38,7 +39,7 @@ class CoachSessionService(
         if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) >= MAX_DAYS) {
             throw BadRequestException(Messages.SESSIONS_RANGE_INVALID)
         }
-        val season = seasonRepository.findByIsActiveTrue().orElse(null)?.name ?: return emptyList()
+        val season = seasonRepository.findActiveName() ?: return emptyList()
         val teams = teamRepository.findByCoachIdAndSeason(coachId, season)
         val start = from.atStartOfDay(CalendarRules.LISBON).toInstant()
         val end = to.plusDays(1).atStartOfDay(CalendarRules.LISBON).toInstant()

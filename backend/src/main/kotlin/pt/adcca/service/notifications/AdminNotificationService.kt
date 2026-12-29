@@ -4,6 +4,7 @@ import pt.adcca.controller.dto.EmailChangeRequestNotification
 import pt.adcca.controller.dto.ParentChangeNotification
 import pt.adcca.model.ParentChangeKind
 import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.findActiveName
 import pt.adcca.service.familychanges.EmailChangeService
 import pt.adcca.service.familychanges.FamilyChangeLogService
 
@@ -294,8 +295,8 @@ class AdminNotificationService(
 
     /** Everyone waiting in the active season, with their place in their activity's queue. */
     private fun waitlistItems(): List<WaitlistNotification> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
-        val queued = enrollmentRepository.findWaitlistedBySeason(season.name)
+        val season = seasonRepository.findActiveName() ?: return emptyList()
+        val queued = enrollmentRepository.findWaitlistedBySeason(season)
         val places = mutableMapOf<java.util.UUID, Int>()
         return queued.map { enrollment ->
             val position = places.merge(enrollment.activity.id!!, 1, Int::plus)!!
@@ -311,8 +312,8 @@ class AdminNotificationService(
 
     /** Athletes of the active season whose activity has teams, none of them theirs yet. */
     private fun unplacedItems(): List<UnplacedAthleteNotification> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
-        return enrollmentRepository.findUnplacedBySeason(season.name).map { enrollment ->
+        val season = seasonRepository.findActiveName() ?: return emptyList()
+        return enrollmentRepository.findUnplacedBySeason(season).map { enrollment ->
             UnplacedAthleteNotification(
                 enrollmentId = enrollment.id.toString(),
                 athleteId = enrollment.athlete.id.toString(),
@@ -325,8 +326,8 @@ class AdminNotificationService(
 
     /** Enrollments cancelled this season whose issued invoices nobody has settled yet. */
     private fun cancelledToSettleItems(): List<CancelledToSettleNotification> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
-        return settlementService.awaitingSettlement(season.name).map { enrollment ->
+        val season = seasonRepository.findActiveName() ?: return emptyList()
+        return settlementService.awaitingSettlement(season).map { enrollment ->
             CancelledToSettleNotification(
                 enrollmentId = enrollment.id.toString(),
                 athleteId = enrollment.athlete.id.toString(),

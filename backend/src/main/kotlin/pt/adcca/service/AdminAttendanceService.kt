@@ -18,6 +18,7 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 import pt.adcca.repository.requireOfTeam
 import pt.adcca.repository.requireWithDetails
 
@@ -70,8 +71,8 @@ class AdminAttendanceService(
     }
 
     private fun activeTeams(): Map<UUID, Team> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyMap()
-        return teamRepository.findBySeason(season.name).associateBy { it.id!! }
+        val season = seasonRepository.findActiveName() ?: return emptyMap()
+        return teamRepository.findBySeason(season).associateBy { it.id!! }
     }
 
     private fun response(team: Team, event: TeamEvent, attendance: AttendanceCount?) = AdminTrainingResponse(

@@ -27,6 +27,7 @@ import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamSeasonRepository
 import pt.adcca.repository.TeamWeekPlanRepository
 import pt.adcca.repository.TrainingBlockRepository
+import pt.adcca.repository.findActiveName
 
 /**
  * What a coach should look at today, worked out live from the data: nothing is stored or sent. It
@@ -54,7 +55,7 @@ class CoachTodoService(
     @Transactional(readOnly = true)
     fun todos(coachId: UUID, now: Instant = Instant.now()): List<CoachTodoResponse> {
         val coach = coachRepository.findById(coachId).orElseThrow()
-        val season = seasonRepository.findByIsActiveTrue().orElse(null)?.name
+        val season = seasonRepository.findActiveName()
         val teams = if (season == null) emptyList() else teamRepository.findByCoachIdAndSeason(coachId, season)
         return teams.sortedBy { it.name }.flatMap { team -> teamTodos(team, now) } +
             coachTodos(coach.profileCompletedAt != null)

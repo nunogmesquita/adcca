@@ -28,6 +28,7 @@ import pt.adcca.repository.GameRecordingLockRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 
 /**
  * The public agenda: the Futsal and Voleibol games of the active season, week by week, with the
@@ -204,11 +205,11 @@ class AgendaService(
     }
 
     private fun teams(sport: String?): Map<UUID, Team> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyMap()
+        val season = seasonRepository.findActiveName() ?: return emptyMap()
         val sports = AdminGamesService.GAME_SPORTS.filter {
             sport.isNullOrBlank() || it.equals(sport, ignoreCase = true)
         }
-        return sports.flatMap { teamRepository.findBySeasonAndSport(season.name, it) }.associateBy { it.id!! }
+        return sports.flatMap { teamRepository.findBySeasonAndSport(season, it) }.associateBy { it.id!! }
     }
 
     /**

@@ -11,6 +11,7 @@ import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.findActiveName
 
 @Service
 class SeasonService(
@@ -26,7 +27,7 @@ class SeasonService(
 
     /** The active season's name, or null before any season is active. */
     @Transactional(readOnly = true)
-    fun findActiveSeasonName(): String? = seasonRepository.findByIsActiveTrue().map { it.name }.orElse(null)
+    fun findActiveSeasonName(): String? = seasonRepository.findActiveName()
 
     fun getActiveSeason(): Season {
         return seasonRepository.findByIsActiveTrue()

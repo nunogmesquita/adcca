@@ -23,6 +23,7 @@ import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.findActiveName
 
 private const val MIN_BIRTH_YEAR = 2000
 private const val CODE_ACTIVITY_DUPLICATE = "ACTIVITY_DUPLICATE"
@@ -73,9 +74,8 @@ class ActivityService(
     }
 
     fun getActivitiesForActiveSeason(): List<Activity> {
-        val activeSeason = seasonRepository.findByIsActiveTrue()
-            .orElseThrow { NotFoundException(Messages.SEASON_NO_ACTIVE) }
-        return activityRepository.findBySeason(activeSeason.name)
+        val season = seasonRepository.findActiveName() ?: throw NotFoundException(Messages.SEASON_NO_ACTIVE)
+        return activityRepository.findBySeason(season)
     }
 
     fun getActivityById(id: UUID): Activity {

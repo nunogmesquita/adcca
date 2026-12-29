@@ -19,6 +19,7 @@ import pt.adcca.repository.GameDetailsRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 
 /**
  * For the coach's Início: each of their teams that plays games, with its last result (or the game
@@ -35,7 +36,7 @@ class CoachGamesOverviewService(
 
     @Transactional(readOnly = true)
     fun overview(coachId: UUID, now: Instant = Instant.now()): List<TeamGamesOverviewResponse> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null)?.name ?: return emptyList()
+        val season = seasonRepository.findActiveName() ?: return emptyList()
         return teamRepository.findByCoachIdAndSeason(coachId, season)
             .filter { TeamFeatures.of(it).games }
             .sortedBy { it.name }

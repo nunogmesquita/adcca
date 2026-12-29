@@ -23,6 +23,7 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 
 /**
  * The formation at club level, per escalão and for futsal only: who gets the minutes by birth quarter,
@@ -43,7 +44,7 @@ class ClubViewService(
 
     @Transactional(readOnly = true)
     fun view(season: String?, now: Instant = Instant.now()): ClubViewResponse {
-        val name = season ?: seasonRepository.findByIsActiveTrue().orElse(null)?.name
+        val name = season ?: seasonRepository.findActiveName()
             ?: throw NotFoundException(Messages.SEASON_NOT_FOUND)
         val teams = teamRepository.findBySeasonAndSport(name, SportRules.FUTSAL)
             .mapNotNull { team -> AgeBand.ofLevel(team.activity.level)?.let { it to team } }

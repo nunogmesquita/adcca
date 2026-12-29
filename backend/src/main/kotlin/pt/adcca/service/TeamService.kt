@@ -25,6 +25,7 @@ import pt.adcca.model.enums.StaffFunction
 import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.findActiveName
 import pt.adcca.repository.requireWithDetails
 import pt.adcca.service.gallery.GalleryService
 import pt.adcca.repository.AthleteRepository
@@ -389,11 +390,8 @@ class TeamService(
         }
     }
 
-    private fun getActiveSeasonName(): String {
-        val activeSeason = seasonRepository.findByIsActiveTrue()
-            .orElseThrow { NotFoundException(Messages.SEASON_NO_ACTIVE) }
-        return activeSeason.name
-    }
+    private fun getActiveSeasonName(): String =
+        seasonRepository.findActiveName() ?: throw NotFoundException(Messages.SEASON_NO_ACTIVE)
 
     private fun resolveCoaches(coachIds: List<UUID>?): List<pt.adcca.model.Coach> {
         if (coachIds.isNullOrEmpty()) return emptyList()

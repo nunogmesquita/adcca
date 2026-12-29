@@ -40,6 +40,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.findActiveName
 import pt.adcca.service.familychanges.SubmissionSnapshot
 
 @Service
@@ -110,8 +111,7 @@ class EnrollmentService(
         // admin follow-up after commit; never blocks the enrollment.
         duplicateCheck.afterCommit(athlete.id!!)
 
-        val activeSeason = seasonRepository.findByIsActiveTrue()
-            .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
+        val activeSeason = requireActiveSeason()
 
         val submission = buildSubmission(request, athlete, parent, activeSeason.name)
         submission.idempotencyKey = key
@@ -133,12 +133,15 @@ class EnrollmentService(
         return buildResponse(savedSubmission, athlete, parent, setOfNotNull(athlete.id))
     }
 
+    private fun requireActiveSeason(): Season = seasonRepository.findByIsActiveTrue()
+        .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
+
     /**
      * A new sign-up for a child of [parent] (same name and birth date) who already has a live
      * enrollment this season is a form sent twice, or should have been "Adicionar atividade".
      */
     private fun refuseChildAlreadyEnrolled(parent: Parent, request: CreateEnrollmentRequest) {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null)?.name ?: return
+        val season = seasonRepository.findActiveName() ?: return
         val child = ChildIdentity.Child(null, request.athlete.name, request.athlete.birthDate)
         val enrolled = athleteRepository.findByParentIdAndDeletedAtIsNull(parent.id!!)
             .filter { ChildIdentity.same(ChildIdentity.Child(null, it.name, it.birthDate), child) }
@@ -160,8 +163,7 @@ class EnrollmentService(
         val athlete = athleteRepository.findById(request.athleteId)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(request.athleteId)) }
 
-        val activeSeason = seasonRepository.findByIsActiveTrue()
-            .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
+        val activeSeason = requireActiveSeason()
 
         // Validate athlete not already enrolled in the active season
         val existingEnrollments = enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name)
@@ -283,8 +285,7 @@ class EnrollmentService(
 
         val parent = athlete.parent
 
-        val activeSeason = seasonRepository.findByIsActiveTrue()
-            .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
+        val activeSeason = requireActiveSeason()
 
         // A swap to a full activity keeps the old one until the new one has a place, unless the
         // parent chose to cancel it anyway.
@@ -595,9 +596,8 @@ class EnrollmentService(
 
         val suggestedSchoolYear = SchoolYear.next(athlete.schoolYear)
 
-        val activeSeason = seasonRepository.findByIsActiveTrue().orElse(null)
-        val alreadyEnrolled = activeSeason?.let {
-            enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, it.name).isNotEmpty()
+        val alreadyEnrolled = seasonRepository.findActiveName()?.let {
+            enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, it).isNotEmpty()
         } ?: false
 
         val athleteDocs = documentService.getDocuments(EntityType.ATHLETE, athlete.id!!)
@@ -652,8 +652,7 @@ class EnrollmentService(
         val athlete = athleteRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
 
-        val activeSeason = seasonRepository.findByIsActiveTrue()
-            .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
+        val activeSeason = requireActiveSeason()
 
         return enrollmentRepository
             .findActiveOrWaitlistedByAthleteIdAndSeason(athlete.id!!, activeSeason.name)

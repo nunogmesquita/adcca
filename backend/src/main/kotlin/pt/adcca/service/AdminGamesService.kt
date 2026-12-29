@@ -25,6 +25,7 @@ import pt.adcca.repository.MediaLinkRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 import pt.adcca.repository.requireOfTeam
 import pt.adcca.repository.requireWithDetails
 import pt.adcca.service.TeamCalendarService.Companion.toResponse
@@ -102,8 +103,8 @@ class AdminGamesService(
      */
     @Transactional(readOnly = true)
     fun missingResults(now: Instant = Instant.now()): List<GameResultMissingNotification> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
-        val teams = teamsOf(season.name).associateBy { it.id!! }
+        val season = seasonRepository.findActiveName() ?: return emptyList()
+        val teams = teamsOf(season).associateBy { it.id!! }
         if (teams.isEmpty()) return emptyList()
         val events = eventRepository.findByTypeAndTeamIdInAndStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAt(
             TeamEventType.GAME,

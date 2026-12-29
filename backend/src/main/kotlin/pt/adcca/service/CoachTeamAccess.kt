@@ -9,6 +9,7 @@ import pt.adcca.error.Messages
 import pt.adcca.model.Team
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 import pt.adcca.repository.requireWithDetails
 
 /** Whether a coach is opening a team to look at it or to change it. */
@@ -63,7 +64,7 @@ class CoachTeamAccess(
 
     /** A season that ended before the active one began. With no active season nothing is past. */
     fun isPast(season: String): Boolean {
-        val active = seasonRepository.findByIsActiveTrue().orElse(null)?.name ?: return false
+        val active = seasonRepository.findActiveName() ?: return false
         return CalendarRules.seasonStartYear(season) < CalendarRules.seasonStartYear(active)
     }
 
