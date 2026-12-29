@@ -92,7 +92,7 @@ export interface ParentAthleteEnrollmentFee {
 	overrideNote: string | null;
 }
 
-export interface CreateParentRequest {
+export interface SaveParentRequest {
 	name: string;
 	email: string;
 	phone?: string;
@@ -103,8 +103,6 @@ export interface CreateParentRequest {
 	relation: string;
 	whatsAppConsent: boolean;
 }
-
-export type UpdateParentRequest = CreateParentRequest;
 
 export interface ParentSearchResult {
 	id: string;
@@ -152,7 +150,7 @@ export async function fetchParentById(id: string, includeDeleted = false): Promi
 	return response.json();
 }
 
-export async function createParent(request: CreateParentRequest): Promise<ParentDetail> {
+export async function createParent(request: SaveParentRequest): Promise<ParentDetail> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents`, {
 		method: "POST",
 		body: JSON.stringify(request),
@@ -160,10 +158,7 @@ export async function createParent(request: CreateParentRequest): Promise<Parent
 	return response.json();
 }
 
-export async function updateParent(
-	id: string,
-	request: UpdateParentRequest,
-): Promise<ParentDetail> {
+export async function updateParent(id: string, request: SaveParentRequest): Promise<ParentDetail> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents/${id}`, {
 		method: "PUT",
 		body: JSON.stringify(request),

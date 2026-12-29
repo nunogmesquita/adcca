@@ -3,10 +3,10 @@ import type { StaffFunctionEntry } from "./coachTeams";
 import type { DocumentInfo, DocumentType } from "./documents";
 import { API_BASE_URL } from "./http";
 
-/** A coach may be invited to sign in; staff (a delegado, a physio...) never can. */
 /** A person's gender, as the API stores it. */
 export type Gender = "M" | "F";
 
+/** A coach may be invited to sign in; staff (a delegado, a physio...) never can. */
 export type CoachKind = "COACH" | "STAFF";
 
 /** The grade of the TPTD (cédula de treinador). */
@@ -63,9 +63,7 @@ export interface Coach {
 	photoUrl: string | null;
 }
 
-export type CoachDetail = Coach;
-
-export interface UpdateCoachRequest {
+export interface SaveCoachRequest {
 	fullName?: string;
 	/** Moving between COACH and STAFF; COACH to STAFF removes the login. */
 	kind?: CoachKind;
@@ -98,35 +96,12 @@ export async function fetchCoaches(): Promise<Coach[]> {
 	return response.json();
 }
 
-export async function fetchCoachById(id: string): Promise<CoachDetail> {
+export async function fetchCoachById(id: string): Promise<Coach> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/${id}`);
 	return response.json();
 }
 
-export async function createCoach(request: {
-	fullName?: string;
-	kind?: CoachKind;
-	staffRoles?: StaffFunctionEntry[];
-	birthDate?: string;
-	gender: Gender;
-	sports?: string[];
-	phone?: string;
-	email?: string;
-	nif?: string;
-	cc?: string;
-	ccValidity?: string;
-	iban?: string;
-	address?: string;
-	postalCode?: string;
-	city?: string;
-	profession?: string;
-	securityManager?: boolean;
-	tptdNumber?: string;
-	tptdGrade?: TptdGrade;
-	tptdValidity?: string;
-	uefaGrade?: UefaGrade;
-	monthlyPayment?: number | null;
-}): Promise<Coach> {
+export async function createCoach(request: SaveCoachRequest & { gender: Gender }): Promise<Coach> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches`, {
 		method: "POST",
 		body: JSON.stringify(request),
@@ -134,7 +109,7 @@ export async function createCoach(request: {
 	return response.json();
 }
 
-export async function updateCoach(id: string, request: UpdateCoachRequest): Promise<CoachDetail> {
+export async function updateCoach(id: string, request: SaveCoachRequest): Promise<Coach> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/${id}`, {
 		method: "PUT",
 		body: JSON.stringify(request),
@@ -146,7 +121,7 @@ export async function deleteCoach(id: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/${id}`, { method: "DELETE" });
 }
 
-async function coachAccountAction(id: string, action: string): Promise<CoachDetail> {
+async function coachAccountAction(id: string, action: string): Promise<Coach> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/${id}/${action}`, {
 		method: "POST",
 	});

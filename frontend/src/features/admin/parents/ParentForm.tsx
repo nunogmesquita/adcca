@@ -1,4 +1,4 @@
-import type { UpdateParentRequest } from "@/api/parents";
+import type { SaveParentRequest } from "@/api/parents";
 import {
 	CcValidityWarning,
 	CheckboxField,
@@ -17,9 +17,9 @@ import {
 } from "@/utils/validation";
 
 interface ParentFormProps {
-	form: UpdateParentRequest;
+	form: SaveParentRequest;
 	editing: boolean;
-	onChange: (form: UpdateParentRequest) => void;
+	onChange: (form: SaveParentRequest) => void;
 	/** Whether the coach-child discount applies, which only the coach match or link decides. */
 	coachChild?: boolean;
 	/** Leaves out what coaches are not shown, instead of listing it as blank: NIF, CC and discounts. */
@@ -40,7 +40,7 @@ export function ParentFields({
 	inDialog = false,
 	documentOnFile,
 }: Readonly<ParentFormProps>) {
-	function set(patch: Partial<UpdateParentRequest>) {
+	function set(patch: Partial<SaveParentRequest>) {
 		onChange({ ...form, ...patch });
 	}
 

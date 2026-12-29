@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import { type CreateParentRequest, createParent, type ParentDetail } from "@/api/parents";
+import { createParent, type ParentDetail, type SaveParentRequest } from "@/api/parents";
 import {
 	CheckboxField,
 	Field,
@@ -64,7 +64,7 @@ export function CreateParentForm({ onSave, onCancel }: Readonly<CreateParentForm
 		setLoading(true);
 		setError(null);
 
-		const request: CreateParentRequest = {
+		const request: SaveParentRequest = {
 			name,
 			email,
 			phone: phone || undefined,

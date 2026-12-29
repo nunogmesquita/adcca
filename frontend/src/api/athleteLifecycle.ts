@@ -1,7 +1,7 @@
 import type { InvoiceAdjustment, InvoiceToSettle } from "./adminNotifications";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
-import type { CreateParentRequest } from "./parents";
+import type { SaveParentRequest } from "./parents";
 
 const BASE = `${API_BASE_URL}/api/v1/admin/athletes`;
 
@@ -96,7 +96,7 @@ export async function archiveAthlete(
 /** The athlete's new guardian: an existing parent, or one created on the spot. */
 export type GuardianTarget =
 	| { parentId: string }
-	| { newParent: CreateParentRequest }
+	| { newParent: SaveParentRequest }
 	| { coachId: string; relation: string };
 
 export async function changeGuardian(athleteId: string, target: GuardianTarget): Promise<void> {

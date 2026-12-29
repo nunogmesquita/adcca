@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { UpdateParentRequest } from "@/api/parents";
+import type { SaveParentRequest } from "@/api/parents";
 import { ParentFields as ParentForm } from "./ParentForm";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
@@ -10,7 +10,7 @@ vi.mock("@/api/client", async (original) => ({
 	fetchActiveSeason: vi.fn().mockRejectedValue(new Error("not under test")),
 }));
 
-const form: UpdateParentRequest = {
+const form: SaveParentRequest = {
 	name: "Rui Silva",
 	email: "rui@test.com",
 	relation: "PAI",

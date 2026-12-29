@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { fetchSports } from "@/api/activities";
 import {
-	type CoachDetail,
+	type Coach,
 	deleteCoach,
 	fetchCoachById,
-	type UpdateCoachRequest,
+	type SaveCoachRequest,
 	updateCoach,
 } from "@/api/coaches";
 import { STAFF_ROLES } from "@/api/coachTeams";
@@ -65,7 +65,7 @@ import {
 
 type CoachSection = "personalData" | "license" | "monthlyPayment" | "sports";
 
-function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
+function buildFormFromCoach(c: Coach): SaveCoachRequest {
 	return {
 		fullName: c.fullName,
 		kind: c.kind,
@@ -95,7 +95,7 @@ function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 export function CoachDetailPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
-	const [coach, setCoach] = useState<CoachDetail | null>(null);
+	const [coach, setCoach] = useState<Coach | null>(null);
 	const [loading, setLoading] = useState(true);
 	/** The section whose dialog is open; `form` is its draft. */
 	const [section, setSection] = useState<CoachSection | null>(null);
@@ -106,7 +106,7 @@ export function CoachDetailPage() {
 	const [confirmingKindChange, setConfirmingKindChange] = useState(false);
 	const [confirmingDropSecurity, setConfirmingDropSecurity] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [form, setForm] = useState<UpdateCoachRequest | null>(null);
+	const [form, setForm] = useState<SaveCoachRequest | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
 	const [showPayment, setShowPayment] = useState(false);
 
@@ -134,7 +134,7 @@ export function CoachDetailPage() {
 	}, [id]);
 
 	/** The server's coach after an account action: the form follows it unless it is being edited. */
-	function applyServerCoach(updated: CoachDetail) {
+	function applyServerCoach(updated: Coach) {
 		setCoach(updated);
 		if (!section) setForm(buildFormFromCoach(updated));
 	}
@@ -183,7 +183,7 @@ export function CoachDetailPage() {
 		setConfirmingKindChange(false);
 		setEditError(null);
 		try {
-			const cleaned: UpdateCoachRequest = {
+			const cleaned: SaveCoachRequest = {
 				...form,
 				birthDate: form.birthDate || null,
 				phone: form.phone || null,
@@ -312,7 +312,7 @@ export function CoachDetailPage() {
 
 	if (!coach || !form) return null;
 
-	function renderSportsReadOnly(f: UpdateCoachRequest) {
+	function renderSportsReadOnly(f: SaveCoachRequest) {
 		if ((f.sports ?? []).length === 0) {
 			return <EmptyState variant="section" message={t("admin.coaches.sports.noSports")} />;
 		}
@@ -332,7 +332,7 @@ export function CoachDetailPage() {
 
 	const saved = buildFormFromCoach(coach);
 
-	function renderPersonal(f: UpdateCoachRequest, editing: boolean) {
+	function renderPersonal(f: SaveCoachRequest, editing: boolean) {
 		return (
 			<>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -462,7 +462,7 @@ export function CoachDetailPage() {
 		);
 	}
 
-	function renderLicense(f: UpdateCoachRequest, editing: boolean) {
+	function renderLicense(f: SaveCoachRequest, editing: boolean) {
 		return (
 			<CoachLicenseFields
 				editing={editing}
@@ -485,7 +485,7 @@ export function CoachDetailPage() {
 		);
 	}
 
-	function renderPayment(f: UpdateCoachRequest, editing: boolean) {
+	function renderPayment(f: SaveCoachRequest, editing: boolean) {
 		return (
 			<>
 				{!editing ? (
@@ -531,7 +531,7 @@ export function CoachDetailPage() {
 		);
 	}
 
-	function renderSports(f: UpdateCoachRequest, editing: boolean) {
+	function renderSports(f: SaveCoachRequest, editing: boolean) {
 		return (
 			<>
 				{!editing ? (

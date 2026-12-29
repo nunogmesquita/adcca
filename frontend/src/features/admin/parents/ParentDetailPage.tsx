@@ -7,7 +7,7 @@ import {
 	fetchParentById,
 	type ParentDetail,
 	restoreParent,
-	type UpdateParentRequest,
+	type SaveParentRequest,
 	updateParent,
 } from "@/api/parents";
 import { DocumentUpload } from "@/components/DocumentUpload";
@@ -53,7 +53,7 @@ import { ParentFields } from "./ParentForm";
 import { ParentInvoiceSection } from "./ParentInvoiceSection";
 import { ParentSuspensionSection } from "./ParentSuspensionSection";
 
-function buildFormFromParent(p: ParentDetail): UpdateParentRequest {
+function buildFormFromParent(p: ParentDetail): SaveParentRequest {
 	return {
 		name: p.name,
 		email: p.email,
@@ -78,7 +78,7 @@ export function ParentDetailPage() {
 	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [form, setForm] = useState<UpdateParentRequest | null>(null);
+	const [form, setForm] = useState<SaveParentRequest | null>(null);
 	const personal = useSectionEdit(form);
 	const [expandedAthlete, setExpandedAthlete] = useState<string | null>(null);
 	const [restoring, setRestoring] = useState(false);
@@ -116,7 +116,7 @@ export function ParentDetailPage() {
 		? { type: detail.idDocumentType ?? "CITIZEN_CARD", number: detail.cc }
 		: null;
 
-	function hasValidationErrors(draft: UpdateParentRequest): boolean {
+	function hasValidationErrors(draft: SaveParentRequest): boolean {
 		const checks: [string | undefined, (v: string) => boolean][] = [
 			[draft.phone, validatePhone],
 			[draft.email, validateEmail],
@@ -130,7 +130,7 @@ export function ParentDetailPage() {
 	}
 
 	/** Saves the personal-data draft; the dialog closes when this resolves true. */
-	async function saveDraft(draft: UpdateParentRequest | null): Promise<boolean> {
+	async function saveDraft(draft: SaveParentRequest | null): Promise<boolean> {
 		if (!id || !draft) return false;
 		if (hasValidationErrors(draft)) {
 			setEditError(msg.formHasErrors);
