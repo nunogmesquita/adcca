@@ -8,18 +8,7 @@ import { API_BASE_URL } from "./http";
 
 // --- Edition request types ---
 
-export interface CreateColoniasEditionRequest {
-	name: string;
-	startDate: string;
-	endDate: string;
-	season: string;
-	price: number;
-	maxCapacity?: number;
-	waitlistEnabled?: boolean;
-	observations?: string;
-}
-
-export interface UpdateColoniasEditionRequest {
+export interface ColoniasEditionRequest {
 	name: string;
 	startDate: string;
 	endDate: string;
@@ -55,7 +44,7 @@ export async function fetchAdminColoniasEdition(id: string): Promise<ColoniasEdi
 }
 
 export async function createColoniasEdition(
-	request: CreateColoniasEditionRequest,
+	request: ColoniasEditionRequest,
 ): Promise<ColoniasEdition> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/editions`, {
 		method: "POST",
@@ -66,7 +55,7 @@ export async function createColoniasEdition(
 
 export async function updateColoniasEdition(
 	id: string,
-	request: UpdateColoniasEditionRequest,
+	request: ColoniasEditionRequest,
 ): Promise<ColoniasEdition> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/editions/${id}`, {
 		method: "PUT",

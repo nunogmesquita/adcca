@@ -134,3 +134,27 @@ describe("FeriasEditionForm draft", () => {
 		expect(screen.queryByLabelText("Desconto de irmãos (%)")).toBeNull();
 	});
 });
+
+describe("FeriasEditionForm for a saved edition", () => {
+	afterEach(cleanup);
+
+	it("offers to try again when the edition can't be loaded, not an empty form", async () => {
+		api.fetchAdminFeriasEdition.mockRejectedValueOnce(new Error("down")).mockResolvedValue({
+			...draft,
+			id: "ed-1",
+			maxCapacity: 30,
+			dailyPrograms: [],
+			posterUrl: null,
+		});
+		render(
+			<MemoryRouter initialEntries={["/admin/ferias-desportivas/ed-1"]}>
+				<Routes>
+					<Route path="/admin/ferias-desportivas/:id" element={<FeriasEditionForm />} />
+				</Routes>
+			</MemoryRouter>,
+		);
+		await userEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+
+		expect(await screen.findByLabelText(/Capacidade por dia/)).toHaveValue(30);
+	});
+});

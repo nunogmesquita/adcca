@@ -1,7 +1,5 @@
-import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import type { DailyProgramInput } from "@/api/adminFeriasDesportivas";
 import {
 	createFeriasEdition,
 	deleteFeriasPoster,
@@ -13,124 +11,88 @@ import {
 import {
 	FERIAS_TYPE_LABELS,
 	FERIAS_TYPES,
+	type FeriasDesportivasEdition,
 	type FeriasDesportivasType,
 	type Holiday,
 } from "@/api/feriasDesportivas";
 import { fetchSeasons } from "@/api/seasons";
 import { CheckboxField, Field, FileField, FormSection, SelectField } from "@/components/form";
 import { PercentToggle } from "@/components/form/PercentToggle";
-import { Button, LoadingState } from "@/components/ui";
+import { Button, LoadError, LoadingState } from "@/components/ui";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { useAction } from "@/hooks/useAction";
+import { useAsync } from "@/hooks/useAsync";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { formatDayLabel, getWeekdaysInRange } from "@/utils/dateUtils";
-import { errorMessage } from "@/utils/errorMessage";
+import { type EditionValues, EMPTY_EDITION, editionToForm, toEditionRequest } from "./editionForm";
 
 const DRAFT_KEY = "adcca:ferias-edition-draft";
 
-/** Everything typed into the edition form, kept as a draft until the edition is saved. */
-interface EditionDraft {
-	type: string;
-	season: string;
-	startDate: string;
-	endDate: string;
-	maxCapacity: string;
-	waitlistEnabled: boolean;
-	observations: string;
-	pricePerDayAthlete: string;
-	pricePerDayNonAthlete: string;
-	pricePerWeekAthlete: string;
-	pricePerWeekNonAthlete: string;
-	pricePerEditionAthlete: string;
-	pricePerEditionNonAthlete: string;
-	dailyPrograms: Record<string, string>;
-	closedDays?: string[];
-	siblingDiscountPercent?: string;
-	educatorDiscountPercent?: string;
+const PRICES = [
+	"pricePerDayAthlete",
+	"pricePerDayNonAthlete",
+	"pricePerWeekAthlete",
+	"pricePerWeekNonAthlete",
+	"pricePerEditionAthlete",
+	"pricePerEditionNonAthlete",
+] as const;
+
+/** The page that creates an edition, or edits the one in its address. */
+export function FeriasEditionForm() {
+	const { id } = useParams<{ id: string }>();
+	const saved = useAsync(() => fetchAdminFeriasEdition(id as string), [id], Boolean(id));
+
+	if (id && saved.status !== "ready") {
+		return (
+			<div className="max-w-4xl">
+				{saved.status === "error" ? <LoadError onRetry={saved.reload} /> : <LoadingState />}
+			</div>
+		);
+	}
+	return <EditionForm key={id} edition={saved.data} />;
 }
 
-export function FeriasEditionForm() {
+function EditionForm({ edition }: Readonly<{ edition: FeriasDesportivasEdition | null }>) {
 	const navigate = useNavigate();
-	const { id } = useParams<{ id: string }>();
 	const [searchParams] = useSearchParams();
-	const isEdit = !!id;
-
-	// Form state
-	const [type, setType] = useState<string>(searchParams.get("type") ?? "SUMMER");
-	const [season, setSeason] = useState(searchParams.get("season") ?? "");
-	const [startDate, setStartDate] = useState("");
-	const [endDate, setEndDate] = useState("");
-	const [maxCapacity, setMaxCapacity] = useState("");
-	const [waitlistEnabled, setWaitlistEnabled] = useState(false);
-	const [observations, setObservations] = useState("");
-
-	// Pricing
-	const [pricePerDayAthlete, setPricePerDayAthlete] = useState("");
-	const [pricePerDayNonAthlete, setPricePerDayNonAthlete] = useState("");
-	const [pricePerWeekAthlete, setPricePerWeekAthlete] = useState("");
-	const [pricePerWeekNonAthlete, setPricePerWeekNonAthlete] = useState("");
-	const [pricePerEditionAthlete, setPricePerEditionAthlete] = useState("");
-	const [pricePerEditionNonAthlete, setPricePerEditionNonAthlete] = useState("");
-	// Sibling discount: off when empty
-	const [siblingDiscountOn, setSiblingDiscountOn] = useState(false);
-	const [siblingDiscountPercent, setSiblingDiscountPercent] = useState("");
-	const [educatorDiscountOn, setEducatorDiscountOn] = useState(false);
-	const [educatorDiscountPercent, setEducatorDiscountPercent] = useState("");
-
-	// Daily programs, the days the club closes, and the national holidays in the dates
-	const [dailyPrograms, setDailyPrograms] = useState<Record<string, string>>({});
-	const [closedDays, setClosedDays] = useState<string[]>([]);
-	const [holidays, setHolidays] = useState<Holiday[]>([]);
+	const isEdit = edition !== null;
+	const [values, setValues] = useState<EditionValues>(() =>
+		edition
+			? editionToForm(edition)
+			: {
+					...EMPTY_EDITION,
+					type: searchParams.get("type") ?? EMPTY_EDITION.type,
+					season: searchParams.get("season") ?? "",
+				},
+	);
+	const change = (patch: Partial<EditionValues>) => setValues((now) => ({ ...now, ...patch }));
+	const { season, startDate, endDate, dailyPrograms, closedDays } = values;
 
 	// A new edition is kept as a draft in this browser tab, so a failed save, a reload or a step
 	// back doesn't cost what was typed.
 	const [draftRestored, setDraftRestored] = useState(false);
-	const draft: EditionDraft = {
-		type,
-		season,
-		startDate,
-		endDate,
-		maxCapacity,
-		waitlistEnabled,
-		observations,
-		pricePerDayAthlete,
-		pricePerDayNonAthlete,
-		pricePerWeekAthlete,
-		pricePerWeekNonAthlete,
-		pricePerEditionAthlete,
-		pricePerEditionNonAthlete,
-		dailyPrograms,
-		closedDays,
-		siblingDiscountPercent: siblingDiscountOn ? siblingDiscountPercent : "",
-		educatorDiscountPercent: educatorDiscountOn ? educatorDiscountPercent : "",
-	};
-	const applyDraft = useCallback((d: EditionDraft) => {
-		setType(d.type);
-		setSeason(d.season);
-		setStartDate(d.startDate);
-		setEndDate(d.endDate);
-		setMaxCapacity(d.maxCapacity);
-		setWaitlistEnabled(d.waitlistEnabled);
-		setObservations(d.observations);
-		setPricePerDayAthlete(d.pricePerDayAthlete);
-		setPricePerDayNonAthlete(d.pricePerDayNonAthlete);
-		setPricePerWeekAthlete(d.pricePerWeekAthlete);
-		setPricePerWeekNonAthlete(d.pricePerWeekNonAthlete);
-		setPricePerEditionAthlete(d.pricePerEditionAthlete);
-		setPricePerEditionNonAthlete(d.pricePerEditionNonAthlete);
-		setDailyPrograms(d.dailyPrograms);
-		setClosedDays(d.closedDays ?? []);
-		setSiblingDiscountOn(Boolean(d.siblingDiscountPercent));
-		setSiblingDiscountPercent(d.siblingDiscountPercent ?? "");
-		setEducatorDiscountOn(Boolean(d.educatorDiscountPercent));
-		setEducatorDiscountPercent(d.educatorDiscountPercent ?? "");
+	const applyDraft = useCallback((draft: EditionValues) => {
+		setValues({
+			...EMPTY_EDITION,
+			...draft,
+			// A discount ticked but still blank comes back unticked.
+			siblingDiscountPercent: draft.siblingDiscountPercent || null,
+			educatorDiscountPercent: draft.educatorDiscountPercent || null,
+		});
 		// Only worth announcing when something was actually typed (the season is pre-filled).
 		setDraftRestored(
-			[d.startDate, d.endDate, d.maxCapacity, d.observations, d.pricePerDayAthlete].some(Boolean),
+			[
+				draft.startDate,
+				draft.endDate,
+				draft.maxCapacity,
+				draft.observations,
+				draft.pricePerDayAthlete,
+			].some(Boolean),
 		);
 	}, []);
-	const { clearPersistedState } = useFormPersistence(DRAFT_KEY, draft, applyDraft, {
+	const { clearPersistedState } = useFormPersistence(DRAFT_KEY, values, applyDraft, {
 		enabled: !isEdit,
 	});
 
@@ -139,15 +101,11 @@ export function FeriasEditionForm() {
 		window.location.reload();
 	}
 
-	// Poster (Cartaz): the file picked, the one the edition already has, and whether it was removed.
+	// Poster (Cartaz): the file picked, and whether the one the edition already has was removed.
 	const [posterFile, setPosterFile] = useState<File | null>(null);
-	const [posterUrl, setPosterUrl] = useState<string | null>(null);
 	const [posterRemoved, setPosterRemoved] = useState(false);
+	const posterUrl = posterRemoved ? null : edition?.posterUrl;
 	const [createdEditionId, setCreatedEditionId] = useState<string | null>(null);
-
-	const [loading, setLoading] = useState(false);
-	const [loadingData, setLoadingData] = useState(isEdit);
-	const [error, setError] = useState<string | null>(null);
 
 	// The season is picked from the seasons that exist: a typed one that differs from the active
 	// season's name would hide the edition from the public page.
@@ -162,31 +120,10 @@ export function FeriasEditionForm() {
 		label: name,
 	}));
 
-	// Compute weekdays in the date range
 	const weekdays = useMemo(() => getWeekdaysInRange(startDate, endDate), [startDate, endDate]);
 
-	// Initialize daily programs when date range changes (only for new entries)
-	useEffect(() => {
-		if (!isEdit) {
-			setDailyPrograms((prev) => {
-				const updated = { ...prev };
-				for (const day of weekdays) {
-					if (!(day in updated)) {
-						updated[day] = "";
-					}
-				}
-				// Remove days outside range
-				for (const key of Object.keys(updated)) {
-					if (!weekdays.includes(key)) {
-						delete updated[key];
-					}
-				}
-				return updated;
-			});
-		}
-	}, [weekdays, isEdit]);
-
 	// The national holidays in the dates: shown in the day list, never bookable.
+	const [holidays, setHolidays] = useState<Holiday[]>([]);
 	useEffect(() => {
 		if (!startDate || !endDate || endDate < startDate) {
 			setHolidays([]);
@@ -205,128 +142,30 @@ export function FeriasEditionForm() {
 		};
 	}, [startDate, endDate]);
 
-	function toggleClosed(date: string, closed: boolean) {
-		setClosedDays((prev) => (closed ? [...prev, date] : prev.filter((d) => d !== date)));
-	}
+	const saving = useAction(
+		t("common.errorGeneric", {
+			action: t(isEdit ? "common.errorActions.save" : "common.errorActions.create"),
+		}),
+	);
 
-	// Load existing edition for edit mode
-	useEffect(() => {
-		if (!id) return;
-		setLoadingData(true);
-		fetchAdminFeriasEdition(id)
-			.then((edition) => {
-				setType(edition.type);
-				setSeason(edition.season);
-				setStartDate(edition.startDate);
-				setEndDate(edition.endDate);
-				setMaxCapacity(edition.maxCapacity?.toString() ?? "");
-				setWaitlistEnabled(edition.waitlistEnabled ?? false);
-				setObservations(edition.observations ?? "");
-				setPricePerDayAthlete(edition.pricePerDayAthlete?.toString() ?? "");
-				setPricePerDayNonAthlete(edition.pricePerDayNonAthlete?.toString() ?? "");
-				setPricePerWeekAthlete(edition.pricePerWeekAthlete?.toString() ?? "");
-				setPricePerWeekNonAthlete(edition.pricePerWeekNonAthlete?.toString() ?? "");
-				setPricePerEditionAthlete(edition.pricePerEditionAthlete?.toString() ?? "");
-				setPricePerEditionNonAthlete(edition.pricePerEditionNonAthlete?.toString() ?? "");
-				setSiblingDiscountOn(edition.siblingDiscountPercent != null);
-				setSiblingDiscountPercent(edition.siblingDiscountPercent?.toString() ?? "");
-				setEducatorDiscountOn(edition.educatorDiscountPercent != null);
-				setEducatorDiscountPercent(edition.educatorDiscountPercent?.toString() ?? "");
-				setPosterUrl(edition.posterUrl);
-
-				// Load daily programs
-				const programs: Record<string, string> = {};
-				for (const dp of edition.dailyPrograms ?? []) {
-					programs[dp.date] = dp.programName ?? "";
-				}
-				setDailyPrograms(programs);
-				setClosedDays((edition.dailyPrograms ?? []).filter((dp) => dp.closed).map((dp) => dp.date));
-			})
-			.catch((err) => setError(errorMessage(err, t("common.loadError"))))
-			.finally(() => setLoadingData(false));
-	}, [id]);
-
-	function updateDailyProgram(date: string, value: string) {
-		setDailyPrograms((prev) => ({ ...prev, [date]: value }));
-	}
-
-	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
-		e.preventDefault();
-		setLoading(true);
-		setError(null);
-
-		const derivedName = t("admin.feriasDesportivas.editionForm.derivedName", {
-			type: FERIAS_TYPE_LABELS[type as FeriasDesportivasType],
-			season,
-		});
-
-		// Build daily programs payload
-		const programsPayload: DailyProgramInput[] = weekdays.map((date) => ({
-			date,
-			programName: dailyPrograms[date]?.trim() || null,
-			closed: closedDays.includes(date),
-		}));
-
-		const payload = {
-			name: derivedName,
-			startDate,
-			endDate,
-			season,
-			observations: observations || undefined,
-			maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
-			waitlistEnabled,
-			pricePerDayAthlete: pricePerDayAthlete ? Number(pricePerDayAthlete) : undefined,
-			pricePerDayNonAthlete: pricePerDayNonAthlete ? Number(pricePerDayNonAthlete) : undefined,
-			pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
-			pricePerWeekNonAthlete: pricePerWeekNonAthlete ? Number(pricePerWeekNonAthlete) : undefined,
-			pricePerEditionAthlete: pricePerEditionAthlete ? Number(pricePerEditionAthlete) : undefined,
-			pricePerEditionNonAthlete: pricePerEditionNonAthlete
-				? Number(pricePerEditionNonAthlete)
-				: undefined,
-			siblingDiscountPercent:
-				siblingDiscountOn && siblingDiscountPercent ? Number(siblingDiscountPercent) : undefined,
-			educatorDiscountPercent:
-				educatorDiscountOn && educatorDiscountPercent ? Number(educatorDiscountPercent) : undefined,
-			dailyPrograms: programsPayload,
-		};
-
-		try {
-			// The poster is uploaded to an edition that exists, so a new edition is created first. If
-			// the upload then fails, trying again updates that edition instead of creating a second.
-			let editionId = id ?? createdEditionId;
-			if (editionId) {
-				await updateFeriasEdition(editionId, payload);
-			} else {
-				editionId = (await createFeriasEdition({ ...payload, type })).id;
-				setCreatedEditionId(editionId);
-			}
-			if (posterFile) {
-				await uploadFeriasPoster(editionId, posterFile);
-			} else if (posterRemoved && posterUrl) {
-				await deleteFeriasPoster(editionId);
-			}
-			clearPersistedState();
-			navigate("/admin/ferias-desportivas");
-		} catch (err) {
-			setError(
-				errorMessage(
-					err,
-					t("common.errorGeneric", {
-						action: isEdit ? t("common.errorActions.save") : t("common.errorActions.create"),
-					}),
-				),
-			);
-		} finally {
-			setLoading(false);
+	async function save() {
+		// The poster is uploaded to an edition that exists, so a new edition is created first. If
+		// the upload then fails, trying again updates that edition instead of creating a second.
+		const request = toEditionRequest(values);
+		let editionId = edition?.id ?? createdEditionId;
+		if (editionId) {
+			await updateFeriasEdition(editionId, request);
+		} else {
+			editionId = (await createFeriasEdition({ ...request, type: values.type })).id;
+			setCreatedEditionId(editionId);
 		}
-	}
-
-	if (loadingData) {
-		return (
-			<div className="max-w-4xl">
-				<LoadingState />
-			</div>
-		);
+		if (posterFile) {
+			await uploadFeriasPoster(editionId, posterFile);
+		} else if (posterRemoved && edition?.posterUrl) {
+			await deleteFeriasPoster(editionId);
+		}
+		clearPersistedState();
+		navigate("/admin/ferias-desportivas");
 	}
 
 	const typeOptions = FERIAS_TYPES.map((ft) => ({
@@ -343,14 +182,17 @@ export function FeriasEditionForm() {
 			}
 			backLabel={t("admin.feriasDesportivas.editionForm.backLabel")}
 			onBack={() => navigate("/admin/ferias-desportivas")}
-			onSubmit={handleSubmit}
+			onSubmit={(e) => {
+				e.preventDefault();
+				void saving.run(save);
+			}}
 			submitLabel={
 				isEdit
 					? t("admin.feriasDesportivas.editionForm.submitEdit")
 					: t("admin.feriasDesportivas.editionForm.submitCreate")
 			}
-			loading={loading}
-			error={error}
+			loading={saving.busy}
+			error={saving.error}
 		>
 			{draftRestored && !isEdit && (
 				<div className="flex flex-wrap items-center justify-between gap-2 rounded border border-outline bg-surface-dim px-3 py-2 text-sm text-on-surface-variant">
@@ -365,39 +207,39 @@ export function FeriasEditionForm() {
 					{!isEdit && (
 						<SelectField
 							label={t("admin.feriasDesportivas.editionForm.type")}
-							value={type}
+							value={values.type}
 							options={typeOptions}
-							onChange={setType}
+							onChange={(type) => change({ type })}
 							required
 						/>
 					)}
 					<SelectField
 						label={t("admin.feriasDesportivas.editionForm.season")}
-						value={season}
+						value={values.season}
 						options={seasonOptions}
-						onChange={setSeason}
+						onChange={(season) => change({ season })}
 						required
 					/>
 					<Field
 						label={t("admin.feriasDesportivas.editionForm.startDate")}
-						value={startDate}
+						value={values.startDate}
 						type="date"
-						onChange={setStartDate}
+						onChange={(startDate) => change({ startDate })}
 						required
 					/>
 					<Field
 						label={t("admin.feriasDesportivas.editionForm.endDate")}
-						value={endDate}
+						value={values.endDate}
 						type="date"
-						onChange={setEndDate}
+						onChange={(endDate) => change({ endDate })}
 						required
 					/>
 					<div>
 						<Field
 							label={t("admin.feriasDesportivas.editionForm.maxCapacity")}
-							value={maxCapacity}
+							value={values.maxCapacity}
 							type="number"
-							onChange={setMaxCapacity}
+							onChange={(maxCapacity) => change({ maxCapacity })}
 						/>
 						<p className="mt-1 text-xs text-text-light">
 							{t("admin.feriasDesportivas.editionForm.maxCapacityHint")}
@@ -412,8 +254,8 @@ export function FeriasEditionForm() {
 						<div className="flex min-h-[2.625rem] items-center [&>div]:pt-0">
 							<CheckboxField
 								label={t("admin.feriasDesportivas.editionForm.waitlistLabel")}
-								checked={waitlistEnabled}
-								onChange={setWaitlistEnabled}
+								checked={values.waitlistEnabled}
+								onChange={(waitlistEnabled) => change({ waitlistEnabled })}
 							/>
 						</div>
 					</div>
@@ -421,8 +263,8 @@ export function FeriasEditionForm() {
 				<div className="mt-4">
 					<Field
 						label={t("admin.feriasDesportivas.editionForm.observations")}
-						value={observations}
-						onChange={setObservations}
+						value={values.observations}
+						onChange={(observations) => change({ observations })}
 					/>
 				</div>
 			</FormSection>
@@ -437,73 +279,31 @@ export function FeriasEditionForm() {
 				}
 			>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<Field
-						label={t("admin.feriasDesportivas.editionForm.pricePerDayAthlete")}
-						value={pricePerDayAthlete}
-						type="number"
-						step="0.01"
-						min="0"
-						onChange={setPricePerDayAthlete}
-						required
-					/>
-					<Field
-						label={t("admin.feriasDesportivas.editionForm.pricePerDayNonAthlete")}
-						value={pricePerDayNonAthlete}
-						type="number"
-						step="0.01"
-						min="0"
-						onChange={setPricePerDayNonAthlete}
-						required
-					/>
-					<Field
-						label={t("admin.feriasDesportivas.editionForm.pricePerWeekAthlete")}
-						value={pricePerWeekAthlete}
-						type="number"
-						step="0.01"
-						min="0"
-						onChange={setPricePerWeekAthlete}
-					/>
-					<Field
-						label={t("admin.feriasDesportivas.editionForm.pricePerWeekNonAthlete")}
-						value={pricePerWeekNonAthlete}
-						type="number"
-						step="0.01"
-						min="0"
-						onChange={setPricePerWeekNonAthlete}
-					/>
-					<Field
-						label={t("admin.feriasDesportivas.editionForm.pricePerEditionAthlete")}
-						value={pricePerEditionAthlete}
-						type="number"
-						step="0.01"
-						min="0"
-						onChange={setPricePerEditionAthlete}
-					/>
-					<Field
-						label={t("admin.feriasDesportivas.editionForm.pricePerEditionNonAthlete")}
-						value={pricePerEditionNonAthlete}
-						type="number"
-						step="0.01"
-						min="0"
-						onChange={setPricePerEditionNonAthlete}
-					/>
+					{PRICES.map((price) => (
+						<Field
+							key={price}
+							label={t(`admin.feriasDesportivas.editionForm.${price}`)}
+							value={values[price]}
+							type="number"
+							step="0.01"
+							min="0"
+							onChange={(value) => change({ [price]: value })}
+							required={price.startsWith("pricePerDay")}
+						/>
+					))}
 				</div>
 				<div className="mt-4 space-y-2">
 					<PercentToggle
 						label={t("admin.feriasDesportivas.editionForm.siblingDiscount")}
 						hint={t("admin.feriasDesportivas.editionForm.siblingDiscountHint")}
-						enabled={siblingDiscountOn}
-						onEnabledChange={setSiblingDiscountOn}
-						value={siblingDiscountPercent}
-						onValueChange={setSiblingDiscountPercent}
+						value={values.siblingDiscountPercent}
+						onChange={(siblingDiscountPercent) => change({ siblingDiscountPercent })}
 					/>
 					<PercentToggle
 						label={t("admin.feriasDesportivas.editionForm.educatorDiscount")}
 						hint={t("admin.feriasDesportivas.editionForm.educatorDiscountHint")}
-						enabled={educatorDiscountOn}
-						onEnabledChange={setEducatorDiscountOn}
-						value={educatorDiscountPercent}
-						onValueChange={setEducatorDiscountPercent}
+						value={values.educatorDiscountPercent}
+						onChange={(educatorDiscountPercent) => change({ educatorDiscountPercent })}
 					/>
 				</div>
 			</FormSection>
@@ -533,7 +333,9 @@ export function FeriasEditionForm() {
 												type="text"
 												value={dailyPrograms[date] ?? ""}
 												disabled={closed}
-												onChange={(e) => updateDailyProgram(date, e.target.value)}
+												onChange={(e) =>
+													change({ dailyPrograms: { ...dailyPrograms, [date]: e.target.value } })
+												}
 												placeholder={t(
 													"admin.feriasDesportivas.editionForm.dailyProgramPlaceholder",
 												)}
@@ -545,7 +347,13 @@ export function FeriasEditionForm() {
 												<CheckboxField
 													label={t("admin.feriasDesportivas.editionForm.closedDay")}
 													checked={closed}
-													onChange={(v) => toggleClosed(date, v)}
+													onChange={(on) =>
+														change({
+															closedDays: on
+																? [...closedDays, date]
+																: closedDays.filter((d) => d !== date),
+														})
+													}
 												/>
 											</div>
 										</>
@@ -566,7 +374,7 @@ export function FeriasEditionForm() {
 					label={t("admin.feriasDesportivas.editionForm.poster")}
 					kind="image"
 					file={posterFile}
-					current={!posterRemoved && posterUrl ? { url: posterUrl } : null}
+					current={posterUrl ? { url: posterUrl } : null}
 					onPick={(file) => {
 						setPosterFile(file);
 						setPosterRemoved(false);

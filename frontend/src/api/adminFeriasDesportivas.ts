@@ -37,24 +37,8 @@ export interface CreateFeriasEditionRequest {
 	dailyPrograms?: DailyProgramInput[];
 }
 
-export interface UpdateFeriasEditionRequest {
-	name: string;
-	startDate: string;
-	endDate: string;
-	season: string;
-	observations?: string;
-	maxCapacity?: number;
-	waitlistEnabled?: boolean;
-	pricePerDayAthlete?: number;
-	pricePerDayNonAthlete?: number;
-	pricePerWeekAthlete?: number;
-	pricePerWeekNonAthlete?: number;
-	pricePerEditionAthlete?: number;
-	pricePerEditionNonAthlete?: number;
-	siblingDiscountPercent?: number;
-	educatorDiscountPercent?: number;
-	dailyPrograms?: DailyProgramInput[];
-}
+/** An edition keeps the type it was created with. */
+export type UpdateFeriasEditionRequest = Omit<CreateFeriasEditionRequest, "type">;
 
 // --- Enrollment types ---
 
