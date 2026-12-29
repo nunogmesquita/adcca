@@ -22,7 +22,6 @@ class LetterPdfService(
 ) {
 
     private val template by lazy { PdfTemplateSupport.loadTemplate(TEMPLATE_PATH) }
-    private val logo by lazy { PdfTemplateSupport.logoDataUri(LOGO_PATH) }
 
     fun generate(letter: LetterPrint): ByteArray = PdfTemplateSupport.renderPdf(html(letter))
 
@@ -31,7 +30,6 @@ class LetterPdfService(
         val subject = LetterPlaceholders.fillText(c.subject, c.fields, letter.fieldValues)
         return template
             .replace("{{title}}", esc(subject ?: "Ofício"))
-            .replace("{{logo_src}}", logo)
             .replace("{{name}}", esc(letterhead.name))
             .replace("{{motto}}", esc(letterhead.motto))
             .replace("{{footer}}", letterhead.footerLines.joinToString("<br/>") { esc(it) })
@@ -76,7 +74,6 @@ class LetterPdfService(
 
     companion object {
         private const val TEMPLATE_PATH = "letterhead/letter.html"
-        private const val LOGO_PATH = "receipt/logo-adcca.png"
         private val NON_ALNUM = Regex("[^a-z0-9]+")
         private val MARKS = Regex("\\p{M}+")
 
