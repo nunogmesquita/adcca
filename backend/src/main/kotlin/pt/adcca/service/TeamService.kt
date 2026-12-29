@@ -255,15 +255,6 @@ class TeamService(
         return teamRepository.save(team)
     }
 
-    @Transactional
-    fun assignCoaches(teamId: UUID, coachIds: List<UUID>): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-
-        syncCoaches(team, resolveCoaches(coachIds))
-        return giveNewStaffAFunction(teamRepository.save(team))
-    }
-
     /**
      * People added by an admin start as assistant coach, so nobody is listed without a function. A
      * STAFF person starts with their first role instead, as they can only hold their roles.

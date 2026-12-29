@@ -287,7 +287,7 @@ class TeamStaffIT : IntegrationTestBase() {
     fun `an admin changing the team's coaches keeps the functions of those who stay`() {
         post(staff(), """{"coachId":"${colleague.id}","functions":[{"function":"TREINADOR_GR"}]}""")
 
-        teamService.assignCoaches(team.id!!, listOf(me.id!!, colleague.id!!, outsider.id!!))
+        teamService.updateTeam(team.id!!, team.name, listOf(me.id!!, colleague.id!!, outsider.id!!))
 
         val kept = functionsOf(colleague)
         assertEquals(listOf("TREINADOR_GR"), kept.map { it.id.function.name })

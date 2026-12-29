@@ -39,7 +39,6 @@ class CoachAccessIT : IntegrationTestBase() {
         listOf(
             "/api/v1/admin/colonias/editions",
             "/api/v1/admin/ferias-desportivas/editions",
-            "/api/v1/admin/documents?entityType=ATHLETE&entityId=00000000-0000-0000-0000-000000000000",
             "/api/v1/admin/coaches",
             "/api/v1/admin/news",
             "/api/v1/admin/parents/search?query=ana",

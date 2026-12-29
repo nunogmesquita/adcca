@@ -517,38 +517,6 @@ class TeamControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `Should assign coaches to team`() {
-        // Given
-        val team = teamRepository.save(Team(name = "Team Coach", activity = activity))
-        val request = mapOf("coachIds" to listOf(coach.id.toString()))
-
-        // When / Then
-        mockMvc.put("/api/v1/admin/teams/${team.id}/coaches") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(request)
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.coaches[0].name") { value(coach.name) }
-        }
-    }
-
-    @Test
-    fun `Should clear coaches from team`() {
-        // Given
-        val team = teamRepository.save(Team(name = "Team Uncoach", activity = activity, coaches = mutableSetOf(coach)))
-        val request = mapOf("coachIds" to emptyList<String>())
-
-        // When / Then
-        mockMvc.put("/api/v1/admin/teams/${team.id}/coaches") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(request)
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.coaches.length()") { value(0) }
-        }
-    }
-
-    @Test
     fun `Should return available athletes excluding those in teams`() {
         // Given
         val athlete1 = createTestAthlete("Available Athlete")

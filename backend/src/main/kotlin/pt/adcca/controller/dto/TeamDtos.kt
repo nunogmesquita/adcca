@@ -110,10 +110,6 @@ data class UpdateTeamRosterEntryRequest(
     val position: PlayerPosition? = null,
 )
 
-data class AssignCoachesRequest(
-    val coachIds: List<UUID> = emptyList(),
-)
-
 data class AvailableAthleteResponse(
     val id: UUID,
     val name: String,

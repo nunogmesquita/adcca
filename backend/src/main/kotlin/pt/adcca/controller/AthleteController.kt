@@ -29,7 +29,6 @@ import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.Messages
 import pt.adcca.service.AdminEnrollmentService
-import pt.adcca.service.AthleteLifecycleService
 import pt.adcca.service.AthleteService
 import pt.adcca.service.AthleteTeamService
 import pt.adcca.service.BulkDeleter
@@ -48,7 +47,6 @@ class AthleteController(
     private val adminEnrollmentService: AdminEnrollmentService,
     private val seasonService: SeasonService,
     private val athleteTeamService: AthleteTeamService,
-    private val athleteLifecycleService: AthleteLifecycleService,
     private val bulkDeleter: BulkDeleter,
 ) {
 
@@ -117,12 +115,6 @@ class AthleteController(
             request = request,
         )
     }
-
-    /** Archives keeping every issued invoice as is; the archive dialog uses POST .../archive instead. */
-    @DeleteMapping("/athletes/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasRole('ADMIN')")
-    fun deleteAthlete(@PathVariable id: UUID) = athleteLifecycleService.archive(id)
 
     @PutMapping("/athletes/{id}/siblings/{siblingId}")
     @PreAuthorize("hasRole('ADMIN')")

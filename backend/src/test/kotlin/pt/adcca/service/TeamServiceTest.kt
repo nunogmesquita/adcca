@@ -818,23 +818,6 @@ class TeamServiceTest {
     }
 
     @Test
-    fun `Should assign coaches to team`() {
-        // Given
-        val team = createTeam()
-        val coach = createCoach()
-        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
-        whenever(coachRepository.findById(coach.id!!)).thenReturn(Optional.of(coach))
-        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
-
-        // When
-        val result = teamService.assignCoaches(teamId = team.id!!, coachIds = listOf(coach.id!!))
-
-        // Then
-        assertEquals(1, result.coaches.size)
-        assertEquals(coach, result.coaches.first())
-    }
-
-    @Test
     fun `Should clear coaches from team`() {
         // Given
         val coach = createCoach()
@@ -843,7 +826,7 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = teamService.assignCoaches(teamId = team.id!!, coachIds = emptyList())
+        val result = teamService.updateTeam(team.id!!, team.name, coachIds = emptyList())
 
         // Then
         assertEquals(0, result.coaches.size)
@@ -859,7 +842,7 @@ class TeamServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            teamService.assignCoaches(teamId = team.id!!, coachIds = listOf(unknownCoachId))
+            teamService.updateTeam(team.id!!, team.name, coachIds = listOf(unknownCoachId))
         }
     }
 

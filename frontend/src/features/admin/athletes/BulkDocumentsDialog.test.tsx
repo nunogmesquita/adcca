@@ -37,7 +37,6 @@ vi.mock("@/utils/fillExameMedico", () => ({
 }));
 
 vi.mock("@/api/admin", () => ({
-	deleteAthlete: vi.fn(),
 	fetchAthletes: (...args: unknown[]) => mockFetchAthletes(...args),
 	fetchAthleteById: (...args: unknown[]) => mockFetchAthleteById(...args),
 	createAthlete: vi.fn(),

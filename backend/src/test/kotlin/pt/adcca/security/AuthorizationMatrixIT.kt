@@ -163,7 +163,6 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             "GET /api/v1/enrollments/athletes/{id}/renewal",
             "GET /api/v1/enrollments/my-athletes",
             // Parent portal: the emailed-code token is checked by ParentPortalAuth, not Spring Security.
-            "GET /api/v1/parent/athletes",
             "GET /api/v1/parent/athletes/{id}",
             "GET /api/v1/parent/athletes/{id}/attendance",
             "GET /api/v1/parent/calendar",

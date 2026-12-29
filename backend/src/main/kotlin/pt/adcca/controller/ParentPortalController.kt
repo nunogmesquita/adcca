@@ -31,7 +31,6 @@ import pt.adcca.controller.dto.PortalCampOptions
 import pt.adcca.controller.dto.PortalConsentUpdate
 import pt.adcca.controller.dto.PortalEmailChangeRequest
 import pt.adcca.controller.dto.PortalParentUpdate
-import pt.adcca.controller.dto.PortalChildSummary
 import pt.adcca.controller.dto.PortalCreditsResponse
 import pt.adcca.controller.dto.PortalEquipmentOrder
 import pt.adcca.controller.dto.PortalInvoiceDetail
@@ -89,10 +88,6 @@ class ParentPortalController(
     @GetMapping("/me")
     fun me(@RequestHeader(HEADER, required = false) token: String?): PortalMeResponse =
         portalService.me(auth.parent(token))
-
-    @GetMapping("/athletes")
-    fun athletes(@RequestHeader(HEADER, required = false) token: String?): List<PortalChildSummary> =
-        portalService.me(auth.parent(token)).children
 
     @GetMapping("/athletes/{id}")
     fun athlete(
