@@ -85,9 +85,6 @@ interface TeamRepository : JpaRepository<Team, UUID> {
     )
     fun findByAthleteId(athleteId: UUID): List<Team>
 
-    @Query("SELECT t.id FROM Team t WHERE t.activity.id IN :activityIds")
-    fun findIdsByActivityIdIn(activityIds: Collection<UUID>): List<UUID>
-
     /** The teams of [seasons] that have no training at all and never had any created. */
     @Query(
         """

@@ -316,5 +316,4 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
   - pt-PT currency formatting in the SPA;
   - generic Colónias/Férias components;
   - retire the `api/admin` barrel;
-  - decide on the API helpers that have no UI yet (duplicate resolve/reassign, remind all,
-    parent self-cancel).
+  - decide on the parent self-cancel API, which has no UI yet.

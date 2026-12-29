@@ -28,20 +28,11 @@
         <pdfbox.version>3.0.8</pdfbox.version>
         <zxing.version>3.5.4</zxing.version>
         <springdoc.version>3.2.1</springdoc.version>
-        <!-- jakarta-mail.version is a Spring Boot-managed property controlling jakarta.mail-api;
-             keep it at the Spring Boot 4.1 default (2.1.5) so the API resolves. -->
-        <jakarta-mail.version>2.1.5</jakarta-mail.version>
-        <!-- angus-mail is the Jakarta Mail impl; not managed by Spring Boot, so pin explicitly. -->
-        <angus-mail.version>2.0.5</angus-mail.version>
 
         <!-- Dependency version overrides to fix CVEs -->
-        <httpclient5.version>5.6.5</httpclient5.version>
-        <httpcore5.version>5.4.4</httpcore5.version>
         <jackson-2-bom.version>2.23.0</jackson-2-bom.version>
         <jackson-bom.version>3.3.0</jackson-bom.version>
-        <log4j2.version>2.26.1</log4j2.version>
         <netty.version>4.2.21.Final</netty.version>
-        <postgresql.version>42.7.14</postgresql.version>
         <tomcat.version>11.0.29</tomcat.version>
 
         <!-- Filled in by JaCoCo's prepare-agent; empty when coverage is skipped. -->
@@ -157,7 +148,6 @@
         <dependency>
             <groupId>org.eclipse.angus</groupId>
             <artifactId>angus-mail</artifactId>
-            <version>${angus-mail.version}</version>
         </dependency>
 
         <!-- ShedLock (distributed scheduler lock) -->

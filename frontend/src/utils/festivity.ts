@@ -1,4 +1,4 @@
-import { parseLocalDate, toIsoDate } from "./dateUtils";
+import { toIsoDate } from "./dateUtils";
 
 /** The festive seasons the signed-in pages dress up for. */
 export type Festivity = "natal" | "pascoa";
@@ -59,9 +59,4 @@ export function parseFestivityOverride(value: string | null): Festivity | null |
 	if (value === "natal" || value === "pascoa") return value;
 	if (value === NO_FESTIVITY_VALUE) return null;
 	return undefined;
-}
-
-/** The festivity for "YYYY-MM-DD" [iso]; for tests and callers that hold a calendar date. */
-export function festivityOnIso(iso: string): Festivity | null {
-	return festivityOn(parseLocalDate(iso));
 }

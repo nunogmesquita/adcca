@@ -1,13 +1,7 @@
 import type { Blackout, TeamEvent, TeamEventType } from "@/api/coachCalendar";
 import type { SeasonPlan, TrainingBlock } from "@/api/coachPlan";
 import { t } from "@/i18n";
-import {
-	lisbonParts,
-	monthEnd,
-	monthStart,
-	startOfWeek,
-	weekdayIndex,
-} from "../calendar/calendarDates";
+import { lisbonParts, startOfWeek } from "../calendar/calendarDates";
 
 /** The most telling thing on a day comes first: a game outweighs the training around it. */
 const PRIORITY: readonly TeamEventType[] = [
@@ -20,9 +14,6 @@ const PRIORITY: readonly TeamEventType[] = [
 	"OTHER",
 	"TRAINING",
 ];
-
-/** Columns in a year sheet: the longest month starting on a Sunday, so weekdays line up. */
-export const YEAR_COLUMNS = 37;
 
 const DAY_MS = 86_400_000;
 
@@ -172,18 +163,6 @@ export function blackoutOn(blackouts: readonly Blackout[], day: string): Blackou
 
 export function isPause(blackouts: readonly Blackout[], day: string): boolean {
 	return blackouts.some((b) => b.startDate <= day && day <= b.endDate);
-}
-
-/** The month's days in their weekday columns, null where the month has no day. */
-export function yearRow(month: string): (string | null)[] {
-	const first = monthStart(month);
-	const last = monthEnd(month);
-	const offset = weekdayIndex(first);
-	return Array.from({ length: YEAR_COLUMNS }, (_, column) => {
-		const number = column - offset + 1;
-		const day = `${month}-${String(number).padStart(2, "0")}`;
-		return number >= 1 && day <= last ? day : null;
-	});
 }
 
 export function periodOf(plan: SeasonPlan, day: string): SeasonPeriod | null {

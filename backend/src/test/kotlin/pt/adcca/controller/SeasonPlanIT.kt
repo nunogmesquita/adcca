@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -12,7 +13,6 @@ import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfig
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
-import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
@@ -23,12 +23,14 @@ import pt.adcca.model.Coach
 import pt.adcca.model.Season
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
+import pt.adcca.model.TrainingBlock
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.TrainingBlockRepository
 
 /** A team's season plan and blocks over HTTP, as a coach of that team. */
 class SeasonPlanIT : IntegrationTestBase() {
@@ -39,6 +41,7 @@ class SeasonPlanIT : IntegrationTestBase() {
     @Autowired private lateinit var activityRepository: ActivityRepository
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var eventRepository: TeamEventRepository
+    @Autowired private lateinit var blockRepository: TrainingBlockRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var team: Team
@@ -75,13 +78,8 @@ class SeasonPlanIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `creates, changes and removes a block`() {
-        val created = mvc.post("${base(team)}/blocks") {
-            with(coachJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = block("Contenção", "2026-09-07", "2026-10-04")
-        }.andExpect { status { isCreated() } }.andReturn().response.contentAsString
-        val id = Regex("\"id\":\"([^\"]+)\"").find(created)!!.groupValues[1]
+    fun `changes and removes a block`() {
+        val id = savedBlock("Contenção", "2026-09-07", "2026-10-04").id
 
         send(put = "${base(team)}/blocks/$id", body = block("Progressão", "2026-09-07", "2026-10-11"))
             .andExpect {
@@ -96,21 +94,15 @@ class SeasonPlanIT : IntegrationTestBase() {
 
     @Test
     fun `refuses blocks that overlap, and princípios outside the Referencial`() {
-        mvc.post("${base(team)}/blocks") {
-            with(coachJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = block("Contenção", "2026-09-07", "2026-10-04")
-        }.andExpect { status { isCreated() } }
-        mvc.post("${base(team)}/blocks") {
-            with(coachJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = block("Progressão", "2026-10-04", "2026-10-18")
-        }.andExpect { status { isBadRequest() } }
-        mvc.post("${base(team)}/blocks") {
-            with(coachJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"name":"X","startsOn":"2026-11-01","endsOn":"2026-11-08","principles":["NOPE"]}"""
-        }.andExpect { status { isBadRequest() } }
+        savedBlock("Contenção", "2026-09-07", "2026-10-04")
+        val url = "${base(team)}/blocks/${savedBlock("Progressão", "2026-10-05", "2026-10-18").id}"
+
+        send(put = url, body = block("Progressão", "2026-10-04", "2026-10-18"))
+            .andExpect { status { isBadRequest() } }
+        send(
+            put = url,
+            body = """{"name":"X","startsOn":"2026-11-01","endsOn":"2026-11-08","principles":["NOPE"]}""",
+        ).andExpect { status { isBadRequest() } }
     }
 
     @Test
@@ -163,6 +155,9 @@ class SeasonPlanIT : IntegrationTestBase() {
         contentType = MediaType.APPLICATION_JSON
         content = body
     }
+
+    private fun savedBlock(name: String, start: String, end: String) =
+        blockRepository.saveAndFlush(TrainingBlock(team.id!!, name, LocalDate.parse(start), LocalDate.parse(end)))
 
     private fun block(name: String, start: String, end: String) =
         """{"name":"$name","startsOn":"$start","endsOn":"$end"}"""

@@ -50,12 +50,6 @@ data class ShopArticleSettingsRequest(
     val soldOutSizes: List<String>? = null,
 )
 
-data class UpdateEquipmentPriceRequest(
-    @field:NotNull(message = Messages.PRICE_REQUIRED)
-    @field:DecimalMin(value = "0.01", message = Messages.PRICE_POSITIVE)
-    val price: BigDecimal,
-)
-
 data class CreateEquipmentOrderRequest(
     val athleteId: String? = null,
     val coachId: String? = null,

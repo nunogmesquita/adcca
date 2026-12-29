@@ -88,14 +88,6 @@ export async function remindInvoice(invoiceId: string): Promise<ReminderResult> 
 	return response.json();
 }
 
-/** Sends payment reminders to every parent with an unpaid (SENT / OVERDUE) invoice. */
-export async function remindAllUnpaid(): Promise<ReminderResult> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/invoices/remind`, {
-		method: "POST",
-	});
-	return response.json();
-}
-
 /** Records a payment made by hand. Returns the updated invoice detail. */
 export async function markInvoicePaid(invoiceId: string): Promise<InvoiceDetail> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/invoices/${invoiceId}/mark-paid`, {

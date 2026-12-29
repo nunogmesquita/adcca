@@ -1,8 +1,5 @@
 package pt.adcca.controller.dto
 
-import jakarta.validation.constraints.NotBlank
-import jakarta.validation.constraints.NotNull
-import jakarta.validation.constraints.Size
 import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.model.SeasonBlackout
@@ -21,13 +18,3 @@ data class BlackoutResponse(
 
 fun SeasonBlackout.toResponse() =
     BlackoutResponse(id!!, season, kind, name, startDate, endDate, teamId)
-
-data class BlackoutRequest(
-    @field:NotBlank
-    @field:Size(max = 100)
-    val name: String? = null,
-    @field:NotNull
-    val startDate: LocalDate? = null,
-    @field:NotNull
-    val endDate: LocalDate? = null,
-)

@@ -88,7 +88,3 @@ fun HoldsIdDocument.setIdDocument(type: IdDocumentType?, number: String?) {
     idDocumentType = newType
     cc = newNumber
 }
-
-/** The same check for a person not saved yet: every number is new. */
-fun IdDocuments.requireValidNew(type: IdDocumentType, number: String?) =
-    requireValid(type, normalize(type, number), null, null)

@@ -55,11 +55,6 @@ data class InvoiceLineItemResponse(
     val type: String,
 )
 
-data class GenerateInvoiceRequest(
-    val parentId: String,
-    val referenceMonth: String,
-)
-
 /** One Multibanco reference or MB WAY link issued for an invoice. */
 data class PaymentInstrumentResponse(
     val orderId: String,

@@ -24,9 +24,6 @@ interface TeamAthleteRepository : JpaRepository<TeamAthlete, TeamAthleteId> {
 
     fun existsByIdTeamIdAndIdAthleteId(teamId: UUID, athleteId: UUID): Boolean
 
-    @Query("SELECT DISTINCT ta.id.athleteId FROM TeamAthlete ta WHERE ta.id.teamId IN :teamIds")
-    fun findAthleteIdsByTeamIdIn(teamIds: Collection<UUID>): List<UUID>
-
     /** Athletes on the teams who still have an ACTIVE enrollment in the team's activity. */
     @Query(
         """

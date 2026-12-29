@@ -47,7 +47,7 @@ describe("Panel", () => {
 		show({ status: "error", onRetry });
 
 		// When
-		await user.click(screen.getByRole("button", { name: t("common.panel.retry") }));
+		await user.click(screen.getByRole("button", { name: t("common.retry") }));
 
 		// Then
 		expect(screen.getByText(t("common.panel.loadError"))).toBeInTheDocument();

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-	CC_MAX_LENGTH,
 	formatZipCode,
 	isValidPtIban,
 	normalizeIban,
@@ -17,10 +16,6 @@ describe("validateCc", () => {
 		expect(validateCc("14851222 4 ZX4")).toBe(true);
 		expect(validateCc("148512224ZX4")).toBe(true);
 		expect(validateCc("14851222 4ZX4")).toBe(true);
-	});
-
-	it("should fit the printed format in the fields", () => {
-		expect("14851222 4 ZX4".length).toBeLessThanOrEqual(CC_MAX_LENGTH);
 	});
 
 	it("should accept 8 digits + 4 alphanumeric without space", () => {

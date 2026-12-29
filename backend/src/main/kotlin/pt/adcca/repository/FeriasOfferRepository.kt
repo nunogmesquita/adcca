@@ -12,7 +12,6 @@ import pt.adcca.model.FeriasOfferStatus
 interface FeriasOfferRepository : JpaRepository<FeriasOffer, UUID> {
     fun findByWaitlistedEnrollmentEditionIdAndStatus(editionId: UUID, status: FeriasOfferStatus): List<FeriasOffer>
     fun findByWaitlistedEnrollmentIdAndStatus(enrollmentId: UUID, status: FeriasOfferStatus): List<FeriasOffer>
-    fun findByStatusAndExpiresAtBefore(status: FeriasOfferStatus, now: Instant): List<FeriasOffer>
 
     /** The ids of the offers past their deadline and still open. */
     @Query("SELECT o.id FROM FeriasOffer o WHERE o.status = :status AND o.expiresAt < :now")

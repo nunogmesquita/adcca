@@ -58,18 +58,6 @@ class DuplicateReviewServiceIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `resolve marks review resolved and drops it from pending`() {
-        val review = pendingReview(athlete("R New${System.nanoTime()}"), athlete("R Match${System.nanoTime()}"))
-
-        service.resolve(review.id!!)
-
-        val reloaded = duplicateReviewRepository.findById(review.id!!).orElseThrow()
-        assertEquals(DuplicateReviewStatus.RESOLVED, reloaded.status)
-        assertNotNull(reloaded.resolvedAt)
-        assertTrue(service.listPending().none { it.id == review.id.toString() })
-    }
-
-    @Test
     fun `dismiss marks review dismissed`() {
         val review = pendingReview(athlete("D New${System.nanoTime()}"), athlete("D Match${System.nanoTime()}"))
 

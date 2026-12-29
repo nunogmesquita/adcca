@@ -84,13 +84,6 @@ class EquipmentService(
     @Transactional(readOnly = true)
     fun listKitGroups(): List<EquipmentKitGroup> = kitGroupRepository.findAllWithItems()
 
-    @Transactional
-    fun updateKitGroupPrice(name: String, price: BigDecimal): EquipmentKitGroup {
-        val group = findKitGroup(name)
-        group.price = price
-        return kitGroupRepository.save(group)
-    }
-
     private fun findKitGroup(name: String): EquipmentKitGroup =
         kitGroupRepository.findAllWithItemsByName(listOf(name)).firstOrNull()
             ?: throw NotFoundException(Messages.EQUIPMENT_KIT_NOT_FOUND.format(name))

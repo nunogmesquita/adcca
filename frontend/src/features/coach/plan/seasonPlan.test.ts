@@ -10,7 +10,6 @@ import {
 	periodMonths,
 	periodOf,
 	sessionEvent,
-	yearRow,
 } from "./seasonPlan";
 
 const game = (
@@ -52,15 +51,6 @@ const plan: SeasonPlan = {
 const event = (type: TeamEvent["type"]) => ({ type }) as TeamEvent;
 
 describe("seasonPlan", () => {
-	it("lines months up by weekday", () => {
-		// September 2026 starts on a Tuesday.
-		const row = yearRow("2026-09");
-		expect(row).toHaveLength(37);
-		expect(row[0]).toBeNull();
-		expect(row[1]).toBe("2026-09-01");
-		expect(row.filter(Boolean)).toHaveLength(30);
-	});
-
 	it("shows a game over the training on the same day", () => {
 		expect(mainKind([event("TRAINING"), event("GAME")])).toBe("GAME");
 		expect(mainKind([])).toBeNull();

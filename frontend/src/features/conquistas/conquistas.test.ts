@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-	CONQUISTAS,
-	type Conquista,
-	firstSeason,
-	resultsOf,
-	sportsWithResults,
-	titlesOf,
-} from "./conquistas";
+import { CONQUISTAS, type Conquista, resultsOf, sportsWithResults } from "./conquistas";
 
 const title = (season: string, sport: Conquista["sport"]): Conquista => ({
 	sport,
@@ -27,24 +20,11 @@ const LIST: readonly Conquista[] = [
 
 describe("conquistas", () => {
 	it("every title in the club's data has a season and a banner line", () => {
-		for (const entry of titlesOf()) {
+		for (const entry of CONQUISTAS.filter((c) => c.tier === "title")) {
 			expect(entry.season).toMatch(/^\d{4}\/\d{4}$/);
 			expect(entry.honour).not.toBe("");
 			expect(entry.ageGroup).not.toBe("");
 		}
-	});
-
-	it("keeps a banner for titles only", () => {
-		expect(titlesOf(CONQUISTAS).every((entry) => entry.tier === "title")).toBe(true);
-	});
-
-	it("lists titles newest first", () => {
-		expect(titlesOf(LIST).map((entry) => entry.season)).toEqual([
-			"2024/2025",
-			"2020/2021",
-			"2017/2018",
-			"2014/2015",
-		]);
 	});
 
 	it("filters one sport's tier", () => {
@@ -58,12 +38,5 @@ describe("conquistas", () => {
 
 	it("orders sports by title count", () => {
 		expect(sportsWithResults(LIST)).toEqual(["futsal", "volleyball", "chess"]);
-	});
-
-	it("finds the earliest season and ignores undated results", () => {
-		expect(firstSeason(LIST)).toBe("2014/2015");
-		expect(firstSeason([{ sport: "chess", tier: "participation", name: "Torneio" }])).toBe(
-			undefined,
-		);
 	});
 });

@@ -21,7 +21,6 @@ export const KIND_COLORS: Readonly<Record<TeamEventType, DayColor>> = {
 export const PAUSE_COLOR: DayColor = { fill: "#f0f0f0", text: "#4a4a4a" };
 export const HOLIDAY_COLOR: DayColor = { fill: INK, text: WHITE };
 export const EMPTY_COLOR: DayColor = { fill: "#f5f5f5", text: "#4a4a4a" };
-export const WEEKEND_COLOR: DayColor = { fill: "#ececee", text: "#4a4a4a" };
 
 /** Draws the colour key under a calendar and says where it ended. */
 export function colorKey(

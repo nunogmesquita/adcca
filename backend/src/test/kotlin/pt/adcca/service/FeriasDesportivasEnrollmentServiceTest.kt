@@ -121,9 +121,6 @@ class FeriasDesportivasEnrollmentServiceTest {
         whenever(offerRepository.findByWaitlistedEnrollmentIdAndStatus(any(), any())).thenAnswer { call ->
             offers.filter { it.waitlistedEnrollment.id == call.arguments[0] && it.status == call.arguments[1] }
         }
-        whenever(offerRepository.findByStatusAndExpiresAtBefore(any(), any())).thenAnswer { call ->
-            offers.filter { it.status == call.arguments[0] && it.expiresAt.isBefore(call.arguments[1] as java.time.Instant) }
-        }
         whenever(offerRepository.findById(any())).thenAnswer { call -> Optional.ofNullable(offers.firstOrNull { it.id == call.arguments[0] }) }
         whenever(offerRepository.findByIdForUpdate(any())).thenAnswer { call -> offers.firstOrNull { it.id == call.arguments[0] } }
         whenever(offerRepository.findEditionIdById(any())).thenAnswer { call ->

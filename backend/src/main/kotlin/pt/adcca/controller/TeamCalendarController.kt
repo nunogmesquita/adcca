@@ -18,8 +18,6 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import pt.adcca.controller.dto.BlackoutRequest
-import pt.adcca.controller.dto.BlackoutResponse
 import pt.adcca.controller.dto.DeleteEventsRequest
 import pt.adcca.controller.dto.SavePeriodNoteRequest
 import pt.adcca.controller.dto.SaveSeasonSettingsRequest
@@ -108,22 +106,6 @@ class TeamCalendarController(
         @PathVariable eventId: UUID,
         @RequestParam(defaultValue = "ONE") scope: SeriesScope,
     ) = service.deleteEvent(teamId, eventId, me(jwt), scope)
-
-    @PostMapping("/blackouts")
-    @ResponseStatus(HttpStatus.CREATED)
-    fun addBlackout(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable teamId: UUID,
-        @Valid @RequestBody request: BlackoutRequest,
-    ): BlackoutResponse = service.addBlackout(teamId, me(jwt), request)
-
-    @DeleteMapping("/blackouts/{blackoutId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun removeBlackout(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable teamId: UUID,
-        @PathVariable blackoutId: UUID,
-    ) = service.removeBlackout(teamId, blackoutId, me(jwt))
 
     @PutMapping("/notes")
     @ResponseStatus(HttpStatus.NO_CONTENT)

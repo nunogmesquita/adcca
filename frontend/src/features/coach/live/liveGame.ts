@@ -94,7 +94,6 @@ export const PENALTY_SECONDS = 120;
 export const FOULS_BEFORE_NO_WALL = 5;
 /** One foul short of the limit: the team is warned before the next one costs a free kick without a wall. */
 export const FOULS_WARNING = FOULS_BEFORE_NO_WALL - 1;
-export const PLAYERS_ON_COURT = 5;
 
 const CLOCK_TYPES: readonly LiveEventType[] = ["KICKOFF", "PAUSE", "RESUME", "END_HALF", "FINISH"];
 

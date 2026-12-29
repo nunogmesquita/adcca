@@ -40,14 +40,6 @@ export async function saveSeasonPlan(teamId: string, plan: SeasonPlanInput): Pro
 	return response.json();
 }
 
-export async function createBlock(
-	teamId: string,
-	block: TrainingBlockInput,
-): Promise<TrainingBlock> {
-	const response = await authFetch(`${base(teamId)}/blocks`, json("POST", block));
-	return response.json();
-}
-
 export async function updateBlock(
 	teamId: string,
 	blockId: string,

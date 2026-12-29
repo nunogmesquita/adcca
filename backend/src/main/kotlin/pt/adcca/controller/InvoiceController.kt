@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import jakarta.validation.Valid
 import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
@@ -8,13 +7,11 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.BatchRunResponse
-import pt.adcca.controller.dto.GenerateInvoiceRequest
 import pt.adcca.controller.dto.InvoiceDetailResponse
 import pt.adcca.controller.dto.InvoiceLineItemResponse
 import pt.adcca.controller.dto.InvoiceResponse
@@ -27,7 +24,6 @@ import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.service.InvoiceCancellationService
-import pt.adcca.service.InvoiceGenerationService
 import pt.adcca.service.PaymentAttachmentService
 import pt.adcca.service.PaymentNoticeService
 import pt.adcca.service.PaymentReminderService
@@ -39,7 +35,6 @@ import pt.adcca.service.ReminderResult
 @PreAuthorize("hasRole('ADMIN')")
 class InvoiceController(
     private val invoiceRepository: InvoiceRepository,
-    private val invoiceGenerationService: InvoiceGenerationService,
     private val paymentReminderService: PaymentReminderService,
     private val invoiceCancellationService: InvoiceCancellationService,
     private val manualPaymentService: pt.adcca.service.ManualPaymentService,
@@ -97,12 +92,6 @@ class InvoiceController(
     fun remindInvoice(@PathVariable id: UUID): ReminderResult =
         paymentReminderService.sendReminderForInvoice(id)
 
-    /** Manually sends payment reminders to every parent with an unpaid (SENT / OVERDUE) invoice. */
-    @PostMapping("/remind")
-    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
-    fun remindAllUnpaid(): ReminderResult =
-        paymentReminderService.sendRemindersForAllUnpaid()
-
     /** Cancels/voids a non-paid invoice (DRAFT/SENT/OVERDUE), restoring applied credit. */
     @PostMapping("/{id}/cancel")
     @Transactional // the class default is read-only, which silently dropped the cancellation
@@ -124,17 +113,6 @@ class InvoiceController(
     fun runBatch(): BatchRunResponse {
         val result = invoiceScheduler.runForDate(java.time.LocalDate.now(pt.adcca.config.BusinessTime.ZONE_ID))
         return BatchRunResponse(ran = result != null, generated = result?.generated ?: 0, errors = result?.errors ?: 0)
-    }
-
-    @PostMapping("/generate")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Transactional
-    fun generateInvoice(@Valid @RequestBody request: GenerateInvoiceRequest): InvoiceDetailResponse? {
-        val invoice = invoiceGenerationService.generateForParent(
-            parentId = UUID.fromString(request.parentId),
-            referenceMonth = request.referenceMonth,
-        )
-        return invoice?.toDetailResponse()
     }
 
     private fun Invoice.toResponse(attachmentCount: Int, feriasEdition: String?) = InvoiceResponse(
