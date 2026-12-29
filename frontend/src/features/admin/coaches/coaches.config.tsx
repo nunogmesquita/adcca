@@ -1,11 +1,11 @@
 import type { Coach } from "@/api/coaches";
 import { fetchCoaches } from "@/api/coaches";
-import type { DocumentType } from "@/api/documents";
 import { coachKindLabel, uefaGradeLabel } from "@/components/form";
 import { tptdGradeLabel } from "@/components/form/CoachLicenseFields";
 import { Badge } from "@/components/ui";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n";
+import { COACH_DOCUMENTS, coachDocumentLabel } from "@/utils/coachDocuments";
 import { formatDate } from "@/utils/dateUtils";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -40,16 +40,8 @@ export const COACHES_COLUMNS: AdminListConfig<Coach, CoachSortField>["columns"] 
 
 const yesNo = (value: boolean) => (value ? t("common.yes") : t("common.no"));
 
-const EXPORTED_DOCUMENTS: { docType: DocumentType; label: () => string }[] = [
-	{ docType: "PHOTO", label: () => t("admin.coaches.sections.photo") },
-	{ docType: "CITIZEN_CARD", label: () => t("admin.coaches.sections.citizenCard") },
-	{ docType: "CRIMINAL_RECORD", label: () => t("admin.coaches.sections.criminalRecord") },
-	{ docType: "TPTD_CERTIFICATE", label: () => t("admin.coaches.sections.tptdCertificate") },
-	{ docType: "UEFA_LICENSE", label: () => t("admin.coaches.sections.uefaLicense") },
-	{ docType: "LINK_DECLARATION", label: () => t("admin.coaches.sections.linkDeclaration") },
-	{ docType: "SBV_DIPLOMA", label: () => t("admin.coaches.sections.sbvDiploma") },
-	{ docType: "SECURITY_COURSE", label: () => t("admin.coaches.sections.securityCourse") },
-];
+/** The documents the export says Sim/Não for. */
+const EXPORTED_DOCUMENTS = COACH_DOCUMENTS.filter((docType) => docType !== "PHYSIO_LICENCE");
 
 /** Beyond the table's columns; none of these are ticked by default, so pay and IBAN are a choice. */
 const EXTRA_EXPORT_COLUMNS = [
@@ -72,7 +64,7 @@ const EXTRA_EXPORT_COLUMNS = [
 	{ key: "tptdGrade", label: t("coach.license.tptdGrade") },
 	{ key: "tptdValidity", label: t("coach.license.tptdValidity") },
 	{ key: "uefaGrade", label: t("coach.license.uefaGrade") },
-	...EXPORTED_DOCUMENTS.map(({ docType, label }) => ({ key: docType, label: label() })),
+	...EXPORTED_DOCUMENTS.map((docType) => ({ key: docType, label: coachDocumentLabel(docType) })),
 ];
 
 /** What was chosen when creating the person: "Treinador", or the roles of a staff person. */
@@ -158,7 +150,7 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 		tptdValidity: formatDate(c.tptdValidity),
 		uefaGrade: c.uefaGrade ? uefaGradeLabel(c.uefaGrade) : "",
 		...Object.fromEntries(
-			EXPORTED_DOCUMENTS.map(({ docType }) => [
+			EXPORTED_DOCUMENTS.map((docType) => [
 				docType,
 				yesNo((c.documentTypes ?? []).includes(docType)),
 			]),

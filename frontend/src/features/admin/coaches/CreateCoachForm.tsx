@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { fetchSports } from "@/api/activities";
 import { type CoachKind, createCoach, type Gender } from "@/api/coaches";
 import { STAFF_ROLES, type StaffFunctionEntry } from "@/api/coachTeams";
-import type { DocumentType } from "@/api/documents";
 import {
 	CheckboxField,
 	CoachDetailsFields,
@@ -23,15 +22,14 @@ import {
 	uploadStagedDocuments,
 } from "@/features/admin/shared/uploadStagedDocuments";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import {
-	hasLicences,
-	isPhysio,
+	coachDocumentLabel,
+	coachDocumentsOf,
 	LICENCE_DOCUMENTS,
-	needsCriminalRecord,
-	PHYSIO_DOCUMENTS,
 	SECURITY_DOCUMENTS,
-} from "@/utils/sportRules";
+} from "@/utils/coachDocuments";
+import { errorMessage } from "@/utils/errorMessage";
+import { hasLicences } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -43,7 +41,7 @@ import {
 	validateZipCode,
 } from "@/utils/validation";
 
-import { COACH_DOCUMENT_SLOTS, StagedDocuments } from "./components/StagedDocuments";
+import { StagedDocuments } from "./components/StagedDocuments";
 
 interface CreateCoachFormProps {
 	/** The coach and all the chosen documents were saved. */
@@ -61,10 +59,9 @@ const NO_LICENCE: CoachLicenseValue = {
 };
 const NO_DETAILS: CoachDetailsValue = { address: "", postalCode: "", city: "", profession: "" };
 
-function without(files: StagedFiles, documents: ReadonlySet<DocumentType>): StagedFiles {
-	return Object.fromEntries(
-		Object.entries(files).filter(([docType]) => !documents.has(docType as DocumentType)),
-	);
+/** The files kept when a role goes: a document the person can no longer have is forgotten. */
+function without(files: StagedFiles, documents: ReadonlySet<string>): StagedFiles {
+	return Object.fromEntries(Object.entries(files).filter(([docType]) => !documents.has(docType)));
 }
 
 export function CreateCoachForm({
@@ -91,8 +88,7 @@ export function CreateCoachForm({
 	const [files, setFiles] = useState<StagedFiles>({});
 	const [created, setCreated] = useState<{ id: string; failed: string[] } | null>(null);
 	const licences = hasLicences(kind, selectedSports);
-	const criminalRecord = needsCriminalRecord(kind, selectedSports, securityManager);
-	const physio = kind === "STAFF" && isPhysio(staffRoles);
+	const documents = coachDocumentsOf({ kind, sports: selectedSports, securityManager, staffRoles });
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
@@ -175,7 +171,9 @@ export function CreateCoachForm({
 				monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
 			});
 			// A Cédula Profissional staged before the Fisioterapeuta role was dropped is not sent.
-			const toUpload = physio ? files : without(files, PHYSIO_DOCUMENTS);
+			const toUpload = documents.includes("PHYSIO_LICENCE")
+				? files
+				: without(files, new Set(["PHYSIO_LICENCE"]));
 			const failed =
 				Object.keys(toUpload).length > 0
 					? await uploadStagedDocuments("COACH", coach.id, toUpload)
@@ -183,9 +181,7 @@ export function CreateCoachForm({
 			if (failed.length === 0) {
 				onCreated();
 			} else {
-				const labels = COACH_DOCUMENT_SLOTS.filter((slot) => failed.includes(slot.docType)).map(
-					(slot) => slot.label(),
-				);
+				const labels = documents.filter((d) => failed.includes(d)).map(coachDocumentLabel);
 				setCreated({ id: coach.id, failed: labels });
 			}
 		} catch (err) {
@@ -318,13 +314,10 @@ export function CreateCoachForm({
 
 				<FormSection title={t("admin.coaches.sections.documents")}>
 					<StagedDocuments
+						documents={documents}
 						files={files}
 						onChange={setFiles}
 						disabled={created !== null}
-						licences={licences}
-						criminalRecord={criminalRecord}
-						securityManager={securityManager}
-						physio={physio}
 					/>
 				</FormSection>
 

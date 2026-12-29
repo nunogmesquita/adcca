@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { Coach } from "@/api/coaches";
 import { deleteCoach, fetchCoachById } from "@/api/coaches";
-import type { DocumentType } from "@/api/documents";
 import { resultCountLabel } from "@/components/table/resultCountLabel";
 import { PersonGrid } from "@/components/ui";
 import { ListViewToggle } from "@/components/ui/ListViewToggle";
@@ -17,7 +16,7 @@ import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";
-import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
+import { type CoachDocument, coachDocumentLabel, coachDocumentsOf } from "@/utils/coachDocuments";
 import { CreateCoachForm } from "./CreateCoachForm";
 import {
 	type CoachSortField,
@@ -27,18 +26,11 @@ import {
 } from "./coaches.config";
 
 interface CoachDownload {
-	docType: DocumentType;
+	docType: CoachDocument;
 	label: string;
 	filePrefix: string;
 	zipName: string;
-	/** Who can have this document; everyone when left out. */
-	eligible?: (coach: Coach) => boolean;
 }
-
-const holdsLicences = (coach: Coach) => hasLicences(coach.kind, coach.sports);
-const owesCriminalRecord = (coach: Coach) =>
-	needsCriminalRecord(coach.kind, coach.sports, coach.securityManager);
-const isSecurityManager = (coach: Coach) => coach.securityManager;
 
 /** The documents the admin can bulk-download, one dropdown entry and one ZIP each. */
 const COACH_DOWNLOADS: CoachDownload[] = [
@@ -50,51 +42,45 @@ const COACH_DOWNLOADS: CoachDownload[] = [
 	},
 	{
 		docType: "CITIZEN_CARD",
-		label: t("admin.documentsDropdown.citizenCard"),
+		label: coachDocumentLabel("CITIZEN_CARD"),
 		filePrefix: t("common.downloads.docPrefixCc"),
 		zipName: t("common.downloads.ccEquipaTecnica"),
 	},
 	{
 		docType: "CRIMINAL_RECORD",
-		label: t("admin.documentsDropdown.criminalRecord"),
+		label: coachDocumentLabel("CRIMINAL_RECORD"),
 		filePrefix: t("common.downloads.docPrefixCriminalRecord"),
 		zipName: t("common.downloads.criminalRecordEquipaTecnica"),
-		eligible: owesCriminalRecord,
 	},
 	{
 		docType: "TPTD_CERTIFICATE",
-		label: t("admin.documentsDropdown.tptd"),
+		label: coachDocumentLabel("TPTD_CERTIFICATE"),
 		filePrefix: t("common.downloads.docPrefixTptd"),
 		zipName: t("common.downloads.tptdEquipaTecnica"),
-		eligible: holdsLicences,
 	},
 	{
 		docType: "UEFA_LICENSE",
-		label: t("admin.documentsDropdown.uefa"),
+		label: coachDocumentLabel("UEFA_LICENSE"),
 		filePrefix: t("common.downloads.docPrefixUefa"),
 		zipName: t("common.downloads.uefaEquipaTecnica"),
-		eligible: holdsLicences,
 	},
 	{
 		docType: "LINK_DECLARATION",
-		label: t("admin.documentsDropdown.linkDeclaration"),
+		label: coachDocumentLabel("LINK_DECLARATION"),
 		filePrefix: t("common.downloads.docPrefixLinkDeclaration"),
 		zipName: t("common.downloads.linkDeclarationEquipaTecnica"),
-		eligible: holdsLicences,
 	},
 	{
 		docType: "SBV_DIPLOMA",
-		label: t("admin.documentsDropdown.sbvDiploma"),
+		label: coachDocumentLabel("SBV_DIPLOMA"),
 		filePrefix: t("common.downloads.docPrefixSbvDiploma"),
 		zipName: t("common.downloads.sbvDiplomaEquipaTecnica"),
-		eligible: isSecurityManager,
 	},
 	{
 		docType: "SECURITY_COURSE",
-		label: t("admin.documentsDropdown.securityCourse"),
+		label: coachDocumentLabel("SECURITY_COURSE"),
 		filePrefix: t("common.downloads.docPrefixSecurityCourse"),
 		zipName: t("common.downloads.securityCourseEquipaTecnica"),
-		eligible: isSecurityManager,
 	},
 ];
 
@@ -142,8 +128,9 @@ export function CoachesPage() {
 		[list.items],
 	);
 
-	const coachesFor = (download: CoachDownload) =>
-		download.eligible ? alphabeticalCoaches.filter(download.eligible) : alphabeticalCoaches;
+	/** The people who can have the document. */
+	const coachesFor = ({ docType }: CoachDownload) =>
+		alphabeticalCoaches.filter((coach) => coachDocumentsOf(coach).includes(docType));
 
 	if (showCreateForm) {
 		return (

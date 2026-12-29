@@ -4,13 +4,12 @@ import { updateMyProfile } from "@/api/coachProfile";
 import { Stepper } from "@/components/form";
 import { Alert, Button, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
+import { hasAnyOf, LICENCE_DOCUMENTS } from "@/utils/coachDocuments";
 import { errorMessage } from "@/utils/errorMessage";
-import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
 import { useCoachProfile } from "./CoachProfileContext";
 import { CoachDocuments, PersonalFields, QualificationFields } from "./CoachProfileFields";
 import {
 	type CoachProfileFormValue,
-	hasLicenceDocuments,
 	missingForWelcome,
 	profileErrors,
 	toFormValue,
@@ -114,20 +113,13 @@ export function WelcomePage() {
 						value={value}
 						onChange={setValue}
 						availableSports={profile.availableSports}
-						licenceDocuments={hasLicenceDocuments(profile.documents)}
+						licenceDocuments={hasAnyOf(LICENCE_DOCUMENTS, profile.documents)}
 					/>
 				)}
 				{step === "documents" && (
 					<div className="space-y-4">
 						<p className="text-sm text-text-light">{t("coach.profile.welcome.documentsHint")}</p>
-						<CoachDocuments
-							coachId={profile.id}
-							documents={profile.documents}
-							licences={hasLicences("COACH", value.sports)}
-							criminalRecord={needsCriminalRecord("COACH", value.sports, profile.securityManager)}
-							securityManager={profile.securityManager}
-							onUploaded={() => reload()}
-						/>
+						<CoachDocuments profile={profile} sports={value.sports} onUploaded={() => reload()} />
 					</div>
 				)}
 

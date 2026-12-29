@@ -5,15 +5,14 @@ import { PhotoAvatar } from "@/components/PhotoAvatar";
 import { Alert, DetailSection, EditDialog, PageHeader, useSectionEdit } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { hasAnyOf, LICENCE_DOCUMENTS } from "@/utils/coachDocuments";
 import { errorMessage } from "@/utils/errorMessage";
 import { initials } from "@/utils/initials";
-import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { useCoachProfile } from "./CoachProfileContext";
 import { CoachDocuments, PersonalFields, QualificationFields } from "./CoachProfileFields";
 import {
 	type CoachProfileFormValue,
-	hasLicenceDocuments,
 	profileErrors,
 	toFormValue,
 	toUpdateRequest,
@@ -99,14 +98,7 @@ export function CoachProfilePage() {
 				</DetailSection>
 
 				<DetailSection title={t("coach.profile.sectionDocuments")}>
-					<CoachDocuments
-						coachId={profile.id}
-						documents={profile.documents}
-						licences={hasLicences("COACH", saved.sports)}
-						criminalRecord={needsCriminalRecord("COACH", saved.sports, profile.securityManager)}
-						securityManager={profile.securityManager}
-						onUploaded={() => reload()}
-					/>
+					<CoachDocuments profile={profile} sports={saved.sports} onUploaded={() => reload()} />
 				</DetailSection>
 
 				<ChangePasswordSection />
@@ -152,7 +144,7 @@ export function CoachProfilePage() {
 							value={qualifications.draft}
 							onChange={qualifications.setDraft}
 							availableSports={profile.availableSports}
-							licenceDocuments={hasLicenceDocuments(profile.documents)}
+							licenceDocuments={hasAnyOf(LICENCE_DOCUMENTS, profile.documents)}
 						/>
 					)}
 				</EditDialog>

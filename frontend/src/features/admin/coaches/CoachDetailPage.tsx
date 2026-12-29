@@ -9,7 +9,6 @@ import {
 	updateCoach,
 } from "@/api/coaches";
 import { STAFF_ROLES } from "@/api/coachTeams";
-import type { DocumentInfo, DocumentType } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import {
 	CheckboxField,
@@ -43,17 +42,17 @@ import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrde
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n/t";
+import {
+	coachDocumentLabel,
+	coachDocumentsOf,
+	hasAnyOf,
+	LICENCE_DOCUMENTS,
+	SECURITY_DOCUMENTS,
+} from "@/utils/coachDocuments";
 import { errorMessage } from "@/utils/errorMessage";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
-import {
-	FUTSAL,
-	hasLicences,
-	isPhysio,
-	LICENCE_DOCUMENTS,
-	needsCriminalRecord,
-	SECURITY_DOCUMENTS,
-} from "@/utils/sportRules";
+import { FUTSAL, hasLicences } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -261,20 +260,15 @@ export function CoachDetailPage() {
 
 	/** Whether taking Futsal off would delete something: licence fields or licence documents. */
 	function hasLicenceData(): boolean {
-		const documents = coach?.documents ?? [];
 		return (
 			Boolean(form?.tptdNumber || form?.tptdGrade || form?.tptdValidity || form?.uefaGrade) ||
-			documents.some((d) => LICENCE_DOCUMENTS.has(d.docType as DocumentType))
+			hasAnyOf(LICENCE_DOCUMENTS, coach?.documents ?? [])
 		);
 	}
 
 	function changeSecurityManager(securityManager: boolean) {
 		if (!form) return;
-		const documents = coach?.documents ?? [];
-		if (
-			!securityManager &&
-			documents.some((d) => SECURITY_DOCUMENTS.has(d.docType as DocumentType))
-		) {
+		if (!securityManager && hasAnyOf(SECURITY_DOCUMENTS, coach?.documents ?? [])) {
 			setConfirmingDropSecurity(true);
 			return;
 		}
@@ -653,135 +647,20 @@ export function CoachDetailPage() {
 			</EditDialog>
 
 			<DetailSection title={t("admin.coaches.sections.documents")}>
+				{/* From the saved coach, so ticking a role, uploading and cancelling leaves no stray files. */}
 				<ul className="divide-y divide-border">
-					<DocumentUpload
-						entityType="COACH"
-						entityId={id as string}
-						docType="CITIZEN_CARD"
-						label={t("admin.coaches.sections.citizenCard")}
-						currentDocument={
-							coach.documents?.find((d) => d.docType === "CITIZEN_CARD") as DocumentInfo | undefined
-						}
-						onUploadComplete={() => refreshCoach()}
-						onDelete={() => refreshCoach()}
-					/>
-					{hasLicences(saved.kind ?? "COACH", saved.sports) && (
+					{coachDocumentsOf(coach).map((docType) => (
 						<DocumentUpload
+							key={docType}
 							entityType="COACH"
-							entityId={id as string}
-							docType="TPTD_CERTIFICATE"
-							label={t("admin.coaches.sections.tptdCertificate")}
-							currentDocument={
-								coach.documents?.find((d) => d.docType === "TPTD_CERTIFICATE") as
-									| DocumentInfo
-									| undefined
-							}
+							entityId={coach.id}
+							docType={docType}
+							label={coachDocumentLabel(docType)}
+							currentDocument={coach.documents?.find((d) => d.docType === docType)}
 							onUploadComplete={() => refreshCoach()}
 							onDelete={() => refreshCoach()}
 						/>
-					)}
-					{hasLicences(saved.kind ?? "COACH", saved.sports) && (
-						<DocumentUpload
-							entityType="COACH"
-							entityId={id as string}
-							docType="UEFA_LICENSE"
-							label={t("admin.coaches.sections.uefaLicense")}
-							currentDocument={
-								coach.documents?.find((d) => d.docType === "UEFA_LICENSE") as
-									| DocumentInfo
-									| undefined
-							}
-							onUploadComplete={() => refreshCoach()}
-							onDelete={() => refreshCoach()}
-						/>
-					)}
-					{hasLicences(saved.kind ?? "COACH", saved.sports) && (
-						<DocumentUpload
-							entityType="COACH"
-							entityId={id as string}
-							docType="LINK_DECLARATION"
-							label={t("admin.coaches.sections.linkDeclaration")}
-							currentDocument={
-								coach.documents?.find((d) => d.docType === "LINK_DECLARATION") as
-									| DocumentInfo
-									| undefined
-							}
-							onUploadComplete={() => refreshCoach()}
-							onDelete={() => refreshCoach()}
-						/>
-					)}
-					<DocumentUpload
-						entityType="COACH"
-						entityId={id as string}
-						docType="PHOTO"
-						label={t("admin.coaches.sections.photo")}
-						currentDocument={
-							coach.documents?.find((d) => d.docType === "PHOTO") as DocumentInfo | undefined
-						}
-						onUploadComplete={() => refreshCoach()}
-						onDelete={() => refreshCoach()}
-					/>
-					{needsCriminalRecord(coach.kind, coach.sports, coach.securityManager) && (
-						<DocumentUpload
-							entityType="COACH"
-							entityId={id as string}
-							docType="CRIMINAL_RECORD"
-							label={t("admin.coaches.sections.criminalRecord")}
-							currentDocument={
-								coach.documents?.find((d) => d.docType === "CRIMINAL_RECORD") as
-									| DocumentInfo
-									| undefined
-							}
-							onUploadComplete={() => refreshCoach()}
-							onDelete={() => refreshCoach()}
-						/>
-					)}
-					{coach.kind === "STAFF" && isPhysio(coach.staffRoles) && (
-						<DocumentUpload
-							entityType="COACH"
-							entityId={id as string}
-							docType="PHYSIO_LICENCE"
-							label={t("admin.coaches.sections.physioLicence")}
-							currentDocument={
-								coach.documents?.find((d) => d.docType === "PHYSIO_LICENCE") as
-									| DocumentInfo
-									| undefined
-							}
-							onUploadComplete={() => refreshCoach()}
-							onDelete={() => refreshCoach()}
-						/>
-					)}
-					{/* Follows the saved flag, so ticking, uploading and cancelling leaves no stray files. */}
-					{coach.securityManager && (
-						<>
-							<DocumentUpload
-								entityType="COACH"
-								entityId={id as string}
-								docType="SBV_DIPLOMA"
-								label={t("admin.coaches.sections.sbvDiploma")}
-								currentDocument={
-									coach.documents?.find((d) => d.docType === "SBV_DIPLOMA") as
-										| DocumentInfo
-										| undefined
-								}
-								onUploadComplete={() => refreshCoach()}
-								onDelete={() => refreshCoach()}
-							/>
-							<DocumentUpload
-								entityType="COACH"
-								entityId={id as string}
-								docType="SECURITY_COURSE"
-								label={t("admin.coaches.sections.securityCourse")}
-								currentDocument={
-									coach.documents?.find((d) => d.docType === "SECURITY_COURSE") as
-										| DocumentInfo
-										| undefined
-								}
-								onUploadComplete={() => refreshCoach()}
-								onDelete={() => refreshCoach()}
-							/>
-						</>
-					)}
+					))}
 				</ul>
 			</DetailSection>
 

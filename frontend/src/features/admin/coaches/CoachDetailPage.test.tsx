@@ -154,10 +154,10 @@ describe("CoachDetailPage", () => {
 		});
 
 		expect(screen.getAllByText("Cartão de Cidadão").length).toBeGreaterThanOrEqual(1);
-		expect(screen.getAllByText("Cédula de Treinador (TPTD)").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("Cédula de treinador (TPTD)").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("Licença UEFA").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("Fotografia").length).toBeGreaterThanOrEqual(1);
-		expect(screen.getAllByText("Registo Criminal").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("Registo criminal").length).toBeGreaterThanOrEqual(1);
 	});
 
 	it("should render sports as badges", async () => {
@@ -332,6 +332,7 @@ describe("CoachDetailPage", () => {
 			id: "cc000001-0000-0000-0000-000000000005",
 			name: "Tiago Ferreira",
 			fullName: "Tiago Ferreira",
+			kind: "COACH",
 			sports: ["Futsal", "Voleibol"],
 			documents: [],
 			...overrides,
@@ -341,14 +342,14 @@ describe("CoachDetailPage", () => {
 			vi.mocked(fetchCoachById).mockResolvedValueOnce(coachWith({}) as never);
 			render(<CoachDetailPage />);
 			expect(await screen.findByText("Licenças de treinador")).toBeInTheDocument();
-			expect(screen.getByText("Cédula de Treinador (TPTD)")).toBeInTheDocument();
+			expect(screen.getByText("Cédula de treinador (TPTD)")).toBeInTheDocument();
 			cleanup();
 
 			vi.mocked(fetchCoachById).mockResolvedValueOnce(coachWith({ sports: ["Voleibol"] }) as never);
 			render(<CoachDetailPage />);
 			await screen.findAllByText("Tiago Ferreira");
 			expect(screen.queryByText("Licenças de treinador")).toBeNull();
-			expect(screen.queryByText("Cédula de Treinador (TPTD)")).toBeNull();
+			expect(screen.queryByText("Cédula de treinador (TPTD)")).toBeNull();
 			expect(screen.queryByText("Licença UEFA")).toBeNull();
 		});
 
