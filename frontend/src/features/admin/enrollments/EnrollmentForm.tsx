@@ -23,7 +23,7 @@ import { levelsOpenToAdmin } from "@/utils/activityEligibility";
 import { formatDate, parseLocalDate } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
 import { idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
-import { formatSchoolYear } from "@/utils/schoolYear.ts";
+import { formatSchoolYear } from "@/utils/schoolYear";
 import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
 import { ActivitySelectionsField } from "./ActivitySelectionsField";
 import { AthleteFieldsGrid } from "./AthleteFieldsGrid";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams.ts";
+import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams";
 import { RosterEntryFields } from "@/components/form/RosterEntryFields";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";

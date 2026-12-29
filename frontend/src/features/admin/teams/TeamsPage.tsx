@@ -17,7 +17,7 @@ import {
 	type Team,
 	updateRosterEntry,
 	updateTeam,
-} from "@/api/teams.ts";
+} from "@/api/teams";
 import { ConfirmDialog, EmptyState, LoadingState, PageHeader } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";

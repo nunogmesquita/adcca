@@ -1,11 +1,11 @@
 import { useDroppable } from "@dnd-kit/core";
 import { Fragment, useState } from "react";
 import { Link } from "react-router";
-import type { RosterEntryUpdate, Team, TeamAthlete } from "@/api/teams.ts";
+import type { RosterEntryUpdate, Team, TeamAthlete } from "@/api/teams";
 import { EntityLink, ICONS, Icon } from "@/components/ui";
 import { IconButton, iconButtonClasses } from "@/components/ui/IconButton";
 import { pt, t } from "@/i18n";
-import { isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
+import { isEligibleForExameMedico } from "@/utils/fillExameMedico";
 import { AthleteChip } from "./AthleteChip";
 import { ExameMedicoDialog } from "./ExameMedicoDialog";
 import { Modelo2Dialog } from "./Modelo2Dialog";

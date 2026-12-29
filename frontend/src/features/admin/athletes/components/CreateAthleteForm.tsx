@@ -22,7 +22,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { RELATION_OPTIONS, relationLabel, SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
-import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
+import { useAthleteForm } from "@/hooks/useAthleteForm";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";

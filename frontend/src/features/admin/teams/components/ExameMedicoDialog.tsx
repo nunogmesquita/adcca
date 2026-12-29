@@ -1,4 +1,4 @@
-import type { TeamAthlete } from "@/api/teams.ts";
+import type { TeamAthlete } from "@/api/teams";
 import { t } from "@/i18n";
 import { exameMedicoFields } from "@/utils/athleteForms";
 import { exameMedicoForm, isEligibleForExameMedico } from "@/utils/fillExameMedico";

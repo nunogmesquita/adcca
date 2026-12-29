@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ActivityEnrolledAthlete } from "@/api/activities.ts";
+import type { ActivityEnrolledAthlete } from "@/api/activities";
 import { EmailParentsButton } from "./EmailParentsButton";
 
 afterEach(cleanup);

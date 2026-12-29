@@ -1,13 +1,13 @@
 import { useDraggable } from "@dnd-kit/core";
 import { useState } from "react";
 import { fetchAthleteById } from "@/api/athletes";
-import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams.ts";
+import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams";
 import { ArchivedBadge, EntityLink, ICONS, Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
-import { exameMedicoForm, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
-import { modelo2Form } from "@/utils/fillModelo2.ts";
+import { exameMedicoForm, isEligibleForExameMedico } from "@/utils/fillExameMedico";
+import { modelo2Form } from "@/utils/fillModelo2";
 import { genderKey } from "@/utils/genderKey";
 import { hasJerseyNumbers } from "@/utils/sportRules";
 import { RosterEntryDialog } from "./RosterEntryDialog";

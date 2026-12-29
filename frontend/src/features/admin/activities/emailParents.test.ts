@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ActivityEnrolledAthlete } from "@/api/activities.ts";
-import { buildMailtoBcc, parentEmailRecipients } from "./emailParents.ts";
+import type { ActivityEnrolledAthlete } from "@/api/activities";
+import { buildMailtoBcc, parentEmailRecipients } from "./emailParents";
 
 function athlete(overrides: Partial<ActivityEnrolledAthlete>): ActivityEnrolledAthlete {
 	return {

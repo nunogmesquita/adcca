@@ -65,7 +65,7 @@ import {
 	validateNif,
 	validateZipCode,
 	yesterdayIso,
-} from "@/utils/validation.ts";
+} from "@/utils/validation";
 
 type CoachSection = "personalData" | "license" | "monthlyPayment" | "sports";
 

@@ -79,7 +79,7 @@ const ExtensionPage = lazy(() =>
 	import("./pages/sports/ExtensionPage").then((m) => ({ default: m.ExtensionPage })),
 );
 const FeriasDesportivasPage = lazy(() =>
-	import("./pages/sports/FeriasDesportivasPage.tsx").then((m) => ({
+	import("./pages/sports/FeriasDesportivasPage").then((m) => ({
 		default: m.FeriasDesportivasPage,
 	})),
 );

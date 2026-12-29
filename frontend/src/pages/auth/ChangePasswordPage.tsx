@@ -1,7 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { PASSWORD_MIN_LENGTH } from "@/auth/config.ts";
+import { PASSWORD_MIN_LENGTH } from "@/auth/config";
 import { TextField } from "@/components/form";
 import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";

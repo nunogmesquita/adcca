@@ -1,8 +1,8 @@
 import { useState } from "react";
-import type { ActivityEnrolledAthlete } from "@/api/activities.ts";
+import type { ActivityEnrolledAthlete } from "@/api/activities";
 import { Button, ButtonLink } from "@/components/ui";
 import { t } from "@/i18n";
-import { buildMailtoBcc, parentEmailRecipients } from "./emailParents.ts";
+import { buildMailtoBcc, parentEmailRecipients } from "./emailParents";
 
 /**
  * Opens the OS default mail client with all ACTIVE, non-suspended parents as

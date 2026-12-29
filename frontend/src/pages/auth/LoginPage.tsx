@@ -8,7 +8,7 @@ import {
 	parseLogoutReason,
 	RETURN_TO_PARAM,
 	safeReturnPath,
-} from "@/auth/logoutReason.ts";
+} from "@/auth/logoutReason";
 import { BoloRei, EggHunt, FestiveBackdrop, FestiveCrest, SnowCap } from "@/components/festive";
 import { ChoiceCards, TextField } from "@/components/form";
 import { Alert, Button, Crest, ICONS, Icon } from "@/components/ui";

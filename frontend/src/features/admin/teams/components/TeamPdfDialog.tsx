@@ -1,7 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { type AthleteDetail, fetchAthleteById } from "@/api/athletes";
-import type { TeamAthlete } from "@/api/teams.ts";
+import type { TeamAthlete } from "@/api/teams";
 import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { BulkSelectionList } from "@/features/admin/shared/BulkSelectionList";
 import { useCheckboxSet } from "@/features/admin/shared/useCheckboxSet";
