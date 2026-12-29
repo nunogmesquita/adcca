@@ -5,7 +5,6 @@ import {
 	fetchEvaluations,
 	type PlayerEvaluation,
 	saveEvaluations,
-	type TeamEvaluations,
 } from "@/api/certification";
 import {
 	Alert,
@@ -17,6 +16,7 @@ import {
 	SegmentedControl,
 } from "@/components/ui";
 import { showSuccess } from "@/components/ui/SuccessToast";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 import { PlayerEvaluationRow } from "./components/PlayerEvaluationRow";
@@ -30,24 +30,16 @@ const ROUNDS: readonly EvaluationRound[] = [1, 2];
 /** The behaviour evaluation of a team, twice a season. Only the direction fills it in and sees it. */
 export function EvaluationsPage() {
 	const { teamId = "" } = useParams();
-	const [team, setTeam] = useState<TeamEvaluations | null>(null);
+	const {
+		data: team,
+		status,
+		error: loadError,
+		setData: setTeam,
+	} = useAsync(() => fetchEvaluations(teamId), [teamId]);
 	const [round, setRound] = useState<EvaluationRound>(1);
 	const [changes, setChanges] = useState<Changes>(NO_CHANGES);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		let current = true;
-		fetchEvaluations(teamId)
-			.then((loaded) => current && setTeam(loaded))
-			.catch((err) => {
-				if (!current) return;
-				setError(errorMessage(err, t("admin.certification.evaluation.errorLoad")));
-			});
-		return () => {
-			current = false;
-		};
-	}, [teamId]);
 
 	const dirty = ROUNDS.some((r) => Object.keys(changes[r]).length > 0);
 	// Closing the tab with a squad half rated would lose it all.
@@ -93,8 +85,11 @@ export function EvaluationsPage() {
 					})
 				}
 			/>
+			{status === "error" && (
+				<Alert>{errorMessage(loadError, t("admin.certification.evaluation.errorLoad"))}</Alert>
+			)}
 			{error && <Alert>{error}</Alert>}
-			{!team && !error && <LoadingState />}
+			{status === "loading" && <LoadingState />}
 			{team?.players.length === 0 && (
 				<EmptyState message={t("admin.certification.evaluation.empty")} />
 			)}

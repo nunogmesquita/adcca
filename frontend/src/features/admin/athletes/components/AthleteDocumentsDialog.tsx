@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { AthleteDetail } from "@/api/athletes";
 import { fetchParentById } from "@/api/parents";
 import { Alert, Button, Dialog, LoadingState } from "@/components/ui";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { downloadFilesZip, fetchDocumentBytes } from "@/utils/documentDownload";
 import { type ExameMedicoData, exameMedicoForm } from "@/utils/fillExameMedico";
@@ -54,32 +55,14 @@ export function AthleteDocumentsDialog({
 	exameMedico,
 	onClose,
 }: AthleteDocumentsDialogProps) {
-	const [parentCc, setParentCc] = useState<{ url: string | null; fileName?: string } | null>(null);
-	const [loading, setLoading] = useState(true);
+	const parent = useAsync(() => fetchParentById(athlete.parent.id), [athlete.parent.id]);
+	const parentCc = parent.data?.documents?.find((d) => d.docType === "CITIZEN_CARD");
+	const loading = parent.status === "loading";
 	// Everything that exists is ticked until the admin unticks it.
 	const [unticked, setUnticked] = useState<Set<string>>(new Set());
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState<string | null>(null);
 	const [failed, setFailed] = useState(false);
-
-	useEffect(() => {
-		let cancelled = false;
-		fetchParentById(athlete.parent.id)
-			.then((parent) => {
-				if (cancelled) return;
-				const doc = parent.documents?.find((d) => d.docType === "CITIZEN_CARD");
-				setParentCc({ url: doc?.downloadUrl ?? null, fileName: doc?.fileName });
-			})
-			.catch(() => {
-				if (!cancelled) setParentCc({ url: null });
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [athlete.parent.id]);
 
 	const name = safeName(athlete.name);
 	const photo = athlete.documents.find((d) => d.docType === "PHOTO");
@@ -118,9 +101,13 @@ export function AthleteDocumentsDialog({
 		{
 			key: "parentCc",
 			label: t("admin.athletes.documentsBundle.parentCc"),
-			available: parentCc?.url != null,
+			available: parentCc?.downloadUrl != null,
 			build: () =>
-				stored(parentCc?.url ?? null, t("common.downloads.docPrefixParentCc"), parentCc?.fileName),
+				stored(
+					parentCc?.downloadUrl ?? null,
+					t("common.downloads.docPrefixParentCc"),
+					parentCc?.fileName,
+				),
 		},
 	];
 

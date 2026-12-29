@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { type CoachSession, fetchMySessions } from "@/api/coachSessions";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
@@ -14,24 +14,14 @@ export function useUpcomingSessions(enabled: boolean): {
 	today: string;
 } {
 	const today = todayIso();
-	const [sessions, setSessions] = useState<CoachSession[] | null>(null);
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		if (!enabled) return;
-		let cancelled = false;
-		setError(null);
-		fetchMySessions(today, addDays(today, DAYS_AHEAD))
-			.then((list) => {
-				if (!cancelled) setSessions(list);
-			})
-			.catch((err) => {
-				if (!cancelled) setError(errorMessage(err, t("coach.dashboard.sessionsError")));
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [enabled, today]);
-
-	return { sessions, error, today };
+	const { data, status, error } = useAsync(
+		() => fetchMySessions(today, addDays(today, DAYS_AHEAD)),
+		[today],
+		enabled,
+	);
+	return {
+		sessions: data,
+		error: status === "error" ? errorMessage(error, t("coach.dashboard.sessionsError")) : null,
+		today,
+	};
 }

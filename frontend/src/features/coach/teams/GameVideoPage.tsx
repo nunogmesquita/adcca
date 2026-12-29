@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGameExtras";
+import { addMedia, fetchMedia, removeMedia } from "@/api/coachGameExtras";
 import { Alert, LoadingState } from "@/components/ui";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 import { MediaLinksPanel } from "../components/MediaLinksPanel";
@@ -15,16 +15,14 @@ import { useTeamContext } from "./TeamContext";
 export function GameVideoPage() {
 	const { teamId } = useTeamContext();
 	const { event } = useGame();
-	const [links, setLinks] = useState<MediaLink[] | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const {
+		data: links,
+		status,
+		error,
+		setData: setLinks,
+	} = useAsync(() => fetchMedia(teamId, event.id), [teamId, event.id]);
 
-	useEffect(() => {
-		fetchMedia(teamId, event.id)
-			.then(setLinks)
-			.catch((err) => setError(errorMessage(err, t("coach.media.error"))));
-	}, [teamId, event.id]);
-
-	if (error) return <Alert>{error}</Alert>;
+	if (status === "error") return <Alert>{errorMessage(error, t("coach.media.error"))}</Alert>;
 	if (!links) return <LoadingState />;
 
 	return (
@@ -34,11 +32,11 @@ export function GameVideoPage() {
 				links={links}
 				onAdd={async (input) => {
 					const created = await addMedia(teamId, event.id, input);
-					setLinks((list) => [...(list ?? []), created]);
+					setLinks((list) => [...list, created]);
 				}}
 				onRemove={async (id) => {
 					await removeMedia(teamId, event.id, id);
-					setLinks((list) => (list ?? []).filter((l) => l.id !== id));
+					setLinks((list) => list.filter((l) => l.id !== id));
 				}}
 			/>
 		</div>

@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ImportSource } from "@/api/coachTeams";
 import { EmptyState, LoadingState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 
@@ -30,37 +31,23 @@ export function ImportFromTeamDialog({
 	replaces,
 	unsaved = false,
 }: ImportFromTeamDialogProps) {
-	const [sources, setSources] = useState<ImportSource[] | null>(null);
+	const { data: sources, status, error: loadError } = useAsync(loadSources, []);
 	const [picked, setPicked] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		let cancelled = false;
-		loadSources()
-			.then((found) => {
-				if (!cancelled) setSources(found);
-			})
-			.catch((err) => {
-				if (cancelled) return;
-				setSources([]);
-				setError(errorMessage(err, t("coach.importTeam.error")));
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [loadSources]);
+	const [importError, setImportError] = useState<string | null>(null);
+	const error =
+		status === "error" ? errorMessage(loadError, t("coach.importTeam.error")) : importError;
 
 	const submit = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
 		const source = sources?.find((s) => s.teamId === picked);
 		if (!source) return;
 		setSaving(true);
-		setError(null);
+		setImportError(null);
 		try {
 			await onImport(source);
 		} catch (err) {
-			setError(errorMessage(err, t("coach.importTeam.error")));
+			setImportError(errorMessage(err, t("coach.importTeam.error")));
 		} finally {
 			setSaving(false);
 		}
@@ -74,8 +61,8 @@ export function ImportFromTeamDialog({
 				<p className="text-sm text-text-light">{hint}</p>
 				{error && <Alert className="mt-3">{error}</Alert>}
 
-				{sources === null && <LoadingState className="mt-4" />}
-				{sources?.length === 0 && !error && (
+				{status === "loading" && <LoadingState className="mt-4" />}
+				{sources?.length === 0 && (
 					<EmptyState variant="section" message={t("coach.importTeam.empty")} className="mt-4" />
 				)}
 				{sources && sources.length > 0 && (

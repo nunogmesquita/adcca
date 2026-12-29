@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { type SetStateAction, useCallback, useEffect, useState } from "react";
 
 export type AsyncState<T> =
 	| { status: "loading"; data: null; error: null }
@@ -8,13 +8,14 @@ export type AsyncState<T> =
 /**
  * Runs [load] on mount and whenever [deps] change, and tracks its result. A response that arrives
  * after a newer request started, or after unmount, is dropped, so a slow first answer never
- * overwrites a newer one. `reload` runs it again, for a retry button.
+ * overwrites a newer one. `reload` runs it again, for a retry button; `setData` puts what a save
+ * answered in place of what was loaded.
  */
 export function useAsync<T>(
 	load: () => Promise<T>,
 	deps: readonly unknown[],
 	enabled = true,
-): AsyncState<T> & { reload: () => void } {
+): AsyncState<T> & { reload: () => void; setData: (next: SetStateAction<T>) => void } {
 	const [state, setState] = useState<AsyncState<T>>({
 		status: "loading",
 		data: null,
@@ -22,6 +23,12 @@ export function useAsync<T>(
 	});
 	const [attempt, setAttempt] = useState(0);
 	const reload = useCallback(() => setAttempt((n) => n + 1), []);
+	const setData = useCallback((next: SetStateAction<T>) => {
+		setState((s) => {
+			if (!(next instanceof Function)) return { status: "ready", data: next, error: null };
+			return s.status === "ready" ? { ...s, data: next(s.data) } : s;
+		});
+	}, []);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the caller's deps decide when to load again
 	useEffect(() => {
@@ -37,5 +44,5 @@ export function useAsync<T>(
 		};
 	}, [...deps, enabled, attempt]);
 
-	return { ...state, reload };
+	return { ...state, reload, setData };
 }

@@ -1,41 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchPublicNews, type NewsArticle } from "@/api/news";
 import { Button, Dialog, HtmlContent, Icon } from "@/components/ui";
+import { useAsync } from "@/hooks/useAsync";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useSwipe } from "@/hooks/useSwipe";
 import { t } from "@/i18n";
 import { formatLongDate } from "@/utils/dateUtils";
 
 const AUTO_ROTATE_MS = 5000;
+const NO_NEWS: NewsArticle[] = [];
 
 export function NewsSection() {
-	const [articles, setArticles] = useState<NewsArticle[]>([]);
+	const news = useAsync(fetchPublicNews, []);
+	const articles = news.data ?? NO_NEWS;
+	const loading = news.status === "loading";
 	const [activeIndex, setActiveIndex] = useState(0);
 	const [selectedArticle, setSelectedArticle] = useState<NewsArticle | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState(false);
 	const [paused, setPaused] = useState(false);
 	const reducedMotion = usePrefersReducedMotion();
-
-	useEffect(() => {
-		let cancelled = false;
-		fetchPublicNews()
-			.then((results) => {
-				if (cancelled) return;
-				setArticles(results);
-				setActiveIndex(0);
-			})
-			.catch(() => {
-				if (!cancelled) setError(true);
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false);
-			});
-
-		return () => {
-			cancelled = true;
-		};
-	}, []);
 
 	useEffect(() => {
 		if (articles.length < 2 || paused || reducedMotion) return;
@@ -62,7 +44,7 @@ export function NewsSection() {
 	const featured = articles[activeIndex];
 
 	// News is extra: with nothing to show (or a failed load) the section stays out of the way.
-	if (!loading && (error || articles.length === 0)) return null;
+	if (!loading && articles.length === 0) return null;
 
 	return (
 		<section className="bg-surface py-20">

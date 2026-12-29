@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { DeletionImpact } from "@/api/activities";
 import { Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
 import { TypedConfirmDialog } from "@/components/ui/TypedConfirmDialog";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 
@@ -35,26 +36,18 @@ export function HistoryDeleteDialog({
 	onDelete,
 	onCancel,
 }: Readonly<HistoryDeleteDialogProps>) {
-	const [impact, setImpact] = useState<DeletionImpact | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const { data: impact, status, error: loadError } = useAsync(loadImpact, []);
+	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
-
-	// Loaded once per dialog: callers may pass a new function on every render.
-	const load = useRef(loadImpact);
-	useEffect(() => {
-		load
-			.current()
-			.then(setImpact)
-			.catch((err: unknown) => setError(errorMessage(err, t("common.loadError"))));
-	}, []);
+	const error = status === "error" ? errorMessage(loadError, t("common.loadError")) : deleteError;
 
 	async function remove(confirm: string | null) {
 		setBusy(true);
-		setError(null);
+		setDeleteError(null);
 		try {
 			await onDelete(confirm);
 		} catch (err) {
-			setError(
+			setDeleteError(
 				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.delete") })),
 			);
 			setBusy(false);
@@ -85,7 +78,7 @@ export function HistoryDeleteDialog({
 
 	return (
 		<Dialog open onClose={onCancel} title={title} maxWidth="max-w-md">
-			{impact === null && !error ? (
+			{status === "loading" ? (
 				<LoadingState />
 			) : (
 				<p className="text-sm text-text-light">

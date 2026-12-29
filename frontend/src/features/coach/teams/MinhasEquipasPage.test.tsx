@@ -107,9 +107,7 @@ describe("MinhasEquipasPage", () => {
 
 		show();
 
-		expect(await screen.findByRole("status")).toHaveTextContent(
-			"não está associada a um treinador",
-		);
+		expect(await screen.findByText(/não está associada a um treinador/)).toBeInTheDocument();
 		expect(screen.queryByRole("alert")).toBeNull();
 		expect(screen.queryByText("Não tem equipas atribuídas para esta época.")).toBeNull();
 	});

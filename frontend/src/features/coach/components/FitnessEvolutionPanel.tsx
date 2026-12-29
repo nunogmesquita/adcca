@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	type FitnessMetricEvolution,
 	type FitnessPlayerEvolution,
@@ -8,6 +8,7 @@ import {
 import { type SortableColumn, SortableTable } from "@/components/table/SortableTable";
 import { Alert, Badge, Button, ChipGroup, EmptyState, LoadingState } from "@/components/ui";
 import { Avatar } from "@/components/ui/Avatar";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 import { initials } from "@/utils/initials";
@@ -33,27 +34,12 @@ const lastOf = (player: FitnessPlayerEvolution) => player.points.at(-1)?.value ?
  * first, with the chosen player's chart against the team's average beside it.
  */
 export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPanelProps) {
-	const [metrics, setMetrics] = useState<FitnessMetricEvolution[] | null>(null);
+	const evolution = useAsync(() => fetchFitnessEvolution(teamId), [teamId]);
+	const metrics = evolution.data;
 	const [metricId, setMetricId] = useState<string | null>(null);
 	const [playerId, setPlayerId] = useState<string | null>(null);
 	const [downloading, setDownloading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		let current = true;
-		setMetrics(null);
-		setError(null);
-		fetchFitnessEvolution(teamId)
-			.then((loaded) => current && setMetrics(loaded))
-			.catch((err) => {
-				if (!current) return;
-				setMetrics([]);
-				setError(errorMessage(err, t("coach.physical.fitness.errorLoad")));
-			});
-		return () => {
-			current = false;
-		};
-	}, [teamId]);
 
 	const metric = metrics?.find((m) => m.metricId === metricId) ?? metrics?.[0] ?? null;
 	const player =
@@ -94,11 +80,12 @@ export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPane
 					</Button>
 				)}
 			</div>
-			{error && <Alert>{error}</Alert>}
-			{metrics === null && <LoadingState />}
-			{metrics?.length === 0 && !error && (
-				<EmptyState message={t("coach.physical.fitness.empty")} />
+			{evolution.status === "error" && (
+				<Alert>{errorMessage(evolution.error, t("coach.physical.fitness.errorLoad"))}</Alert>
 			)}
+			{error && <Alert>{error}</Alert>}
+			{evolution.status === "loading" && <LoadingState />}
+			{metrics?.length === 0 && <EmptyState message={t("coach.physical.fitness.empty")} />}
 			{metrics && metric && player && (
 				<>
 					<ChipGroup

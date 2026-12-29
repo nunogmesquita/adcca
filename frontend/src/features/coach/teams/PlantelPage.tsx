@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { type AttendanceSummary, fetchAttendanceSummary } from "@/api/coachAttendance";
-import { fetchPhysicalOverview, type PhysicalAthlete } from "@/api/coachPhysical";
+import { fetchAttendanceSummary } from "@/api/coachAttendance";
+import { fetchPhysicalOverview } from "@/api/coachPhysical";
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
 import { Alert, EmptyState, LoadingState } from "@/components/ui";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 import { hasJerseyNumbers } from "@/utils/sportRules";
@@ -14,6 +15,12 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 type SortField = "jersey" | "name" | "status";
 
+const NOBODY: SquadAthlete[] = [];
+
+function byAthlete<T extends { athleteId: string }>(rows: T[] | null): Map<string, T> {
+	return new Map((rows ?? []).map((row) => [row.athleteId, row]));
+}
+
 /** The injured first. */
 const availabilityRank = (athlete: SquadAthlete) => (athlete.injury ? 0 : 1);
 
@@ -23,12 +30,14 @@ export function PlantelPage() {
 	const features = useTeamFeatures();
 	const showPositions = features.showPositions;
 	const showJersey = hasJerseyNumbers(sport);
-	const [squad, setSquad] = useState<SquadAthlete[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
+	const { data, status, error, setData: setSquad } = useAsync(() => fetchSquad(teamId), [teamId]);
+	const squad = data ?? NOBODY;
 	const [sortBy, setSortBy] = useState<SortField>(showJersey ? "jersey" : "name");
-	const [attendance, setAttendance] = useState<Map<string, AttendanceSummary>>(new Map());
-	const [physical, setPhysical] = useState<Map<string, PhysicalAthlete>>(new Map());
+	// Attendance and physical load are extras: if they can't be loaded, the list still works.
+	const summaries = useAsync(() => fetchAttendanceSummary(teamId), [teamId]).data;
+	const attendance = useMemo(() => byAthlete(summaries), [summaries]);
+	const loads = useAsync(() => fetchPhysicalOverview(teamId), [teamId], features.physical).data;
+	const physical = useMemo(() => byAthlete(loads), [loads]);
 	// The open player lives in the address (?atleta=), so coming back from their record
 	// opens their dialog again.
 	const [params, setParams] = useSearchParams();
@@ -43,56 +52,6 @@ export function PlantelPage() {
 			},
 			{ replace: true },
 		);
-
-	useEffect(() => {
-		let cancelled = false;
-		setLoading(true);
-		setError(null);
-		fetchSquad(teamId)
-			.then((data) => {
-				if (!cancelled) setSquad(data);
-			})
-			.catch((err) => {
-				if (!cancelled) {
-					setSquad([]);
-					setError(errorMessage(err, t("coach.plantel.errorLoad")));
-				}
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [teamId]);
-
-	useEffect(() => {
-		let cancelled = false;
-		// Attendance is a bonus on the squad list: if it can't be loaded, the list still works.
-		fetchAttendanceSummary(teamId)
-			.then((summary) => {
-				if (!cancelled) setAttendance(new Map(summary.map((s) => [s.athleteId, s])));
-			})
-			.catch(() => undefined);
-		return () => {
-			cancelled = true;
-		};
-	}, [teamId]);
-
-	useEffect(() => {
-		let cancelled = false;
-		setPhysical(new Map());
-		if (!features.physical) return;
-		// Like attendance, the load only adds to the list.
-		fetchPhysicalOverview(teamId)
-			.then((athletes) => {
-				if (!cancelled) setPhysical(new Map(athletes.map((a) => [a.athleteId, a])));
-			})
-			.catch(() => undefined);
-		return () => {
-			cancelled = true;
-		};
-	}, [teamId, features.physical]);
 
 	const sortedSquad = useMemo(() => sortSquad(squad, sortBy), [squad, sortBy]);
 
@@ -122,15 +81,13 @@ export function PlantelPage() {
 				)}
 			</div>
 
-			{error && <Alert>{error}</Alert>}
+			{status === "error" && <Alert>{errorMessage(error, t("coach.plantel.errorLoad"))}</Alert>}
 
-			{loading && <LoadingState />}
+			{status === "loading" && <LoadingState />}
 
-			{!loading && !error && squad.length === 0 && (
-				<EmptyState variant="card" message={t("coach.plantel.noAthletes")} />
-			)}
+			{data?.length === 0 && <EmptyState variant="card" message={t("coach.plantel.noAthletes")} />}
 
-			{!loading && squad.length > 0 && (
+			{squad.length > 0 && (
 				<SquadList
 					athletes={sortedSquad}
 					onSelect={setSelectedAthlete}
@@ -141,7 +98,7 @@ export function PlantelPage() {
 				/>
 			)}
 
-			{!loading && !error && features.physical && (
+			{status === "ready" && features.physical && (
 				<TeamPhysicalSection teamId={teamId} teamName={teamName} />
 			)}
 

@@ -1,13 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-	fetchSeasonLogs,
-	fetchSeasonResults,
-	type SeasonGameLog,
-	type SeasonGameResult,
-} from "@/api/coachGameExtras";
-import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
+import { fetchSeasonLogs, fetchSeasonResults } from "@/api/coachGameExtras";
+import { fetchSquad } from "@/api/coachTeams";
 import { Alert, EmptyState, LoadingState } from "@/components/ui";
 import { CLUB_NAME } from "@/features/games/gameRules";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 import { playerFaces } from "../components/PlayerName";
@@ -29,27 +25,16 @@ export function SeasonStatsPage() {
 function ResultsSeasonStats() {
 	const { teamId } = useTeamContext();
 	const features = useTeamFeatures();
-	const [games, setGames] = useState<SeasonGameResult[] | null>(null);
-	const [squad, setSquad] = useState<SquadAthlete[]>([]);
-	const [error, setError] = useState<string | null>(null);
+	const { data: games, status, error } = useAsync(() => fetchSeasonResults(teamId), [teamId]);
+	const names = usePlayerFaces(teamId);
 	const [filter, setFilter] = useSeasonFilter(teamId);
-
-	useEffect(() => {
-		fetchSquad(teamId)
-			.then(setSquad)
-			.catch(() => undefined);
-		fetchSeasonResults(teamId)
-			.then(setGames)
-			.catch((err) => setError(errorMessage(err, t("coach.season.errorLoad"))));
-	}, [teamId]);
 
 	const season = useMemo(
 		() => (games ? resultsSeasonOf(filterGames(games, filter)) : null),
 		[games, filter],
 	);
-	const names = useMemo(() => playerFaces(squad), [squad]);
 
-	if (error) return <Alert>{error}</Alert>;
+	if (status === "error") return <Alert>{errorMessage(error, t("coach.season.errorLoad"))}</Alert>;
 	if (!season) return <LoadingState />;
 	if (games?.length === 0)
 		return <EmptyState variant="card" message={t("coach.season.emptyResults")} />;
@@ -81,26 +66,14 @@ function ResultsSeasonStats() {
 function LiveSeasonStats() {
 	const { teamId } = useTeamContext();
 	const features = useTeamFeatures();
-	const [allLogs, setLogs] = useState<SeasonGameLog[] | null>(null);
+	const { data: allLogs, status, error } = useAsync(() => fetchSeasonLogs(teamId), [teamId]);
+	const names = usePlayerFaces(teamId);
 	const [filter, setFilter] = useSeasonFilter(teamId);
 	const logs = useMemo(() => (allLogs ? filterGames(allLogs, filter) : null), [allLogs, filter]);
-	const [squad, setSquad] = useState<SquadAthlete[]>([]);
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		// The squad only supplies names and photos; the numbers do not need it.
-		fetchSquad(teamId)
-			.then(setSquad)
-			.catch(() => undefined);
-		fetchSeasonLogs(teamId)
-			.then(setLogs)
-			.catch((err) => setError(errorMessage(err, t("coach.season.errorLoad"))));
-	}, [teamId]);
 
 	const season = useMemo(() => (logs ? seasonOf(logs) : null), [logs]);
-	const names = useMemo(() => playerFaces(squad), [squad]);
 
-	if (error) return <Alert>{error}</Alert>;
+	if (status === "error") return <Alert>{errorMessage(error, t("coach.season.errorLoad"))}</Alert>;
 	if (!season) return <LoadingState />;
 	if (allLogs?.length === 0) return <EmptyState variant="card" message={t("coach.season.empty")} />;
 
@@ -130,6 +103,12 @@ function LiveSeasonStats() {
 			)}
 		</div>
 	);
+}
+
+/** The names and photos of the squad. The numbers do not need them, so a failed load is left out. */
+function usePlayerFaces(teamId: string) {
+	const { data } = useAsync(() => fetchSquad(teamId), [teamId]);
+	return useMemo(() => playerFaces(data ?? []), [data]);
 }
 
 /** The filter of the season's games, remembered per team on this device. */

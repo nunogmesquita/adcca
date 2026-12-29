@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
 import type { AtStake } from "@/api/coachCalendar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { TypedConfirmDialog } from "@/components/ui/TypedConfirmDialog";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 
 interface DeleteGameConfirmProps {
@@ -31,23 +31,12 @@ export function DeleteGameConfirm({
 	onConfirm,
 	onCancel,
 }: DeleteGameConfirmProps) {
-	const [stake, setStake] = useState<AtStake | null>(null);
-	const [failed, setFailed] = useState(false);
+	const { data: stake, status } = useAsync(loadAtStake, []);
 
-	useEffect(() => {
-		let cancelled = false;
-		loadAtStake()
-			.then((s) => !cancelled && setStake(s))
-			.catch(() => !cancelled && setFailed(true));
-		return () => {
-			cancelled = true;
-		};
-	}, [loadAtStake]);
-
-	// Without knowing what is at stake, ask for the typed word to be safe.
+	if (status === "loading") return null;
 	const items = stake ? atStakeItems(stake) : [];
-	if (stake === null && !failed) return null;
-	if (failed || items.length > 0) {
+	// Without knowing what is at stake, ask for the typed word to be safe.
+	if (status === "error" || items.length > 0) {
 		return (
 			<TypedConfirmDialog
 				title={t("games.atStake.title")}

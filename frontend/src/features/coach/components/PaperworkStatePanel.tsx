@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { StatusKind } from "@/components/ui/status";
+import { useAsync } from "@/hooks/useAsync";
 import { errorMessage } from "@/utils/errorMessage";
 
 /** What a paperwork panel shows: whether it applies, and where it stands this season. */
@@ -43,31 +44,20 @@ export function PaperworkStatePanel<S extends string>({
 	savedText,
 	card = false,
 }: PaperworkStatePanelProps<S>) {
-	const [state, setState] = useState<PaperworkState<S> | null>(null);
+	const { data: state, status, error: loadError, setData: setState } = useAsync(load, []);
 	const [saved, setSaved] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: loads once per panel; load is a new function each render
-	useEffect(() => {
-		let current = true;
-		load()
-			.then((loaded) => current && setState(loaded))
-			.catch((err) => current && setError(errorMessage(err, errorLoad)));
-		return () => {
-			current = false;
-		};
-	}, []);
-
-	if (error && !state) return <Alert>{error}</Alert>;
+	if (status === "error") return <Alert>{errorMessage(loadError, errorLoad)}</Alert>;
 	if (!state?.applies) return null;
 
-	const pick = async (status: S) => {
+	const pick = async (picked: S) => {
 		const before = state;
-		setState({ ...state, status });
+		setState({ ...state, status: picked });
 		setSaved(false);
 		setError(null);
 		try {
-			setState(await save(status));
+			setState(await save(picked));
 			setSaved(true);
 		} catch (err) {
 			setState(before);
