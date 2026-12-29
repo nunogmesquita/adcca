@@ -224,7 +224,6 @@ export async function applyEmailChange(id: string): Promise<void> {
 export async function rejectEmailChange(id: string, reason: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/parent-changes/${id}/reject`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ reason }),
 	});
 }

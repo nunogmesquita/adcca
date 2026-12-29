@@ -68,7 +68,6 @@ export async function fetchGuardianCoaches(): Promise<GuardianCoaches[]> {
 export async function linkCoachChild(coachId: string, athleteId: string): Promise<void> {
 	await authFetch(`${BASE}/${coachId}/children`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ athleteId }),
 	});
 }

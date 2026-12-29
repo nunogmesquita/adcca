@@ -1,6 +1,6 @@
 import { authFetch } from "@/api/authFetch";
 import { confirmUpload, type DocumentInfo, requestUploadUrl, uploadFileToS3 } from "./documents";
-import { API_BASE_URL, publicFetch } from "./http";
+import { API_BASE_URL, publicFetch, verifiedHeaders } from "./http";
 
 // --- Types ---
 
@@ -152,11 +152,9 @@ export async function submitEquipmentOrder(
 	request: CreateEquipmentOrderRequest,
 	token: string | undefined,
 ): Promise<EquipmentOrderResponse> {
-	const headers: Record<string, string> = { "Content-Type": "application/json" };
-	if (token) headers["X-Parent-Verification"] = token;
 	const response = await publicFetch(`${API_BASE_URL}/api/v1/equipment/orders`, {
 		method: "POST",
-		headers,
+		headers: verifiedHeaders(token),
 		body: JSON.stringify(request),
 	});
 	return response.json();

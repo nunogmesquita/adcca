@@ -1,6 +1,6 @@
 import { t } from "@/i18n";
 import type { IdDocumentType } from "@/utils/idDocuments";
-import { API_BASE_URL, publicFetch } from "./http";
+import { API_BASE_URL, publicFetch, verifiedHeaders } from "./http";
 
 // --- Public: Active season ---
 
@@ -154,15 +154,6 @@ export interface EnrollmentSubmissionResponse {
 
 // --- Parent email-OTP verification (gates sign-ups, renewal / add / cancel) ---
 
-const VERIFICATION_HEADER = "X-Parent-Verification";
-
-/** Builds request headers including the verification token when provided. */
-function verifiedHeaders(token?: string): Record<string, string> {
-	const headers: Record<string, string> = { "Content-Type": "application/json" };
-	if (token) headers[VERIFICATION_HEADER] = token;
-	return headers;
-}
-
 /**
  * A new athlete's sign-up; [token] must verify the request's parent email. [idempotencyKey] is one
  * per filled-in form, so a resend after a dropped connection gets the first result back instead of
@@ -192,7 +183,6 @@ export async function requestVerificationCode(email: string): Promise<void> {
 		`${API_BASE_URL}/api/v1/enrollments/verify/request`,
 		{
 			method: "POST",
-			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ email }),
 		},
 		t("common.loadError"),
@@ -211,7 +201,6 @@ export async function confirmVerificationCode(
 ): Promise<VerificationTokenResponse> {
 	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments/verify/confirm`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ email, code }),
 	});
 	return response.json();
@@ -344,7 +333,6 @@ export async function matchAthlete(
 ): Promise<AthleteMatchResponse> {
 	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments/athletes/match`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(request),
 		signal,
 	});

@@ -103,6 +103,11 @@ export function isConnectionFailure(err: unknown): boolean {
 	return err instanceof ApiError ? err.status >= 500 : true;
 }
 
+/** Sends the token a parent got by confirming the code sent to their email, when they have one. */
+export function verifiedHeaders(token?: string): Record<string, string> {
+	return token ? { "X-Parent-Verification": token } : {};
+}
+
 /** fetch for the public API: JSON requests, and an ApiError (see throwIfNotOk) on failure. */
 export async function publicFetch(
 	url: string,

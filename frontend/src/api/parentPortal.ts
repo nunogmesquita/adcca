@@ -1,7 +1,7 @@
 import type { IdDocumentType } from "@/utils/idDocuments";
 import { downloadBlob } from "@/utils/pdfUtils";
 import type { GalleryAlbumDetail } from "./gallery";
-import { API_BASE_URL, ApiError, networkFetch, throwIfNotOk } from "./http";
+import { API_BASE_URL, ApiError, networkFetch, throwIfNotOk, verifiedHeaders } from "./http";
 import { getParentVerificationToken, setParentVerificationToken } from "./parentVerification";
 
 /**
@@ -12,7 +12,6 @@ import { getParentVerificationToken, setParentVerificationToken } from "./parent
 
 export const PORTAL_SESSION_EXPIRED = "PORTAL_SESSION_EXPIRED";
 export const NOT_A_PARENT = "NOT_A_PARENT";
-const HEADER = "X-Parent-Verification";
 
 export interface PortalActivityLabel {
 	name: string;
@@ -292,7 +291,7 @@ async function portalFetch(path: string, init?: RequestInit): Promise<Response> 
 		...init,
 		headers: {
 			"Content-Type": "application/json",
-			[HEADER]: token(),
+			...verifiedHeaders(token()),
 			...(init?.headers as Record<string, string>),
 		},
 	});

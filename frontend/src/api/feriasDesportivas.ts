@@ -1,6 +1,6 @@
 import { t } from "@/i18n";
 import type { PublicEditionEnrollmentResponse } from "./colonias";
-import { API_BASE_URL, publicFetch } from "./http";
+import { API_BASE_URL, publicFetch, verifiedHeaders } from "./http";
 
 // --- Types ---
 
@@ -192,13 +192,11 @@ export async function submitFeriasDesportivasEnrollment(
 	request: PublicFeriasDesportivasEnrollmentRequest,
 	verificationToken?: string,
 ): Promise<PublicEditionEnrollmentResponse> {
-	const headers: Record<string, string> = { "Content-Type": "application/json" };
-	if (verificationToken) headers["X-Parent-Verification"] = verificationToken;
 	const response = await publicFetch(
 		`${API_BASE_URL}/api/v1/ferias-desportivas/enrollments`,
 		{
 			method: "POST",
-			headers,
+			headers: verifiedHeaders(verificationToken),
 			body: JSON.stringify(request),
 		},
 		t("enrollment.submitError"),
