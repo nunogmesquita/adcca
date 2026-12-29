@@ -36,7 +36,6 @@ export { ErrorFallback } from "./ErrorFallback";
 export { ErrorToast, reportRequestFailure } from "./ErrorToast";
 export { FullScreenDialog } from "./FullScreenDialog";
 export { HtmlContent } from "./HtmlContent";
-export type { IconConcept } from "./Icon";
 export { ICONS, Icon } from "./Icon";
 export { IconButton, iconButtonClasses } from "./IconButton";
 export { ImageLightbox } from "./ImageLightbox";

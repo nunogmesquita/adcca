@@ -6269,7 +6269,6 @@ export const pt = {
 			author: "Autor",
 			players: "Nº de jogadores",
 			playersShort: "{{count}} jogadores",
-			minutesShort: "{{count}} min",
 			favourite: {
 				star: "Favorito: {{name}}",
 				add: "Juntar aos favoritos",
