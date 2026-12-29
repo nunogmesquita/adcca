@@ -14,22 +14,8 @@ export interface DuplicateReview {
 
 const BASE = `${API_BASE_URL}/api/v1/admin`;
 
-export async function resolveDuplicateReview(id: string): Promise<void> {
-	await authFetch(`${BASE}/duplicate-reviews/${id}/resolve`, { method: "POST" });
-}
-
 export async function dismissDuplicateReview(id: string): Promise<void> {
 	await authFetch(`${BASE}/duplicate-reviews/${id}/dismiss`, { method: "POST" });
-}
-
-export async function reassignEnrollment(
-	enrollmentId: string,
-	targetAthleteId: string,
-): Promise<void> {
-	await authFetch(`${BASE}/enrollments/${enrollmentId}/reassign`, {
-		method: "POST",
-		body: JSON.stringify({ targetAthleteId }),
-	});
 }
 
 export interface MergeAthleteView {

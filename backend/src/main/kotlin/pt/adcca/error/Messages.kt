@@ -460,10 +460,7 @@ object Messages {
     const val ENROLLMENT_ALREADY_SETTLED = "As faturas desta inscrição já foram acertadas"
     const val INVOICE_ADJUSTMENT_DUPLICATE = "Cada fatura só pode ter uma decisão"
 
-    // Enrollment reassignment (duplicate resolution)
-    const val ENROLLMENT_REASSIGN_SAME_ATHLETE = "A inscrição já pertence a este atleta"
-    const val ENROLLMENT_REASSIGN_TARGET_ALREADY_ENROLLED =
-        "O atleta de destino já está inscrito em %s - %s"
+    // Merging duplicate athletes
     const val MERGE_PARENT_NOT_OF_PAIR = "O encarregado de educação tem de ser o de um dos dois atletas"
     const val MERGE_KEEP_NOT_OF_PAIR = "O atleta a manter tem de ser um dos dois do par"
     const val MERGE_SAME_ACTIVITY = "Os dois atletas estão inscritos em %s; cancele uma das inscrições primeiro"

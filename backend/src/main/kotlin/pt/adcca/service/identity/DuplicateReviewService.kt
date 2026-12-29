@@ -48,15 +48,10 @@ class DuplicateReviewService(
     }
 
     @Transactional
-    fun resolve(id: UUID) = transition(id, DuplicateReviewStatus.RESOLVED)
-
-    @Transactional
-    fun dismiss(id: UUID) = transition(id, DuplicateReviewStatus.DISMISSED)
-
-    private fun transition(id: UUID, status: DuplicateReviewStatus) {
+    fun dismiss(id: UUID) {
         val review = duplicateReviewRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.DUPLICATE_REVIEW_NOT_FOUND.format(id)) }
-        review.status = status
+        review.status = DuplicateReviewStatus.DISMISSED
         review.resolvedAt = Instant.now()
         duplicateReviewRepository.save(review)
     }
