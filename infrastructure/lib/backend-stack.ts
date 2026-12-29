@@ -27,24 +27,16 @@ export interface BackendStackProps extends cdk.StackProps {
 	/** The SPA's app client; the backend rejects tokens issued to any other client. */
 	userPoolClient: cognito.UserPoolClient;
 	documentsBucket: s3.Bucket;
-	/** Comma-separated origins allowed by the backend CORS config (the SPA origin). */
-	corsAllowedOrigins: string;
-	/** SES sender address; must be a verified SES identity. */
-	emailSender?: string;
-	/**
-	 * Recipient for contact-form emails.
-	 */
-	emailContactRecipient?: string;
+	/** The SPA origin, the only one the backend's CORS config allows. */
+	frontendUrl: string;
 }
+
+/** Sends the emails and receives the contact form: a real, SES-verified mailbox (noreply@adcca.pt does not exist). */
+const CLUB_EMAIL = "info@adcca.pt";
 
 export class BackendStack extends cdk.Stack {
 	constructor(scope: Construct, id: string, props: BackendStackProps) {
 		super(scope, id, props);
-
-		const corsAllowedOrigins = props.corsAllowedOrigins;
-		// info@adcca.pt is a real, SES-verified mailbox; noreply@adcca.pt does not exist.
-		const emailSender = props.emailSender ?? "info@adcca.pt";
-		const emailContactRecipient = props.emailContactRecipient ?? "info@adcca.pt";
 
 		// ECR repository for backend images.
 		// - IMMUTABLE tags: each deploy pushes a unique git-SHA tag that can never
@@ -166,12 +158,12 @@ export class BackendStack extends cdk.Stack {
 		// reminders) through SES v2 with the instance role, so it needs an explicit grant.
 		// Both the address and its domain are listed so the grant keeps working once the
 		// adcca.pt domain identity is verified.
-		const senderDomain = emailSender.split("@")[1];
+		const senderDomain = CLUB_EMAIL.split("@")[1];
 		instanceRole.addToPolicy(
 			new iam.PolicyStatement({
 				actions: ["ses:SendEmail", "ses:SendRawEmail"],
 				resources: [
-					`arn:aws:ses:${this.region}:${this.account}:identity/${emailSender}`,
+					`arn:aws:ses:${this.region}:${this.account}:identity/${CLUB_EMAIL}`,
 					`arn:aws:ses:${this.region}:${this.account}:identity/${senderDomain}`,
 				],
 			}),
@@ -425,9 +417,9 @@ export class BackendStack extends cdk.Stack {
 			__COGNITO_USER_POOL_ID__: props.userPool.userPoolId,
 			__COGNITO_CLIENT_ID__: props.userPoolClient.userPoolClientId,
 			__STORAGE_BUCKET_NAME__: props.documentsBucket.bucketName,
-			__CORS_ALLOWED_ORIGINS__: corsAllowedOrigins,
-			__EMAIL_SENDER__: emailSender,
-			__EMAIL_CONTACT_RECIPIENT__: emailContactRecipient,
+			__CORS_ALLOWED_ORIGINS__: props.frontendUrl,
+			__EMAIL_SENDER__: CLUB_EMAIL,
+			__EMAIL_CONTACT_RECIPIENT__: CLUB_EMAIL,
 		};
 		const refreshScript = Object.entries(refreshScriptSubstitutions).reduce(
 			(script, [token, value]) => script.split(token).join(value),
