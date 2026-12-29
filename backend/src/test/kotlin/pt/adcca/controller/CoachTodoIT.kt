@@ -79,15 +79,7 @@ class CoachTodoIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
-        seasonRepository.findAll().forEach {
-            it.isActive = false
-            seasonRepository.save(it)
-        }
-        seasonRepository.saveAndFlush(seasonRepository.findByName(SEASON).orElseGet { Season(name = SEASON) }.apply { isActive = true })
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         me = coachRepository.save(
             Coach(name = "Todo Me").apply {
                 cognitoSub = "todo-sub"

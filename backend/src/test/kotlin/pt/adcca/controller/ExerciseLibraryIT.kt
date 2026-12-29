@@ -42,10 +42,6 @@ class ExerciseLibraryIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
         me = coachRepository.save(Coach(name = "Library Me").apply { cognitoSub = "library-sub" })
         other = coachRepository.save(Coach(name = "Library Other"))
     }

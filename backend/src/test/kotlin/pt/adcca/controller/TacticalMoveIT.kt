@@ -43,10 +43,6 @@ class TacticalMoveIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
         coachRepository.save(Coach(name = "Moves Me").apply { cognitoSub = "moves-sub" })
         other = coachRepository.save(Coach(name = "Moves Other"))
     }

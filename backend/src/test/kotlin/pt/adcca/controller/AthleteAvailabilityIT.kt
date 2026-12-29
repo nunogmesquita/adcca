@@ -79,16 +79,8 @@ class AthleteAvailabilityIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
-        seasonRepository.findAll().forEach {
-            it.isActive = false
-            seasonRepository.save(it)
-        }
-        seasonRepository.saveAndFlush(seasonRepository.findByName(CURRENT).orElseGet { Season(name = CURRENT) }.apply { isActive = true })
-        seasonRepository.findByName(PAST).orElseGet { seasonRepository.saveAndFlush(Season(name = PAST)) }
+        seasonRepository.saveAndFlush(Season(name = CURRENT, isActive = true))
+        seasonRepository.saveAndFlush(Season(name = PAST))
 
         val currentCoach = coachRepository.save(Coach(name = "Current").apply { cognitoSub = "report-current" })
         val pastCoach = coachRepository.save(Coach(name = "Past").apply { cognitoSub = "report-past" })

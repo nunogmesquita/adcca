@@ -43,10 +43,6 @@ class GamePlanIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
         val me = coachRepository.save(Coach(name = "Plano Me").apply { cognitoSub = "gameplan-sub" })
         team = teamOf("Iniciados A", me)
         other = teamOf("Juvenis A", coachRepository.save(Coach(name = "Plano Other")))

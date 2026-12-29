@@ -44,10 +44,6 @@ class CoachProfileIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
         coach = coachRepository.save(
             Coach(name = "Rita Costa", email = "rita-profile@adcca.pt").apply {
                 cognitoSub = "profile-coach-sub"

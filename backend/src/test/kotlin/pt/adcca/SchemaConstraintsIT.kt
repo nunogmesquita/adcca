@@ -47,10 +47,6 @@ class SchemaConstraintsIT : IntegrationTestBase() {
 
     @BeforeEach
     fun setup() {
-        enrollmentRepository.deleteAll()
-        enrollmentSubmissionRepository.deleteAll()
-        invoiceRepository.deleteAll()
-
         activity = activityRepository.save(
             Activity(
                 sport = "Futsal",

@@ -67,13 +67,7 @@ class ClubViewIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        seasonRepository.findAll().forEach {
-            it.isActive = false
-            seasonRepository.save(it)
-        }
-        seasonRepository.saveAndFlush(
-            seasonRepository.findByName(SEASON).orElseGet { Season(name = SEASON) }.apply { isActive = true },
-        )
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
     }
 
     private fun bandPath(level: String, field: String) = "$.bands[?(@.level == '$level')].$field"

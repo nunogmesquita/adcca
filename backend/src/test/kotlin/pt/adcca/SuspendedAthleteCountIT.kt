@@ -4,7 +4,6 @@ import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import pt.adcca.model.Athlete
@@ -30,11 +29,6 @@ class SuspendedAthleteCountIT : IntegrationTestBase() {
     @Autowired private lateinit var feeSuspensionService: FeeSuspensionService
 
     private val today = LocalDate.of(2026, 10, 15)
-
-    @BeforeEach
-    fun clean() {
-        feeSuspensionRepository.deleteAll()
-    }
 
     private fun parent(): Parent =
         parentRepository.save(

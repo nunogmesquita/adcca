@@ -33,7 +33,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
@@ -74,29 +73,13 @@ class TeamControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
 
-    @Autowired
-    private lateinit var invoiceRepository: InvoiceRepository
-
     private lateinit var season: Season
     private lateinit var activity: Activity
     private lateinit var coach: Coach
 
-    companion object {
-        private var testCounter = 0
-    }
-
     @BeforeEach
     fun setup() {
-        testCounter++
-        teamAthleteRepository.deleteAll()
-        teamRepository.deleteAll()
-        enrollmentRepository.deleteAll()
-        enrollmentSubmissionRepository.deleteAll()
-
-        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
-        season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }
-        season.isActive = true
-        seasonRepository.saveAndFlush(season)
+        season = seasonRepository.saveAndFlush(Season(name = "2026/2027", isActive = true))
 
         activity = activityRepository.save(
             Activity(
@@ -109,7 +92,7 @@ class TeamControllerIT : IntegrationTestBase() {
             ),
         )
 
-        coach = coachRepository.save(Coach(name = "IT Coach Teams $testCounter"))
+        coach = coachRepository.save(Coach(name = "IT Coach Teams"))
     }
 
     private fun createTestAthlete(name: String): Athlete {
@@ -202,9 +185,9 @@ class TeamControllerIT : IntegrationTestBase() {
     @Test
     fun `Should list each athlete once on a team with several coaches`() {
         // Given: two coaches and one athlete, which used to come back as one seat per coach
-        val second = coachRepository.save(Coach(name = "IT Second Coach $testCounter"))
+        val second = coachRepository.save(Coach(name = "IT Second Coach"))
         val team = teamRepository.save(Team(name = "Equipa Dupla", activity = activity, coaches = mutableSetOf(coach, second)))
-        val athlete = createTestAthlete("Seat Once $testCounter")
+        val athlete = createTestAthlete("Seat Once")
         teamAthleteRepository.save(
             TeamAthlete(id = TeamAthleteId(teamId = team.id!!, athleteId = athlete.id!!), team = team, athlete = athlete),
         )
@@ -346,7 +329,7 @@ class TeamControllerIT : IntegrationTestBase() {
         // Given
         val from = teamRepository.save(Team(name = "Move From", activity = activity))
         val to = teamRepository.save(Team(name = "Move To", activity = activity))
-        val athlete = createTestAthlete("Mover $testCounter")
+        val athlete = createTestAthlete("Mover")
         enroll(athlete)
         seat(from, athlete)
 
@@ -376,7 +359,7 @@ class TeamControllerIT : IntegrationTestBase() {
         )
         val from = teamRepository.save(Team(name = "Stay From", activity = activity))
         val to = teamRepository.save(Team(name = "Stay To", activity = volleyball))
-        val athlete = createTestAthlete("Stayer $testCounter")
+        val athlete = createTestAthlete("Stayer")
         enroll(athlete)
         seat(from, athlete)
 
@@ -393,12 +376,12 @@ class TeamControllerIT : IntegrationTestBase() {
     @Test
     fun `Should name the athlete and the team when the athlete is no longer on it`() {
         val team = teamRepository.save(Team(name = "Petizes Nome", activity = activity))
-        val athlete = createTestAthlete("Tomás Nome $testCounter")
+        val athlete = createTestAthlete("Tomás Nome")
 
         mockMvc.delete("/api/v1/admin/teams/${team.id}/athletes/${athlete.id}")
             .andExpect {
                 status { isNotFound() }
-                jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Tomás Nome $testCounter")) }
+                jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Tomás Nome")) }
                 jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Petizes Nome")) }
             }
     }

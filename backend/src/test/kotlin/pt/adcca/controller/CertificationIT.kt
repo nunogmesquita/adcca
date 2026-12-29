@@ -111,13 +111,7 @@ class CertificationIT : IntegrationTestBase() {
         whenever(storageService.generatePresignedDownloadUrl(any(), any()))
             .thenReturn(URI("https://s3.example.com/download").toURL())
         whenever(storageService.readStart(any(), any())).thenAnswer { FileSamples.headOf(it.getArgument(0)) }
-        seasonRepository.findAll().forEach {
-            it.isActive = false
-            seasonRepository.save(it)
-        }
-        seasonRepository.saveAndFlush(
-            seasonRepository.findByName(SEASON).orElseGet { Season(name = SEASON) }.apply { isActive = true },
-        )
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         iniciados = activityRepository.save(activity("Futsal", "Iniciados"))
         ana = enrol("Ana Sousa", iniciados)
         rui = enrol("Rui Dias", iniciados)

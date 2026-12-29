@@ -84,10 +84,6 @@ class GalleryIT : IntegrationTestBase() {
     @BeforeEach
     fun seed() {
         seasonRepository.saveAndFlush(Season(name = season, isActive = true))
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
         me = coachRepository.save(Coach(name = "Marta Lopes").apply { cognitoSub = "gallery-sub" })
         activity = activityRepository.saveAndFlush(
             Activity(sport = "Futsal", level = "Sub-11", season = season, price = BigDecimal("30.00"), location = "Pavilhão"),

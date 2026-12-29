@@ -59,17 +59,7 @@ class InjuryIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
-        seasonRepository.findAll().forEach {
-            it.isActive = false
-            seasonRepository.save(it)
-        }
-        seasonRepository.saveAndFlush(
-            seasonRepository.findByName(SEASON).orElseGet { Season(name = SEASON) }.apply { isActive = true },
-        )
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         val me = coachRepository.save(Coach(name = "Injury Me").apply { cognitoSub = "injury-sub" })
         val activity = activityRepository.save(activity("INICIADOS"))
         ana = enrol("Ana", activity)

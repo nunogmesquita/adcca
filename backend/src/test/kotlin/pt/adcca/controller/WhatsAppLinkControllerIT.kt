@@ -33,15 +33,7 @@ class WhatsAppLinkControllerIT : IntegrationTestBase() {
 
     @BeforeEach
     fun setup() {
-        seasonRepository.findAll().filter { it.isActive }.forEach {
-            it.isActive = false
-            seasonRepository.saveAndFlush(it)
-        }
-        val season = seasonRepository.findByName(testSeason).orElseGet {
-            seasonRepository.saveAndFlush(Season(name = testSeason))
-        }
-        season.isActive = true
-        seasonRepository.saveAndFlush(season)
+        seasonRepository.saveAndFlush(Season(name = testSeason, isActive = true))
     }
 
     @Test

@@ -42,10 +42,6 @@ class PlaybookIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
         me = coachRepository.save(Coach(name = "Caderno Me").apply { cognitoSub = "playbook-sub" })
         val other = coachRepository.save(Coach(name = "Caderno Other"))
         team = teamOf("Iniciados A", "Futsal", "2026/2027", me)

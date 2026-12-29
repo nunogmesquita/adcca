@@ -54,10 +54,6 @@ class UtPlanIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
         seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
         me = coachRepository.save(Coach(name = "Plan Me").apply { cognitoSub = "plan-sub" })
         team = teamOf("Iniciados A", "INICIADOS", me)

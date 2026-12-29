@@ -52,10 +52,6 @@ class CoachResourceIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
         me = coachRepository.save(Coach(name = "Marta Lopes").apply { cognitoSub = "resource-sub" })
         other = coachRepository.save(Coach(name = "Rui Silva"))
     }

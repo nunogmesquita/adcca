@@ -61,9 +61,7 @@ class AthleteTeamsIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
-        seasonRepository.findByName(SEASON).orElseGet { seasonRepository.saveAndFlush(Season(name = SEASON)) }
-            .also { it.isActive = true; seasonRepository.saveAndFlush(it) }
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         val coach = coachRepository.save(Coach(name = "Teams Coach").apply { cognitoSub = "athlete-teams-coach-sub" })
 
         val futsal = activityRepository.save(activity("Futsal", "INICIADOS", SEASON))

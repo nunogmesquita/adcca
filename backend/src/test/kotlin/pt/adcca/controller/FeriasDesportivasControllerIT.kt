@@ -59,10 +59,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @BeforeEach
     fun ensureActiveSeason() {
-        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
-        val season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }
-        season.isActive = true
-        seasonRepository.saveAndFlush(season)
+        seasonRepository.saveAndFlush(Season(name = "2026/2027", isActive = true))
     }
 
     /** A season of its own per edition: there is one edition of each type per season. */
