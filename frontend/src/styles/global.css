@@ -32,7 +32,6 @@ layer(base);
 	--color-surface-container: #f0f0f0;
 	--color-surface-container-high: #e8e8e8;
 	--color-surface-container-highest: #dedede;
-	--color-surface-grey: #1e1e1e;
 
 	/* === Alias tokens (fix phantom utilities: bg-bg-light, text-text, text-text-light) === */
 	--color-bg-light: #f5f5f5;
@@ -48,10 +47,6 @@ layer(base);
 	--color-outline: #d4d4d8;
 	--color-outline-variant: #e4e4e7;
 	--color-border: #e8e8e8;
-
-	/* === Accent tokens === */
-	--color-accent: #b30909;
-	--color-accent-secondary: #ff9245;
 
 	/* === Status tokens (light mode) === */
 	--color-plan-training-bg: #fde3cf;
@@ -90,8 +85,6 @@ layer(base);
 
 	/* === Spacing (8px base rhythm) === */
 	--spacing-base: 8px;
-	--spacing-gutter: 24px;
-	--spacing-section: 120px;
 	--spacing-margin-mobile: 16px;
 	--spacing-margin-desktop: 64px;
 
@@ -196,7 +189,6 @@ layer(base);
 	--color-surface-container: #2d3548;
 	--color-surface-container-high: #3a4358;
 	--color-surface-container-highest: #475068;
-	--color-surface-grey: #e8e8e8;
 
 	/* Alias tokens */
 	--color-bg-light: #1a2030;
@@ -224,10 +216,6 @@ layer(base);
 	--color-navy-fill-hover: #ffffff;
 	--color-on-navy-fill: #22293c;
 	--color-navy-panel: #3a4358;
-
-	/* Accent */
-	--color-accent: #d42020;
-	--color-accent-secondary: #ffab6b;
 
 	/* Status tokens — translucent on dark */
 	--color-plan-training-bg: rgba(255, 146, 69, 0.18);
@@ -601,24 +589,6 @@ layer(base);
 		}
 		.surface-fade {
 			animation: surface-fade 1.1s ease-out;
-		}
-	}
-
-	/* Conquistas: the banners drop onto the rail once, same rule as the chant. */
-	@keyframes banner-drop {
-		from {
-			opacity: 0;
-			transform: translateY(-1.5rem);
-		}
-		to {
-			opacity: 1;
-			transform: none;
-		}
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.animate-banner-drop {
-			animation: banner-drop 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 		}
 	}
 
