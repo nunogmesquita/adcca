@@ -4,13 +4,23 @@ import { Field } from "@/components/form";
 import {
 	DetailField,
 	DetailSection,
-	EditDialog,
 	EmptyState,
+	editTitle,
+	SectionEditDialog,
 	useSectionEdit,
 } from "@/components/ui";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 import { normalizePhone, validateEmail, validatePhone } from "@/utils/validation";
+
+interface BuyerDraft {
+	name: string;
+	email: string;
+	phone: string;
+}
+
+const isValid = (draft: BuyerDraft) =>
+	draft.name.trim() !== "" && validateEmail(draft.email.trim()) && validatePhone(draft.phone);
 
 interface ShopBuyerSectionProps {
 	order: ShopOrder;
@@ -19,22 +29,15 @@ interface ShopBuyerSectionProps {
 
 /** Who bought it, with their contacts to correct when mistyped. */
 export function ShopBuyerSection({ order, onUpdate }: Readonly<ShopBuyerSectionProps>) {
-	const edit = useSectionEdit({
+	const edit = useSectionEdit<BuyerDraft>({
 		name: order.buyerName ?? "",
 		email: order.buyerEmail ?? "",
 		phone: order.buyerPhone ?? "",
 	});
 	const [error, setError] = useState<string | null>(null);
 	const title = t("admin.equipment.shopOrders.sectionBuyer");
-	const { draft } = edit;
-	const valid =
-		draft !== null &&
-		draft.name.trim() !== "" &&
-		validateEmail(draft.email.trim()) &&
-		validatePhone(draft.phone);
 
-	async function save(): Promise<boolean> {
-		if (!draft || !valid) return false;
+	async function save(draft: BuyerDraft): Promise<boolean> {
 		setError(null);
 		try {
 			onUpdate(
@@ -81,27 +84,23 @@ export function ShopBuyerSection({ order, onUpdate }: Readonly<ShopBuyerSectionP
 					</div>
 				)}
 			</DetailSection>
-			<EditDialog
-				open={edit.isOpen}
-				title={t("common.editSection", { section: title.toLowerCase() })}
+			<SectionEditDialog
+				edit={edit}
+				title={editTitle(title)}
 				description={t("admin.equipment.shopOrders.contactHint")}
-				dirty={edit.dirty}
 				error={error}
-				saveDisabled={!valid}
+				saveDisabled={!edit.draft || !isValid(edit.draft)}
 				onSave={save}
-				onClose={() => {
-					edit.close();
-					setError(null);
-				}}
+				onClose={() => setError(null)}
 			>
-				{draft && (
+				{(draft, setDraft) => (
 					<div className="grid gap-4">
 						<Field
 							label={t("admin.equipment.shopOrders.name")}
 							value={draft.name}
 							required
 							maxLength={255}
-							onChange={(name) => edit.setDraft({ ...draft, name })}
+							onChange={(name) => setDraft({ ...draft, name })}
 						/>
 						<Field
 							label={t("admin.equipment.shopOrders.email")}
@@ -111,7 +110,7 @@ export function ShopBuyerSection({ order, onUpdate }: Readonly<ShopBuyerSectionP
 							maxLength={255}
 							validate={(v) => validateEmail(v.trim())}
 							errorMessage={t("admin.equipment.shopOrders.emailInvalid")}
-							onChange={(email) => edit.setDraft({ ...draft, email })}
+							onChange={(email) => setDraft({ ...draft, email })}
 						/>
 						<Field
 							label={t("admin.equipment.shopOrders.phone")}
@@ -121,11 +120,11 @@ export function ShopBuyerSection({ order, onUpdate }: Readonly<ShopBuyerSectionP
 							inputFilter={normalizePhone}
 							validate={validatePhone}
 							errorMessage={t("admin.equipment.shopOrders.phoneInvalid")}
-							onChange={(phone) => edit.setDraft({ ...draft, phone })}
+							onChange={(phone) => setDraft({ ...draft, phone })}
 						/>
 					</div>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 		</>
 	);
 }

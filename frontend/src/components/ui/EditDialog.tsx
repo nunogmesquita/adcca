@@ -7,7 +7,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog, DialogFooter } from "./Dialog";
 import { showSuccess } from "./SuccessToast";
 
-interface EditDialogProps {
+export interface EditDialogProps {
 	open: boolean;
 	/** "Editar dados pessoais" and the like. */
 	title: string;

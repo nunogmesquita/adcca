@@ -27,6 +27,7 @@ import {
 	ConfirmDialog,
 	EditDialog,
 	EmptyState,
+	editTitle,
 	ICONS,
 	Icon,
 	LoadingState,
@@ -627,13 +628,7 @@ export function CoachDetailPage() {
 
 			<EditDialog
 				open={section !== null}
-				title={
-					section
-						? t("common.editSection", {
-								section: t(`admin.coaches.sections.${section}`).toLowerCase(),
-							})
-						: ""
-				}
+				title={section ? editTitle(t(`admin.coaches.sections.${section}`)) : ""}
 				dirty={section !== null && JSON.stringify(form) !== JSON.stringify(saved)}
 				error={editError}
 				maxWidth="max-w-2xl"

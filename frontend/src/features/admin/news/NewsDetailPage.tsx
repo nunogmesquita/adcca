@@ -17,8 +17,10 @@ import {
 	DetailSection,
 	EditDialog,
 	EmptyState,
+	editTitle,
 	HtmlContent,
 	LoadingState,
+	SectionEditDialog,
 	useSectionEdit,
 } from "@/components/ui";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -111,11 +113,6 @@ export function NewsDetailPage() {
 		return saveSection(changes);
 	}
 
-	function closeDialog(section: { close: () => void }) {
-		section.close();
-		setEditError(null);
-	}
-
 	if (loading) return <LoadingState />;
 
 	if (error || !article) {
@@ -133,8 +130,7 @@ export function NewsDetailPage() {
 	const bodyTitle = t("admin.news.detail.body");
 	const imageTitle = t("admin.news.form.image");
 	const detailsTitle = t("admin.news.detail.details");
-	const editTitle = (section: string) =>
-		t("common.editSection", { section: section.toLowerCase() });
+	const clearEditError = () => setEditError(null);
 
 	return (
 		<>
@@ -200,106 +196,81 @@ export function NewsDetailPage() {
 				</DetailSection>
 			</AdminDetailPage>
 
-			<EditDialog
-				open={text.isOpen}
+			<SectionEditDialog
+				edit={text}
 				title={editTitle(textTitle)}
-				dirty={text.dirty}
 				error={editError}
 				maxWidth="max-w-2xl"
-				onSave={() =>
-					text.draft
-						? saveRequired({ title: text.draft.title.trim(), summary: text.draft.summary.trim() }, [
-								text.draft.title,
-								text.draft.summary,
-							])
-						: Promise.resolve(false)
+				onSave={({ title, summary }) =>
+					saveRequired({ title: title.trim(), summary: summary.trim() }, [title, summary])
 				}
-				onClose={() => closeDialog(text)}
+				onClose={clearEditError}
 			>
-				{text.draft && (
+				{(draft, setDraft) => (
 					<div className="grid grid-cols-1 gap-4">
 						<Field
 							label={t("admin.news.form.title")}
-							value={text.draft.title}
+							value={draft.title}
 							maxLength={200}
-							onChange={(title) => text.draft && text.setDraft({ ...text.draft, title })}
+							onChange={(title) => setDraft({ ...draft, title })}
 							required
 						/>
 						<TextAreaField
 							label={t("admin.news.form.summary")}
-							value={text.draft.summary}
+							value={draft.summary}
 							maxLength={500}
-							onChange={(summary) => text.draft && text.setDraft({ ...text.draft, summary })}
+							onChange={(summary) => setDraft({ ...draft, summary })}
 						/>
 					</div>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 
-			<EditDialog
-				open={body.isOpen}
+			<SectionEditDialog
+				edit={body}
 				title={editTitle(bodyTitle)}
-				dirty={body.dirty}
 				error={editError}
 				maxWidth="max-w-3xl"
-				onSave={() =>
-					body.draft !== null
-						? saveRequired({ body: body.draft.trim() }, [body.draft])
-						: Promise.resolve(false)
-				}
-				onClose={() => closeDialog(body)}
+				onSave={(draft) => saveRequired({ body: draft.trim() }, [draft])}
+				onClose={clearEditError}
 			>
-				{body.draft !== null && <RichTextEditor value={body.draft} onChange={body.setDraft} />}
-			</EditDialog>
+				{(draft, setDraft) => <RichTextEditor value={draft} onChange={setDraft} />}
+			</SectionEditDialog>
 
-			<EditDialog
-				open={details.isOpen}
+			<SectionEditDialog
+				edit={details}
 				title={editTitle(detailsTitle)}
-				dirty={details.dirty}
 				error={editError}
-				onSave={() =>
-					details.draft
-						? saveRequired(
-								{
-									publishedAt: details.draft.publishedAt,
-									externalLink: details.draft.externalLink.trim() || null,
-									visible: details.draft.visible,
-								},
-								[details.draft.publishedAt],
-							)
-						: Promise.resolve(false)
+				onSave={({ publishedAt, externalLink, visible }) =>
+					saveRequired({ publishedAt, externalLink: externalLink.trim() || null, visible }, [
+						publishedAt,
+					])
 				}
-				onClose={() => closeDialog(details)}
+				onClose={clearEditError}
 			>
-				{details.draft && (
+				{(draft, setDraft) => (
 					<div className="grid grid-cols-1 gap-4">
 						<Field
 							label={t("admin.news.form.publishedAt")}
 							type="date"
-							value={details.draft.publishedAt}
-							onChange={(publishedAt) =>
-								details.draft && details.setDraft({ ...details.draft, publishedAt })
-							}
+							value={draft.publishedAt}
+							onChange={(publishedAt) => setDraft({ ...draft, publishedAt })}
 							required
 						/>
 						<Field
 							label={t("admin.news.form.externalLink")}
 							type="url"
-							value={details.draft.externalLink}
+							value={draft.externalLink}
 							placeholder={t("admin.news.form.externalLinkPlaceholder")}
-							onChange={(externalLink) =>
-								details.draft && details.setDraft({ ...details.draft, externalLink })
-							}
+							onChange={(externalLink) => setDraft({ ...draft, externalLink })}
 						/>
 						<CheckboxField
 							label={t("admin.news.form.visible")}
-							checked={details.draft.visible}
-							onChange={(visible) =>
-								details.draft && details.setDraft({ ...details.draft, visible })
-							}
+							checked={draft.visible}
+							onChange={(visible) => setDraft({ ...draft, visible })}
 						/>
 					</div>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 
 			<ConfirmDialog
 				open={showDeleteDialog}
@@ -405,7 +376,7 @@ function ImageSection({
 			</DetailSection>
 			<EditDialog
 				open={open}
-				title={t("common.editSection", { section: title.toLowerCase() })}
+				title={editTitle(title)}
 				dirty={file !== null || removed}
 				error={error}
 				onSave={save}

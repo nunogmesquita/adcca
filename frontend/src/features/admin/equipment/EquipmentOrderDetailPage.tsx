@@ -25,7 +25,9 @@ import {
 	DetailSection,
 	EditDialog,
 	EmptyState,
+	editTitle,
 	LoadingState,
+	SectionEditDialog,
 	useSectionEdit,
 } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -488,7 +490,7 @@ function ItemsSection({
 
 			<EditDialog
 				open={draft !== null}
-				title={t("common.editSection", { section: sectionTitle.toLowerCase() })}
+				title={editTitle(sectionTitle)}
 				dirty={draft !== null && JSON.stringify(draft) !== openedKey}
 				error={error}
 				saveDisabled={!canSave}
@@ -624,16 +626,15 @@ function OverrideSection({
 	const [error, setError] = useState<string | null>(null);
 	const sectionTitle = t("admin.equipment.sectionOverride");
 
-	async function handleSave(): Promise<boolean> {
-		if (!override.draft) return false;
+	async function handleSave(draft: { amount: string; reason: string }): Promise<boolean> {
 		setError(null);
-		const amount = override.draft.amount.trim();
+		const amount = draft.amount.trim();
 		try {
 			onUpdate(
 				await overrideEquipmentOrderAmount(
 					order.id,
 					amount ? Number(amount) : null,
-					amount ? override.draft.reason.trim() || null : null,
+					amount ? draft.reason.trim() || null : null,
 				),
 			);
 			return true;
@@ -666,18 +667,14 @@ function OverrideSection({
 					<EmptyState variant="section" message={t("admin.equipment.noOverride")} />
 				)}
 			</DetailSection>
-			<EditDialog
-				open={override.isOpen}
-				title={t("common.editSection", { section: sectionTitle.toLowerCase() })}
-				dirty={override.dirty}
+			<SectionEditDialog
+				edit={override}
+				title={editTitle(sectionTitle)}
 				error={error}
 				onSave={handleSave}
-				onClose={() => {
-					override.close();
-					setError(null);
-				}}
+				onClose={() => setError(null)}
 			>
-				{override.draft && (
+				{(draft, setDraft) => (
 					<div className="grid grid-cols-1 gap-4">
 						<div>
 							<Field
@@ -686,10 +683,8 @@ function OverrideSection({
 								step="0.01"
 								min="0"
 								placeholder="0.00"
-								value={override.draft.amount}
-								onChange={(amount) =>
-									override.draft && override.setDraft({ ...override.draft, amount })
-								}
+								value={draft.amount}
+								onChange={(amount) => setDraft({ ...draft, amount })}
 							/>
 							<p className="mt-1 text-xs text-text-light">
 								{t("admin.equipment.overrideClearHint")}
@@ -697,15 +692,13 @@ function OverrideSection({
 						</div>
 						<Field
 							label={t("admin.equipment.overrideReasonInput")}
-							value={override.draft.reason}
+							value={draft.reason}
 							placeholder={t("admin.equipment.overrideReasonPlaceholder")}
-							onChange={(reason) =>
-								override.draft && override.setDraft({ ...override.draft, reason })
-							}
+							onChange={(reason) => setDraft({ ...draft, reason })}
 						/>
 					</div>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 		</>
 	);
 }

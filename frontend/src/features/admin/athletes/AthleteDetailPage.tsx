@@ -18,10 +18,11 @@ import {
 	Avatar,
 	BackLink,
 	Button,
-	EditDialog,
 	EntityLink,
+	editTitle,
 	LoadingState,
 	type MenuAction,
+	SectionEditDialog,
 	showSuccess,
 	TypedConfirmDialog,
 	useSectionEdit,
@@ -266,8 +267,8 @@ export function AthleteDetailPage() {
 	}
 
 	/** Saves one section's draft; the dialog closes when this resolves true. */
-	async function saveDraft(draft: UpdateAthleteRequest | null): Promise<boolean> {
-		if (!id || !draft) return false;
+	async function saveDraft(draft: UpdateAthleteRequest): Promise<boolean> {
+		if (!id) return false;
 		if (hasValidationErrors(draft)) {
 			setEditError(msg.formHasErrors);
 			return false;
@@ -562,54 +563,42 @@ export function AthleteDetailPage() {
 				<AthleteGuardianFields form={form} editing={false} onChange={setForm} forCoach={readOnly} />
 			</DetailSection>
 
-			<EditDialog
-				open={personal.isOpen}
-				title={t("common.editSection", {
-					section: t("admin.athletes.form.personalData").toLowerCase(),
-				})}
-				dirty={personal.dirty}
+			<SectionEditDialog
+				edit={personal}
+				title={editTitle(t("admin.athletes.form.personalData"))}
 				error={editError}
 				maxWidth="max-w-2xl"
-				onSave={() => saveDraft(personal.draft)}
-				onClose={() => {
-					personal.close();
-					setEditError(null);
-				}}
+				onSave={saveDraft}
+				onClose={() => setEditError(null)}
 			>
-				{personal.draft && (
+				{(draft, setDraft) => (
 					<AthletePersonalFields
-						form={personal.draft}
+						form={draft}
 						editing
-						onChange={personal.setDraft}
+						onChange={setDraft}
 						inDialog
 						documentOnFile={athleteDocument}
 					/>
 				)}
-			</EditDialog>
-			<EditDialog
-				open={guardian.isOpen}
-				title={t("common.editSection", {
-					section: t("admin.athletes.form.parent").toLowerCase(),
-				})}
-				dirty={guardian.dirty}
+			</SectionEditDialog>
+			<SectionEditDialog
+				edit={guardian}
+				title={editTitle(t("admin.athletes.form.parent"))}
 				error={editError}
 				maxWidth="max-w-2xl"
-				onSave={() => saveDraft(guardian.draft)}
-				onClose={() => {
-					guardian.close();
-					setEditError(null);
-				}}
+				onSave={saveDraft}
+				onClose={() => setEditError(null)}
 			>
-				{guardian.draft && (
+				{(draft, setDraft) => (
 					<AthleteGuardianFields
-						form={guardian.draft}
+						form={draft}
 						editing
-						onChange={guardian.setDraft}
+						onChange={setDraft}
 						inDialog
 						documentOnFile={parentDocument}
 					/>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 
 			{!readOnly && (
 				<DetailSection title={t("admin.athletes.coGuardians.title")}>

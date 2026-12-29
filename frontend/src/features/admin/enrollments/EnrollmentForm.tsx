@@ -6,7 +6,13 @@ import {
 	updateAdminEnrollment,
 } from "@/api/enrollments";
 import { CheckboxField, Field, IdDocumentFields, SelectField } from "@/components/form";
-import { DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
+import {
+	DetailSection,
+	editTitle,
+	type SectionEdit,
+	SectionEditDialog,
+	useSectionEdit,
+} from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { RELATIONS } from "@/data/constants.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
@@ -160,8 +166,7 @@ export function EnrollmentForm({ season, enrollment, onClose }: Readonly<Enrollm
 	}
 
 	/** Saves one section's draft; the dialog closes when this resolves true. */
-	async function saveDraft(draft: EnrollmentFormFields | null): Promise<boolean> {
-		if (!draft) return false;
+	async function saveDraft(draft: EnrollmentFormFields): Promise<boolean> {
 		if (hasErrors(draft, current)) {
 			setEditError(msg.formHasErrors);
 			return false;
@@ -178,22 +183,15 @@ export function EnrollmentForm({ season, enrollment, onClose }: Readonly<Enrollm
 		}
 	}
 
-	/** The props every section's EditDialog shares. */
-	function dialogProps(
-		section: ReturnType<typeof useSectionEdit<EnrollmentFormFields>>,
-		title: string,
-	) {
+	/** The props every section's dialog shares. */
+	function dialogProps(edit: SectionEdit<EnrollmentFormFields>, title: string) {
 		return {
-			open: section.isOpen,
-			title: t("common.editSection", { section: title.toLowerCase() }),
-			dirty: section.dirty,
+			edit,
+			title: editTitle(title),
 			error: editError,
 			maxWidth: "max-w-2xl",
-			onSave: () => saveDraft(section.draft),
-			onClose: () => {
-				section.close();
-				setEditError(null);
-			},
+			onSave: saveDraft,
+			onClose: () => setEditError(null),
 		};
 	}
 
@@ -255,38 +253,30 @@ export function EnrollmentForm({ season, enrollment, onClose }: Readonly<Enrollm
 				</DetailSection>
 			)}
 
-			<EditDialog {...dialogProps(athlete, athleteTitle)}>
-				{athlete.draft && (
-					<AthleteFields
-						fields={athlete.draft}
-						onChange={athlete.setDraft}
-						onFile={documentsOnFile(current)}
-					/>
+			<SectionEditDialog {...dialogProps(athlete, athleteTitle)}>
+				{(draft, setDraft) => (
+					<AthleteFields fields={draft} onChange={setDraft} onFile={documentsOnFile(current)} />
 				)}
-			</EditDialog>
-			<EditDialog {...dialogProps(parent, parentTitle)}>
-				{parent.draft && (
-					<ParentFields
-						fields={parent.draft}
-						onChange={parent.setDraft}
-						onFile={documentsOnFile(current)}
-					/>
+			</SectionEditDialog>
+			<SectionEditDialog {...dialogProps(parent, parentTitle)}>
+				{(draft, setDraft) => (
+					<ParentFields fields={draft} onChange={setDraft} onFile={documentsOnFile(current)} />
 				)}
-			</EditDialog>
-			<EditDialog {...dialogProps(activities, activitiesTitle)}>
-				{activities.draft && (
+			</SectionEditDialog>
+			<SectionEditDialog {...dialogProps(activities, activitiesTitle)}>
+				{(draft, setDraft) => (
 					<SelectionsEditor
-						fields={activities.draft}
-						onChange={activities.setDraft}
+						fields={draft}
+						onChange={setDraft}
 						sports={sports}
 						levelsBySport={openLevelsBySport}
 						onSportChosen={loadLevels}
 					/>
 				)}
-			</EditDialog>
-			<EditDialog {...dialogProps(extra, extraTitle)}>
-				{extra.draft && <ExtraFields fields={extra.draft} onChange={extra.setDraft} />}
-			</EditDialog>
+			</SectionEditDialog>
+			<SectionEditDialog {...dialogProps(extra, extraTitle)}>
+				{(draft, setDraft) => <ExtraFields fields={draft} onChange={setDraft} />}
+			</SectionEditDialog>
 
 			{showDeleteDialog && (
 				<EnrollmentDeleteDialog

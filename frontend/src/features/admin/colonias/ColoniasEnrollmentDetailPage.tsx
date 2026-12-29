@@ -8,7 +8,7 @@ import {
 } from "@/api/adminColonias";
 import type { ColoniasEnrollmentResponse } from "@/api/colonias";
 import { Field, SelectField } from "@/components/form";
-import { DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
+import { DetailSection, editTitle, SectionEditDialog, useSectionEdit } from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
 import { SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { CampBillingGap } from "@/features/admin/shared/CampBillingGap";
@@ -129,51 +129,39 @@ function ChildSection({
 					/>
 				</div>
 			</DetailSection>
-			<EditDialog
-				open={child.isOpen}
-				title={t("common.editSection", { section: sectionTitle.toLowerCase() })}
-				dirty={child.dirty}
+			<SectionEditDialog
+				edit={child}
+				title={editTitle(sectionTitle)}
 				error={sectionError}
-				onSave={() =>
-					child.draft
-						? saveSection({ ...child.draft, schoolYear: child.draft.schoolYear || undefined })
-						: Promise.resolve(false)
-				}
-				onClose={() => {
-					child.close();
-					clearSectionError();
-				}}
+				onSave={(draft) => saveSection({ ...draft, schoolYear: draft.schoolYear || undefined })}
+				onClose={clearSectionError}
 			>
-				{child.draft && (
+				{(draft, setDraft) => (
 					<div className="grid grid-cols-1 gap-4">
 						<Field
 							label={t("admin.colonias.detail.labelName")}
-							value={child.draft.childName}
-							onChange={(childName) => child.draft && child.setDraft({ ...child.draft, childName })}
+							value={draft.childName}
+							onChange={(childName) => setDraft({ ...draft, childName })}
 							required
 						/>
 						<Field
 							label={t("admin.colonias.detail.labelBirthDate")}
 							type="date"
-							value={child.draft.childBirthDate}
+							value={draft.childBirthDate}
 							max={yesterdayIso()}
-							onChange={(childBirthDate) =>
-								child.draft && child.setDraft({ ...child.draft, childBirthDate })
-							}
+							onChange={(childBirthDate) => setDraft({ ...draft, childBirthDate })}
 							required
 						/>
 						<SelectField
 							label={t("admin.colonias.detail.labelSchoolYear")}
-							value={child.draft.schoolYear ?? ""}
+							value={draft.schoolYear}
 							options={SCHOOL_YEAR_OPTIONS}
-							onChange={(schoolYear) =>
-								child.draft && child.setDraft({ ...child.draft, schoolYear })
-							}
+							onChange={(schoolYear) => setDraft({ ...draft, schoolYear })}
 							nullable
 						/>
 					</div>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 		</>
 	);
 }

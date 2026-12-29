@@ -29,6 +29,8 @@ import {
 	ConfirmDialog,
 	DetailSection,
 	EditDialog,
+	editTitle,
+	SectionEditDialog,
 	useSectionEdit,
 } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
@@ -239,39 +241,33 @@ function ChildSection({
 					/>
 				</div>
 			</DetailSection>
-			<EditDialog
-				open={child.isOpen}
-				title={t("common.editSection", { section: sectionTitle.toLowerCase() })}
-				dirty={child.dirty}
+			<SectionEditDialog
+				edit={child}
+				title={editTitle(sectionTitle)}
 				error={sectionError}
-				onSave={() => (child.draft ? saveSection(child.draft) : Promise.resolve(false))}
-				onClose={() => {
-					child.close();
-					clearSectionError();
-				}}
+				onSave={saveSection}
+				onClose={clearSectionError}
 			>
-				{child.draft && (
+				{(draft, setDraft) => (
 					<div className="grid grid-cols-1 gap-4">
 						<Field
 							label={t("admin.feriasDesportivas.detail.childName")}
-							value={child.draft.childName}
-							onChange={(childName) => child.draft && child.setDraft({ ...child.draft, childName })}
+							value={draft.childName}
+							onChange={(childName) => setDraft({ ...draft, childName })}
 							required
 						/>
 						<Field
 							label={t("admin.feriasDesportivas.detail.childBirthDate")}
 							type="date"
-							value={child.draft.childBirthDate}
+							value={draft.childBirthDate}
 							max={yesterdayIso()}
-							onChange={(childBirthDate) =>
-								child.draft && child.setDraft({ ...child.draft, childBirthDate })
-							}
+							onChange={(childBirthDate) => setDraft({ ...draft, childBirthDate })}
 							required
 						/>
 						<Field
 							label={t("admin.feriasDesportivas.detail.childNif")}
-							value={child.draft.childNif}
-							onChange={(childNif) => child.draft && child.setDraft({ ...child.draft, childNif })}
+							value={draft.childNif}
+							onChange={(childNif) => setDraft({ ...draft, childNif })}
 							digitsOnly
 							maxLength={9}
 							validate={validateNif}
@@ -279,7 +275,7 @@ function ChildSection({
 						/>
 					</div>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 		</>
 	);
 }

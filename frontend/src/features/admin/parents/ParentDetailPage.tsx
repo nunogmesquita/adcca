@@ -18,12 +18,13 @@ import {
 	Badge,
 	Button,
 	ConfirmDialog,
-	EditDialog,
 	EmptyState,
 	EntityLink,
+	editTitle,
 	ICONS,
 	Icon,
 	LoadingState,
+	SectionEditDialog,
 	showSuccess,
 	TypedConfirmDialog,
 	useSectionEdit,
@@ -129,8 +130,8 @@ export function ParentDetailPage() {
 	}
 
 	/** Saves the personal-data draft; the dialog closes when this resolves true. */
-	async function saveDraft(draft: SaveParentRequest | null): Promise<boolean> {
-		if (!id || !draft) return false;
+	async function saveDraft(draft: SaveParentRequest): Promise<boolean> {
+		if (!id) return false;
 		if (hasValidationErrors(draft)) {
 			setEditError(msg.formHasErrors);
 			return false;
@@ -295,31 +296,25 @@ export function ParentDetailPage() {
 					/>
 				</DetailSection>
 			)}
-			<EditDialog
-				open={personal.isOpen}
-				title={t("common.editSection", {
-					section: t("admin.parents.sections.personalInfo").toLowerCase(),
-				})}
-				dirty={personal.dirty}
+			<SectionEditDialog
+				edit={personal}
+				title={editTitle(t("admin.parents.sections.personalInfo"))}
 				error={editError}
 				maxWidth="max-w-2xl"
-				onSave={() => saveDraft(personal.draft)}
-				onClose={() => {
-					personal.close();
-					setEditError(null);
-				}}
+				onSave={saveDraft}
+				onClose={() => setEditError(null)}
 			>
-				{personal.draft && (
+				{(draft, setDraft) => (
 					<ParentFields
-						form={personal.draft}
+						form={draft}
 						editing
-						onChange={personal.setDraft}
+						onChange={setDraft}
 						coachChild={detail.isCoachChild}
 						inDialog
 						documentOnFile={documentOnFile}
 					/>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 
 			{!readOnly && <ParentCoachLinks parentId={detail.id} />}
 			{ccRequest.dialog}

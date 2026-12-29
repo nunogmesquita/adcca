@@ -5,10 +5,11 @@ import {
 	Button,
 	ConfirmDialog,
 	DetailSection,
-	EditDialog,
 	EmptyState,
+	editTitle,
 	LoadError,
 	LoadingState,
+	SectionEditDialog,
 	useSectionEdit,
 } from "@/components/ui";
 import { campStatus, statusLabel } from "@/components/ui/status";
@@ -236,26 +237,22 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 				</DetailSection>
 			</AdminDetailPage>
 
-			<EditDialog
-				open={observations.isOpen}
-				title={t("common.editSection", { section: config.observationsTitle.toLowerCase() })}
-				dirty={observations.dirty}
+			<SectionEditDialog
+				edit={observations}
+				title={editTitle(config.observationsTitle)}
 				error={sectionError}
-				onSave={() => saveSection({ observations: observations.draft ?? "" } as Partial<R>)}
-				onClose={() => {
-					observations.close();
-					setSectionError(null);
-				}}
+				onSave={(draft) => saveSection({ observations: draft } as Partial<R>)}
+				onClose={() => setSectionError(null)}
 			>
-				{observations.draft !== null && (
+				{(draft, setDraft) => (
 					<TextAreaField
 						label={config.observationsTitle}
-						value={observations.draft}
-						onChange={observations.setDraft}
+						value={draft}
+						onChange={setDraft}
 						rows={4}
 					/>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 
 			{showCancel && (
 				<ConfirmDialog

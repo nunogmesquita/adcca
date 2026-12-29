@@ -15,6 +15,7 @@ import {
 	EditDialog,
 	EmptyState,
 	EntityLink,
+	editTitle,
 	ICONS,
 	Icon,
 	LoadingState,
@@ -419,9 +420,7 @@ export function ActivityDetailPage() {
 			</AdminDetailPage>
 			<EditDialog
 				open={openedKey !== null}
-				title={t("common.editSection", {
-					section: t("admin.activities.detail.title").toLowerCase(),
-				})}
+				title={editTitle(t("admin.activities.detail.title"))}
 				dirty={openedKey !== null && activityFormKey(values) !== openedKey}
 				error={editError}
 				maxWidth="max-w-2xl"
