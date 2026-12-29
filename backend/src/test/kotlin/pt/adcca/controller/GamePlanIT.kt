@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import org.junit.jupiter.api.BeforeEach
@@ -10,27 +9,18 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.put
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Coach
 import pt.adcca.model.DiagramFrame
 import pt.adcca.model.TacticalMove
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.TeamEventType
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.TacticalMoveRepository
-import pt.adcca.repository.TeamEventRepository
-import pt.adcca.repository.TeamRepository
 
 /** A game's plan over HTTP: it follows the library until kickoff, and keeps its own copy after. */
-class GamePlanIT : IntegrationTestBase() {
+class GamePlanIT : TeamTestSupport() {
 
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
-    @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var moveRepository: TacticalMoveRepository
 
     private lateinit var team: Team
@@ -40,8 +30,8 @@ class GamePlanIT : IntegrationTestBase() {
     @BeforeEach
     fun seed() {
         val me = coachRepository.save(Coach(name = "Plano Me").apply { cognitoSub = "gameplan-sub" })
-        team = teamOf("Iniciados A", me)
-        other = teamOf("Juvenis A", coachRepository.save(Coach(name = "Plano Other")))
+        team = teamOf("Iniciados A", me, level = "INICIADOS")
+        other = teamOf("Juvenis A", coachRepository.save(Coach(name = "Plano Other")), level = "JUVENIS")
         move = moveRepository.save(
             TacticalMove("Canto 1", "ESQUEMAS_TATICOS", frames = listOf(DiagramFrame()), createdBy = me.id),
         )
@@ -121,20 +111,4 @@ class GamePlanIT : IntegrationTestBase() {
     private fun game(of: Team, startsAt: Instant): TeamEvent = eventRepository.saveAndFlush(
         TeamEvent(of.id!!, TeamEventType.GAME, startsAt = startsAt, endsAt = startsAt.plus(1, ChronoUnit.HOURS)),
     )
-
-    private fun teamOf(name: String, coach: Coach): Team {
-        val activity = activityRepository.save(
-            Activity(
-                sport = "Futsal",
-                level = "INICIADOS",
-                season = "2026/2027",
-                price = BigDecimal("30.00"),
-                location = "Pavilhão",
-                program = "Regular",
-            ),
-        )
-        val newTeam = Team(name = name, activity = activity)
-        newTeam.coaches.add(coach)
-        return teamRepository.saveAndFlush(newTeam)
-    }
 }

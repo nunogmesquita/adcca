@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 import org.junit.jupiter.api.BeforeEach
@@ -11,8 +10,7 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Athlete
 import pt.adcca.model.CalledUpPlayer
 import pt.adcca.model.CallUp
@@ -23,26 +21,14 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.Season
 import pt.adcca.model.Team
 import pt.adcca.model.enums.Gender
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CallUpRepository
-import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.OpponentClubRepository
-import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamRepository
 
 /** The admin loads a team's games; the coach finds them in the portal and adds the rest. */
-class AdminGamesIT : IntegrationTestBase() {
+class AdminGamesIT : TeamTestSupport() {
 
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var clubRepository: OpponentClubRepository
     @Autowired private lateinit var callUpRepository: CallUpRepository
-    @Autowired private lateinit var parentRepository: ParentRepository
-    @Autowired private lateinit var athleteRepository: AthleteRepository
     @Autowired private lateinit var competitionRepository: pt.adcca.repository.TeamCompetitionRepository
 
     private lateinit var futsal: Team
@@ -51,11 +37,11 @@ class AdminGamesIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         val coach = coachRepository.save(Coach(name = "Rui Treinador").apply { cognitoSub = "agenda-sub" })
-        futsal = team("Infantis A", "Futsal", coach)
-        volleyball = team("Iniciados", "Voleibol", coach)
-        team("Xadrez", "Xadrez", coach)
+        futsal = teamOf("Infantis A", coach)
+        volleyball = teamOf("Iniciados", coach, sport = "Voleibol")
+        teamOf("Xadrez", coach, sport = "Xadrez")
         vilar = clubRepository.save(OpponentClub(name = "CR Vilar", nameKey = "cr vilar", pavilionName = "Pavilhão de Vilar"))
     }
 
@@ -191,25 +177,5 @@ class AdminGamesIT : IntegrationTestBase() {
             content = row(at, "HOME")
         }.andReturn().response.contentAsString
         return Regex("\"event\":\\{\"id\":\"([^\"]+)\"").find(body)!!.groupValues[1]
-    }
-
-    private fun team(name: String, sport: String, coach: Coach): Team {
-        val activity = activityRepository.save(
-            Activity(
-                sport = sport,
-                level = name,
-                season = SEASON,
-                price = BigDecimal("30.00"),
-                location = "Pavilhão",
-                program = "Regular",
-            ),
-        )
-        val team = Team(name = name, activity = activity)
-        team.coaches.add(coach)
-        return teamRepository.saveAndFlush(team)
-    }
-
-    private companion object {
-        const val SEASON = "2026/2027"
     }
 }

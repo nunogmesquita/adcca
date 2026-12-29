@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -8,7 +7,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.get
-import pt.adcca.IntegrationTestBase
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
@@ -27,27 +26,11 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.PlayerPosition
 import pt.adcca.model.enums.TeamEventType
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.CoachRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
-import pt.adcca.repository.TeamEventRepository
-import pt.adcca.repository.TeamRepository
 
 /** `GET /athletes/{id}/teams`: an athlete on a Futsal team and a Ginástica team, plus an old season. */
-class AthleteTeamsIT : IntegrationTestBase() {
+class AthleteTeamsIT : TeamTestSupport() {
 
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var parentRepository: ParentRepository
-    @Autowired private lateinit var athleteRepository: AthleteRepository
-    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
-    @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
 
     private lateinit var athlete: Athlete
@@ -59,9 +42,9 @@ class AthleteTeamsIT : IntegrationTestBase() {
         seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         val coach = coachRepository.save(Coach(name = "Teams Coach").apply { cognitoSub = "athlete-teams-coach-sub" })
 
-        val futsal = activityRepository.save(activity("Futsal", "INICIADOS", SEASON))
-        val gym = activityRepository.save(activity("Ginástica", "BASE", SEASON))
-        val old = activityRepository.save(activity("Futsal", "INICIADOS", "2025/2026"))
+        val futsal = activity("INICIADOS")
+        val gym = activity("BASE", sport = "Ginástica")
+        val old = activity("INICIADOS", season = "2025/2026")
         athlete = athleteWith(futsal, gym)
 
         futsalTeam = teamOf("Iniciados A", futsal, athlete, coach, jersey = 7, position = PlayerPosition.PIVOT)
@@ -124,16 +107,11 @@ class AthleteTeamsIT : IntegrationTestBase() {
 
     @Test
     fun `a coach is refused an athlete outside their teams`() {
-        val stranger = athleteWith(activityRepository.save(activity("Futsal", "JUVENIS", SEASON)))
+        val stranger = athleteWith(activity("JUVENIS"))
 
         mvc.get("/api/v1/admin/athletes/${stranger.id}/teams") { with(coachJwt) }
             .andExpect { status { isForbidden() } }
     }
-
-    private fun activity(sport: String, level: String, season: String) = Activity(
-        sport = sport, level = level, season = season, price = BigDecimal("30.00"),
-        location = "Pavilhão", program = "Regular",
-    )
 
     private fun athleteWith(vararg activities: Activity): Athlete {
         val parent = parentRepository.save(
@@ -169,9 +147,5 @@ class AthleteTeamsIT : IntegrationTestBase() {
             TeamAthlete(TeamAthleteId(team.id!!, athlete.id!!), team, athlete, jerseyNumber = jersey, position = position),
         )
         return teamRepository.saveAndFlush(team)
-    }
-
-    private companion object {
-        const val SEASON = "2026/2027"
     }
 }

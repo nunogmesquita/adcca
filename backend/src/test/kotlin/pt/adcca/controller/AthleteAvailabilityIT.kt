@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import org.junit.jupiter.api.BeforeEach
@@ -16,49 +15,24 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.put
-import pt.adcca.IntegrationTestBase
+import pt.adcca.TeamTestSupport
 import pt.adcca.error.ForbiddenException
 import pt.adcca.service.CoachAuthService
-import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.Coach
-import pt.adcca.model.Enrollment
-import pt.adcca.model.EnrollmentStatus
-import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.SessionAttendance
 import pt.adcca.model.Team
-import pt.adcca.model.TeamAthlete
-import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.AttendanceStatus
-import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.TeamEventType
-import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteInjuryRepository
-import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.CoachRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
-import pt.adcca.repository.TeamEventRepository
-import pt.adcca.repository.TeamRepository
 
 /** Whether an athlete is injured and how much they train, limited by who is looking. */
-class AthleteAvailabilityIT : IntegrationTestBase() {
+class AthleteAvailabilityIT : TeamTestSupport() {
 
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var parentRepository: ParentRepository
-    @Autowired private lateinit var athleteRepository: AthleteRepository
-    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
-    @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
 
@@ -68,7 +42,6 @@ class AthleteAvailabilityIT : IntegrationTestBase() {
     private lateinit var current: Team
     private lateinit var past: Team
     private lateinit var ana: Athlete
-    private lateinit var submission: EnrollmentSubmission
 
     private val currentCoachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH")).jwt { it.subject("report-current") }
     private val pastCoachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH")).jwt { it.subject("report-past") }
@@ -78,7 +51,7 @@ class AthleteAvailabilityIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        seasonRepository.saveAndFlush(Season(name = CURRENT, isActive = true))
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         seasonRepository.saveAndFlush(Season(name = PAST))
 
         val currentCoach = coachRepository.save(Coach(name = "Current").apply { cognitoSub = "report-current" })
@@ -89,8 +62,8 @@ class AthleteAvailabilityIT : IntegrationTestBase() {
             bySubject[(it.arguments[0] as Jwt?)?.subject] ?: throw ForbiddenException("Nenhum treinador", CoachAuthService.NOT_A_COACH)
         }
 
-        val currentActivity = activityRepository.save(activity("INICIADOS", CURRENT))
-        val pastActivity = activityRepository.save(activity("INFANTIS", PAST))
+        val currentActivity = activity("INICIADOS")
+        val pastActivity = activity("INFANTIS", season = PAST)
         ana = enrol("Ana", currentActivity)
         current = teamOf("Iniciados A", currentActivity, currentCoach, ana)
         past = teamOf("Infantis A", pastActivity, pastCoach, ana)
@@ -168,38 +141,7 @@ class AthleteAvailabilityIT : IntegrationTestBase() {
         mvc.get("/api/v1/coach/athletes/${ana.id}/availability").andExpect { status { isUnauthorized() } }
     }
 
-    private fun activity(level: String, season: String) = Activity(
-        sport = "Futsal",
-        level = level,
-        season = season,
-        price = BigDecimal("30.00"),
-        location = "Pavilhão",
-        program = "Regular",
-    )
-
-    private fun teamOf(name: String, activity: Activity, staff: Coach, vararg athletes: Athlete): Team {
-        val newTeam = Team(name = name, activity = activity)
-        newTeam.coaches.add(staff)
-        teamRepository.saveAndFlush(newTeam)
-        athletes.forEach { newTeam.teamAthletes.add(TeamAthlete(TeamAthleteId(newTeam.id!!, it.id!!), newTeam, it)) }
-        return teamRepository.saveAndFlush(newTeam)
-    }
-
-    private fun enrol(name: String, activity: Activity): Athlete {
-        val parent = parentRepository.save(
-            Parent(name = "$name Parent", email = "rep-${System.nanoTime()}@test.com", relation = ParentRelation.MAE, nif = "999999990"),
-        )
-        val athlete = athleteRepository.save(
-            Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),
-        )
-        val created = EnrollmentSubmission(athlete = athlete, parent = parent, season = CURRENT, consentCancel = true, consentData = true)
-        created.enrollments.add(Enrollment(submission = created, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE))
-        submission = submissionRepository.save(created)
-        return athlete
-    }
-
     private companion object {
-        const val CURRENT = "2026/2027"
         const val PAST = "2025/2026"
     }
 }

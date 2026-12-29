@@ -1,53 +1,21 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
-import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
-import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
-import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.Team
-import pt.adcca.model.TeamAthlete
-import pt.adcca.model.TeamAthleteId
-import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.CoachRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamRepository
 
 /** The coach panel's own routes, over HTTP, as a coach with a team of two athletes (one cancelled). */
-class CoachMyTeamsIT : IntegrationTestBase() {
-
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-
-    @Autowired private lateinit var coachRepository: CoachRepository
-
-    @Autowired private lateinit var activityRepository: ActivityRepository
-
-    @Autowired private lateinit var parentRepository: ParentRepository
-
-    @Autowired private lateinit var athleteRepository: AthleteRepository
-
-    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
-
-    @Autowired private lateinit var teamRepository: TeamRepository
+class CoachMyTeamsIT : TeamTestSupport() {
 
     private lateinit var team: Team
     private lateinit var enrolled: Athlete
@@ -55,14 +23,14 @@ class CoachMyTeamsIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         val coach = coachRepository.save(Coach(name = "My Teams Coach").apply { cognitoSub = "my-teams-coach-sub" })
         val other = coachRepository.save(Coach(name = "Other Coach"))
-        val activity = activityRepository.save(activity("INICIADOS"))
-        enrolled = enrol("Enrolled", activity, EnrollmentStatus.ACTIVE)
+        val activity = activity("INICIADOS")
+        enrolled = enrol("Enrolled", activity)
         val cancelled = enrol("Cancelled", activity, EnrollmentStatus.CANCELLED)
         team = teamOf("Iniciados A", activity, coach, enrolled, cancelled)
-        otherCoachTeam = teamOf("Iniciados B", activityRepository.save(activity("JUVENIS")), other)
+        otherCoachTeam = teamOf("Iniciados B", activity("JUVENIS"), other)
     }
 
     @Test
@@ -103,7 +71,7 @@ class CoachMyTeamsIT : IntegrationTestBase() {
     @Test
     fun `a team of a sport the coach never had stays closed`() {
         val other = coachRepository.save(Coach(name = "Chess Coach"))
-        val chess = teamOf("Xadrez", activityRepository.save(activity("XADREZ", sport = "Xadrez")), other)
+        val chess = teamOf("Xadrez", activity("XADREZ", sport = "Xadrez"), other)
         mvc.get("/api/v1/admin/coaches/my-teams/${chess.id}/squad") { with(coachJwt) }
             .andExpect { status { isForbidden() } }
         mvc.get("/api/v1/admin/coaches/my-teams/${chess.id}/access") { with(coachJwt) }
@@ -128,7 +96,7 @@ class CoachMyTeamsIT : IntegrationTestBase() {
     @Test
     fun `the coach's own team is editable this season and read-only in a past one`() {
         val coach = coachRepository.findAll().first { it.cognitoSub == "my-teams-coach-sub" }
-        val past = teamOf("Iniciados A", activityRepository.save(activity("INICIADOS", season = "2025/2026")), coach)
+        val past = teamOf("Iniciados A", activity("INICIADOS", season = "2025/2026"), coach)
         mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/access") { with(coachJwt) }
             .andExpect { jsonPath("$.editable") { value(true) } }
         mvc.get("/api/v1/admin/coaches/my-teams/${past.id}/access") { with(coachJwt) }
@@ -190,59 +158,5 @@ class CoachMyTeamsIT : IntegrationTestBase() {
                 content = body
             }.andExpect { status { isBadRequest() } }
         }
-    }
-
-    private fun activity(level: String, sport: String = "Futsal", season: String = SEASON) = Activity(
-        sport = sport,
-        level = level,
-        season = season,
-        price = BigDecimal("30.00"),
-        location = "Pavilhão",
-        program = "Regular",
-    )
-
-    private fun teamOf(name: String, activity: Activity, staff: Coach, vararg athletes: Athlete): Team {
-        val newTeam = Team(name = name, activity = activity)
-        newTeam.coaches.add(staff)
-        teamRepository.saveAndFlush(newTeam)
-        athletes.forEach {
-            newTeam.teamAthletes.add(TeamAthlete(TeamAthleteId(newTeam.id!!, it.id!!), newTeam, it))
-        }
-        return teamRepository.saveAndFlush(newTeam)
-    }
-
-    private fun enrol(name: String, activity: Activity, status: EnrollmentStatus): Athlete {
-        val parent = parentRepository.save(
-            Parent(
-                name = "$name Parent",
-                email = "myteams-${System.nanoTime()}@test.com",
-                relation = ParentRelation.MAE,
-                nif = "999999990",
-            ),
-        )
-        val athlete = athleteRepository.save(
-            Athlete(
-                name = name,
-                birthDate = LocalDate.of(2013, 3, 1),
-                gender = Gender.M,
-                parent = parent,
-            ),
-        )
-        val submission = EnrollmentSubmission(
-            athlete = athlete,
-            parent = parent,
-            season = SEASON,
-            consentCancel = true,
-            consentData = true,
-        )
-        submission.enrollments.add(
-            Enrollment(submission = submission, athlete = athlete, activity = activity, status = status),
-        )
-        submissionRepository.save(submission)
-        return athlete
-    }
-
-    private companion object {
-        const val SEASON = "2026/2027"
     }
 }

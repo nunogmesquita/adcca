@@ -1,46 +1,39 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Coach
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.Season
 import pt.adcca.model.Team
 import pt.adcca.model.enums.Weekday
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.CoachRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamRepository
 
 /** A team's calendar over HTTP, as a coach of that team. */
-class TeamCalendarIT : IntegrationTestBase() {
-
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
+class TeamCalendarIT : TeamTestSupport() {
 
     private lateinit var team: Team
     private lateinit var foreign: Team
 
+    private val twiceAWeek = listOf(
+        ScheduleSlot(Weekday.TUESDAY, "18:00", "19:30"),
+        ScheduleSlot(Weekday.THURSDAY, "18:00", "19:30"),
+    )
+
     @BeforeEach
     fun seed() {
-        seasonRepository.saveAndFlush(Season(name = "2026/2027").apply { isActive = true })
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         val me = coachRepository.save(Coach(name = "Cal Me").apply { cognitoSub = "team-calendar-sub" })
-        team = teamOf("Iniciados A", me)
-        foreign = teamOf("Juvenis", coachRepository.save(Coach(name = "Cal Other")))
+        team = teamOf("Iniciados A", activity("INICIADOS A", schedule = twiceAWeek), me)
+        foreign = teamOf("Juvenis", activity("JUVENIS", schedule = twiceAWeek), coachRepository.save(Coach(name = "Cal Other")))
     }
 
     @Test
@@ -277,7 +270,7 @@ class TeamCalendarIT : IntegrationTestBase() {
     @Test
     fun `trainings of a sport without planning carry no UT number`() {
         val me = coachRepository.findAll().first { it.cognitoSub == "team-calendar-sub" }
-        val chess = teamOf("Xadrez Iniciação", me, sport = "Xadrez")
+        val chess = teamOf("Xadrez Iniciação", activity("XADREZ INICIAÇÃO", sport = "Xadrez", schedule = twiceAWeek), me)
         put("${base(chess)}/settings", """{"trainingStart":"2026-12-14","trainingEnd":"2026-12-20"}""")
         post(
             "${base(chess)}/events",
@@ -373,26 +366,5 @@ class TeamCalendarIT : IntegrationTestBase() {
         val response = post("${base(team)}/events", """{"type":"TRAINING","startsAt":"$start","endsAt":"$end"}""")
             .andReturn().response.contentAsString
         return Regex("\"id\":\"([^\"]+)\"").find(response)!!.groupValues[1]
-    }
-
-    private fun teamOf(name: String, vararg staff: Coach, sport: String = "Futsal"): Team {
-        val activity = activityRepository.save(
-            Activity(
-                sport = sport,
-                level = name.uppercase(),
-                season = "2026/2027",
-                price = BigDecimal("30.00"),
-                location = "Pavilhão",
-                program = "Regular",
-            ).apply {
-                schedule = listOf(
-                    ScheduleSlot(Weekday.TUESDAY, "18:00", "19:30"),
-                    ScheduleSlot(Weekday.THURSDAY, "18:00", "19:30"),
-                )
-            },
-        )
-        val newTeam = Team(name = name, activity = activity)
-        newTeam.coaches.addAll(staff)
-        return teamRepository.saveAndFlush(newTeam)
     }
 }

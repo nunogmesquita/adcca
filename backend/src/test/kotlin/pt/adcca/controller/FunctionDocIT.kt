@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -9,30 +8,20 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Coach
 import pt.adcca.model.Season
 import pt.adcca.model.Team
 import pt.adcca.model.TeamStaffFunction
 import pt.adcca.model.TeamStaffFunctionId
 import pt.adcca.model.enums.StaffFunction
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.CoachRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamStaffFunctionRepository
 
 /** The Funções documents over HTTP, as a coach with a team this season and one from last season. */
-class FunctionDocIT : IntegrationTestBase() {
+class FunctionDocIT : TeamTestSupport() {
 
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var functionRepository: TeamStaffFunctionRepository
     @Autowired private lateinit var functionDocRepository: pt.adcca.repository.FunctionDocRepository
-    @Autowired private lateinit var eventRepository: pt.adcca.repository.TeamEventRepository
 
     private lateinit var me: Coach
     private lateinit var colleague: Coach
@@ -43,13 +32,13 @@ class FunctionDocIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        seasonRepository.saveAndFlush(Season(name = "2026/2027").apply { isActive = true })
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         me = coachRepository.save(Coach(name = "Docs Me").apply { cognitoSub = "function-docs-sub" })
         colleague = coachRepository.save(Coach(name = "Docs Colleague"))
         past = coachRepository.save(Coach(name = "Docs Past"))
-        team = teamOf("Iniciados A", "2026/2027", me, colleague)
-        lastYear = teamOf("Infantis A", "2025/2026", me, past)
-        foreign = teamOf("Juvenis", "2026/2027", coachRepository.save(Coach(name = "Docs Other")))
+        team = teamOf("Iniciados A", me, colleague)
+        lastYear = teamOf("Infantis A", me, past, season = "2025/2026")
+        foreign = teamOf("Juvenis", coachRepository.save(Coach(name = "Docs Other")))
         function(team, me, StaffFunction.TREINADOR_PRINCIPAL)
         function(team, colleague, StaffFunction.DELEGADO)
         function(lastYear, me, StaffFunction.TREINADOR_PRINCIPAL)
@@ -310,21 +299,5 @@ class FunctionDocIT : IntegrationTestBase() {
 
     private fun function(of: Team, person: Coach, function: StaffFunction) {
         functionRepository.saveAndFlush(TeamStaffFunction(TeamStaffFunctionId(of.id!!, person.id!!, function)))
-    }
-
-    private fun teamOf(name: String, season: String, vararg staff: Coach): Team {
-        val activity = activityRepository.save(
-            Activity(
-                sport = "Futsal",
-                level = name.uppercase(),
-                season = season,
-                price = BigDecimal("30.00"),
-                location = "Pavilhão",
-                program = "Regular",
-            ),
-        )
-        val newTeam = Team(name = name, activity = activity)
-        newTeam.coaches.addAll(staff)
-        return teamRepository.saveAndFlush(newTeam)
     }
 }

@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
@@ -21,7 +20,7 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import pt.adcca.IntegrationTestBase
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
@@ -36,33 +35,19 @@ import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.gallery.GalleryAlbum
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.DocumentRepository
 import pt.adcca.repository.EnrollmentRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.GalleryAlbumRepository
 import pt.adcca.repository.GalleryItemRepository
-import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamRepository
 import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.FileSamples
 import pt.adcca.service.StorageService
 
 /** The team gallery: who may open and change it, uploads, and what parents see. */
-class GalleryIT : IntegrationTestBase() {
+class GalleryIT : TeamTestSupport() {
 
     @Autowired private lateinit var tokenService: ParentVerificationTokenService
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var parentRepository: ParentRepository
-    @Autowired private lateinit var athleteRepository: AthleteRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
     @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var albumRepository: GalleryAlbumRepository
     @Autowired private lateinit var itemRepository: GalleryItemRepository
     @Autowired private lateinit var documentRepository: DocumentRepository
@@ -73,17 +58,13 @@ class GalleryIT : IntegrationTestBase() {
     private lateinit var teamA: Team
     private lateinit var teamB: Team
 
-    private val season = "2026/2027"
-
     @BeforeEach
     fun seed() {
-        seasonRepository.saveAndFlush(Season(name = season, isActive = true))
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         me = coachRepository.save(Coach(name = "Marta Lopes").apply { cognitoSub = "gallery-sub" })
-        activity = activityRepository.saveAndFlush(
-            Activity(sport = "Futsal", level = "Sub-11", season = season, price = BigDecimal("30.00"), location = "Pavilhão"),
-        )
-        teamA = team("Sub-11 A", staff = me)
-        teamB = team("Sub-11 B", staff = coachRepository.save(Coach(name = "Rui Silva")))
+        activity = activity("Sub-11")
+        teamA = teamOf("Sub-11 A", activity, me)
+        teamB = teamOf("Sub-11 B", activity, coachRepository.save(Coach(name = "Rui Silva")))
 
         val signed = URI("https://s3.test/signed").toURL()
         whenever(storageService.generatePresignedUploadUrl(any(), any(), any(), any())).thenReturn(signed)
@@ -91,9 +72,6 @@ class GalleryIT : IntegrationTestBase() {
         whenever(storageService.generatePresignedDownloadUrl(any(), any())).thenReturn(signed)
         whenever(storageService.readStart(any(), any())).thenAnswer { FileSamples.headOf(it.getArgument(0)) }
     }
-
-    private fun team(name: String, staff: Coach): Team =
-        teamRepository.saveAndFlush(Team(name = name, activity = activity).apply { coaches.add(staff) })
 
     private fun album(vararg teams: Team, title: String = "Torneio de Natal"): GalleryAlbum =
         albumRepository.saveAndFlush(
@@ -274,7 +252,7 @@ class GalleryIT : IntegrationTestBase() {
             Athlete(name = name, birthDate = LocalDate.of(2016, 3, 3), gender = Gender.M, parent = parent),
         )
         val submission = submissionRepository.saveAndFlush(
-            EnrollmentSubmission(athlete = athlete, parent = parent, season = season, consentCancel = true, consentData = true),
+            EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true),
         )
         enrollmentRepository.saveAndFlush(
             Enrollment(submission = submission, athlete = athlete, activity = activity, status = status),

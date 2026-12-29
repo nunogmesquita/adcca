@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -13,32 +12,21 @@ import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.put
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Coach
 import pt.adcca.model.Season
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.TeamEventType
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.CoachRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamEventRepository
-import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.UtPlanExerciseRepository
 import pt.adcca.repository.UtPlanRepository
 import pt.adcca.service.ReferencialService
 
 /** The plan of a training session, over HTTP. */
-class UtPlanIT : IntegrationTestBase() {
+class UtPlanIT : TeamTestSupport() {
 
     @Autowired private lateinit var jdbc: JdbcTemplate
     @Autowired private lateinit var referencial: ReferencialService
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
-    @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var planRepository: UtPlanRepository
     @Autowired private lateinit var planExerciseRepository: UtPlanExerciseRepository
 
@@ -50,10 +38,10 @@ class UtPlanIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         me = coachRepository.save(Coach(name = "Plan Me").apply { cognitoSub = "plan-sub" })
-        team = teamOf("Iniciados A", "INICIADOS", me)
-        foreign = teamOf("Juvenis", "JUVENIS", coachRepository.save(Coach(name = "Plan Other")))
+        team = teamOf("Iniciados A", me, level = "INICIADOS")
+        foreign = teamOf("Juvenis", coachRepository.save(Coach(name = "Plan Other")), level = "JUVENIS")
         training = event(team, TeamEventType.TRAINING)
         game = event(team, TeamEventType.GAME)
     }
@@ -251,24 +239,4 @@ class UtPlanIT : IntegrationTestBase() {
         eventRepository.saveAndFlush(
             TeamEvent(of.id!!, type, null, Instant.parse("2026-10-13T17:00:00Z"), Instant.parse("2026-10-13T18:30:00Z")),
         )
-
-    private fun teamOf(name: String, level: String, staff: Coach): Team {
-        val activity = activityRepository.save(
-            Activity(
-                sport = "Futsal",
-                level = level,
-                season = SEASON,
-                price = BigDecimal("30.00"),
-                location = "Pavilhão",
-                program = "Regular",
-            ),
-        )
-        val newTeam = Team(name = name, activity = activity)
-        newTeam.coaches.add(staff)
-        return teamRepository.saveAndFlush(newTeam)
-    }
-
-    private companion object {
-        const val SEASON = "2026/2027"
-    }
 }

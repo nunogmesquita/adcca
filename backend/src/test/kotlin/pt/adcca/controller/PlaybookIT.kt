@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -10,23 +9,16 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Coach
 import pt.adcca.model.DiagramFrame
 import pt.adcca.model.TacticalMove
 import pt.adcca.model.Team
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.TacticalMoveRepository
-import pt.adcca.repository.TeamRepository
 
 /** A team's caderno over HTTP: the starting chapters, saving, copying another, and who may edit its moves. */
-class PlaybookIT : IntegrationTestBase() {
+class PlaybookIT : TeamTestSupport() {
 
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var moveRepository: TacticalMoveRepository
 
     private lateinit var team: Team
@@ -40,10 +32,10 @@ class PlaybookIT : IntegrationTestBase() {
     fun seed() {
         me = coachRepository.save(Coach(name = "Caderno Me").apply { cognitoSub = "playbook-sub" })
         val other = coachRepository.save(Coach(name = "Caderno Other"))
-        team = teamOf("Iniciados A", "Futsal", "2026/2027", me)
-        lastSeason = teamOf("Iniciados A", "Futsal", "2025/2026", me)
-        notMine = teamOf("Juvenis A", "Futsal", "2026/2027", other)
-        volleyball = teamOf("Sub-14", "Voleibol", "2026/2027", me)
+        team = teamOf("Iniciados A", me, level = "INICIADOS")
+        lastSeason = teamOf("Iniciados A", me, level = "INICIADOS", season = "2025/2026")
+        notMine = teamOf("Juvenis A", other, level = "JUVENIS")
+        volleyball = teamOf("Sub-14", me, level = "INICIADOS", sport = "Voleibol")
         move = moveRepository.save(
             TacticalMove("Canto 1", "ESQUEMAS_TATICOS", frames = listOf(DiagramFrame()), createdBy = other.id),
         )
@@ -150,20 +142,4 @@ class PlaybookIT : IntegrationTestBase() {
         }
 
     private fun base(of: Team) = "/api/v1/admin/coaches/my-teams/${of.id}/playbook"
-
-    private fun teamOf(name: String, sport: String, season: String, coach: Coach): Team {
-        val activity = activityRepository.save(
-            Activity(
-                sport = sport,
-                level = "INICIADOS",
-                season = season,
-                price = BigDecimal("30.00"),
-                location = "Pavilhão",
-                program = "Regular",
-            ),
-        )
-        val newTeam = Team(name = name, activity = activity)
-        newTeam.coaches.add(coach)
-        return teamRepository.saveAndFlush(newTeam)
-    }
 }

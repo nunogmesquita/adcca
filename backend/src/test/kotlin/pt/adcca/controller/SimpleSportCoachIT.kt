@@ -1,27 +1,15 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.get
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Coach
 import pt.adcca.model.Season
 import pt.adcca.model.Team
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.CoachRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamRepository
 
 /** What a coach can and cannot open on a team, by the team's sport. */
-class SimpleSportCoachIT : IntegrationTestBase() {
-
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
+class SimpleSportCoachIT : TeamTestSupport() {
 
     private lateinit var chess: Team
     private lateinit var futsal: Team
@@ -29,11 +17,11 @@ class SimpleSportCoachIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         val me = coachRepository.save(Coach(name = "Simple Me").apply { cognitoSub = "simple-sport-sub" })
-        chess = teamOf("Xadrez A", "Xadrez", me)
-        futsal = teamOf("Iniciados A", "Futsal", me)
-        volleyball = teamOf("Infantis", "Voleibol", me)
+        chess = teamOf("Xadrez A", me, sport = "Xadrez")
+        futsal = teamOf("Iniciados A", me)
+        volleyball = teamOf("Infantis", me, sport = "Voleibol")
     }
 
     @Test
@@ -62,22 +50,7 @@ class SimpleSportCoachIT : IntegrationTestBase() {
         mvc.get("$MY_TEAMS/${volleyball.id}/games/logs") { with(coachJwt) }.andExpect { status { isBadRequest() } }
     }
 
-    private fun teamOf(name: String, sport: String, staff: Coach): Team {
-        val activity = activityRepository.save(
-            Activity(
-                sport = sport,
-                level = name,
-                season = SEASON,
-                price = BigDecimal("30.00"),
-                location = "Pavilhão",
-                program = "Regular",
-            ),
-        )
-        return teamRepository.saveAndFlush(Team(name = name, activity = activity).apply { coaches.add(staff) })
-    }
-
     private companion object {
-        const val SEASON = "2026/2027"
         const val MY_TEAMS = "/api/v1/admin/coaches/my-teams"
     }
 }

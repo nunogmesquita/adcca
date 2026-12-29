@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -8,57 +7,32 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.get
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.CallUp
 import pt.adcca.model.CalledUpPlayer
 import pt.adcca.model.Coach
-import pt.adcca.model.Enrollment
-import pt.adcca.model.EnrollmentStatus
-import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.GameDetails
-import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.SessionAttendance
 import pt.adcca.model.Team
 import pt.adcca.model.TrainingBlock
-import pt.adcca.model.TeamAthlete
-import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.TeamWeekPlan
 import pt.adcca.model.enums.AttendanceStatus
-import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.HomeAway
-import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.TeamEventType
-import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteInjuryRepository
-import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CallUpRepository
-import pt.adcca.repository.CoachRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.GameDetailsRepository
-import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
-import pt.adcca.repository.TeamEventRepository
-import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamWeekPlanRepository
 import pt.adcca.repository.TrainingBlockRepository
 
 /** The coach's dashboard to-dos, worked out live from what has and has not been done. */
-class CoachTodoIT : IntegrationTestBase() {
+class CoachTodoIT : TeamTestSupport() {
 
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var parentRepository: ParentRepository
-    @Autowired private lateinit var athleteRepository: AthleteRepository
-    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
-    @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
     @Autowired private lateinit var callUpRepository: CallUpRepository
     @Autowired private lateinit var gameRepository: GameDetailsRepository
@@ -83,10 +57,10 @@ class CoachTodoIT : IntegrationTestBase() {
                 profileCompletedAt = java.time.Instant.now()
             },
         )
-        val activity = activityRepository.save(activity("INICIADOS"))
+        val activity = activity("INICIADOS")
         ana = enrol("Ana", activity)
         team = teamOf("Iniciados A", activity, me, ana)
-        foreign = teamOf("Juvenis", activityRepository.save(activity("JUVENIS")), coachRepository.save(Coach(name = "Other")))
+        foreign = teamOf("Juvenis", activity("JUVENIS"), coachRepository.save(Coach(name = "Other")))
     }
 
     private fun at(daysFromToday: Long, of: Team, type: TeamEventType) =
@@ -221,39 +195,5 @@ class CoachTodoIT : IntegrationTestBase() {
             jsonPath("$[?(@.type=='EMD_DUE')].teamName") { value("Iniciados A") }
             jsonPath("$[?(@.type=='EMD_DUE')].detail") { value("1") }
         }
-    }
-
-    private fun activity(level: String, sport: String = "Futsal") = Activity(
-        sport = sport,
-        level = level,
-        season = SEASON,
-        price = BigDecimal("30.00"),
-        location = "Pavilhão",
-        program = "Regular",
-    )
-
-    private fun teamOf(name: String, activity: Activity, staff: Coach, vararg athletes: Athlete): Team {
-        val newTeam = Team(name = name, activity = activity)
-        newTeam.coaches.add(staff)
-        teamRepository.saveAndFlush(newTeam)
-        athletes.forEach { newTeam.teamAthletes.add(TeamAthlete(TeamAthleteId(newTeam.id!!, it.id!!), newTeam, it)) }
-        return teamRepository.saveAndFlush(newTeam)
-    }
-
-    private fun enrol(name: String, activity: Activity): Athlete {
-        val parent = parentRepository.save(
-            Parent(name = "$name Parent", email = "todo-${System.nanoTime()}@test.com", relation = ParentRelation.MAE, nif = "999999990"),
-        )
-        val athlete = athleteRepository.save(
-            Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),
-        )
-        val created = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true)
-        created.enrollments.add(Enrollment(submission = created, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE))
-        submissionRepository.save(created)
-        return athlete
-    }
-
-    private companion object {
-        const val SEASON = "2026/2027"
     }
 }

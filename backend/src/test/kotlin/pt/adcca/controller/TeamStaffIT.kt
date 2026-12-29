@@ -1,7 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
-import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -13,45 +11,22 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
 import pt.adcca.model.CoachKind
 import pt.adcca.model.CoachStaffRole
 import pt.adcca.model.CoachStaffRoleId
 import pt.adcca.model.enums.StaffFunction
-import pt.adcca.model.Enrollment
-import pt.adcca.model.EnrollmentStatus
-import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.Team
-import pt.adcca.model.TeamAthlete
-import pt.adcca.model.TeamAthleteId
-import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.CoachStaffRoleRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamStaffFunctionRepository
 import pt.adcca.service.TeamService
 
 /** A team's technical staff, and a player's number and position, as a coach on that team. */
-class TeamStaffIT : IntegrationTestBase() {
+class TeamStaffIT : TeamTestSupport() {
 
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var parentRepository: ParentRepository
-    @Autowired private lateinit var athleteRepository: AthleteRepository
-    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var functionRepository: TeamStaffFunctionRepository
     @Autowired private lateinit var roleRepository: CoachStaffRoleRepository
     @Autowired private lateinit var teamService: TeamService
@@ -69,15 +44,15 @@ class TeamStaffIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         me = coachRepository.save(Coach(name = "Staff Me").apply { cognitoSub = "team-staff-sub" })
         colleague = coachRepository.save(Coach(name = "Staff Colleague"))
         outsider = coachRepository.save(Coach(name = "Staff Outsider"))
-        val activity = activityRepository.save(activity("INICIADOS"))
+        val activity = activity("INICIADOS")
         ana = enrol("Ana", activity)
         rui = enrol("Rui", activity)
         team = teamOf("Iniciados A", activity, me, ana, rui)
-        otherTeam = teamOf("Iniciados B", activityRepository.save(activity("JUVENIS")), colleague)
+        otherTeam = teamOf("Iniciados B", activity("JUVENIS"), colleague)
     }
 
     @Test
@@ -334,54 +309,5 @@ class TeamStaffIT : IntegrationTestBase() {
         with(adminCoachJwt)
         contentType = MediaType.APPLICATION_JSON
         content = body
-    }
-
-    private fun activity(level: String) = Activity(
-        sport = "Futsal",
-        level = level,
-        season = SEASON,
-        price = BigDecimal("30.00"),
-        location = "Pavilhão",
-        program = "Regular",
-    )
-
-    private fun teamOf(name: String, activity: Activity, staff: Coach, vararg athletes: Athlete): Team {
-        val newTeam = Team(name = name, activity = activity)
-        newTeam.coaches.add(staff)
-        teamRepository.saveAndFlush(newTeam)
-        athletes.forEach {
-            newTeam.teamAthletes.add(TeamAthlete(TeamAthleteId(newTeam.id!!, it.id!!), newTeam, it))
-        }
-        return teamRepository.saveAndFlush(newTeam)
-    }
-
-    private fun enrol(name: String, activity: Activity): Athlete {
-        val parent = parentRepository.save(
-            Parent(
-                name = "$name Parent",
-                email = "staff-${System.nanoTime()}@test.com",
-                relation = ParentRelation.MAE,
-                nif = "999999990",
-            ),
-        )
-        val athlete = athleteRepository.save(
-            Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),
-        )
-        val submission = EnrollmentSubmission(
-            athlete = athlete,
-            parent = parent,
-            season = SEASON,
-            consentCancel = true,
-            consentData = true,
-        )
-        submission.enrollments.add(
-            Enrollment(submission = submission, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE),
-        )
-        submissionRepository.save(submission)
-        return athlete
-    }
-
-    private companion object {
-        const val SEASON = "2026/2027"
     }
 }
