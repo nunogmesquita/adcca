@@ -9,7 +9,7 @@ import {
 } from "@/components/form";
 import { Alert, EditDialog } from "@/components/ui";
 import { t } from "@/i18n";
-import { type IdDocumentType, validateIdDocument } from "@/utils/idDocuments";
+import { type IdDocumentType, idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
 import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
 import { useSaveState } from "./useSaveState";
 
@@ -36,9 +36,7 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 	const [form, setForm] = useState(initial);
 	const [invalid, setInvalid] = useState(false);
 	const save = useSaveState();
-	const documentOnFile = me.cc
-		? { type: me.idDocumentType ?? "CITIZEN_CARD", number: me.cc }
-		: null;
+	const documentOnFile = idDocumentOnFile(me);
 	const set = (field: keyof typeof form) => (value: string) =>
 		setForm((f) => ({ ...f, [field]: value }));
 	const identityLocked = me.archived;

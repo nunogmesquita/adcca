@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { hasValidCcCheckDigit, normalizeIdDocument, validateIdDocument } from "./idDocuments";
+import {
+	hasValidCcCheckDigit,
+	idDocumentOnFile,
+	normalizeIdDocument,
+	validateIdDocument,
+} from "./idDocuments";
 
 describe("idDocuments", () => {
 	it("checks the Cartão de Cidadão check digit", () => {
@@ -15,6 +20,16 @@ describe("idDocuments", () => {
 		expect(validateIdDocument("RESIDENCE_PERMIT", "R05")).toBe(false);
 		expect(validateIdDocument("PASSPORT", "P4821937")).toBe(true);
 		expect(validateIdDocument("PASSPORT", "P4821937123")).toBe(false);
+	});
+
+	it("reads the document a person has on file", () => {
+		expect(idDocumentOnFile({ idDocumentType: "PASSPORT", cc: "P4821937" })).toEqual({
+			type: "PASSPORT",
+			number: "P4821937",
+		});
+		expect(idDocumentOnFile({ cc: "12345678 9ZZ1" })?.type).toBe("CITIZEN_CARD");
+		expect(idDocumentOnFile({ idDocumentType: "PASSPORT", cc: null })).toBeNull();
+		expect(idDocumentOnFile(null)).toBeNull();
 	});
 
 	it("leaves a CC on file alone, but not once the type changes", () => {

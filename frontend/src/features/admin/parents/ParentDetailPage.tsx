@@ -36,7 +36,7 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
-import { validateIdDocument } from "@/utils/idDocuments";
+import { idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";
@@ -113,9 +113,7 @@ export function ParentDetailPage() {
 			.catch(reportRequestFailure);
 	}
 
-	const documentOnFile = detail?.cc
-		? { type: detail.idDocumentType ?? "CITIZEN_CARD", number: detail.cc }
-		: null;
+	const documentOnFile = idDocumentOnFile(detail);
 
 	function hasValidationErrors(draft: SaveParentRequest): boolean {
 		const checks: [string | undefined, (v: string) => boolean][] = [

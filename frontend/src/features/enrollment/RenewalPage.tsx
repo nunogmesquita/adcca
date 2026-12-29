@@ -10,7 +10,7 @@ import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
-import type { IdDocumentValue } from "@/utils/idDocuments";
+import { type IdDocumentValue, idDocumentOnFile } from "@/utils/idDocuments";
 import { useForwardPreselection } from "./activityPreselection";
 import { buildEnrollmentStepsProps } from "./buildEnrollmentStepsProps";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
@@ -89,12 +89,8 @@ export function RenewalPage() {
 				setParentCcValidity(data.parent.ccValidity ?? "");
 				setParentIdDocumentType(data.parent.idDocumentType ?? "CITIZEN_CARD");
 				setDocumentsOnFile({
-					athlete: data.cc
-						? { type: data.idDocumentType ?? "CITIZEN_CARD", number: data.cc }
-						: null,
-					parent: data.parent.cc
-						? { type: data.parent.idDocumentType ?? "CITIZEN_CARD", number: data.parent.cc }
-						: null,
+					athlete: idDocumentOnFile(data),
+					parent: idDocumentOnFile(data.parent),
 				});
 				setParentRelation(mapRelation(data.parent.relation));
 				setParentWhatsApp(data.parent.whatsAppConsent);

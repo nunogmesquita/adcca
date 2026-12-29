@@ -43,7 +43,7 @@ import { errorMessage } from "@/utils/errorMessage";
 import { type ExameMedicoData, isEligibleForExameMedico } from "@/utils/fillExameMedico";
 import type { Modelo2Data } from "@/utils/fillModelo2";
 import { genderKey } from "@/utils/genderKey";
-import { validateIdDocument } from "@/utils/idDocuments";
+import { idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
@@ -241,12 +241,8 @@ export function AthleteDetailPage() {
 	}, [athlete, seasonStatus]);
 
 	// --- Actions ---
-	const athleteDocument = athlete?.cc
-		? { type: athlete.idDocumentType ?? "CITIZEN_CARD", number: athlete.cc }
-		: null;
-	const parentDocument = athlete?.parent.cc
-		? { type: athlete.parent.idDocumentType ?? "CITIZEN_CARD", number: athlete.parent.cc }
-		: null;
+	const athleteDocument = idDocumentOnFile(athlete);
+	const parentDocument = idDocumentOnFile(athlete?.parent);
 
 	function hasValidationErrors(draft: UpdateAthleteRequest): boolean {
 		const checks: [string | null | undefined, (v: string) => boolean][] = [

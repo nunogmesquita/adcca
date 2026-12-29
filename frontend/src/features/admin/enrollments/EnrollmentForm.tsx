@@ -16,7 +16,7 @@ import { t } from "@/i18n";
 import { levelsOpenToAdmin } from "@/utils/activityEligibility";
 import { formatDate, parseLocalDate } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
-import { validateIdDocument } from "@/utils/idDocuments";
+import { idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
 import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
 import { ActivitySelectionsField } from "./ActivitySelectionsField";
@@ -68,12 +68,8 @@ function toFields(e: EnrollmentSubmissionAdmin): EnrollmentFormFields {
 /** The documents as saved: an unchanged CC is not held to the check digit. */
 function documentsOnFile(e: EnrollmentSubmissionAdmin) {
 	return {
-		athlete: e.athlete.cc
-			? { type: e.athlete.idDocumentType ?? ("CITIZEN_CARD" as const), number: e.athlete.cc }
-			: null,
-		parent: e.parentCc
-			? { type: e.parentIdDocumentType ?? ("CITIZEN_CARD" as const), number: e.parentCc }
-			: null,
+		athlete: idDocumentOnFile(e.athlete),
+		parent: idDocumentOnFile({ idDocumentType: e.parentIdDocumentType, cc: e.parentCc }),
 	};
 }
 

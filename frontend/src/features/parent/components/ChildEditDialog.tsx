@@ -4,7 +4,7 @@ import { CcValidityWarning, Field, IdDocumentFields, SelectField } from "@/compo
 import { EditDialog } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
-import { type IdDocumentType, validateIdDocument } from "@/utils/idDocuments";
+import { type IdDocumentType, idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
 import {
 	validationMessages as msg,
 	validateNif,
@@ -39,9 +39,7 @@ export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditD
 	const [form, setForm] = useState(initial);
 	const [invalid, setInvalid] = useState(false);
 	const save = useSaveState();
-	const documentOnFile = child.cc
-		? { type: child.idDocumentType ?? "CITIZEN_CARD", number: child.cc }
-		: null;
+	const documentOnFile = idDocumentOnFile(child);
 	const set = (field: keyof typeof form) => (value: string) =>
 		setForm((f) => ({ ...f, [field]: value }));
 

@@ -85,6 +85,16 @@ export function idDocumentLabel(type: IdDocumentType | null | undefined): string
 	return t(`components.idDocument.types.${KEY[type ?? "CITIZEN_CARD"]}`);
 }
 
+/** The document a person already has on file, or null without a number. */
+export function idDocumentOnFile(
+	person:
+		| { readonly idDocumentType?: IdDocumentType | null; readonly cc?: string | null }
+		| null
+		| undefined,
+): IdDocumentValue | null {
+	return person?.cc ? { type: person.idDocumentType ?? "CITIZEN_CARD", number: person.cc } : null;
+}
+
 /** "Passaporte · P4821937", or null without a number: one line for summaries and lists. */
 export function idDocumentSummary(
 	type: IdDocumentType | null | undefined,

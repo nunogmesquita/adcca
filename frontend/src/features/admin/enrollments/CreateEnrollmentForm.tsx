@@ -21,7 +21,12 @@ import { t } from "@/i18n";
 import { levelsOpenToAdmin, sportsOpenToAdmin } from "@/utils/activityEligibility";
 import { parseLocalDate } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
-import { type IdDocumentType, type IdDocumentValue, validateIdDocument } from "@/utils/idDocuments";
+import {
+	type IdDocumentType,
+	type IdDocumentValue,
+	idDocumentOnFile,
+	validateIdDocument,
+} from "@/utils/idDocuments";
 import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
 import { ActivitySelectionsField } from "./ActivitySelectionsField";
 import { AthleteFieldsGrid } from "./AthleteFieldsGrid";
@@ -132,11 +137,7 @@ export function CreateEnrollmentForm({
 				setAthleteNif(athlete.nif ?? "");
 				setAthleteCc(athlete.cc ?? "");
 				setAthleteIdDocumentType(athlete.idDocumentType ?? "CITIZEN_CARD");
-				setAthleteDocumentOnFile(
-					athlete.cc
-						? { type: athlete.idDocumentType ?? "CITIZEN_CARD", number: athlete.cc }
-						: null,
-				);
+				setAthleteDocumentOnFile(idDocumentOnFile(athlete));
 				setAthleteCcValidity(athlete.ccValidity ?? "");
 				setAddress(athlete.address ?? "");
 				setZipCode(athlete.zipCode ?? "");
@@ -153,11 +154,7 @@ export function CreateEnrollmentForm({
 				setParentNif(athlete.parent.nif ?? "");
 				setParentCc(athlete.parent.cc ?? "");
 				setParentIdDocumentType(athlete.parent.idDocumentType ?? "CITIZEN_CARD");
-				setParentDocumentOnFile(
-					athlete.parent.cc
-						? { type: athlete.parent.idDocumentType ?? "CITIZEN_CARD", number: athlete.parent.cc }
-						: null,
-				);
+				setParentDocumentOnFile(idDocumentOnFile(athlete.parent));
 				setParentCcValidity(athlete.parent.ccValidity ?? "");
 				setRelation(athlete.parent.relation);
 				setWhatsAppConsent(athlete.parent.whatsAppConsent);
