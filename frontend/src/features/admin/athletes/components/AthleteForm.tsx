@@ -6,6 +6,7 @@ import {
 	IdDocumentFields,
 	SelectField,
 } from "@/components/form";
+import { GENDER_OPTIONS, RELATION_OPTIONS, SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
 import type { IdDocumentValue } from "@/utils/idDocuments";
@@ -18,27 +19,6 @@ import {
 	validateZipCode,
 	yesterdayIso,
 } from "@/utils/validation";
-
-const SCHOOL_YEAR_OPTIONS = [
-	{ value: "VERDES", label: t("data.schoolYears.VERDES") },
-	{ value: "LARANJAS", label: t("data.schoolYears.LARANJAS") },
-	{ value: "AMARELOS", label: t("data.schoolYears.AMARELOS") },
-	{ value: "AZUIS", label: t("data.schoolYears.AZUIS") },
-	{ value: "VERMELHOS", label: t("data.schoolYears.VERMELHOS") },
-	{ value: "ANO_1", label: t("data.schoolYears.ANO_1") },
-	{ value: "ANO_2", label: t("data.schoolYears.ANO_2") },
-	{ value: "ANO_3", label: t("data.schoolYears.ANO_3") },
-	{ value: "ANO_4", label: t("data.schoolYears.ANO_4") },
-	{ value: "ANO_5", label: t("data.schoolYears.ANO_5") },
-	{ value: "ANO_6", label: t("data.schoolYears.ANO_6") },
-	{ value: "ANO_7", label: t("data.schoolYears.ANO_7") },
-	{ value: "ANO_8", label: t("data.schoolYears.ANO_8") },
-	{ value: "ANO_9", label: t("data.schoolYears.ANO_9") },
-	{ value: "ANO_10", label: t("data.schoolYears.ANO_10") },
-	{ value: "ANO_11", label: t("data.schoolYears.ANO_11") },
-	{ value: "ANO_12", label: t("data.schoolYears.ANO_12") },
-	{ value: "ANO_FAC_1", label: t("data.schoolYears.ANO_FAC_1") },
-];
 
 interface AthleteFieldsProps {
 	form: UpdateAthleteRequest;
@@ -106,10 +86,7 @@ export function AthletePersonalFields({
 			<SelectField
 				label={t("admin.shared.fieldLabels.gender")}
 				value={form.gender}
-				options={[
-					{ value: "M", label: t("data.genders.M") },
-					{ value: "F", label: t("data.genders.F") },
-				]}
+				options={GENDER_OPTIONS}
 				required
 				editing={editing}
 				onChange={(v) => set({ gender: v })}
@@ -306,12 +283,7 @@ export function AthleteGuardianFields({
 			<SelectField
 				label={t("admin.shared.fieldLabels.relation")}
 				value={parent.relation}
-				options={[
-					{ value: "PAI", label: t("data.relations.PAI") },
-					{ value: "MAE", label: t("data.relations.MAE") },
-					{ value: "TUTOR", label: t("data.relations.TUTOR") },
-					{ value: "OUTRO", label: t("data.relations.OUTRO") },
-				]}
+				options={RELATION_OPTIONS}
 				required
 				editing={editing}
 				onChange={(v) => setParent({ relation: v })}

@@ -1,4 +1,5 @@
 import type { Gender } from "@/api/coaches";
+import { GENDER_OPTIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import { SelectField } from "./SelectField";
 
@@ -16,10 +17,7 @@ export function GenderField({ value, onChange, required, editing }: GenderFieldP
 		<SelectField
 			label={t("admin.shared.fieldLabels.gender")}
 			value={value}
-			options={[
-				{ value: "M", label: t("data.genders.M") },
-				{ value: "F", label: t("data.genders.F") },
-			]}
+			options={GENDER_OPTIONS}
 			placeholder={value === "" ? t("common.select") : undefined}
 			required={required}
 			editing={editing}

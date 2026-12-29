@@ -1,7 +1,7 @@
 import { ICONS, Icon } from "@/components/ui";
-import { schoolYearLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
+import { formatSchoolYear } from "@/utils/schoolYear";
 import type { ScheduleBlock } from "./schedule.utils";
 
 /** What the schedule knows about one block; the desktop tooltip and the touch sheet share it. */
@@ -34,7 +34,7 @@ export function ScheduleBlockDetails({ block }: Readonly<{ block: ScheduleBlock 
 			{activity.schoolYears.length > 0 && (
 				<p>
 					<span className="font-medium">{t("admin.schedules.tooltipSchool")}</span>{" "}
-					{activity.schoolYears.map((sy) => schoolYearLabel(sy)).join(", ")}
+					{activity.schoolYears.map(formatSchoolYear).join(", ")}
 				</p>
 			)}
 			<p>

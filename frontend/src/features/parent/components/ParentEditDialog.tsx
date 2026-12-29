@@ -10,12 +10,11 @@ import {
 	SelectField,
 } from "@/components/form";
 import { Alert, EditDialog } from "@/components/ui";
+import { RELATION_OPTIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import { type IdDocumentType, idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
 import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
 import { useSaveState } from "./useSaveState";
-
-const RELATIONS = ["PAI", "MAE", "TUTOR", "OUTRO"] as const;
 
 interface ParentEditDialogProps {
 	me: PortalMe;
@@ -99,10 +98,7 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 						label={t("parent.fields.relation")}
 						value={form.relation}
 						onChange={set("relation")}
-						options={RELATIONS.map((r) => ({
-							value: r,
-							label: t(`data.relations.${r}`),
-						}))}
+						options={RELATION_OPTIONS}
 					/>
 				)}
 				{!identityLocked && (

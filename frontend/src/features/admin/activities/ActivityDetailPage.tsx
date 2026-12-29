@@ -24,7 +24,7 @@ import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
-import { weekdayLabel } from "@/data/constants.ts";
+import { genderLabel, weekdayLabel } from "@/data/constants";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { AthleteCountBadge } from "@/features/admin/shared/AthleteCountBadge";
 import { t } from "@/i18n";
@@ -247,7 +247,7 @@ export function ActivityDetailPage() {
 							label={t("admin.activities.detail.schoolYears")}
 							value={
 								activity.schoolYears.length > 0
-									? activity.schoolYears.map((sy) => formatSchoolYear(sy)).join(", ")
+									? activity.schoolYears.map(formatSchoolYear).join(", ")
 									: t("admin.activities.detail.empty")
 							}
 						/>
@@ -400,7 +400,7 @@ export function ActivityDetailPage() {
 										key: "gender",
 										label: t("admin.activities.detail.colGender"),
 										card: "meta",
-										render: (a) => (a.gender === "M" ? t("data.genders.M") : t("data.genders.F")),
+										render: (a) => genderLabel(a.gender),
 									},
 									{
 										key: "schoolYear",

@@ -6,7 +6,7 @@ import {
 	IdDocumentFields,
 	SelectField,
 } from "@/components/form";
-import { RELATIONS } from "@/data/constants";
+import { RELATION_OPTIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import type { IdDocumentValue } from "@/utils/idDocuments";
 import {
@@ -116,7 +116,7 @@ export function ParentFields({
 			<SelectField
 				label={t("admin.parents.form.relationLabel")}
 				value={form.relation}
-				options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+				options={RELATION_OPTIONS}
 				required
 				editing={editing}
 				onChange={(v) => set({ relation: v })}

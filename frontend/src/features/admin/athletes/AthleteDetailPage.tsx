@@ -31,6 +31,7 @@ import { DetailSection } from "@/components/ui/DetailSection";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
+import { genderLabel } from "@/data/constants";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
@@ -476,7 +477,7 @@ export function AthleteDetailPage() {
 			backLabel={t("common.back")}
 			onBack={goBack}
 			title={shortName(athlete.name)}
-			subtitle={`${athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} · ${formatDate(athlete.birthDate)} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
+			subtitle={`${genderLabel(athlete.gender)} · ${formatDate(athlete.birthDate)} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
 			avatarInitial={initials(athlete.name)}
 			avatarContent={
 				readOnly ? (

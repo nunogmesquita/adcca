@@ -10,7 +10,7 @@ import {
 	ZipCodeField,
 } from "@/components/form";
 import { EditDialog } from "@/components/ui";
-import { SCHOOL_YEARS } from "@/data/constants";
+import { GENDER_OPTIONS, SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import { type IdDocumentType, idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
 import {
@@ -114,17 +114,14 @@ export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditD
 					label={t("parent.fields.gender")}
 					value={form.gender}
 					onChange={set("gender")}
-					options={[
-						{ value: "M", label: t("data.genders.M") },
-						{ value: "F", label: t("data.genders.F") },
-					]}
+					options={GENDER_OPTIONS}
 				/>
 				<SelectField
 					label={t("parent.fields.schoolYear")}
 					value={form.schoolYear}
 					onChange={set("schoolYear")}
 					nullable
-					options={SCHOOL_YEARS.map((y) => ({ value: y.key, label: y.label }))}
+					options={SCHOOL_YEAR_OPTIONS}
 				/>
 				<PhoneField value={form.phone} onChange={set("phone")} autoComplete="tel-national" />
 				<NifField value={form.nif} onChange={set("nif")} />

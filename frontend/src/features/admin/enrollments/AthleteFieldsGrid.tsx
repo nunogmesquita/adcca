@@ -5,7 +5,7 @@ import {
 	IdDocumentFields,
 	SelectField,
 } from "@/components/form";
-import { SCHOOL_YEARS } from "@/data/constants.ts";
+import { SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
 import type { IdDocumentType, IdDocumentValue } from "@/utils/idDocuments";
@@ -116,7 +116,7 @@ export function AthleteFieldsGrid({
 			<SelectField
 				label={t("admin.shared.fieldLabels.schoolYear")}
 				value={schoolYear}
-				options={SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label }))}
+				options={SCHOOL_YEAR_OPTIONS}
 				editing={editing}
 				onChange={onSchoolYear}
 				placeholder={t("admin.shared.fieldLabels.selectPlaceholder")}

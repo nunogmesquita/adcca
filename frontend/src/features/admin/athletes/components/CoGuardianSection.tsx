@@ -8,7 +8,7 @@ import {
 import { Alert, Button, ConfirmDialog, ICONS, Icon, LoadingState } from "@/components/ui";
 import { IconButton } from "@/components/ui/IconButton";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
-import { RELATIONS } from "@/data/constants";
+import { relationLabel } from "@/data/constants";
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
@@ -25,8 +25,6 @@ interface CoGuardianSectionProps {
 	/** After a promotion the athlete has a new main guardian, so the page reloads. */
 	onGuardianChanged: () => void;
 }
-
-const relationLabel = (key: string) => RELATIONS.find((r) => r.key === key)?.label ?? key;
 
 /** Who besides the main guardian follows the athlete in the parent portal. */
 export function CoGuardianSection({

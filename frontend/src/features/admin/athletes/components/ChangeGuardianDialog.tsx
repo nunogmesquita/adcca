@@ -5,7 +5,7 @@ import { fetchParentById, type ParentSearchResult } from "@/api/parents";
 import { CoachTypeahead, ParentTypeahead, SelectField } from "@/components/form";
 import { Alert, Button, ChipGroup, Dialog, DialogFooter } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
-import { RELATIONS } from "@/data/constants";
+import { RELATION_OPTIONS } from "@/data/constants";
 import {
 	EMPTY_NEW_PARENT,
 	isNewParentValid,
@@ -101,7 +101,7 @@ export function ChangeGuardianDialog({
 						<SelectField
 							label={t("admin.parents.form.relationLabel")}
 							value={relation}
-							options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+							options={RELATION_OPTIONS}
 							onChange={setRelation}
 							placeholder={t("admin.parents.form.relationPlaceholder")}
 							required

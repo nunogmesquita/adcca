@@ -3,6 +3,7 @@ import { fetchCoaches } from "@/api/coaches";
 import { coachKindLabel, uefaGradeLabel } from "@/components/form";
 import { tptdGradeLabel } from "@/components/form/CoachLicenseFields";
 import { Badge } from "@/components/ui";
+import { genderLabel } from "@/data/constants";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n";
 import { COACH_DOCUMENTS, coachDocumentLabel } from "@/utils/coachDocuments";
@@ -131,7 +132,7 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 		hasAccount: coachAccountStatusLabel(c.accountStatus),
 		fullName: c.fullName,
 		kind: coachKindLabel(c.kind),
-		gender: c.gender ? t(`data.genders.${c.gender}`) : "",
+		gender: genderLabel(c.gender ?? ""),
 		active: yesNo(c.active),
 		staffRoles: (c.staffRoles ?? []).map(staffFunctionLabel).join(", "),
 		securityManager: yesNo(c.securityManager),

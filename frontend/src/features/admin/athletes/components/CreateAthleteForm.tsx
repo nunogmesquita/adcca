@@ -19,7 +19,7 @@ import {
 import { Alert, Avatar, ICONS, Icon } from "@/components/ui";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { IconButton } from "@/components/ui/IconButton";
-import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
+import { RELATION_OPTIONS, relationLabel, SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
@@ -275,8 +275,6 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 		});
 	}
 
-	const relationLabel = RELATIONS.find((r) => r.key === selectedParent?.relation)?.label ?? "";
-
 	return (
 		<AdminEntityForm
 			title={t("admin.athletes.form.title")}
@@ -315,7 +313,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						<SelectField
 							label={t("admin.shared.fieldLabels.schoolYear")}
 							value={schoolYear}
-							options={SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label }))}
+							options={SCHOOL_YEAR_OPTIONS}
 							onChange={setSchoolYear}
 							placeholder={t("admin.shared.fieldLabels.selectPlaceholder")}
 						/>
@@ -442,7 +440,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							<SelectField
 								label={t("admin.shared.fieldLabels.relation")}
 								value={relation}
-								options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+								options={RELATION_OPTIONS}
 								onChange={setRelation}
 								required
 							/>
@@ -513,7 +511,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 											<span className="text-text-light">
 												{t("admin.shared.fieldLabels.relation")}:
 											</span>{" "}
-											<span className="font-medium">{relationLabel}</span>
+											<span className="font-medium">{relationLabel(selectedParent.relation)}</span>
 										</div>
 										{selectedParent.athleteNames.length > 0 && (
 											<div className="sm:col-span-2">

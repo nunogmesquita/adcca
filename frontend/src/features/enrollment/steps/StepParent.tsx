@@ -10,13 +10,11 @@ import {
 	SelectField,
 	YesNoField,
 } from "@/components/form";
-import { RELATIONS } from "@/data/constants";
+import { RELATION_OPTIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import type { IdDocumentValue } from "@/utils/idDocuments";
 import { validateEmail, validatePhone } from "@/utils/validation";
 import type { ParentAnswers } from "../enrollmentAnswers";
-
-const RELATION_OPTIONS = RELATIONS.map((r) => ({ value: r.key, label: r.label }));
 
 interface StepParentProps {
 	value: ParentAnswers;

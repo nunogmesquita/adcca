@@ -10,7 +10,7 @@ import {
 	SelectField,
 } from "@/components/form";
 import { Alert } from "@/components/ui";
-import { RELATIONS } from "@/data/constants.ts";
+import { RELATION_OPTIONS } from "@/data/constants";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
 import { t } from "@/i18n";
@@ -167,7 +167,7 @@ export function CreateParentForm({ onSave, onCancel }: Readonly<CreateParentForm
 						<SelectField
 							label={t("admin.parents.form.relationLabel")}
 							value={relation}
-							options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+							options={RELATION_OPTIONS}
 							onChange={setRelation}
 							placeholder={t("admin.parents.form.relationPlaceholder")}
 							required

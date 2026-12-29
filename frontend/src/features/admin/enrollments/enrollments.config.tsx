@@ -1,7 +1,7 @@
 import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import { fetchAdminEnrollments } from "@/api/enrollments";
 import { Badge, Tooltip } from "@/components/ui";
-import { SCHOOL_YEARS } from "@/data/constants";
+import { GENDER_OPTIONS, genderLabel, SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/dateUtils";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
@@ -80,16 +80,13 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 			key: "gender",
 			label: t("admin.enrollments.config.filterGender"),
 			placeholder: t("admin.enrollments.config.filterGenderAll"),
-			options: [
-				{ value: "M", label: t("data.genders.M") },
-				{ value: "F", label: t("data.genders.F") },
-			],
+			options: GENDER_OPTIONS,
 		},
 		{
 			key: "schoolYear",
 			label: t("admin.enrollments.config.filterSchoolYear"),
 			placeholder: t("admin.enrollments.config.filterSchoolYearAll"),
-			options: SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label })),
+			options: SCHOOL_YEAR_OPTIONS,
 		},
 	],
 	matchesSearch: (e, q) => matchesWords(q, e.athlete.name, e.parentName),
@@ -146,7 +143,7 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 	exportMapper: (e) => ({
 		athleteName: e.athlete.name,
 		birthDate: formatDate(e.athlete.birthDate),
-		gender: e.athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F"),
+		gender: genderLabel(e.athlete.gender),
 		schoolYear: formatSchoolYear(e.athlete.schoolYear),
 		phone: e.athlete.phone ?? "",
 		nif: e.athlete.nif ?? "",
@@ -171,7 +168,7 @@ export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: Enroll
 		case "birthDate":
 			return <span className="text-text-light">{formatDate(e.athlete.birthDate)}</span>;
 		case "gender":
-			return e.athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F");
+			return genderLabel(e.athlete.gender);
 		case "schoolYear":
 			return e.athlete.schoolYear ? (
 				formatSchoolYear(e.athlete.schoolYear)

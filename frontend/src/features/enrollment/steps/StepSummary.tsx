@@ -9,10 +9,10 @@ import {
 	type ReviewSection,
 } from "@/components/form";
 import { Alert } from "@/components/ui";
-import { schoolYearLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { idDocumentSummary } from "@/utils/idDocuments";
+import { formatSchoolYear } from "@/utils/schoolYear";
 import type { EnrollmentAnswers } from "../enrollmentAnswers";
 import { toFieldErrorItems } from "../enrollmentFieldErrors";
 import type { EnrollmentStep } from "../enrollmentSteps";
@@ -123,7 +123,7 @@ function reviewSections(
 				},
 				{
 					label: t("enrollment.stepAthlete.schoolYear"),
-					value: athlete.schoolYear ? schoolYearLabel(athlete.schoolYear) : null,
+					value: formatSchoolYear(athlete.schoolYear) || null,
 				},
 				...selections.map((s, i) => ({
 					label: t("enrollment.stepSummary.activityN", { n: i + 1 }),

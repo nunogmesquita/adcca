@@ -2,7 +2,7 @@ import type { Gender } from "@/api/coaches";
 import type { ParentListItem } from "@/api/parents";
 import { fetchParents } from "@/api/parents";
 import { ArchivedBadge, Badge } from "@/components/ui";
-import { RELATIONS } from "@/data/constants";
+import { relationLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { coachTitle } from "@/utils/coachTitle";
 import { formatDate } from "@/utils/dateUtils";
@@ -20,8 +20,6 @@ export type ParentSortField =
 	| "athleteCount"
 	| "athleteNames"
 	| "totalMonthlyFee";
-
-const relationLabel = (key: string) => RELATIONS.find((r) => r.key === key)?.label ?? key;
 
 export const PARENTS_COLUMNS: AdminListConfig<ParentListItem, ParentSortField>["columns"] = [
 	{ key: "name", label: t("admin.parents.columns.name"), toggleable: false },

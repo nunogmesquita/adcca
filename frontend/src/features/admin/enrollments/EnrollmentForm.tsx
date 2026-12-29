@@ -14,7 +14,7 @@ import {
 	useSectionEdit,
 } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
-import { RELATIONS } from "@/data/constants.ts";
+import { genderLabel, RELATION_OPTIONS } from "@/data/constants";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { OriginalSubmissionView } from "@/features/parent/components/OriginalSubmissionView";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
@@ -206,7 +206,7 @@ export function EnrollmentForm({ season, enrollment, onClose }: Readonly<Enrollm
 			onBack={onClose}
 			title={current.athlete.name}
 			subtitle={[
-				current.athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F"),
+				genderLabel(current.athlete.gender),
 				formatDate(current.athlete.birthDate),
 				formatSchoolYear(current.athlete.schoolYear) || t("admin.enrollments.noSchoolYear"),
 			].join(" · ")}
@@ -371,7 +371,7 @@ function ParentFields({ fields: f, onChange, onFile }: Readonly<SectionFieldsPro
 			<SelectField
 				label={t("admin.shared.fieldLabels.relationAlt")}
 				value={f.relation}
-				options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+				options={RELATION_OPTIONS}
 				editing={editing}
 				onChange={(relation) => set({ relation })}
 				required

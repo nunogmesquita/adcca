@@ -14,7 +14,7 @@ import {
 } from "@/components/form";
 import { Button } from "@/components/ui/Button";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
-import { RELATIONS } from "@/data/constants.ts";
+import { RELATION_OPTIONS } from "@/data/constants";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
@@ -330,7 +330,7 @@ export function CreateEnrollmentForm({
 					<SelectField
 						label={t("admin.shared.fieldLabels.relationAlt")}
 						value={relation}
-						options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+						options={RELATION_OPTIONS}
 						editing={!athletePreselected}
 						onChange={setRelation}
 						required

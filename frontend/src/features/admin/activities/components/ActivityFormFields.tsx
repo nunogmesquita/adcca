@@ -7,6 +7,7 @@ import { AddButton, Button, InfoTip } from "@/components/ui";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
+import { formatSchoolYear } from "@/utils/schoolYear";
 import { FUTSAL } from "@/utils/sportRules";
 import { parseBirthYears } from "../birthYears";
 import { eligibleCoaches } from "../eligibleCoaches";
@@ -218,7 +219,7 @@ export function ActivityFormFields({ form, isEdit }: Readonly<ActivityFormFields
 			<MultiSelectChips
 				label={t("admin.activities.form.schoolYearsLabel")}
 				options={SCHOOL_YEARS.map((sy) => sy.key)}
-				labelOf={(key) => SCHOOL_YEARS.find((sy) => sy.key === key)?.label ?? key}
+				labelOf={formatSchoolYear}
 				selected={values.schoolYears}
 				onChange={(schoolYears) => change({ schoolYears })}
 			/>

@@ -11,8 +11,8 @@ import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { formatPercent } from "@/utils/formatPercent";
+import { formatSchoolYear } from "@/utils/schoolYear";
 import type { ActivityResponse } from "../api/client";
-import { schoolYearLabel } from "../data/constants";
 import { usePublicActivities } from "../hooks/usePublicActivities";
 import { computeFeeRows } from "./schedulesFeeRows";
 
@@ -143,7 +143,7 @@ export function SchedulesPage() {
 				onChange={(v) => setFilter("escolar", v)}
 				nullable
 				nullLabel={t("common.all")}
-				options={allSchoolYears.map((y) => ({ value: y, label: schoolYearLabel(y) }))}
+				options={allSchoolYears.map((y) => ({ value: y, label: formatSchoolYear(y) }))}
 			/>
 			<SelectField
 				label={t("pages.schedules.filterSport")}
