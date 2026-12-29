@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { formatVideoTime } from "../live/seasonStats";
 
 interface MediaLinksPanelProps {
@@ -28,7 +29,7 @@ export function MediaLinksPanel({ links, onAdd, onRemove }: MediaLinksPanelProps
 		try {
 			await action();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.media.error"));
+			setError(errorMessage(err, t("coach.media.error")));
 		} finally {
 			setBusy(false);
 		}

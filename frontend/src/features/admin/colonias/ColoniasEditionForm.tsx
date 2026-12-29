@@ -12,6 +12,7 @@ import { CheckboxField, Field, FormSection } from "@/components/form";
 import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 export function ColoniasEditionForm() {
 	const navigate = useNavigate();
@@ -94,11 +95,12 @@ export function ColoniasEditionForm() {
 			navigate("/admin/colonias");
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", {
-							action: isEdit ? t("common.errorActions.save") : t("common.errorActions.create"),
-						}),
+				errorMessage(
+					err,
+					t("common.errorGeneric", {
+						action: isEdit ? t("common.errorActions.save") : t("common.errorActions.create"),
+					}),
+				),
 			);
 		} finally {
 			setLoading(false);
@@ -112,9 +114,7 @@ export function ColoniasEditionForm() {
 			navigate("/admin/colonias");
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.delete") })),
 			);
 		}
 	}

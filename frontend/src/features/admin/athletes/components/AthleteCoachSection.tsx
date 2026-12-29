@@ -11,6 +11,7 @@ import { LinkCoachChildDialog } from "@/features/admin/coaches/components/LinkCo
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 
 function toLinks(family: AthleteCoachFamily): FamilyLink[] {
@@ -47,7 +48,7 @@ export function AthleteCoachSection({
 			await unlinkCoachChild(id, athleteId);
 			family.reload();
 		} catch (e) {
-			setError(e instanceof Error ? e.message : t("admin.coachFamily.error"));
+			setError(errorMessage(e, t("admin.coachFamily.error")));
 		}
 	}
 

@@ -18,6 +18,7 @@ import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 const NAME_MAX = 255;
 const PHONE_LENGTH = 9;
@@ -100,7 +101,7 @@ export function AddStaffDialog({
 				});
 			}
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.staff.errorSave"));
+			setError(errorMessage(err, t("coach.staff.errorSave")));
 		} finally {
 			setSaving(false);
 		}

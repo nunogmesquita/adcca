@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "@/api/http";
+import { ApiError, NetworkError } from "@/api/http";
 import { ev } from "./liveFixtures";
 import { MemoryPendingStore } from "./liveQueue";
 import { useLiveGame } from "./useLiveGame";
@@ -321,9 +321,9 @@ describe("useLiveGame", () => {
 	});
 
 	it("still fails when nothing was saved for the game", async () => {
-		api.fetchLive.mockRejectedValue(new TypeError("Failed to fetch"));
+		api.fetchLive.mockRejectedValue(new NetworkError());
 		const { result } = setup();
-		await waitFor(() => expect(result.current.error).toBe("Failed to fetch"));
+		await waitFor(() => expect(result.current.error).toMatch(/^Sem ligação/));
 	});
 
 	it("deletes what it saved once the finished game has synced, and not before", async () => {

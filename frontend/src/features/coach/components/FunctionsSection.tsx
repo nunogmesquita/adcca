@@ -11,6 +11,7 @@ import { Alert, Button, ConfirmDialog, LoadingState, showSuccess } from "@/compo
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { saveProblem, toSaveRequest } from "../functions/functionDoc";
 import { useTeamContext } from "../teams/TeamContext";
 import { FunctionsEditor } from "./FunctionsEditor";
@@ -62,7 +63,7 @@ export function FunctionsSection({ staffKey = "" }: FunctionsSectionProps) {
 				if (cancelled) return;
 				setSaved(null);
 				setDraft(null);
-				setError(err instanceof Error ? err.message : t("coach.functions.errorLoad"));
+				setError(errorMessage(err, t("coach.functions.errorLoad")));
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);
@@ -91,7 +92,7 @@ export function FunctionsSection({ staffKey = "" }: FunctionsSectionProps) {
 			setDraft(next);
 			setJustSaved(true);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.functions.errorSave"));
+			setError(errorMessage(err, t("coach.functions.errorSave")));
 		} finally {
 			setSaving(false);
 		}

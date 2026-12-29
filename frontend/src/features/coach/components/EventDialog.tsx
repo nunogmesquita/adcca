@@ -17,6 +17,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
 import { eventTypeLabel } from "../calendar/eventStyle";
 import {
@@ -135,7 +136,7 @@ export function EventDialog({
 		try {
 			await action();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setError(errorMessage(err, t("coach.calendar.errorSave")));
 			setConfirmingDelete(false);
 			setPending(null);
 		} finally {

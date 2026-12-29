@@ -15,6 +15,7 @@ import {
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { useOnline } from "@/hooks/useOnline";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { printPdf } from "@/utils/pdfUtils";
 import { shortName } from "@/utils/shortName";
 import { type CallUpDraft, copyFrom, isDirty, toDraft, toInput } from "../attendance/callUpDraft";
@@ -64,7 +65,7 @@ export function GameCallUpPage() {
 				setDraft(initial);
 			})
 			.catch((err) => {
-				if (!cancelled) setError(err instanceof Error ? err.message : t("coach.callUp.errorLoad"));
+				if (!cancelled) setError(errorMessage(err, t("coach.callUp.errorLoad")));
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);
@@ -100,7 +101,7 @@ export function GameCallUpPage() {
 			setDraft(nextDraft);
 			setJustSaved(true);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.callUp.errorSave"));
+			setError(errorMessage(err, t("coach.callUp.errorSave")));
 		} finally {
 			setSaving(false);
 		}
@@ -172,7 +173,7 @@ export function GameCallUpPage() {
 									setDraft(copyFrom(draft, await fetchCallUp(teamId, other.id)));
 									setJustSaved(false);
 								} catch (err) {
-									setError(err instanceof Error ? err.message : t("coach.callUp.errorLoad"));
+									setError(errorMessage(err, t("coach.callUp.errorLoad")));
 								} finally {
 									setCopying(false);
 								}

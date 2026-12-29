@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { apiErrorMessage } from "@/api/http";
 import {
 	markShopRefundDone,
 	recordShopReturn,
@@ -19,6 +18,7 @@ import {
 import { PaymentInstrumentList } from "@/features/admin/shared/PaymentInstrumentList";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
 
 interface ShopPaymentSectionProps {
@@ -54,7 +54,7 @@ export function ShopPaymentSection({
 			onUpdate(await recordShopReturn(order.id, amount, draft.reason.trim()));
 			return true;
 		} catch (err) {
-			setError(apiErrorMessage(err, t("common.requestError")));
+			setError(errorMessage(err, t("common.requestError")));
 			return false;
 		}
 	}

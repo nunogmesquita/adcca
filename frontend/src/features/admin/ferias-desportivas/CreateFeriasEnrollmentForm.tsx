@@ -10,6 +10,7 @@ import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
 import { isFeriasAge } from "@/features/ferias-desportivas/feriasAge";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 import { validateNif, yesterdayIso } from "@/utils/validation";
 
@@ -139,9 +140,10 @@ export function CreateFeriasEnrollmentForm() {
 			navigate("/admin/ferias-desportivas");
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.createEnrollment") }),
+				errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.createEnrollment") }),
+				),
 			);
 		} finally {
 			setLoading(false);

@@ -8,6 +8,7 @@ import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { shortName } from "@/utils/shortName";
 
 const NAME_MAX = 100;
@@ -50,7 +51,7 @@ export function GuestDialog({ search, onAdd, onClose, allowTrial = true }: Guest
 			.catch((err) => {
 				if (cancelled) return;
 				setFound([]);
-				setError(err instanceof Error ? err.message : t("coach.attendance.errorSearch"));
+				setError(errorMessage(err, t("coach.attendance.errorSearch")));
 			});
 		return () => {
 			cancelled = true;

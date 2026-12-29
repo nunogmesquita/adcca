@@ -28,6 +28,7 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { AthleteCountBadge } from "@/features/admin/shared/AthleteCountBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 import { money } from "@/utils/money";
 import { formatSchoolYear } from "@/utils/schoolYear";
@@ -257,9 +258,7 @@ export function ActivityDetailPage() {
 			return true;
 		} catch (err) {
 			setEditError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
 			);
 			return false;
 		}

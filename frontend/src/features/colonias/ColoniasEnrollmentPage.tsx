@@ -15,6 +15,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
 import { StepColoniasSummary } from "./steps/StepColoniasSummary";
@@ -156,7 +157,7 @@ export function ColoniasEnrollmentPage() {
 			setWaitlisted(result.waitlisted === true);
 			setStep("success");
 		} catch (err) {
-			setSubmitError(err instanceof Error ? err.message : t("colonias.stepSummary.submitError"));
+			setSubmitError(errorMessage(err, t("colonias.stepSummary.submitError")));
 		} finally {
 			setSubmitting(false);
 		}

@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { downloadBlob, printPdf } from "@/utils/pdfUtils";
 import { a4Assets } from "../print/a4Assets";
 import type { A4Sheet, SheetOptions } from "../print/a4Sheet";
@@ -76,7 +77,7 @@ export function A4ExportDialog({ sheets, initial, onClose }: A4ExportDialogProps
 			await sheet.draw(page, options, period?.value);
 			await output(page.blob(), `${period?.fileName ?? sheet.fileName}.pdf`);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.print.error"));
+			setError(errorMessage(err, t("coach.print.error")));
 		} finally {
 			setBusy(false);
 		}

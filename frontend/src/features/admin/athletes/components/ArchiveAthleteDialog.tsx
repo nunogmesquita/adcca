@@ -15,6 +15,7 @@ import {
 } from "@/components/form";
 import { Alert, Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 
 interface ArchiveAthleteDialogProps {
@@ -61,7 +62,7 @@ export function ArchiveAthleteDialog({
 					),
 				);
 			})
-			.catch((e) => setError(e instanceof Error ? e.message : t("admin.athletes.archive.error")));
+			.catch((e) => setError(errorMessage(e, t("admin.athletes.archive.error"))));
 	}, [athleteId, season]);
 
 	async function handleConfirm() {
@@ -79,7 +80,7 @@ export function ArchiveAthleteDialog({
 			else await archiveAthlete(athleteId, decisions);
 			onArchived();
 		} catch (e) {
-			setError(e instanceof Error ? e.message : t("admin.athletes.archive.error"));
+			setError(errorMessage(e, t("admin.athletes.archive.error")));
 			setSaving(false);
 		}
 	}

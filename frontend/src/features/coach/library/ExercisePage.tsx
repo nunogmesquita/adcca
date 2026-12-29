@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from "react-router";
 import { type Exercise, fetchExercise } from "@/api/coachLibrary";
 import { Alert, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { FUTSAL } from "@/utils/sportRules";
 import { LibraryExerciseEditor } from "./LibraryExerciseEditor";
 
@@ -25,10 +26,7 @@ export function ExercisePage() {
 		setError(null);
 		fetchExercise(source)
 			.then((exercise) => !cancelled && setLoaded({ id: source, exercise }))
-			.catch(
-				(err) =>
-					!cancelled && setError(err instanceof Error ? err.message : t("coach.library.errorLoad")),
-			);
+			.catch((err) => !cancelled && setError(errorMessage(err, t("coach.library.errorLoad"))));
 		return () => {
 			cancelled = true;
 		};

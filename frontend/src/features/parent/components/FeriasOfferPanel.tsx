@@ -4,6 +4,7 @@ import { CheckboxField } from "@/components/form";
 import { Alert, Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDateTime, formatDayShort } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface FeriasOfferPanelProps {
 	childName: string;
@@ -36,7 +37,7 @@ export function FeriasOfferPanel({
 			await answerFeriasOffer(offer.id, accepted);
 			onAnswered();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : String(err));
+			setError(errorMessage(err, t("common.requestError")));
 		} finally {
 			setSending(false);
 		}

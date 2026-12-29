@@ -4,6 +4,7 @@ import { submitEnrollment, submitRenewal } from "@/api/client";
 import { ApiError } from "@/api/http";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import type { IdDocumentType } from "@/utils/idDocuments";
 
 const RELATION_MAP: Record<string, string> = {
@@ -137,7 +138,7 @@ export function useEnrollmentSubmit(
 		} catch (err) {
 			// The field errors are listed one by one, so the banner keeps to the general summary.
 			if (err instanceof ApiError) setSubmitError(err.detail);
-			else setSubmitError(err instanceof Error ? err.message : t("enrollment.submitError"));
+			else setSubmitError(errorMessage(err, t("enrollment.submitError")));
 			setSubmitFieldErrors(err instanceof ApiError ? (err.fieldErrors ?? null) : null);
 		} finally {
 			setSubmitting(false);

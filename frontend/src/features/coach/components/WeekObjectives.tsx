@@ -6,6 +6,7 @@ import { TextAreaField } from "@/components/form/TextAreaField";
 import { Alert } from "@/components/ui/Alert";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameDetails, gameTitle } from "../calendar/eventStyle";
 import { eventHref } from "../plan/seasonPlan";
@@ -95,7 +96,7 @@ export function WeekObjectives({
 			await onSave(input);
 			setSaved(true);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.yearPlan.errorSave"));
+			setError(errorMessage(err, t("coach.yearPlan.errorSave")));
 		} finally {
 			setBusy(false);
 		}

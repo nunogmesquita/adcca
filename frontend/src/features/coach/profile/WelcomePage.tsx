@@ -4,6 +4,7 @@ import { updateMyProfile } from "@/api/coachProfile";
 import { Stepper } from "@/components/form";
 import { Alert, Button, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
 import { useCoachProfile } from "./CoachProfileContext";
 import { CoachDocuments, PersonalFields, QualificationFields } from "./CoachProfileFields";
@@ -82,7 +83,7 @@ export function WelcomePage() {
 			if (isLast) navigate("/treinador", { replace: true });
 			else goTo(stepIndex + 1);
 		} catch (err) {
-			setProblems([err instanceof Error ? err.message : t("coach.profile.errorSave")]);
+			setProblems([errorMessage(err, t("coach.profile.errorSave"))]);
 		} finally {
 			setSaving(false);
 		}

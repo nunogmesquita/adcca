@@ -12,6 +12,7 @@ import { RELATIONS } from "@/data/constants";
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { AddCoGuardianDialog } from "./AddCoGuardianDialog";
 
 interface CoGuardianSectionProps {
@@ -49,7 +50,7 @@ export function CoGuardianSection({
 			await action();
 			after();
 		} catch (e) {
-			setError(e instanceof Error ? e.message : t("admin.athletes.coGuardians.error"));
+			setError(errorMessage(e, t("admin.athletes.coGuardians.error")));
 		}
 	}
 

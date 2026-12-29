@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { useReferencial } from "../referencial/useReferencial";
 
 const MAX_PRINCIPLES = 2;
@@ -37,7 +38,7 @@ export function BlockDialog({ block, onSave, onDelete, onClose }: BlockDialogPro
 			await action();
 			onClose();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.yearPlan.errorSave"));
+			setError(errorMessage(err, t("coach.yearPlan.errorSave")));
 			setBusy(false);
 		}
 	};

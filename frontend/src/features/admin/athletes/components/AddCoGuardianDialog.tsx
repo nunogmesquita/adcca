@@ -11,6 +11,7 @@ import {
 	toCreateParent,
 } from "@/features/admin/shared/NewParentFields";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface AddCoGuardianDialogProps {
 	athleteId: string;
@@ -50,7 +51,7 @@ export function AddCoGuardianDialog({
 			await addCoGuardian(athleteId, target());
 			onAdded();
 		} catch (e) {
-			setError(e instanceof Error ? e.message : t("admin.athletes.coGuardians.addError"));
+			setError(errorMessage(e, t("admin.athletes.coGuardians.addError")));
 			setSaving(false);
 		}
 	}

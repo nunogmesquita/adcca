@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { apiErrorMessage } from "@/api/http";
 import {
 	changeShopOrderLineSize,
 	type ShopOrder,
@@ -10,6 +9,7 @@ import {
 import { SelectField } from "@/components/form";
 import { Alert, Button, DetailSection, EditDialog } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
 import { LineDeliveryToggle } from "../LineDeliveryToggle";
 
@@ -33,7 +33,7 @@ export function ShopItemsSection({ order, editable, onUpdate }: Readonly<ShopIte
 		try {
 			onUpdate(await setShopOrderLinesDelivered(order.id, [index], delivered));
 		} catch (err) {
-			setError(apiErrorMessage(err, t("common.requestError")));
+			setError(errorMessage(err, t("common.requestError")));
 		} finally {
 			setBusy(false);
 		}
@@ -139,7 +139,7 @@ function LineSizeDialog({
 			onSaved(await save(size));
 			return true;
 		} catch (err) {
-			setError(apiErrorMessage(err, t("common.requestError")));
+			setError(errorMessage(err, t("common.requestError")));
 			return false;
 		}
 	}

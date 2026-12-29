@@ -4,6 +4,7 @@ import { Field } from "@/components/form/Field";
 import { Alert } from "@/components/ui/Alert";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { NOTE_MAX } from "../physical/injured";
 
 export interface HurtInGame {
@@ -52,7 +53,7 @@ export function GameInjuryOffer({ hurt, day, onSave, onDone }: GameInjuryOfferPr
 			});
 			next();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.physical.injured.errorSave"));
+			setError(errorMessage(err, t("coach.physical.injured.errorSave")));
 		} finally {
 			setSaving(false);
 		}

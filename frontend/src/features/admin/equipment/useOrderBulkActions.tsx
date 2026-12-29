@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from "react";
 import type { PickupEmailResult } from "@/api/equipment";
-import { apiErrorMessage } from "@/api/http";
 import { Alert, Icon, type MenuAction } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { type BulkStatus, BulkStatusDialog } from "./BulkStatusDialog";
 
 interface OrderBulkActionsOptions {
@@ -48,7 +48,7 @@ export function useOrderBulkActions({
 		} catch (err) {
 			setResult({
 				tone: "danger",
-				message: apiErrorMessage(err, t("admin.equipment.bulkStatusFailed")),
+				message: errorMessage(err, t("admin.equipment.bulkStatusFailed")),
 			});
 		}
 		setTarget(null);
@@ -71,7 +71,7 @@ export function useOrderBulkActions({
 		} catch (err) {
 			setResult({
 				tone: "danger",
-				message: apiErrorMessage(err, t("admin.equipment.pickup.bulkFailed")),
+				message: errorMessage(err, t("admin.equipment.pickup.bulkFailed")),
 			});
 		}
 	}

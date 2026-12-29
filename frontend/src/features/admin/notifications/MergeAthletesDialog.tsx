@@ -9,6 +9,7 @@ import {
 } from "@/api/duplicateReviews";
 import { Alert, Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface MergeAthletesDialogProps {
 	reviewId: string;
@@ -79,9 +80,7 @@ export function MergeAthletesDialog({
 			});
 			onMerged();
 		} catch (err) {
-			setError(
-				err instanceof Error ? err.message : t("admin.notifications.mergeDialog.mergeError"),
-			);
+			setError(errorMessage(err, t("admin.notifications.mergeDialog.mergeError")));
 			setMerging(false);
 		}
 	}

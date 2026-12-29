@@ -15,6 +15,7 @@ import { LoadError, LoadingState, Typeahead, type TypeaheadItem } from "@/compon
 import { SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { yesterdayIso } from "@/utils/validation";
 
@@ -154,9 +155,10 @@ export function CreateColoniasEnrollmentForm() {
 			navigate("/admin/colonias");
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.createEnrollment") }),
+				errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.createEnrollment") }),
+				),
 			);
 		} finally {
 			setLoading(false);

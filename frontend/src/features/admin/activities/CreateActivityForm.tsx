@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createActivity } from "@/api/activities";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { parseBirthYears } from "./birthYears";
 import { ActivityFormFields } from "./components/ActivityFormFields";
 import { ScheduleOverlapDialog } from "./components/ScheduleOverlapDialog";
@@ -145,9 +146,7 @@ export function CreateActivityForm({
 			onSave();
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.create") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.create") })),
 			);
 		} finally {
 			setLoading(false);

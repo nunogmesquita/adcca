@@ -7,6 +7,7 @@ import { lisbonInstant } from "@/features/coach/calendar/calendarDates";
 import { emptyGameForm, toGameDetails } from "@/features/coach/calendar/gameForm";
 import { ClubCombobox } from "@/features/games/components/ClubCombobox";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { normalizeName } from "@/utils/foldText";
 import { emptyRow, type GridRow, gridWarnings, incompleteRows, newClubNames } from "../seasonGrid";
 
@@ -72,7 +73,7 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 			setRows([emptyRow()]);
 			onSaved(games.length);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setError(errorMessage(err, t("coach.calendar.errorSave")));
 		} finally {
 			setSaving(false);
 		}

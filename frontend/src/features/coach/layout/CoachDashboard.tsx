@@ -8,6 +8,7 @@ import { FestiveGreeting } from "@/components/festive";
 import { Alert, EmptyState, LoadingState, PageHeader } from "@/components/ui";
 import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { coachSports, FUTSAL } from "@/utils/sportRules";
 import { CoachTodos } from "../components/CoachTodos";
 import { NotACoachNotice } from "../components/NotACoachNotice";
@@ -37,15 +38,11 @@ export function CoachDashboard() {
 		if (notACoach) return;
 		fetchCoachTodos()
 			.then(setTodos)
-			.catch((err) =>
-				setTodoError(err instanceof Error ? err.message : t("coach.todos.errorLoad")),
-			);
+			.catch((err) => setTodoError(errorMessage(err, t("coach.todos.errorLoad"))));
 		fetchGamesOverview()
 			// A team with no game this season, played or coming, has nothing to show here.
 			.then((list) => setGames(list.filter((team) => team.last || team.next)))
-			.catch((err) =>
-				setGamesError(err instanceof Error ? err.message : t("coach.dashboard.gamesError")),
-			);
+			.catch((err) => setGamesError(errorMessage(err, t("coach.dashboard.gamesError"))));
 	}, [notACoach]);
 
 	const waive = async (todo: CoachTodo) => {
@@ -54,7 +51,7 @@ export function CoachDashboard() {
 			await waiveInjury(todo.teamId, todo.eventId, todo.athleteId);
 			setTodos((list) => list?.filter((item) => item !== todo) ?? null);
 		} catch (err) {
-			setTodoError(err instanceof Error ? err.message : t("coach.todos.errorLoad"));
+			setTodoError(errorMessage(err, t("coach.todos.errorLoad")));
 		}
 	};
 
@@ -64,7 +61,7 @@ export function CoachDashboard() {
 			await finishGame(todo.teamId, todo.eventId);
 			setTodos((list) => list?.filter((item) => item !== todo) ?? null);
 		} catch (err) {
-			setTodoError(err instanceof Error ? err.message : t("coach.todos.errorLoad"));
+			setTodoError(errorMessage(err, t("coach.todos.errorLoad")));
 		}
 	};
 

@@ -39,6 +39,7 @@ import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
 import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
 import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { type ExameMedicoData, isEligibleForExameMedico } from "@/utils/fillExameMedico";
 import type { Modelo2Data } from "@/utils/fillModelo2";
 import { genderKey } from "@/utils/genderKey";
@@ -283,9 +284,7 @@ export function AthleteDetailPage() {
 			return true;
 		} catch (err) {
 			setEditError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
 			);
 			return false;
 		}
@@ -299,7 +298,7 @@ export function AthleteDetailPage() {
 			await restoreAthlete(id);
 			refreshAthlete();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.requestError"));
+			setError(errorMessage(err, t("common.requestError")));
 		} finally {
 			setRestoring(false);
 		}
@@ -318,7 +317,7 @@ export function AthleteDetailPage() {
 				refreshAthlete();
 			}
 		} catch (err) {
-			setEraseError(err instanceof Error ? err.message : t("admin.athletes.permanentDelete.error"));
+			setEraseError(errorMessage(err, t("admin.athletes.permanentDelete.error")));
 		} finally {
 			setErasing(false);
 		}

@@ -16,6 +16,7 @@ import { dayTitle } from "@/features/coach/components/CalendarAgenda";
 import { ClubCrest } from "@/features/games/components/ClubCrest";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { AdminGameDialog } from "./AdminGameDialog";
 import { SeasonGrid } from "./SeasonGrid";
 
@@ -36,11 +37,7 @@ export function SeasonGames({ season, teamId, onTeam }: SeasonGamesProps) {
 
 	if (teams.status === "loading") return <LoadingState />;
 	if (teams.status === "error")
-		return (
-			<Alert>
-				{teams.error instanceof Error ? teams.error.message : t("games.club.loadError")}
-			</Alert>
-		);
+		return <Alert>{errorMessage(teams.error, t("games.club.loadError"))}</Alert>;
 
 	return (
 		<section className="space-y-5">

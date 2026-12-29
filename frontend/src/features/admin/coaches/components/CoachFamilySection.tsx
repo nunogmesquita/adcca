@@ -7,6 +7,7 @@ import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { LinkCoachChildDialog } from "./LinkCoachChildDialog";
@@ -50,7 +51,7 @@ export function CoachFamilySection({ coach }: Readonly<{ coach: Coach }>) {
 			await unlinkCoachChild(coach.id, id);
 			family.reload();
 		} catch (e) {
-			setError(e instanceof Error ? e.message : t("admin.coachFamily.error"));
+			setError(errorMessage(e, t("admin.coachFamily.error")));
 		}
 	}
 

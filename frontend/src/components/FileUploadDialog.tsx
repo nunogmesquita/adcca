@@ -4,6 +4,7 @@ import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import type { FileKind } from "@/utils/documentFile";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface FileUploadDialogProps {
 	/** What is being sent, e.g. "Cartão de Cidadão". */
@@ -52,7 +53,7 @@ export function FileUploadDialog({
 			await onSend(file, cardValidity && validity !== "" ? validity : undefined);
 			onSent();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("components.files.uploadError"));
+			setError(errorMessage(err, t("components.files.uploadError")));
 			setBusy(false);
 		}
 	}

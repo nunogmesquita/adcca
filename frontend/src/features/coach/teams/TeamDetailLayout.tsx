@@ -13,6 +13,7 @@ import { Alert, ICONS, Icon, LoadingState, NavTabs } from "@/components/ui";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { type HeaderPerson, TeamHubHeader } from "../components/TeamHubHeader";
 import { liveStore } from "../live/liveQueue";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
@@ -110,7 +111,7 @@ export function TeamDetailLayout() {
 						level: saved.level,
 					});
 				} else {
-					setError(err instanceof Error ? err.message : t("coach.team.errorLoad"));
+					setError(errorMessage(err, t("coach.team.errorLoad")));
 				}
 			})
 			.finally(() => {

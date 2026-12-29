@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface MetricDialogProps {
 	/** The test being changed; left out for a new one. */
@@ -46,7 +47,7 @@ export function MetricDialog({ metric, onSave, onClose }: MetricDialogProps) {
 				expected: words.expected.trim() || null,
 			});
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.physical.metric.error"));
+			setError(errorMessage(err, t("coach.physical.metric.error")));
 			setBusy(false);
 		}
 	};

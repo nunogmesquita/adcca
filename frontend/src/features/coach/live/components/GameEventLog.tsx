@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import {
 	firstHalfSeconds,
 	isClockEvent,
@@ -86,7 +87,7 @@ export function GameEventLog({
 		try {
 			await action();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.stats.correctionError"));
+			setError(errorMessage(err, t("coach.stats.correctionError")));
 		}
 	};
 
@@ -202,7 +203,7 @@ function EditDialog({
 				athleteInId: line.type === "SUBSTITUTION" ? athleteIn || null : null,
 			});
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.stats.correctionError"));
+			setError(errorMessage(err, t("coach.stats.correctionError")));
 		} finally {
 			setSaving(false);
 		}

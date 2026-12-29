@@ -5,6 +5,7 @@ import { PASSWORD_MIN_LENGTH } from "@/auth/config";
 import { Button } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 /** Change the signed-in user's password: current one, new one, confirmed. */
 export function ChangePasswordSection() {
@@ -37,10 +38,10 @@ export function ChangePasswordSection() {
 		} catch (err) {
 			setPasswordMsg({
 				ok: false,
-				text:
-					err instanceof Error
-						? err.message
-						: t("common.errorGeneric", { action: t("common.errorActions.changePassword") }),
+				text: errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.changePassword") }),
+				),
 			});
 		}
 		setPasswordLoading(false);

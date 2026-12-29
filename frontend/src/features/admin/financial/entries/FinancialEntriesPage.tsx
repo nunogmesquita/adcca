@@ -7,7 +7,6 @@ import {
 	generateRecurring,
 	updateEntry,
 } from "@/api/financial";
-import { apiErrorMessage } from "@/api/http";
 import { runInvoiceBatch } from "@/api/invoices";
 import { uploadAttachment } from "@/api/paymentAttachments";
 import { Alert, Button } from "@/components/ui";
@@ -20,6 +19,7 @@ import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useSeasonalAdminList } from "@/features/admin/shared/useSeasonalAdminList";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { EntryFormDialog } from "./EntryFormDialog";
 import {
 	buildEntriesConfig,
@@ -145,10 +145,7 @@ export function FinancialEntriesPage() {
 			list.refresh();
 		} catch (err) {
 			setRecurringMessage(
-				apiErrorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.generate") }),
-				),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.generate") })),
 			);
 		} finally {
 			setGeneratingRecurring(false);
@@ -173,10 +170,7 @@ export function FinancialEntriesPage() {
 			list.refresh();
 		} catch (err) {
 			setRecurringMessage(
-				apiErrorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.generate") }),
-				),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.generate") })),
 			);
 		} finally {
 			setRunningBatch(false);

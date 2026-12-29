@@ -9,6 +9,7 @@ import { DetailField } from "@/components/ui/DetailField";
 import { EditDialog } from "@/components/ui/EditDialog";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { initials } from "@/utils/initials";
 import {
 	jerseyNumberError,
@@ -105,7 +106,7 @@ export function AthleteDetailModal({
 			}
 			return true;
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.athleteModal.saveError"));
+			setError(errorMessage(err, t("coach.athleteModal.saveError")));
 			return false;
 		}
 	};

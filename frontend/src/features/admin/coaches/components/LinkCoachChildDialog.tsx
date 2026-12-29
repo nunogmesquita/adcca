@@ -3,6 +3,7 @@ import type { CoachKind } from "@/api/coaches";
 import { linkCoachChild } from "@/api/coachFamily";
 import { Alert, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 
 interface LinkCoachChildDialogProps {
@@ -32,7 +33,7 @@ export function LinkCoachChildDialog({
 			await linkCoachChild(coach.id, athlete.id);
 			onLinked();
 		} catch (e) {
-			setError(e instanceof Error ? e.message : t("admin.coachFamily.error"));
+			setError(errorMessage(e, t("admin.coachFamily.error")));
 			setSaving(false);
 		}
 	}

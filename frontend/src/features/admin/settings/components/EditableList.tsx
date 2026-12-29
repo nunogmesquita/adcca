@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { AddButton, ConfirmDialog, ICONS } from "@/components/ui";
 import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface EditableListProps {
 	title: string;
@@ -38,7 +39,7 @@ export function EditableList({
 			await onAdd(newItem.trim());
 			setNewItem("");
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.settings.errorAdd"));
+			setError(errorMessage(err, t("admin.settings.errorAdd")));
 		}
 		setLoading(false);
 	}
@@ -51,7 +52,7 @@ export function EditableList({
 		try {
 			await onDelete(name);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.settings.errorDelete"));
+			setError(errorMessage(err, t("admin.settings.errorDelete")));
 		}
 	}
 

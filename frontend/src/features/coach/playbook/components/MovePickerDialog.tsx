@@ -4,6 +4,7 @@ import { SearchField } from "@/components/form/SearchField";
 import { Alert, Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { MoveThumb } from "./MoveThumb";
 
 interface MovePickerDialogProps {
@@ -27,10 +28,7 @@ export function MovePickerDialog({ exclude, onAdd, onClose }: MovePickerDialogPr
 		let cancelled = false;
 		fetchMoves({ q: debouncedQuery || undefined })
 			.then((found) => !cancelled && setItems(found.filter((m) => !excluded.includes(m.id))))
-			.catch(
-				(err) =>
-					!cancelled && setError(err instanceof Error ? err.message : t("coach.moves.errorLoad")),
-			);
+			.catch((err) => !cancelled && setError(errorMessage(err, t("coach.moves.errorLoad"))));
 		return () => {
 			cancelled = true;
 		};

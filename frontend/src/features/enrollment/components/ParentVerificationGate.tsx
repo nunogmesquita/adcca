@@ -13,6 +13,7 @@ import {
 import { FormField } from "@/components/form";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 type Step = "email" | "code";
 
@@ -76,7 +77,7 @@ export function ParentVerificationGate({
 			setStep("code");
 		} catch (e) {
 			// Unknown emails still succeed (no enumeration); only rate limits and network errors land here.
-			setError(e instanceof Error ? e.message : t("common.loadError"));
+			setError(errorMessage(e, t("common.loadError")));
 		} finally {
 			setBusy(false);
 		}
@@ -92,7 +93,7 @@ export function ParentVerificationGate({
 			const athletes = loadAthletes ? await fetchMyAthletes(token) : [];
 			onVerified(token, athletes);
 		} catch (e) {
-			setError(e instanceof Error ? e.message : t("enrollment.verification.invalidCode"));
+			setError(errorMessage(e, t("enrollment.verification.invalidCode")));
 		} finally {
 			setBusy(false);
 		}

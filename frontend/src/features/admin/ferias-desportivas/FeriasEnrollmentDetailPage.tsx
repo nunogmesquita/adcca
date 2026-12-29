@@ -43,6 +43,7 @@ import { ParentDetailSection } from "@/features/admin/shared/ParentDetailSection
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatDayShort, formatMonth } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
 import { validateNif, yesterdayIso } from "@/utils/validation";
 import { BookingInvoices } from "./BookingInvoices";
@@ -304,7 +305,7 @@ function DaysSection({ enrollment, replaceEnrollment }: Readonly<SectionProps>) 
 		try {
 			setEdition(await fetchAdminFeriasEdition(enrollment.editionId));
 		} catch (err) {
-			setError(err instanceof Error ? err.message : String(err));
+			setError(errorMessage(err, t("common.requestError")));
 		}
 	}
 
@@ -319,7 +320,7 @@ function DaysSection({ enrollment, replaceEnrollment }: Readonly<SectionProps>) 
 			);
 			return true;
 		} catch (err) {
-			setError(err instanceof Error ? err.message : String(err));
+			setError(errorMessage(err, t("common.requestError")));
 			return false;
 		}
 	}
@@ -333,7 +334,7 @@ function DaysSection({ enrollment, replaceEnrollment }: Readonly<SectionProps>) 
 			setEditing(false);
 		} catch (err) {
 			setPreview(null);
-			setError(err instanceof Error ? err.message : String(err));
+			setError(errorMessage(err, t("common.requestError")));
 		}
 	}
 
@@ -438,7 +439,7 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 			// Siblings already linked show ticked and can't be unticked here ("Retirar desconto" does that).
 			setCandidates(await fetchFeriasSiblingCandidates(enrollment.id));
 		} catch (err) {
-			setError(err instanceof Error ? err.message : String(err));
+			setError(errorMessage(err, t("common.requestError")));
 		}
 	}
 
@@ -448,7 +449,7 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 			setCandidates(null);
 			return true;
 		} catch (err) {
-			setError(err instanceof Error ? err.message : String(err));
+			setError(errorMessage(err, t("common.requestError")));
 			return false;
 		}
 	}
@@ -457,7 +458,7 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 		try {
 			replaceEnrollment(await rejectFeriasSiblings(enrollment.id));
 		} catch (err) {
-			setError(err instanceof Error ? err.message : String(err));
+			setError(errorMessage(err, t("common.requestError")));
 		} finally {
 			setRejecting(false);
 		}
@@ -552,7 +553,7 @@ function EducatorSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 		try {
 			replaceEnrollment(await decideFeriasEducator(enrollment.id, confirm));
 		} catch (err) {
-			setError(err instanceof Error ? err.message : String(err));
+			setError(errorMessage(err, t("common.requestError")));
 		}
 	}
 

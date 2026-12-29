@@ -5,6 +5,7 @@ import { fetchPhysicalOverview, type PhysicalAthlete } from "@/api/coachPhysical
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
 import { Alert, EmptyState, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { hasJerseyNumbers } from "@/utils/sportRules";
 import { SquadList } from "../components/SquadList";
 import { TeamPhysicalSection } from "../components/TeamPhysicalSection";
@@ -54,7 +55,7 @@ export function PlantelPage() {
 			.catch((err) => {
 				if (!cancelled) {
 					setSquad([]);
-					setError(err instanceof Error ? err.message : t("coach.plantel.errorLoad"));
+					setError(errorMessage(err, t("coach.plantel.errorLoad")));
 				}
 			})
 			.finally(() => {

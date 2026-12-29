@@ -3,6 +3,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 const NOTE_MAX = 2000;
 
@@ -41,7 +42,7 @@ export function PeriodNoteField({ period, value, onSave }: PeriodNoteFieldProps)
 			await onSave(draft.trim());
 			setSaved(true);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setError(errorMessage(err, t("coach.calendar.errorSave")));
 		} finally {
 			setSaving(false);
 		}

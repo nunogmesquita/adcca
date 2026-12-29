@@ -8,6 +8,7 @@ import { FileField } from "@/components/form/FileField";
 import { Alert, Badge, Panel } from "@/components/ui";
 import { showSuccess } from "@/components/ui/SuccessToast";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { weekMapPdf } from "../print/certificationPdfs";
 import { weekWarnings } from "../volume";
 import { GeneratedFile } from "./GeneratedFile";
@@ -33,7 +34,7 @@ export function WeekMapPanel({ certification, onChange }: WeekMapPanelProps) {
 			showSuccess(done);
 			onChange();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.certification.file.errorSave"));
+			setError(errorMessage(err, t("admin.certification.file.errorSave")));
 		} finally {
 			setBusy(false);
 		}

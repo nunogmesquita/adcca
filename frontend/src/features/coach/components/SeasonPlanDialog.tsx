@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface SeasonPlanDialogProps {
 	readonly plan: SeasonPlan;
@@ -33,7 +34,7 @@ export function SeasonPlanDialog({ plan, onSave, onClose }: SeasonPlanDialogProp
 			});
 			onClose();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.yearPlan.errorSave"));
+			setError(errorMessage(err, t("coach.yearPlan.errorSave")));
 			setBusy(false);
 		}
 	};

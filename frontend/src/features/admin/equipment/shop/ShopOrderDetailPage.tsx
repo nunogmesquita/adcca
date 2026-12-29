@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { apiErrorMessage } from "@/api/http";
 import {
 	eraseShopOrderBuyer,
 	fetchShopOrder,
@@ -20,6 +19,7 @@ import {
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime, lastDayBefore } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
 import { OrderStatusSelect } from "../OrderStatusSelect";
 import { PickupEmailControl } from "../PickupEmailControl";
@@ -44,7 +44,7 @@ export function ShopOrderDetailPage() {
 		try {
 			setDetail(await fetchShopOrder(id));
 		} catch (err) {
-			setLoadError(apiErrorMessage(err, t("admin.equipment.notFound")));
+			setLoadError(errorMessage(err, t("admin.equipment.notFound")));
 		}
 	}, [id]);
 
@@ -59,7 +59,7 @@ export function ShopOrderDetailPage() {
 		try {
 			setDetail(await action());
 		} catch (err) {
-			setError(apiErrorMessage(err, t("common.requestError")));
+			setError(errorMessage(err, t("common.requestError")));
 		} finally {
 			setBusy(false);
 			setConfirming(null);

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { PickupEmailResult } from "@/api/equipment";
-import { apiErrorMessage } from "@/api/http";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDateTime } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { type PickupLine, PickupLinesDialog } from "./PickupLinesDialog";
 
 interface PickupEmailControlProps {
@@ -62,7 +62,7 @@ export function PickupEmailControl({
 				setNote(t("admin.equipment.pickup.failed"));
 			}
 		} catch (err) {
-			setNote(apiErrorMessage(err, t("admin.equipment.pickup.failed")));
+			setNote(errorMessage(err, t("admin.equipment.pickup.failed")));
 		} finally {
 			setSending(false);
 			setChoosing(null);

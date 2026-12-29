@@ -5,6 +5,7 @@ import { FileField } from "@/components/form/FileField";
 import { Button } from "@/components/ui/Button";
 import { isMapsUrl } from "@/features/coach/calendar/gameForm";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface ClubFormProps {
 	readonly initial: OpponentClubInput;
@@ -46,7 +47,7 @@ export function ClubForm({
 				crest,
 			);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setError(errorMessage(err, t("coach.calendar.errorSave")));
 		} finally {
 			setSaving(false);
 		}

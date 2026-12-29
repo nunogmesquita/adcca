@@ -25,6 +25,7 @@ import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { formatDayLabel, getWeekdaysInRange } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 
 const DRAFT_KEY = "adcca:ferias-edition-draft";
 
@@ -308,11 +309,12 @@ export function FeriasEditionForm() {
 			navigate("/admin/ferias-desportivas");
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", {
-							action: isEdit ? t("common.errorActions.save") : t("common.errorActions.create"),
-						}),
+				errorMessage(
+					err,
+					t("common.errorGeneric", {
+						action: isEdit ? t("common.errorActions.save") : t("common.errorActions.create"),
+					}),
+				),
 			);
 		} finally {
 			setLoading(false);

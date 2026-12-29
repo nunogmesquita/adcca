@@ -3,6 +3,7 @@ import type { UploadedDiagram } from "@/api/coachLibrary";
 import { FileField } from "@/components/form";
 import { Icon } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 const TACTICAL_BOARD = "https://tactical-board.com";
 
@@ -36,7 +37,7 @@ export function DiagramField({
 		try {
 			onChange(await onUpload(file));
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.library.diagram.errorUpload"));
+			setError(errorMessage(err, t("coach.library.diagram.errorUpload")));
 		} finally {
 			setBusy(false);
 		}

@@ -8,6 +8,7 @@ import { type ExportColumn, ExportDialog } from "@/components/table/ExportDialog
 import { Alert, Button } from "@/components/ui";
 import { Dialog } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface FinancialReportExportDialogProps {
 	open: boolean;
@@ -55,9 +56,7 @@ export function FinancialReportExportDialog({
 			setExportData(mapped);
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.export") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.export") })),
 			);
 		} finally {
 			setLoading(false);

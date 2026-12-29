@@ -27,6 +27,7 @@ import { useStepHistory } from "@/hooks/useStepHistory";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { FeriasPosterStrip } from "./components/FeriasPosterStrip";
 import { isFeriasAge } from "./feriasAge";
 import { featuredEdition } from "./posterContent";
@@ -248,7 +249,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			clearPersistedState();
 			setStep("success");
 		} catch (err) {
-			setSubmitError(err instanceof Error ? err.message : t("ferias.stepSummary.submitError"));
+			setSubmitError(errorMessage(err, t("ferias.stepSummary.submitError")));
 		} finally {
 			setSubmitting(false);
 		}

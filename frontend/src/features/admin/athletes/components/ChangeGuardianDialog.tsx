@@ -14,6 +14,7 @@ import {
 	toCreateParent,
 } from "@/features/admin/shared/NewParentFields";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface ChangeGuardianDialogProps {
 	athleteId: string;
@@ -69,7 +70,7 @@ export function ChangeGuardianDialog({
 			await changeGuardian(athleteId, target());
 			onChanged();
 		} catch (e) {
-			setError(e instanceof Error ? e.message : t("admin.athletes.guardian.error"));
+			setError(errorMessage(e, t("admin.athletes.guardian.error")));
 			setSaving(false);
 		}
 	}

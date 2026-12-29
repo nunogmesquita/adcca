@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { type CoachSession, fetchMySessions } from "@/api/coachSessions";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { addDays } from "../calendar/calendarDates";
 
 const DAYS_AHEAD = 7;
@@ -25,8 +26,7 @@ export function useUpcomingSessions(enabled: boolean): {
 				if (!cancelled) setSessions(list);
 			})
 			.catch((err) => {
-				if (!cancelled)
-					setError(err instanceof Error ? err.message : t("coach.dashboard.sessionsError"));
+				if (!cancelled) setError(errorMessage(err, t("coach.dashboard.sessionsError")));
 			});
 		return () => {
 			cancelled = true;

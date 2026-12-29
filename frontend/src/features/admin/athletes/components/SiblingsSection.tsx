@@ -10,6 +10,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { initials } from "@/utils/initials";
 import { formatSchoolYear } from "@/utils/schoolYear";
 
@@ -55,7 +56,7 @@ export function SiblingsSection({
 				setSiblingSearch("");
 			}
 		} catch (err) {
-			onError(err instanceof Error ? err.message : t("admin.athletes.siblings.errorUpdate"));
+			onError(errorMessage(err, t("admin.athletes.siblings.errorUpdate")));
 		} finally {
 			setLinkingId(null);
 		}

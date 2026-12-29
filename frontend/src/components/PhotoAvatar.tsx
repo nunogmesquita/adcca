@@ -4,6 +4,7 @@ import { adminDocumentSource, uploadDocument } from "@/api/uploadDocument";
 import { Avatar, Button, ConfirmDialog, Dialog, DialogFooter, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { downloadDocument } from "@/utils/documentDownload";
+import { errorMessage } from "@/utils/errorMessage";
 import { FileUploadDialog } from "./FileUploadDialog";
 
 interface PhotoAvatarProps {
@@ -58,7 +59,7 @@ export function PhotoAvatar({
 			setShowPreview(false);
 			onPhotoChange?.(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("components.photoAvatar.errorDelete"));
+			setError(errorMessage(err, t("components.photoAvatar.errorDelete")));
 		} finally {
 			setDeleting(false);
 		}

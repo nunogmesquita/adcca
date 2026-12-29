@@ -21,6 +21,7 @@ import {
 import { DocumentList, DocumentRow, ICONS } from "@/components/ui";
 import { t } from "@/i18n";
 import { fileHint } from "@/utils/documentFile";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface StepUploadsProps {
 	athleteId: string;
@@ -182,7 +183,7 @@ function PublicUploadSlot({
 			else window.location.assign(url);
 		} catch (err) {
 			tab?.close();
-			setError(err instanceof Error ? err.message : t("components.documentUpload.errorOpen"));
+			setError(errorMessage(err, t("components.documentUpload.errorOpen")));
 		}
 	}
 
@@ -195,7 +196,7 @@ function PublicUploadSlot({
 			setDocumentId(null);
 			setFileName(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("enrollment.stepUploads.uploadError"));
+			setError(errorMessage(err, t("enrollment.stepUploads.uploadError")));
 		} finally {
 			setBusy(false);
 		}

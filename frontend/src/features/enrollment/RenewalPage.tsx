@@ -8,6 +8,7 @@ import { usePortalReturn } from "@/features/parent/usePortalReturn";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 import type { IdDocumentValue } from "@/utils/idDocuments";
 import { useForwardPreselection } from "./activityPreselection";
@@ -112,7 +113,7 @@ export function RenewalPage() {
 				setLoadError(null);
 			})
 			.catch((err) => {
-				setLoadError(err instanceof Error ? err.message : t("enrollment.renewal.errorLoadAthlete"));
+				setLoadError(errorMessage(err, t("enrollment.renewal.errorLoadAthlete")));
 			})
 			.finally(() => setLoadingData(false));
 	}, [

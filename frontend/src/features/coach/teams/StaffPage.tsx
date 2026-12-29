@@ -12,6 +12,7 @@ import {
 import { Alert, ConfirmDialog, CreateButton, EmptyState, LoadingState } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { AddStaffDialog } from "../components/AddStaffDialog";
 import { FunctionsSection } from "../components/FunctionsSection";
 import { StaffFunctionsDialog } from "../components/StaffFunctionsDialog";
@@ -44,7 +45,7 @@ export function StaffPage() {
 			.catch((err) => {
 				if (!cancelled) {
 					setStaff([]);
-					setError(err instanceof Error ? err.message : t("coach.staff.errorLoad"));
+					setError(errorMessage(err, t("coach.staff.errorLoad")));
 				}
 			})
 			.finally(() => {
@@ -72,7 +73,7 @@ export function StaffPage() {
 			setRemoving(null);
 		} catch (err) {
 			setRemoving(null);
-			setError(err instanceof Error ? err.message : t("coach.staff.errorSave"));
+			setError(errorMessage(err, t("coach.staff.errorSave")));
 		} finally {
 			setRemoveBusy(false);
 		}

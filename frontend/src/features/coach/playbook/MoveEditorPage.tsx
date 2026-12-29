@@ -14,6 +14,7 @@ import { chapterInputs, fetchPlaybook, savePlaybook } from "@/api/coachPlaybook"
 import { Alert, BackLink, Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { useReferencial } from "../referencial/useReferencial";
 import { CourtBoardEditor } from "./components/CourtBoardEditor";
 import { CourtDiagram } from "./components/CourtDiagram";
@@ -83,10 +84,7 @@ export function MoveEditorPage() {
 				setMove(found);
 				setValue(inputOf(found));
 			})
-			.catch(
-				(err) =>
-					!cancelled && setError(err instanceof Error ? err.message : t("coach.moves.errorLoad")),
-			)
+			.catch((err) => !cancelled && setError(errorMessage(err, t("coach.moves.errorLoad"))))
 			.finally(() => !cancelled && setLoading(false));
 		return () => {
 			cancelled = true;
@@ -104,7 +102,7 @@ export function MoveEditorPage() {
 		try {
 			await action();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : failure);
+			setError(errorMessage(err, failure));
 		} finally {
 			setBusy(false);
 		}

@@ -17,6 +17,7 @@ import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { useAutosave } from "@/hooks/useAutosave";
 import { t } from "@/i18n";
 import { minutesText } from "@/utils/duration";
+import { errorMessage } from "@/utils/errorMessage";
 import { downloadBlob } from "@/utils/pdfUtils";
 import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -166,8 +167,7 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 				setExists(plan.exists);
 				reset(next);
 			} catch (err) {
-				if (isCurrent())
-					setLoadError(err instanceof Error ? err.message : t("coach.plan.errorLoad"));
+				if (isCurrent()) setLoadError(errorMessage(err, t("coach.plan.errorLoad")));
 			}
 		},
 		[teamId, eventId, reset],
@@ -232,7 +232,7 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 			reset(blank);
 		} catch (err) {
 			void autosave.resume();
-			setError(err instanceof Error ? err.message : t("coach.plan.errorDelete"));
+			setError(errorMessage(err, t("coach.plan.errorDelete")));
 		}
 	};
 
@@ -244,7 +244,7 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 			const exercise = { ...copy, content: { ...copy.content, part } };
 			openExercise({ exercise, part, lane, adding: true });
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.plan.picker.errorLoad"));
+			setError(errorMessage(err, t("coach.plan.picker.errorLoad")));
 		}
 	};
 
@@ -287,7 +287,7 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 			);
 			downloadBlob(sheet.blob(), `ut-${event.utNumber ?? start.date}.pdf`);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.print.error"));
+			setError(errorMessage(err, t("coach.print.error")));
 		} finally {
 			setDownloading(false);
 		}
@@ -476,7 +476,7 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 				<AutosaveBar
 					status={autosave.status}
 					stored={exists}
-					reason={autosave.error instanceof Error ? autosave.error.message : null}
+					reason={errorMessage(autosave.error, null)}
 					onRetry={() => void autosave.flush()}
 					onReload={() => void load(() => true)}
 				/>

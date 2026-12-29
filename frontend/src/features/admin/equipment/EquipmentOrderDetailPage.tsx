@@ -16,7 +16,6 @@ import {
 	updateEquipmentOrderItems,
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
-import { apiErrorMessage } from "@/api/http";
 import { Field, QuantityStepper } from "@/components/form";
 import {
 	Alert,
@@ -33,6 +32,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
 import { formatDateTime, formatMonth } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";
@@ -77,9 +77,10 @@ export function EquipmentOrderDetailPage() {
 			setOrder(updated);
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.updateStatus") }),
+				errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.updateStatus") }),
+				),
 			);
 		} finally {
 			setUpdating(false);
@@ -94,7 +95,7 @@ export function EquipmentOrderDetailPage() {
 			await deleteEquipmentOrder(id);
 			navigate("/admin/equipamentos");
 		} catch (err) {
-			setDeleteError(err instanceof Error ? err.message : t("common.requestError"));
+			setDeleteError(errorMessage(err, t("common.requestError")));
 			setConfirmingDelete(false);
 		} finally {
 			setDeleting(false);
@@ -354,7 +355,7 @@ function ItemsSection({
 			);
 			return true;
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.requestError"));
+			setError(errorMessage(err, t("common.requestError")));
 			return false;
 		}
 	}
@@ -382,7 +383,7 @@ function ItemsSection({
 				await setEquipmentOrderLinesDelivered(order.id, [order.items.indexOf(item)], delivered),
 			);
 		} catch (err) {
-			setTickError(apiErrorMessage(err, t("common.requestError")));
+			setTickError(errorMessage(err, t("common.requestError")));
 		} finally {
 			setTicking(false);
 		}
@@ -637,7 +638,7 @@ function OverrideSection({
 			);
 			return true;
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.requestError"));
+			setError(errorMessage(err, t("common.requestError")));
 			return false;
 		}
 	}

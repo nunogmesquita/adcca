@@ -8,6 +8,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { useAttachments } from "@/features/admin/shared/useAttachments";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { selectableEntryCategories } from "./selectableEntryCategories";
 
 interface EntryFormDialogProps {
@@ -120,9 +121,7 @@ export function EntryFormDialog({
 			onClose();
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
 			);
 		} finally {
 			setSaving(false);
@@ -137,9 +136,7 @@ export function EntryFormDialog({
 			await onDelete();
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.delete") })),
 			);
 		} finally {
 			setDeleting(false);

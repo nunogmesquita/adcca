@@ -9,6 +9,7 @@ import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
 import { Alert, EmptyState, LoadingState } from "@/components/ui";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { playerFaces } from "../components/PlayerName";
 import { ResultsSeasonView } from "../components/ResultsSeasonView";
 import { SeasonFilterSelect } from "../components/SeasonFilterSelect";
@@ -39,7 +40,7 @@ function ResultsSeasonStats() {
 			.catch(() => undefined);
 		fetchSeasonResults(teamId)
 			.then(setGames)
-			.catch((err) => setError(err instanceof Error ? err.message : t("coach.season.errorLoad")));
+			.catch((err) => setError(errorMessage(err, t("coach.season.errorLoad"))));
 	}, [teamId]);
 
 	const season = useMemo(
@@ -93,7 +94,7 @@ function LiveSeasonStats() {
 			.catch(() => undefined);
 		fetchSeasonLogs(teamId)
 			.then(setLogs)
-			.catch((err) => setError(err instanceof Error ? err.message : t("coach.season.errorLoad")));
+			.catch((err) => setError(errorMessage(err, t("coach.season.errorLoad"))));
 	}, [teamId]);
 
 	const season = useMemo(() => (logs ? seasonOf(logs) : null), [logs]);

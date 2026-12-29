@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ApiError } from "@/api/http";
 import { PORTAL_STALE } from "@/api/parentPortal";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 /**
  * Saving state for the portal's dialogs: busy while saving, the server's message on failure, and a
@@ -24,7 +25,7 @@ export function useSaveState() {
 				setStale(true);
 				setError(t("parent.edit.stale"));
 			} else {
-				setError(e instanceof Error && e.message ? e.message : t("parent.common.loadError"));
+				setError(errorMessage(e, t("parent.common.loadError")));
 			}
 			return false;
 		} finally {

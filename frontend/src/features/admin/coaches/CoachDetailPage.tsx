@@ -43,6 +43,7 @@ import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrde
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n/t";
+import { errorMessage } from "@/utils/errorMessage";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
 import {
@@ -209,9 +210,7 @@ export function CoachDetailPage() {
 			return true;
 		} catch (err) {
 			setEditError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
 			);
 			return false;
 		}
@@ -237,9 +236,7 @@ export function CoachDetailPage() {
 			navigate("/admin/equipa-tecnica");
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.delete") })),
 			);
 			setDeleting(false);
 			setShowDeleteDialog(false);

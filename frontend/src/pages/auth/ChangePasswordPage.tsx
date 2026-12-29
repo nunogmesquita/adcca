@@ -5,6 +5,7 @@ import { PASSWORD_MIN_LENGTH } from "@/auth/config.ts";
 import { TextField } from "@/components/form";
 import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { useAuth } from "../../auth/AuthContext";
 
 export function ChangePasswordPage() {
@@ -50,7 +51,7 @@ export function ChangePasswordPage() {
 			// The login page redirects a signed-in user to their own panel (admin or coach).
 			navigate("/login", { replace: true });
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("auth.changePassword.errorChange"));
+			setError(errorMessage(err, t("auth.changePassword.errorChange")));
 		}
 		setLoading(false);
 	}

@@ -26,6 +26,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { parseLocalDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 import { money } from "@/utils/money";
 import { useForwardPreselection, usePreselectedActivity } from "./activityPreselection";
@@ -96,9 +97,7 @@ export function AddActivityPage() {
 				setLoadError(null);
 			})
 			.catch((err) => {
-				setLoadError(
-					err instanceof Error ? err.message : t("enrollment.addActivity.errorLoadAthlete"),
-				);
+				setLoadError(errorMessage(err, t("enrollment.addActivity.errorLoadAthlete")));
 			})
 			.finally(() => setLoadingData(false));
 	}, [id, navigate, portal.verify]);
@@ -150,7 +149,7 @@ export function AddActivityPage() {
 			setArchived(willArchive);
 			setStep("success");
 		} catch (err) {
-			setSubmitError(err instanceof Error ? err.message : t("enrollment.addActivity.errorSubmit"));
+			setSubmitError(errorMessage(err, t("enrollment.addActivity.errorSubmit")));
 		} finally {
 			setSubmitting(false);
 		}

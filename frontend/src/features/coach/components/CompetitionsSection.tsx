@@ -9,6 +9,7 @@ import {
 import { ActionMenu, Alert, ConfirmDialog, CreateButton, ListRow, RowList } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { competitionLabel } from "../competitions";
 import { CompetitionDialog } from "./CompetitionDialog";
 
@@ -71,7 +72,7 @@ export function CompetitionsSection({
 			await deleteCompetition(teamId, removing.id);
 			await onChange();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.competition.errorDelete"));
+			setError(errorMessage(err, t("coach.competition.errorDelete")));
 		} finally {
 			setBusy(false);
 			setRemoving(null);

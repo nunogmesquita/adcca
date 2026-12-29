@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { apiErrorMessage } from "@/api/http";
 import { type ShopOrder, type ShopOrderDetail, updateShopOrderContact } from "@/api/shopOrders";
 import { Field } from "@/components/form";
 import {
@@ -10,6 +9,7 @@ import {
 	useSectionEdit,
 } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { normalizePhone, validateEmail, validatePhone } from "@/utils/validation";
 
 interface ShopBuyerSectionProps {
@@ -46,7 +46,7 @@ export function ShopBuyerSection({ order, onUpdate }: Readonly<ShopBuyerSectionP
 			);
 			return true;
 		} catch (err) {
-			setError(apiErrorMessage(err, t("common.requestError")));
+			setError(errorMessage(err, t("common.requestError")));
 			return false;
 		}
 	}

@@ -4,6 +4,7 @@ import { fetchSeasons, type Season } from "@/api/seasons";
 import { type AssociationSettings, fetchSettings, updateSettings } from "@/api/settings";
 import { LoadError, LoadingState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
 import { CalendarLinksSection } from "./components/CalendarLinksSection";
 import { CollapsibleGroup } from "./components/CollapsibleSection";
@@ -91,7 +92,7 @@ export function SettingsPage() {
 			} catch (err) {
 				setSettingsMsg({
 					ok: false,
-					text: err instanceof Error ? err.message : t("admin.settings.errorSave"),
+					text: errorMessage(err, t("admin.settings.errorSave")),
 					source,
 				});
 			}

@@ -16,6 +16,7 @@ import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { FormError } from "@/features/admin/shared/FormError";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { KitLinesEditor } from "./KitLinesEditor";
@@ -132,7 +133,7 @@ export function CreateEquipmentOrderForm({
 			});
 			onSave(result.id);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("equipment.stepSummary.submitError"));
+			setError(errorMessage(err, t("equipment.stepSummary.submitError")));
 		} finally {
 			setSubmitting(false);
 		}

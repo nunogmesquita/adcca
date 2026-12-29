@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGameExtras";
 import { Alert, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { MediaLinksPanel } from "../components/MediaLinksPanel";
 import { useGame } from "./GameContext";
 import { useTeamContext } from "./TeamContext";
@@ -20,7 +21,7 @@ export function GameVideoPage() {
 	useEffect(() => {
 		fetchMedia(teamId, event.id)
 			.then(setLinks)
-			.catch((err) => setError(err instanceof Error ? err.message : t("coach.media.error")));
+			.catch((err) => setError(errorMessage(err, t("coach.media.error"))));
 	}, [teamId, event.id]);
 
 	if (error) return <Alert>{error}</Alert>;

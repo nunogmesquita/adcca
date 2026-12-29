@@ -14,6 +14,7 @@ import { RELATIONS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { type IdDocumentType, validateIdDocument } from "@/utils/idDocuments";
 import {
 	validationMessages as msg,
@@ -84,7 +85,7 @@ export function CreateParentForm({ onSave, onCancel }: Readonly<CreateParentForm
 			if (failed.length === 0) onSave(saved);
 			else setCreatedWithoutCc(saved);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.parents.form.errorSave"));
+			setError(errorMessage(err, t("admin.parents.form.errorSave")));
 		} finally {
 			setLoading(false);
 		}

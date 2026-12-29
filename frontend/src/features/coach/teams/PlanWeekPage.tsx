@@ -3,6 +3,7 @@ import { fetchWeekPlan, saveWeekPlan, type WeekPlan } from "@/api/coachPlan";
 import { Alert } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
 import { PeriodArrows } from "../components/PeriodArrows";
 import { PeriodEvents } from "../components/PeriodEvents";
@@ -32,7 +33,7 @@ export function PlanWeekPage() {
 			.then((loaded) => !cancelled && setWeek(loaded))
 			.catch((err) => {
 				if (!cancelled) {
-					setError(err instanceof Error ? err.message : t("coach.yearPlan.errorLoad"));
+					setError(errorMessage(err, t("coach.yearPlan.errorLoad")));
 				}
 			});
 		return () => {

@@ -7,6 +7,7 @@ import { ChipGroup } from "@/components/ui/ChipGroup";
 import { IconButton } from "@/components/ui/IconButton";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { goalText } from "../live/goalText";
 import { type GOAL_TYPES, type LiveEvent, sortEvents, type Team } from "../live/liveGame";
 import { type LivePlayer, playerLabel } from "../live/livePlayers";
@@ -54,7 +55,7 @@ export function GoalsEditor({
 			await work();
 			return true;
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.stats.correctionError"));
+			setError(errorMessage(err, t("coach.stats.correctionError")));
 			return false;
 		} finally {
 			setBusy(false);

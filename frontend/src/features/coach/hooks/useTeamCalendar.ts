@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchCalendar, fetchSeasonSettings, type TeamCalendar } from "@/api/coachCalendar";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { addDays } from "../calendar/calendarDates";
 import { planSavesSettled } from "../plan/planSaves";
 
@@ -44,7 +45,7 @@ export function useTeamCalendar(teamId: string) {
 				setState({
 					calendar: null,
 					loading: false,
-					error: err instanceof Error ? err.message : t("coach.calendar.errorLoad"),
+					error: errorMessage(err, t("coach.calendar.errorLoad")),
 					offline: isConnectionFailure(err),
 				});
 			}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { type PortalChildSummary, updatePortalConsents } from "@/api/parentPortal";
 import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface PendingConsentsCardProps {
 	child: PortalChildSummary;
@@ -26,7 +27,7 @@ export function PendingConsentsCard({ child, onAnswered }: Readonly<PendingConse
 			await updatePortalConsents(child.id, { cancel, data, image });
 			onAnswered();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("parent.consents.pendingError"));
+			setError(errorMessage(err, t("parent.consents.pendingError")));
 			setSaving(false);
 		}
 	}

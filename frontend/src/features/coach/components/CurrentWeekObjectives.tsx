@@ -7,6 +7,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { IconButton } from "@/components/ui/IconButton";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { MAX_OBJECTIVES, splitObjectives } from "./WeekObjectives";
 
 interface CurrentWeekObjectivesProps {
@@ -109,7 +110,7 @@ function ObjectivesDialog({
 		try {
 			await onSave([...picked, text.trim()].filter(Boolean));
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.yearPlan.errorSave"));
+			setError(errorMessage(err, t("coach.yearPlan.errorSave")));
 			setBusy(false);
 		}
 	};

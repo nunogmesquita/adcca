@@ -18,6 +18,7 @@ import {
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
 import { CurrentWeekObjectives } from "../components/CurrentWeekObjectives";
 import { EventDialog } from "../components/EventDialog";
@@ -103,7 +104,7 @@ export function TrainingUnitsPage() {
 			setCancelling(null);
 			await reload();
 		} catch (err) {
-			setCancelError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setCancelError(errorMessage(err, t("coach.calendar.errorSave")));
 			setCancelling(null);
 		} finally {
 			setBusy(false);
@@ -125,7 +126,7 @@ export function TrainingUnitsPage() {
 			setConfirmBulk(false);
 			await reload();
 		} catch (err) {
-			setCancelError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setCancelError(errorMessage(err, t("coach.calendar.errorSave")));
 			setConfirmBulk(false);
 		} finally {
 			setBusy(false);

@@ -4,6 +4,7 @@ import { deleteEvents, type TeamEvent } from "@/api/coachCalendar";
 import { Alert, Button, ConfirmDialog, EmptyState } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { trainingDay } from "../attendance/trainings";
 import {
 	addDays,
@@ -98,7 +99,7 @@ export function TrainingsMonthPage() {
 			setSelected(null);
 			await reload();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setError(errorMessage(err, t("coach.calendar.errorSave")));
 		} finally {
 			setConfirming(false);
 			setBusy(false);

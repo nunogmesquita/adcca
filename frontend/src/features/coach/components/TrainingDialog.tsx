@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { trainingDay } from "../attendance/trainings";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "./CalendarAgenda";
@@ -75,7 +76,7 @@ export function TrainingDialog({
 		try {
 			await action();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setError(errorMessage(err, t("coach.calendar.errorSave")));
 			setConfirming(false);
 			setBusy(false);
 		}

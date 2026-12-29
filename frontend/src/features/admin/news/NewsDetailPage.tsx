@@ -25,6 +25,7 @@ import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
 import { formatLongDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { validationMessages as msg } from "@/utils/validation";
 import { NewsImageConsentNotice } from "./NewsImageConsentNotice";
 import { VisibilityBadge } from "./news.config";
@@ -67,7 +68,7 @@ export function NewsDetailPage() {
 		setLoading(true);
 		fetchAdminNewsArticle(id)
 			.then(setArticle)
-			.catch((err) => setError(err instanceof Error ? err.message : t("admin.news.errorLoading")))
+			.catch((err) => setError(errorMessage(err, t("admin.news.errorLoading"))))
 			.finally(() => setLoading(false));
 	}, [id]);
 
@@ -79,7 +80,7 @@ export function NewsDetailPage() {
 			await deleteNewsArticle(article.id);
 			navigate("/admin/noticias");
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.news.errorDeleting"));
+			setError(errorMessage(err, t("admin.news.errorDeleting")));
 			setShowDeleteDialog(false);
 		} finally {
 			setDeleting(false);
@@ -95,9 +96,7 @@ export function NewsDetailPage() {
 			return true;
 		} catch (err) {
 			setEditError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("admin.news.form.saveAction") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("admin.news.form.saveAction") })),
 			);
 			return false;
 		}
@@ -383,9 +382,7 @@ function ImageSection({
 			return true;
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("admin.news.form.saveAction") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("admin.news.form.saveAction") })),
 			);
 			return false;
 		}

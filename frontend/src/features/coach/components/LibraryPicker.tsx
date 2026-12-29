@@ -10,6 +10,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { withFavourite } from "../library/favourites";
 import { ExerciseCard } from "./ExerciseCard";
 import { ExerciseFilters } from "./ExerciseFilters";
@@ -55,8 +56,7 @@ export function LibraryPicker({
 				});
 			})
 			.catch((err) => {
-				if (current)
-					setError(err instanceof Error ? err.message : t("coach.plan.picker.errorLoad"));
+				if (current) setError(errorMessage(err, t("coach.plan.picker.errorLoad")));
 			})
 			.finally(() => {
 				if (current) setLoading(false);
@@ -71,7 +71,7 @@ export function LibraryPicker({
 			await setFavourite(id, favourite);
 			setItems((now) => withFavourite(now, id, favourite, filters.favourite));
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.library.favourite.error"));
+			setError(errorMessage(err, t("coach.library.favourite.error")));
 		}
 	};
 

@@ -5,6 +5,7 @@ import { ApiError } from "@/api/http";
 import { Alert, Button, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { slug } from "@/utils/pdfUtils";
 import { lisbonParts } from "../calendar/calendarDates";
 import { A4ExportDialog } from "../components/A4ExportDialog";
@@ -41,11 +42,7 @@ export function GamePlanPage() {
 				setMoves(found.moves);
 				setPlaybook(caderno);
 			})
-			.catch(
-				(err) =>
-					!cancelled &&
-					setError(err instanceof Error ? err.message : t("coach.gamePlan.errorLoad")),
-			)
+			.catch((err) => !cancelled && setError(errorMessage(err, t("coach.gamePlan.errorLoad"))))
 			.finally(() => !cancelled && setLoading(false));
 		return () => {
 			cancelled = true;
@@ -73,9 +70,7 @@ export function GamePlanPage() {
 			setError(
 				err instanceof ApiError && err.status === 409
 					? t("coach.gamePlan.stale")
-					: err instanceof Error
-						? err.message
-						: t("coach.gamePlan.errorSave"),
+					: errorMessage(err, t("coach.gamePlan.errorSave")),
 			);
 		} finally {
 			setBusy(false);

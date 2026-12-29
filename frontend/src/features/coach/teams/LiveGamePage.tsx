@@ -18,6 +18,7 @@ import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
 import { GameInjuryOffer } from "../components/GameInjuryOffer";
@@ -126,7 +127,7 @@ export function LiveGamePage() {
 			.catch(async (err) => {
 				const saved = isConnectionFailure(err) ? await liveStore().loadSnapshot(event.id) : null;
 				if (saved) setPlayers(saved.players);
-				else setCallUpError(err instanceof Error ? err.message : t("coach.callUp.errorLoad"));
+				else setCallUpError(errorMessage(err, t("coach.callUp.errorLoad")));
 			});
 	}, [teamId, event.id]);
 

@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface ImportFromTeamDialogProps {
 	/** Teams of the same sport, any season and any coach, newest season first. */
@@ -43,7 +44,7 @@ export function ImportFromTeamDialog({
 			.catch((err) => {
 				if (cancelled) return;
 				setSources([]);
-				setError(err instanceof Error ? err.message : t("coach.importTeam.error"));
+				setError(errorMessage(err, t("coach.importTeam.error")));
 			});
 		return () => {
 			cancelled = true;
@@ -59,7 +60,7 @@ export function ImportFromTeamDialog({
 		try {
 			await onImport(source);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.importTeam.error"));
+			setError(errorMessage(err, t("coach.importTeam.error")));
 		} finally {
 			setSaving(false);
 		}

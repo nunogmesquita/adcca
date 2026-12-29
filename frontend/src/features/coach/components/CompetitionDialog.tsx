@@ -4,6 +4,7 @@ import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
 import { EditDialog } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 const KINDS: readonly CompetitionKind[] = ["LEAGUE", "CUP"];
 
@@ -59,7 +60,7 @@ export function CompetitionDialog({ entry, onSave, onClose }: CompetitionDialogP
 			await onSave(input);
 			return true;
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.competition.errorSave"));
+			setError(errorMessage(err, t("coach.competition.errorSave")));
 			return false;
 		}
 	};

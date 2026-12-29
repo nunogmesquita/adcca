@@ -4,6 +4,7 @@ import { type EquipmentItem, NOT_IN_SHOP, type ShopArticleSettings } from "@/api
 import { FileField } from "@/components/form";
 import { Button, MultiSelectChips } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { ShopArticleFields } from "./ShopArticleFields";
 
 export interface ItemFormData {
@@ -86,7 +87,7 @@ export function EquipmentItemForm({
 				},
 			});
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.equipment.config.saveError"));
+			setError(errorMessage(err, t("admin.equipment.config.saveError")));
 		}
 	}
 

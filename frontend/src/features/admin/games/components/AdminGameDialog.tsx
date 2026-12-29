@@ -27,6 +27,7 @@ import { GameFields } from "@/features/coach/components/GameFields";
 import { GameResultFields } from "@/features/coach/components/GameResultFields";
 import { DeleteGameConfirm } from "@/features/games/components/DeleteGameConfirm";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 const TBD_TIME = "12:00";
 
@@ -97,7 +98,7 @@ export function AdminGameDialog({ team, game, onSave, onDeleted, onClose }: Admi
 				game: toGameDetails(form, volleyball),
 			});
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setError(errorMessage(err, t("coach.calendar.errorSave")));
 		} finally {
 			setSaving(false);
 		}
@@ -180,7 +181,7 @@ export function AdminGameDialog({ team, game, onSave, onDeleted, onClose }: Admi
 							await deleteGame(team.id, event.id);
 							onDeleted();
 						} catch (err) {
-							setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+							setError(errorMessage(err, t("coach.calendar.errorSave")));
 							setDeleting(false);
 						}
 					}}

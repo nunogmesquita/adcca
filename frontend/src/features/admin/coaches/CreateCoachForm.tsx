@@ -23,6 +23,7 @@ import {
 	uploadStagedDocuments,
 } from "@/features/admin/shared/uploadStagedDocuments";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import {
 	hasLicences,
 	isPhysio,
@@ -188,7 +189,7 @@ export function CreateCoachForm({
 				setCreated({ id: coach.id, failed: labels });
 			}
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.coaches.form.errorCreate"));
+			setError(errorMessage(err, t("admin.coaches.form.errorCreate")));
 		} finally {
 			setLoading(false);
 		}

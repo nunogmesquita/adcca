@@ -4,9 +4,9 @@ import {
 	fetchInactiveAthletes,
 	type InactiveAthlete,
 } from "@/api/athleteLifecycle";
-import { apiErrorMessage } from "@/api/http";
 import { Alert, Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 
 interface InactiveAthletesDialogProps {
@@ -55,7 +55,7 @@ export function InactiveAthletesDialog({
 		try {
 			onArchived(await archiveInactiveAthletes([...picked], season));
 		} catch (err) {
-			setError(apiErrorMessage(err, t("admin.athletes.inactive.error")));
+			setError(errorMessage(err, t("admin.athletes.inactive.error")));
 			setSaving(false);
 		}
 	}

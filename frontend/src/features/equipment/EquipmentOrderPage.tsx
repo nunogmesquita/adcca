@@ -16,6 +16,7 @@ import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { emptySelection, type OrderSelection, toOrderLines } from "./orderSelection";
 import { StepInfo } from "./steps/StepInfo";
 import { StepItemSelect } from "./steps/StepItemSelect";
@@ -96,7 +97,7 @@ export function EquipmentOrderPage() {
 				setStep("info");
 			})
 			.catch((err) => {
-				setLoadError(err instanceof Error ? err.message : t("equipment.errorLoading"));
+				setLoadError(errorMessage(err, t("equipment.errorLoading")));
 			});
 	}
 
@@ -126,7 +127,7 @@ export function EquipmentOrderPage() {
 					if (selection.extras.length === 0) setSelection(emptySelection(data.extras));
 				})
 				.catch((err) => {
-					setLoadError(err instanceof Error ? err.message : t("equipment.errorLoading"));
+					setLoadError(errorMessage(err, t("equipment.errorLoading")));
 					setStep("verify");
 				});
 		}
@@ -143,7 +144,7 @@ export function EquipmentOrderPage() {
 			clearPersistedState();
 			setStep("success");
 		} catch (err) {
-			setSubmitError(err instanceof Error ? err.message : t("equipment.stepSummary.submitError"));
+			setSubmitError(errorMessage(err, t("equipment.stepSummary.submitError")));
 		} finally {
 			setSubmitting(false);
 		}

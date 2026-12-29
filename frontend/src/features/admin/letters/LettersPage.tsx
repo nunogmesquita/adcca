@@ -1,6 +1,5 @@
 import { type ReactNode, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { apiErrorMessage } from "@/api/http";
 import {
 	createLetterTemplate,
 	deleteLetter,
@@ -16,6 +15,7 @@ import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { LetterTemplateCards } from "./LetterTemplateCards";
 import { EMPTY_CONTENT } from "./letterContent";
 import { type LetterSortField, lettersConfig, renderLetterCell } from "./letters.config";
@@ -47,7 +47,7 @@ export function LettersPage() {
 			});
 			navigate(`/admin/oficios/modelos/${template.id}`);
 		} catch (err) {
-			setError(apiErrorMessage(err, t("admin.letters.templateEditor.errorSave")));
+			setError(errorMessage(err, t("admin.letters.templateEditor.errorSave")));
 		}
 	}
 

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiErrorMessage } from "@/api/http";
 import {
 	type Attachment,
 	type AttachmentOwner,
@@ -8,6 +7,7 @@ import {
 	uploadAttachment,
 } from "@/api/paymentAttachments";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 /** The invoice files already stored for one entry or invoice, with attaching and removing. */
 export function useAttachments(
@@ -32,7 +32,7 @@ export function useAttachments(
 	useEffect(() => {
 		setFiles([]);
 		setError(null);
-		reload().catch((err) => setError(apiErrorMessage(err, t("components.attachments.loadError"))));
+		reload().catch((err) => setError(errorMessage(err, t("components.attachments.loadError"))));
 	}, [reload]);
 
 	async function change(action: () => Promise<void>, failure: string) {
@@ -42,7 +42,7 @@ export function useAttachments(
 			await action();
 			await reload();
 		} catch (err) {
-			setError(apiErrorMessage(err, failure));
+			setError(errorMessage(err, failure));
 		} finally {
 			setBusy(false);
 		}

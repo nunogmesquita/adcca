@@ -1,3 +1,6 @@
+import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
+
 export interface BulkFailure {
 	id: string;
 	message: string;
@@ -27,7 +30,7 @@ export async function runBulk(
 			const reason = result.reason;
 			summary.failed.push({
 				id,
-				message: reason instanceof Error ? reason.message : String(reason),
+				message: errorMessage(reason, t("common.requestError")),
 			});
 		}
 	});

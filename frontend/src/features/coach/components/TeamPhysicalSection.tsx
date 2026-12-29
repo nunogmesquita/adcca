@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { type AssessmentSummary, fetchAssessments } from "@/api/coachPhysical";
 import { Alert, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { AssessmentList } from "./AssessmentList";
 import { FitnessEvolutionPanel } from "./FitnessEvolutionPanel";
 
@@ -25,7 +26,7 @@ export function TeamPhysicalSection({ teamId, teamName }: TeamPhysicalSectionPro
 		fetchAssessments(teamId)
 			.then((sessions) => current && setAssessments(sessions))
 			.catch((err) => {
-				if (current) setError(err instanceof Error ? err.message : t("coach.physical.errorLoad"));
+				if (current) setError(errorMessage(err, t("coach.physical.errorLoad")));
 			});
 		return () => {
 			current = false;

@@ -35,6 +35,7 @@ import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrde
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { validateIdDocument } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
@@ -144,9 +145,7 @@ export function ParentDetailPage() {
 			return true;
 		} catch (err) {
 			setEditError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
 			);
 			return false;
 		}
@@ -160,9 +159,7 @@ export function ParentDetailPage() {
 			navigate(`${panelBase}/encarregados-educacao`);
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.delete") })),
 			);
 			setDeleting(false);
 			setShowDeleteDialog(false);
@@ -182,7 +179,7 @@ export function ParentDetailPage() {
 				refreshParent();
 			}
 		} catch (err) {
-			setEraseError(err instanceof Error ? err.message : t("admin.parents.permanentDelete.error"));
+			setEraseError(errorMessage(err, t("admin.parents.permanentDelete.error")));
 		} finally {
 			setErasing(false);
 		}
@@ -198,9 +195,7 @@ export function ParentDetailPage() {
 			setForm(buildFormFromParent(restored));
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.restore") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.restore") })),
 			);
 		} finally {
 			setRestoring(false);

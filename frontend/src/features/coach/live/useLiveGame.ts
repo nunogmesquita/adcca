@@ -13,6 +13,7 @@ import {
 } from "@/api/coachLive";
 import { ApiError, isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import {
 	clockOf,
 	isClockEvent,
@@ -224,7 +225,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		setLoading(true);
 		load()
 			.catch((err) => {
-				if (!cancelled) setError(err instanceof Error ? err.message : t("coach.live.errorLoad"));
+				if (!cancelled) setError(errorMessage(err, t("coach.live.errorLoad")));
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);
@@ -253,7 +254,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 				setSync("offline");
 			} else {
 				setSync("rejected");
-				setSyncMessage(err instanceof Error ? err.message : t("coach.live.errorLoad"));
+				setSyncMessage(errorMessage(err, t("coach.live.errorLoad")));
 			}
 			return false;
 		}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { GoalDetailSheet } from "../live/components/GoalDetailSheet";
 import type { LiveEvent } from "../live/liveGame";
 import type { LivePlayer } from "../live/livePlayers";
@@ -30,7 +31,7 @@ export function GoalCompletion({ goals, players, describe, onSave, onClose }: Go
 			if (index + 1 < goals.length) setIndex(index + 1);
 			else onClose();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.stats.correctionError"));
+			setError(errorMessage(err, t("coach.stats.correctionError")));
 		} finally {
 			setSaving(false);
 		}

@@ -20,6 +20,7 @@ import {
 import { DetailSection } from "@/components/ui/DetailSection";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
 
 interface CoachPaymentsSectionProps {
@@ -107,7 +108,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 			setShowForm(false);
 			load();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.coaches.payments.errorSave"));
+			setError(errorMessage(err, t("admin.coaches.payments.errorSave")));
 		} finally {
 			setSaving(false);
 		}
@@ -121,7 +122,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 			setToDelete(null);
 			load();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.coaches.payments.errorDelete"));
+			setError(errorMessage(err, t("admin.coaches.payments.errorDelete")));
 		} finally {
 			setDeleting(false);
 		}

@@ -25,6 +25,7 @@ import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocum
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { genderKey } from "@/utils/genderKey";
 import { type IdDocumentType, validateIdDocument } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
@@ -200,9 +201,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 			else setCreated({ id: athlete.id, failed });
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.create") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.create") })),
 			);
 		} finally {
 			setLoading(false);

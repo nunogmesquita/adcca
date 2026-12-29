@@ -4,6 +4,7 @@ import { Alert, Button, ConfirmDialog } from "@/components/ui";
 import { useGoBack } from "@/hooks/useGoBack";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { HistoryBackLink } from "../components/HistoryBackLink";
 import { ExerciseEditor } from "./ExerciseEditor";
 import { emptyExerciseForm, sameName, toExerciseForm } from "./exerciseForm";
@@ -35,7 +36,7 @@ export function LibraryExerciseEditor({ exercise, copyOf, sport }: LibraryExerci
 			await deleteExercise(exercise.id);
 			goBack();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.library.errorDelete"));
+			setError(errorMessage(err, t("coach.library.errorDelete")));
 			setDeleting(false);
 		}
 	};

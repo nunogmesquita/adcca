@@ -5,12 +5,12 @@ import {
 	fetchFinancialDashboard,
 	fetchFinancialReportPdf,
 } from "@/api/dashboard";
-import { apiErrorMessage } from "@/api/http";
 import { fetchSeasons } from "@/api/seasons";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
 import { Button, LoadError, LoadingState, PageHeader } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { pt, t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
 import { downloadBlob, printPdf } from "@/utils/pdfUtils";
 import { DashboardCards } from "./components/DashboardCards";
@@ -83,7 +83,7 @@ export function FinancialDashboardPage() {
 				printPdf(blob);
 			}
 		} catch (err) {
-			setError(apiErrorMessage(err, t("admin.financial.report.error")));
+			setError(errorMessage(err, t("admin.financial.report.error")));
 		} finally {
 			setReportBusy(null);
 		}

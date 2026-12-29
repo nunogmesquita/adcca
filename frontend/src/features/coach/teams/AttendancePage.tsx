@@ -13,6 +13,7 @@ import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGa
 import { Alert, Button, LoadingState, ToggleSwitch } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { readDraft, writeDraft } from "../attendance/attendanceDraft";
 import {
 	addVisitors,
@@ -64,8 +65,7 @@ export function AttendancePage() {
 				setRows(readDraft(eventId) ?? loaded.rows);
 			})
 			.catch((err) => {
-				if (!cancelled)
-					setError(err instanceof Error ? err.message : t("coach.attendance.errorLoad"));
+				if (!cancelled) setError(errorMessage(err, t("coach.attendance.errorLoad")));
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);
@@ -104,7 +104,7 @@ export function AttendancePage() {
 		} catch (err) {
 			// fetch throws a TypeError with no signal; the draft stays on this device, and saying so beats "Failed to fetch".
 			if (err instanceof TypeError) setError(t("coach.attendance.errorSaveOffline"));
-			else setError(err instanceof Error ? err.message : t("coach.attendance.errorSave"));
+			else setError(errorMessage(err, t("coach.attendance.errorSave")));
 		} finally {
 			setSaving(false);
 		}
@@ -119,7 +119,7 @@ export function AttendancePage() {
 			const updated = await setAttendanceWellness(teamId, eventId, enabled);
 			setSheet({ ...sheet, wellnessEnabled: updated.wellnessEnabled });
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.attendance.errorSave"));
+			setError(errorMessage(err, t("coach.attendance.errorSave")));
 		} finally {
 			setAsking(false);
 		}

@@ -9,6 +9,7 @@ import { ClubCrest } from "@/features/games/components/ClubCrest";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { gameInput } from "../gameInput";
 import { clampWeek, defaultWeek, lacksResult, seasonWeeks } from "../weekGames";
 import { AdminGameDialog } from "./AdminGameDialog";
@@ -99,9 +100,7 @@ export function WeekGames({ season }: { readonly season: string }) {
 			</div>
 			{games.status === "loading" && <LoadingState />}
 			{games.status === "error" && (
-				<Alert>
-					{games.error instanceof Error ? games.error.message : t("coach.calendar.errorSave")}
-				</Alert>
+				<Alert>{errorMessage(games.error, t("coach.calendar.errorSave"))}</Alert>
 			)}
 			{games.status === "ready" && list.length === 0 && (
 				<EmptyState message={t("games.admin.week.empty")} />
@@ -181,7 +180,7 @@ function WeekRow({ game, missing, onEdit, onSaved }: WeekRowProps) {
 			);
 			onSaved();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setError(errorMessage(err, t("coach.calendar.errorSave")));
 		} finally {
 			setSaving(false);
 		}

@@ -3,6 +3,7 @@ import { createExercise, type ExerciseInput, updateExercise } from "@/api/coachL
 import { Icon } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { ExerciseEditor } from "../library/ExerciseEditor";
 import {
 	type ExerciseForm,
@@ -102,7 +103,7 @@ export function PlanExerciseEditor({
 					: await inLibrary(input);
 			keep(input, url, saved);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.library.errorSave"));
+			setError(errorMessage(err, t("coach.library.errorSave")));
 			setBusy(false);
 		}
 	};

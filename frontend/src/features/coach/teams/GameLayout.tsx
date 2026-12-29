@@ -12,6 +12,7 @@ import { Alert, Badge, Button, ButtonLink, Icon, LoadingState, NavTabs } from "@
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
 import {
@@ -117,7 +118,7 @@ export function GameLayout() {
 			setForm(null);
 			await reload();
 		} catch (err) {
-			setSaveError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setSaveError(errorMessage(err, t("coach.calendar.errorSave")));
 		} finally {
 			setSaving(false);
 		}

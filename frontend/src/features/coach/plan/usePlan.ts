@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchSeasonPlan, type SeasonPlan } from "@/api/coachPlan";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 /**
  * A team's season plan and blocks; `reload` fetches them again after something changed. A team that
@@ -22,8 +23,7 @@ export function usePlan(teamId: string, enabled = true) {
 		fetchSeasonPlan(teamId)
 			.then((loaded) => !cancelled && setPlan(loaded))
 			.catch((err) => {
-				if (!cancelled)
-					setError(err instanceof Error ? err.message : t("coach.yearPlan.errorLoad"));
+				if (!cancelled) setError(errorMessage(err, t("coach.yearPlan.errorLoad")));
 			});
 		return () => {
 			cancelled = true;

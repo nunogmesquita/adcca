@@ -23,6 +23,7 @@ import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/u
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { downloadBlob } from "@/utils/pdfUtils";
 import { seasonOfDate } from "@/utils/seasonBounds";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -112,9 +113,7 @@ export function AssessmentPage() {
 			})
 			.catch((err) => {
 				if (current) {
-					setLoadError(
-						err instanceof Error ? err.message : t("coach.physical.assessment.errorLoad"),
-					);
+					setLoadError(errorMessage(err, t("coach.physical.assessment.errorLoad")));
 				}
 			})
 			.finally(() => {
@@ -167,7 +166,7 @@ export function AssessmentPage() {
 				navigate(`/treinador/equipas/${teamId}/fisico/avaliacoes/${result.id}`, { replace: true });
 			}
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.physical.assessment.errorSave"));
+			setError(errorMessage(err, t("coach.physical.assessment.errorSave")));
 		} finally {
 			setSaving(false);
 		}
@@ -189,7 +188,7 @@ export function AssessmentPage() {
 			});
 			downloadBlob(sheet.blob(), `avaliacao-${date}.pdf`);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.print.error"));
+			setError(errorMessage(err, t("coach.print.error")));
 		} finally {
 			setDownloading(false);
 		}
@@ -201,7 +200,7 @@ export function AssessmentPage() {
 			await deleteAssessment(teamId, assessmentId);
 			navigate(`/treinador/equipas/${teamId}/plantel`);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.physical.assessment.errorDelete"));
+			setError(errorMessage(err, t("coach.physical.assessment.errorDelete")));
 		}
 	};
 

@@ -15,6 +15,7 @@ import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
 import { levelsOpenToAdmin } from "@/utils/activityEligibility";
 import { formatDate, parseLocalDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { validateIdDocument } from "@/utils/idDocuments";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
 import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
@@ -155,9 +156,7 @@ export function EnrollmentForm({ season, enrollment, onClose }: Readonly<Enrollm
 			onClose();
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.delete") })),
 			);
 			setShowDeleteDialog(false);
 		}
@@ -176,9 +175,7 @@ export function EnrollmentForm({ season, enrollment, onClose }: Readonly<Enrollm
 			return true;
 		} catch (err) {
 			setEditError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
 			);
 			return false;
 		}

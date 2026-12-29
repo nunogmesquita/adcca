@@ -15,6 +15,7 @@ import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { NewsImageConsentNotice } from "./NewsImageConsentNotice";
 
 interface NewsFormProps {
@@ -89,9 +90,7 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 			onSaved(saved);
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("admin.news.form.saveAction") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("admin.news.form.saveAction") })),
 			);
 		} finally {
 			setLoading(false);

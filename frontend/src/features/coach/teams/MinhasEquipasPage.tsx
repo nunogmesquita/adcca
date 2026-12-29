@@ -4,6 +4,7 @@ import { Alert, EmptyState, LoadingState, PageHeader } from "@/components/ui";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { TeamCard } from "../components/TeamCard";
 import { isNotACoach } from "../hooks/useActiveSeasonTeams";
@@ -36,7 +37,7 @@ export function MinhasEquipasPage() {
 				if (cancelled) return;
 				setTeams([]);
 				if (isNotACoach(err)) setNotACoach(true);
-				else setError(err instanceof Error ? err.message : t("coach.myTeams.errorLoad"));
+				else setError(errorMessage(err, t("coach.myTeams.errorLoad")));
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);

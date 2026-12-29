@@ -3,6 +3,7 @@ import type { DeletionImpact } from "@/api/activities";
 import { Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
 import { TypedConfirmDialog } from "@/components/ui/TypedConfirmDialog";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface HistoryDeleteDialogProps {
 	title: string;
@@ -44,9 +45,7 @@ export function HistoryDeleteDialog({
 		load
 			.current()
 			.then(setImpact)
-			.catch((err: unknown) =>
-				setError(err instanceof Error ? err.message : t("common.loadError")),
-			);
+			.catch((err: unknown) => setError(errorMessage(err, t("common.loadError"))));
 	}, []);
 
 	async function remove(confirm: string | null) {
@@ -56,9 +55,7 @@ export function HistoryDeleteDialog({
 			await onDelete(confirm);
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.delete") })),
 			);
 			setBusy(false);
 		}

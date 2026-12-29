@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchReferencial, type PlaySide, type Referencial } from "@/api/coachReferencial";
 import { Alert, ButtonLink, LoadingState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { ActionGroups } from "./ActionGroups";
 import { PrincipleMatrix } from "./PrincipleMatrix";
 
@@ -15,9 +16,7 @@ export function ReferencialPage() {
 	useEffect(() => {
 		fetchReferencial()
 			.then(setReferencial)
-			.catch((err) =>
-				setError(err instanceof Error ? err.message : t("coach.referencial.errorLoad")),
-			);
+			.catch((err) => setError(errorMessage(err, t("coach.referencial.errorLoad"))));
 	}, []);
 
 	return (

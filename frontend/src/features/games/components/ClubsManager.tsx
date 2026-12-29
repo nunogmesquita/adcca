@@ -25,6 +25,7 @@ import { ListViewToggle } from "@/components/ui/ListViewToggle";
 import { useAsync } from "@/hooks/useAsync";
 import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { normalizeName } from "@/utils/foldText";
 import { duplicatePairs, matchClubs } from "../clubSearch";
 import { createClubWithCrest } from "../createClubWithCrest";
@@ -61,7 +62,7 @@ export function ClubsManager({ canMergeAndDelete = false }: ClubsManagerProps = 
 			clubs.reload();
 			return true;
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setError(errorMessage(err, t("coach.calendar.errorSave")));
 			return false;
 		}
 	};
@@ -281,7 +282,7 @@ function ClubDialog({
 		try {
 			await action();
 		} catch (err) {
-			setCrestError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setCrestError(errorMessage(err, t("coach.calendar.errorSave")));
 		} finally {
 			setBusy(false);
 		}

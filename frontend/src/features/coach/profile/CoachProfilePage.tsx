@@ -5,6 +5,7 @@ import { PhotoAvatar } from "@/components/PhotoAvatar";
 import { Alert, DetailSection, EditDialog, PageHeader, useSectionEdit } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { initials } from "@/utils/initials";
 import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
 import { NotACoachNotice } from "../components/NotACoachNotice";
@@ -46,7 +47,7 @@ export function CoachProfilePage() {
 			setProfile(await updateMyProfile(toUpdateRequest(draft)));
 			return true;
 		} catch (err) {
-			setProblems([err instanceof Error ? err.message : t("coach.profile.errorSave")]);
+			setProblems([errorMessage(err, t("coach.profile.errorSave"))]);
 			return false;
 		}
 	}

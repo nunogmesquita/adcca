@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { EmailChangeRequestNotification } from "@/api/adminNotifications";
-import { apiErrorMessage } from "@/api/http";
 import { FormField } from "@/components/form";
 import { Alert, ConfirmDialog, EntityLink } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface EmailChangeRequestItemProps {
 	request: EmailChangeRequestNotification;
@@ -32,7 +32,7 @@ export function EmailChangeRequestItem({
 			await work();
 			setRejecting(false);
 		} catch (e) {
-			setError(apiErrorMessage(e, t("common.requestError")));
+			setError(errorMessage(e, t("common.requestError")));
 		} finally {
 			setBusy(false);
 		}

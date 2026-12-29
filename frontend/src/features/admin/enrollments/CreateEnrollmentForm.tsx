@@ -20,6 +20,7 @@ import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
 import { levelsOpenToAdmin, sportsOpenToAdmin } from "@/utils/activityEligibility";
 import { parseLocalDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { type IdDocumentType, type IdDocumentValue, validateIdDocument } from "@/utils/idDocuments";
 import { validationMessages as msg, validateNif, validatePhone } from "@/utils/validation";
 import { ActivitySelectionsField } from "./ActivitySelectionsField";
@@ -226,9 +227,10 @@ export function CreateEnrollmentForm({
 			onSave();
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.createEnrollment") }),
+				errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.createEnrollment") }),
+				),
 			);
 		} finally {
 			setLoading(false);

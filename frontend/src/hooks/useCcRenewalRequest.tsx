@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { requestCcRenewal } from "@/api/adminNotifications";
-import { apiErrorMessage } from "@/api/http";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 
 /** The athlete whose parent is asked for a new CC. */
 export interface CcRenewalTarget {
@@ -39,7 +39,7 @@ export function useCcRenewalRequest(onRequested: (emailSent: boolean) => void | 
 		} catch (err) {
 			setNotice({
 				athleteId: athlete.athleteId,
-				message: apiErrorMessage(err, t("admin.notifications.ccRequestFailed")),
+				message: errorMessage(err, t("admin.notifications.ccRequestFailed")),
 			});
 		}
 		setSendingId(null);

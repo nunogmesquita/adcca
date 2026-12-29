@@ -10,6 +10,7 @@ import { Badge, EmptyState, ICONS, Icon, LoadError, LoadingState } from "@/compo
 import { buttonClasses } from "@/components/ui/buttonStyles";
 import { FeeOverrideDialog } from "@/features/admin/shared/FeeOverrideDialog";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
 
 interface AthletePaymentsSectionProps {
@@ -66,9 +67,7 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 			setData(updated);
 			setOverrideDialog(null);
 		} catch (err) {
-			setError(
-				err instanceof Error ? err.message : t("admin.athletes.payments.errorApplyOverride"),
-			);
+			setError(errorMessage(err, t("admin.athletes.payments.errorApplyOverride")));
 		}
 	}
 
@@ -86,9 +85,7 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 			setData(updated);
 			setOverrideDialog(null);
 		} catch (err) {
-			setError(
-				err instanceof Error ? err.message : t("admin.athletes.payments.errorRemoveOverride"),
-			);
+			setError(errorMessage(err, t("admin.athletes.payments.errorRemoveOverride")));
 		}
 	}
 

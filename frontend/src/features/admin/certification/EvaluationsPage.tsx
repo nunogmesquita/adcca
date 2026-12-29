@@ -18,6 +18,7 @@ import {
 } from "@/components/ui";
 import { showSuccess } from "@/components/ui/SuccessToast";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { PlayerEvaluationRow } from "./components/PlayerEvaluationRow";
 import { NOT_EVALUATED, TRAITS } from "./traits";
 
@@ -41,9 +42,7 @@ export function EvaluationsPage() {
 			.then((loaded) => current && setTeam(loaded))
 			.catch((err) => {
 				if (!current) return;
-				setError(
-					err instanceof Error ? err.message : t("admin.certification.evaluation.errorLoad"),
-				);
+				setError(errorMessage(err, t("admin.certification.evaluation.errorLoad")));
 			});
 		return () => {
 			current = false;
@@ -74,7 +73,7 @@ export function EvaluationsPage() {
 			}
 			showSuccess();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.certification.evaluation.errorSave"));
+			setError(errorMessage(err, t("admin.certification.evaluation.errorSave")));
 		} finally {
 			setSaving(false);
 		}

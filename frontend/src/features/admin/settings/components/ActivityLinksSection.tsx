@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, EmptyState, LoadingState } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { CollapsibleSection } from "./CollapsibleSection";
 
 /** One activity and the link it keeps for this section. */
@@ -66,7 +67,7 @@ export function ActivityLinksSection({
 			setEditingId(null);
 			setEditValue("");
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.settings.activityLinks.saveError"));
+			setError(errorMessage(err, t("admin.settings.activityLinks.saveError")));
 		} finally {
 			setSaving(false);
 		}

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { type InjuredDraft, injuredChanged, injuredDraft, injuredInput } from "../physical/injured";
 import { InjuredFields } from "./InjuredFields";
 
@@ -47,7 +48,7 @@ export function AvailabilityPanel({ athleteId }: Readonly<{ athleteId: string }>
 			show(await saveInjured(athleteId, injuredInput(draft)));
 			setSaved(true);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.physical.injured.errorSave"));
+			setError(errorMessage(err, t("coach.physical.injured.errorSave")));
 		} finally {
 			setSaving(false);
 		}

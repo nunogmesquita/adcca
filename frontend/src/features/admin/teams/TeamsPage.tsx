@@ -26,6 +26,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components";
 
 export function TeamsPage() {
@@ -87,9 +88,7 @@ export function TeamsPage() {
 			setCoaches(coachesData);
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.loadData") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.loadData") })),
 			);
 		} finally {
 			setLoading(false);
@@ -166,9 +165,10 @@ export function TeamsPage() {
 			refreshAvailableAthletes();
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.moveAthlete") }),
+				errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.moveAthlete") }),
+				),
 			);
 		}
 	};
@@ -180,9 +180,10 @@ export function TeamsPage() {
 			refreshAvailableAthletes();
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.removeAthlete") }),
+				errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.removeAthlete") }),
+				),
 			);
 		}
 	};
@@ -197,9 +198,10 @@ export function TeamsPage() {
 			setTeams((prev) => prev.map((t) => (t.id === teamId ? updated : t)));
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.updateNumber") }),
+				errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.updateNumber") }),
+				),
 			);
 		}
 	};
@@ -223,9 +225,10 @@ export function TeamsPage() {
 			setShowCreateDialog(false);
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.createTeam") }),
+				errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.createTeam") }),
+				),
 			);
 		}
 	};
@@ -249,9 +252,10 @@ export function TeamsPage() {
 			setEditingTeam(null);
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.updateTeam") }),
+				errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.updateTeam") }),
+				),
 			);
 		}
 	};
@@ -264,9 +268,10 @@ export function TeamsPage() {
 			setDeletingTeam(null);
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.deleteTeam") }),
+				errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.deleteTeam") }),
+				),
 			);
 		}
 	};
@@ -280,9 +285,10 @@ export function TeamsPage() {
 			refreshAvailableAthletes();
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.addAthletes") }),
+				errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.addAthletes") }),
+				),
 			);
 		}
 	};

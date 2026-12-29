@@ -3,6 +3,7 @@ import { Alert } from "@/components/ui/Alert";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { StatusKind } from "@/components/ui/status";
+import { errorMessage } from "@/utils/errorMessage";
 
 /** What a paperwork panel shows: whether it applies, and where it stands this season. */
 export interface PaperworkState<S extends string> {
@@ -51,7 +52,7 @@ export function PaperworkStatePanel<S extends string>({
 		let current = true;
 		load()
 			.then((loaded) => current && setState(loaded))
-			.catch((err) => current && setError(err instanceof Error ? err.message : errorLoad));
+			.catch((err) => current && setError(errorMessage(err, errorLoad)));
 		return () => {
 			current = false;
 		};
@@ -70,7 +71,7 @@ export function PaperworkStatePanel<S extends string>({
 			setSaved(true);
 		} catch (err) {
 			setState(before);
-			setError(err instanceof Error ? err.message : errorSave);
+			setError(errorMessage(err, errorSave));
 		}
 	};
 

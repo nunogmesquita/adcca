@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { apiErrorMessage } from "@/api/http";
 import { createLetter, type Letter, type LetterTemplate } from "@/api/letters";
 import { ChoiceCards } from "@/components/form";
 import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 const BLANK = "blank";
 
@@ -54,7 +54,7 @@ export function NewLetterDialog({
 		try {
 			onCreated(await createLetter(choice === BLANK ? null : choice));
 		} catch (err) {
-			setError(apiErrorMessage(err, t("admin.letters.newDialog.error")));
+			setError(errorMessage(err, t("admin.letters.newDialog.error")));
 		} finally {
 			setCreating(false);
 		}

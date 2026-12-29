@@ -5,6 +5,7 @@ import { Alert, ICONS } from "@/components/ui";
 import { ActionList, type MenuAction } from "@/components/ui/ActionList";
 import { Dialog } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { lisbonParts } from "../calendar/calendarDates";
 import { eventLabel, gameDetails, gameTitle } from "../calendar/eventStyle";
 import { eventHref } from "../plan/seasonPlan";
@@ -129,7 +130,7 @@ export function EventMenuDialog({
 		try {
 			await onDelete(event, scope);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setError(errorMessage(err, t("coach.calendar.errorSave")));
 			setConfirming(false);
 			setBusy(false);
 		}

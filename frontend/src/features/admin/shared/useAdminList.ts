@@ -5,6 +5,7 @@ import type { ColumnDef } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { currentListKey, readListState, storeListState } from "./rememberedListState";
 
 // --- Types ---
@@ -159,7 +160,7 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 				.catch((err: unknown) => {
 					if (!isLatest()) return;
 					setItems([]);
-					setError(err instanceof Error ? err.message : t("common.loadError"));
+					setError(errorMessage(err, t("common.loadError")));
 				})
 				.finally(() => {
 					if (isLatest()) setLoading(false);

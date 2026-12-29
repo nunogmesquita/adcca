@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import type { Team } from "../live/liveGame";
 import type { GameStats } from "../live/liveStats";
 import {
@@ -74,7 +75,7 @@ export function StatTotalsEditor({
 			await onSave(draft);
 			setSaved(true);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.stats.correctionError"));
+			setError(errorMessage(err, t("coach.stats.correctionError")));
 		} finally {
 			setSaving(false);
 		}

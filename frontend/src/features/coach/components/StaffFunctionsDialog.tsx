@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface StaffFunctionsDialogProps {
 	readonly name: string;
@@ -37,7 +38,7 @@ export function StaffFunctionsDialog({
 		try {
 			await onSave(functions);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.staff.errorSave"));
+			setError(errorMessage(err, t("coach.staff.errorSave")));
 		} finally {
 			setSaving(false);
 		}

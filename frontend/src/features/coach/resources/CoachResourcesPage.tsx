@@ -20,6 +20,7 @@ import {
 	Panel,
 } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { ResourceDialog } from "./ResourceDialog";
 import { ResourceRow } from "./ResourceRow";
 import { type CategoryFilter, groupResources } from "./resourceGroups";
@@ -49,7 +50,7 @@ export function CoachResourcesPage() {
 			setResources(await fetchResources());
 			setError(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.resources.errorLoad"));
+			setError(errorMessage(err, t("coach.resources.errorLoad")));
 		} finally {
 			setLoading(false);
 		}
@@ -88,7 +89,7 @@ export function CoachResourcesPage() {
 			await deleteResource(removing.id);
 			await load();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.resources.delete.error"));
+			setError(errorMessage(err, t("coach.resources.delete.error")));
 		} finally {
 			setDeleting(false);
 			setRemoving(null);

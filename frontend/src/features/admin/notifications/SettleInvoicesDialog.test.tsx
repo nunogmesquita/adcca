@@ -103,7 +103,7 @@ describe("SettleInvoicesDialog", () => {
 
 	it("says when the settlement fails and stays open", async () => {
 		show([unpaid]);
-		vi.mocked(settleCancelledEnrollment).mockRejectedValue(new Error("boom"));
+		vi.mocked(settleCancelledEnrollment).mockRejectedValue(new TypeError("boom"));
 
 		await userEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
 

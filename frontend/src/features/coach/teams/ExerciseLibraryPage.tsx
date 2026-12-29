@@ -24,6 +24,7 @@ import { InfoMark } from "@/components/ui/InfoMark";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { coachSports, FUTSAL } from "@/utils/sportRules";
 import { ExerciseCard } from "../components/ExerciseCard";
 import { ExerciseFilters } from "../components/ExerciseFilters";
@@ -74,7 +75,7 @@ export function ExerciseLibraryPage() {
 			if (Object.keys(current).length === 0) setTotal({ sport, count: found.length });
 			setError(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.library.errorLoad"));
+			setError(errorMessage(err, t("coach.library.errorLoad")));
 		} finally {
 			setLoading(false);
 		}
@@ -113,7 +114,7 @@ export function ExerciseLibraryPage() {
 			await setFavourite(id, favourite);
 			setItems((now) => withFavourite(now, id, favourite, filters.favourite));
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.library.favourite.error"));
+			setError(errorMessage(err, t("coach.library.favourite.error")));
 		}
 	};
 
@@ -126,7 +127,7 @@ export function ExerciseLibraryPage() {
 			setSelected(new Set());
 			await load(shown, filters);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.library.errorDelete"));
+			setError(errorMessage(err, t("coach.library.errorDelete")));
 		} finally {
 			setDeleting([]);
 			setBusy(false);
@@ -139,7 +140,7 @@ export function ExerciseLibraryPage() {
 		try {
 			await exportExercises(ids);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.library.pdf.error"));
+			setError(errorMessage(err, t("coach.library.pdf.error")));
 		} finally {
 			setExporting(false);
 		}

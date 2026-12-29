@@ -13,6 +13,7 @@ import {
 } from "@/components/ui";
 import { campStatus, statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { AdminDetailPage } from "./AdminDetailPage";
 
 // --- Generic enrollment type constraint ---
@@ -111,7 +112,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 			.catch((err) => {
 				// A failed load (network, 500) is not "not found": say so and offer a retry.
 				setLoadFailed(true);
-				setError(err instanceof Error ? err.message : null);
+				setError(errorMessage(err, null));
 			})
 			.finally(() => setLoading(false));
 	}, [id, config, attempt]);
@@ -124,9 +125,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 			return true;
 		} catch (err) {
 			setSectionError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
 			);
 			return false;
 		}
@@ -151,9 +150,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 			setShowCancel(false);
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.cancel") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.cancel") })),
 			);
 		}
 	}
@@ -165,9 +162,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 			navigate(config.backPath);
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.delete") })),
 			);
 		}
 	}

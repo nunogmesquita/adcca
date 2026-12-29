@@ -4,6 +4,7 @@ import type { DiagramFrame } from "@/api/coachMoves";
 import { Alert, Button } from "@/components/ui";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { FUTSAL } from "@/utils/sportRules";
 import { DiagramField } from "../components/DiagramField";
 import { ExerciseFields } from "../components/ExerciseFields";
@@ -108,7 +109,7 @@ export function ExerciseEditor({
 			const saved = await diagram();
 			await onSave(toExerciseInput({ ...form, ...saved }), saved.diagramUrl);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.library.errorSave"));
+			setError(errorMessage(err, t("coach.library.errorSave")));
 		} finally {
 			setBusy(false);
 		}

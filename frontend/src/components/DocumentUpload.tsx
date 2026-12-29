@@ -6,6 +6,7 @@ import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { downloadDocument } from "@/utils/documentDownload";
 import { fileHint } from "@/utils/documentFile";
+import { errorMessage } from "@/utils/errorMessage";
 import { FileUploadDialog } from "./FileUploadDialog";
 
 interface DocumentUploadProps {
@@ -72,7 +73,7 @@ export function DocumentUpload({
 			setShowImagePreview(false);
 			onDelete?.();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("components.documentUpload.deleteError"));
+			setError(errorMessage(err, t("components.documentUpload.deleteError")));
 		} finally {
 			setDeleting(false);
 		}

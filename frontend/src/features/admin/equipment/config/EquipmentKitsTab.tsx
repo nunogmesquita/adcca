@@ -11,6 +11,7 @@ import {
 import { Button, ConfirmDialog, LoadError, LoadingState } from "@/components/ui";
 import { CreateButton } from "@/components/ui/CreateButton";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { EquipmentKitForm, type KitFormData } from "./EquipmentKitForm";
@@ -53,7 +54,7 @@ export function EquipmentKitsTab() {
 			setKits((prev) => [...prev, newKit]);
 			setShowForm(false);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.requestError"));
+			setError(errorMessage(err, t("common.requestError")));
 		} finally {
 			setSaving(false);
 		}
@@ -73,7 +74,7 @@ export function EquipmentKitsTab() {
 			setKits((prev) => prev.map((k) => (k.name === editingKit.name ? updated : k)));
 			setEditingKit(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.requestError"));
+			setError(errorMessage(err, t("common.requestError")));
 		} finally {
 			setSaving(false);
 		}

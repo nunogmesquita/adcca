@@ -6,6 +6,7 @@ import { Field } from "@/components/form";
 import { Button, PageHeader } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 export function ProfilePage() {
 	const { user, updateProfile } = useAuth();
@@ -24,10 +25,10 @@ export function ProfilePage() {
 		} catch (err) {
 			setProfileMsg({
 				ok: false,
-				text:
-					err instanceof Error
-						? err.message
-						: t("common.errorGeneric", { action: t("common.errorActions.updateProfile") }),
+				text: errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.updateProfile") }),
+				),
 			});
 		}
 		setProfileLoading(false);

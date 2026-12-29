@@ -9,6 +9,7 @@ import { type SortableColumn, SortableTable } from "@/components/table/SortableT
 import { Alert, Badge, Button, ChipGroup, EmptyState, LoadingState } from "@/components/ui";
 import { Avatar } from "@/components/ui/Avatar";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { initials } from "@/utils/initials";
 import { downloadBlob } from "@/utils/pdfUtils";
 import { shortName } from "@/utils/shortName";
@@ -47,7 +48,7 @@ export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPane
 			.catch((err) => {
 				if (!current) return;
 				setMetrics([]);
-				setError(err instanceof Error ? err.message : t("coach.physical.fitness.errorLoad"));
+				setError(errorMessage(err, t("coach.physical.fitness.errorLoad")));
 			});
 		return () => {
 			current = false;
@@ -69,7 +70,7 @@ export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPane
 			evolutionSheet(sheet, { team: teamName, metric: shown });
 			downloadBlob(sheet.blob(), `evolucao-${shown.code.toLowerCase()}.pdf`);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.print.error"));
+			setError(errorMessage(err, t("coach.print.error")));
 		} finally {
 			setDownloading(false);
 		}

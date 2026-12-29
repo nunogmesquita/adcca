@@ -6,6 +6,7 @@ import { Alert, EmptyState, LoadingState, PageHeader } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { formatNumber } from "@/features/coach/physical/physical";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { QuarterShare } from "./QuarterShare";
 
 /** How the formation is going across the club: aggregates per escalão, read-only. */
@@ -28,7 +29,7 @@ export function ClubViewPage() {
 				setError(null);
 			})
 			.catch((err) => {
-				if (current) setError(err instanceof Error ? err.message : t("admin.clubView.errorLoad"));
+				if (current) setError(errorMessage(err, t("admin.clubView.errorLoad")));
 			});
 		return () => {
 			current = false;

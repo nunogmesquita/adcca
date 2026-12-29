@@ -3,6 +3,7 @@ import type { FinancialCategory } from "@/api/financial";
 import { Alert, Button } from "@/components/ui";
 import { Dialog } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 interface CategoryFormDialogProps {
 	open: boolean;
@@ -48,9 +49,7 @@ export function CategoryFormDialog({
 			onClose();
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.save") })),
 			);
 		} finally {
 			setSaving(false);

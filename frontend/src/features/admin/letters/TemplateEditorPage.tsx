@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { apiErrorMessage } from "@/api/http";
 import {
 	deleteLetterTemplate,
 	fetchLetterTemplate,
@@ -13,6 +12,7 @@ import { Button, ConfirmDialog, LoadError, LoadingState, showSuccess } from "@/c
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { LetterContentForm } from "./LetterContentForm";
 import { PdfPreview } from "./PdfPreview";
 import { TemplateFieldsEditor } from "./TemplateFieldsEditor";
@@ -53,7 +53,7 @@ function TemplateEditor({ initial }: Readonly<{ initial: LetterTemplate }>) {
 			setForm(toRequest(result));
 			showSuccess(t("admin.letters.templateEditor.saved"));
 		} catch (err) {
-			setError(apiErrorMessage(err, t("admin.letters.templateEditor.errorSave")));
+			setError(errorMessage(err, t("admin.letters.templateEditor.errorSave")));
 		} finally {
 			setBusy(null);
 		}
@@ -65,7 +65,7 @@ function TemplateEditor({ initial }: Readonly<{ initial: LetterTemplate }>) {
 			await deleteLetterTemplate(saved.id);
 			navigate(BACK);
 		} catch (err) {
-			setError(apiErrorMessage(err, t("admin.letters.templateEditor.errorSave")));
+			setError(errorMessage(err, t("admin.letters.templateEditor.errorSave")));
 			setBusy(null);
 			setConfirmDelete(false);
 		}

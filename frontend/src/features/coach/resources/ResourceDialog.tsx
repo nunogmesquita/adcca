@@ -12,6 +12,7 @@ import { FileField } from "@/components/form/FileField";
 import { SelectField } from "@/components/form/SelectField";
 import { Alert, Button, ChipGroup, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 const isHttps = (url: string) => /^https:\/\/\S+$/i.test(url.trim());
 
@@ -62,7 +63,7 @@ export function ResourceDialog({ resource, onClose, onSave }: ResourceDialogProp
 				isFile ? (file ?? null) : null,
 			);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.resources.dialog.errorSave"));
+			setError(errorMessage(err, t("coach.resources.dialog.errorSave")));
 			setSaving(false);
 		}
 	};

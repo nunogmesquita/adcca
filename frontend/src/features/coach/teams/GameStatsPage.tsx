@@ -13,6 +13,7 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { GoalCompletion } from "../components/GoalCompletion";
 import { GoalsEditor } from "../components/GoalsEditor";
 import { ResultChoiceDialog, typedDiffers } from "../components/ResultChoiceDialog";
@@ -124,7 +125,7 @@ export function GameStatsPage() {
 				}),
 			fetchMedia(teamId, event.id).then(setMedia).catch(ignoreIfOffline),
 			fetchStatOverrides(teamId, event.id).then(setOverrides).catch(ignoreIfOffline),
-		]).catch((err) => setError(err instanceof Error ? err.message : t("coach.stats.errorLoad")));
+		]).catch((err) => setError(errorMessage(err, t("coach.stats.errorLoad"))));
 	}, [load, teamId, event.id]);
 
 	if (!game) return <Alert>{t("coach.team.notFound")}</Alert>;
