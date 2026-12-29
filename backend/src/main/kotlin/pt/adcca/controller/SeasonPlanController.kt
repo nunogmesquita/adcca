@@ -11,7 +11,6 @@ import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -64,14 +63,6 @@ class SeasonPlanController(
         @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) day: LocalDate,
         @Valid @RequestBody request: SaveWeekPlanRequest,
     ): WeekPlanResponse = weekService.save(teamId, me(jwt), day, request)
-
-    @PostMapping("/blocks")
-    @ResponseStatus(HttpStatus.CREATED)
-    fun createBlock(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable teamId: UUID,
-        @Valid @RequestBody request: TrainingBlockRequest,
-    ): TrainingBlockResponse = service.createBlock(teamId, me(jwt), request)
 
     @PutMapping("/blocks/{blockId}")
     fun updateBlock(

@@ -53,13 +53,6 @@ class SeasonPlanService(
     }
 
     @Transactional
-    fun createBlock(teamId: UUID, coachId: UUID, request: TrainingBlockRequest): TrainingBlockResponse {
-        requireAccess(teamId, coachId, TeamAccess.WRITE)
-        val block = TrainingBlock(teamId, "", request.startsOn ?: invalid(), request.endsOn ?: invalid())
-        return apply(block, request)
-    }
-
-    @Transactional
     fun updateBlock(
         teamId: UUID,
         coachId: UUID,
