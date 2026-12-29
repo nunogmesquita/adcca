@@ -2,9 +2,6 @@ import type { ModalidadeKey } from "@/features/modalidades/modalidades";
 
 export const CONQUISTAS_PATH = "/modalidades/palmares";
 
-/** The page's former address, kept as a redirect for links already out there. */
-export const LEGACY_CONQUISTAS_PATH = "/modalidades/conquistas";
-
 export type ConquistaSport = Extract<ModalidadeKey, "futsal" | "volleyball" | "chess">;
 
 export interface ConquistaPhoto {
@@ -418,17 +415,8 @@ export const CONQUISTAS: readonly Conquista[] = [
 	},
 ];
 
-export function isTitle(conquista: Conquista): conquista is ConquistaTitle {
-	return conquista.tier === "title";
-}
-
 function newestFirst<T extends Conquista>(list: readonly T[]): T[] {
 	return [...list].sort((a, b) => (b.season ?? "").localeCompare(a.season ?? ""));
-}
-
-/** Every title, newest first. */
-export function titlesOf(list: readonly Conquista[] = CONQUISTAS): ConquistaTitle[] {
-	return newestFirst(list.filter(isTitle));
 }
 
 /** One sport's results of one tier, newest first. */
@@ -445,12 +433,4 @@ export function sportsWithResults(list: readonly Conquista[] = CONQUISTAS): Conq
 	const sports = [...new Set(list.map((c) => c.sport))];
 	const titles = (sport: ConquistaSport) => resultsOf(sport, "title", list).length;
 	return sports.sort((a, b) => titles(b) - titles(a));
-}
-
-/** The earliest season on record, e.g. for "desde 2014/2015". */
-export function firstSeason(list: readonly Conquista[] = CONQUISTAS): string | undefined {
-	return list
-		.flatMap((c) => c.season ?? [])
-		.sort()
-		.at(0);
 }

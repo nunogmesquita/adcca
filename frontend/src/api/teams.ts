@@ -122,10 +122,6 @@ export interface RosterEntryUpdate {
 	jerseyNumber: number | null;
 }
 
-export interface AssignCoachesRequest {
-	coachIds: string[];
-}
-
 // --- API functions ---
 
 export async function fetchTeams(sport: string, season?: string, level?: string): Promise<Team[]> {

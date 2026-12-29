@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SeasonGameLog } from "@/api/coachGameExtras";
 import { ev, starters } from "./liveFixtures";
-import { formatVideoTime, parseVideoTime, percent, seasonOf, videoSecond } from "./seasonStats";
+import { formatVideoTime, percent, seasonOf, videoSecond } from "./seasonStats";
 
 const goal = (team: "US" | "THEM", athleteId: string | null = null) =>
 	ev({ type: "GOAL", team, outcome: "JOGADA", athleteId, second: 60 });
@@ -89,15 +89,5 @@ describe("video time", () => {
 		expect(formatVideoTime(95)).toBe("1:35");
 		expect(formatVideoTime(5)).toBe("0:05");
 		expect(formatVideoTime(3725)).toBe("1:02:05");
-	});
-
-	it("reads minutes and seconds, or just seconds", () => {
-		expect(parseVideoTime("1:35")).toBe(95);
-		expect(parseVideoTime("95")).toBe(95);
-		expect(parseVideoTime("1:02:05")).toBe(3725);
-		expect(parseVideoTime("")).toBeNull();
-		expect(parseVideoTime("a:b")).toBeNull();
-		expect(parseVideoTime("-3")).toBeNull();
-		expect(parseVideoTime("1:2:3:4")).toBeNull();
 	});
 });

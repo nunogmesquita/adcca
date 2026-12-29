@@ -139,12 +139,3 @@ export function formatVideoTime(totalSeconds: number): string {
 	const mm = String(m).padStart(h > 0 ? 2 : 1, "0");
 	return `${h > 0 ? `${h}:` : ""}${mm}:${String(s).padStart(2, "0")}`;
 }
-
-/** Reads "1:35" or "95" as seconds; null when it is neither. */
-export function parseVideoTime(text: string): number | null {
-	const trimmed = text.trim();
-	if (trimmed === "") return null;
-	const parts = trimmed.split(":").map((p) => Number(p));
-	if (parts.length > 3 || parts.some((p) => !Number.isInteger(p) || p < 0)) return null;
-	return parts.reduce((total, part) => total * 60 + part, 0);
-}

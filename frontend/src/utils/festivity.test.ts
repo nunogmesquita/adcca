@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { toIsoDate } from "./dateUtils";
-import { easterSunday, festivityOnIso, parseFestivityOverride } from "./festivity";
+import { parseLocalDate, toIsoDate } from "./dateUtils";
+import { easterSunday, festivityOn, parseFestivityOverride } from "./festivity";
 
 describe("easterSunday", () => {
 	it.each([
@@ -14,7 +14,7 @@ describe("easterSunday", () => {
 	});
 });
 
-describe("festivityOnIso", () => {
+describe("festivityOn", () => {
 	it.each([
 		["2026-11-30", null],
 		["2026-12-01", "natal"],
@@ -33,7 +33,7 @@ describe("festivityOnIso", () => {
 		["2028-04-24", null],
 		["2027-07-15", null],
 	])("on %s is %s", (iso, expected) => {
-		expect(festivityOnIso(iso)).toBe(expected);
+		expect(festivityOn(parseLocalDate(iso))).toBe(expected);
 	});
 });
 

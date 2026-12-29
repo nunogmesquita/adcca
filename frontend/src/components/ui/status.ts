@@ -23,14 +23,6 @@ export const TONE_CLASSES = {
 	neutral: "bg-status-neutral-bg text-status-neutral-text",
 } as const satisfies Record<StatusTone, string>;
 
-/** The Alert tone that matches each status tone (Alert has no neutral, so neutral reads as info). */
-export const TONE_ALERT = {
-	success: "success",
-	warning: "warning",
-	danger: "danger",
-	neutral: "info",
-} as const satisfies Record<StatusTone, string>;
-
 /**
  * Every status shown as a badge, with its tone. Labels live in pt.ts under `status.<kind>`,
  * so a status reads and looks the same to the admin, the coach and the parent.
@@ -128,7 +120,6 @@ export const STATUS_TONES = {
 } as const satisfies Record<string, Record<string, StatusTone>>;
 
 export type StatusKind = keyof typeof STATUS_TONES;
-export type StatusOf<K extends StatusKind> = keyof (typeof STATUS_TONES)[K] & string;
 
 /** The tone of a status; an unknown one (a value the backend added later) is neutral. */
 export function statusTone<K extends StatusKind>(kind: K, status: string): StatusTone {
