@@ -33,6 +33,19 @@ describe("CreateEnrollmentForm", () => {
 		api.createAdminEnrollment.mockResolvedValue({});
 	});
 
+	// What is sent replaces the record of a guardian already on file, so nothing may be assumed.
+	it("asks how the guardian is related instead of assuming the father", () => {
+		render(
+			<MemoryRouter>
+				<CreateEnrollmentForm season="2026/2027" onSave={vi.fn()} onCancel={vi.fn()} />
+			</MemoryRouter>,
+		);
+
+		const relation = section("Encarregado de educação").getByLabelText(/^Parentesco/);
+		expect(relation).toHaveValue("");
+		expect(relation).toBeRequired();
+	});
+
 	it("sends the validity of the new athlete's card", async () => {
 		const user = userEvent.setup();
 		const onSave = vi.fn();

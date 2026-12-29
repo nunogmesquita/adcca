@@ -74,7 +74,7 @@ export function CreateEnrollmentForm({
 	const [parentIdDocumentType, setParentIdDocumentType] = useState<IdDocumentType>("CITIZEN_CARD");
 	const [parentDocumentOnFile, setParentDocumentOnFile] = useState<IdDocumentValue | null>(null);
 	const [parentCcValidity, setParentCcValidity] = useState("");
-	const [relation, setRelation] = useState("PAI");
+	const [relation, setRelation] = useState("");
 	const [whatsAppConsent, setWhatsAppConsent] = useState(false);
 
 	// Selections
@@ -316,6 +316,7 @@ export function CreateEnrollmentForm({
 						options={RELATION_OPTIONS}
 						editing={!athletePreselected}
 						onChange={setRelation}
+						placeholder={t("common.select")}
 						required
 					/>
 					<Field

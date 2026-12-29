@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.AdminParentRequest
 import pt.adcca.controller.dto.AthleteAdminResponse
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSelectionAdmin
@@ -98,7 +99,7 @@ class AdminEnrollmentService(
         val existing = request.athleteId?.let { id ->
             athleteRepository.findById(id).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
         }
-        val parent = existing?.parent ?: parentService.findOrCreate(request.parent.email, request.parent.toDetails())
+        val parent = existing?.parent ?: guardianOf(request.parent)
         val athlete = if (existing != null) {
             // An existing athlete gets the new activities only: no second record, nothing to dedupe.
             requireNotAlreadyEnrolled(existing, season, request.selections)
@@ -145,6 +146,19 @@ class AdminEnrollmentService(
         )
 
         return mapToAdminResponse(saved)
+    }
+
+    /**
+     * The guardian of a new athlete. One already on file (same email) takes what was typed and keeps the
+     * rest: a field left blank or a consent left unticked changes nothing.
+     */
+    private fun guardianOf(typed: AdminParentRequest): Parent {
+        val onFile = parentRepository.findByEmailIncludingDeleted(typed.email.trim().lowercase()).orElse(null)
+            ?: return parentService.findOrCreate(typed.email, typed.toDetails())
+        val before = FamilyFields.of(onFile)
+        val parent = parentService.findOrCreate(typed.email, typed.toDetails().keeping(onFile))
+        familyChangeLog.recordEdit(parent.id!!, null, ParentChangeActor.ADMIN, before, FamilyFields.of(parent))
+        return parent
     }
 
     private fun requireNotAlreadyEnrolled(
