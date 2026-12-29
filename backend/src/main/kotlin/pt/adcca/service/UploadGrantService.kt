@@ -1,16 +1,7 @@
 package pt.adcca.service
 
-import com.nimbusds.jose.JWSAlgorithm
-import com.nimbusds.jose.JWSHeader
-import com.nimbusds.jose.crypto.MACSigner
-import com.nimbusds.jose.crypto.MACVerifier
-import com.nimbusds.jwt.JWTClaimsSet
-import com.nimbusds.jwt.SignedJWT
 import java.time.Duration
-import java.time.Instant
-import java.util.Date
 import java.util.UUID
-import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import pt.adcca.config.OtpProperties
 
@@ -27,40 +18,14 @@ class UploadGrantService(
     otpProperties: OtpProperties,
 ) {
 
-    private val log = LoggerFactory.getLogger(UploadGrantService::class.java)
-    private val secretBytes: ByteArray = otpProperties.jwtSecret.toByteArray(Charsets.UTF_8)
+    private val tokens = SignedTokens(otpProperties.jwtSecret, ISSUER)
 
-    fun issue(entityIds: Set<UUID>): String {
-        val now = Instant.now()
-        val claims = JWTClaimsSet.Builder()
-            .issuer(ISSUER)
-            .claim(ENTITIES_CLAIM, entityIds.map { it.toString() })
-            .issueTime(Date.from(now))
-            .expirationTime(Date.from(now.plus(TTL)))
-            .build()
-        val signed = SignedJWT(JWSHeader(JWSAlgorithm.HS256), claims)
-        signed.sign(MACSigner(secretBytes))
-        return signed.serialize()
-    }
+    fun issue(entityIds: Set<UUID>): String =
+        tokens.issue(TTL) { claim(ENTITIES_CLAIM, entityIds.map { it.toString() }) }
 
     /** The entities a valid, unexpired grant covers; null for anything else. */
-    fun entityIdsOrNull(token: String?): Set<UUID>? {
-        if (token.isNullOrBlank()) return null
-        return try {
-            val signed = SignedJWT.parse(token)
-            val claims = signed.jwtClaimsSet
-            val expiry = claims.expirationTime?.toInstant()
-            val valid = signed.verify(MACVerifier(secretBytes)) &&
-                claims.issuer == ISSUER &&
-                expiry != null &&
-                expiry.isAfter(Instant.now())
-            if (!valid) return null
-            claims.getStringListClaim(ENTITIES_CLAIM)?.map(UUID::fromString)?.toSet()
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            log.debug("Invalid upload grant: {}", e.message)
-            null
-        }
-    }
+    fun entityIdsOrNull(token: String?): Set<UUID>? =
+        tokens.claimsOrNull(token)?.getStringListClaim(ENTITIES_CLAIM)?.map(UUID::fromString)?.toSet()
 
     companion object {
         /** Request header carrying the grant on public upload calls. */
