@@ -17,11 +17,10 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.DocumentResponse
+import pt.adcca.controller.dto.SaveCoachRequest
 import pt.adcca.controller.dto.StaffFunctionRequest
 import pt.adcca.controller.dto.StaffFunctionResponse
-import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.NotFoundException
@@ -214,7 +213,7 @@ class CoachServiceTest {
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
 
-        val request = UpdateCoachRequest(
+        val request = SaveCoachRequest(
             fullName = "New Name",
             birthDate = LocalDate.of(1990, 6, 15),
             sports = listOf("Voleibol", "Futsal"),
@@ -241,7 +240,7 @@ class CoachServiceTest {
     @Test
     fun `Should require a name on create`() {
         val ex = assertThrows(BadRequestException::class.java) {
-            coachService.createCoach(CreateCoachRequest(fullName = "  "))
+            coachService.createCoach(SaveCoachRequest(fullName = "  "))
         }
 
         assertEquals("Nome é obrigatório", ex.message)
@@ -253,7 +252,7 @@ class CoachServiceTest {
         whenever(coachRepository.existsByEmailIgnoreCase("Joao@Adcca.pt")).thenReturn(true)
 
         val ex = assertThrows(ConflictException::class.java) {
-            coachService.createCoach(CreateCoachRequest(fullName = "João", gender = Gender.M, email = "Joao@Adcca.pt"))
+            coachService.createCoach(SaveCoachRequest(fullName = "João", gender = Gender.M, email = "Joao@Adcca.pt"))
         }
 
         assertEquals("Já existe um treinador com este email", ex.message)
@@ -266,7 +265,7 @@ class CoachServiceTest {
         whenever(coachRepository.existsByEmailIgnoreCaseAndIdNot("joao@adcca.pt", id)).thenReturn(false)
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
 
-        val result = coachService.updateCoach(id, UpdateCoachRequest(fullName = "João Silva", email = "joao@adcca.pt"))
+        val result = coachService.updateCoach(id, SaveCoachRequest(fullName = "João Silva", email = "joao@adcca.pt"))
 
         assertEquals("joao@adcca.pt", result.email)
     }
@@ -281,7 +280,7 @@ class CoachServiceTest {
         whenever(staffRoleService.validated(roles)).thenReturn(roles)
 
         val result = coachService.createCoach(
-            CreateCoachRequest(fullName = "Bruno Abílio", gender = Gender.M, kind = CoachKind.STAFF, staffRoles = roles),
+            SaveCoachRequest(fullName = "Bruno Abílio", gender = Gender.M, kind = CoachKind.STAFF, staffRoles = roles),
         )
 
         assertEquals(CoachKind.STAFF, result.kind)
@@ -295,7 +294,7 @@ class CoachServiceTest {
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(createCoach(id = id)))
 
         val ex = assertThrows(BadRequestException::class.java) {
-            coachService.updateCoach(id, UpdateCoachRequest(fullName = "Coach", sports = listOf("Futsal", "Quidditch")))
+            coachService.updateCoach(id, SaveCoachRequest(fullName = "Coach", sports = listOf("Futsal", "Quidditch")))
         }
 
         assertEquals("Modalidade desconhecida: Quidditch", ex.message)
@@ -310,7 +309,7 @@ class CoachServiceTest {
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
 
-        val request = UpdateCoachRequest(
+        val request = SaveCoachRequest(
             fullName = "  Trimmed Name  ",
             phone = "",
             email = "  ",
@@ -335,7 +334,7 @@ class CoachServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            coachService.updateCoach(unknownId, UpdateCoachRequest(fullName = "Name"))
+            coachService.updateCoach(unknownId, SaveCoachRequest(fullName = "Name"))
         }
     }
 
@@ -440,7 +439,7 @@ class CoachServiceTest {
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
 
-        coachService.updateCoach(id, UpdateCoachRequest(fullName = "João Silva", email = "new@adcca.pt"))
+        coachService.updateCoach(id, SaveCoachRequest(fullName = "João Silva", email = "new@adcca.pt"))
 
         verify(coachAccountService).onEmailChanged(coach, "new@adcca.pt")
         assertEquals("new@adcca.pt", coach.email)
@@ -465,7 +464,7 @@ class CoachServiceTest {
 
         coachService.updateCoach(
             id,
-            UpdateCoachRequest(
+            SaveCoachRequest(
                 fullName = "João Silva",
                 sports = listOf("Xadrez"),
                 tptdNumber = "TPTD-1",
@@ -495,7 +494,7 @@ class CoachServiceTest {
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
         whenever(documentService.getDocuments(EntityType.COACH, id)).thenReturn(listOf(diploma, course, cc))
 
-        coachService.updateCoach(id, UpdateCoachRequest(fullName = "João Silva", securityManager = false))
+        coachService.updateCoach(id, SaveCoachRequest(fullName = "João Silva", securityManager = false))
 
         assertEquals(false, coach.securityManager)
         verify(documentService).deleteDocument(UUID.fromString(diploma.id))
@@ -514,7 +513,7 @@ class CoachServiceTest {
 
         coachService.updateCoach(
             id,
-            UpdateCoachRequest(
+            SaveCoachRequest(
                 fullName = "João Silva",
                 kind = CoachKind.STAFF,
                 staffRoles = listOf(StaffFunctionRequest(StaffFunction.DELEGADO)),
@@ -534,7 +533,7 @@ class CoachServiceTest {
 
         coachService.updateCoach(
             id,
-            UpdateCoachRequest(fullName = "João Silva", sports = listOf("Futsal"), tptdNumber = "TPTD-1"),
+            SaveCoachRequest(fullName = "João Silva", sports = listOf("Futsal"), tptdNumber = "TPTD-1"),
         )
 
         assertEquals("TPTD-1", coach.tptdNumber)
@@ -555,7 +554,7 @@ class CoachServiceTest {
 
         coachService.updateCoach(
             id,
-            UpdateCoachRequest(
+            SaveCoachRequest(
                 fullName = "João Silva",
                 sports = listOf("Futsal"),
                 kind = CoachKind.STAFF,
@@ -579,7 +578,7 @@ class CoachServiceTest {
 
         val result = coachService.updateCoach(
             id,
-            UpdateCoachRequest(fullName = "João Silva", kind = CoachKind.STAFF, staffRoles = roles),
+            SaveCoachRequest(fullName = "João Silva", kind = CoachKind.STAFF, staffRoles = roles),
         )
 
         assertEquals(CoachKind.STAFF, result.kind)
@@ -599,7 +598,7 @@ class CoachServiceTest {
         assertThrows(ConflictException::class.java) {
             coachService.updateCoach(
                 id,
-                UpdateCoachRequest(
+                SaveCoachRequest(
                     fullName = "João Silva",
                     kind = CoachKind.STAFF,
                     staffRoles = listOf(StaffFunctionRequest(StaffFunction.DELEGADO)),
@@ -617,7 +616,7 @@ class CoachServiceTest {
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
 
-        val result = coachService.updateCoach(id, UpdateCoachRequest(fullName = "João Silva", kind = CoachKind.COACH))
+        val result = coachService.updateCoach(id, SaveCoachRequest(fullName = "João Silva", kind = CoachKind.COACH))
 
         assertEquals(CoachKind.COACH, result.kind)
         verify(staffRoleService).clear(coach)

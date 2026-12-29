@@ -142,41 +142,7 @@ data class ParentSearchAthleteResponse(
     val photoUrl: String? = null,
 )
 
-data class CreateParentRequest(
-    @field:NotBlank(message = Messages.NAME_REQUIRED)
-    @field:Size(max = 255)
-    val name: String,
-
-    @field:NotBlank(message = Messages.PARENT_EMAIL_REQUIRED)
-    @field:Email(message = Messages.PARENT_EMAIL_INVALID)
-    @field:Size(max = 255)
-    val email: String,
-
-    @field:Size(max = 9)
-    @field:Pattern(regexp = "^$|^9\\d{8}$", message = Messages.PHONE_INVALID)
-    val phone: String? = null,
-
-    @field:Size(max = 9)
-    @field:PtNif
-    val nif: String? = null,
-
-    @field:Size(max = 14)
-    val cc: String? = null,
-    val idDocumentType: IdDocumentType? = null,
-
-    val ccValidity: LocalDate? = null,
-
-    @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
-    @field:Pattern(
-        regexp = "^(PAI|MAE|TUTOR|OUTRO)$",
-        message = Messages.PARENT_RELATION_INVALID,
-    )
-    val relation: String,
-
-    val whatsAppConsent: Boolean = false,
-)
-
-data class UpdateParentRequest(
+data class SaveParentRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
     override val name: String,

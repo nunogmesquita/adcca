@@ -7,30 +7,7 @@ import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.model.NewsArticle
 
-data class CreateNewsArticleRequest(
-    @field:NotBlank
-    @field:Size(max = 200)
-    val title: String,
-
-    @field:NotBlank
-    @field:Size(max = 500)
-    val summary: String,
-
-    @field:NotBlank
-    val body: String,
-
-    val imageDocumentId: UUID? = null,
-
-    @field:Size(max = 500)
-    val externalLink: String? = null,
-
-    val visible: Boolean = false,
-
-    @field:NotNull
-    val publishedAt: LocalDate,
-)
-
-data class UpdateNewsArticleRequest(
+data class SaveNewsArticleRequest(
     @field:NotBlank
     @field:Size(max = 200)
     val title: String,

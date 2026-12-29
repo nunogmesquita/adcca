@@ -4,7 +4,7 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.ChangeGuardianRequest
-import pt.adcca.controller.dto.CreateParentRequest
+import pt.adcca.controller.dto.SaveParentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -83,7 +83,7 @@ class GuardianChangeService(
         sameNif.firstOrNull()?.let { return it }
 
         return parentService.createParentEntity(
-            CreateParentRequest(
+            SaveParentRequest(
                 name = coach.fullName,
                 email = email,
                 phone = coach.phone,

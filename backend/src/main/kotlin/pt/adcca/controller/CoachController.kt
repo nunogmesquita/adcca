@@ -17,15 +17,14 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CoachResponse
+import pt.adcca.controller.dto.SaveCoachRequest
 import pt.adcca.controller.dto.UpdateRosterEntryRequest
 import pt.adcca.controller.dto.CoachTeamResponse
-import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.MyTeamResponse
 import pt.adcca.controller.dto.MyTeamAccessResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
 import pt.adcca.controller.dto.CompetitionRequest
 import pt.adcca.controller.dto.TeamCompetitionResponse
-import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.service.CoachAccountService
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.CoachCompetitionService
@@ -161,14 +160,14 @@ class CoachController(
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
-    fun createCoach(@Valid @RequestBody request: CreateCoachRequest): CoachResponse =
+    fun createCoach(@Valid @RequestBody request: SaveCoachRequest): CoachResponse =
         coachService.createCoach(request)
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     fun updateCoach(
         @PathVariable id: UUID,
-        @Valid @RequestBody request: UpdateCoachRequest,
+        @Valid @RequestBody request: SaveCoachRequest,
     ): CoachResponse = coachService.updateCoach(id, request)
 
     @DeleteMapping("/{id}")

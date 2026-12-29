@@ -7,15 +7,7 @@ import pt.adcca.error.Messages
 import pt.adcca.model.FinancialCategory
 import pt.adcca.model.enums.FinancialCategoryType
 
-data class CreateFinancialCategoryRequest(
-    @field:NotBlank(message = Messages.FINANCIAL_DESCRIPTION_REQUIRED)
-    val name: String,
-
-    @field:NotNull(message = Messages.FINANCIAL_TYPE_REQUIRED)
-    val type: FinancialCategoryType,
-)
-
-data class UpdateFinancialCategoryRequest(
+data class SaveFinancialCategoryRequest(
     @field:NotBlank(message = Messages.FINANCIAL_DESCRIPTION_REQUIRED)
     val name: String,
 

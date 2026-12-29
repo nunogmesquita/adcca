@@ -6,7 +6,6 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.CoGuardedAthleteResponse
-import pt.adcca.controller.dto.CreateParentRequest
 import pt.adcca.controller.dto.ParentAthleteEnrollmentFeeResponse
 import pt.adcca.controller.dto.ParentAthleteResponse
 import pt.adcca.controller.dto.ParentDetailResponse
@@ -14,7 +13,7 @@ import pt.adcca.controller.dto.ParentDocumentResponse
 import pt.adcca.controller.dto.ParentListResponse
 import pt.adcca.controller.dto.ParentSearchAthleteResponse
 import pt.adcca.controller.dto.ParentSearchResponse
-import pt.adcca.controller.dto.UpdateParentRequest
+import pt.adcca.controller.dto.SaveParentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
@@ -248,12 +247,12 @@ class ParentService(
     }
 
     @Transactional
-    fun createParent(request: CreateParentRequest): ParentDetailResponse =
+    fun createParent(request: SaveParentRequest): ParentDetailResponse =
         mapToDetailResponse(createParentEntity(request))
 
     /** Creates a parent; refuses an email any parent already uses, archived ones included (it is unique). */
     @Transactional
-    fun createParentEntity(request: CreateParentRequest): Parent {
+    fun createParentEntity(request: SaveParentRequest): Parent {
         val normalizedEmail = request.email.trim().lowercase()
 
         if (parentRepository.findByEmailIncludingDeleted(normalizedEmail).isPresent) {
@@ -274,7 +273,7 @@ class ParentService(
     }
 
     @Transactional
-    fun updateParent(id: UUID, request: UpdateParentRequest): ParentDetailResponse {
+    fun updateParent(id: UUID, request: SaveParentRequest): ParentDetailResponse {
         val parent = parentRepository.findActiveById(id)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
 

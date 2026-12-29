@@ -5,9 +5,8 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
-import pt.adcca.controller.dto.CreateNewsArticleRequest
 import pt.adcca.controller.dto.NewsArticleResponse
-import pt.adcca.controller.dto.UpdateNewsArticleRequest
+import pt.adcca.controller.dto.SaveNewsArticleRequest
 import pt.adcca.controller.dto.toResponse
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -31,7 +30,7 @@ class NewsArticleService(
         .orElseThrow { NotFoundException(Messages.NEWS_ARTICLE_NOT_FOUND.format(id)) }
 
     @Transactional
-    fun create(request: CreateNewsArticleRequest): NewsArticle {
+    fun create(request: SaveNewsArticleRequest): NewsArticle {
         val article = NewsArticle(
             title = request.title.trim(),
             summary = request.summary.trim(),
@@ -47,7 +46,7 @@ class NewsArticleService(
     }
 
     @Transactional
-    fun update(id: UUID, request: UpdateNewsArticleRequest): NewsArticle {
+    fun update(id: UUID, request: SaveNewsArticleRequest): NewsArticle {
         val article = findById(id)
         val previousImageDocumentId = article.imageDocumentId
         request.imageDocumentId?.let { documentService.validateNewsImage(it, id) }

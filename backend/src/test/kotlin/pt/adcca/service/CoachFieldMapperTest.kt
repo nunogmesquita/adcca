@@ -5,16 +5,16 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import pt.adcca.controller.dto.CoachAccountStatus
-import pt.adcca.controller.dto.UpdateCoachRequest
+import pt.adcca.controller.dto.SaveCoachRequest
 import pt.adcca.model.Coach
 
 class CoachFieldMapperTest {
 
-    private fun apply(request: UpdateCoachRequest) = Coach(name = "Antigo").apply { applyFieldsFrom(request) }
+    private fun apply(request: SaveCoachRequest) = Coach(name = "Antigo").apply { applyFieldsFrom(request) }
 
     @Test
     fun `the given name is the first word and the family name the last`() {
-        val coach = apply(UpdateCoachRequest(fullName = "  Maria  da Silva Santos "))
+        val coach = apply(SaveCoachRequest(fullName = "  Maria  da Silva Santos "))
 
         assertEquals("Maria", coach.givenName)
         assertEquals("Santos", coach.familyName)
@@ -24,7 +24,7 @@ class CoachFieldMapperTest {
 
     @Test
     fun `a single word has no family name`() {
-        val coach = apply(UpdateCoachRequest(fullName = "Bruno"))
+        val coach = apply(SaveCoachRequest(fullName = "Bruno"))
 
         assertEquals("Bruno", coach.givenName)
         assertNull(coach.familyName)
@@ -34,7 +34,7 @@ class CoachFieldMapperTest {
     @Test
     fun `blank optional fields become null and the email is trimmed`() {
         val coach = apply(
-            UpdateCoachRequest(fullName = "Rui", phone = "", email = " rui@adcca.pt ", tptdNumber = " ", nif = ""),
+            SaveCoachRequest(fullName = "Rui", phone = "", email = " rui@adcca.pt ", tptdNumber = " ", nif = ""),
         )
 
         assertNull(coach.phone)
@@ -75,7 +75,7 @@ class CoachFieldMapperTest {
         val coach = Coach(name = "Rui")
 
         coach.applyFieldsFrom(
-            UpdateCoachRequest(
+            SaveCoachRequest(
                 fullName = "Rui",
                 address = " Rua A, 1 ",
                 postalCode = "4000-123",

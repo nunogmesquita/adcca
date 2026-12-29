@@ -8,7 +8,7 @@ import java.util.UUID
 data class AddCoGuardianRequest(
     val parentId: UUID? = null,
     @field:Valid
-    val newParent: CreateParentRequest? = null,
+    val newParent: SaveParentRequest? = null,
 )
 
 data class CoGuardianResponse(

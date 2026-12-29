@@ -7,9 +7,8 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.CoachDocumentResponse
 import pt.adcca.controller.dto.CoachFieldsRequest
 import pt.adcca.controller.dto.CoachResponse
-import pt.adcca.controller.dto.CreateCoachRequest
+import pt.adcca.controller.dto.SaveCoachRequest
 import pt.adcca.controller.dto.StaffFunctionResponse
-import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
@@ -62,7 +61,7 @@ class CoachService(
     }
 
     @Transactional
-    fun createCoach(request: CreateCoachRequest): CoachResponse {
+    fun createCoach(request: SaveCoachRequest): CoachResponse {
         validateName(request)
         if (request.gender == null) throw BadRequestException(Messages.GENDER_REQUIRED)
         validateSports(request.sports)
@@ -79,7 +78,7 @@ class CoachService(
     }
 
     @Transactional
-    fun updateCoach(id: UUID, request: UpdateCoachRequest): CoachResponse {
+    fun updateCoach(id: UUID, request: SaveCoachRequest): CoachResponse {
         val coach = coachRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
         validateName(request)
@@ -103,7 +102,7 @@ class CoachService(
      * COACH to STAFF takes the login away, so it needs roles, and is refused while the person is the
      * head coach of an activity. STAFF to COACH makes them invitable, with no automatic invite.
      */
-    private fun changeKind(coach: Coach, newKind: CoachKind, request: UpdateCoachRequest) {
+    private fun changeKind(coach: Coach, newKind: CoachKind, request: SaveCoachRequest) {
         if (newKind == CoachKind.STAFF) {
             if (activityRepository.existsByCoachId(coach.id!!)) {
                 throw ConflictException(Messages.COACH_IS_HEAD_COACH.format(coach.name))

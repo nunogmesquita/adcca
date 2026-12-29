@@ -16,8 +16,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.transaction.support.TransactionSynchronizationManager
-import pt.adcca.controller.dto.CreateNewsArticleRequest
-import pt.adcca.controller.dto.UpdateNewsArticleRequest
+import pt.adcca.controller.dto.SaveNewsArticleRequest
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.NewsArticle
 import pt.adcca.repository.NewsArticleRepository
@@ -67,7 +66,7 @@ class NewsArticleServiceTest {
         }
 
         val result = newsArticleService.create(
-            CreateNewsArticleRequest(
+            SaveNewsArticleRequest(
                 title = "  Article title  ",
                 summary = "  Article summary  ",
                 body = "  Article body  ",
@@ -178,7 +177,7 @@ class NewsArticleServiceTest {
         whenever(newsArticleRepository.save(any<NewsArticle>())).thenAnswer { it.getArgument<NewsArticle>(0) }
 
         newsArticleService.create(
-            CreateNewsArticleRequest(
+            SaveNewsArticleRequest(
                 title = "Article",
                 summary = "Summary",
                 body = "Body",
@@ -210,7 +209,7 @@ class NewsArticleServiceTest {
     private fun updateRequest(
         imageDocumentId: UUID? = null,
         visible: Boolean = false,
-    ) = UpdateNewsArticleRequest(
+    ) = SaveNewsArticleRequest(
         title = "Updated title",
         summary = "Updated summary",
         body = "Updated body",
