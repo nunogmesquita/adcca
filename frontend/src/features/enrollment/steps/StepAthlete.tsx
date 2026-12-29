@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import type { AthleteMatchResponse } from "@/api/client.ts";
 import {
 	CcValidityWarning,
 	Field,
@@ -15,48 +14,17 @@ import { DateInput } from "@/components/form/DateInput";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
-import type { IdDocumentType, IdDocumentValue } from "@/utils/idDocuments";
-import { validateIdDocument } from "@/utils/idDocuments";
-import { normalizePhone, validateNif } from "@/utils/validation";
+import { type IdDocumentValue, validateIdDocument } from "@/utils/idDocuments";
+import { normalizePhone, validateNif, validatePhone, validateZipCode } from "@/utils/validation";
 import { DuplicateMatchDialog } from "../components/DuplicateMatchDialog";
-
-const ZIP_CODE = /^\d{4}-\d{3}$/;
-const MOBILE = /^9\d{8}$/;
+import type { AthleteAnswers } from "../enrollmentAnswers";
 
 interface StepAthleteProps {
-	name: string;
-	setName: (v: string) => void;
-	/** Entered on the activities step; used here only to spot an athlete already on file. */
-	birthDate: string;
-	gender: string;
-	setGender: (v: string) => void;
-	nif: string;
-	setNif: (v: string) => void;
-	cc: string;
-	setCc: (v: string) => void;
-	ccValidity: string;
-	setCcValidity: (v: string) => void;
-	idDocumentType: IdDocumentType;
-	setIdDocumentType: (v: IdDocumentType) => void;
+	/** The birth date was asked on the activities step; here it only helps spot an athlete on file. */
+	value: AthleteAnswers;
+	onChange: (change: Partial<AthleteAnswers>) => void;
 	/** The document on file (renewal): an unchanged CC is not held to the check digit. */
-	idDocumentOriginal?: IdDocumentValue | null;
-	address: string;
-	setAddress: (v: string) => void;
-	zipCode: string;
-	setZipCode: (v: string) => void;
-	city: string;
-	setCity: (v: string) => void;
-	height: string;
-	setHeight: (v: string) => void;
-	weight: string;
-	setWeight: (v: string) => void;
-	isColegioStudent: boolean | null;
-	setIsColegioStudent: (v: boolean) => void;
-	/** Son or daughter of an educator of the Colégio; must be answered. */
-	isEducatorChild?: boolean | null;
-	setIsEducatorChild?: (v: boolean) => void;
-	athletePhone: string;
-	setAthletePhone: (v: string) => void;
+	documentOnFile: IdDocumentValue | null;
 	onBack: () => void;
 	onNext: () => void;
 	/**
@@ -64,49 +32,20 @@ interface StepAthleteProps {
 	 * continue reusing the existing record. Absent on the renewal flow (where the athlete is
 	 * already known), which also disables the match check.
 	 */
-	onConfirmedMatch?: (match: AthleteMatchResponse) => void;
+	onConfirmedMatch?: () => void;
 }
 
 export function StepAthlete({
-	name,
-	setName,
-	birthDate,
-	gender,
-	setGender,
-	nif,
-	setNif,
-	cc,
-	setCc,
-	ccValidity,
-	setCcValidity,
-	idDocumentType,
-	setIdDocumentType,
-	idDocumentOriginal,
-	address,
-	setAddress,
-	zipCode,
-	setZipCode,
-	city,
-	setCity,
-	height,
-	setHeight,
-	weight,
-	setWeight,
-	isColegioStudent,
-	setIsColegioStudent,
-	isEducatorChild = false,
-	setIsEducatorChild,
-	athletePhone,
-	setAthletePhone,
+	value,
+	onChange,
+	documentOnFile,
 	onBack,
 	onNext,
 	onConfirmedMatch,
 }: Readonly<StepAthleteProps>) {
+	const { gender } = value;
 	const [matchDismissed, setMatchDismissed] = useState(false);
-	const detectedMatch = useAthleteMatchCheck(
-		{ name, birthDate, nif, cc },
-		onConfirmedMatch != null,
-	);
+	const detectedMatch = useAthleteMatchCheck(value, onConfirmedMatch != null);
 	// Once dismissed, stay quiet while the inputs keep matching (avoids re-nagging on each keypress);
 	// re-arm only when the inputs stop matching. The public check carries no athlete id to key on.
 	useEffect(() => {
@@ -114,19 +53,15 @@ export function StepAthlete({
 	}, [detectedMatch]);
 	const activeMatch = detectedMatch && !matchDismissed ? detectedMatch : null;
 
-	const nifValid = !nif || validateNif(nif);
-	const ccValid = !cc || validateIdDocument(idDocumentType, cc, idDocumentOriginal);
-	const zipValid = !zipCode || ZIP_CODE.test(zipCode);
-	const phoneValid = !athletePhone || MOBILE.test(athletePhone);
 	const canProceed =
-		name.trim() &&
-		gender &&
-		isColegioStudent !== null &&
-		isEducatorChild !== null &&
-		nifValid &&
-		ccValid &&
-		zipValid &&
-		phoneValid;
+		value.name.trim() !== "" &&
+		gender !== "" &&
+		value.isCaldinhasStudent !== null &&
+		value.isEducatorChild !== null &&
+		(!value.nif || validateNif(value.nif)) &&
+		(!value.cc || validateIdDocument(value.idDocumentType, value.cc, documentOnFile)) &&
+		(!value.zipCode || validateZipCode(value.zipCode)) &&
+		(!value.phone || validatePhone(value.phone));
 
 	return (
 		<FormStep
@@ -136,36 +71,34 @@ export function StepAthlete({
 			<FieldGroup legend={t("enrollment.stepAthlete.groupIdentity")} className="sm:grid-cols-2">
 				<Field
 					label={t("enrollment.stepAthlete.fullName")}
-					value={name}
-					onChange={setName}
+					value={value.name}
+					onChange={(name) => onChange({ name })}
 					autoComplete="off"
 					required
 					colSpan={2}
 				/>
-				<GenderField value={gender} onChange={setGender} required />
+				<GenderField value={gender} onChange={(g) => onChange({ gender: g })} required />
 				<YesNoField
 					question={t(`gendered.${genderKey(gender)}.colegioQuestion`)}
 					name="colegio-student"
-					value={isColegioStudent}
-					onChange={setIsColegioStudent}
+					value={value.isCaldinhasStudent}
+					onChange={(isCaldinhasStudent) => onChange({ isCaldinhasStudent })}
 					className="sm:col-span-2"
 				/>
-				{setIsEducatorChild && (
-					<YesNoField
-						question={t(`gendered.${genderKey(gender)}.educatorQuestion`)}
-						name="educator-child"
-						value={isEducatorChild}
-						onChange={setIsEducatorChild}
-						className="sm:col-span-2"
-					/>
-				)}
+				<YesNoField
+					question={t(`gendered.${genderKey(gender)}.educatorQuestion`)}
+					name="educator-child"
+					value={value.isEducatorChild}
+					onChange={(isEducatorChild) => onChange({ isEducatorChild })}
+					className="sm:col-span-2"
+				/>
 			</FieldGroup>
 
 			<FieldGroup legend={t("enrollment.stepAthlete.groupDocuments")} className="sm:grid-cols-2">
 				<Field
 					label={t("enrollment.stepAthlete.nif")}
-					value={nif}
-					onChange={setNif}
+					value={value.nif}
+					onChange={(nif) => onChange({ nif })}
 					hint={t("enrollment.hints.nif")}
 					validate={validateNif}
 					errorMessage={t("enrollment.validation.invalidNif")}
@@ -175,11 +108,11 @@ export function StepAthlete({
 				/>
 				<IdDocumentFields
 					name="athlete-document"
-					type={idDocumentType}
-					number={cc}
-					onTypeChange={setIdDocumentType}
-					onNumberChange={setCc}
-					original={idDocumentOriginal}
+					type={value.idDocumentType}
+					number={value.cc}
+					onTypeChange={(idDocumentType) => onChange({ idDocumentType })}
+					onNumberChange={(cc) => onChange({ cc })}
+					original={documentOnFile}
 					typeClassName="sm:col-span-2"
 				/>
 				<FormField label={t("components.idDocument.validityLabel")} optional>
@@ -187,11 +120,11 @@ export function StepAthlete({
 						<>
 							<DateInput
 								{...control}
-								value={ccValidity}
-								onChange={(e) => setCcValidity(e.target.value)}
+								value={value.ccValidity}
+								onChange={(e) => onChange({ ccValidity: e.target.value })}
 								className="form-input"
 							/>
-							<CcValidityWarning ccValidity={ccValidity} />
+							<CcValidityWarning ccValidity={value.ccValidity} />
 						</>
 					)}
 				</FormField>
@@ -200,36 +133,36 @@ export function StepAthlete({
 			<FieldGroup legend={t("enrollment.stepAthlete.groupAddress")} className="sm:grid-cols-2">
 				<Field
 					label={t("enrollment.stepAthlete.address")}
-					value={address}
-					onChange={setAddress}
+					value={value.address}
+					onChange={(address) => onChange({ address })}
 					maxLength={80}
 					autoComplete="street-address"
 					colSpan={2}
 				/>
 				<Field
 					label={t("enrollment.stepAthlete.zipCode")}
-					value={zipCode}
-					onChange={setZipCode}
+					value={value.zipCode}
+					onChange={(zipCode) => onChange({ zipCode })}
 					hint={t("enrollment.hints.zipCode")}
-					validate={(v) => ZIP_CODE.test(v)}
+					validate={validateZipCode}
 					errorMessage={t("enrollment.validation.invalidZipCode")}
 					zipCode
 				/>
 				<Field
 					label={t("enrollment.stepAthlete.city")}
-					value={city}
-					onChange={setCity}
+					value={value.city}
+					onChange={(city) => onChange({ city })}
 					maxLength={60}
 					autoComplete="address-level2"
 				/>
 				<Field
 					label={t(`gendered.${genderKey(gender)}.phone`)}
 					type="tel"
-					value={athletePhone}
-					onChange={setAthletePhone}
+					value={value.phone}
+					onChange={(phone) => onChange({ phone })}
 					inputFilter={normalizePhone}
 					hint={t("enrollment.hints.mobile")}
-					validate={(v) => MOBILE.test(v)}
+					validate={validatePhone}
 					errorMessage={t("enrollment.validation.invalidPhone")}
 					maxLength={17}
 					autoComplete="off"
@@ -241,24 +174,24 @@ export function StepAthlete({
 					label={t("enrollment.stepAthlete.height")}
 					type="number"
 					inputMode="numeric"
-					value={height}
-					onChange={setHeight}
+					value={value.height}
+					onChange={(height) => onChange({ height })}
 				/>
 				<Field
 					label={t("enrollment.stepAthlete.weight")}
 					type="number"
 					inputMode="decimal"
-					value={weight}
-					onChange={setWeight}
+					value={value.weight}
+					onChange={(weight) => onChange({ weight })}
 				/>
 			</FieldGroup>
 
-			<NavButtons onBack={onBack} onNext={onNext} canProceed={!!canProceed} />
+			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
 
 			<DuplicateMatchDialog
 				match={activeMatch}
 				gender={gender}
-				onContinue={(m) => onConfirmedMatch?.(m)}
+				onContinue={() => onConfirmedMatch?.()}
 				onDismiss={() => setMatchDismissed(true)}
 			/>
 		</FormStep>

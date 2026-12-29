@@ -1059,9 +1059,10 @@ export const pt = {
 		pageTitle: "Inscrições",
 		season: "Época {{season}}",
 		stepperLabel: "Progresso da inscrição",
+		loadingAthlete: "A carregar dados do atleta...",
+		errorLoadAthlete: "Erro ao carregar dados do atleta",
 
 		steps: {
-			type: "Tipo",
 			athlete: "Atleta",
 			activities: "Atividades",
 			extra: "Mais informação",
@@ -1172,11 +1173,6 @@ export const pt = {
 			groupContact: "Contacto",
 			fullName: "Nome completo",
 			relation: "Grau de parentesco",
-			relationPlaceholder: "Selecionar...",
-			relationFather: "Pai",
-			relationMother: "Mãe",
-			relationTutor: "Tutor/a legal",
-			relationOther: "Outro",
 			email: "Email",
 			phone: "Telemóvel",
 			nif: "NIF",
@@ -1269,8 +1265,6 @@ export const pt = {
 			searchTitle: "Renovação de inscrição",
 			searchSubtitle:
 				"Procure um/a atleta que já esteve inscrito/a numa época anterior para o/a re-inscrever na época {{season}}. Só aparecem atletas com inscrições anteriores; os dados pessoais são preenchidos automaticamente.",
-			loadingAthlete: "A carregar dados do atleta...",
-			errorLoadAthlete: "Erro ao carregar dados do atleta",
 		},
 
 		verification: {
@@ -1319,8 +1313,6 @@ export const pt = {
 			searchTitle: "Alterar atividades",
 			searchSubtitle:
 				"Junte, troque ou remova atividades de um atleta já inscrito na época {{season}}.",
-			loadingAthlete: "A carregar dados...",
-			errorLoadAthlete: "Erro ao carregar dados do atleta",
 			submitting: "A submeter...",
 			errorSubmit: "Erro ao adicionar atividade",
 			enrolledTitle: "Atividades atuais",

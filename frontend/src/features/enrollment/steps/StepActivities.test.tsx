@@ -28,6 +28,8 @@ const futsal: ActivityGroupResponse = {
 	note: null,
 };
 
+const child = { name: "", gender: "", birthDate: "2016-05-10", schoolYear: "ANO_4" };
+
 function Harness({
 	initialBirthDate = "",
 	initialSelections = [],
@@ -39,23 +41,22 @@ function Harness({
 	onNext?: () => void;
 	preselect?: { sport: string; level: string } | null;
 }) {
-	const [birthDate, setBirthDate] = useState(initialBirthDate);
-	const [schoolYear, setSchoolYear] = useState(initialBirthDate ? "ANO_4" : "");
+	const [age, setAge] = useState({
+		birthDate: initialBirthDate,
+		schoolYear: initialBirthDate ? "ANO_4" : "",
+	});
 	const [selections, setSelections] = useState(initialSelections);
 	return (
 		<>
 			<StepActivities
 				activities={[futsal]}
 				loading={false}
-				birthYear={birthDate ? Number(birthDate.slice(0, 4)) : null}
-				schoolYear={schoolYear}
+				athlete={{ name: "", gender: "", ...age }}
+				onAgeChange={(change) => setAge((a) => ({ ...a, ...change }))}
 				selections={selections}
 				setSelections={setSelections}
-				athleteName=""
-				athleteGender=""
 				onBack={vi.fn()}
 				onNext={onNext}
-				ageQuestion={{ birthDate, setBirthDate, schoolYear, setSchoolYear }}
 				preselect={preselect}
 			/>
 			<output>{selections.map((s) => s.sport).join(",") || "none"}</output>
@@ -69,12 +70,9 @@ describe("StepActivities full activities", () => {
 			<StepActivities
 				activities={[{ ...futsal, ...over }]}
 				loading={false}
-				birthYear={2016}
-				schoolYear="ANO_4"
+				athlete={child}
 				selections={[]}
 				setSelections={vi.fn()}
-				athleteName=""
-				athleteGender=""
 				onBack={vi.fn()}
 				onNext={vi.fn()}
 			/>,
@@ -216,12 +214,9 @@ describe("StepActivities activity cards", () => {
 					{ ...futsal, level: "Infantis", birthYears: [2016] },
 				]}
 				loading={false}
-				birthYear={2016}
-				schoolYear="ANO_4"
+				athlete={child}
 				selections={[]}
 				setSelections={vi.fn()}
-				athleteName=""
-				athleteGender=""
 				onBack={vi.fn()}
 				onNext={vi.fn()}
 			/>,

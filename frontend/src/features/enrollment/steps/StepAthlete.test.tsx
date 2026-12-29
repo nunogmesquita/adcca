@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { type AthleteAnswers, EMPTY_ANSWERS } from "../enrollmentAnswers";
 import { StepAthlete } from "./StepAthlete";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
@@ -13,42 +14,16 @@ afterEach(() => {
 	cleanup();
 });
 
-function renderStepAthlete(overrides: Partial<Parameters<typeof StepAthlete>[0]> = {}) {
-	const defaults = {
-		name: "",
-		setName: vi.fn(),
-		birthDate: "",
-		setBirthDate: vi.fn(),
-		schoolYear: "",
-		setSchoolYear: vi.fn(),
-		gender: "",
-		setGender: vi.fn(),
-		nif: "",
-		setNif: vi.fn(),
-		cc: "",
-		setCc: vi.fn(),
-		ccValidity: "",
-		idDocumentType: "CITIZEN_CARD" as const,
-		setIdDocumentType: vi.fn(),
-		setCcValidity: vi.fn(),
-		address: "",
-		setAddress: vi.fn(),
-		zipCode: "",
-		setZipCode: vi.fn(),
-		city: "",
-		setCity: vi.fn(),
-		height: "",
-		setHeight: vi.fn(),
-		weight: "",
-		setWeight: vi.fn(),
-		isColegioStudent: null,
-		setIsColegioStudent: vi.fn(),
-		athletePhone: "",
-		setAthletePhone: vi.fn(),
-		onBack: vi.fn(),
-		onNext: vi.fn(),
-	};
-	return render(<StepAthlete {...defaults} {...overrides} />);
+function renderStepAthlete(answers: Partial<AthleteAnswers> = {}) {
+	const actions = { onChange: vi.fn(), onBack: vi.fn(), onNext: vi.fn() };
+	render(
+		<StepAthlete
+			value={{ ...EMPTY_ANSWERS.athlete, isEducatorChild: false, ...answers }}
+			documentOnFile={null}
+			{...actions}
+		/>,
+	);
+	return actions;
 }
 
 describe("StepAthlete", () => {
@@ -78,7 +53,7 @@ describe("StepAthlete", () => {
 			birthDate: "2017-05-10",
 			schoolYear: "ANO_1",
 			gender: "M",
-			isColegioStudent: true,
+			isCaldinhasStudent: true,
 		});
 
 		// Then
@@ -106,7 +81,7 @@ describe("StepAthlete", () => {
 
 	it("should show phone validation error when phone is invalid", () => {
 		// Given / When
-		renderStepAthlete({ athletePhone: "123" });
+		renderStepAthlete({ phone: "123" });
 
 		// Then
 		expect(screen.getByText("Contacto inválido (9 dígitos, começando por 9)")).toBeInTheDocument();
@@ -140,27 +115,23 @@ describe("StepAthlete", () => {
 		expect(screen.queryByText("NIF inválido")).not.toBeInTheDocument();
 	});
 
-	it("should call setIsColegioStudent when colegio toggle is clicked", async () => {
-		// Given
-		const setIsColegioStudent = vi.fn();
-		const user = userEvent.setup();
-		renderStepAthlete({ setIsColegioStudent });
+	it.each([
+		["Colégio", 0, { isCaldinhasStudent: true }],
+		["educator", 1, { isEducatorChild: true }],
+	])("should record a Sim to the %s question", async (_question, position, change) => {
+		const { onChange } = renderStepAthlete();
 
-		// When
-		await user.click(screen.getAllByText("Sim")[0]);
+		await userEvent.click(screen.getAllByText("Sim")[position] as HTMLElement);
 
-		// Then
-		expect(setIsColegioStudent).toHaveBeenCalledWith(true);
+		expect(onChange).toHaveBeenCalledWith(change);
 	});
 
 	it("should call onBack when back button is clicked", async () => {
 		// Given
-		const onBack = vi.fn();
-		const user = userEvent.setup();
-		renderStepAthlete({ onBack });
+		const { onBack } = renderStepAthlete();
 
 		// When
-		await user.click(screen.getByRole("button", { name: "Voltar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Voltar" }));
 
 		// Then
 		expect(onBack).toHaveBeenCalledTimes(1);
@@ -173,7 +144,7 @@ describe("StepAthlete", () => {
 			birthDate: "2017-05-10",
 			schoolYear: "ANO_1",
 			gender: "M",
-			isColegioStudent: true,
+			isCaldinhasStudent: true,
 			nif: "000000000",
 		});
 
@@ -191,7 +162,7 @@ describe("StepAthlete", () => {
 			birthDate: "2017-05-10",
 			schoolYear: "ANO_1",
 			gender: "M",
-			isColegioStudent: true,
+			isCaldinhasStudent: true,
 			nif: "123456789",
 		});
 
@@ -202,14 +173,14 @@ describe("StepAthlete", () => {
 		);
 	});
 
-	it("should disable continue when isColegioStudent is null", () => {
+	it("should disable continue when the Colégio question is unanswered", () => {
 		// Given / When
 		renderStepAthlete({
 			name: "João",
 			birthDate: "2017-05-10",
 			schoolYear: "ANO_1",
 			gender: "M",
-			isColegioStudent: null,
+			isCaldinhasStudent: null,
 		});
 
 		// Then
@@ -221,14 +192,12 @@ describe("StepAthlete", () => {
 
 	it.each([
 		["postal code", { zipCode: "1234" }],
-		["phone", { athletePhone: "123" }],
+		["phone", { phone: "123" }],
 	])("will not continue on an invalid %s", async (_field, invalid) => {
-		const onNext = vi.fn();
-		renderStepAthlete({
+		const { onNext } = renderStepAthlete({
 			name: "Ana",
 			gender: "F",
-			isColegioStudent: false,
-			onNext,
+			isCaldinhasStudent: false,
 			...invalid,
 		});
 

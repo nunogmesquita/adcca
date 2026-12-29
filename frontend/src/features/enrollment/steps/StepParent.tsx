@@ -1,201 +1,125 @@
 import {
+	Field,
 	FieldGroup,
-	FormField,
 	FormStep,
 	IdDocumentFields,
 	NavButtons,
+	SelectField,
 	YesNoField,
 } from "@/components/form";
-import { DateInput } from "@/components/form/DateInput";
+import { RELATIONS } from "@/data/constants";
 import { t } from "@/i18n";
-import type { IdDocumentType, IdDocumentValue } from "@/utils/idDocuments";
-import { normalizePhone, validateNif } from "@/utils/validation";
+import type { IdDocumentValue } from "@/utils/idDocuments";
+import { normalizePhone, validateEmail, validateNif, validatePhone } from "@/utils/validation";
+import type { ParentAnswers } from "../enrollmentAnswers";
+
+const RELATION_OPTIONS = RELATIONS.map((r) => ({ value: r.key, label: r.label }));
 
 interface StepParentProps {
-	name: string;
-	setName: (v: string) => void;
-	email: string;
-	setEmail: (v: string) => void;
-	phone: string;
-	setPhone: (v: string) => void;
-	nif: string;
-	setNif: (v: string) => void;
-	cc: string;
-	setCc: (v: string) => void;
-	ccValidity: string;
-	setCcValidity: (v: string) => void;
-	idDocumentType: IdDocumentType;
-	setIdDocumentType: (v: IdDocumentType) => void;
+	value: ParentAnswers;
+	onChange: (change: Partial<ParentAnswers>) => void;
 	/** The document on file (renewal): an unchanged CC is not held to the check digit. */
-	idDocumentOriginal?: IdDocumentValue | null;
-	relation: string;
-	setRelation: (v: string) => void;
-	whatsApp: boolean | null;
-	setWhatsApp: (v: boolean) => void;
-	athleteName: string;
-	athleteGender: string;
+	documentOnFile: IdDocumentValue | null;
 	onBack: () => void;
 	onNext: () => void;
 }
 
 export function StepParent({
-	name,
-	setName,
-	email,
-	setEmail,
-	phone,
-	setPhone,
-	nif,
-	setNif,
-	cc,
-	setCc,
-	ccValidity,
-	setCcValidity,
-	idDocumentType,
-	setIdDocumentType,
-	idDocumentOriginal,
-	relation,
-	setRelation,
-	whatsApp,
-	setWhatsApp,
+	value,
+	onChange,
+	documentOnFile,
 	onBack,
 	onNext,
 }: Readonly<StepParentProps>) {
-	const nifValid = !nif || validateNif(nif);
-	const emailValid = !email || /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email);
-	const phoneValid = !phone || /^9\d{8}$/.test(phone);
 	const canProceed =
-		name.trim() &&
-		email.trim() &&
-		emailValid &&
-		phone.trim() &&
-		phoneValid &&
-		relation &&
-		whatsApp !== null;
+		value.name.trim() !== "" &&
+		validateEmail(value.email) &&
+		validatePhone(value.phone) &&
+		value.relation !== "" &&
+		value.whatsApp !== null;
 
 	return (
 		<FormStep title={t("enrollment.stepParent.title")}>
 			<FieldGroup legend={t("enrollment.stepParent.groupContact")} className="sm:grid-cols-2">
-				<FormField
+				<Field
 					label={t("enrollment.stepParent.fullName")}
-					missing={!name.trim()}
-					className="sm:col-span-2"
-				>
-					{(control) => (
-						<input
-							{...control}
-							type="text"
-							autoComplete="name"
-							value={name}
-							onChange={(e) => setName(e.target.value)}
-							className="form-input"
-						/>
-					)}
-				</FormField>
-				<FormField label={t("enrollment.stepParent.relation")} missing={!relation}>
-					{(control) => (
-						<select
-							{...control}
-							value={relation}
-							onChange={(e) => setRelation(e.target.value)}
-							className="form-input"
-						>
-							<option value="">{t("enrollment.stepParent.relationPlaceholder")}</option>
-							<option value="pai">{t("enrollment.stepParent.relationFather")}</option>
-							<option value="mae">{t("enrollment.stepParent.relationMother")}</option>
-							<option value="tutor">{t("enrollment.stepParent.relationTutor")}</option>
-							<option value="outro">{t("enrollment.stepParent.relationOther")}</option>
-						</select>
-					)}
-				</FormField>
-				<FormField
+					value={value.name}
+					onChange={(name) => onChange({ name })}
+					autoComplete="name"
+					required
+					colSpan={2}
+				/>
+				<SelectField
+					label={t("enrollment.stepParent.relation")}
+					value={value.relation}
+					onChange={(relation) => onChange({ relation })}
+					options={RELATION_OPTIONS}
+					placeholder={t("common.select")}
+					required
+				/>
+				<Field
 					label={t("enrollment.stepParent.phone")}
+					type="tel"
+					value={value.phone}
+					onChange={(phone) => onChange({ phone })}
+					inputFilter={normalizePhone}
 					hint={t("enrollment.hints.mobile")}
-					missing={!phone.trim()}
-					error={phoneValid ? null : t("enrollment.validation.invalidPhone")}
-				>
-					{(control) => (
-						<input
-							{...control}
-							type="tel"
-							inputMode="tel"
-							autoComplete="tel-national"
-							value={phone}
-							onChange={(e) => setPhone(normalizePhone(e.target.value))}
-							maxLength={17}
-							className="form-input"
-						/>
-					)}
-				</FormField>
-				<FormField
+					validate={validatePhone}
+					errorMessage={t("enrollment.validation.invalidPhone")}
+					maxLength={17}
+					autoComplete="tel-national"
+					required
+				/>
+				<Field
 					label={t("enrollment.stepParent.email")}
+					type="email"
+					value={value.email}
+					onChange={(email) => onChange({ email })}
 					hint={t("enrollment.hints.email")}
-					missing={!email.trim()}
-					error={emailValid ? null : t("enrollment.validation.invalidEmail")}
-					className="sm:col-span-2"
-				>
-					{(control) => (
-						<input
-							{...control}
-							type="email"
-							inputMode="email"
-							autoComplete="email"
-							value={email}
-							onChange={(e) => setEmail(e.target.value)}
-							className="form-input"
-						/>
-					)}
-				</FormField>
+					validate={validateEmail}
+					errorMessage={t("enrollment.validation.invalidEmail")}
+					autoComplete="email"
+					required
+					colSpan={2}
+				/>
 			</FieldGroup>
 
 			<FieldGroup legend={t("enrollment.stepAthlete.groupDocuments")} className="sm:grid-cols-2">
-				<FormField
+				<Field
 					label={t("enrollment.stepParent.nif")}
-					optional
+					value={value.nif}
+					onChange={(nif) => onChange({ nif })}
 					hint={t("enrollment.hints.nif")}
-					error={nifValid ? null : t("enrollment.validation.invalidNif")}
-				>
-					{(control) => (
-						<input
-							{...control}
-							type="text"
-							inputMode="numeric"
-							value={nif}
-							onChange={(e) => setNif(e.target.value.replace(/\D/g, ""))}
-							maxLength={9}
-							className="form-input"
-						/>
-					)}
-				</FormField>
+					validate={validateNif}
+					errorMessage={t("enrollment.validation.invalidNif")}
+					digitsOnly
+					maxLength={9}
+				/>
 				<IdDocumentFields
 					name="parent-document"
-					type={idDocumentType}
-					number={cc}
-					onTypeChange={setIdDocumentType}
-					onNumberChange={setCc}
-					original={idDocumentOriginal}
+					type={value.idDocumentType}
+					number={value.cc}
+					onTypeChange={(idDocumentType) => onChange({ idDocumentType })}
+					onNumberChange={(cc) => onChange({ cc })}
+					original={documentOnFile}
 					typeClassName="sm:col-span-2"
 				/>
-				<FormField label={t("components.idDocument.validityLabel")} optional>
-					{(control) => (
-						<DateInput
-							{...control}
-							value={ccValidity}
-							onChange={(e) => setCcValidity(e.target.value)}
-							className="form-input"
-						/>
-					)}
-				</FormField>
+				<Field
+					label={t("components.idDocument.validityLabel")}
+					type="date"
+					value={value.ccValidity}
+					onChange={(ccValidity) => onChange({ ccValidity })}
+				/>
 			</FieldGroup>
 
 			<YesNoField
 				question={t("enrollment.stepParent.whatsAppConsent")}
 				name="whatsapp-consent"
-				value={whatsApp}
-				onChange={setWhatsApp}
+				value={value.whatsApp}
+				onChange={(whatsApp) => onChange({ whatsApp })}
 			/>
 
-			<NavButtons onBack={onBack} onNext={onNext} canProceed={!!canProceed} />
+			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
 		</FormStep>
 	);
 }

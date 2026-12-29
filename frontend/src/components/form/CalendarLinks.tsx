@@ -1,13 +1,8 @@
+import type { ActivityLink } from "@/api/client";
 import { t } from "@/i18n";
 
-export interface CalendarLink {
-	sport: string;
-	level: string;
-	link: string;
-}
-
 interface CalendarLinksProps {
-	links: CalendarLink[];
+	links: ActivityLink[];
 }
 
 /** A calendar page, drawn in the button's text colour. */

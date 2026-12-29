@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { type AthleteAnswers, EMPTY_ANSWERS, type EnrollmentAnswers } from "../enrollmentAnswers";
 import { StepExtra } from "./StepExtra";
 
 vi.mock("@/hooks/useSchedulesContent", () => ({
@@ -14,18 +15,22 @@ afterEach(() => {
 	cleanup();
 });
 
-function renderStepExtra(overrides: Partial<Parameters<typeof StepExtra>[0]> = {}) {
-	const defaults = {
-		hasSibling: null,
-		setHasSibling: vi.fn(),
-		isCoachChild: null,
-		setIsCoachChild: vi.fn(),
-		athleteName: "João",
-		athleteGender: "M",
-		onBack: vi.fn(),
-		onNext: vi.fn(),
-	};
-	return render(<StepExtra {...defaults} {...overrides} />);
+function renderStepExtra(
+	answers: Partial<EnrollmentAnswers> = {},
+	athlete: Partial<AthleteAnswers> = {},
+) {
+	const actions = { onChange: vi.fn(), onBack: vi.fn(), onNext: vi.fn() };
+	render(
+		<StepExtra
+			answers={{
+				...EMPTY_ANSWERS,
+				...answers,
+				athlete: { ...EMPTY_ANSWERS.athlete, name: "João", gender: "M", ...athlete },
+			}}
+			{...actions}
+		/>,
+	);
+	return actions;
 }
 
 describe("StepExtra", () => {
@@ -81,37 +86,20 @@ describe("StepExtra", () => {
 		);
 	});
 
-	it("should call setHasSibling(true) when Sim is clicked for sibling question", async () => {
-		// Given
-		const setHasSibling = vi.fn();
-		const user = userEvent.setup();
-		renderStepExtra({ setHasSibling });
+	it.each([
+		["sibling", 0, { hasSibling: true }],
+		["coach", 1, { isCoachChild: true }],
+	])("should record a Sim to the %s question", async (_question, position, change) => {
+		const { onChange } = renderStepExtra();
 
-		// When
-		const simButtons = screen.getAllByText("Sim");
-		await user.click(simButtons[0]);
+		await userEvent.click(screen.getAllByText("Sim")[position] as HTMLElement);
 
-		// Then
-		expect(setHasSibling).toHaveBeenCalledWith(true);
-	});
-
-	it("should call setIsCoachChild(true) when Sim is clicked for coach question", async () => {
-		// Given
-		const setIsCoachChild = vi.fn();
-		const user = userEvent.setup();
-		renderStepExtra({ setIsCoachChild });
-
-		// When
-		const simButtons = screen.getAllByText("Sim");
-		await user.click(simButtons[1]);
-
-		// Then
-		expect(setIsCoachChild).toHaveBeenCalledWith(true);
+		expect(onChange).toHaveBeenCalledWith(change);
 	});
 
 	it("should use male article for male athlete", () => {
 		// Given / When
-		renderStepExtra({ athleteName: "Pedro", athleteGender: "M" });
+		renderStepExtra({}, { name: "Pedro", gender: "M" });
 
 		// Then
 		expect(screen.getByText(/O Pedro tem algum/)).toBeInTheDocument();
@@ -119,7 +107,7 @@ describe("StepExtra", () => {
 
 	it("should use female article for female athlete", () => {
 		// Given / When
-		renderStepExtra({ athleteName: "Ana", athleteGender: "F" });
+		renderStepExtra({}, { name: "Ana", gender: "F" });
 
 		// Then
 		expect(screen.getByText(/A Ana tem algum/)).toBeInTheDocument();
@@ -135,12 +123,10 @@ describe("StepExtra", () => {
 
 	it("should call onBack when back button is clicked", async () => {
 		// Given
-		const onBack = vi.fn();
-		const user = userEvent.setup();
-		renderStepExtra({ onBack });
+		const { onBack } = renderStepExtra();
 
 		// When
-		await user.click(screen.getByRole("button", { name: "Voltar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Voltar" }));
 
 		// Then
 		expect(onBack).toHaveBeenCalledTimes(1);

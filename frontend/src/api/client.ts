@@ -126,15 +126,8 @@ export interface CreateEnrollmentRequest {
 	observations?: string;
 }
 
-export interface WhatsAppGroupLink {
-	sport: string;
-	level: string;
-	link: string;
-}
-
-export interface CalendarLink {
-	sport: string;
-	level: string;
+/** An activity's WhatsApp group or Google Calendar. */
+export interface ActivityLink extends ActivitySelection {
 	link: string;
 }
 
@@ -152,9 +145,9 @@ export interface EnrollmentSubmissionResponse {
 	parentId: string;
 	enrollmentCount: number;
 	athleteName: string;
-	whatsappLinks: WhatsAppGroupLink[];
-	calendarLinks?: CalendarLink[];
-	enrollments?: EnrollmentOutcome[];
+	whatsappLinks: ActivityLink[];
+	calendarLinks: ActivityLink[];
+	enrollments: EnrollmentOutcome[];
 	/** Grant for the follow-up document uploads; null when none apply. */
 	uploadToken: string | null;
 }
@@ -308,7 +301,7 @@ export interface AthleteRenewalData {
 	height: number | null;
 	weight: number | null;
 	caldinhasStudent: boolean;
-	educatorChild?: boolean;
+	educatorChild: boolean;
 	parent: ParentRenewalData;
 	documents: DocumentSummary[];
 	alreadyEnrolledInActiveSeason: boolean;

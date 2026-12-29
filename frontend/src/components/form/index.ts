@@ -1,7 +1,6 @@
 export { AthleteTypeahead } from "./AthleteTypeahead";
 export type { AttachmentItem } from "./AttachmentList";
 export { AttachmentList } from "./AttachmentList";
-export type { CalendarLink } from "./CalendarLinks";
 export { CalendarLinks } from "./CalendarLinks";
 export { CcValidityWarning } from "./CcValidityWarning";
 export { CheckboxField } from "./CheckboxField";
@@ -51,6 +50,5 @@ export { Stepper } from "./Stepper";
 export { SummaryRow } from "./SummaryRow";
 export { TextAreaField } from "./TextAreaField";
 export { TextField } from "./TextField";
-export type { WhatsAppGroupLink } from "./WhatsAppGroupLinks";
 export { WhatsAppGroupLinks, WhatsAppIcon } from "./WhatsAppGroupLinks";
 export { YesNoField } from "./YesNoField";

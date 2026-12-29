@@ -1,13 +1,8 @@
+import type { ActivityLink } from "@/api/client";
 import { t } from "@/i18n";
 
-export interface WhatsAppGroupLink {
-	sport: string;
-	level: string;
-	link: string;
-}
-
 interface WhatsAppGroupLinksProps {
-	links: WhatsAppGroupLink[];
+	links: ActivityLink[];
 }
 
 /** WhatsApp's glyph (Simple Icons), drawn in the button's text colour. */

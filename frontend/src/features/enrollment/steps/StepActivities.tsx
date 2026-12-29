@@ -1,14 +1,18 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import type { ActivityGroupResponse } from "@/api/client.ts";
+import type { ActivityGroupResponse, ActivitySelection } from "@/api/client";
 import { FieldGroup, FormField, FormStep, NavButtons, useFormStep } from "@/components/form";
 import { DateInput } from "@/components/form/DateInput";
 import { MultiActivityDiscountNote } from "@/components/MultiActivityDiscountNote";
 import { Button, Dialog, DialogFooter, EmptyState, Icon } from "@/components/ui";
-import { SCHOOL_YEARS, weekdayLabel } from "@/data/constants.ts";
+import { SCHOOL_YEARS, weekdayLabel } from "@/data/constants";
 import { t } from "@/i18n";
+import { isEligible } from "@/utils/activityEligibility";
+import { parseLocalDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { shortName } from "@/utils/shortName";
 import { isPastDate, timesOverlap, yesterdayIso } from "@/utils/validation";
-import type { PreselectedActivity } from "../activityPreselection";
+import { includesActivity, toggleActivity } from "../activitySelection";
+import type { AthleteAnswers } from "../enrollmentAnswers";
 
 // --- Types ---
 
@@ -26,35 +30,32 @@ interface EnrolledActivityInfo {
 	waitlistRank: number | null;
 }
 
+type AgeAnswers = Pick<AthleteAnswers, "birthDate" | "schoolYear">;
+
 interface StepActivitiesProps {
 	activities: ActivityGroupResponse[];
 	loading: boolean;
-	birthYear: number | null;
-	schoolYear: string;
-	selections: { sport: string; level: string }[];
-	setSelections: (v: { sport: string; level: string }[]) => void;
-	athleteName: string;
-	athleteGender: string;
+	/** Who the activities are for: the birth year and school year decide which are open to them. */
+	athlete: AgeAnswers & Pick<AthleteAnswers, "name" | "gender">;
+	/**
+	 * Set when the step opens the enrolment: it first asks the birth date and school year. Left out
+	 * where the athlete is already known.
+	 */
+	onAgeChange?: (change: Partial<AgeAnswers>) => void;
+	selections: ActivitySelection[];
+	setSelections: (v: ActivitySelection[]) => void;
+	/** An activity chosen before the form (Horários, home finder), selected once it's open. */
+	preselect?: ActivitySelection | null;
 	onBack: () => void;
 	onNext: () => void;
+	/** What the athlete already does this season, which can be marked for removal. */
 	enrolledActivities?: EnrolledActivityInfo[];
-	removals?: { sport: string; level: string }[];
-	setRemovals?: (v: { sport: string; level: string }[]) => void;
-	/**
-	 * When the step opens the enrolment, it first asks the birth date and school year that decide
-	 * which activities are open to the child. Left out where the athlete is already known.
-	 */
-	ageQuestion?: {
-		birthDate: string;
-		setBirthDate: (v: string) => void;
-		schoolYear: string;
-		setSchoolYear: (v: string) => void;
-	};
-	/** 1.º–2.º ciclo children see a note about the Hoopi project. */
-	showHoopiInfo?: boolean;
-	/** An activity chosen before the form (Horários, home finder), selected once it's open. */
-	preselect?: PreselectedActivity | null;
+	removals?: ActivitySelection[];
+	setRemovals?: (v: ActivitySelection[]) => void;
 }
+
+/** 1.º–2.º ciclo: the children the Hoopi project is for. */
+const HOOPI_SCHOOL_YEARS = ["ANO_1", "ANO_2", "ANO_3", "ANO_4", "ANO_5", "ANO_6"];
 
 // --- Helpers ---
 
@@ -300,119 +301,72 @@ function ConflictDialog({
 export function StepActivities({
 	activities,
 	loading,
-	birthYear,
-	schoolYear,
+	athlete,
+	onAgeChange,
 	selections,
 	setSelections,
-	athleteName,
-	athleteGender,
+	preselect = null,
 	onBack,
 	onNext,
 	enrolledActivities,
 	removals = [],
 	setRemovals,
-	ageQuestion,
-	showHoopiInfo = false,
-	preselect = null,
 }: Readonly<StepActivitiesProps>) {
+	const { birthDate, schoolYear } = athlete;
+	const name = shortName(athlete.name);
 	const [conflict, setConflict] = useState<ConflictInfo | null>(null);
-	// Set by the club in the admin panel, the same value Horários shows.
 	const preselectApplied = useRef(false);
 
-	function isMarkedForRemoval(info: EnrolledActivityInfo): boolean {
-		return removals.some((r) => r.sport === info.activity.sport && r.level === info.activity.level);
-	}
-
-	function toggleRemoval(info: EnrolledActivityInfo) {
-		if (!setRemovals) return;
-		const key = { sport: info.activity.sport, level: info.activity.level };
-		if (isMarkedForRemoval(info)) {
-			setRemovals(removals.filter((r) => !(r.sport === key.sport && r.level === key.level)));
-		} else {
-			setRemovals([...removals, key]);
-		}
-	}
-
 	const available = useMemo(() => {
-		return activities.filter((a) => {
-			const matchBirth = birthYear ? a.birthYears.includes(birthYear) : false;
-			const matchSchool = a.schoolYears.includes(schoolYear);
-			return matchBirth || matchSchool;
-		});
-	}, [activities, birthYear, schoolYear]);
+		const birthYear = birthDate ? parseLocalDate(birthDate).getFullYear() : null;
+		return activities.filter((a) => isEligible(a, { birthYear, schoolYear }));
+	}, [activities, birthDate, schoolYear]);
 
 	// A changed birth date or school year can close activities already chosen; drop those.
-	const stale = selections.filter(
-		(s) => !available.some((a) => a.sport === s.sport && a.level === s.level),
-	);
+	const stale = selections.filter((s) => !includesActivity(available, s));
 	// biome-ignore lint/correctness/useExhaustiveDependencies: prune only when the open activities change
 	useEffect(() => {
-		if (!loading && ageQuestion && stale.length > 0) {
+		if (!loading && onAgeChange && stale.length > 0) {
 			setSelections(selections.filter((s) => !stale.includes(s)));
 		}
 	}, [available, loading]);
 
-	const preselectOpen = preselect
-		? available.some((a) => a.sport === preselect.sport && a.level === preselect.level)
-		: false;
+	const preselectOpen = preselect !== null && includesActivity(available, preselect);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: apply the pre-chosen activity once
 	useEffect(() => {
 		if (loading || !preselect || !preselectOpen || preselectApplied.current) return;
 		preselectApplied.current = true;
-		if (!selections.some((s) => s.sport === preselect.sport && s.level === preselect.level)) {
-			setSelections([...selections, { sport: preselect.sport, level: preselect.level }]);
-		}
+		if (!includesActivity(selections, preselect)) setSelections([...selections, preselect]);
 	}, [loading, preselectOpen]);
 
-	const selectedActivities = useMemo(
-		() =>
-			available.filter((a) => selections.some((s) => s.sport === a.sport && s.level === a.level)),
-		[available, selections],
-	);
-
-	function isSelected(activity: ActivityGroupResponse): boolean {
-		return selections.some((s) => s.sport === activity.sport && s.level === activity.level);
-	}
-
-	function toggleActivity(activity: ActivityGroupResponse) {
-		const key = { sport: activity.sport, level: activity.level };
-		if (isSelected(activity)) {
-			setSelections(selections.filter((s) => !(s.sport === key.sport && s.level === key.level)));
-		} else {
-			const detected = findConflict(activity, selectedActivities);
-			if (detected) {
-				setConflict(detected);
-			} else {
-				setSelections([...selections, key]);
-			}
-		}
+	function toggle(activity: ActivityGroupResponse) {
+		const chosen = available.filter((a) => includesActivity(selections, a));
+		const detected = includesActivity(selections, activity) ? null : findConflict(activity, chosen);
+		if (detected) setConflict(detected);
+		else setSelections(toggleActivity(selections, activity));
 	}
 
 	function confirmConflict() {
-		if (conflict) {
-			const key = { sport: conflict.incoming.sport, level: conflict.incoming.level };
-			setSelections([...selections, key]);
-			setConflict(null);
-		}
+		if (!conflict) return;
+		setSelections(toggleActivity(selections, conflict.incoming));
+		setConflict(null);
 	}
 
 	if (loading)
 		return <div className="py-10 text-center text-text-muted">{t("common.loading")}</div>;
 
 	const nothingChosen = selections.length === 0 && removals.length === 0;
-	const ageKnown =
-		!ageQuestion ||
-		Boolean(ageQuestion.birthDate && isPastDate(ageQuestion.birthDate) && ageQuestion.schoolYear);
+	const ageKnown = !onAgeChange || Boolean(birthDate && isPastDate(birthDate) && schoolYear);
 	const canProceed = ageKnown && !nothingChosen;
 
 	return (
 		<FormStep
 			title={t("enrollment.stepActivities.title")}
 			subtitle={
-				athleteName
+				name
 					? t("enrollment.stepActivities.subtitle", {
-							article: athleteGender === "M" ? "o" : "a",
-							name: athleteName,
+							article: athlete.gender === "M" ? "o" : "a",
+							name,
 							count: available.length,
 						})
 					: t("enrollment.stepActivities.subtitleNew")
@@ -420,9 +374,11 @@ export function StepActivities({
 		>
 			<MultiActivityDiscountNote />
 
-			{ageQuestion && <AgeQuestion {...ageQuestion} />}
+			{onAgeChange && (
+				<AgeQuestion birthDate={birthDate} schoolYear={schoolYear} onChange={onAgeChange} />
+			)}
 
-			{showHoopiInfo && ageKnown && <HoopiNote />}
+			{onAgeChange && ageKnown && HOOPI_SCHOOL_YEARS.includes(schoolYear) && <HoopiNote />}
 
 			{preselect && ageKnown && !loading && !preselectOpen && (
 				<p className="text-body-sm border-l-4 border-secondary bg-secondary/10 p-3 text-on-surface">
@@ -443,8 +399,8 @@ export function StepActivities({
 									<EnrolledActivityCard
 										key={`enrolled-${info.activity.sport}-${info.activity.level}`}
 										info={info}
-										markedForRemoval={isMarkedForRemoval(info)}
-										onToggle={() => toggleRemoval(info)}
+										markedForRemoval={includesActivity(removals, info.activity)}
+										onToggle={() => setRemovals?.(toggleActivity(removals, info.activity))}
 									/>
 								))}
 							</div>
@@ -456,8 +412,8 @@ export function StepActivities({
 							<ActivityCard
 								key={`${activity.sport}-${activity.level}`}
 								activity={activity}
-								selected={isSelected(activity)}
-								onToggle={() => toggleActivity(activity)}
+								selected={includesActivity(selections, activity)}
+								onToggle={() => toggle(activity)}
 							/>
 						))}
 					</ChooseActivity>
@@ -482,10 +438,9 @@ export function StepActivities({
 /** Birth date and school year: what decides which activities the child can join. */
 function AgeQuestion({
 	birthDate,
-	setBirthDate,
 	schoolYear,
-	setSchoolYear,
-}: Readonly<NonNullable<StepActivitiesProps["ageQuestion"]>>) {
+	onChange,
+}: Readonly<AgeAnswers & { onChange: (change: Partial<AgeAnswers>) => void }>) {
 	return (
 		<FieldGroup legend={t("enrollment.stepActivities.ageLegend")} className="sm:grid-cols-2">
 			<FormField
@@ -500,7 +455,7 @@ function AgeQuestion({
 						{...control}
 						value={birthDate}
 						max={yesterdayIso()}
-						onChange={(e) => setBirthDate(e.target.value)}
+						onChange={(e) => onChange({ birthDate: e.target.value })}
 						className="form-input"
 					/>
 				)}
@@ -514,7 +469,7 @@ function AgeQuestion({
 					<select
 						{...control}
 						value={schoolYear}
-						onChange={(e) => setSchoolYear(e.target.value)}
+						onChange={(e) => onChange({ schoolYear: e.target.value })}
 						className="form-input"
 					>
 						<option value="">{t("enrollment.stepAthlete.schoolYearPlaceholder")}</option>
