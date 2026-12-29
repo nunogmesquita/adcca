@@ -150,13 +150,24 @@ export async function fetchEquipmentItemsForAthlete(
  */
 export async function submitEquipmentOrder(
 	request: CreateEquipmentOrderRequest,
-	token?: string,
+	token: string | undefined,
 ): Promise<EquipmentOrderResponse> {
 	const headers: Record<string, string> = { "Content-Type": "application/json" };
 	if (token) headers["X-Parent-Verification"] = token;
 	const response = await publicFetch(`${API_BASE_URL}/api/v1/equipment/orders`, {
 		method: "POST",
 		headers,
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+/** Create an order for an athlete, a coach or someone else (admin) */
+export async function createEquipmentOrder(
+	request: CreateEquipmentOrderRequest,
+): Promise<EquipmentOrderResponse> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders`, {
+		method: "POST",
 		body: JSON.stringify(request),
 	});
 	return response.json();

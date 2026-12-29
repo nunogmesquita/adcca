@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import type { AthleteSearchResult } from "@/api/client";
 import type { Coach } from "@/api/coaches";
 import {
+	createEquipmentOrder,
 	type EquipmentItem,
 	fetchEquipmentItems,
 	fetchKitGroups,
 	type KitGroupResponse,
 	type OrderItemDto,
-	submitEquipmentOrder,
 } from "@/api/equipment";
 import { AthleteTypeahead, CoachTypeahead } from "@/components/form";
 import { BackLink, Button, LoadingState, PageHeader } from "@/components/ui";
@@ -123,7 +123,7 @@ export function CreateEquipmentOrderForm({
 		setSubmitting(true);
 		setError(null);
 		try {
-			const result = await submitEquipmentOrder({
+			const result = await createEquipmentOrder({
 				athleteId: recipientType === "athlete" ? athlete?.id : undefined,
 				coachId: recipientType === "coach" ? coach?.id : undefined,
 				recipientName: recipientType === "other" ? recipientName.trim() : undefined,
