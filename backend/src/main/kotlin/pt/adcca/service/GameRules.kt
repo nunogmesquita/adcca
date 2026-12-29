@@ -18,9 +18,16 @@ object GameRules {
     val HOME_MAPS_URL: String = searchUrl(HOME_VENUE)
 
     private const val FUTSAL_MINUTES = 90L
+    private const val LIVE_MINUTES = 150L
     private val FUTSAL_LENGTH: Duration = Duration.ofMinutes(FUTSAL_MINUTES)
     private val VOLLEYBALL_LENGTH: Duration = Duration.ofHours(2)
     private val TBD_TIME: LocalTime = LocalTime.NOON
+
+    /**
+     * How long after kick-off a game still being recorded live counts as under way: a coach who never
+     * ends it does not leave it running for good.
+     */
+    val LIVE_FOR: Duration = Duration.ofMinutes(LIVE_MINUTES)
 
     /** How long a game takes on the calendar: 1h30 for futsal, 2h for volleyball. */
     fun lengthOf(sport: String): Duration =

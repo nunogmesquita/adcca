@@ -102,4 +102,10 @@ enum class TransactionStatus {
      * to the parent's credit, or is owed back to the buyer.
      */
     CREDITED,
+    ;
+
+    companion object {
+        /** The money arrived. */
+        val SETTLED = setOf(PAID, CREDITED)
+    }
 }

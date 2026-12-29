@@ -178,8 +178,4 @@ class ParentPortalPaperworkService(
         }
         changeLog.record(parent.id!!, athlete.id, ParentChangeKind.DOCUMENT, ParentChangeActor.PARENT, changes)
     }
-
-    private companion object {
-        val PARENT_DOCUMENTS = setOf(DocumentType.PHOTO, DocumentType.CITIZEN_CARD)
-    }
 }

@@ -68,6 +68,9 @@ import pt.adcca.service.DocumentService
 import pt.adcca.service.SportRules
 import pt.adcca.service.cc.CcExpiryService
 
+/** What a parent hands in for a child, and may see and take away in the portal. */
+internal val PARENT_DOCUMENTS = setOf(DocumentType.PHOTO, DocumentType.CITIZEN_CARD)
+
 /** The parent portal's read-only views of one family: the parent, the children, orders and camps. */
 @Service
 @Suppress("LongParameterList", "TooManyFunctions")
@@ -439,8 +442,6 @@ class ParentPortalService(
 
     private companion object {
         val LIVE = setOf(EnrollmentStatus.ACTIVE, EnrollmentStatus.WAITLISTED)
-
-        val PARENT_DOCUMENTS = setOf(DocumentType.PHOTO, DocumentType.CITIZEN_CARD)
         val LISBON: ZoneId = ZoneId.of("Europe/Lisbon")
         const val MONTH_KEY_LENGTH = 7
     }

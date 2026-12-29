@@ -28,15 +28,11 @@ class IfthenpayFailureRecorder(
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     fun markFailed(orderId: String) {
         val transaction = transactionRepository.findByOrderId(orderId) ?: return
-        if (transaction.status in SETTLED) {
+        if (transaction.status in TransactionStatus.SETTLED) {
             log.error("Rejected callback for already-settled orderId={} ({}); status kept", orderId, transaction.status)
             return
         }
         transaction.status = TransactionStatus.FAILED
         transactionRepository.save(transaction)
-    }
-
-    private companion object {
-        val SETTLED = setOf(TransactionStatus.PAID, TransactionStatus.CREDITED)
     }
 }

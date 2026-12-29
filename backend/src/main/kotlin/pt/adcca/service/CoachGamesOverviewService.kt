@@ -60,7 +60,7 @@ class CoachGamesOverviewService(
     }
 
     private fun lastOf(game: TeamEvent, d: GameDetails, now: Instant): LastGameDto {
-        val live = d.liveState == LiveState.IN_PROGRESS && Duration.between(game.startsAt, now) < LIVE_FOR
+        val live = d.liveState == LiveState.IN_PROGRESS && Duration.between(game.startsAt, now) < GameRules.LIVE_FOR
         return LastGameDto(
             eventId = game.id!!,
             startsAt = game.startsAt,
@@ -88,10 +88,5 @@ class CoachGamesOverviewService(
             venue = d.venue,
             calledUp = callUp?.players?.size ?: 0,
         )
-    }
-
-    private companion object {
-        /** How long after kickoff a game still being recorded counts as being played. */
-        val LIVE_FOR: Duration = Duration.ofMinutes(150)
     }
 }

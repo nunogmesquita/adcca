@@ -12,7 +12,6 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.EquipmentOrderStatus
-import pt.adcca.model.OrderItem
 import pt.adcca.model.ShopOrder
 import pt.adcca.model.ShopRefundSource
 import pt.adcca.model.TransactionStatus
@@ -122,7 +121,7 @@ class ShopOrderAdminService(
         var sent = 0
         var failed = 0
         val sendable = orders.mapNotNull { order ->
-            val lines = pickupLines(order, lineIndexes)
+            val lines = EquipmentDelivery.stillToHandOver(order, lineIndexes)
             val ready = order.paidAt != null && order.status != EquipmentOrderStatus.CANCELLED && lines.isNotEmpty()
             if (ready && order.buyerEmail != null) order to lines else null
         }
@@ -189,13 +188,6 @@ class ShopOrderAdminService(
         val owed = refunds.oweCancelled(order)
         log.info("Loja order {} cancelled; {} owed back", order.orderNumber, owed)
         emailService.sendShopOrderCancelled(order, owed)
-    }
-
-    private fun pickupLines(order: ShopOrder, lineIndexes: List<Int>?): List<OrderItem> {
-        if (lineIndexes != null && lineIndexes.any { it !in order.items.indices }) {
-            throw BadRequestException(Messages.EQUIPMENT_DELIVERY_LINE_INVALID)
-        }
-        return order.items.filterIndexed { i, line -> !line.delivered && (lineIndexes == null || i in lineIndexes) }
     }
 
     private fun locked(id: UUID): ShopOrder =
