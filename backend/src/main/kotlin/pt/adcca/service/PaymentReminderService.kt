@@ -23,7 +23,7 @@ data class ReminderResult(
 
 /**
  * Sends payment reminders for unpaid (SENT / OVERDUE) invoices. Shared by the scheduled
- * [PaymentReminderScheduler] and the manual admin triggers so the automated and on-demand paths
+ * [PaymentReminderScheduler] and the manual admin trigger so the automated and on-demand paths
  * behave identically. Sends are throttled to stay within the SES send rate, mirroring the bulk
  * pattern in [EquipmentOrderService].
  */
@@ -44,10 +44,6 @@ class PaymentReminderService(
 
     /** Statuses considered unpaid-and-reminder-eligible. */
     private val reminderStatuses = listOf(InvoiceStatus.SENT, InvoiceStatus.OVERDUE)
-
-    /** Sends reminders for every currently unpaid (SENT / OVERDUE) invoice. */
-    fun sendRemindersForAllUnpaid(): ReminderResult =
-        send(invoiceRepository.findByStatusIn(reminderStatuses).mapNotNull { it.id })
 
     /**
      * The daily sweep. Marks SENT invoices whose due date has passed as OVERDUE, then reminds every

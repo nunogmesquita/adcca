@@ -10,13 +10,10 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
-import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.TestClock
@@ -75,50 +72,25 @@ class PaymentReminderServiceTest {
     }
 
     @Test
-    fun `sendRemindersForAllUnpaid sends one reminder per unpaid invoice`() {
-        val invoices = listOf(invoice(InvoiceStatus.SENT), invoice(InvoiceStatus.OVERDUE))
-        whenever(invoiceRepository.findByStatusIn(any())).thenReturn(invoices)
-        whenever(paymentNoticeService.sendReminder(any())).thenReturn(true)
-
-        val result = service.sendRemindersForAllUnpaid()
-
-        assertEquals(2, result.sent)
-        assertEquals(0, result.skipped)
-        assertEquals(0, result.failed)
-        verify(paymentNoticeService, times(2)).sendReminder(any())
-        invoices.forEach { assertNotNull(it.lastReminderAt) }
-    }
-
-    @Test
-    fun `sendRemindersForAllUnpaid counts a disabled or templateless send as skipped`() {
+    fun `a disabled or templateless send counts as skipped and leaves lastReminderAt untouched`() {
         val inv = invoice(InvoiceStatus.SENT)
-        whenever(invoiceRepository.findByStatusIn(any())).thenReturn(listOf(inv))
+        whenever(invoiceRepository.existsById(inv.id!!)).thenReturn(true)
         whenever(paymentNoticeService.sendReminder(any())).thenReturn(false)
 
-        val result = service.sendRemindersForAllUnpaid()
+        val result = service.sendReminderForInvoice(inv.id!!)
 
         assertEquals(0, result.sent)
         assertEquals(1, result.skipped)
-    }
-
-    @Test
-    fun `a reminder that was not sent leaves lastReminderAt untouched`() {
-        val inv = invoice(InvoiceStatus.SENT)
-        whenever(invoiceRepository.findByStatusIn(any())).thenReturn(listOf(inv))
-        whenever(paymentNoticeService.sendReminder(any())).thenReturn(false)
-
-        service.sendRemindersForAllUnpaid()
-
         assertNull(inv.lastReminderAt)
     }
 
     @Test
-    fun `sendRemindersForAllUnpaid counts a thrown send as failed`() {
+    fun `sendReminderForInvoice counts a thrown send as failed`() {
         val inv = invoice(InvoiceStatus.OVERDUE)
-        whenever(invoiceRepository.findByStatusIn(any())).thenReturn(listOf(inv))
+        whenever(invoiceRepository.existsById(inv.id!!)).thenReturn(true)
         whenever(paymentNoticeService.sendReminder(any())).thenThrow(RuntimeException("SES down"))
 
-        val result = service.sendRemindersForAllUnpaid()
+        val result = service.sendReminderForInvoice(inv.id!!)
 
         assertEquals(0, result.sent)
         assertEquals(1, result.failed)

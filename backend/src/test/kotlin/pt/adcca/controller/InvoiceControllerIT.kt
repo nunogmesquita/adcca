@@ -174,19 +174,6 @@ class InvoiceControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `POST remind all saves what the reminders prepared`() {
-        val invoice = createInvoice()
-
-        mockMvc.post("/api/v1/admin/invoices/remind")
-            .andExpect {
-                status { isOk() }
-                jsonPath("$.failed") { value(0) }
-            }
-
-        assertEquals(true, invoiceRepository.findById(invoice.id!!).orElseThrow().paymentNoteNumber != null)
-    }
-
-    @Test
     fun `POST run-batch sends a club catch-up invoice whose delivery failed`() {
         // A catch-up invoice made two hours ago and never sent: off-cycle, still DRAFT.
         val unsent = createInvoice().apply {
