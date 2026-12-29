@@ -13,7 +13,8 @@ interface CoachTeamsSectionProps {
 
 /** The teams the person is on in a season (the active one to start with), and their role in each. */
 export function CoachTeamsSection({ coachId }: Readonly<CoachTeamsSectionProps>) {
-	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
+	const season = useSeasonSelection();
+	const { selectedSeason } = season;
 	const [teams, setTeams] = useState<CoachTeam[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
@@ -35,7 +36,7 @@ export function CoachTeamsSection({ coachId }: Readonly<CoachTeamsSectionProps>)
 
 	return (
 		<div className="space-y-3">
-			<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
+			<SeasonSelector season={season} />
 			{error && <LoadError message={error} />}
 			{!error && teams === null && <LoadingState />}
 			{teams?.length === 0 && (

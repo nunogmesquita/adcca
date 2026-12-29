@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
 	bulkDeleteEquipmentOrders,
@@ -6,17 +6,16 @@ import {
 	type EquipmentOrderResponse,
 	sendEquipmentPickupEmailsBulk,
 } from "@/api/equipment";
-import { DataTable } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";
-import { Button, EmptyState, LoadingState } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { statusLabel } from "@/components/ui/status";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
-import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
-import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { AdminListState } from "@/features/admin/shared/AdminListState";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
-import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
+import { useSeasonalAdminList } from "@/features/admin/shared/useSeasonalAdminList";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -33,9 +32,10 @@ import { useOrderBulkActions } from "./useOrderBulkActions";
 
 export function EquipmentOrdersPage() {
 	const navigate = useNavigate();
-	const list = useAdminList<EquipmentOrderResponse, EquipmentOrderSortField>(equipmentOrdersConfig);
-	const { seasons, selectedSeason, setSelectedSeason } =
-		useRememberedSeasonSelection("equipamentos");
+	const list = useSeasonalAdminList<EquipmentOrderResponse, EquipmentOrderSortField>(
+		equipmentOrdersConfig,
+		"equipamentos",
+	);
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const bulk = useBulkDelete({
 		removeMany: bulkDeleteEquipmentOrders,
@@ -46,17 +46,11 @@ export function EquipmentOrdersPage() {
 		refresh: list.refresh,
 	});
 
-	// Drive the list's season (and its re-fetch) from the shared selector.
-	useEffect(() => {
-		if (selectedSeason) list.setSelectedSeason(selectedSeason);
-	}, [selectedSeason, list.setSelectedSeason]);
 	const [showExportDialog, setShowExportDialog] = useState(false);
 	// The notification bell links here to put a kit right.
 	const [searchParams, setSearchParams] = useSearchParams();
 	const configTab = searchParams.get("config") === "kits" ? "kits" : null;
 	const [showConfigDialog, setShowConfigDialog] = useState(configTab !== null);
-
-	const filters = equipmentOrdersConfig.filters ?? [];
 
 	// Detailed export: one row per order with expanded item detail columns
 	const detailedExportColumns: ExportColumn[] = useMemo(
@@ -112,65 +106,13 @@ export function EquipmentOrdersPage() {
 		);
 	}
 
-	let content: ReactNode;
-	if (list.noActiveSeason) {
-		content = <NoActiveSeasonState className="mt-6" />;
-	} else if (list.loading) {
-		content = <LoadingState className="mt-6" />;
-	} else if (list.error) {
-		content = <EmptyState message={list.error} variant="card" className="mt-6" />;
-	} else if (list.items.length === 0) {
-		content = <EmptyState message={t("admin.equipment.emptyState")} className="mt-6" />;
-	} else {
-		content = (
-			<div className="mt-6">
-				<AdminFilterBar
-					search={list.search}
-					onSearchChange={list.setSearch}
-					searchPlaceholder={equipmentOrdersConfig.searchPlaceholder}
-					hasActiveFilters={list.hasActiveFilters}
-					onClearFilters={list.clearFilters}
-					filters={filters}
-					filterValues={list.filterValues}
-					onFilterChange={list.setFilterValue}
-					filterOptions={list.filterOptions}
-					resultCount={list.filtered.length}
-				/>
-
-				{orderActions.feedback}
-
-				<DataTable
-					columns={equipmentOrdersConfig.columns}
-					grouping={equipmentOrdersConfig.grouping}
-					rows={list.sorted}
-					renderCell={renderEquipmentOrderCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
-					rowHref={(order) => `/admin/equipamentos/${order.id}`}
-					exportTitle={t("admin.equipment.ordersExportTitle")}
-					exportColumns={detailedExportColumns}
-					exportData={detailedExportData}
-					entityLabel={t("admin.equipment.entityLabel")}
-					totalCount={list.items.length}
-					bulkActions={orderActions.bulkActions}
-					onBulkDelete={bulk.onBulkDelete}
-				/>
-				{bulk.resultDialog}
-				{orderActions.dialog}
-			</div>
-		);
-	}
-
 	return (
 		<AdminListPage
 			title={t("admin.equipment.title")}
 			subtitle={t("admin.equipment.subtitle")}
 			createLabel={t("admin.equipment.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
-			seasonSelector={
-				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
-			}
+			seasonSelector={<SeasonSelector season={list.season} />}
 			menuActions={[
 				{
 					key: "config",
@@ -197,7 +139,25 @@ export function EquipmentOrdersPage() {
 			}
 		>
 			<EquipmentTabs />
-			{content}
+			<AdminListState list={list} emptyMessage={t("admin.equipment.emptyState")} className="mt-6">
+				<AdminFilterBar list={list} />
+
+				{orderActions.feedback}
+
+				<AdminListTable
+					list={list}
+					renderCell={renderEquipmentOrderCell}
+					rowHref={(order) => `/admin/equipamentos/${order.id}`}
+					exportTitle={t("admin.equipment.ordersExportTitle")}
+					exportColumns={detailedExportColumns}
+					exportData={detailedExportData}
+					entityLabel={t("admin.equipment.entityLabel")}
+					bulkActions={orderActions.bulkActions}
+					onBulkDelete={bulk.onBulkDelete}
+				/>
+				{bulk.resultDialog}
+				{orderActions.dialog}
+			</AdminListState>
 			<EquipmentExportDialog
 				open={showExportDialog}
 				onClose={() => setShowExportDialog(false)}

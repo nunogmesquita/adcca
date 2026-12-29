@@ -1,15 +1,13 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { bulkDeleteAdminEnrollments, type EnrollmentSubmissionAdmin } from "@/api/enrollments";
-import { DataTable } from "@/components/table/DataTable";
-import { EmptyState, LoadingState } from "@/components/ui";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
-import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
-import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { AdminListState } from "@/features/admin/shared/AdminListState";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
-import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
+import { useSeasonalAdminList } from "@/features/admin/shared/useSeasonalAdminList";
 import { t } from "@/i18n";
 import { CreateEnrollmentForm } from "./CreateEnrollmentForm";
 import { EnrollmentForm } from "./EnrollmentForm";
@@ -29,7 +27,10 @@ export function EnrollmentsPage() {
 	);
 	const [showCreateForm, setShowCreateForm] = useState(!!preselectedAthleteId);
 
-	const list = useAdminList<EnrollmentSubmissionAdmin, EnrollmentSortField>(enrollmentsConfig);
+	const list = useSeasonalAdminList<EnrollmentSubmissionAdmin, EnrollmentSortField>(
+		enrollmentsConfig,
+		"inscricoes",
+	);
 
 	const bulk = useBulkDelete({
 		removeMany: bulkDeleteAdminEnrollments,
@@ -39,12 +40,6 @@ export function EnrollmentsPage() {
 		},
 		refresh: list.refresh,
 	});
-
-	const season = useRememberedSeasonSelection("inscricoes");
-	const seasons = season.seasons;
-	useEffect(() => {
-		if (season.selectedSeason) list.setSelectedSeason(season.selectedSeason);
-	}, [season.selectedSeason, list.setSelectedSeason]);
 
 	// Handle URL id param for editing
 	useEffect(() => {
@@ -85,70 +80,27 @@ export function EnrollmentsPage() {
 		);
 	}
 
-	const filters = enrollmentsConfig.filters ?? [];
-
-	let content: ReactNode;
-	if (season.loadFailed) {
-		content = <EmptyState message={t("common.loadError")} variant="card" className="mt-6" />;
-	} else if (list.noActiveSeason) {
-		content = <NoActiveSeasonState className="mt-6" />;
-	} else if (list.loading) {
-		content = <LoadingState className="mt-6" />;
-	} else if (list.error) {
-		content = <EmptyState message={list.error} variant="card" className="mt-6" />;
-	} else if (list.items.length === 0) {
-		content = <EmptyState message={t("admin.enrollments.emptyState")} className="mt-6" />;
-	} else {
-		content = (
-			<div className="mt-6">
-				<AdminFilterBar
-					search={list.search}
-					onSearchChange={list.setSearch}
-					searchPlaceholder={enrollmentsConfig.searchPlaceholder}
-					hasActiveFilters={list.hasActiveFilters}
-					onClearFilters={list.clearFilters}
-					filters={filters}
-					filterValues={list.filterValues}
-					onFilterChange={list.setFilterValue}
-					filterOptions={list.filterOptions}
-					resultCount={list.filtered.length}
-				/>
-
-				<DataTable
-					columns={enrollmentsConfig.columns}
-					rows={list.sorted}
-					renderCell={renderEnrollmentCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
-					rowHref={(e) => `/admin/inscricoes/${e.id}`}
-					exportTitle={t("admin.enrollments.exportTitle", { season: list.selectedSeason })}
-					exportColumns={list.exportColumns}
-					exportData={list.exportData}
-					entityLabel={t("admin.enrollments.entityLabel")}
-					totalCount={list.items.length}
-					onBulkDelete={bulk.onBulkDelete}
-				/>
-				{bulk.resultDialog}
-			</div>
-		);
-	}
-
 	return (
 		<AdminListPage
 			title={t("admin.enrollments.title")}
 			subtitle={t("admin.enrollments.subtitle")}
 			createLabel={t("admin.enrollments.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
-			seasonSelector={
-				<SeasonSelector
-					seasons={seasons}
-					selected={list.selectedSeason}
-					onSelect={season.setSelectedSeason}
-				/>
-			}
+			seasonSelector={<SeasonSelector season={list.season} />}
 		>
-			{content}
+			<AdminListState list={list} emptyMessage={t("admin.enrollments.emptyState")} className="mt-6">
+				<AdminFilterBar list={list} />
+
+				<AdminListTable
+					list={list}
+					renderCell={renderEnrollmentCell}
+					rowHref={(e) => `/admin/inscricoes/${e.id}`}
+					exportTitle={t("admin.enrollments.exportTitle", { season: list.selectedSeason })}
+					entityLabel={t("admin.enrollments.entityLabel")}
+					onBulkDelete={bulk.onBulkDelete}
+				/>
+				{bulk.resultDialog}
+			</AdminListState>
 		</AdminListPage>
 	);
 }

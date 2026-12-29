@@ -41,7 +41,8 @@ export function TeamsPage() {
 	const [error, setError] = useState<string | null>(null);
 	const { status: seasonStatus } = useActiveSeasonStatus();
 	// Starts on the active season; the selector shows another one's teams.
-	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("equipas");
+	const season = useRememberedSeasonSelection("equipas");
+	const { selectedSeason } = season;
 	const seasonReady =
 		seasonStatus !== "loading" && seasonStatus !== "none" && selectedSeason !== "";
 
@@ -310,9 +311,7 @@ export function TeamsPage() {
 		<AdminListPage
 			title={t("admin.teams.title")}
 			subtitle={t("admin.teams.subtitle")}
-			seasonSelector={
-				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
-			}
+			seasonSelector={<SeasonSelector season={season} />}
 			createLabel={t("admin.teams.createBtn")}
 			onCreate={() => setShowCreateDialog(true)}
 		>

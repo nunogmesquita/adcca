@@ -1,14 +1,14 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import {
 	createCategory,
 	deleteCategory,
 	type FinancialCategory,
 	updateCategory,
 } from "@/api/financial";
-import { DataTable } from "@/components/table/DataTable";
-import { EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { AdminListState } from "@/features/admin/shared/AdminListState";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { t } from "@/i18n";
@@ -38,49 +38,6 @@ export function FinancialCategoriesPage() {
 		list.setItems((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
 	}
 
-	let content: ReactNode;
-	if (list.loading) {
-		content = <LoadingState />;
-	} else if (list.error) {
-		content = <EmptyState message={list.error} variant="card" />;
-	} else if (list.items.length === 0) {
-		content = <EmptyState message={t("common.noResults")} />;
-	} else {
-		content = (
-			<>
-				<AdminFilterBar
-					search={list.search}
-					onSearchChange={list.setSearch}
-					searchPlaceholder={categoriesConfig.searchPlaceholder}
-					hasActiveFilters={list.hasActiveFilters}
-					onClearFilters={list.clearFilters}
-					filters={categoriesConfig.filters ?? []}
-					filterValues={list.filterValues}
-					onFilterChange={list.setFilterValue}
-					filterOptions={list.filterOptions}
-					resultCount={list.filtered.length}
-				/>
-
-				<DataTable
-					columns={categoriesConfig.columns}
-					rows={list.sorted}
-					renderCell={renderCategoryCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
-					onRowClick={(c) => setEditingCategory(c)}
-					exportTitle={t("admin.financial.categories.title")}
-					exportColumns={list.exportColumns}
-					exportData={list.exportData}
-					entityLabel={t("admin.financial.categories.entityLabel")}
-					totalCount={list.items.length}
-					onBulkDelete={bulk.onBulkDelete}
-				/>
-				{bulk.resultDialog}
-			</>
-		);
-	}
-
 	return (
 		<AdminListPage
 			title={t("admin.financial.categories.title")}
@@ -88,7 +45,19 @@ export function FinancialCategoriesPage() {
 			createLabel={t("admin.financial.categories.create")}
 			onCreate={() => setShowCreateDialog(true)}
 		>
-			{content}
+			<AdminListState list={list} emptyMessage={t("common.noResults")}>
+				<AdminFilterBar list={list} />
+
+				<AdminListTable
+					list={list}
+					renderCell={renderCategoryCell}
+					onRowClick={(c) => setEditingCategory(c)}
+					exportTitle={t("admin.financial.categories.title")}
+					entityLabel={t("admin.financial.categories.entityLabel")}
+					onBulkDelete={bulk.onBulkDelete}
+				/>
+				{bulk.resultDialog}
+			</AdminListState>
 
 			<CategoryFormDialog
 				open={showCreateDialog}

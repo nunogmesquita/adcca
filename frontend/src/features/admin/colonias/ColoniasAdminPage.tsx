@@ -7,12 +7,12 @@ import {
 	openColoniasEdition,
 } from "@/api/adminColonias";
 import type { ColoniasEdition, ColoniasEnrollmentResponse } from "@/api/colonias";
-import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState, Icon, LoadingState } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { CampRefundsPanel } from "@/features/admin/shared/CampRefundsPanel";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
@@ -27,7 +27,8 @@ import {
 
 export function ColoniasAdminPage() {
 	const navigate = useNavigate();
-	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("colonias");
+	const season = useRememberedSeasonSelection("colonias");
+	const { selectedSeason } = season;
 	const [editions, setEditions] = useState<ColoniasEdition[]>([]);
 	const [loadingEditions, setLoadingEditions] = useState(false);
 
@@ -76,8 +77,6 @@ export function ColoniasAdminPage() {
 		refresh: list.refresh,
 	});
 
-	const filters = config.filters ?? [];
-
 	let content: ReactNode;
 	if (loadingEditions || list.loading) {
 		content = <LoadingState className="mt-6" />;
@@ -101,33 +100,14 @@ export function ColoniasAdminPage() {
 	} else {
 		content = (
 			<div className="mt-4">
-				<AdminFilterBar
-					search={list.search}
-					onSearchChange={list.setSearch}
-					searchPlaceholder={config.searchPlaceholder}
-					hasActiveFilters={list.hasActiveFilters}
-					onClearFilters={list.clearFilters}
-					filters={filters}
-					filterValues={list.filterValues}
-					onFilterChange={list.setFilterValue}
-					filterOptions={list.filterOptions}
-					resultCount={list.filtered.length}
-				/>
+				<AdminFilterBar list={list} />
 
-				<DataTable
-					columns={config.columns}
-					grouping={config.grouping}
-					rows={list.sorted}
+				<AdminListTable
+					list={list}
 					renderCell={renderColoniasEnrollmentCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
 					rowHref={(e) => `/admin/colonias/${e.id}`}
 					exportTitle={`${t("admin.colonias.title")} - ${currentEdition.name} - ${selectedSeason}`}
-					exportColumns={list.exportColumns}
-					exportData={list.exportData}
 					entityLabel={t("admin.colonias.entityLabel")}
-					totalCount={list.items.length}
 					onBulkDelete={bulk.onBulkDelete}
 				/>
 				{bulk.resultDialog}
@@ -145,9 +125,7 @@ export function ColoniasAdminPage() {
 					? () => navigate(`/admin/colonias/new?edition=${currentEdition.id}`)
 					: undefined
 			}
-			seasonSelector={
-				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
-			}
+			seasonSelector={<SeasonSelector season={season} />}
 		>
 			{/* Edition info bar */}
 			{currentEdition && (

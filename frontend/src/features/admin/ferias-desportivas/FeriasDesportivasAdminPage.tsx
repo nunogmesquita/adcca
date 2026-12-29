@@ -14,7 +14,6 @@ import {
 	type FeriasDesportivasEnrollmentResponse,
 	type FeriasDesportivasType,
 } from "@/api/feriasDesportivas";
-import { DataTable } from "@/components/table/DataTable";
 import {
 	Button,
 	ConfirmDialog,
@@ -28,6 +27,7 @@ import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { CampRefundsPanel } from "@/features/admin/shared/CampRefundsPanel";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
@@ -61,7 +61,8 @@ export function defaultTab(
 
 export function FeriasDesportivasAdminPage() {
 	const navigate = useNavigate();
-	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("ferias");
+	const season = useRememberedSeasonSelection("ferias");
+	const { selectedSeason } = season;
 	const [activeTab, setActiveTab] = useState<FeriasDesportivasType>("SEPTEMBER");
 	const [editions, setEditions] = useState<FeriasDesportivasEdition[]>([]);
 	const [loadingEditions, setLoadingEditions] = useState(false);
@@ -119,8 +120,6 @@ export function FeriasDesportivasAdminPage() {
 		refresh: list.refresh,
 	});
 
-	const filters = config.filters ?? [];
-
 	let content: ReactNode;
 	if (loadingEditions || list.loading) {
 		content = <LoadingState className="mt-6" />;
@@ -150,33 +149,14 @@ export function FeriasDesportivasAdminPage() {
 	} else {
 		content = (
 			<div className="mt-4">
-				<AdminFilterBar
-					search={list.search}
-					onSearchChange={list.setSearch}
-					searchPlaceholder={config.searchPlaceholder}
-					hasActiveFilters={list.hasActiveFilters}
-					onClearFilters={list.clearFilters}
-					filters={filters}
-					filterValues={list.filterValues}
-					onFilterChange={list.setFilterValue}
-					filterOptions={list.filterOptions}
-					resultCount={list.filtered.length}
-				/>
+				<AdminFilterBar list={list} />
 
-				<DataTable
-					columns={config.columns}
-					grouping={config.grouping}
-					rows={list.sorted}
+				<AdminListTable
+					list={list}
 					renderCell={renderFeriasEnrollmentCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
 					rowHref={(e) => `/admin/ferias-desportivas/${e.id}`}
 					exportTitle={`${t("admin.feriasDesportivas.title")} - ${FERIAS_TYPE_LABELS[activeTab]} - ${selectedSeason}`}
-					exportColumns={list.exportColumns}
-					exportData={list.exportData}
 					entityLabel={t("admin.feriasDesportivas.entityLabel")}
-					totalCount={list.items.length}
 					onBulkDelete={bulk.onBulkDelete}
 				/>
 				{bulk.resultDialog}
@@ -241,9 +221,7 @@ export function FeriasDesportivasAdminPage() {
 					? () => navigate(`/admin/ferias-desportivas/new?edition=${currentEdition.id}`)
 					: undefined
 			}
-			seasonSelector={
-				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
-			}
+			seasonSelector={<SeasonSelector season={season} />}
 		>
 			{/* Tab bar: one line that scrolls sideways on narrow phones rather than breaking words. */}
 			<div className="-mx-4 flex items-center gap-1 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">

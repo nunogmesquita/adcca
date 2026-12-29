@@ -1,23 +1,17 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { archiveAthlete, cancelSeason } from "@/api/athleteLifecycle";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { fetchAthleteById, fetchAthletes } from "@/api/athletes";
-import { DataTable } from "@/components/table/DataTable";
 import { resultCountLabel } from "@/components/table/resultCountLabel";
-import {
-	Alert,
-	Button,
-	EmptyState,
-	LoadingState,
-	type MenuAction,
-	PersonGrid,
-} from "@/components/ui";
+import { Alert, Button, type MenuAction, PersonGrid } from "@/components/ui";
 import { ListViewToggle } from "@/components/ui/ListViewToggle";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { AdminListState } from "@/features/admin/shared/AdminListState";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { BulkDocumentDownloadDialog } from "@/features/admin/shared/BulkDocumentDownloadDialog";
 import {
 	BulkPdfDialog,
@@ -29,12 +23,10 @@ import {
 	buildDocumentFilename,
 	fetchEntityDocumentUrl,
 } from "@/features/admin/shared/documentUrlHelpers";
-import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { peopleExportSubsets } from "@/features/admin/shared/peopleExportSubsets";
-import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
+import { useSeasonalAdminList } from "@/features/admin/shared/useSeasonalAdminList";
 import { useListView } from "@/hooks/useListView";
-import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import type { ExameMedicoData } from "@/utils/fillExameMedico";
 import {
@@ -105,8 +97,9 @@ export function AthletesPage() {
 		[],
 	);
 
-	const list = useAdminList<AthleteListItem, AthleteSortField>(
+	const list = useSeasonalAdminList<AthleteListItem, AthleteSortField>(
 		showArchived ? archivedConfig : athletesConfig,
+		"atletas",
 	);
 	// The same "by sport" and "by athlete" choices as the staff export.
 	const exportSubsets = useMemo(
@@ -119,7 +112,7 @@ export function AthletesPage() {
 		[list.items],
 	);
 
-	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("atletas");
+	const { seasons, selectedSeason } = list.season;
 	const activeSeasonName = seasons.find((s) => s.active)?.name;
 	// Another season than the active one: removing leaves only that season (its enrollments are
 	// cancelled, the athlete stays). Before the active season, it is history: nothing to archive.
@@ -143,11 +136,6 @@ export function AthletesPage() {
 	useEffect(() => {
 		if (ccParam === CC_ALERT_FILTER) list.setFilterValue("cc", CC_ALERT_FILTER);
 	}, [ccParam, list.setFilterValue]);
-
-	// Drive the list's season (and its re-fetch) from the shared selector.
-	useEffect(() => {
-		if (selectedSeason) list.setSelectedSeason(selectedSeason);
-	}, [selectedSeason, list.setSelectedSeason]);
 
 	// --- Domain-specific computed data for bulk PDFs ---
 	const futsalAthletes = useMemo(
@@ -336,42 +324,33 @@ export function AthletesPage() {
 	// An educator's child gets a discount, which coaches are not shown.
 	const filters = (athletesConfig.filters ?? []).filter((f) => !readOnly || f.key !== "educator");
 
-	// Shown while the list loads too, so the page does not jump when the rows arrive.
-	const filterBar = (
-		<AdminFilterBar
-			search={list.search}
-			onSearchChange={list.setSearch}
-			searchPlaceholder={athletesConfig.searchPlaceholder}
-			hasActiveFilters={list.hasActiveFilters}
-			onClearFilters={list.clearFilters}
-			filters={filters}
-			filterValues={list.filterValues}
-			onFilterChange={list.setFilterValue}
-			filterOptions={list.filterOptions}
-			resultCount={list.loading ? undefined : list.filtered.length}
-			trailing={<ListViewToggle name="athletes-view" value={view} onChange={setView} />}
-		/>
-	);
-
-	let tableContent: ReactNode;
-	if (list.noActiveSeason) {
-		tableContent = <NoActiveSeasonState />;
-	} else if (list.loading) {
-		tableContent = (
-			<>
-				{filterBar}
-				<LoadingState />
-			</>
-		);
-	} else if (list.error) {
-		tableContent = <EmptyState message={list.error} variant="card" />;
-	} else if (list.items.length === 0) {
-		tableContent = <EmptyState message={t("admin.athletes.emptyState")} />;
-	} else {
-		tableContent = (
-			<>
-				{filterBar}
-
+	return (
+		<AdminListPage
+			title={t("admin.athletes.title")}
+			subtitle={t("admin.athletes.subtitle")}
+			createLabel={t("admin.athletes.createLabel")}
+			onCreate={() => setShowCreateForm(true)}
+			actions={actions}
+			menuActions={menuActions}
+			readOnly={readOnly}
+			seasonSelector={<SeasonSelector season={list.season} />}
+		>
+			{archivedNotice && (
+				<Alert tone="success" className="mb-4">
+					{archivedNotice}
+				</Alert>
+			)}
+			<AdminListState
+				list={list}
+				emptyMessage={t("admin.athletes.emptyState")}
+				above={
+					<AdminFilterBar
+						list={list}
+						filters={filters}
+						trailing={<ListViewToggle name="athletes-view" value={view} onChange={setView} />}
+					/>
+				}
+			>
 				{view === "photos" ? (
 					<PersonGrid
 						people={photoPeople}
@@ -383,54 +362,26 @@ export function AthletesPage() {
 						)}
 					/>
 				) : (
-					<DataTable
+					<AdminListTable
+						list={list}
 						// Coaches are not shown what families pay.
 						columns={
 							readOnly
 								? athletesConfig.columns.filter((c) => c.key !== "totalMonthlyFee")
 								: athletesConfig.columns
 						}
-						rows={list.sorted}
 						renderCell={renderAthleteCell}
-						sortField={list.sortField}
-						sortDir={list.sortDir}
-						onSort={list.handleSort}
 						rowHref={(a) => athleteHref(a.id)}
 						exportTitle={t("admin.athletes.title")}
-						exportColumns={list.exportColumns}
-						exportData={list.exportData}
 						exportSubsets={exportSubsets}
 						entityLabel={t("admin.athletes.countLabel")}
-						totalCount={list.items.length}
 						readOnly={readOnly}
 						onBulkDelete={showArchived ? undefined : bulk.onBulkDelete}
 						bulkRemoveKind={otherSeason ? "cancelSeason" : "archive"}
 					/>
 				)}
 				{bulk.resultDialog}
-			</>
-		);
-	}
-
-	return (
-		<AdminListPage
-			title={t("admin.athletes.title")}
-			subtitle={t("admin.athletes.subtitle")}
-			createLabel={t("admin.athletes.createLabel")}
-			onCreate={() => setShowCreateForm(true)}
-			actions={actions}
-			menuActions={menuActions}
-			readOnly={readOnly}
-			seasonSelector={
-				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
-			}
-		>
-			{archivedNotice && (
-				<Alert tone="success" className="mb-4">
-					{archivedNotice}
-				</Alert>
-			)}
-			{tableContent}
+			</AdminListState>
 
 			{showInactiveDialog && (
 				<InactiveAthletesDialog

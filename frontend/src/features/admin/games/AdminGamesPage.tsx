@@ -15,7 +15,8 @@ type View = "semana" | "epoca" | "clubes";
  * and the opponent clubs list. The view and team live in the address, so a team card can link here.
  */
 export function AdminGamesPage() {
-	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("jogos");
+	const season = useRememberedSeasonSelection("jogos");
+	const { selectedSeason } = season;
 	const [params, setParams] = useSearchParams();
 	const teamId = params.get("team") ?? "";
 	const view = (params.get("vista") as View | null) ?? (teamId ? "epoca" : "semana");
@@ -35,9 +36,7 @@ export function AdminGamesPage() {
 		<AdminListPage
 			title={t("games.admin.title")}
 			subtitle={t("games.admin.subtitle")}
-			seasonSelector={
-				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
-			}
+			seasonSelector={<SeasonSelector season={season} />}
 			readOnly
 		>
 			<Tabs<View>

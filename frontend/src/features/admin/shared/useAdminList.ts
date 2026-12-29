@@ -53,6 +53,9 @@ export interface AdminListConfig<T, SortField extends string> {
 }
 
 export interface AdminListResult<T, SortField extends string> {
+	/** The list's own description, for the bar and the table that draw it. */
+	config: AdminListConfig<T, SortField>;
+
 	// Data
 	items: T[];
 	loading: boolean;
@@ -81,8 +84,6 @@ export interface AdminListResult<T, SortField extends string> {
 	sortField: SortField;
 	sortDir: "asc" | "desc";
 	handleSort: (field: SortField) => void;
-
-	// Bulk
 
 	// Seasons (optional)
 	selectedSeason: string;
@@ -252,8 +253,8 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 		setFilterValues((prev) => ({ ...prev, [key]: value }));
 	}, []);
 
-	// Bulk delete (optimistic local removal)
 	return {
+		config,
 		items,
 		loading,
 		error,

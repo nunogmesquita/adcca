@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
 	createEntry,
 	deleteEntry,
@@ -10,15 +10,15 @@ import {
 import { apiErrorMessage } from "@/api/http";
 import { runInvoiceBatch } from "@/api/invoices";
 import { uploadAttachment } from "@/api/paymentAttachments";
-import { DataTable } from "@/components/table/DataTable";
-import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
-import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { AdminListState } from "@/features/admin/shared/AdminListState";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
-import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
+import { useSeasonalAdminList } from "@/features/admin/shared/useSeasonalAdminList";
 import { t } from "@/i18n";
 import { EntryFormDialog } from "./EntryFormDialog";
 import {
@@ -43,12 +43,7 @@ export function FinancialEntriesPage() {
 
 	const config = useMemo(() => buildEntriesConfig(categories), [categories]);
 
-	const list = useAdminList<RegistryRow, EntrySortField>(config);
-	const season = useRememberedSeasonSelection("registos");
-	const seasons = season.seasons;
-	useEffect(() => {
-		if (season.selectedSeason) list.setSelectedSeason(season.selectedSeason);
-	}, [season.selectedSeason, list.setSelectedSeason]);
+	const list = useSeasonalAdminList<RegistryRow, EntrySortField>(config, "registos");
 
 	const [showCreateDialog, setShowCreateDialog] = useState(false);
 	const [editingEntry, setEditingEntry] = useState<RegistryRow | null>(null);
@@ -188,54 +183,6 @@ export function FinancialEntriesPage() {
 		}
 	}
 
-	const isLoading = categoriesLoading || list.loading;
-
-	let content: ReactNode;
-	if (isLoading) {
-		content = <LoadingState />;
-	} else if (list.error) {
-		content = <EmptyState message={list.error} variant="card" />;
-	} else if (list.items.length === 0) {
-		content = <EmptyState message={t("common.noResults")} />;
-	} else {
-		content = (
-			<>
-				<AdminFilterBar
-					search={list.search}
-					onSearchChange={list.setSearch}
-					searchPlaceholder={config.searchPlaceholder}
-					hasActiveFilters={list.hasActiveFilters}
-					onClearFilters={list.clearFilters}
-					filters={config.filters ?? []}
-					filterValues={list.filterValues}
-					onFilterChange={list.setFilterValue}
-					filterOptions={list.filterOptions}
-					resultCount={list.filtered.length}
-				/>
-
-				<DataTable
-					columns={config.columns}
-					rows={list.sorted}
-					renderCell={renderEntryCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
-					onRowClick={(e) => (e.invoice ? setViewingInvoice(e) : setEditingEntry(e))}
-					exportTitle={t("admin.financial.entries.title")}
-					exportColumns={list.exportColumns}
-					exportData={list.exportData}
-					entityLabel={t("common.entityRecords")}
-					totalCount={list.items.length}
-					onBulkDelete={(ids) =>
-						// Monthly fees are not deleted here, only the manual entries.
-						bulk.onBulkDelete(new Set([...ids].filter((id) => !id.startsWith(INVOICE_ROW_PREFIX))))
-					}
-				/>
-				{bulk.resultDialog}
-			</>
-		);
-	}
-
 	const generateButton = (
 		<>
 			<Button
@@ -263,13 +210,7 @@ export function FinancialEntriesPage() {
 		<AdminListPage
 			title={t("admin.financial.entries.title")}
 			subtitle=""
-			seasonSelector={
-				<SeasonSelector
-					seasons={seasons}
-					selected={list.selectedSeason}
-					onSelect={season.setSelectedSeason}
-				/>
-			}
+			seasonSelector={<SeasonSelector season={list.season} />}
 			createLabel={t("admin.financial.entries.create")}
 			onCreate={() => setShowCreateDialog(true)}
 			actions={generateButton}
@@ -296,7 +237,22 @@ export function FinancialEntriesPage() {
 				<p className="mb-4 text-sm text-status-success-text">{recurringMessage}</p>
 			)}
 			{attachFailure && <Alert className="mb-4">{attachFailure}</Alert>}
-			{content}
+			<AdminListState list={list} emptyMessage={t("common.noResults")} waiting={categoriesLoading}>
+				<AdminFilterBar list={list} />
+
+				<AdminListTable
+					list={list}
+					renderCell={renderEntryCell}
+					onRowClick={(e) => (e.invoice ? setViewingInvoice(e) : setEditingEntry(e))}
+					exportTitle={t("admin.financial.entries.title")}
+					entityLabel={t("common.entityRecords")}
+					onBulkDelete={(ids) =>
+						// Monthly fees are not deleted here, only the manual entries.
+						bulk.onBulkDelete(new Set([...ids].filter((id) => !id.startsWith(INVOICE_ROW_PREFIX))))
+					}
+				/>
+				{bulk.resultDialog}
+			</AdminListState>
 
 			<EntryFormDialog
 				open={showCreateDialog}

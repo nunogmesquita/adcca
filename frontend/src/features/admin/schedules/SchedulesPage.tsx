@@ -82,8 +82,8 @@ export function AdminSchedulesPage({ initialLocations = PAVILION }: AdminSchedul
 	const [selectedBlock, setSelectedBlock] = useState<ScheduleBlock | null>(null);
 
 	// Kept in the address and for this tab; starts on the active season.
-	const { seasons, selectedSeason, setSelectedSeason, loaded, loadFailed } =
-		useRememberedSeasonSelection("horarios");
+	const season = useRememberedSeasonSelection("horarios");
+	const { seasons, selectedSeason, loaded, loadFailed } = season;
 	useEffect(() => {
 		if (loadFailed) setError(t("common.loadError"));
 		// Nothing to show without a season (none active and none chosen).
@@ -186,15 +186,7 @@ export function AdminSchedulesPage({ initialLocations = PAVILION }: AdminSchedul
 		<div>
 			<PageHeader
 				title={t("admin.schedules.title")}
-				titleAside={
-					seasons.length > 0 && (
-						<SeasonSelector
-							seasons={seasons}
-							selected={selectedSeason}
-							onSelect={setSelectedSeason}
-						/>
-					)
-				}
+				titleAside={seasons.length > 0 && <SeasonSelector season={season} />}
 				subtitle={t("admin.schedules.subtitle")}
 			/>
 

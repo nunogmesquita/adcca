@@ -1,9 +1,8 @@
-import type { ReactNode } from "react";
 import { bulkUpdateShopOrders, type ShopOrder, sendShopPickupEmails } from "@/api/shopOrders";
-import { DataTable } from "@/components/table/DataTable";
-import { EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { AdminListState } from "@/features/admin/shared/AdminListState";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import type { BulkStatus } from "../BulkStatusDialog";
@@ -28,57 +27,29 @@ export function ShopOrdersPage() {
 		refresh: list.refresh,
 	});
 
-	let content: ReactNode;
-	if (list.loading) {
-		content = <LoadingState className="mt-6" />;
-	} else if (list.error) {
-		content = <EmptyState message={list.error} variant="card" className="mt-6" />;
-	} else if (list.items.length === 0) {
-		content = <EmptyState message={t("admin.equipment.shopOrders.empty")} className="mt-6" />;
-	} else {
-		content = (
-			<div className="mt-6">
-				<AdminFilterBar
-					search={list.search}
-					onSearchChange={list.setSearch}
-					searchPlaceholder={shopOrdersConfig.searchPlaceholder}
-					hasActiveFilters={list.hasActiveFilters}
-					onClearFilters={list.clearFilters}
-					filters={shopOrdersConfig.filters ?? []}
-					filterValues={list.filterValues}
-					onFilterChange={list.setFilterValue}
-					filterOptions={list.filterOptions}
-					resultCount={list.filtered.length}
-				/>
-				{orderActions.feedback}
-				<DataTable
-					columns={shopOrdersConfig.columns}
-					grouping={shopOrdersConfig.grouping}
-					rows={list.sorted}
-					renderCell={renderShopOrderCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
-					rowHref={(order) => `/admin/equipamentos/loja/${order.id}`}
-					exportTitle={t("admin.equipment.shopOrders.exportTitle")}
-					exportColumns={list.exportColumns}
-					exportData={list.exportData}
-					entityLabel={t("admin.equipment.entityLabel")}
-					totalCount={list.items.length}
-					bulkActions={orderActions.bulkActions}
-				/>
-				{orderActions.dialog}
-			</div>
-		);
-	}
-
 	return (
 		<AdminListPage
 			title={t("admin.equipment.title")}
 			subtitle={t("admin.equipment.shopOrders.subtitle")}
 		>
 			<EquipmentTabs />
-			{content}
+			<AdminListState
+				list={list}
+				emptyMessage={t("admin.equipment.shopOrders.empty")}
+				className="mt-6"
+			>
+				<AdminFilterBar list={list} />
+				{orderActions.feedback}
+				<AdminListTable
+					list={list}
+					renderCell={renderShopOrderCell}
+					rowHref={(order) => `/admin/equipamentos/loja/${order.id}`}
+					exportTitle={t("admin.equipment.shopOrders.exportTitle")}
+					entityLabel={t("admin.equipment.entityLabel")}
+					bulkActions={orderActions.bulkActions}
+				/>
+				{orderActions.dialog}
+			</AdminListState>
 		</AdminListPage>
 	);
 }

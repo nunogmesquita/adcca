@@ -9,8 +9,8 @@ import { TeamCard } from "../components/TeamCard";
 import { isNotACoach } from "../hooks/useActiveSeasonTeams";
 
 export function MinhasEquipasPage() {
-	const { seasons, selectedSeason, setSelectedSeason } =
-		useRememberedSeasonSelection("minhas-equipas");
+	const season = useRememberedSeasonSelection("minhas-equipas");
+	const { seasons, selectedSeason } = season;
 	const [teams, setTeams] = useState<MyTeam[]>([]);
 	// Other coaches' teams of the same sports, which the coach reads only; none if they fail to load.
 	const [others, setOthers] = useState<MyTeam[]>([]);
@@ -51,15 +51,7 @@ export function MinhasEquipasPage() {
 			<PageHeader
 				title={t("coach.myTeams.title")}
 				subtitle={t("coach.myTeams.subtitle")}
-				titleAside={
-					seasons.length > 0 && (
-						<SeasonSelector
-							seasons={seasons}
-							selected={selectedSeason}
-							onSelect={setSelectedSeason}
-						/>
-					)
-				}
+				titleAside={seasons.length > 0 && <SeasonSelector season={season} />}
 			/>
 
 			{notACoach && (

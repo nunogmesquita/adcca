@@ -8,10 +8,11 @@ import {
 	type LetterSummary,
 	type LetterTemplate,
 } from "@/api/letters";
-import { DataTable } from "@/components/table/DataTable";
-import { Alert, EmptyState, LoadError, LoadingState, Tabs } from "@/components/ui";
+import { Alert, LoadError, LoadingState, Tabs } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { AdminListState } from "@/features/admin/shared/AdminListState";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
@@ -48,53 +49,6 @@ export function LettersPage() {
 		} catch (err) {
 			setError(apiErrorMessage(err, t("admin.letters.templateEditor.errorSave")));
 		}
-	}
-
-	let documents: ReactNode;
-	if (list.loading) {
-		documents = <LoadingState className="mt-6" />;
-	} else if (list.error) {
-		documents = <EmptyState message={list.error} variant="card" className="mt-6" />;
-	} else if (list.items.length === 0) {
-		documents = <EmptyState message={t("admin.letters.emptyState")} className="mt-6" />;
-	} else {
-		documents = (
-			<div className="mt-6">
-				<AdminFilterBar
-					search={list.search}
-					onSearchChange={list.setSearch}
-					searchPlaceholder={lettersConfig.searchPlaceholder}
-					hasActiveFilters={list.hasActiveFilters}
-					onClearFilters={list.clearFilters}
-					filters={lettersConfig.filters ?? []}
-					filterValues={list.filterValues}
-					onFilterChange={list.setFilterValue}
-					filterOptions={list.filterOptions}
-					resultCount={list.filtered.length}
-				/>
-				<DataTable
-					columns={lettersConfig.columns}
-					rows={list.sorted}
-					renderCell={renderLetterCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
-					grouping={lettersConfig.grouping}
-					rowHref={(letter) => `/admin/oficios/${letter.id}`}
-					exportTitle={t("admin.letters.title")}
-					exportColumns={list.exportColumns}
-					exportData={list.exportData}
-					entityLabel={t("admin.letters.countLabel")}
-					totalCount={list.items.length}
-					onBulkDelete={(ids) => {
-						setError(null);
-						void Promise.all([...ids].map(deleteLetter))
-							.catch(() => setError(t("admin.letters.errorDeleting")))
-							.finally(list.refresh);
-					}}
-				/>
-			</div>
-		);
 	}
 
 	let templatesContent: ReactNode;
@@ -138,7 +92,30 @@ export function LettersPage() {
 					label={t("admin.letters.tabsLabel")}
 					idPrefix="letters"
 				>
-					{tab === "modelos" ? templatesContent : documents}
+					{tab === "modelos" ? (
+						templatesContent
+					) : (
+						<AdminListState
+							list={list}
+							emptyMessage={t("admin.letters.emptyState")}
+							className="mt-6"
+						>
+							<AdminFilterBar list={list} />
+							<AdminListTable
+								list={list}
+								renderCell={renderLetterCell}
+								rowHref={(letter) => `/admin/oficios/${letter.id}`}
+								exportTitle={t("admin.letters.title")}
+								entityLabel={t("admin.letters.countLabel")}
+								onBulkDelete={(ids) => {
+									setError(null);
+									void Promise.all([...ids].map(deleteLetter))
+										.catch(() => setError(t("admin.letters.errorDeleting")))
+										.finally(list.refresh);
+								}}
+							/>
+						</AdminListState>
+					)}
 				</Tabs>
 			</div>
 			{dialog && (
