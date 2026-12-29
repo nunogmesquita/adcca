@@ -5,6 +5,7 @@ import { ApiError } from "@/api/http";
 import { Alert, Button, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { slug } from "@/utils/pdfUtils";
 import { lisbonParts } from "../calendar/calendarDates";
 import { A4ExportDialog } from "../components/A4ExportDialog";
 import { dayTitle } from "../components/CalendarAgenda";
@@ -13,13 +14,6 @@ import { useGame } from "../teams/GameContext";
 import { useTeamContext } from "../teams/TeamContext";
 import { CadernoMovePicker } from "./components/CadernoMovePicker";
 import { MoveThumb } from "./components/MoveThumb";
-
-const slug = (value: string) =>
-	value
-		.normalize("NFD")
-		.replace(/[̀-ͯ]/g, "")
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-");
 
 /** A game's plan: what the opponent does, and the caderno's moves for this game with a note each. */
 export function GamePlanPage() {

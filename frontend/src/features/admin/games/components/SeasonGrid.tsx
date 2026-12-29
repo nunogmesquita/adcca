@@ -5,9 +5,9 @@ import { createClub, type OpponentClub } from "@/api/opponentClubs";
 import { Alert, Button } from "@/components/ui";
 import { lisbonInstant } from "@/features/coach/calendar/calendarDates";
 import { emptyGameForm, toGameDetails } from "@/features/coach/calendar/gameForm";
-import { clubKey } from "@/features/games/clubSearch";
 import { ClubCombobox } from "@/features/games/components/ClubCombobox";
 import { t } from "@/i18n";
+import { normalizeName } from "@/utils/foldText";
 import { emptyRow, type GridRow, gridWarnings, incompleteRows, newClubNames } from "../seasonGrid";
 
 const TBD_TIME = "12:00";
@@ -47,7 +47,7 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 					createClub({ name, pavilionName: null, pavilionMapsUrl: null }),
 				),
 			);
-			const byKey = new Map([...clubs, ...created].map((c) => [clubKey(c.name), c.id]));
+			const byKey = new Map([...clubs, ...created].map((c) => [normalizeName(c.name), c.id]));
 			const games: TeamEventInput[] = filled.map((row) => {
 				const startsAt = lisbonInstant(row.date, row.time || TBD_TIME);
 				return {
@@ -62,7 +62,7 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 						{
 							...emptyGameForm(),
 							homeAway: row.homeAway,
-							opponentClubId: byKey.get(clubKey(row.opponent)) ?? "",
+							opponentClubId: byKey.get(normalizeName(row.opponent)) ?? "",
 						},
 						team.sport === "Voleibol",
 					),

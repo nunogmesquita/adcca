@@ -1,7 +1,7 @@
 import type { HomeAway } from "@/api/coachCalendar";
 import { addDays } from "@/features/coach/calendar/calendarDates";
-import { clubKey } from "@/features/games/clubSearch";
 import { t } from "@/i18n";
+import { normalizeName } from "@/utils/foldText";
 import { seasonBounds } from "@/utils/seasonBounds";
 
 /** One row of the season grid, as typed: a jornada of one team. */
@@ -64,10 +64,10 @@ export function newClubNames(
 	rows: readonly GridRow[],
 	clubs: readonly { name: string }[],
 ): string[] {
-	const known = new Set(clubs.map((c) => clubKey(c.name)));
+	const known = new Set(clubs.map((c) => normalizeName(c.name)));
 	const fresh = new Map<string, string>();
 	for (const row of rows) {
-		const key = clubKey(row.opponent);
+		const key = normalizeName(row.opponent);
 		if (key !== "" && !known.has(key) && !fresh.has(key)) fresh.set(key, row.opponent.trim());
 	}
 	return [...fresh.values()];

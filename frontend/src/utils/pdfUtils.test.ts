@@ -20,7 +20,7 @@ afterEach(() => {
 
 describe("file names", () => {
 	it("keeps the capitals of a person's name, and none of a team's", () => {
-		expect(safeName("Rui Costa")).toBe("Rui_Costa");
+		expect(safeName("João Sá Costa")).toBe("Joao_Sa_Costa");
 		expect(slug("Iniciação A")).toBe("iniciacao-a");
 	});
 });

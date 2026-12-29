@@ -25,7 +25,8 @@ import { ListViewToggle } from "@/components/ui/ListViewToggle";
 import { useAsync } from "@/hooks/useAsync";
 import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";
-import { clubKey, duplicatePairs, matchClubs } from "../clubSearch";
+import { normalizeName } from "@/utils/foldText";
+import { duplicatePairs, matchClubs } from "../clubSearch";
 import { createClubWithCrest } from "../createClubWithCrest";
 import { ClubCrest } from "./ClubCrest";
 import { ClubForm } from "./ClubForm";
@@ -221,7 +222,7 @@ export function ClubsManager({ canMergeAndDelete = false }: ClubsManagerProps = 
 								{ value: "", label: "—" },
 								...all
 									.filter((c) => c.id !== merging.club.id)
-									.sort((a, b) => clubKey(a.name).localeCompare(clubKey(b.name)))
+									.sort((a, b) => normalizeName(a.name).localeCompare(normalizeName(b.name)))
 									.map((c) => ({ value: c.id, label: c.name })),
 							]}
 						/>

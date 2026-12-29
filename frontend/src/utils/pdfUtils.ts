@@ -1,14 +1,15 @@
-/** A name as part of a file name, in its own capitals: "Rui Costa" becomes "Rui_Costa". */
+import { foldText, withoutAccents } from "./foldText";
+
+/** A name as part of a file name, in its own capitals: "João Costa" becomes "Joao_Costa". */
 export function safeName(name: string) {
-	return name.replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_-]/g, "");
+	return withoutAccents(name)
+		.replace(/\s+/g, "_")
+		.replace(/[^a-zA-Z0-9_-]/g, "");
 }
 
-/** A name as part of a file name: "Infantis A" becomes "infantis-a". */
+/** A name as part of a file name: "Iniciação A" becomes "iniciacao-a". */
 export const slug = (value: string) =>
-	value
-		.normalize("NFD")
-		.replace(/[̀-ͯ]/g, "")
-		.toLowerCase()
+	foldText(value)
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-|-$/g, "");
 

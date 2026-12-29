@@ -1,4 +1,5 @@
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
+import { normalizeName } from "@/utils/foldText";
 import { validateNif } from "@/utils/validation";
 import { isFeriasAge } from "./feriasAge";
 import { feriasPricing } from "./feriasPricing";
@@ -53,15 +54,7 @@ export interface FirstChild {
 	childNif: string;
 }
 
-function personKey(name: string, birthDate: string): string {
-	const plain = name
-		.normalize("NFD")
-		.replace(/\p{M}+/gu, "")
-		.toLowerCase()
-		.trim()
-		.replace(/\s+/g, " ");
-	return `${plain}|${birthDate}`;
-}
+const personKey = (name: string, birthDate: string) => `${normalizeName(name)}|${birthDate}`;
 
 /**
  * The keys of the siblings that repeat a child of the form: the same NIF, or the same name and

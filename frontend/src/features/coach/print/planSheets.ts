@@ -2,6 +2,7 @@ import type { TeamCalendar } from "@/api/coachCalendar";
 import { fetchWeekPlan, type SeasonPlan } from "@/api/coachPlan";
 import { t } from "@/i18n";
 import { formatMonth } from "@/utils/dateUtils";
+import { slug } from "@/utils/pdfUtils";
 
 const dayMonth = new Intl.DateTimeFormat("pt-PT", {
 	day: "numeric",
@@ -38,8 +39,6 @@ interface PlanSheetsInput {
 	/** The UEFA C emphasis on the week. */
 	readonly suggest: boolean;
 }
-
-const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 /** The week's sheet needs what happened before it: the last result. */
 function lastResult(events: TeamCalendar["events"], monday: string): string | null {
