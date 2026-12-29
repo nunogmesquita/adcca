@@ -5,18 +5,13 @@ export interface Modelo2Data {
 	athleteName: string;
 	birthDate: string; // ISO: YYYY-MM-DD
 	gender: string; // "M" | "F"
-	nif?: string | null;
 	cc?: string | null;
 	/** Which document [cc] is the number of; absent reads as a Cartão de Cidadão. */
 	idDocumentType?: IdDocumentType;
-	address?: string | null;
-	zipCode?: string | null;
-	city?: string | null;
 	phone?: string | null;
 	parentName: string;
 	parentPhone?: string | null;
 	parentEmail: string;
-	parentRelation: string;
 	parentCc?: string | null;
 	parentCcValidity?: string | null; // ISO: YYYY-MM-DD
 	jerseyNumber?: number | null;

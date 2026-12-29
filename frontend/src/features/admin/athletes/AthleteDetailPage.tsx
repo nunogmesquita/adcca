@@ -37,6 +37,7 @@ import { AvailabilityPanel } from "@/features/coach/components/AvailabilityPanel
 import { SeasonPaperwork } from "@/features/coach/components/SeasonPaperwork";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
+import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
 import { formatDate } from "@/utils/dateUtils";
 import { type ExameMedicoData, isEligibleForExameMedico } from "@/utils/fillExameMedico";
 import type { Modelo2Data } from "@/utils/fillModelo2";
@@ -335,22 +336,7 @@ export function AthleteDetailPage() {
 			e.selections.some((s) => s.sport === "Futsal"),
 		);
 		return {
-			athleteName: a.name,
-			birthDate: a.birthDate,
-			gender: a.gender,
-			nif: a.nif,
-			cc: a.cc,
-			idDocumentType: a.idDocumentType,
-			address: a.address,
-			zipCode: a.zipCode,
-			city: a.city,
-			phone: a.phone,
-			parentName: a.parent.name,
-			parentPhone: a.parent.phone,
-			parentEmail: a.parent.email,
-			parentRelation: a.parent.relation,
-			parentCc: a.parent.cc,
-			parentCcValidity: a.parent.ccValidity,
+			...modelo2Fields(a),
 			jerseyNumber: futsalTeam?.jerseyNumber,
 			season: futsalEnrollment?.season,
 			level: futsalTeam?.level,
@@ -360,14 +346,7 @@ export function AthleteDetailPage() {
 	function exameMedicoDataOf(a: AthleteDetail): ExameMedicoData {
 		const team = futsalTeam ?? athleteTeams[0];
 		return {
-			athleteName: a.name,
-			birthDate: a.birthDate,
-			cc: a.cc,
-			address: a.address,
-			zipCode: a.zipCode,
-			city: a.city,
-			phone: a.phone,
-			parentPhone: a.parent.phone,
+			...exameMedicoFields(a),
 			sport: team?.sport,
 			level: team?.level,
 		};

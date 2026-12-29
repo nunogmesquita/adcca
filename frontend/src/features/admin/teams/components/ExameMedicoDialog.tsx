@@ -1,6 +1,7 @@
 import { fetchAthleteById } from "@/api/athletes";
 import type { TeamAthlete } from "@/api/teams.ts";
 import { t } from "@/i18n";
+import { exameMedicoFields } from "@/utils/athleteForms";
 import {
 	downloadExameMedico,
 	downloadExameMedicoZip,
@@ -32,14 +33,7 @@ export function ExameMedicoDialog({
 		return {
 			filename: `exame_medico_${full.name.replace(/\s+/g, "_")}.pdf`,
 			data: {
-				athleteName: full.name,
-				birthDate: full.birthDate,
-				cc: full.cc,
-				address: full.address,
-				zipCode: full.zipCode,
-				city: full.city,
-				phone: full.phone,
-				parentPhone: full.parent.phone,
+				...exameMedicoFields(full),
 				sport,
 				level,
 			},

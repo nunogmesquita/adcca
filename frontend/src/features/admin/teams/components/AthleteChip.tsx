@@ -5,6 +5,7 @@ import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams.ts";
 import { ArchivedBadge, EntityLink, ICONS, Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
+import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
 import { downloadExameMedico, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { downloadModelo2 } from "@/utils/fillModelo2.ts";
 import { genderKey } from "@/utils/genderKey";
@@ -50,20 +51,7 @@ export function AthleteChip({
 		try {
 			const full = await fetchAthleteById(athlete.id);
 			await downloadModelo2({
-				athleteName: full.name,
-				birthDate: full.birthDate,
-				gender: full.gender,
-				nif: full.nif,
-				cc: full.cc,
-				idDocumentType: full.idDocumentType,
-				address: full.address,
-				zipCode: full.zipCode,
-				city: full.city,
-				phone: full.phone,
-				parentName: full.parent.name,
-				parentPhone: full.parent.phone,
-				parentEmail: full.parent.email,
-				parentRelation: full.parent.relation,
+				...modelo2Fields(full),
 				jerseyNumber: athlete.jerseyNumber,
 				season,
 				level,
@@ -78,14 +66,7 @@ export function AthleteChip({
 		try {
 			const full = await fetchAthleteById(athlete.id);
 			await downloadExameMedico({
-				athleteName: full.name,
-				birthDate: full.birthDate,
-				cc: full.cc,
-				address: full.address,
-				zipCode: full.zipCode,
-				city: full.city,
-				phone: full.phone,
-				parentPhone: full.parent.phone,
+				...exameMedicoFields(full),
 				sport,
 				level,
 			});

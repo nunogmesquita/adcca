@@ -28,6 +28,7 @@ import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useSeasonalAdminList } from "@/features/admin/shared/useSeasonalAdminList";
 import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";
+import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
 import type { ExameMedicoData } from "@/utils/fillExameMedico";
 import {
 	downloadExameMedicoZip,
@@ -204,22 +205,7 @@ export function AthletesPage() {
 	): BulkPdfEntry<Modelo2Data> => ({
 		filename: `modelo2_${full.name.replace(/\s+/g, "_")}.pdf`,
 		data: {
-			athleteName: full.name,
-			birthDate: full.birthDate,
-			gender: full.gender,
-			nif: full.nif,
-			cc: full.cc,
-			idDocumentType: full.idDocumentType,
-			address: full.address,
-			zipCode: full.zipCode,
-			city: full.city,
-			phone: full.phone,
-			parentName: full.parent.name,
-			parentPhone: full.parent.phone,
-			parentEmail: full.parent.email,
-			parentRelation: full.parent.relation,
-			parentCc: full.parent.cc,
-			parentCcValidity: full.parent.ccValidity,
+			...modelo2Fields(full),
 			level: formatLevel(listItem.futsalLevel),
 		},
 	});
@@ -230,14 +216,7 @@ export function AthletesPage() {
 	): BulkPdfEntry<ExameMedicoData> => ({
 		filename: `exame_medico_${full.name.replace(/\s+/g, "_")}.pdf`,
 		data: {
-			athleteName: full.name,
-			birthDate: full.birthDate,
-			cc: full.cc,
-			address: full.address,
-			zipCode: full.zipCode,
-			city: full.city,
-			phone: full.phone,
-			parentPhone: full.parent.phone,
+			...exameMedicoFields(full),
 			sport: listItem.activeSports.join(" / "),
 			level: listItem.activeSports.includes("Futsal") ? formatLevel(listItem.futsalLevel) : null,
 		},

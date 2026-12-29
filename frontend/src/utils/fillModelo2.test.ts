@@ -20,7 +20,6 @@ const base = {
 	gender: "M",
 	parentName: "Ana Ferreira",
 	parentEmail: "ana@example.com",
-	parentRelation: "MAE",
 };
 
 describe("fillModelo2", () => {

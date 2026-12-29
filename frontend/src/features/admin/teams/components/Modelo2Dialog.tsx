@@ -1,6 +1,7 @@
 import { fetchAthleteById } from "@/api/athletes";
 import type { TeamAthlete } from "@/api/teams.ts";
 import { t } from "@/i18n";
+import { modelo2Fields } from "@/utils/athleteForms";
 import {
 	downloadModelo2,
 	downloadModelo2Zip,
@@ -29,22 +30,7 @@ export function Modelo2Dialog({
 		return {
 			filename: `modelo2_${full.name.replace(/\s+/g, "_")}.pdf`,
 			data: {
-				athleteName: full.name,
-				birthDate: full.birthDate,
-				gender: full.gender,
-				nif: full.nif,
-				cc: full.cc,
-				idDocumentType: full.idDocumentType,
-				address: full.address,
-				zipCode: full.zipCode,
-				city: full.city,
-				phone: full.phone,
-				parentName: full.parent.name,
-				parentPhone: full.parent.phone,
-				parentEmail: full.parent.email,
-				parentRelation: full.parent.relation,
-				parentCc: full.parent.cc,
-				parentCcValidity: full.parent.ccValidity,
+				...modelo2Fields(full),
 				jerseyNumber: ta.jerseyNumber,
 				season,
 				level,
