@@ -9,8 +9,6 @@ import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpServletResponse
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request
 import org.springframework.test.web.servlet.request.RequestPostProcessor
@@ -35,10 +33,6 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
     @Qualifier("requestMappingHandlerMapping")
     private lateinit var handlerMapping: RequestMappingHandlerMapping
 
-
-    private val admin = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
-    private val coach = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-
     @TestFactory
     fun `every endpoint has the expected access level`(): List<DynamicTest> {
         val endpoints = handlerMapping.handlerMethods.keys.flatMap { info ->
@@ -58,22 +52,22 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             pattern.startsWith("/api/v1/admin") -> {
                 assertStatus(endpoint, call(method, path, null), unauthenticated = true)
                 if (endpoint in COACH_ENDPOINTS || COACH_PREFIXES.any { pattern.startsWith(it) }) {
-                    assertNotRefusedBySecurity(endpoint, call(method, path, coach))
+                    assertNotRefusedBySecurity(endpoint, call(method, path, coachJwt))
                 } else {
-                    assertRefusedBySecurity(endpoint, call(method, path, coach))
+                    assertRefusedBySecurity(endpoint, call(method, path, coachJwt))
                 }
-                assertNotRefusedBySecurity(endpoint, call(method, path, admin))
+                assertNotRefusedBySecurity(endpoint, call(method, path, adminJwt))
             }
             pattern.startsWith("/api/v1/coach/") -> {
                 // The coach's own routes: any signed-in coach or admin; the controller then
                 // answers 403 NOT_A_COACH for an admin without a coach record.
                 assertStatus(endpoint, call(method, path, null), unauthenticated = true)
                 if (endpoint in ADMIN_ONLY_COACH_ENDPOINTS) {
-                    assertRefusedBySecurity(endpoint, call(method, path, coach))
+                    assertRefusedBySecurity(endpoint, call(method, path, coachJwt))
                 } else {
-                    assertNotRefusedBySecurity(endpoint, call(method, path, coach))
+                    assertNotRefusedBySecurity(endpoint, call(method, path, coachJwt))
                 }
-                assertNotRefusedBySecurity(endpoint, call(method, path, admin))
+                assertNotRefusedBySecurity(endpoint, call(method, path, adminJwt))
             }
             endpoint in PUBLIC_ENDPOINTS -> {
                 val response = call(method, path, null)

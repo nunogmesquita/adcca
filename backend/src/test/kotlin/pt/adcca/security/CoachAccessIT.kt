@@ -2,8 +2,6 @@ package pt.adcca.security
 
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
@@ -16,9 +14,6 @@ import pt.adcca.IntegrationTestBase
  */
 class CoachAccessIT : IntegrationTestBase() {
 
-
-    private val coach = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-
     @Test
     fun `coach cannot reach admin-only areas`() {
         listOf(
@@ -30,20 +25,20 @@ class CoachAccessIT : IntegrationTestBase() {
             "/api/v1/admin/athletes/search?name=ana",
             "/api/v1/admin/invoices",
         ).forEach { path ->
-            mvc.get(path) { with(coach) }.andExpect { status { isForbidden() } }
+            mvc.get(path) { with(coachJwt) }.andExpect { status { isForbidden() } }
         }
     }
 
     @Test
     fun `coach cannot write through admin endpoints`() {
         mvc.post("/api/v1/admin/sports") {
-            with(coach)
+            with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
             content = """{"name":"Coach Sport"}"""
         }.andExpect { status { isForbidden() } }
 
         mvc.put("/api/v1/admin/activities/00000000-0000-0000-0000-000000000000/whatsapp-link") {
-            with(coach)
+            with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
             content = """{"whatsappGroupLink":null}"""
         }.andExpect { status { isForbidden() } }
@@ -51,7 +46,7 @@ class CoachAccessIT : IntegrationTestBase() {
 
     @Test
     fun `coach can reach the coach panel read routes`() {
-        mvc.get("/api/v1/admin/seasons") { with(coach) }.andExpect { status { isOk() } }
+        mvc.get("/api/v1/admin/seasons") { with(coachJwt) }.andExpect { status { isOk() } }
     }
 
     @Test

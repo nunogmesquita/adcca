@@ -6,6 +6,8 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.DynamicPropertyRegistry
@@ -33,6 +35,10 @@ abstract class IntegrationTestBase {
     protected val mvc: MockMvc by lazy {
         MockMvcBuilders.webAppContextSetup(webContext).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
+
+    /** With Cognito off, a request with this comes from the first coach who has a Cognito sub. */
+    protected val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
+    protected val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
 
     companion object {
         // Singleton container — shared across ALL integration tests

@@ -7,8 +7,6 @@ import java.time.temporal.ChronoUnit
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.test.web.servlet.get
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
@@ -73,7 +71,6 @@ class CoachTodoIT : IntegrationTestBase() {
     private lateinit var foreign: Team
     private lateinit var ana: Athlete
 
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
     private val lisbon = ZoneId.of("Europe/Lisbon")
     private val today = LocalDate.now(lisbon)
 

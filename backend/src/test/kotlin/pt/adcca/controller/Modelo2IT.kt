@@ -8,7 +8,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.request.RequestPostProcessor
@@ -52,9 +51,6 @@ class Modelo2IT : IntegrationTestBase() {
 
     private lateinit var team: Team
     private lateinit var ana: Athlete
-
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-    private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
 
     @BeforeEach
     fun seed() {

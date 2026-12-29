@@ -5,8 +5,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
@@ -37,8 +35,6 @@ class GameIT : IntegrationTestBase() {
     @Autowired private lateinit var competitionRepository: pt.adcca.repository.TeamCompetitionRepository
 
     private lateinit var team: Team
-
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
 
     @BeforeEach
     fun seed() {

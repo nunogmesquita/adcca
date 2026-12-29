@@ -46,10 +46,6 @@ class CoachResourceIT : IntegrationTestBase() {
 
     private val link = """{"title":"Manual","category":"GOALKEEPER","kind":"LINK","url":"https://fifa.example/gr.pdf"}"""
 
-    // Without Cognito every request is the one coach holding a sub: "me" below.
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-    private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
-
     @BeforeEach
     fun seed() {
         me = coachRepository.save(Coach(name = "Marta Lopes").apply { cognitoSub = "resource-sub" })

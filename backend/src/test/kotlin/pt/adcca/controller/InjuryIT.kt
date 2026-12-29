@@ -7,8 +7,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.put
@@ -54,8 +52,6 @@ class InjuryIT : IntegrationTestBase() {
     private lateinit var stranger: Athlete
 
     private val today = LocalDate.now(java.time.ZoneId.of("Europe/Lisbon"))
-
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
 
     @BeforeEach
     fun seed() {

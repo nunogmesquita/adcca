@@ -37,7 +37,6 @@ class OpponentClubIT : IntegrationTestBase() {
     @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var gameRepository: GameDetailsRepository
 
-    private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
     private val parentJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_PARENT"))
 
     private fun create(body: String) = mvc.post(PATH) {

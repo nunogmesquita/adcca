@@ -5,8 +5,6 @@ import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.test.web.servlet.get
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
@@ -60,9 +58,6 @@ class CoachScopeIT : IntegrationTestBase() {
     private lateinit var otherAthlete: Athlete
     private lateinit var coach: Coach
 
-    // With Cognito disabled in tests, the coach is resolved as the first coach with a cognito sub.
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-
     @BeforeEach
     fun seed() {
         seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
@@ -87,7 +82,7 @@ class CoachScopeIT : IntegrationTestBase() {
     @Test
     fun `an admin who is also a coach sees only their teams in the coach panel`() {
         mvc.get("/api/v1/admin/athletes") {
-            with(jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN")))
+            with(adminJwt)
             header("X-Panel", "coach")
         }.andExpect {
             status { isOk() }
@@ -98,7 +93,7 @@ class CoachScopeIT : IntegrationTestBase() {
 
     @Test
     fun `the same admin still sees everyone in the admin panel`() {
-        mvc.get("/api/v1/admin/athletes") { with(jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))) }
+        mvc.get("/api/v1/admin/athletes") { with(adminJwt) }
             .andExpect {
                 status { isOk() }
                 jsonPath("$.length()") { value(2) }
@@ -241,12 +236,11 @@ class CoachScopeIT : IntegrationTestBase() {
 
     @Test
     fun `admins still see everything`() {
-        val admin = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
-        mvc.get("/api/v1/admin/athletes") { with(admin) }.andExpect {
+        mvc.get("/api/v1/admin/athletes") { with(adminJwt) }.andExpect {
             status { isOk() }
             jsonPath("$.length()") { value(2) }
         }
-        mvc.get("/api/v1/admin/athletes/${otherAthlete.id}") { with(admin) }.andExpect {
+        mvc.get("/api/v1/admin/athletes/${otherAthlete.id}") { with(adminJwt) }.andExpect {
             status { isOk() }
             jsonPath("$.nif") { value("111111111") }
         }

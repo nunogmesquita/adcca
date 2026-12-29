@@ -6,8 +6,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.put
@@ -61,8 +59,6 @@ class CallUpIT : IntegrationTestBase() {
     private lateinit var visitor: Athlete
     private lateinit var game: TeamEvent
     private lateinit var training: TeamEvent
-
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
 
     @BeforeEach
     fun seed() {

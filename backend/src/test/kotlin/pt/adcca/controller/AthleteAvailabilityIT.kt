@@ -73,7 +73,6 @@ class AthleteAvailabilityIT : IntegrationTestBase() {
     private val currentCoachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH")).jwt { it.subject("report-current") }
     private val pastCoachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH")).jwt { it.subject("report-past") }
     private val strangerJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH")).jwt { it.subject("report-stranger") }
-    private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
 
     private val today = LocalDate.now(java.time.ZoneId.of("Europe/Lisbon"))
 

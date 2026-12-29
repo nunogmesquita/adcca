@@ -3,22 +3,19 @@ package pt.adcca.controller
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsInAnyOrder
 import org.junit.jupiter.api.Test
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.test.web.servlet.get
 import pt.adcca.IntegrationTestBase
 
 /** The vocabulary as the coaching course's slides give it. */
 class ReferencialIT : IntegrationTestBase() {
 
-    private val coach = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
     private val url = "/api/v1/coach/referencial"
 
     private fun fundamentosOf(principle: String) = "$.principles[?(@.code=='$principle')].fundamentos[*]"
 
     @Test
     fun `it holds the six principles, 24 fundamentos and the actions`() {
-        mvc.get(url) { with(coach) }.andExpect {
+        mvc.get(url) { with(coachJwt) }.andExpect {
             status { isOk() }
             jsonPath("$.moments.length()") { value(7) }
             jsonPath("$.principles[*].name") {
@@ -41,7 +38,7 @@ class ReferencialIT : IntegrationTestBase() {
 
     @Test
     fun `a fundamento can serve more than one principle, as on the slides`() {
-        mvc.get(url) { with(coach) }.andExpect {
+        mvc.get(url) { with(coachJwt) }.andExpect {
             jsonPath(fundamentosOf("COBERTURA_OFENSIVA")) {
                 value(containsInAnyOrder("OF_TEMPORIZACAO", "OF_JOGAR_SEM_BOLA", "OF_ESPACO_SEM_BOLA", "OF_OPCAO_PASSE"))
             }
@@ -72,7 +69,7 @@ class ReferencialIT : IntegrationTestBase() {
 
     @Test
     fun `principles unlock with the team's level`() {
-        mvc.get(url) { with(coach) }.andExpect {
+        mvc.get(url) { with(coachJwt) }.andExpect {
             jsonPath("$.principles[?(@.nivel=='BASICO')].code") {
                 value(containsInAnyOrder("PROGRESSAO", "COBERTURA_OFENSIVA", "CONTENCAO"))
             }

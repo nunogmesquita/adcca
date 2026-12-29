@@ -4,8 +4,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
@@ -39,7 +37,7 @@ class OpenApiSpecIT : IntegrationTestBase() {
     fun `only admins can read the spec`() {
         mvc.get("/v3/api-docs").andExpect { status { isUnauthorized() } }
         mvc.get("/v3/api-docs") {
-            with(jwt().authorities(SimpleGrantedAuthority("ROLE_COACH")))
+            with(coachJwt)
         }.andExpect { status { isForbidden() } }
     }
 }

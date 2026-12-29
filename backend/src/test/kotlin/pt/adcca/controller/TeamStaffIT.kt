@@ -64,10 +64,8 @@ class TeamStaffIT : IntegrationTestBase() {
     private lateinit var ana: Athlete
     private lateinit var rui: Athlete
 
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-
     /** Coach accounts on a team are the direção's call: these requests run as an admin who coaches. */
-    private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"), SimpleGrantedAuthority("ROLE_ADMIN"))
+    private val adminCoachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"), SimpleGrantedAuthority("ROLE_ADMIN"))
 
     @BeforeEach
     fun seed() {
@@ -171,7 +169,7 @@ class TeamStaffIT : IntegrationTestBase() {
         val rita = coachRepository.findAll().first { it.name == "Rita Gomes" }
 
         mvc.put("/api/v1/admin/coaches/${rita.id}") {
-            with(jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN")))
+            with(adminJwt)
             contentType = MediaType.APPLICATION_JSON
             content = """{"fullName":"Rita Gomes","staffRoles":[{"function":"DELEGADO"}]}"""
         }.andExpect {
@@ -180,7 +178,7 @@ class TeamStaffIT : IntegrationTestBase() {
         }
 
         mvc.put("/api/v1/admin/coaches/${rita.id}") {
-            with(jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN")))
+            with(adminJwt)
             contentType = MediaType.APPLICATION_JSON
             content = """{"fullName":"Rita Gomes","staffRoles":[{"function":"FISIOTERAPEUTA"},{"function":"DELEGADO"},{"function":"ENFERMEIRO"}]}"""
         }.andExpect {
@@ -196,19 +194,18 @@ class TeamStaffIT : IntegrationTestBase() {
                 pt.adcca.model.TeamStaffFunctionId(otherTeam.id!!, colleague.id!!, StaffFunction.TREINADOR_GR),
             ),
         )
-        val admin = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
 
-        mvc.get("/api/v1/admin/coaches/${colleague.id}/teams?season=$SEASON") { with(admin) }.andExpect {
+        mvc.get("/api/v1/admin/coaches/${colleague.id}/teams?season=$SEASON") { with(adminJwt) }.andExpect {
             status { isOk() }
             jsonPath("$.length()") { value(1) }
             jsonPath("$[0].name") { value("Iniciados B") }
             jsonPath("$[0].level") { value("JUVENIS") }
             jsonPath("$[0].functions[0].function") { value("TREINADOR_GR") }
         }
-        mvc.get("/api/v1/admin/coaches/${colleague.id}/teams?season=2001/2002") { with(admin) }.andExpect {
+        mvc.get("/api/v1/admin/coaches/${colleague.id}/teams?season=2001/2002") { with(adminJwt) }.andExpect {
             jsonPath("$.length()") { value(0) }
         }
-        mvc.get("/api/v1/admin/coaches/${java.util.UUID.randomUUID()}/teams") { with(admin) }
+        mvc.get("/api/v1/admin/coaches/${java.util.UUID.randomUUID()}/teams") { with(adminJwt) }
             .andExpect { status { isNotFound() } }
         mvc.get("/api/v1/admin/coaches/${colleague.id}/teams") { with(coachJwt) }
             .andExpect { status { isForbidden() } }
@@ -231,7 +228,7 @@ class TeamStaffIT : IntegrationTestBase() {
 
     @Test
     fun `candidates exclude people already on the team`() {
-        mvc.get("${staff()}/candidates?q=staff") { with(adminJwt) }.andExpect {
+        mvc.get("${staff()}/candidates?q=staff") { with(adminCoachJwt) }.andExpect {
             status { isOk() }
             jsonPath("$[?(@.name=='Staff Me')]") { isEmpty() }
             jsonPath("$[?(@.name=='Staff Outsider')]") { isNotEmpty() }
@@ -241,7 +238,7 @@ class TeamStaffIT : IntegrationTestBase() {
     @Test
     fun `an admin removes a colleague but never themselves`() {
         post(staff(), """{"coachId":"${colleague.id}","functions":[{"function":"DELEGADO"}]}""")
-        mvc.delete("${staff()}/${colleague.id}") { with(adminJwt) }.andExpect {
+        mvc.delete("${staff()}/${colleague.id}") { with(adminCoachJwt) }.andExpect {
             status { isOk() }
             jsonPath("$[?(@.name=='Staff Colleague')]") { isEmpty() }
         }
@@ -334,7 +331,7 @@ class TeamStaffIT : IntegrationTestBase() {
     private fun functionsOf(coach: Coach) = functionRepository.findByIdTeamId(team.id!!).filter { it.id.coachId == coach.id }
 
     private fun post(path: String, body: String) = mvc.post(path) {
-        with(adminJwt)
+        with(adminCoachJwt)
         contentType = MediaType.APPLICATION_JSON
         content = body
     }

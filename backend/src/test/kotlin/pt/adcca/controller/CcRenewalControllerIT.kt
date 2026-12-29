@@ -5,8 +5,6 @@ import java.util.UUID
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.post
 import pt.adcca.IntegrationTestBase
@@ -67,7 +65,7 @@ class CcRenewalControllerIT : IntegrationTestBase() {
     fun `a coach cannot ask`() {
         val athlete = athlete(ccValidity = LocalDate.of(2026, 12, 20))
         mvc.post(url(athlete.id!!)) {
-            with(jwt().authorities(SimpleGrantedAuthority("ROLE_COACH")))
+            with(coachJwt)
         }.andExpect { status { isForbidden() } }
 
         assertThat(athleteRepository.findById(athlete.id!!).orElseThrow().ccRenewalRequestedAt).isNull()
