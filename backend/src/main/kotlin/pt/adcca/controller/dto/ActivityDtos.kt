@@ -234,6 +234,7 @@ data class AthleteAdminResponse(
     val nif: String?,
     val cc: String?,
     val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
+    val ccValidity: String?,
     val address: String?,
     val zipCode: String?,
     val city: String?,

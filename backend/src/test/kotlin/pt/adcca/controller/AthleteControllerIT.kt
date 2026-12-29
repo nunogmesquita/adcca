@@ -2,7 +2,9 @@ package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -947,6 +949,65 @@ class AthleteControllerIT : IntegrationTestBase() {
             jsonPath("$.selections.length()") { value(1) }
             jsonPath("$.selections[0].sport") { value("Voleibol") }
         }
+    }
+
+    @Test
+    fun `Should keep the athlete's card validity when an enrollment is saved as it was read`() {
+        val validity = LocalDate.of(2027, 1, 20)
+        val renewalRequestedAt = Instant.parse("2026-12-01T10:00:00Z")
+        val parent = parentRepository.save(Parent(
+            name = "IT Validity Parent",
+            email = "it-validity-${System.nanoTime()}@example.com",
+            phone = "916000007",
+            relation = ParentRelation.MAE,
+        ))
+        val athlete = athleteRepository.save(
+            Athlete(
+                name = "IT Validity Atleta",
+                birthDate = LocalDate.of(2017, 4, 10),
+                gender = Gender.F,
+                parent = parent,
+            ).apply {
+                ccValidity = validity
+                ccRenewalRequestedAt = renewalRequestedAt
+            },
+        )
+        val submission = enrollmentSubmissionRepository.save(EnrollmentSubmission(
+            athlete = athlete,
+            parent = parent,
+            season = "2026/2027",
+            consentCancel = true,
+            consentData = true,
+        ))
+
+        // As the edit page does: every section saved sends back the whole athlete the list returned.
+        val enrollments = mockMvc.get("/api/v1/admin/enrollments").andReturn().response.contentAsString
+        val athleteAsRead = objectMapper.readTree(enrollments)
+            .first { it["id"].asText() == submission.id.toString() }["athlete"]
+        val updateBody = mapOf(
+            "athlete" to athleteAsRead,
+            "parent" to mapOf(
+                "name" to "IT Validity Parent Renamed",
+                "email" to parent.email,
+                "phone" to parent.phone,
+                "relation" to "MAE",
+                "whatsAppConsent" to false,
+            ),
+            "selections" to listOf(mapOf("sport" to "Futsal", "level" to "PETIZES")),
+            "isCoachChild" to false,
+        )
+
+        mockMvc.put("/api/v1/admin/enrollments/${submission.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(updateBody)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.parentName") { value("IT Validity Parent Renamed") }
+        }
+
+        val saved = athleteRepository.findById(athlete.id!!).orElseThrow()
+        assertEquals(validity, saved.ccValidity)
+        assertEquals(renewalRequestedAt, saved.ccRenewalRequestedAt)
     }
 
     @Test

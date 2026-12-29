@@ -9,6 +9,7 @@ const fields: EnrollmentFormFields = {
 	athleteNif: "",
 	athleteCc: "",
 	athleteIdDocumentType: "CITIZEN_CARD",
+	athleteCcValidity: "",
 	address: "",
 	zipCode: "",
 	city: "",
@@ -60,5 +61,19 @@ describe("buildEnrollmentRequest", () => {
 		});
 		expect(request.athlete).toMatchObject({ cc: "P4821937", idDocumentType: "PASSPORT" });
 		expect(request.parent).toMatchObject({ cc: "R0583921", idDocumentType: "RESIDENCE_PERMIT" });
+	});
+
+	it("sends each person's document validity, or none when left blank", () => {
+		const request = buildEnrollmentRequest({
+			...fields,
+			athleteCcValidity: "2031-05-20",
+			parentCcValidity: "2029-02-10",
+		});
+		expect(request.athlete.ccValidity).toBe("2031-05-20");
+		expect(request.parent.ccValidity).toBe("2029-02-10");
+
+		const blank = buildEnrollmentRequest(fields);
+		expect(blank.athlete.ccValidity).toBeUndefined();
+		expect(blank.parent.ccValidity).toBeUndefined();
 	});
 });

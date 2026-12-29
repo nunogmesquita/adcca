@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,6 +26,7 @@ const enrollment: EnrollmentSubmissionAdmin = {
 		phone: null,
 		nif: null,
 		cc: null,
+		ccValidity: "2031-05-20",
 		address: null,
 		zipCode: null,
 		city: null,
@@ -102,10 +103,27 @@ describe("EnrollmentForm", () => {
 		const request = api.updateAdminEnrollment.mock.calls[0]?.[1];
 		expect(request.parent.name).toBe("Maria Costa");
 		expect(request.athlete.name).toBe("João Silva");
+		expect(request.athlete.ccValidity).toBe("2031-05-20");
 		expect(request.observations).toBe("Chega às 18h");
 		expect(request.selections).toEqual([{ id: "saved-0", sport: "Futsal", level: "Petizes" }]);
 		expect(screen.getByText("Maria Costa")).toBeInTheDocument();
 		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it("saves a new validity for the athlete's card", async () => {
+		const user = userEvent.setup();
+		api.updateAdminEnrollment.mockResolvedValue(enrollment);
+		renderForm();
+		await user.click(screen.getByRole("button", { name: /^Editar atleta/i }));
+		const dialog = await screen.findByRole("dialog");
+
+		fireEvent.change(within(dialog).getByDisplayValue("2031-05-20"), {
+			target: { value: "2036-05-20" },
+		});
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(api.updateAdminEnrollment.mock.calls[0]?.[1].athlete.ccValidity).toBe("2036-05-20");
 	});
 
 	it("keeps the dialog open while a required field is empty", async () => {

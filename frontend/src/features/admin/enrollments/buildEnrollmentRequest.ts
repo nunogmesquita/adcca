@@ -10,6 +10,7 @@ export interface EnrollmentFormFields {
 	athleteNif: string;
 	athleteCc: string;
 	athleteIdDocumentType: IdDocumentType;
+	athleteCcValidity: string;
 	address: string;
 	zipCode: string;
 	city: string;
@@ -49,6 +50,7 @@ export function buildEnrollmentRequest(fields: EnrollmentFormFields): CreateAdmi
 			nif: fields.athleteNif || undefined,
 			cc: fields.athleteCc || undefined,
 			idDocumentType: fields.athleteIdDocumentType,
+			ccValidity: fields.athleteCcValidity || undefined,
 			address: fields.address || undefined,
 			zipCode: fields.zipCode || undefined,
 			city: fields.city || undefined,

@@ -49,6 +49,7 @@ export function CreateEnrollmentForm({
 	const [athleteIdDocumentType, setAthleteIdDocumentType] =
 		useState<IdDocumentType>("CITIZEN_CARD");
 	const [athleteDocumentOnFile, setAthleteDocumentOnFile] = useState<IdDocumentValue | null>(null);
+	const [athleteCcValidity, setAthleteCcValidity] = useState("");
 	const [address, setAddress] = useState("");
 	const [zipCode, setZipCode] = useState("");
 	const [city, setCity] = useState("");
@@ -134,6 +135,7 @@ export function CreateEnrollmentForm({
 						? { type: athlete.idDocumentType ?? "CITIZEN_CARD", number: athlete.cc }
 						: null,
 				);
+				setAthleteCcValidity(athlete.ccValidity ?? "");
 				setAddress(athlete.address ?? "");
 				setZipCode(athlete.zipCode ?? "");
 				setCity(athlete.city ?? "");
@@ -193,6 +195,7 @@ export function CreateEnrollmentForm({
 			athleteNif,
 			athleteCc,
 			athleteIdDocumentType,
+			athleteCcValidity,
 			address,
 			zipCode,
 			city,
@@ -267,6 +270,7 @@ export function CreateEnrollmentForm({
 					athleteCc={athleteCc}
 					athleteIdDocumentType={athleteIdDocumentType}
 					athleteDocumentOnFile={athleteDocumentOnFile}
+					athleteCcValidity={athleteCcValidity}
 					address={address}
 					zipCode={zipCode}
 					city={city}
@@ -282,6 +286,7 @@ export function CreateEnrollmentForm({
 					onAthleteNif={setAthleteNif}
 					onAthleteCc={setAthleteCc}
 					onAthleteIdDocumentType={setAthleteIdDocumentType}
+					onAthleteCcValidity={setAthleteCcValidity}
 					onAddress={setAddress}
 					onZipCode={setZipCode}
 					onCity={setCity}
