@@ -227,7 +227,6 @@ export function CoachesPage() {
 							list.items.length,
 							t("admin.coaches.countLabel"),
 						)}
-						emptyMessage={t("table.noResults")}
 					/>
 				) : (
 					<DataTable
@@ -274,7 +273,6 @@ export function CoachesPage() {
 			{activeDownload && (
 				<BulkDocumentDownloadDialog
 					title={activeDownload.title()}
-					subtitle={t("admin.documentsDropdown.selectSubtitle")}
 					entities={coachesFor(activeDownload)}
 					fetchDocumentUrl={(id) => fetchCoachDocumentUrl(activeDownload.docType, id)}
 					buildFilename={(entity, doc) =>

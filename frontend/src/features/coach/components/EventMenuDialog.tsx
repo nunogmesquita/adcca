@@ -78,7 +78,7 @@ export function EventMenuDialog({
 				<ul className="space-y-1.5">
 					{events.map((e) => (
 						<li key={e.id}>
-							<EventChip event={e} onSelect={setEvent} detailed />
+							<EventChip event={e} onSelect={setEvent} />
 						</li>
 					))}
 				</ul>

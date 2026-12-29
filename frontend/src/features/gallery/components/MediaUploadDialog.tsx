@@ -16,7 +16,6 @@ import { MAX_FILES_PER_BATCH, type UploadEntry, useUploadQueue } from "../useUpl
 import { AlbumFields, type AlbumFieldsValue, albumFieldsValid } from "./AlbumFields";
 
 interface MediaUploadDialogProps {
-	readonly open: boolean;
 	readonly onClose: () => void;
 	/** Adds to this album; without it the dialog first creates one from the album fields. */
 	readonly albumId?: string;
@@ -65,7 +64,6 @@ const barColor: Record<UploadEntry["status"], string> = {
  * and any problem with a "Tentar de novo"; closing while files are still going asks first.
  */
 export function MediaUploadDialog({
-	open,
 	onClose,
 	albumId,
 	newAlbum,
@@ -117,7 +115,7 @@ export function MediaUploadDialog({
 
 	return (
 		<Dialog
-			open={open}
+			open
 			onClose={close}
 			title={t(albumId ? "gallery.upload.addTitle" : "gallery.upload.newTitle")}
 			maxWidth="max-w-xl"

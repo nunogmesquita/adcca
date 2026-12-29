@@ -72,19 +72,16 @@ export function AdminLayout() {
 			<ActiveSeasonProvider>
 				<WhatsNewProvider reader={{ portal: "ADMIN" }}>
 					<PanelShell
-						orgName={t("common.panel.orgName")}
 						roleLabel={t("admin.layout.roleLabel")}
 						userName={user?.name}
 						nav={nav}
 						tabs={tabs}
-						moreTab={{ label: t("common.panel.more") }}
 						footerLinks={[
 							{ to: "/admin/configuracoes", label: t("admin.layout.settings") },
 							{ to: "/admin/utilizadores", label: t("admin.layout.users") },
 							{ to: "/admin/perfil", label: t("common.panel.profile") },
 						]}
 						onLogout={() => logout()}
-						logoutLabel={t("common.panel.logout")}
 						switchPanel={
 							user?.isCoach
 								? { to: "/treinador", label: t("common.panel.switchToCoach") }

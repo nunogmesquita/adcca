@@ -27,15 +27,11 @@ interface PanelShellProps {
 	userName?: string;
 	/** Everything in the sidebar and the phone menu. */
 	nav: PanelNavItem[];
-	/** The few destinations kept in the phone's bottom bar. Left out, phones use the menu only. */
-	tabs?: PanelNavItem[];
-	/** A last tab that opens the full menu, for panels with more destinations than fit the bar. */
-	moreTab?: { label: string; icon?: string };
+	/** The few destinations kept in the phone's bottom bar, before a last tab that opens the full menu. */
+	tabs: PanelNavItem[];
 	/** Account links shown under the navigation. */
 	footerLinks: PanelNavLeaf[];
 	onLogout: () => void;
-	logoutLabel: string;
-	orgName: string;
 	/** Offered to people who may use both panels. */
 	switchPanel?: PanelNavLeaf;
 	topBarActions?: ReactNode;
@@ -59,8 +55,8 @@ const linkClasses = (isActive: boolean) =>
  * Frame shared by the three signed-in portals: admin, coach (treinador) and parent (encarregado).
  *
  * - Laptop: a sidebar with labels that collapses to an icon rail; tablets start collapsed.
- * - Phone: a top bar with a menu button that opens the full navigation, plus an optional bottom
- *   tab bar with the main destinations.
+ * - Phone: a top bar with a menu button that opens the full navigation, plus a bottom tab bar with
+ *   the main destinations.
  * - The page area can shrink (`min-w-0`), so a wide table scrolls inside its own container instead
  *   of widening the page.
  */
@@ -69,11 +65,8 @@ export function PanelShell({
 	userName,
 	nav,
 	tabs,
-	moreTab,
 	footerLinks,
 	onLogout,
-	logoutLabel,
-	orgName,
 	switchPanel,
 	topBarActions,
 	banner,
@@ -88,7 +81,6 @@ export function PanelShell({
 		setMenuOpen(false);
 	}, [pathname]);
 
-	const hasTabs = !!tabs?.length;
 	const festivity = useFestivity();
 
 	return (
@@ -109,7 +101,7 @@ export function PanelShell({
 				</button>
 
 				<div className={`flex-1 overflow-y-auto ${collapsed ? "px-2 py-5" : "p-5"}`}>
-					<Brand orgName={orgName} roleLabel={roleLabel} userName={userName} compact={collapsed} />
+					<Brand roleLabel={roleLabel} userName={userName} compact={collapsed} />
 					<nav aria-label={t("common.panel.navLabel")} className="space-y-1">
 						{nav.map((item) => (
 							<SidebarItem key={item.to} item={item} compact={collapsed} />
@@ -122,7 +114,6 @@ export function PanelShell({
 						links={footerLinks}
 						switchPanel={switchPanel}
 						onLogout={onLogout}
-						logoutLabel={logoutLabel}
 						className="border-t border-border p-4"
 					/>
 				)}
@@ -147,46 +138,40 @@ export function PanelShell({
 					</div>
 				</header>
 
-				<main className={`flex-1 p-4 sm:p-6 lg:p-8 ${hasTabs ? "pb-24 md:pb-6 lg:pb-8" : ""}`}>
+				<main className="flex-1 p-4 pb-24 sm:p-6 md:pb-6 lg:p-8 lg:pb-8">
 					{banner}
 					{children}
 				</main>
 				<BackToTop />
 			</div>
 
-			{hasTabs && (
-				<nav
-					aria-label={t("common.panel.tabsLabel")}
-					className="fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
-					style={{
-						gridTemplateColumns: `repeat(${tabs.length + (moreTab ? 1 : 0)}, minmax(0, 1fr))`,
-					}}
+			<nav
+				aria-label={t("common.panel.tabsLabel")}
+				className="fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+				style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}
+			>
+				{tabs.map((tab) => (
+					<NavLink
+						key={tab.to}
+						to={tab.to}
+						end={tab.end}
+						className={({ isActive }) =>
+							`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition ${isActive ? "text-primary" : "text-text-light"}`
+						}
+					>
+						<Icon name={tab.icon} size={22} />
+						{tab.label}
+					</NavLink>
+				))}
+				<button
+					type="button"
+					onClick={() => setMenuOpen(true)}
+					className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-text-light transition"
 				>
-					{tabs.map((tab) => (
-						<NavLink
-							key={tab.to}
-							to={tab.to}
-							end={tab.end}
-							className={({ isActive }) =>
-								`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition ${isActive ? "text-primary" : "text-text-light"}`
-							}
-						>
-							<Icon name={tab.icon} size={22} />
-							{tab.label}
-						</NavLink>
-					))}
-					{moreTab && (
-						<button
-							type="button"
-							onClick={() => setMenuOpen(true)}
-							className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-text-light transition"
-						>
-							<Icon name={moreTab.icon ?? "menu"} size={22} />
-							{moreTab.label}
-						</button>
-					)}
-				</nav>
-			)}
+					<Icon name="menu" size={22} />
+					{t("common.panel.more")}
+				</button>
+			</nav>
 
 			<DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
 				<DialogPrimitive.Portal>
@@ -195,9 +180,11 @@ export function PanelShell({
 						<DialogPrimitive.Title className="sr-only">
 							{t("common.panel.navLabel")}
 						</DialogPrimitive.Title>
-						<DialogPrimitive.Description className="sr-only">{orgName}</DialogPrimitive.Description>
+						<DialogPrimitive.Description className="sr-only">
+							{t("common.panel.orgName")}
+						</DialogPrimitive.Description>
 						<div className="flex items-start justify-between gap-2 p-5 pb-0">
-							<Brand orgName={orgName} roleLabel={roleLabel} userName={userName} />
+							<Brand roleLabel={roleLabel} userName={userName} />
 							<DialogPrimitive.Close
 								aria-label={t("common.panel.menuClose")}
 								className="-mr-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-light hover:bg-bg-light"
@@ -217,7 +204,6 @@ export function PanelShell({
 							links={footerLinks}
 							switchPanel={switchPanel}
 							onLogout={onLogout}
-							logoutLabel={logoutLabel}
 							className="border-t border-border p-5"
 						/>
 					</DialogPrimitive.Content>
@@ -228,11 +214,10 @@ export function PanelShell({
 }
 
 function Brand({
-	orgName,
 	roleLabel,
 	userName,
 	compact,
-}: Readonly<{ orgName: string; roleLabel: string; userName?: string; compact?: boolean }>) {
+}: Readonly<{ roleLabel: string; userName?: string; compact?: boolean }>) {
 	const festivity = useFestivity();
 	return (
 		<div className={`mb-6 flex items-center gap-3 ${compact ? "justify-center" : ""}`}>
@@ -245,7 +230,9 @@ function Brand({
 			</FestiveCrest>
 			{!compact && (
 				<div>
-					<p className="text-[11px] font-semibold leading-tight text-on-surface">{orgName}</p>
+					<p className="text-[11px] font-semibold leading-tight text-on-surface">
+						{t("common.panel.orgName")}
+					</p>
 					<p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-text-light">
 						{roleLabel}
 						{/* First and last name only: a full name wraps the brand onto extra lines. */}
@@ -298,13 +285,11 @@ function AccountLinks({
 	links,
 	switchPanel,
 	onLogout,
-	logoutLabel,
 	className,
 }: Readonly<{
 	links: PanelNavLeaf[];
 	switchPanel?: PanelNavLeaf;
 	onLogout: () => void;
-	logoutLabel: string;
 	className: string;
 }>) {
 	return (
@@ -331,7 +316,7 @@ function AccountLinks({
 				onClick={onLogout}
 				className="mt-2 cursor-pointer text-xs font-medium text-primary hover:underline"
 			>
-				{logoutLabel}
+				{t("common.panel.logout")}
 			</button>
 		</div>
 	);

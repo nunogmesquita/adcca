@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 
 interface DrawerProps {
-	readonly open: boolean;
 	readonly onClose: () => void;
 	readonly title: string;
 	/** The close button's accessible name. */
@@ -14,12 +13,12 @@ interface DrawerProps {
 }
 
 /**
- * A panel that slides in from the right edge over the page: a dialog, so focus stays inside it
+ * Mounted while it is open. A panel that slides in from the right edge over the page: a dialog, so focus stays inside it
  * while it is open, Escape or the backdrop close it, and focus goes back where it was.
  */
-export function Drawer({ open, onClose, title, closeLabel, footer, children }: DrawerProps) {
+export function Drawer({ onClose, title, closeLabel, footer, children }: DrawerProps) {
 	return (
-		<DialogPrimitive.Root open={open} onOpenChange={(o) => !o && onClose()}>
+		<DialogPrimitive.Root open onOpenChange={(o) => !o && onClose()}>
 			<DialogPrimitive.Portal>
 				<DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/50" />
 				<DialogPrimitive.Content

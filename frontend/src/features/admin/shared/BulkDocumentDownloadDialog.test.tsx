@@ -27,7 +27,6 @@ describe("BulkDocumentDownloadDialog", () => {
 		render(
 			<BulkDocumentDownloadDialog
 				title="Fotos — Atletas"
-				subtitle="Selecione os atletas"
 				entities={ENTITIES}
 				fetchDocumentUrl={makeFetchUrl({
 					"1": { url: "https://s3/1.jpg", fileName: "1.jpg" },
@@ -47,7 +46,6 @@ describe("BulkDocumentDownloadDialog", () => {
 		render(
 			<BulkDocumentDownloadDialog
 				title="t"
-				subtitle="s"
 				entities={ENTITIES}
 				fetchDocumentUrl={makeFetchUrl({
 					"1": { url: "u1", fileName: "1.jpg" },
@@ -65,7 +63,6 @@ describe("BulkDocumentDownloadDialog", () => {
 		render(
 			<BulkDocumentDownloadDialog
 				title="t"
-				subtitle="s"
 				entities={ENTITIES}
 				fetchDocumentUrl={makeFetchUrl({ "1": { url: "u1", fileName: "1.jpg" } })}
 				buildFilename={(e) => `${e.name}.jpg`}
@@ -85,7 +82,6 @@ describe("BulkDocumentDownloadDialog", () => {
 		render(
 			<BulkDocumentDownloadDialog
 				title="t"
-				subtitle="s"
 				entities={ENTITIES}
 				fetchDocumentUrl={makeFetchUrl({
 					"1": { url: "u1", fileName: "1.jpg" },
@@ -116,7 +112,6 @@ describe("BulkDocumentDownloadDialog", () => {
 		render(
 			<BulkDocumentDownloadDialog
 				title="t"
-				subtitle="s"
 				entities={ENTITIES}
 				fetchDocumentUrl={makeFetchUrl({ "1": { url: "u1", fileName: "1.jpg" } })}
 				buildFilename={(e) => `${e.name}.jpg`}
@@ -135,7 +130,6 @@ describe("BulkDocumentDownloadDialog", () => {
 		render(
 			<BulkDocumentDownloadDialog
 				title="t"
-				subtitle="s"
 				entities={ENTITIES}
 				fetchDocumentUrl={makeFetchUrl({
 					"1": { url: "u1", fileName: "1.jpg" },
@@ -167,7 +161,6 @@ describe("BulkDocumentDownloadDialog", () => {
 		render(
 			<BulkDocumentDownloadDialog
 				title="t"
-				subtitle="s"
 				entities={ENTITIES}
 				fetchDocumentUrl={makeFetchUrl({
 					"1": { url: "u1", fileName: "1.jpg" },

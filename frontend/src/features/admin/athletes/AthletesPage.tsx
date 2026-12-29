@@ -381,7 +381,6 @@ export function AthletesPage() {
 							list.items.length,
 							t("admin.athletes.countLabel"),
 						)}
-						emptyMessage={t("table.noResults")}
 					/>
 				) : (
 					<DataTable
@@ -474,7 +473,6 @@ export function AthletesPage() {
 			{showFotosDialog && (
 				<BulkDocumentDownloadDialog
 					title={t("admin.documentsDropdown.fotosTitle", { entity: t("admin.athletes.title") })}
-					subtitle={t("admin.documentsDropdown.selectSubtitle")}
 					entities={list.filtered}
 					fetchDocumentUrl={(id) => fetchAthleteDocumentUrl("PHOTO", id)}
 					buildFilename={(entity, doc) =>
@@ -490,7 +488,6 @@ export function AthletesPage() {
 					title={t("admin.documentsDropdown.identityDocumentTitle", {
 						entity: t("admin.athletes.title"),
 					})}
-					subtitle={t("admin.documentsDropdown.selectSubtitle")}
 					entities={list.filtered}
 					fetchDocumentUrl={(id) => fetchAthleteDocumentUrl("CITIZEN_CARD", id)}
 					buildFilename={(entity, doc) =>

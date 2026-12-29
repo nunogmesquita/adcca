@@ -26,7 +26,6 @@ describe("MediaUploadDialog", () => {
 		const onUploaded = vi.fn();
 		render(
 			<MediaUploadDialog
-				open
 				onClose={vi.fn()}
 				newAlbum={{ initial: { title: "", takenOn: "2026-12-14", teamIds: ["a"] }, teams, create }}
 				send={send}
@@ -58,13 +57,7 @@ describe("MediaUploadDialog", () => {
 	it("adds to an existing album without asking for its fields", async () => {
 		const send = vi.fn().mockRejectedValue(new Error("network"));
 		render(
-			<MediaUploadDialog
-				open
-				albumId="album-9"
-				onClose={vi.fn()}
-				send={send}
-				onUploaded={vi.fn()}
-			/>,
+			<MediaUploadDialog albumId="album-9" onClose={vi.fn()} send={send} onUploaded={vi.fn()} />,
 		);
 		expect(screen.queryByLabelText(/Título/)).not.toBeInTheDocument();
 

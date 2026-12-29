@@ -25,10 +25,9 @@ function shell(props: Partial<React.ComponentProps<typeof PanelShell>> = {}, pat
 				roleLabel="Treinador"
 				userName="Rui"
 				nav={nav}
+				tabs={[nav[0]]}
 				footerLinks={[{ to: "/painel/perfil", label: "O meu perfil" }]}
 				onLogout={() => {}}
-				logoutLabel="Terminar sessão"
-				orgName="ADCCA"
 				{...props}
 			>
 				<p>Conteúdo</p>
@@ -111,7 +110,7 @@ describe("PanelShell", () => {
 	});
 
 	it("ends the tab bar with a button that opens the full menu", () => {
-		shell({ tabs: [nav[0]], moreTab: { label: "Mais" } });
+		shell();
 
 		const tabs = screen.getByRole("navigation", { name: "Secções principais" });
 		fireEvent.click(within(tabs).getByRole("button", { name: "Mais" }));
@@ -119,12 +118,6 @@ describe("PanelShell", () => {
 		expect(
 			within(screen.getByRole("dialog")).getByRole("link", { name: "Atividades" }),
 		).toBeInTheDocument();
-	});
-
-	it("has no bottom tab bar unless tabs are given", () => {
-		shell();
-
-		expect(screen.queryByRole("navigation", { name: "Secções principais" })).toBeNull();
 	});
 
 	it("shows the tab bar with the active destination highlighted", () => {

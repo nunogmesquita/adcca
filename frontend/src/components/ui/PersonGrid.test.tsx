@@ -16,7 +16,7 @@ const PEOPLE = [
 function renderGrid(props: Omit<ComponentProps<typeof PersonGrid>, "hrefOf" | "emptyMessage">) {
 	return render(
 		<MemoryRouter>
-			<PersonGrid {...props} hrefOf={(id) => `/p/${id}`} emptyMessage="Sem resultados" />
+			<PersonGrid {...props} hrefOf={(id) => `/p/${id}`} />
 		</MemoryRouter>,
 	);
 }
@@ -51,7 +51,7 @@ describe("PersonGrid", () => {
 	it("shows the empty message when there is nobody", () => {
 		renderGrid({ people: [] });
 
-		expect(screen.getByText("Sem resultados")).toBeInTheDocument();
+		expect(screen.getByText("Nenhum resultado com os filtros aplicados.")).toBeInTheDocument();
 		expect(screen.queryByRole("link")).not.toBeInTheDocument();
 	});
 });

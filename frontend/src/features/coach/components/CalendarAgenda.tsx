@@ -68,7 +68,7 @@ export function CalendarAgenda({
 					<ul className="mt-2 space-y-1.5">
 						{(byDay.get(day) ?? []).map((event) => (
 							<li key={event.id}>
-								<EventChip event={event} onSelect={onSelectEvent} detailed />
+								<EventChip event={event} onSelect={onSelectEvent} />
 							</li>
 						))}
 						{(byDay.get(day) ?? []).length === 0 && (

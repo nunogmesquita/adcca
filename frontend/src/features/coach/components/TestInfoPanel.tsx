@@ -100,7 +100,7 @@ export function TestInfoPanel({ metric, birthDates, on, onEdit, onClose }: TestI
 			{body}
 		</Dialog>
 	) : (
-		<Drawer open onClose={onClose} title={metric.name} closeLabel={t("common.close")}>
+		<Drawer onClose={onClose} title={metric.name} closeLabel={t("common.close")}>
 			{body}
 		</Drawer>
 	);

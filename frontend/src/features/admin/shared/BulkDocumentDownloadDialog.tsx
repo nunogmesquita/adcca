@@ -20,7 +20,6 @@ const NO_DOCUMENT: DocumentUrlResult = { url: null, fileName: null };
 
 interface BulkDocumentDownloadDialogProps {
 	title: string;
-	subtitle: string;
 	entities: DocumentDownloadEntity[];
 	/** Resolves the pre-signed download URL and original file name for a given entity. */
 	fetchDocumentUrl: (id: string) => Promise<DocumentUrlResult>;
@@ -42,7 +41,6 @@ interface BulkDocumentDownloadDialogProps {
  */
 export function BulkDocumentDownloadDialog({
 	title,
-	subtitle,
 	entities,
 	fetchDocumentUrl,
 	buildFilename,
@@ -112,7 +110,12 @@ export function BulkDocumentDownloadDialog({
 	const busy = loadingUrls || downloading;
 
 	return (
-		<Dialog open={true} onClose={onClose} title={title} description={subtitle}>
+		<Dialog
+			open={true}
+			onClose={onClose}
+			title={title}
+			description={t("admin.documentsDropdown.selectSubtitle")}
+		>
 			{/* Global controls */}
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<label className="flex items-center gap-2 text-xs font-semibold text-text-light cursor-pointer">

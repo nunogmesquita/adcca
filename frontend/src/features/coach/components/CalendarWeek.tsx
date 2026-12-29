@@ -78,7 +78,7 @@ export function CalendarWeek({
 						<ul className="space-y-1.5">
 							{dayEvents.map((event) => (
 								<li key={event.id}>
-									<EventChip event={event} onSelect={onSelectEvent} detailed />
+									<EventChip event={event} onSelect={onSelectEvent} />
 								</li>
 							))}
 						</ul>

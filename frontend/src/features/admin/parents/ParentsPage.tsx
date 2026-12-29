@@ -240,7 +240,6 @@ export function ParentsPage() {
 					title={t("admin.documentsDropdown.identityDocumentTitle", {
 						entity: t("admin.parents.title"),
 					})}
-					subtitle={t("admin.documentsDropdown.selectSubtitle")}
 					entities={alphabeticalParents}
 					fetchDocumentUrl={fetchParentCcUrl}
 					buildFilename={buildCcFilename}

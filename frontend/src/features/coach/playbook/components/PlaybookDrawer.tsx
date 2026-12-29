@@ -43,7 +43,6 @@ export function PlaybookDrawer({ teamId, gameId, onClose }: PlaybookDrawerProps)
 
 	return (
 		<Drawer
-			open
 			onClose={onClose}
 			title={t("coach.gamePlan.drawerTitle")}
 			closeLabel={t("coach.gamePlan.drawerClose")}

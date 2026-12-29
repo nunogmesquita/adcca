@@ -186,7 +186,6 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 
 			{adding && (
 				<MediaUploadDialog
-					open
 					albumId={albumId}
 					onClose={() => setAdding(false)}
 					send={(id, prepared, onProgress, signal) =>

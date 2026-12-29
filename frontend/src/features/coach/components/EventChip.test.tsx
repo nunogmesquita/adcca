@@ -26,8 +26,8 @@ const game = (details: Partial<GameDetails>) =>
 	}) as unknown as TeamEvent;
 
 describe("EventChip", () => {
-	it("says which game it is in a detailed list, not just Jogo", () => {
-		render(<EventChip event={game({})} onSelect={vi.fn()} detailed />);
+	it("says which game it is, not just Jogo", () => {
+		render(<EventChip event={game({})} onSelect={vi.fn()} />);
 		const chip = screen.getByRole("button");
 		expect(chip.textContent).toContain("FC Marinhas x ADCCA");
 		expect(chip.textContent).toContain("Campeonato Interdistrital · 4ª J.");
@@ -39,16 +39,10 @@ describe("EventChip", () => {
 			<EventChip
 				event={game({ official: false, result: { goalsFor: 1, goalsAgainst: 3 } as never })}
 				onSelect={vi.fn()}
-				detailed
 			/>,
 		);
 		expect(screen.getByRole("button").textContent).toContain(
 			"FC Marinhas x ADCCA · Amigável · 3-1",
 		);
-	});
-
-	it("keeps a compact chip short", () => {
-		render(<EventChip event={game({})} onSelect={vi.fn()} />);
-		expect(screen.getByRole("button").textContent).not.toContain("FC Marinhas");
 	});
 });

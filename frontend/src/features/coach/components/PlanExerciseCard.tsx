@@ -67,13 +67,7 @@ export function PlanExerciseCard({
 					<Icon name={ICONS.drag} size={22} />
 				</button>
 			)}
-			{content.diagramUrl && (
-				<ZoomableImage
-					src={content.diagramUrl}
-					alt={name}
-					className="h-20 w-20 rounded-lg border border-border bg-white object-contain"
-				/>
-			)}
+			{content.diagramUrl && <ZoomableImage src={content.diagramUrl} alt={name} />}
 			<div className="min-w-0 flex-1">
 				<button
 					type="button"
