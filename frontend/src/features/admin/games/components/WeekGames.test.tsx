@@ -64,6 +64,17 @@ describe("WeekGames", () => {
 		});
 	});
 
+	it("shows both crests, each beside its own team", async () => {
+		api.fetchGamesBetween.mockResolvedValue([away]);
+		render(<WeekGames season="2026/2027" />);
+
+		expect((await screen.findByText("SC Maximinos")).previousElementSibling).toHaveTextContent(
+			"SM",
+		);
+		const ours = screen.getByText("ADCCA").previousElementSibling;
+		expect(ours?.querySelector("img")?.getAttribute("src")).toContain("logo-adcca");
+	});
+
 	it("opens a past season on its last week and stops at its ends, with no current-week button", async () => {
 		api.fetchGamesBetween.mockResolvedValue([]);
 		render(<WeekGames season="2020/2021" />);

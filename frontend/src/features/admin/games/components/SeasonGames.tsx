@@ -6,7 +6,7 @@ import { CreateButton, EmptyState, LoadError, LoadingState } from "@/components/
 import { showSuccess } from "@/components/ui/SuccessToast";
 import { lisbonParts } from "@/features/coach/calendar/calendarDates";
 import { scoreLine } from "@/features/coach/calendar/gameForm";
-import { ClubCrest } from "@/features/games/components/ClubCrest";
+import { Matchup } from "@/features/games/components/Matchup";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { dayTitle } from "@/utils/dateUtils";
@@ -96,16 +96,10 @@ export function SeasonGames({ season, teamId, onTeam }: SeasonGamesProps) {
 														{game.event.timeTbd ? t("games.timeTbdShort") : when.time}
 													</span>
 												</span>
-												<ClubCrest
-													name={details.opponent}
-													initials={details.opponentInitials}
-													crestUrl={details.opponentCrestUrl}
+												<Matchup
+													game={details}
+													className="flex-1 text-sm font-medium text-on-surface"
 												/>
-												<span className="min-w-0 flex-1 truncate text-sm font-medium text-on-surface">
-													{details.homeAway === "HOME"
-														? `ADCCA vs ${details.opponent}`
-														: `${details.opponent} vs ADCCA`}
-												</span>
 												{details.status !== "SCHEDULED" && (
 													<span className="text-xs font-bold text-status-warning-text">
 														{t(`games.status.${details.status}`)}

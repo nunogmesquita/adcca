@@ -1,11 +1,10 @@
 import { Link } from "react-router";
 import type { TeamEvent } from "@/api/coachCalendar";
 import { Badge } from "@/components/ui/Badge";
-import { ClubCrest } from "@/features/games/components/ClubCrest";
+import { Matchup } from "@/features/games/components/Matchup";
 import { t } from "@/i18n";
 import { dayTitle } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
-import { gameMatchup } from "../calendar/eventStyle";
 import { outcome, scoreLine, setsLine } from "../calendar/gameForm";
 import { ScoreBadge } from "./ScoreBadge";
 
@@ -36,14 +35,11 @@ export function GameCard({ event, to, teamName }: GameCardProps) {
 				<p className="text-xs text-text-light first-letter:uppercase">
 					{dayTitle(when.date)} · {event.timeTbd ? t("games.timeTbdShort") : when.time}
 				</p>
-				<p className="mt-0.5 flex items-center gap-2 text-base font-semibold text-on-surface">
-					<ClubCrest
-						name={game.opponent}
-						initials={game.opponentInitials}
-						crestUrl={game.opponentCrestUrl}
-					/>
-					<span className="truncate">{gameMatchup(teamName, game)}</span>
-				</p>
+				<Matchup
+					game={game}
+					ourName={teamName}
+					className="mt-0.5 text-base font-semibold text-on-surface"
+				/>
 				<p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-light">
 					<Badge variant="gray">
 						{game.homeAway === "HOME" ? t("coach.games.home") : t("coach.games.away")}

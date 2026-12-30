@@ -4,7 +4,7 @@ import { Button, EmptyState, LoadError, LoadingState } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { addDays, lisbonParts, startOfWeek } from "@/features/coach/calendar/calendarDates";
 import { scoreLine } from "@/features/coach/calendar/gameForm";
-import { ClubCrest } from "@/features/games/components/ClubCrest";
+import { Matchup } from "@/features/games/components/Matchup";
 import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
@@ -196,12 +196,7 @@ function WeekRow({ game, missing, onEdit, onSaved }: WeekRowProps) {
 				{game.sport}, {game.teamName}
 			</span>
 			<span className="col-span-2 flex flex-wrap items-center gap-2 text-sm md:col-span-1">
-				<ClubCrest
-					name={details.opponent}
-					initials={details.opponentInitials}
-					crestUrl={details.opponentCrestUrl}
-				/>
-				{homeName} vs {awayName}
+				<Matchup game={details} />
 				{details.status !== "SCHEDULED" && (
 					<Badge variant="amber">{t(`games.status.${details.status}`)}</Badge>
 				)}

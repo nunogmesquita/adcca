@@ -131,13 +131,11 @@ describe("GamesPage", () => {
 			]),
 		);
 		show();
-		expect(await screen.findByText("ADCCA vs Futuro")).toBeInTheDocument();
+		expect(await screen.findByRole("link", { name: /ADCCA vs Futuro/ })).toBeInTheDocument();
 		const played = screen.getByRole("region", { name: "Jogados" });
-		expect(
-			within(played)
-				.getAllByText(/^ADCCA vs /)
-				.map((e) => e.textContent),
-		).toEqual(["ADCCA vs Segundo", "ADCCA vs Primeiro"]);
+		const [newest, oldest] = within(played).getAllByRole("link");
+		expect(newest).toHaveAccessibleName(/ADCCA vs Segundo/);
+		expect(oldest).toHaveAccessibleName(/ADCCA vs Primeiro/);
 		expect(within(played).getByText("2 – 2")).toBeInTheDocument();
 		expect(
 			within(screen.getByRole("region", { name: "Próximos" })).getByText("Sem resultado"),
@@ -158,7 +156,7 @@ describe("GamesPage", () => {
 		);
 		api.createEvent.mockResolvedValue({});
 		show();
-		await screen.findByText("ADCCA vs Primeiro");
+		await screen.findByRole("link", { name: /ADCCA vs Primeiro/ });
 		await userEvent.click(screen.getByRole("button", { name: "Novo jogo" }));
 		expect(screen.getByRole("combobox", { name: /^Competição/ })).toHaveValue("final");
 		await userEvent.type(screen.getByRole("searchbox", { name: /Adversário/ }), "Novo");
