@@ -25,6 +25,12 @@ const arrow = (style: DiagramItem["style"], bend = 0): DiagramItem => ({
 	style,
 	bend,
 });
+/** The line of an arrow, which is drawn before its head. */
+function line(style: DiagramItem["style"]) {
+	const [op] = arrowOps(arrow(style), "#fff");
+	if (op?.op !== "path") throw new Error(`${style} starts with ${op?.op}`);
+	return op;
+}
 
 describe("diagramGeometry", () => {
 	it("draws a line from end to end, with no head", () => {
@@ -54,22 +60,16 @@ describe("diagramGeometry", () => {
 	it("points the head at the end of the arrow and stops the line short of it", () => {
 		const head = arrowHead([0, 0], [10, 0]);
 		expect(head[0]).toEqual([10, 0]);
-		expect(head[1][0]).toBeCloseTo(9.1);
-		const ops = arrowOps(arrow("PASS"), "#fff");
-		const line = ops[0];
-		expect(line.op).toBe("path");
-		if (line.op === "path") expect(line.points[line.points.length - 1][0]).toBeLessThan(18);
-		expect(ops[ops.length - 1].op).toBe("polygon");
+		expect(head[1]![0]).toBeCloseTo(9.1);
+		expect(line("PASS").points.at(-1)![0]).toBeLessThan(18);
+		expect(arrowOps(arrow("PASS"), "#fff").at(-1)!.op).toBe("polygon");
 	});
 
 	it("tells a pass, a run, a dribble and a shot apart", () => {
-		const [pass] = arrowOps(arrow("PASS"), "#fff");
-		const [run] = arrowOps(arrow("RUN"), "#fff");
-		const [dribble] = arrowOps(arrow("DRIBBLE"), "#fff");
 		const shot = arrowOps(arrow("SHOT"), "#fff");
-		expect(pass.op === "path" && pass.dash).toBeFalsy();
-		expect(run.op === "path" && run.dash).toBeTruthy();
-		expect(dribble.op === "path" && dribble.points.length).toBeGreaterThan(20);
+		expect(line("PASS").dash).toBeFalsy();
+		expect(line("RUN").dash).toBeTruthy();
+		expect(line("DRIBBLE").points.length).toBeGreaterThan(20);
 		expect(shot.filter((o) => o.op === "path")).toHaveLength(2);
 	});
 
@@ -85,8 +85,8 @@ describe("diagramGeometry", () => {
 			[0, 0],
 			[10, 0],
 		]);
-		expect(line[0][1]).toBeCloseTo(0);
-		expect(line[line.length - 1][1]).toBeCloseTo(0);
+		expect(line[0]![1]).toBeCloseTo(0);
+		expect(line[line.length - 1]![1]).toBeCloseTo(0);
 		expect(Math.max(...line.map((p) => Math.abs(p[1])))).toBeGreaterThan(0.2);
 		expect(length(line)).toBeGreaterThan(10);
 	});
@@ -115,8 +115,8 @@ describe("diagramGeometry", () => {
 		const firstCircle = ops.findIndex((o) => o.op === "circle");
 		expect(ops.findIndex((o) => o.op === "polygon")).toBeLessThan(firstCircle);
 		const circles = ops.filter((o) => o.op === "circle");
-		expect(circles[0].op === "circle" && circles[0].fill).toBe("#ffffff");
-		expect(circles[1].op === "circle" && circles[1].fill).toBe("#ff9245");
+		expect(circles[0]!.fill).toBe("#ffffff");
+		expect(circles[1]!.fill).toBe("#ff9245");
 		expect(ops.some((o) => o.op === "text" && o.text === "7")).toBe(true);
 	});
 

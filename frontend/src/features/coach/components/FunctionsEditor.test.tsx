@@ -3,35 +3,18 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FunctionDoc } from "@/api/coachTeams";
+import { functionDoc, headCoach, vacantRole } from "../functions/functionFixtures";
 import { FunctionsEditor } from "./FunctionsEditor";
 
 afterEach(cleanup);
 
-const start: FunctionDoc = {
-	kind: "GAME",
-	version: null,
-	moments: [
-		{ id: "m1", name: "Pré-jogo" },
-		{ id: "m2", name: "Intervalo" },
-	],
+const start = functionDoc({
 	columns: [
-		{
-			id: "c1",
-			coachId: "c1",
-			name: "Ana Reis",
-			functions: [
-				{ function: "TREINADOR_PRINCIPAL", label: null },
-				{ function: "OUTRO", label: "Scout" },
-			],
-			vacant: false,
-		},
-		{ id: "v-1", coachId: null, name: "Delegado", functions: [], vacant: true },
+		{ ...headCoach, functions: [...headCoach.functions, { function: "OUTRO", label: "Scout" }] },
+		vacantRole,
 	],
 	cells: { m1: { c1: ["Bolas"] } },
-	notes: "",
-	updatedAt: null,
-	updatedByName: null,
-};
+});
 
 function Harness({ onChange }: { onChange: (d: FunctionDoc) => void }) {
 	const [doc, setDoc] = useState(start);
@@ -72,9 +55,9 @@ describe("FunctionsEditor", () => {
 	it("adds a task to one person's cell", async () => {
 		const onChange = show();
 		const card = screen.getByRole("region", { name: "Intervalo" });
-		await userEvent.click(within(card).getAllByRole("button", { name: "Adicionar tarefa" })[0]);
+		await userEvent.click(within(card).getAllByRole("button", { name: "Adicionar tarefa" })[0]!);
 		await userEvent.type(within(card).getByRole("textbox", { name: /Tarefa 1/ }), "Água");
-		expect(last(onChange).cells.m2.c1).toEqual(["Água"]);
+		expect(last(onChange).cells.m2!.c1).toEqual(["Água"]);
 	});
 
 	it("adds, renames and removes moments", async () => {

@@ -1,41 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { TeamEvent } from "@/api/coachCalendar";
 import type { CallUp } from "@/api/coachGames";
+import { gameEvent } from "../calendar/gameFixtures";
 import { callUpSheet } from "./callUpSheet";
 import { testSheet } from "./testSheet";
 
-const event: TeamEvent = {
-	id: "g1",
-	type: "GAME",
-	title: null,
-	startsAt: "2026-10-17T09:00:00Z",
-	endsAt: "2026-10-17T10:30:00Z",
-	location: null,
-	notes: null,
-	version: 0,
-	utNumber: null,
-	game: {
-		homeAway: "HOME",
-		opponent: "Académico",
-		competition: "Distrital",
-		official: true,
-		serie: null,
-		round: null,
-		venue: "Pavilhão das Caldinhas",
-		halfMinutes: 25,
-		recordPlayers: true,
-		result: {
-			goalsFor: null,
-			goalsAgainst: null,
-			extraTimeFor: null,
-			extraTimeAgainst: null,
-			penaltiesFor: null,
-			penaltiesAgainst: null,
-		},
-		externalSource: null,
-		externalId: null,
-	},
-};
+const event = gameEvent({ competition: "Distrital", venue: "Pavilhão das Caldinhas" });
 
 const callUp: CallUp = {
 	eventId: "g1",
@@ -79,7 +48,7 @@ const callUp: CallUp = {
 	],
 };
 
-const draw = (shown: TeamEvent = event, of: CallUp = callUp, photos = new Map()) => {
+const draw = (shown = event, of: CallUp = callUp, photos = new Map()) => {
 	const sheet = testSheet();
 	callUpSheet(sheet, { teamName: "Iniciados A", event: shown, callUp: of, photos });
 	return sheet;

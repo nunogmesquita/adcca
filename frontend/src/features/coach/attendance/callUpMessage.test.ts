@@ -1,27 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { GameDetails, TeamEvent } from "@/api/coachCalendar";
+import { gameEvent } from "../calendar/gameFixtures";
 import { callUpMessage, canSendCallUp } from "./callUpMessage";
 
-const event = (game: Partial<GameDetails> = {}, overrides: Partial<TeamEvent> = {}): TeamEvent => ({
-	id: "g1",
-	type: "GAME",
-	title: null,
-	startsAt: "2027-01-09T16:00:00Z",
-	endsAt: "2027-01-09T17:30:00Z",
-	location: null,
-	notes: null,
-	version: 0,
-	utNumber: null,
-	game: {
-		homeAway: "AWAY",
-		opponent: "Académico",
-		status: "SCHEDULED",
-		venue: "Pavilhão Municipal",
-		mapsLink: "https://maps.app.goo.gl/abc",
-		...game,
-	} as GameDetails,
-	...overrides,
-});
+const event = (game: Partial<GameDetails> = {}, overrides: Partial<Omit<TeamEvent, "game">> = {}) =>
+	gameEvent(
+		{
+			homeAway: "AWAY",
+			venue: "Pavilhão Municipal",
+			mapsLink: "https://maps.app.goo.gl/abc",
+			...game,
+		},
+		{ startsAt: "2027-01-09T16:00:00Z", endsAt: "2027-01-09T17:30:00Z", ...overrides },
+	);
 
 describe("callUpMessage", () => {
 	it("says the game, when and where, with the map of an away game", () => {

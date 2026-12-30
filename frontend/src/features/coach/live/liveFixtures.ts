@@ -1,3 +1,4 @@
+import type { RecordingLock } from "@/api/coachLive";
 import type { LiveEvent } from "./liveGame";
 
 let counter = 0;
@@ -23,3 +24,19 @@ export const T0 = Date.parse("2026-10-17T09:00:00Z");
 
 export const starters = (...ids: string[]) =>
 	ids.map((athleteId) => ev({ type: "STARTER", athleteId }));
+
+/** The lock of a game nobody is recording. */
+export const freeLock: RecordingLock = {
+	heldByYou: false,
+	holderName: null,
+	takenAt: null,
+	available: true,
+};
+
+/** The lock when this device is recording. */
+export const ownLock: RecordingLock = {
+	heldByYou: true,
+	holderName: null,
+	takenAt: "2026-10-17T09:00:00Z",
+	available: false,
+};

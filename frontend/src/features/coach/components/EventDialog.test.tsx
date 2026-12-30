@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TeamCompetition } from "@/api/coachTeams";
 import type { OpponentClub } from "@/api/opponentClubs";
+import { gameEvent } from "../calendar/gameFixtures";
 import { training } from "./calendarFixtures";
 import { EventDialog } from "./EventDialog";
 
@@ -317,38 +318,16 @@ describe("EventDialog", () => {
 	});
 
 	it("opens an existing game with its details", () => {
-		const event = training("g", "2026-10-17", 0, {
-			type: "GAME",
-			utNumber: null,
-			updatedByName: "Direção",
-			game: {
+		const event = gameEvent(
+			{
 				homeAway: "AWAY",
-				opponent: "Académico",
-				opponentClubId: "c1",
-				opponentInitials: "AC",
-				opponentCrestUrl: null,
-				status: "SCHEDULED",
-				competition: null,
 				official: false,
-				serie: null,
-				round: null,
 				venue: "Pavilhão de Braga",
-				venueMapsUrl: null,
-				mapsLink: null,
 				halfMinutes: 30,
 				recordPlayers: false,
-				result: {
-					goalsFor: null,
-					goalsAgainst: null,
-					extraTimeFor: null,
-					extraTimeAgainst: null,
-					penaltiesFor: null,
-					penaltiesAgainst: null,
-				},
-				externalSource: null,
-				externalId: null,
 			},
-		});
+			{ id: "g", updatedByName: "Direção" },
+		);
 		show({ event, liveHref: "/treinador/equipas/t1/jogos/g/ao-vivo" });
 		expect(screen.getByRole("link", { name: /Abrir jogo ao vivo/ })).toHaveAttribute(
 			"href",
@@ -361,37 +340,7 @@ describe("EventDialog", () => {
 	});
 
 	it("asks for a typed word before deleting a game that already has a call-up", async () => {
-		const event = training("g", "2026-10-17", 0, {
-			type: "GAME",
-			utNumber: null,
-			game: {
-				homeAway: "HOME",
-				opponent: "Académico",
-				opponentClubId: "c1",
-				opponentInitials: "AC",
-				opponentCrestUrl: null,
-				status: "SCHEDULED",
-				competition: null,
-				official: true,
-				serie: null,
-				round: null,
-				venue: null,
-				venueMapsUrl: null,
-				mapsLink: null,
-				halfMinutes: 25,
-				recordPlayers: true,
-				result: {
-					goalsFor: null,
-					goalsAgainst: null,
-					extraTimeFor: null,
-					extraTimeAgainst: null,
-					penaltiesFor: null,
-					penaltiesAgainst: null,
-				},
-				externalSource: null,
-				externalId: null,
-			},
-		});
+		const event = gameEvent({}, { id: "g" });
 		const loadAtStake = vi
 			.fn()
 			.mockResolvedValue({ calledUp: 12, liveEvents: 0, media: 0, any: true });

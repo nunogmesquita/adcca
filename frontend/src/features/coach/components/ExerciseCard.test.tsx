@@ -1,23 +1,12 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ExerciseSummary } from "@/api/coachLibrary";
+import { exerciseSummary } from "../library/exerciseFixtures";
 import { ExerciseCard } from "./ExerciseCard";
 
 afterEach(cleanup);
 
-const exercise: ExerciseSummary = {
-	id: "e1",
-	name: "Rondo 4x2",
-	part: "INITIAL",
-	players: 6,
-	durationSeconds: 600,
-	objectives: "Circulação de bola",
-	diagramUrl: null,
-	authorName: "Rita",
-	authorId: "c1",
-	updatedAt: "2026-10-16T10:00:00Z",
-};
+const exercise = exerciseSummary({ objectives: "Circulação de bola" });
 
 describe("ExerciseCard", () => {
 	it("shows the players and objectives, leaving part and duration to the training", () => {

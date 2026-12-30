@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ExerciseSummary } from "@/api/coachLibrary";
+import { exerciseSummary } from "../library/exerciseFixtures";
 import { LibraryPicker } from "./LibraryPicker";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
@@ -18,18 +18,7 @@ vi.mock("@/api/coachLibrary", async (actual) => ({
 
 afterEach(cleanup);
 
-const rondo: ExerciseSummary = {
-	id: "e1",
-	name: "Rondo 4x2",
-	part: "INITIAL",
-	players: 6,
-	durationSeconds: 600,
-	objectives: null,
-	diagramUrl: null,
-	authorName: "Rita",
-	authorId: "c1",
-	updatedAt: "2026-10-16T10:00:00Z",
-};
+const rondo = exerciseSummary();
 
 describe("LibraryPicker", () => {
 	it("lists the library and hands over the chosen exercise", async () => {

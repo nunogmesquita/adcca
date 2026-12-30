@@ -1,8 +1,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Blackout, TeamEvent } from "@/api/coachCalendar";
+import type { TeamEvent } from "@/api/coachCalendar";
 import { blackoutsOn, CalendarAgenda } from "./CalendarAgenda";
+import { holiday } from "./calendarFixtures";
 
 afterEach(cleanup);
 
@@ -18,16 +19,6 @@ const event = (id: string, startsAt: string, overrides: Partial<TeamEvent> = {})
 	utNumber: 1,
 	...overrides,
 });
-
-const holiday: Blackout = {
-	id: "b1",
-	season: "2026/2027",
-	kind: "HOLIDAY",
-	name: "Implantação da República",
-	startDate: "2026-10-05",
-	endDate: "2026-10-05",
-	teamId: null,
-};
 
 describe("CalendarAgenda", () => {
 	it("groups events by Lisbon day in date order, whatever order they come in", () => {

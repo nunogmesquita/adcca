@@ -2,9 +2,10 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TeamCalendar, TeamEvent } from "@/api/coachCalendar";
+import type { TeamCalendar } from "@/api/coachCalendar";
 import type { CallUp } from "@/api/coachGames";
-import type { FunctionDoc } from "@/api/coachTeams";
+import { gameEvent } from "../calendar/gameFixtures";
+import { functionDoc, headCoach } from "../functions/functionFixtures";
 import { GameCallUpPage } from "./GameCallUpPage";
 import { GameLayout } from "./GameLayout";
 import { TeamProvider } from "./TeamContext";
@@ -44,42 +45,14 @@ vi.mock("@/api/opponentClubs", () => ({
 	createClub: vi.fn(),
 }));
 
-const event: TeamEvent = {
-	id: "g1",
-	type: "GAME",
-	title: null,
-	startsAt: "2026-10-17T09:00:00Z",
-	endsAt: "2026-10-17T10:30:00Z",
-	location: null,
-	notes: null,
-	version: 2,
-	utNumber: null,
-	game: {
-		homeAway: "HOME",
-		opponent: "Académico",
-		opponentClubId: "c1",
-		opponentInitials: "AC",
-		opponentCrestUrl: null,
-		status: "SCHEDULED",
+const event = gameEvent(
+	{
 		competition: "Distrital",
-		official: true,
-		serie: null,
-		round: null,
 		venue: "Pavilhão",
-		halfMinutes: 25,
-		recordPlayers: true,
-		result: {
-			goalsFor: 4,
-			goalsAgainst: 2,
-			extraTimeFor: null,
-			extraTimeAgainst: null,
-			penaltiesFor: null,
-			penaltiesAgainst: null,
-		},
-		externalSource: null,
-		externalId: null,
+		result: { goalsFor: 4, goalsAgainst: 2 },
 	},
-};
+	{ version: 2 },
+);
 
 const calendar: TeamCalendar = {
 	settings: {
@@ -128,18 +101,7 @@ const callUp = (overrides: Partial<CallUp> = {}): CallUp => ({
 	...overrides,
 });
 
-const doc = (overrides: Partial<FunctionDoc> = {}): FunctionDoc => ({
-	kind: "GAME",
-	version: null,
-	override: false,
-	moments: [{ id: "m1", name: "Pré-jogo" }],
-	columns: [{ id: "c1", coachId: "c1", name: "Marta", functions: [], vacant: false }],
-	cells: {},
-	notes: "",
-	updatedAt: null,
-	updatedByName: null,
-	...overrides,
-});
+const doc = functionDoc({ columns: [{ ...headCoach, name: "Marta" }] });
 
 function show(path: string, tactics?: string[]) {
 	render(
@@ -173,7 +135,7 @@ beforeEach(() => {
 	games.fetchCallUp.mockResolvedValue(callUp());
 	pdf.callUpPdf.mockResolvedValue(new File(["pdf"], "convocatoria.pdf"));
 	att.fetchGuestCandidates.mockResolvedValue([]);
-	teams.fetchFunctionDoc.mockResolvedValue(doc());
+	teams.fetchFunctionDoc.mockResolvedValue(doc);
 });
 afterEach(cleanup);
 

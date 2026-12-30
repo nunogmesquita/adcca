@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExerciseContent } from "@/api/coachLibrary";
 import type { UtPlan } from "@/api/coachPlans";
 import { ApiError } from "@/api/http";
+import { exerciseContent } from "../library/exerciseFixtures";
 import { TeamProvider } from "./TeamContext";
 import { TrainingPlanPage } from "./TrainingPlanPage";
 
@@ -54,22 +55,8 @@ vi.mock("../print/pdfSheet", () => ({
 }));
 vi.mock("../print/sessionSheet", () => ({ sessionSheet: pdf.sessionSheet }));
 
-const content = (over: Partial<ExerciseContent> = {}): ExerciseContent => ({
-	name: "Rondo",
-	part: "INITIAL",
-	form: null,
-	space: null,
-	players: 6,
-	constraints: null,
-	objectives: null,
-	description: "Como se joga",
-	durationSeconds: 600,
-	repetitions: 2,
-	restSeconds: null,
-	diagramDocumentId: null,
-	diagramUrl: null,
-	...over,
-});
+const content = (over: Partial<ExerciseContent> = {}) =>
+	exerciseContent({ name: "Rondo", description: "Como se joga", ...over });
 
 const plan = (over: Partial<UtPlan> = {}): UtPlan => ({
 	exists: true,

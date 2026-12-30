@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TeamEvent } from "@/api/coachCalendar";
+import { gameEvent } from "../calendar/gameFixtures";
 import { playedGame } from "./calendarFixtures";
 import { WeekObjectives } from "./WeekObjectives";
 
@@ -57,24 +57,16 @@ describe("WeekObjectives", () => {
 	});
 
 	it("tells the week's game under Adversário", () => {
-		const game = {
-			id: "g1",
-			type: "GAME",
-			title: null,
-			startsAt: "2026-11-07T15:00:00Z",
-			endsAt: "2026-11-07T16:00:00Z",
-			location: null,
-			timeTbd: false,
-			game: {
+		const game = gameEvent(
+			{
 				homeAway: "AWAY",
 				opponent: "ACR Soutelo",
-				official: true,
 				competition: "Campeonato Interdistrital",
 				round: "5",
 				venue: "Pavilhão de Soutelo",
-				result: { goalsFor: null, goalsAgainst: null },
 			},
-		} as unknown as TeamEvent;
+			{ startsAt: "2026-11-07T15:00:00Z", endsAt: "2026-11-07T16:00:00Z", timeTbd: false },
+		);
 		render(
 			<MemoryRouter>
 				<WeekObjectives

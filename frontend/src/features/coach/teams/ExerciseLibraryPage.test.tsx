@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ExerciseSummary } from "@/api/coachLibrary";
+import { exerciseSummary } from "../library/exerciseFixtures";
 import { ExerciseLibraryPage } from "./ExerciseLibraryPage";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
@@ -31,18 +31,7 @@ vi.mock("../profile/CoachProfileContext", () => ({
 
 const Address = () => <p>{useLocation().search}</p>;
 
-const summary: ExerciseSummary = {
-	id: "e1",
-	name: "Rondo 4x2",
-	part: "INITIAL",
-	players: 6,
-	durationSeconds: 600,
-	objectives: "Circulação",
-	diagramUrl: null,
-	authorName: "Rita",
-	authorId: "c1",
-	updatedAt: "2026-10-16T10:00:00Z",
-};
+const summary = exerciseSummary({ objectives: "Circulação" });
 
 beforeEach(() => {
 	for (const fn of Object.values(api))

@@ -3,25 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DocumentInfo } from "@/api/documents";
 import { CoachDocuments, PersonalFields, QualificationFields } from "./CoachProfileFields";
-import type { CoachProfileFormValue } from "./profileForm";
+import { coachProfile } from "./profileFixtures";
+import { toFormValue } from "./profileForm";
 
 afterEach(() => {
 	cleanup();
 });
 
-const value: CoachProfileFormValue = {
-	fullName: "Rita Costa",
-	birthDate: "1990-05-01",
-	phone: "912345678",
-	nif: "123456789",
-	cc: "",
-	ccValidity: "",
-	iban: "",
-	sports: ["Futsal"],
-	tptdNumber: "",
-	tptdGrade: "",
-	uefaGrade: "",
-};
+const value = toFormValue(coachProfile({ tptdNumber: null, tptdGrade: null, uefaGrade: null }));
 
 describe("PersonalFields", () => {
 	it("shows the values, with the email as a fixed line the coach cannot edit", () => {

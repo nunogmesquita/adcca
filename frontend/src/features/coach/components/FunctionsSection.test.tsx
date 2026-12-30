@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FunctionDoc } from "@/api/coachTeams";
+import { functionDoc, headCoach } from "../functions/functionFixtures";
 import { TeamProvider } from "../teams/TeamContext";
 import { FunctionsSection } from "./FunctionsSection";
 
@@ -13,25 +14,8 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/api/coachTeams", () => api);
 
-const doc = (overrides: Partial<FunctionDoc> = {}): FunctionDoc => ({
-	kind: "GAME",
-	version: null,
-	moments: [{ id: "m1", name: "Pré-jogo" }],
-	columns: [
-		{
-			id: "c1",
-			coachId: "c1",
-			name: "Ana Reis",
-			functions: [{ function: "TREINADOR_PRINCIPAL", label: null }],
-			vacant: false,
-		},
-	],
-	cells: {},
-	notes: "",
-	updatedAt: null,
-	updatedByName: null,
-	...overrides,
-});
+const doc = (overrides: Partial<FunctionDoc> = {}) =>
+	functionDoc({ moments: [{ id: "m1", name: "Pré-jogo" }], columns: [headCoach], ...overrides });
 
 const section = (staffKey = "") => (
 	<TeamProvider
@@ -90,7 +74,7 @@ describe("FunctionsSection", () => {
 		await userEvent.click(save);
 
 		await waitFor(() => expect(api.saveFunctionDoc).toHaveBeenCalled());
-		const [teamId, kind, body] = api.saveFunctionDoc.mock.calls[0];
+		const [teamId, kind, body] = api.saveFunctionDoc.mock.calls[0]!;
 		expect([teamId, kind, body.version, body.cells]).toEqual([
 			"t1",
 			"game",

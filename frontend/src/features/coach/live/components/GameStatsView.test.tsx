@@ -29,6 +29,7 @@ const players: PlayerLine[] = [
 		secondsH1: 1500,
 		secondsH2: 600,
 		secondsTotal: 2100,
+		secondsInGoal: 0,
 	},
 ];
 const names: LivePlayer[] = [{ id: "a", name: "Ana Reis", jerseyNumber: 7 }];

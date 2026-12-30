@@ -1,29 +1,26 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { GameDetails, TeamEvent } from "@/api/coachCalendar";
+import { gameEvent } from "../calendar/gameFixtures";
 import { EventChip } from "./EventChip";
 
 afterEach(cleanup);
 
-const game = (details: Partial<GameDetails>) =>
-	({
-		id: "g1",
-		type: "GAME",
-		title: null,
-		startsAt: "2026-11-08T18:00:00Z",
-		endsAt: "2026-11-08T19:00:00Z",
-		location: "Pavilhão",
-		game: {
+const game = (details: Parameters<typeof gameEvent>[0] = {}) =>
+	gameEvent(
+		{
 			homeAway: "AWAY",
 			opponent: "FC Marinhas",
-			official: true,
 			competition: "Campeonato Interdistrital",
 			round: "4",
 			venue: "Pavilhão de Marinhas",
-			result: { goalsFor: null, goalsAgainst: null },
 			...details,
 		},
-	}) as unknown as TeamEvent;
+		{
+			startsAt: "2026-11-08T18:00:00Z",
+			endsAt: "2026-11-08T19:00:00Z",
+			location: "Pavilhão",
+		},
+	);
 
 describe("EventChip", () => {
 	it("says which game it is, not just Jogo", () => {

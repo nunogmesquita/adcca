@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { exerciseContent } from "../library/exerciseFixtures";
 import type { DraftExercise } from "../plan/utPlan";
 import { PlanExerciseCard } from "./PlanExerciseCard";
 
@@ -10,21 +11,7 @@ const exercise: DraftExercise = {
 	key: "k1",
 	sourceExerciseId: "e1",
 	sourceVersion: 3,
-	content: {
-		name: "Rondo 4x2",
-		part: "INITIAL",
-		form: null,
-		space: null,
-		players: 6,
-		constraints: null,
-		objectives: "Circulação",
-		description: null,
-		durationSeconds: 600,
-		repetitions: 2,
-		restSeconds: null,
-		diagramDocumentId: null,
-		diagramUrl: null,
-	},
+	content: exerciseContent({ objectives: "Circulação" }),
 };
 
 function show(over: { up?: boolean; down?: boolean } = {}) {

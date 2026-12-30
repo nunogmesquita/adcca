@@ -1,27 +1,23 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CoachProfile } from "@/api/coachProfile";
 import { ApiError } from "@/api/http";
 import { CoachProfileProvider, useCoachProfile } from "./CoachProfileContext";
 import { ProfileGate, WELCOME_PATH } from "./ProfileGate";
+import { coachProfile } from "./profileFixtures";
 
 const api = vi.hoisted(() => ({ fetchMyProfile: vi.fn() }));
 
 vi.mock("@/api/coachProfile", () => api);
-
-function profile(overrides: Partial<CoachProfile> = {}): CoachProfile {
-	return { id: "c1", givenName: "Rita", profileComplete: true, ...overrides } as CoachProfile;
-}
 
 function Probe() {
 	const { status, profile: p, error, setProfile, reload } = useCoachProfile();
 	return (
 		<div>
 			<p>{`status: ${status}`}</p>
-			<p>{`name: ${p?.givenName ?? "none"}`}</p>
+			<p>{`name: ${p?.fullName ?? "none"}`}</p>
 			<p>{`error: ${error ?? "none"}`}</p>
-			<button type="button" onClick={() => setProfile(profile({ givenName: "Outra" }))}>
+			<button type="button" onClick={() => setProfile(coachProfile({ fullName: "Outra" }))}>
 				set
 			</button>
 			<button type="button" onClick={() => reload()}>
@@ -57,7 +53,7 @@ afterEach(() => {
 
 describe("CoachProfileProvider", () => {
 	it("loads the profile once and shares it", async () => {
-		api.fetchMyProfile.mockResolvedValue(profile());
+		api.fetchMyProfile.mockResolvedValue(coachProfile());
 
 		render(
 			<CoachProfileProvider>
@@ -67,7 +63,7 @@ describe("CoachProfileProvider", () => {
 
 		expect(screen.getByText("status: loading")).toBeInTheDocument();
 		expect(await screen.findByText("status: ready")).toBeInTheDocument();
-		expect(screen.getByText("name: Rita")).toBeInTheDocument();
+		expect(screen.getByText("name: Rita Costa")).toBeInTheDocument();
 		expect(api.fetchMyProfile).toHaveBeenCalledTimes(1);
 	});
 
@@ -98,18 +94,18 @@ describe("CoachProfileProvider", () => {
 	});
 
 	it("replaces the profile after a save and fetches it again on request", async () => {
-		api.fetchMyProfile.mockResolvedValue(profile());
+		api.fetchMyProfile.mockResolvedValue(coachProfile());
 		render(
 			<CoachProfileProvider>
 				<Probe />
 			</CoachProfileProvider>,
 		);
-		await screen.findByText("name: Rita");
+		await screen.findByText("name: Rita Costa");
 
 		await act(async () => screen.getByRole("button", { name: "set" }).click());
 		expect(screen.getByText("name: Outra")).toBeInTheDocument();
 
-		api.fetchMyProfile.mockResolvedValue(profile({ givenName: "Servidor" }));
+		api.fetchMyProfile.mockResolvedValue(coachProfile({ fullName: "Servidor" }));
 		await act(async () => screen.getByRole("button", { name: "reload" }).click());
 		expect(screen.getByText("name: Servidor")).toBeInTheDocument();
 	});
@@ -134,7 +130,7 @@ describe("ProfileGate", () => {
 	});
 
 	it("shows the panel to a coach whose profile is complete", async () => {
-		api.fetchMyProfile.mockResolvedValue(profile());
+		api.fetchMyProfile.mockResolvedValue(coachProfile());
 
 		showGate();
 
@@ -142,7 +138,7 @@ describe("ProfileGate", () => {
 	});
 
 	it("sends a coach with an incomplete profile to the welcome steps, from any page", async () => {
-		api.fetchMyProfile.mockResolvedValue(profile({ profileComplete: false }));
+		api.fetchMyProfile.mockResolvedValue(coachProfile({ profileComplete: false }));
 
 		showGate("/treinador/equipas");
 
@@ -151,7 +147,7 @@ describe("ProfileGate", () => {
 	});
 
 	it("does not loop on the welcome page itself", async () => {
-		api.fetchMyProfile.mockResolvedValue(profile({ profileComplete: false }));
+		api.fetchMyProfile.mockResolvedValue(coachProfile({ profileComplete: false }));
 
 		showGate(WELCOME_PATH);
 

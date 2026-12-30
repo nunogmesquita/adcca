@@ -1,21 +1,13 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Blackout } from "@/api/coachCalendar";
 import { trainingOn } from "../attendance/trainingFixture";
+import { closedDay } from "./calendarFixtures";
 import { TrainingWeek } from "./TrainingWeek";
 
 afterEach(cleanup);
 
-const christmas: Blackout = {
-	id: "h",
-	season: "2026/2027",
-	kind: "HOLIDAY",
-	name: "Natal",
-	startDate: "2026-12-25",
-	endDate: "2026-12-25",
-	teamId: null,
-};
+const christmas = closedDay("2026-12-25", { name: "Natal" });
 
 describe("TrainingWeek", () => {
 	it("lists the seven days with what is on, the holiday and a way to add on the free ones", async () => {

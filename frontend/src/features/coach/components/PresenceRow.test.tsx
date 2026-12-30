@@ -3,27 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AttendanceRow } from "@/api/coachAttendance";
+import { attendanceRow } from "../attendance/attendanceFixtures";
 import { PresenceRow } from "./PresenceRow";
 
 afterEach(cleanup);
 
-const row = (more: Partial<AttendanceRow> = {}): AttendanceRow => ({
-	athleteId: "a1",
-	name: "Eva Marques",
-	jerseyNumber: null,
-	birthYear: 2018,
-	guest: false,
-	trial: false,
-	status: "PRESENT",
-	saved: false,
-	injured: false,
-	note: null,
-	rpe: null,
-	minutes: null,
-	loadAu: null,
-	wellness: null,
-	...more,
-});
+const row = (more: Partial<AttendanceRow> = {}) =>
+	attendanceRow({ name: "Eva Marques", birthYear: 2018, ...more });
 
 function show(
 	more: Partial<AttendanceRow> = {},

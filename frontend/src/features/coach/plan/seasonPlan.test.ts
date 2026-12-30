@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TeamEvent } from "@/api/coachCalendar";
 import type { SeasonPlan } from "@/api/coachPlan";
+import { gameEvent } from "../calendar/gameFixtures";
 import { holiday, training } from "../components/calendarFixtures";
 import {
 	blockOn,
@@ -12,25 +13,11 @@ import {
 	sessionEvent,
 } from "./seasonPlan";
 
-const game = (
-	overrides: Partial<NonNullable<TeamEvent["game"]>> = {},
-	timeTbd = false,
-): TeamEvent =>
-	({
-		...training("g1", "2026-10-24", 0),
-		type: "GAME",
-		utNumber: null,
-		startsAt: "2026-10-24T16:00:00Z",
-		timeTbd,
-		game: {
-			homeAway: "HOME",
-			opponent: "Cr Candoso",
-			official: true,
-			round: "4",
-			result: { goalsFor: null, goalsAgainst: null },
-			...overrides,
-		},
-	}) as TeamEvent;
+const game = (overrides: Parameters<typeof gameEvent>[0] = {}, timeTbd = false) =>
+	gameEvent(
+		{ opponent: "Cr Candoso", round: "4", ...overrides },
+		{ startsAt: "2026-10-24T16:00:00Z", endsAt: "2026-10-24T17:30:00Z", timeTbd },
+	);
 
 const plan: SeasonPlan = {
 	competitiveStart: "2026-10-03",
@@ -96,7 +83,7 @@ describe("seasonPlan", () => {
 			expect(
 				dayEntries(
 					"2026-10-24",
-					[game({ result: { goalsFor: 4, goalsAgainst: 2 } as never })],
+					[game({ result: { goalsFor: 4, goalsAgainst: 2 } })],
 					[],
 				)[0]?.lines.at(-1),
 			).toBe("4-2");

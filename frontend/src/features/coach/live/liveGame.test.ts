@@ -127,13 +127,12 @@ describe("score, fouls and timeouts", () => {
 	});
 
 	it("stops a running clock for a timeout, on the same second, and leaves a stopped one alone", () => {
-		const pause = { type: "PAUSE" as const };
-		const timeout = { type: "TIMEOUT" as const, team: "THEM" as const };
+		const pause = ev({ type: "PAUSE" });
+		const timeout = ev({ type: "TIMEOUT", team: "THEM" });
+		const foul = ev({ type: "FOUL" });
 		expect(withTimeoutPause([timeout], "running", pause)).toEqual([timeout, pause]);
 		expect(withTimeoutPause([timeout], "paused", pause)).toEqual([timeout]);
-		expect(withTimeoutPause([{ type: "FOUL" as const }], "running", pause)).toEqual([
-			{ type: "FOUL" },
-		]);
+		expect(withTimeoutPause([foul], "running", pause)).toEqual([foul]);
 	});
 
 	it("keeps the timeout on screen while the clock is stopped for it, until play resumes", () => {
@@ -339,24 +338,11 @@ describe("goalkeeper advanced (5x4)", () => {
 });
 
 describe("goalkeeper, stints and tactic", () => {
-	const line = (over: Partial<LiveEvent>): LiveEvent => ({
-		id: crypto.randomUUID(),
-		half: 1,
-		second: 0,
-		seq: 0,
-		team: null,
-		type: "STARTER",
-		outcome: null,
-		athleteId: null,
-		athleteInId: null,
-		recordedAt: "2026-10-17T09:00:00Z",
-		...over,
-	});
 	const lineup = [
-		line({ athleteId: "a", details: { goalkeeper: true } }),
-		line({ athleteId: "b" }),
+		ev({ type: "STARTER", athleteId: "a", details: { goalkeeper: true } }),
+		ev({ type: "STARTER", athleteId: "b" }),
 	];
-	const sub = line({
+	const sub = ev({
 		type: "SUBSTITUTION",
 		second: 60,
 		athleteId: "b",
@@ -365,7 +351,7 @@ describe("goalkeeper, stints and tactic", () => {
 
 	it("follows the goalkeeper through a substitution", () => {
 		expect(goalkeeperOf(lineup)).toBe("a");
-		const change = line({
+		const change = ev({
 			type: "SUBSTITUTION",
 			second: 90,
 			athleteId: "a",
@@ -387,15 +373,15 @@ describe("goalkeeper, stints and tactic", () => {
 	it("takes the tactic from the last switch, else the team's first", () => {
 		const list = ["GR+3x1", "GR+4x0"];
 		expect(tacticOf([], list)).toBe("GR+3x1");
-		const change = line({ type: "TACTIC", details: { tactic: "GR+4x0" } });
+		const change = ev({ type: "TACTIC", details: { tactic: "GR+4x0" } });
 		expect(tacticOf([change], list)).toBe("GR+4x0");
 	});
 
 	it("lists goals still to complete", () => {
-		const ours = line({ type: "GOAL", team: "US", outcome: "JOGADA" });
-		const done = line({ type: "GOAL", team: "US", outcome: "JOGADA", athleteId: "a" });
-		const own = line({ type: "GOAL", team: "US", outcome: "AUTOGOLO" });
-		const theirs = line({ type: "GOAL", team: "THEM" });
+		const ours = ev({ type: "GOAL", team: "US", outcome: "JOGADA" });
+		const done = ev({ type: "GOAL", team: "US", outcome: "JOGADA", athleteId: "a" });
+		const own = ev({ type: "GOAL", team: "US", outcome: "AUTOGOLO" });
+		const theirs = ev({ type: "GOAL", team: "THEM" });
 		expect(goalsToComplete([ours, done, own, theirs])).toEqual([ours, theirs]);
 	});
 });

@@ -1,32 +1,16 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { FunctionDoc } from "@/api/coachTeams";
+import { functionDoc } from "../functions/functionFixtures";
 import { FunctionsPoster } from "./FunctionsPoster";
 
 afterEach(cleanup);
 
-const doc: FunctionDoc = {
-	kind: "GAME",
+const doc = functionDoc({
 	version: 1,
-	moments: [
-		{ id: "m1", name: "Pré-jogo" },
-		{ id: "m2", name: "Intervalo" },
-	],
-	columns: [
-		{
-			id: "c1",
-			coachId: "c1",
-			name: "Ana Reis",
-			functions: [{ function: "TREINADOR_PRINCIPAL", label: null }],
-			vacant: false,
-		},
-		{ id: "v-1", coachId: null, name: "Delegado", functions: [], vacant: true },
-	],
 	cells: { m1: { c1: ["Bolas", " ", "Coletes"] }, m2: { "v-1": ["Fichas"] } },
 	notes: "Chegar às 9h",
-	updatedAt: null,
-	updatedByName: null,
-};
+});
 
 function show(overrides: Partial<FunctionDoc> = {}) {
 	render(

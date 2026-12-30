@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { RecordingLock } from "@/api/coachLive";
 import { ApiError, NetworkError } from "@/api/http";
-import { ev } from "./liveFixtures";
+import { ev, freeLock, ownLock } from "./liveFixtures";
 import { MemoryPendingStore } from "./liveQueue";
 import { useLiveGame } from "./useLiveGame";
 
@@ -16,23 +17,15 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/api/coachLive", () => api);
 
-const free = { heldByYou: false, holderName: null, takenAt: null, available: true };
-const mine = {
-	heldByYou: true,
-	holderName: null,
-	takenAt: "2026-10-17T09:00:00Z",
-	available: false,
-};
-
 function setup(store = new MemoryPendingStore()) {
 	return { store, ...renderHook(() => useLiveGame({ teamId: "t1", gameId: "g1", store })) };
 }
 
 beforeEach(() => {
 	for (const fn of Object.values(api)) fn.mockReset();
-	api.fetchLive.mockResolvedValue({ events: [], lock: free });
-	api.takeLock.mockResolvedValue(mine);
-	api.heartbeat.mockResolvedValue(mine);
+	api.fetchLive.mockResolvedValue({ events: [], lock: freeLock });
+	api.takeLock.mockResolvedValue(ownLock);
+	api.heartbeat.mockResolvedValue(ownLock);
 	api.sendEvents.mockResolvedValue([]);
 	api.deleteEvent.mockResolvedValue(undefined);
 	api.releaseLock.mockResolvedValue(undefined);
@@ -42,7 +35,7 @@ beforeEach(() => {
 describe("useLiveGame", () => {
 	it("loads the game's log and who holds the lock", async () => {
 		const kickoff = ev({ type: "KICKOFF", recordedAt: "2026-10-17T09:00:00Z" });
-		api.fetchLive.mockResolvedValue({ events: [kickoff], lock: free });
+		api.fetchLive.mockResolvedValue({ events: [kickoff], lock: freeLock });
 		const { result } = setup();
 		await waitFor(() => expect(result.current.loading).toBe(false));
 		expect(result.current.events).toHaveLength(1);
@@ -78,7 +71,7 @@ describe("useLiveGame", () => {
 		await act(async () => {
 			await result.current.acquire();
 		});
-		api.fetchLive.mockResolvedValue({ events: [], lock: mine });
+		api.fetchLive.mockResolvedValue({ events: [], lock: ownLock });
 
 		await act(async () => {
 			await result.current.record([{ type: "GOAL", team: "US", outcome: "JOGADA" }]);
@@ -141,10 +134,10 @@ describe("useLiveGame", () => {
 		});
 		api.fetchLive.mockImplementation(async () => ({
 			events: api.sendEvents.mock.calls.flatMap((call) => call[3]),
-			lock: mine,
+			lock: ownLock,
 		}));
 		await act(async () => {
-			finishFetch({ events: api.sendEvents.mock.calls[0]?.[3], lock: mine });
+			finishFetch({ events: api.sendEvents.mock.calls[0]?.[3], lock: ownLock });
 		});
 		await waitFor(() => expect(api.sendEvents).toHaveBeenCalledTimes(2));
 		await waitFor(() => expect(result.current.sync).toBe("synced"));
@@ -156,7 +149,7 @@ describe("useLiveGame", () => {
 			ev({ type: "KICKOFF", half: 1, recordedAt: "2026-10-17T09:00:00Z" }),
 			ev({ type: "END_HALF", half: 1, second: 1500, recordedAt: "2026-10-17T09:25:00Z" }),
 		];
-		api.fetchLive.mockResolvedValue({ events: first, lock: mine });
+		api.fetchLive.mockResolvedValue({ events: first, lock: ownLock });
 		const { result, store } = setup();
 		await waitFor(() => expect(result.current.loading).toBe(false));
 		await act(async () => {
@@ -243,9 +236,9 @@ describe("useLiveGame", () => {
 	it("undoes a line the server already has by deleting it there, and never undoes the clock", async () => {
 		const kickoff = ev({ type: "KICKOFF", recordedAt: "2026-10-17T09:00:00Z" });
 		const goal = ev({ type: "GOAL", team: "US", outcome: "JOGADA", second: 60, seq: 5 });
-		api.fetchLive.mockResolvedValue({ events: [kickoff, goal], lock: mine });
+		api.fetchLive.mockResolvedValue({ events: [kickoff, goal], lock: ownLock });
 		api.deleteEvent.mockImplementation(async () => {
-			api.fetchLive.mockResolvedValue({ events: [kickoff], lock: mine });
+			api.fetchLive.mockResolvedValue({ events: [kickoff], lock: ownLock });
 		});
 		const { result } = setup();
 		await waitFor(() => expect(result.current.loading).toBe(false));
@@ -261,7 +254,7 @@ describe("useLiveGame", () => {
 
 	it("keeps an undo of a sent line queued with no connection, and sends it on return", async () => {
 		const goal = ev({ type: "GOAL", team: "US", outcome: "JOGADA", second: 60 });
-		api.fetchLive.mockResolvedValue({ events: [goal], lock: mine });
+		api.fetchLive.mockResolvedValue({ events: [goal], lock: ownLock });
 		api.deleteEvent.mockRejectedValue(new TypeError("offline"));
 		const { result, store } = setup();
 		await waitFor(() => expect(result.current.loading).toBe(false));
@@ -273,7 +266,7 @@ describe("useLiveGame", () => {
 		expect(result.current.pendingCount).toBe(1);
 
 		api.deleteEvent.mockResolvedValue(undefined);
-		api.fetchLive.mockResolvedValue({ events: [], lock: mine });
+		api.fetchLive.mockResolvedValue({ events: [], lock: ownLock });
 		await act(async () => {
 			await result.current.syncNow();
 		});
@@ -287,7 +280,7 @@ describe("useLiveGame", () => {
 		await act(async () => {
 			await result.current.acquire();
 		});
-		api.fetchLive.mockResolvedValue({ events: [], lock: mine });
+		api.fetchLive.mockResolvedValue({ events: [], lock: ownLock });
 		api.sendEvents.mockImplementation(async (_t, _g, _d, lines) => [
 			{ id: lines[0].id, message: "Evento inválido: resultado." },
 		]);
@@ -339,12 +332,12 @@ describe("useLiveGame", () => {
 			players: [{ id: "a", name: "Ana", jerseyNumber: 7 }],
 			savedAt: "",
 		});
-		api.fetchLive.mockResolvedValue({ events: [ev({ type: "KICKOFF" })], lock: mine });
+		api.fetchLive.mockResolvedValue({ events: [ev({ type: "KICKOFF" })], lock: ownLock });
 		const { result } = setup(store);
 		await waitFor(() => expect(result.current.loading).toBe(false));
 		expect(await store.loadSnapshot("g1")).not.toBeNull();
 
-		api.fetchLive.mockResolvedValue({ events: [finish], lock: mine });
+		api.fetchLive.mockResolvedValue({ events: [finish], lock: ownLock });
 		await act(async () => {
 			await result.current.record([{ type: "FINISH" }]);
 		});
@@ -355,7 +348,7 @@ describe("useLiveGame", () => {
 	it("sends lines left in the queue from before a reload, and does not call them synced meanwhile", async () => {
 		const store = new MemoryPendingStore();
 		await store.add("g1", ev({ type: "FOUL", team: "US" }));
-		api.fetchLive.mockResolvedValue({ events: [], lock: mine });
+		api.fetchLive.mockResolvedValue({ events: [], lock: ownLock });
 		api.sendEvents.mockRejectedValue(new TypeError("offline"));
 		const { result } = setup(store);
 		await waitFor(() => expect(result.current.loading).toBe(false));
@@ -365,7 +358,7 @@ describe("useLiveGame", () => {
 	});
 
 	it("frees the lock when the coach leaves the game", async () => {
-		api.fetchLive.mockResolvedValue({ events: [], lock: mine });
+		api.fetchLive.mockResolvedValue({ events: [], lock: ownLock });
 		const { result, unmount } = setup();
 		await waitFor(() => expect(result.current.holding).toBe(true));
 		unmount();
@@ -373,7 +366,7 @@ describe("useLiveGame", () => {
 	});
 
 	it("keeps the lock when lines are still waiting to be sent", async () => {
-		api.fetchLive.mockResolvedValue({ events: [], lock: mine });
+		api.fetchLive.mockResolvedValue({ events: [], lock: ownLock });
 		api.sendEvents.mockRejectedValue(new TypeError("offline"));
 		const { result, unmount } = setup();
 		await waitFor(() => expect(result.current.holding).toBe(true));
@@ -393,10 +386,10 @@ describe("useLiveGame", () => {
 
 	describe("coming back to the network", () => {
 		const offline = new TypeError("Failed to fetch");
-		const stale = { ...free, holderName: "Rita Costa", available: true };
-		const rita = { ...free, holderName: "Rita Costa", available: false };
+		const stale = { ...freeLock, holderName: "Rita Costa", available: true };
+		const rita = { ...freeLock, holderName: "Rita Costa", available: false };
 
-		function goOnline(lock: typeof free, events: unknown[] = []) {
+		function goOnline(lock: RecordingLock, events: unknown[] = []) {
 			api.fetchLive.mockResolvedValue({ events, lock });
 			api.sendEvents.mockResolvedValue([]);
 		}
@@ -415,7 +408,7 @@ describe("useLiveGame", () => {
 				await view.result.current.record([{ type: "FOUL", team: "US" }]);
 			});
 			api.takeLock.mockReset();
-			api.takeLock.mockResolvedValue(mine);
+			api.takeLock.mockResolvedValue(ownLock);
 			return view;
 		}
 
@@ -438,7 +431,7 @@ describe("useLiveGame", () => {
 
 		it("takes a free lock, then sends", async () => {
 			const { result } = await recordOffline();
-			goOnline(free);
+			goOnline(freeLock);
 			await act(async () => {
 				await result.current.syncNow();
 			});
@@ -479,7 +472,7 @@ describe("useLiveGame", () => {
 			api.sendEvents
 				.mockRejectedValueOnce(new ApiError("Assuma o registo", 409))
 				.mockResolvedValue([]);
-			api.fetchLive.mockResolvedValue({ events: [], lock: free });
+			api.fetchLive.mockResolvedValue({ events: [], lock: freeLock });
 			await act(async () => {
 				await result.current.record([{ type: "FOUL", team: "US" }]);
 			});
@@ -549,9 +542,9 @@ describe("useLiveGame", () => {
 
 		it("never calls its own sent lines another device's", async () => {
 			const { result } = await recordOffline();
-			goOnline(free);
+			goOnline(freeLock);
 			api.sendEvents.mockImplementation(async (_t, _g, _d, lines) => {
-				api.fetchLive.mockResolvedValue({ events: lines, lock: mine });
+				api.fetchLive.mockResolvedValue({ events: lines, lock: ownLock });
 				return [];
 			});
 			await act(async () => {

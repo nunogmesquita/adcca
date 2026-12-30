@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AttendanceRow, AttendanceSheet } from "@/api/coachAttendance";
+import { attendanceRow } from "../attendance/attendanceFixtures";
 import { AttendancePage } from "./AttendancePage";
 import { TeamProvider } from "./TeamContext";
 
@@ -18,22 +19,8 @@ vi.mock("@/api/coachAttendance", () => api);
 const extras = vi.hoisted(() => ({ fetchMedia: vi.fn(), addMedia: vi.fn(), removeMedia: vi.fn() }));
 vi.mock("@/api/coachGameExtras", () => extras);
 
-const row = (name: string, overrides: Partial<AttendanceRow> = {}): AttendanceRow => ({
-	athleteId: name,
-	name,
-	jerseyNumber: 1,
-	birthYear: 2013,
-	guest: false,
-	trial: false,
-	status: "PRESENT",
-	saved: false,
-	injured: false,
-	note: null,
-	rpe: null,
-	loadAu: null,
-	wellness: null,
-	...overrides,
-});
+const row = (name: string, overrides: Partial<AttendanceRow> = {}) =>
+	attendanceRow({ athleteId: name, name, jerseyNumber: 1, ...overrides });
 
 const sheet = (overrides: Partial<AttendanceSheet> = {}): AttendanceSheet => ({
 	eventId: "e1",
