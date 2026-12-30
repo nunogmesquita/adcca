@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
@@ -142,8 +143,11 @@ class FeeCalculationServiceTest {
         status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
     ): Enrollment {
         if (isCoachChild) coachChildParents.add(parent)
-        // A sibling is derived from the athlete's links, not stored on the submission.
-        if (hasSibling) athlete.siblings.add(createAthlete(parent))
+        // A sibling is derived from the athlete's links and their place in the season, not stored on the submission.
+        if (hasSibling) {
+            athlete.siblings.add(createAthlete(parent))
+            lenient().`when`(enrollmentRepository.existsLiveInSeason(any(), any())).thenReturn(true)
+        }
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = parent,

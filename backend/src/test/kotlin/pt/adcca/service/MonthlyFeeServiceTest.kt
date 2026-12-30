@@ -137,6 +137,18 @@ class MonthlyFeeServiceTest {
     }
 
     @Test
+    fun `a brother or sister earns the discount only with a place in the season billed`() {
+        val sibling = Athlete(name = "Ana", birthDate = LocalDate.of(2018, 1, 1), gender = Gender.F, parent = parent)
+            .apply { id = UUID.randomUUID() }
+        whenever(athleteRepository.findByParentIdAndDeletedAtIsNull(parent.id!!)).thenReturn(listOf(athlete, sibling))
+        whenever(enrollmentRepository.existsLiveInSeason(listOf(sibling.id!!), "2025/2026")).thenReturn(true)
+
+        fun hasSiblingIn(season: String) = fees.resolveDiscountContext(athlete, season, emptyList()).hasSibling
+        assertThat(hasSiblingIn("2025/2026")).isTrue()
+        assertThat(hasSiblingIn("2026/2027")).isFalse()
+    }
+
+    @Test
     fun `without an activity there is no fee at all, not even a fixed one`() {
         assertThat(fees.standardFee(athlete, emptyList(), settings).isEmpty).isTrue()
 

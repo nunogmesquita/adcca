@@ -97,23 +97,27 @@ class MonthlyFeeService(
         athlete: Athlete,
         enrollments: List<Enrollment>,
         settings: AssociationSettings,
-        context: DiscountContext = resolveDiscountContext(athlete, enrollments),
-    ): StandardFee = StandardFee(
-        athleteFixedFee = athlete.feeOverrideAmount,
-        activities = enrollments.map { enrollment ->
-            ActivityFee(
-                enrollment,
-                computeFeeBreakdown(
-                    enrollment = enrollment,
-                    settings = settings,
-                    hasSibling = context.hasSibling,
-                    isCoachChild = context.isCoachChild,
-                    isEducatorChild = context.isEducatorChild,
-                    activeEnrollmentCount = context.activeEnrollmentCount,
-                ),
-            )
-        },
-    )
+        context: DiscountContext? = null,
+    ): StandardFee {
+        if (enrollments.isEmpty()) return StandardFee(athlete.feeOverrideAmount, activities = emptyList())
+        val discounts = context ?: resolveDiscountContext(athlete, enrollments.first().activity.season, enrollments)
+        return StandardFee(
+            athleteFixedFee = athlete.feeOverrideAmount,
+            activities = enrollments.map { enrollment ->
+                ActivityFee(
+                    enrollment,
+                    computeFeeBreakdown(
+                        enrollment = enrollment,
+                        settings = settings,
+                        hasSibling = discounts.hasSibling,
+                        isCoachChild = discounts.isCoachChild,
+                        isEducatorChild = discounts.isEducatorChild,
+                        activeEnrollmentCount = discounts.activeEnrollmentCount,
+                    ),
+                )
+            },
+        )
+    }
 
     /** What an activity the athlete is not in yet would add a month: its price less the athlete's discounts. */
     fun newActivityFee(activity: Activity, settings: AssociationSettings, context: DiscountContext): BigDecimal =
@@ -216,20 +220,20 @@ class MonthlyFeeService(
     fun waivesInitialFees(settings: AssociationSettings, context: DiscountContext): Boolean =
         appliedDiscounts(settings, context).sumOf { it.second } >= HUNDRED_PERCENT
 
-    /** Which discounts the athlete is entitled to with these active [enrollments], all of one season. */
-    fun resolveDiscountContext(
-        athlete: Athlete,
-        enrollments: List<Enrollment>,
-    ): DiscountContext {
-        return DiscountContext(
+    /** Which discounts the athlete is entitled to in [season], with these active [enrollments] in it. */
+    fun resolveDiscountContext(athlete: Athlete, season: String, enrollments: List<Enrollment>): DiscountContext =
+        DiscountContext(
             activeEnrollmentCount = enrollments.size,
-            hasSibling = SiblingRule.applies(
-                athlete,
-                athletesOfParent = athleteRepository.findByParentIdAndDeletedAtIsNull(athlete.parent.id!!).size,
-            ),
+            hasSibling = hasSiblingIn(season, athlete),
             isCoachChild = coachChildRule.applies(athlete.parent),
             isEducatorChild = athlete.isEducatorChild,
         )
+
+    /** A brother or sister counts only with an activity in the season too, or a place on its waiting list. */
+    private fun hasSiblingIn(season: String, athlete: Athlete): Boolean {
+        val athletesOfParent = athleteRepository.findByParentIdAndDeletedAtIsNull(athlete.parent.id!!)
+        val siblings = SiblingRule.siblingsOf(athlete, athletesOfParent)
+        return siblings.isNotEmpty() && enrollmentRepository.existsLiveInSeason(siblings.map { it.id!! }, season)
     }
 
     private companion object {

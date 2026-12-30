@@ -97,12 +97,16 @@ class AthleteService(
         val allAthletes = listAthletes(season, includeArchived || historical, historical)
 
         val siblingsByAthlete = computeSiblings(allAthletes)
-        val athletesPerParent = allAthletes.groupingBy { it.parent.id }.eachCount()
         val coachChildByParent = mutableMapOf<UUID, Boolean>()
 
         val settings = settingsService.getSettings()
         val enrollmentsByAthlete = enrollmentRepository.findByAthleteIdIn(allAthletes.map { it.id!! })
             .groupBy { it.athlete.id!! }
+        // With an activity in the season, or a place on its waiting list.
+        val inSeason = enrollmentsByAthlete.filterValues { enrollments ->
+            enrollments.filter { it.activity.season == season }
+                .any { it.status == EnrollmentStatus.ACTIVE || it.status == EnrollmentStatus.WAITLISTED }
+        }.keys
         val ccStatuses = ccExpiryService.findExpiring().associate { it.athlete.id!! to it.status.name }
         val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, allAthletes.map { it.id!! })
         val documentTypes = documentService.getDocumentTypes(EntityType.ATHLETE, allAthletes.map { it.id!! })
@@ -122,7 +126,8 @@ class AthleteService(
             val billed = activeEnrollments.filter { it.activity.season == season }
             val discountContext = DiscountContext(
                 activeEnrollmentCount = billed.size,
-                hasSibling = SiblingRule.applies(athlete, athletesOfParent = athletesPerParent[athlete.parent.id] ?: 1),
+                // As the invoices count them; a past season's list, archived since or not.
+                hasSibling = siblings.any { it.id in inSeason && (historical || it.deletedAt == null) },
                 isCoachChild = coachChildByParent.getOrPut(
                     athlete.parent.id!!,
                 ) { coachChildRule.applies(athlete.parent) },

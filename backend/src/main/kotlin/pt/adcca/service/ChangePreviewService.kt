@@ -70,7 +70,7 @@ class ChangePreviewService(
         val athlete = athleteRepository.findById(athleteId)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
         val settings = settingsService.getSettings()
-        val before = monthlyFeeService.resolveDiscountContext(athlete, live)
+        val before = monthlyFeeService.resolveDiscountContext(athlete, season, live)
         val after = before.copy(activeEnrollmentCount = staying.size + joining.size)
         val discountsAfter = monthlyFeeService.appliedDiscounts(settings, after)
         val waived = monthlyFeeService.waivesInitialFees(settings, after)

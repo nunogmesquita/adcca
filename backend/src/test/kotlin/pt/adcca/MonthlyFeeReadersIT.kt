@@ -1,6 +1,7 @@
 package pt.adcca
 
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
@@ -301,6 +302,68 @@ class MonthlyFeeReadersIT : IntegrationTestBase() {
             .containsExactly(season to BigDecimal("30.00"), NEXT_SEASON to BigDecimal("35.00"))
     }
 
+    // --- A brother or sister counts only with an activity in the season billed ---
+
+    @Test
+    fun `a sibling who has not renewed earns no discount`() {
+        val (parent, athlete) = family()
+        val sibling = athlete(parent, "Second Child")
+        enroll(parent, sibling, activity("PETIZES", "20.00", LAST_SEASON))
+        enroll(parent, athlete, activity("BENJAMINS", "30.00"))
+
+        assertReadings(read(parent, athlete), readings("30", "30", "30", "30", "30", "30"))
+        assertThat(parentListTotal(parent)).isEqualByComparingTo("30")
+    }
+
+    @Test
+    fun `a sibling whose only activity was cancelled earns no discount`() {
+        val (parent, athlete) = family()
+        val sibling = athlete(parent, "Second Child")
+        enroll(parent, sibling, activity("PETIZES", "20.00"), EnrollmentStatus.CANCELLED)
+        enroll(parent, athlete, activity("BENJAMINS", "30.00"))
+
+        assertReadings(read(parent, athlete), readings("30", "30", "30", "30", "30", "30"))
+    }
+
+    @Test
+    fun `a sibling waiting for a place earns the discount`() {
+        val (parent, athlete) = family()
+        val sibling = athlete(parent, "Second Child")
+        enroll(parent, sibling, activity("PETIZES", "20.00"), EnrollmentStatus.WAITLISTED)
+        enroll(parent, athlete, activity("BENJAMINS", "30.00"))
+
+        assertReadings(read(parent, athlete), readings("27", "27", "27", "27", "27", "27"))
+    }
+
+    @Test
+    fun `a sibling linked by an admin, with another parent, follows the same rule`() {
+        val (parent, athlete) = family()
+        val (otherParent, sibling) = family()
+        athleteService.linkSibling(athlete.id!!, sibling.id!!)
+        enroll(parent, athlete, activity("BENJAMINS", "30.00"))
+        assertReadings(read(parent, athlete), readings("30", "30", "30", "30", "30", "30"))
+
+        enroll(otherParent, sibling, activity("PETIZES", "20.00"))
+        assertThat(athleteListFee(athlete, season)).isEqualByComparingTo("27")
+        assertThat(feeCalculationService.getAthletePayments(athlete.id!!).totalMonthlyFee).isEqualByComparingTo("27")
+    }
+
+    @Test
+    fun `an archived sibling earns no discount, except in the list of the season they were in`() {
+        val (parent, athlete) = family()
+        val sibling = athlete(parent, "Second Child")
+        enroll(parent, sibling, activity("PETIZES", "20.00", LAST_SEASON))
+        enroll(parent, sibling, activity("INFANTIS", "20.00"))
+        enroll(parent, athlete, activity("PETIZES", "20.00", LAST_SEASON))
+        enroll(parent, athlete, activity("BENJAMINS", "30.00"))
+        athleteRepository.save(sibling.apply { deletedAt = Instant.now() })
+
+        assertReadings(read(parent, athlete), readings("30", "30", "30", "30", "30", "30"))
+        val withArchived = athleteService.getAthletes(season, includeArchived = true)
+        assertThat(withArchived.single { it.id == athlete.id.toString() }.totalMonthlyFee).isEqualByComparingTo("30")
+        assertThat(athleteListFee(athlete, LAST_SEASON)).isEqualByComparingTo("18")
+    }
+
     private fun family(): Pair<Parent, Athlete> {
         val parent = parentRepository.save(
             Parent(
@@ -330,7 +393,12 @@ class MonthlyFeeReadersIT : IntegrationTestBase() {
         ),
     )
 
-    private fun enroll(parent: Parent, athlete: Athlete, activity: Activity): Enrollment {
+    private fun enroll(
+        parent: Parent,
+        athlete: Athlete,
+        activity: Activity,
+        status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
+    ): Enrollment {
         val submission = submissionRepository.save(
             EnrollmentSubmission(
                 athlete = athlete,
@@ -346,7 +414,7 @@ class MonthlyFeeReadersIT : IntegrationTestBase() {
                 athlete = athlete,
                 activity = activity,
                 effectiveStartDate = LocalDate.of(2026, 9, 1),
-                status = EnrollmentStatus.ACTIVE,
+                status = status,
             ),
         )
     }

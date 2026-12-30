@@ -110,8 +110,7 @@ class ActivityChangePricing(
 
     private fun firstFee(change: Change): FirstMonthCharge? {
         val month = change.firstBilledMonth(change.month) ?: return null
-        val context = monthlyFeeService.resolveDiscountContext(change.athlete, change.after)
-        val charge = monthlyFeeService.activityFeeFor(change.place, month, change.settings, context)
+        val charge = monthlyFeeService.activityFeeFor(change.place, month, change.settings, change.discounts)
         return FirstMonthCharge(
             month = month.toString(),
             amount = charge?.let { it.amount - it.discount } ?: BigDecimal.ZERO,
@@ -143,6 +142,9 @@ class ActivityChangePricing(
         val month: YearMonth = YearMonth.from(today)
         val after = staying + place
 
+        /** The discounts the athlete gets once the change is made. */
+        val discounts by lazy { monthlyFeeService.resolveDiscountContext(athlete, place.activity.season, after) }
+
         /** The first month from [earliest] on that [place] is billed; null when the season has none left. */
         fun firstBilledMonth(earliest: YearMonth): YearMonth? {
             val window = BillingCalendar.billingWindow(place.activity.season)
@@ -152,8 +154,7 @@ class ActivityChangePricing(
 
         /** What [enrollments] still owe of the season's insurance and enrolment fee: the dearest of each, once. */
         fun initialFees(enrollments: List<Enrollment>): BigDecimal {
-            val context = monthlyFeeService.resolveDiscountContext(athlete, after)
-            if (athlete.feeOverrideAmount == null && monthlyFeeService.waivesInitialFees(settings, context)) {
+            if (athlete.feeOverrideAmount == null && monthlyFeeService.waivesInitialFees(settings, discounts)) {
                 return BigDecimal.ZERO
             }
             fun owed(type: LineItemType, feeOf: (Activity) -> BigDecimal?): BigDecimal {

@@ -138,6 +138,7 @@ class InvoiceGenerationService(
             offCycle = true,
         )
         val settings = settingsService.getSettings()
+        val season = seasonBilledBy(invoice)
         val lineItems = mutableListOf<InvoiceLineItem>()
         // A month's fee already on a live invoice (the regular run, or a catch-up running alongside
         // it) is not billed again.
@@ -146,14 +147,14 @@ class InvoiceGenerationService(
 
         enrollments.groupBy { it.athlete.id!! }.values.forEach { athleteEnrollments ->
             val athlete = athleteEnrollments.first().athlete
-            val activeEnrollments = enrollmentsBilledBy(invoice, athlete)
+            val activeEnrollments = monthlyFeeService.activeEnrollments(athlete, season)
             if (athlete.feeOverrideAmount != null) {
                 val alreadyBilled = athlete.id in billedFixedFees
                 addCatchUpFixedFee(athlete, athleteEnrollments, activeEnrollments, alreadyBilled, invoice, lineItems)
                 addInitialFees(athlete, athleteEnrollments, invoice, lineItems, forceInitialFees = true)
                 return@forEach
             }
-            val discountContext = monthlyFeeService.resolveDiscountContext(athlete, activeEnrollments)
+            val discountContext = monthlyFeeService.resolveDiscountContext(athlete, season, activeEnrollments)
             athleteEnrollments.filter { it.id !in billedFees }.forEach { enrollment ->
                 addMonthlyFee(enrollment, settings, discountContext, athlete, invoice, lineItems)
             }
@@ -270,7 +271,8 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        val enrollments = enrollmentsBilledBy(invoice, athlete)
+        val season = seasonBilledBy(invoice)
+        val enrollments = monthlyFeeService.activeEnrollments(athlete, season)
         if (enrollments.isEmpty()) return
 
         // A fixed fee of 0 means a free athlete: no monthly fee, not the full one.
@@ -280,7 +282,7 @@ class InvoiceGenerationService(
         }
 
         // Use shared discount context resolution
-        val discountContext = monthlyFeeService.resolveDiscountContext(athlete, enrollments)
+        val discountContext = monthlyFeeService.resolveDiscountContext(athlete, season, enrollments)
 
         val billable = enrollments.filter { !feeSuspensionService.isEnrollmentSuspended(it.id!!) }
         billable.forEach { enrollment ->
@@ -292,12 +294,9 @@ class InvoiceGenerationService(
         }
     }
 
-    /** The athlete's active enrolments in the season of [invoice]'s month: no other season's earn a discount in it. */
-    private fun enrollmentsBilledBy(invoice: Invoice, athlete: Athlete): List<Enrollment> =
-        monthlyFeeService.activeEnrollments(
-            athlete,
-            season = SeasonDateWindow.seasonOf(YearMonth.parse(invoice.referenceMonth)),
-        )
+    /** The season of [invoice]'s month: no other season's activities are billed, or earn a discount, in it. */
+    private fun seasonBilledBy(invoice: Invoice): String =
+        SeasonDateWindow.seasonOf(YearMonth.parse(invoice.referenceMonth))
 
     private fun addAthleteOverrideFee(
         athlete: Athlete,

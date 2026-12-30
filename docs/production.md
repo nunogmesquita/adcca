@@ -273,7 +273,8 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
   season sees only that season (and no injuries); the admin reads everything and writes nothing.
   The data is kept indefinitely and never shown to parents or exported in bulk.
 - **Parents have no accounts.** Self-service is gated by an emailed one-time code.
-- **Sibling discount is derived by the server; the coach-child discount is set by an admin.**
+- **Sibling discount is derived by the server; the coach-child discount is set by an admin.** A
+  sibling counts only with an activity in the season billed, or a place on a waiting list in it.
 
 ## Landmines
 

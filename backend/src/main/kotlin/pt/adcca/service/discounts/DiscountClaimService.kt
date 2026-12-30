@@ -83,8 +83,9 @@ class DiscountClaimService(
     private fun findAthlete(athleteId: UUID): Athlete = athleteRepository.findById(athleteId)
         .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
 
-    private fun hasSibling(athlete: Athlete) = SiblingRule.applies(
+    /** On record at the club, enrolled this season or not: all an admin could link. */
+    private fun hasSibling(athlete: Athlete) = SiblingRule.siblingsOf(
         athlete,
-        athletesOfParent = athleteRepository.findByParentIdAndDeletedAtIsNull(athlete.parent.id!!).size,
-    )
+        athletesOfParent = athleteRepository.findByParentIdAndDeletedAtIsNull(athlete.parent.id!!),
+    ).isNotEmpty()
 }

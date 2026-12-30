@@ -18,6 +18,16 @@ interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
     )
     fun findLiveBySeason(season: String): List<Enrollment>
 
+    /** Whether any of [athleteIds] is enrolled in [season], or waiting for a place in it. */
+    @Query(
+        """
+        SELECT COUNT(e) > 0 FROM Enrollment e
+        WHERE e.athlete.id IN :athleteIds AND e.activity.season = :season
+          AND e.status IN (pt.adcca.model.EnrollmentStatus.ACTIVE, pt.adcca.model.EnrollmentStatus.WAITLISTED)
+        """,
+    )
+    fun existsLiveInSeason(athleteIds: Collection<UUID>, season: String): Boolean
+
     /** Locks the enrollment row so two settlements of the same cancelled enrollment serialize. */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM Enrollment e WHERE e.id = :id")
