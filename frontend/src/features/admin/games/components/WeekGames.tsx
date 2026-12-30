@@ -63,7 +63,7 @@ export function WeekGames({ season }: { readonly season: string }) {
 
 	return (
 		<section className="space-y-4">
-			<div className="flex flex-wrap items-center justify-between gap-3">
+			<div className="flex flex-wrap items-center gap-x-2 gap-y-3">
 				<div className="flex items-center gap-2">
 					{arrow(
 						t("games.admin.week.previous"),
@@ -80,18 +80,14 @@ export function WeekGames({ season }: { readonly season: string }) {
 						"M9 5l7 7-7 7",
 						weeks !== null && week >= weeks.last,
 					)}
-					{inSeason && (
-						<Button
-							variant="outline"
-							disabled={week === thisWeek}
-							onClick={() => setWeek(thisWeek)}
-						>
-							{t("games.admin.week.current")}
-						</Button>
-					)}
 				</div>
+				{inSeason && (
+					<Button variant="outline" disabled={week === thisWeek} onClick={() => setWeek(thisWeek)}>
+						{t("games.admin.week.current")}
+					</Button>
+				)}
 				{missing > 0 && (
-					<span className="text-sm text-text-light">
+					<span className="ml-auto text-sm text-text-light">
 						{missing === 1
 							? t("games.admin.week.missingOne")
 							: t("games.admin.week.missing", { count: missing })}

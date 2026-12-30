@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type SeededTeam, seedCoachTeam, seedGame, signInAsAdmin } from "../fixtures/coach";
+import { expectNoSidewaysScroll } from "../fixtures/layout";
 
 async function boxOf(locator: Locator) {
 	await expect(locator).toBeVisible();
@@ -27,6 +28,7 @@ async function openWeek(page: Page) {
 test("on a phone, Editar leaves the score of a game free to type and save", async ({ page }) => {
 	await page.setViewportSize({ width: 375, height: 812 });
 	const { futsal } = await openWeek(page);
+	await expectNoSidewaysScroll(page);
 
 	const typed = [futsal.getByLabel("Resultado ADCCA"), futsal.getByLabel("Resultado SC Maximinos")];
 	for (const input of typed) await input.fill("2");
@@ -43,6 +45,16 @@ test("on a phone, Editar leaves the score of a game free to type and save", asyn
 	await futsal.getByRole("button", { name: "Guardar" }).click();
 	await expect(futsal.getByRole("button", { name: "Guardar" })).toBeHidden();
 	await expect(futsal.getByLabel("Resultado SC Maximinos")).toHaveValue("2");
+});
+
+test("on a phone, a team's season fits the screen", async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	const team = seedCoachTeam("Juvenis", 1);
+	await signInAsAdmin(page);
+	await page.goto(`/admin/jogos?vista=epoca&team=${team.teamId}`);
+
+	await expect(page.getByRole("heading", { name: "Marcar várias jornadas" })).toBeVisible();
+	await expectNoSidewaysScroll(page);
 });
 
 test("on a computer, the games of every sport line up", async ({ page }) => {

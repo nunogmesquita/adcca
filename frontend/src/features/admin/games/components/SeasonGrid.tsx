@@ -82,7 +82,8 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 				<p className="text-sm text-text-light">{t("games.admin.season.gridIntro")}</p>
 			</div>
 			{saving.error && <Alert>{saving.error}</Alert>}
-			<div className="overflow-x-auto rounded-lg border border-border">
+			{/* "relative" keeps the hidden label of the last column inside, or the whole page slides too. */}
+			<div className="relative overflow-x-auto rounded-lg border border-border">
 				<table className="w-full min-w-[46rem] table-fixed border-collapse bg-surface text-sm">
 					<colgroup>
 						<col className="w-44" />

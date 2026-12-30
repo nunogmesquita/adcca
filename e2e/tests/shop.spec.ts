@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { sql } from "../fixtures/backend";
 import { signInAsAdmin } from "../fixtures/coach";
 import { answerMbway, freshPhone, payReference } from "../fixtures/ifthenpay";
+import { expectNoSidewaysScroll } from "../fixtures/layout";
 import { type SeededArticle, seedArticle } from "../fixtures/shop";
 
 async function fillBuyer(page: Page, name: string, phone: string) {
@@ -29,13 +30,6 @@ async function placeOrder(page: Page): Promise<string> {
 
 /** "912 345 678", as the page writes it. */
 const spaced = (phone: string) => phone.replace(/(\d{3})(?=\d)/g, "$1 ");
-
-async function expectNoSidewaysScroll(page: Page) {
-	const overflow = await page.evaluate(
-		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-	);
-	expect(overflow).toBeLessThanOrEqual(0);
-}
 
 for (const [device, viewport] of [
 	["a computer", { width: 1280, height: 800 }],
