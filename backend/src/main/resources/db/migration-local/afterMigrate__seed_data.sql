@@ -683,6 +683,12 @@ INSERT INTO invoice_line_items (id, invoice_id, enrollment_id, equipment_order_i
 ('af000000-0000-0000-0000-000000000051', 'ae000000-0000-0000-0000-000000000028', 'f1000000-0000-0000-0000-000000000038', NULL, NULL, NULL, 'Patinagem - Hoopi (Alice Correia)', 22.50, 'MONTHLY_FEE', '2026-10-08 09:00:00+00'),
 ('af000000-0000-0000-0000-000000000052', 'ae000000-0000-0000-0000-000000000028', NULL, NULL, NULL, NULL, 'Crédito aplicado', -15.00, 'CREDIT', '2026-10-08 09:00:00+00');
 
+-- The sport each fee was charged for, which the revenue by sport adds up.
+UPDATE invoice_line_items li SET sport = a.sport
+FROM enrollments e
+JOIN activities a ON a.id = e.activity_id
+WHERE e.id = li.enrollment_id;
+
 
 -- =============================================
 -- FÉRIAS DESPORTIVAS - September 2026 edition (past, closed)
