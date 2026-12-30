@@ -237,6 +237,26 @@ describe("AthleteDetailPage", () => {
 		expect(emdApi.fetchAvailability).not.toHaveBeenCalled();
 	});
 
+	it("shows Presenças esta época to a coach, and not to the admin", async () => {
+		mockFetchAthleteTeams.mockResolvedValue([
+			{ teamId: "t1", teamName: "Iniciação", sport: "Dança Criativa", sessions: 12, attended: 9 },
+		]);
+		asCoach();
+		expect(await screen.findByText("9 de 12 treinos")).toBeInTheDocument();
+
+		cleanup();
+		render(
+			<ActiveSeasonContext.Provider
+				value={{ status: "active", activeSeason: "2026/2027", refresh: vi.fn() }}
+			>
+				<AthleteDetailPage />
+			</ActiveSeasonContext.Provider>,
+		);
+		await screen.findAllByText("Diogo Mendes");
+		await waitFor(() => expect(mockFetchAthleteTeams).toHaveBeenCalledTimes(2));
+		expect(screen.queryByText("9 de 12 treinos")).not.toBeInTheDocument();
+	});
+
 	it("should render athlete personal details", async () => {
 		render(<AthleteDetailPage />);
 

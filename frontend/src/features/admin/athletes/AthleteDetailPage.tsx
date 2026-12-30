@@ -532,7 +532,7 @@ export function AthleteDetailPage() {
 				</>
 			)}
 
-			{!isArchived && athleteTeams.some((team) => team.sessions > 0) && (
+			{readOnly && !isArchived && athleteTeams.some((team) => team.sessions > 0) && (
 				<DetailSection title={t("admin.athletes.sections.attendance")}>
 					<AttendanceSection teams={athleteTeams} />
 				</DetailSection>
