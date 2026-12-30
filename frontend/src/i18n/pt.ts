@@ -114,7 +114,6 @@ export const pt = {
 			create: "criar",
 			createEnrollment: "criar inscrição",
 			export: "exportar",
-			generate: "gerar",
 			restore: "restaurar",
 			loadPayments: "carregar pagamentos",
 			loadData: "carregar dados",
@@ -3501,9 +3500,6 @@ export const pt = {
 				attachFailed:
 					"Registo criado, mas não foi possível anexar: {{names}}. Abra o registo para tentar de novo.",
 				recurrenceEnd: "Fim recorrência",
-				generateRecurring: "Gerar registos do mês",
-				generateRecurringHint:
-					"Copia os registos recorrentes para este mês. Isto já acontece sozinho no dia 1: use só se faltar algum.",
 				deleteTitle: "Eliminar registo",
 				deleteConfirm: 'Eliminar "{{description}}"? Esta ação não pode ser desfeita.',
 				deleteConfirmCopy:
@@ -3512,14 +3508,6 @@ export const pt = {
 					'Eliminar "{{description}}"? Este registo sai das contas do seu mês e deixa de gerar registos todos os meses. Os registos já gerados ficam. Esta ação não pode ser desfeita.',
 				deleteConfirmCoachFee:
 					'Eliminar "{{description}}"? Esta é a mensalidade de um treinador. Para a parar, limpe o valor mensal na página do treinador. Se eliminar aqui, volta a ser criada ao guardar esse treinador e o mês pode ficar em duplicado.',
-				generated: "{{count}} registo(s) gerado(s)",
-				runBatch: "Emitir faturas em falta",
-				runBatchHint:
-					"Emite e envia as faturas deste mês que ainda não saíram. Isto já acontece sozinho todos os dias às 08:00, a partir do dia de pagamento: use só se faltar alguma.",
-				batchDone: "{{count}} fatura(s) emitida(s)",
-				batchErrors:
-					"{{count}} fatura(s) emitida(s), {{errors}} com erro. O erro foi enviado por email ao responsável técnico.",
-				batchNotYet: "Ainda não chegou o dia de pagamento deste mês: nada foi emitido.",
 			},
 			// Export
 			export: {

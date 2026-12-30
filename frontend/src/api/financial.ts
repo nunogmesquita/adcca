@@ -137,11 +137,3 @@ export async function updateEntry(
 export async function deleteEntry(id: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/financial/entries/${id}`, { method: "DELETE" });
 }
-
-export async function generateRecurring(): Promise<{ generated: number }> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/financial/entries/generate-recurring`,
-		{ method: "POST" },
-	);
-	return response.json();
-}

@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import pt.adcca.config.BusinessTime
 import pt.adcca.controller.dto.CreateFinancialEntryRequest
 import pt.adcca.controller.dto.FinancialEntryResponse
 import pt.adcca.controller.dto.UpdateFinancialEntryRequest
@@ -25,7 +24,6 @@ import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.service.FinancialEntryService
 import pt.adcca.service.PaymentAttachmentService
-import pt.adcca.service.RecurringEntryService
 
 @RestController
 @RequestMapping("/api/v1/admin/financial/entries")
@@ -33,7 +31,6 @@ import pt.adcca.service.RecurringEntryService
 @PreAuthorize("hasRole('ADMIN')")
 class FinancialEntryController(
     private val entryService: FinancialEntryService,
-    private val recurringEntryService: RecurringEntryService,
     private val attachments: PaymentAttachmentService,
 ) {
 
@@ -91,11 +88,4 @@ class FinancialEntryController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     fun delete(@PathVariable id: UUID) = entryService.delete(id)
-
-    @PostMapping("/generate-recurring")
-    @Transactional
-    fun generateRecurring(): Map<String, Int> {
-        val count = recurringEntryService.generateForMonth(BusinessTime.today())
-        return mapOf("generated" to count)
-    }
 }

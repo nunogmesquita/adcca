@@ -21,6 +21,7 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.service.InvoiceScheduler
 
 class InvoiceControllerIT : IntegrationTestBase() {
 
@@ -36,6 +37,8 @@ class InvoiceControllerIT : IntegrationTestBase() {
     private lateinit var transactionRepository: IfthenpayTransactionRepository
     @Autowired
     private lateinit var jdbcTemplate: org.springframework.jdbc.core.JdbcTemplate
+    @Autowired
+    private lateinit var invoiceScheduler: InvoiceScheduler
 
     private fun createInvoice(): Invoice {
         val parent = parentRepository.save(
@@ -173,7 +176,7 @@ class InvoiceControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `POST run-batch sends a club catch-up invoice whose delivery failed`() {
+    fun `the daily run sends a club catch-up invoice whose delivery failed`() {
         // A catch-up invoice made two hours ago and never sent: off-cycle, still DRAFT.
         val unsent = createInvoice().apply {
             offCycle = true
@@ -186,7 +189,7 @@ class InvoiceControllerIT : IntegrationTestBase() {
             status = InvoiceStatus.DRAFT
         }.let { invoiceRepository.save(it) }
 
-        mockMvc.post("/api/v1/admin/invoices/run-batch").andExpect { status { isOk() } }
+        invoiceScheduler.run()
 
         assertEquals(InvoiceStatus.SENT, invoiceRepository.findById(unsent.id!!).orElseThrow().status)
         assertEquals(InvoiceStatus.DRAFT, invoiceRepository.findById(fresh.id!!).orElseThrow().status)

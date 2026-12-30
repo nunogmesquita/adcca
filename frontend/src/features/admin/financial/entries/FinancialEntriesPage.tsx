@@ -5,12 +5,10 @@ import {
 	deleteEntry,
 	type FinancialCategory,
 	fetchCategories,
-	generateRecurring,
 	updateEntry,
 } from "@/api/financial";
-import { runInvoiceBatch } from "@/api/invoices";
 import { uploadAttachment } from "@/api/paymentAttachments";
-import { Alert, Button } from "@/components/ui";
+import { Alert } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
@@ -20,7 +18,6 @@ import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useSeasonalAdminList } from "@/features/admin/shared/useSeasonalAdminList";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { EntryFormDialog } from "./EntryFormDialog";
 import {
 	buildEntriesConfig,
@@ -56,10 +53,7 @@ export function FinancialEntriesPage() {
 		labelOf: (id) => list.items.find((e) => e.id === id)?.description ?? id,
 		refresh: list.refresh,
 	});
-	const [generatingRecurring, setGeneratingRecurring] = useState(false);
-	const [recurringMessage, setRecurringMessage] = useState<string | null>(null);
 	const [attachFailure, setAttachFailure] = useState<string | null>(null);
-	const [runningBatch, setRunningBatch] = useState(false);
 
 	function setAttachmentCount(entryId: string, count: number) {
 		list.setItems((prev) =>
@@ -104,72 +98,6 @@ export function FinancialEntriesPage() {
 		setEditingEntry(null);
 	}
 
-	async function handleGenerateRecurring() {
-		setGeneratingRecurring(true);
-		setRecurringMessage(null);
-		try {
-			const result = await generateRecurring();
-			setRecurringMessage(
-				t("admin.financial.entries.generated", { count: String(result.generated) }),
-			);
-			list.refresh();
-		} catch (err) {
-			setRecurringMessage(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.generate") })),
-			);
-		} finally {
-			setGeneratingRecurring(false);
-		}
-	}
-
-	async function handleRunBatch() {
-		setRunningBatch(true);
-		setRecurringMessage(null);
-		try {
-			const result = await runInvoiceBatch();
-			let message = t("admin.financial.entries.batchNotYet");
-			if (result.ran && result.errors > 0) {
-				message = t("admin.financial.entries.batchErrors", {
-					count: String(result.generated),
-					errors: String(result.errors),
-				});
-			} else if (result.ran) {
-				message = t("admin.financial.entries.batchDone", { count: String(result.generated) });
-			}
-			setRecurringMessage(message);
-			list.refresh();
-		} catch (err) {
-			setRecurringMessage(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.generate") })),
-			);
-		} finally {
-			setRunningBatch(false);
-		}
-	}
-
-	const generateButton = (
-		<>
-			<Button
-				variant="outline"
-				onClick={handleRunBatch}
-				disabled={runningBatch}
-				title={t("admin.financial.entries.runBatchHint")}
-			>
-				{runningBatch ? t("common.processing") : t("admin.financial.entries.runBatch")}
-			</Button>
-			<Button
-				variant="outline"
-				onClick={handleGenerateRecurring}
-				disabled={generatingRecurring}
-				title={t("admin.financial.entries.generateRecurringHint")}
-			>
-				{generatingRecurring
-					? t("common.processing")
-					: t("admin.financial.entries.generateRecurring")}
-			</Button>
-		</>
-	);
-
 	return (
 		<AdminListPage
 			title={t("admin.financial.entries.title")}
@@ -177,29 +105,7 @@ export function FinancialEntriesPage() {
 			seasonSelector={<SeasonSelector season={list.season} />}
 			createLabel={t("admin.financial.entries.create")}
 			onCreate={() => setCreating(true)}
-			actions={generateButton}
-			menuActions={[
-				{
-					key: "recurring",
-					label: generatingRecurring
-						? t("common.processing")
-						: t("admin.financial.entries.generateRecurring"),
-					icon: "event_repeat",
-					disabled: generatingRecurring,
-					onSelect: handleGenerateRecurring,
-				},
-				{
-					key: "invoice-batch",
-					label: runningBatch ? t("common.processing") : t("admin.financial.entries.runBatch"),
-					icon: "receipt_long",
-					disabled: runningBatch,
-					onSelect: handleRunBatch,
-				},
-			]}
 		>
-			{recurringMessage && (
-				<p className="mb-4 text-sm text-status-success-text">{recurringMessage}</p>
-			)}
 			{attachFailure && <Alert className="mb-4">{attachFailure}</Alert>}
 			<AdminListState list={list} emptyMessage={t("common.noResults")} waiting={categoriesLoading}>
 				<AdminFilterBar list={list} />

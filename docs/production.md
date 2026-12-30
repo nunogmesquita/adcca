@@ -115,8 +115,8 @@ confirm the SNS subscriptions once (budget emails need no confirmation). AWS's o
 CDK: its subscriber was changed with `aws budgets` and has to be changed the same way.
 The CloudWatch dashboard `adcca` shows alarm states, the metrics behind them and the last ERROR lines.
 From the payment day to the end of the month the 08:00 invoice run also issues the invoices still
-missing and re-sends any left in DRAFT; admins can run the same pass from Registos financeiros
-("Emitir faturas em falta"). `HEARTBEAT` (OtpCleanupScheduler) and `INVOICE_RUN_COMPLETED` (InvoiceScheduler) are log markers the
+missing and re-sends any left in DRAFT. The 07:00 run makes the recurring entries' copies still missing that
+month. `HEARTBEAT` (OtpCleanupScheduler) and `INVOICE_RUN_COMPLETED` (InvoiceScheduler) are log markers the
 alarms depend on: do not rename them without changing the metric filters in `backend-stack.ts`.
 **Patching.** `adcca-weekly-patching` (State Manager, `AWS-RunPatchBaseline`, Install + reboot if needed) runs
 Sunday 03:00 UTC (03:00 or 04:00 in Lisbon). Expect about two minutes of API downtime; the containers come back
