@@ -159,11 +159,25 @@ class AthleteActivitiesIT : IntegrationTestBase() {
             jsonPath("$.activities[*].places", contains("ALLOW", "ALLOW", "WAITLIST", "BLOCK"))
             jsonPath("$.activities[*].enrolled", contains(true, false, false, false))
             jsonPath("$.activities[*].playsUp", contains(false, true, false, false))
+            jsonPath("$.activities[*].hasTeams", contains(true, true, false, false))
             jsonPath("$.activities[0].defaultTeamId") { value(own.id.toString()) }
             jsonPath("$.activities[1].defaultTeamId") { value(olderTeam.id.toString()) }
             jsonPath("$.teams[*].name", contains("Infantis", "Iniciados A"))
         }
         get("/choices?season=2025/2026").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `teams come by age, as the levels do, and not by name`() {
+        team("Juniores", activity("Futsal", "Juniores", listOf(2008, 2009)))
+        team("Juvenis", activity("Futsal", "Juvenis", listOf(2010, 2011)))
+        team("Infantis B", infantis)
+        team("Infantis A", infantis)
+
+        get("/choices?season=$SEASON").andExpect {
+            status { isOk() }
+            jsonPath("$.teams[*].name", contains("Infantis A", "Infantis B", "Juvenis", "Juniores"))
+        }
     }
 
     // --- Adding ---

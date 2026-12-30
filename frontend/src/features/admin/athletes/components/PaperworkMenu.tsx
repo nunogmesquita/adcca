@@ -9,6 +9,8 @@ interface PaperworkMenuProps<S extends string> {
 	readonly athleteId: string;
 	/** The phone's version, with the state under the name. */
 	readonly stacked: boolean;
+	/** Raised each time the athlete's activities change, which can make it apply or not. */
+	readonly changes?: number;
 }
 
 /**
@@ -19,9 +21,10 @@ export function PaperworkMenu<S extends string>({
 	paperwork,
 	athleteId,
 	stacked,
+	changes,
 }: PaperworkMenuProps<S>) {
 	const { kind, statuses, label } = paperwork;
-	const { state, error, pick } = usePaperwork(paperwork, athleteId);
+	const { state, error, pick } = usePaperwork(paperwork, athleteId, changes);
 
 	useEffect(() => {
 		if (error) reportRequestFailure(error);

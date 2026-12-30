@@ -61,6 +61,8 @@ data class ActivityChoice(
     val playsUp: Boolean,
     /** The team a new athlete goes to unless another is picked; null when the choice is not obvious. */
     val defaultTeamId: UUID?,
+    /** Whether it has a team yet: one without any gets its first when an athlete joins. */
+    val hasTeams: Boolean,
 )
 
 data class TeamChoice(

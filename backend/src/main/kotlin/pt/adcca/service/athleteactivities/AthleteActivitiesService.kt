@@ -66,16 +66,21 @@ class AthleteActivitiesService(
         )
     }
 
-    /** The activities and teams of [season] open to the athlete, and those they are already in. */
+    /**
+     * The activities and teams of [season] open to the athlete, and those they are already in. Both go
+     * from the youngest up, so the athlete's own level comes before those they would play up in.
+     */
     @Transactional(readOnly = true)
     fun choices(athleteId: UUID, season: String): ActivityChoicesResponse {
         val athlete = liveActivities.requireAthlete(athleteId)
         if (season !in liveActivities.seasons()) throw BadRequestException(Messages.SEASON_NOT_FOUND)
         val live = liveActivities.of(athleteId).filter { it.activity.season == season }
-        val teams = teamRepository.findBySeason(season).sortedBy { it.name }
+        val teams = teamRepository.findBySeason(season)
+            .sortedWith(compareBy({ youngestFirst(it.activity) }, { it.name }))
         val seated = liveActivities.seatsOf(athleteId, live).values.flatten().map { it.team.id }.toSet()
         val teamsByActivity = teams.groupBy { it.activity.id }
         val activities = openTo(athlete, season, enrolledIn = live.map { it.activity.id }.toSet())
+            .sortedWith(compareBy({ it.sport }, ::youngestFirst, { it.level }))
         val confirmed = confirmedIn(activities)
         return ActivityChoicesResponse(
             activities = activities.map { activity ->
@@ -91,6 +96,7 @@ class AthleteActivitiesService(
                     enrolled = live.any { it.activity.id == activity.id },
                     playsUp = ActivityEligibility.playsUp(athlete, activity),
                     defaultTeamId = defaultTeamAmong(activity, teamsByActivity[activity.id].orEmpty())?.id,
+                    hasTeams = activity.id in teamsByActivity,
                 )
             },
             teams = teams
@@ -98,6 +104,8 @@ class AthleteActivitiesService(
                 .map { TeamChoice(it.id!!, it.activity.id!!, it.name, it.activity.sport, it.activity.level) },
         )
     }
+
+    private fun youngestFirst(activity: Activity): Int = -(activity.birthYears.maxOrNull() ?: 0)
 
     /**
      * The activities of [season] the athlete may join, playing up included, and those they are in. A
@@ -109,7 +117,7 @@ class AthleteActivitiesService(
                 it.id in enrolledIn || ActivityEligibility.isEligible(athlete, it) ||
                     ActivityEligibility.isPlayingUp(athlete, it)
             }
-            .sortedWith(compareBy({ it.sport }, { it.level }, { it.id !in enrolledIn }, { it.createdAt }))
+            .sortedWith(compareBy({ it.id !in enrolledIn }, { it.createdAt }))
             .distinctBy { it.sport to it.level }
 
     private fun confirmedIn(activities: List<Activity>): Map<UUID, Long> {

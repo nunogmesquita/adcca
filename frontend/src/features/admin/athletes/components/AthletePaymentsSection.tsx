@@ -16,10 +16,15 @@ import { money } from "@/utils/money";
 
 interface AthletePaymentsSectionProps {
 	athleteId: string;
+	/** Raised each time the athlete's activities change, and with them the fees. */
+	changes?: number;
 }
 
-export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSectionProps>) {
-	const payments = useAsync(() => fetchAthletePayments(athleteId), [athleteId]);
+export function AthletePaymentsSection({
+	athleteId,
+	changes,
+}: Readonly<AthletePaymentsSectionProps>) {
+	const payments = useAsync(() => fetchAthletePayments(athleteId), [athleteId, changes]);
 	const { data } = payments;
 	const [expandedEnrollment, setExpandedEnrollment] = useState<string | null>(null);
 	/** Whose fee is being fixed: one enrollment's, or the athlete's as a whole. */
