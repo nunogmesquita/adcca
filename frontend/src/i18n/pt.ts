@@ -6646,6 +6646,7 @@ export const pt = {
 			CANCELLED: "Cancelado",
 		},
 		statusLabel: "Estado",
+		versus: "vs",
 		timeTbd: "Hora por confirmar",
 		timeTbdShort: "Hora a confirmar",
 		homeVenueHint: "Os jogos em casa são sempre aqui.",
