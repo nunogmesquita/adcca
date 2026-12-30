@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useActionsFit } from "./useActionsFit";
@@ -6,6 +6,7 @@ import { useActionsFit } from "./useActionsFit";
 afterEach(() => {
 	cleanup();
 	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
 });
 
 /** A row 600px wide, where a letter of a button takes 20px. */
@@ -21,18 +22,27 @@ beforeEach(() => {
 const SHORT = "Outras atividades";
 const LONG = "Mostrar encarregados de educação";
 
-function Row({ action, signature }: Readonly<{ action: string; signature?: string }>) {
+interface RowProps {
+	readonly action: string;
+	readonly signature?: string;
+	readonly besideWidth?: () => number;
+}
+
+function Row({ action, signature, besideWidth = () => 100 }: RowProps) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const actionsRef = useRef<HTMLDivElement>(null);
+	const besideRef = useRef<HTMLSpanElement>(null);
 	const fits = useActionsFit({
 		enabled: true,
 		containerRef,
-		besideWidth: () => 100,
+		besideWidth,
 		actionsRef,
+		besideRef,
 		signature,
 	});
 	return (
 		<div ref={containerRef}>
+			<span ref={besideRef}>Estado</span>
 			{fits ? <div ref={actionsRef}>{action}</div> : <button type="button">Mais ações</button>}
 		</div>
 	);
@@ -57,6 +67,31 @@ describe("useActionsFit", () => {
 		// Then
 		expect(screen.getByText(SHORT)).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: "Mais ações" })).toBeNull();
+	});
+
+	it("measures again when what is beside the actions takes more room", () => {
+		// Given: actions that fit beside a narrow status
+		const observed = new Map<Element, () => void>();
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				constructor(private readonly onResize: () => void) {}
+				observe(element: Element) {
+					observed.set(element, this.onResize);
+				}
+				disconnect() {}
+			},
+		);
+		let beside = 100;
+		render(<Row action={SHORT} besideWidth={() => beside} />);
+		expect(screen.getByText(SHORT)).toBeInTheDocument();
+
+		// When: the status grows
+		beside = 400;
+		act(() => observed.get(screen.getByText("Estado"))?.());
+
+		// Then
+		expect(screen.getByRole("button", { name: "Mais ações" })).toBeInTheDocument();
 	});
 
 	it("stays folded when the new actions do not fit either", () => {

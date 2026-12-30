@@ -9,6 +9,8 @@ interface ActionsFitOptions {
 	besideWidth: () => number;
 	/** The full actions as shown, measured while they fit. */
 	actionsRef: RefObject<HTMLElement | null>;
+	/** A part of [besideWidth] that changes size by itself, such as a button that shows a status. */
+	besideRef?: RefObject<HTMLElement | null>;
 	/** What the actions read or how many they are: when it changes, they are measured again. */
 	signature?: string;
 }
@@ -26,13 +28,14 @@ export function useActionsFit({
 	containerRef,
 	besideWidth,
 	actionsRef,
+	besideRef,
 	signature = "",
 }: ActionsFitOptions): boolean {
 	// The actions found too wide. Others come back to be measured, before the browser paints.
 	const [tooWide, setTooWide] = useState<string | null>(null);
 	const fits = tooWide !== signature;
-	const besideRef = useRef(besideWidth);
-	besideRef.current = besideWidth;
+	const measureBeside = useRef(besideWidth);
+	measureBeside.current = besideWidth;
 	const fullWidth = useRef(0);
 	useLayoutEffect(() => {
 		const container = containerRef.current;
@@ -41,14 +44,15 @@ export function useActionsFit({
 		const check = () => {
 			const available = container.clientWidth;
 			if (actions) fullWidth.current = actions.scrollWidth;
-			const hasRoom = available === 0 || besideRef.current() + fullWidth.current <= available;
+			const hasRoom = available === 0 || measureBeside.current() + fullWidth.current <= available;
 			setTooWide(hasRoom ? null : signature);
 		};
 		check();
 		const observer = new ResizeObserver(check);
 		observer.observe(container);
 		if (actions) observer.observe(actions);
+		if (besideRef?.current) observer.observe(besideRef.current);
 		return () => observer.disconnect();
-	}, [enabled, fits, signature, containerRef, actionsRef]);
+	}, [enabled, fits, signature, containerRef, actionsRef, besideRef]);
 	return fits;
 }
