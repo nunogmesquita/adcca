@@ -45,13 +45,11 @@ class AthleteLifecycleService(
     fun archivePreview(athleteId: UUID): AthleteArchivePreview {
         val athlete = findAthlete(athleteId)
         if (athlete.deletedAt != null) throw BadRequestException(Messages.ATHLETE_ALREADY_ARCHIVED)
-        val parentHasOtherActive = athleteRepository.findByParentId(athlete.parent.id!!)
-            .any { it.id != athleteId && it.deletedAt == null }
         return AthleteArchivePreview(
             athleteName = athlete.name,
             enrollments = liveEnrollments(athleteId).map { previewOf(it) },
             pendingPurchases = pendingPurchases.ofAthlete(athleteId),
-            parentArchived = !parentHasOtherActive,
+            parentArchived = athleteArchivingService.archivesParent(athlete),
         )
     }
 
