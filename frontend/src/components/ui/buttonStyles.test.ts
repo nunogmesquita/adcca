@@ -14,6 +14,14 @@ describe("buttonClasses", () => {
 		expect(buttonClasses("outline", "icon")).toContain("h-11 w-11");
 	});
 
+	it("gives a red ghost button the size of the grey one beside it", () => {
+		const sizeOf = (classes: string) =>
+			classes.split(" ").filter((c) => /^(min-h|px|text-sm)/.test(c));
+		const red = buttonClasses("ghostDanger", "sm");
+		expect(red).toContain("text-status-danger-text");
+		expect(sizeOf(red)).toEqual(sizeOf(buttonClasses("ghost", "sm")));
+	});
+
 	it("draws a text link without padding for a mouse and with a 44 px tap area on touch", () => {
 		const link = buttonClasses("link", "sm");
 		expect(link).toContain("hover:underline");
