@@ -454,6 +454,17 @@ describe("AthleteDetailPage", () => {
 		expect(screen.queryByRole("button", { name: "Pedir documento" })).not.toBeInTheDocument();
 	});
 
+	it("shows the club's notes to the admin only", async () => {
+		mockFetchAthleteById.mockResolvedValue({ ...baseAthlete, notes: "Boleia com o avô" });
+		const { unmount } = render(<AthleteDetailPage />);
+		expect(await screen.findByText("Boleia com o avô")).toBeInTheDocument();
+		unmount();
+
+		asCoach();
+		await screen.findAllByText("Diogo Mendes");
+		expect(screen.queryByText("Notas")).not.toBeInTheDocument();
+	});
+
 	describe("Atividades e equipas", () => {
 		it("lists the athlete's activities in place of the old Inscrever button", async () => {
 			render(<AthleteDetailPage />);

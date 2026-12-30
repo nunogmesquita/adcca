@@ -95,6 +95,8 @@ data class AthleteDetailResponse(
     val anonymizedAt: String? = null,
     /** The guardian's image answer on the latest enrollment; null when never answered. */
     val imageConsent: Boolean? = null,
+    /** What the club writes for itself; only admins get it. */
+    val notes: String? = null,
 )
 
 data class AthleteSiblingResponse(
@@ -162,6 +164,11 @@ data class AthleteDocumentResponse(
 )
 
 // --- Update Athlete Request ---
+
+data class UpdateAthleteNotesRequest(
+    @field:Size(max = 5000)
+    val notes: String?,
+)
 
 data class UpdateAthleteRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)

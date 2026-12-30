@@ -90,6 +90,7 @@ class PermanentDeletionIT : IntegrationTestBase() {
     @Test
     fun `an athlete with enrollments is anonymized, stops matching and can't be restored`() {
         val athlete = athlete(parent(), cc = "123456789ZZ1")
+        athleteRepository.saveAndFlush(athlete.apply { notes = "Boleia com o avô" })
         enroll(athlete)
         jdbc.update(
             "INSERT INTO athlete_measurements (id, athlete_id, kind, value, measured_on, source, created_at, updated_at) " +
@@ -124,6 +125,7 @@ class PermanentDeletionIT : IntegrationTestBase() {
         val erased = athleteRepository.findById(athlete.id!!).get()
         assertEquals("Atleta removido", erased.name)
         assertNull(erased.cc)
+        assertNull(erased.notes)
         assertEquals(LocalDate.of(2015, 1, 1), erased.birthDate)
         assertNotNull(erased.anonymizedAt)
         assertEquals(0, count("athlete_measurements", athlete.id!!))

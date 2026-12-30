@@ -26,6 +26,7 @@ import pt.adcca.controller.dto.DeleteEnrollmentResponse
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.controller.dto.SetFeeOverrideRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
+import pt.adcca.controller.dto.UpdateAthleteNotesRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.Messages
 import pt.adcca.service.AdminEnrollmentService
@@ -115,6 +116,14 @@ class AthleteController(
             request = request,
         )
     }
+
+    /** What the club writes for itself about an athlete, which only admins see. */
+    @PutMapping("/athletes/{id}/notes")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun updateAthleteNotes(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateAthleteNotesRequest,
+    ): AthleteDetailResponse = athleteService.updateNotes(id, request.notes)
 
     @PutMapping("/athletes/{id}/siblings/{siblingId}")
     @PreAuthorize("hasRole('ADMIN')")

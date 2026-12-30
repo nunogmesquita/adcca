@@ -70,6 +70,7 @@ import { AttendanceSection } from "./components/AttendanceSection";
 import { ChangeGuardianDialog } from "./components/ChangeGuardianDialog";
 import { CoGuardianSection } from "./components/CoGuardianSection";
 import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
+import { NotesSection } from "./components/NotesSection";
 import { PaperworkMenu } from "./components/PaperworkMenu";
 import { SiblingsSection } from "./components/SiblingsSection";
 
@@ -422,6 +423,8 @@ export function AthleteDetailPage() {
 					}}
 				/>
 			)}
+
+			{!readOnly && !isErased && <NotesSection athlete={athlete} onSaved={setAthlete} />}
 
 			<DetailSection title={personalTitle} onEdit={isArchived ? undefined : personal.open}>
 				<AthleteFields value={personalValues(athlete)} forCoach={readOnly} />

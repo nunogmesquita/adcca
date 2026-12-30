@@ -115,6 +115,8 @@ class AthleteMergeService(
                 field.isBlank(keep) -> field.copy(from = other, to = keep)
             }
         }
+        // Nothing to choose between: what the club wrote about either stays.
+        keep.notes = listOfNotNull(keep.notes, other.notes).distinct().joinToString("\n\n").trimToNull()
     }
 
     private fun dropClashingDocuments(keepId: UUID, otherId: UUID) {

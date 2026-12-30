@@ -127,6 +127,17 @@ class AthleteMergeIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `keeps what the club wrote about either of them`() {
+        val p = parent("n")
+        val keep = athlete(p) { notes = "Alergia ao látex" }
+        val other = athlete(p) { notes = "Boleia com o avô" }
+
+        service.merge(review(keep, other).id!!, request(keep, p))
+
+        assertEquals("Alergia ao látex\n\nBoleia com o avô", athleteRepository.findById(keep.id!!).get().notes)
+    }
+
+    @Test
     fun `keeps the kept record's value when no choice is given`() {
         val p = parent("c")
         val keep = athlete(p) { city = "Lisboa" }

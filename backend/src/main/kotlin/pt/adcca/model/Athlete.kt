@@ -100,6 +100,10 @@ class Athlete(
     @Column(name = "fee_override_note", length = 500)
     var feeOverrideNote: String? = null,
 
+    /** What the club writes for itself about the athlete: never sent to coaches or parents. */
+    @Column(columnDefinition = "TEXT")
+    var notes: String? = null,
+
     @Column(name = "deleted_at")
     var deletedAt: java.time.Instant? = null,
 

@@ -36,6 +36,7 @@ internal fun AthleteDetailResponse.forCoach(scope: CoachScope) = copy(
     siblings = siblings.filter { UUID.fromString(it.id) in scope.athleteIds },
     enrollmentHistory = enrollmentHistory.map { it.copy(isCoachChild = false) },
     documents = emptyList(),
+    notes = null,
 )
 
 internal fun ParentListResponse.forCoach(scope: CoachScope): ParentListResponse {

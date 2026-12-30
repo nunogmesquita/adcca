@@ -214,6 +214,7 @@ class AthleteService(
             archivedReason = athlete.archivedReason?.name,
             anonymizedAt = athlete.anonymizedAt?.toString(),
             imageConsent = athlete.imageConsent,
+            notes = athlete.notes,
         )
     }
 
@@ -398,6 +399,15 @@ class AthleteService(
             )
         }
 
+        return getAthleteById(id)
+    }
+
+    @Transactional
+    fun updateNotes(id: UUID, notes: String?): AthleteDetailResponse {
+        val athlete = athleteRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
+        if (athlete.anonymizedAt != null) throw BadRequestException(Messages.ATHLETE_ERASED)
+        athlete.notes = notes.trimToNull()
         return getAthleteById(id)
     }
 

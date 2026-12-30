@@ -2014,6 +2014,11 @@ export const pt = {
 				},
 			},
 			noSchoolYear: "Sem ano escolar",
+			notes: {
+				title: "Notas",
+				empty: "Sem notas.",
+				adminsOnly: "Só a administração vê estas notas.",
+			},
 			activities: {
 				title: "Atividades e equipas",
 				name: "{{sport}} · {{level}}",
