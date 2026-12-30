@@ -197,7 +197,7 @@ class ColoniasController(
     private fun enrollFromRequest(request: CreateColoniasEnrollmentRequest): ColoniasEnrollmentResponse {
         val enrollment = enrollmentService.enroll(
             editionId = UUID.fromString(request.editionId),
-            parentId = UUID.fromString(request.parentId),
+            parentId = request.parentId?.let { UUID.fromString(it) },
             athleteId = request.athleteId?.let { UUID.fromString(it) },
             childName = request.childName,
             childBirthDate = request.childBirthDate,

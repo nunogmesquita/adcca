@@ -14,6 +14,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniasEnrollment
 import pt.adcca.model.ColoniasEnrollmentStatus
 import pt.adcca.model.InvoiceStatus
+import pt.adcca.model.Parent
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ColoniasEditionRepository
 import pt.adcca.repository.ColoniasEnrollmentRepository
@@ -41,7 +42,7 @@ class ColoniasEnrollmentService(
     @Transactional
     fun enroll(
         editionId: UUID,
-        parentId: UUID,
+        parentId: UUID?,
         athleteId: UUID?,
         childName: String,
         childBirthDate: LocalDate,
@@ -69,8 +70,7 @@ class ColoniasEnrollmentService(
         val waitlisted = decision == CapacityDecision.WAITLIST
 
         // An athlete's place is billed to the athlete's EE, whoever is named.
-        val parent = athlete?.parent ?: parentRepository.findById(parentId)
-            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
+        val parent = athlete?.parent ?: findParent(parentId)
 
         requireNotBooked(edition.id!!, parent.id!!, ChildIdentity.Child(athleteId, childName, childBirthDate))
 
@@ -107,6 +107,12 @@ class ColoniasEnrollmentService(
         }
 
         return saved
+    }
+
+    private fun findParent(id: UUID?): Parent {
+        if (id == null) throw BadRequestException(Messages.PARENT_ID_REQUIRED)
+        return parentRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
     }
 
     /**

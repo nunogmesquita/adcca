@@ -60,8 +60,8 @@ data class CreateColoniasEnrollmentRequest(
     @field:NotBlank(message = Messages.EDITION_ID_REQUIRED)
     val editionId: String,
 
-    @field:NotBlank(message = Messages.PARENT_ID_REQUIRED)
-    val parentId: String,
+    /** Whose child it is. Left out for an athlete, whose place is billed to their own guardian. */
+    val parentId: String? = null,
 
     val athleteId: String? = null,
 

@@ -225,6 +225,11 @@ class ColoniasControllerIT : IntegrationTestBase() {
 
     // --- Admin enrollment CRUD ---
 
+    private fun adminEnroll(body: Map<String, Any?>) = mockMvc.post("/api/v1/admin/colonias/enrollments") {
+        contentType = MediaType.APPLICATION_JSON
+        content = objectMapper.writeValueAsString(body)
+    }
+
     private fun createEnrollment(editionId: String): Pair<String, Parent> {
         val parent = parentRepository.save(
             Parent(
@@ -240,11 +245,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
             "childBirthDate" to "2017-05-20",
             "schoolYear" to "ANO_3",
         )
-        val result = mockMvc.post("/api/v1/admin/colonias/enrollments") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(body)
-        }.andReturn()
-        val enrollmentId = objectMapper.readTree(result.response.contentAsString)["id"].asText()
+        val enrollmentId = objectMapper.readTree(adminEnroll(body).andReturn().response.contentAsString)["id"].asText()
         return enrollmentId to parent
     }
 
@@ -260,10 +261,33 @@ class ColoniasControllerIT : IntegrationTestBase() {
             "schoolYear" to "ANO_3",
         )
 
-        mockMvc.post("/api/v1/admin/colonias/enrollments") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(again)
-        }.andExpect { status { isConflict() } }
+        adminEnroll(again).andExpect { status { isConflict() } }
+    }
+
+    @Test
+    fun `an athlete is booked without naming the guardian, any other child is not`() {
+        val editionId = createEdition()
+        val parent = parentRepository.save(
+            Parent(name = "Athlete Parent", email = "booked-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        val athlete = athleteRepository.save(
+            Athlete(
+                name = "Booked",
+                birthDate = LocalDate.of(2016, 3, 15),
+                gender = Gender.F,
+                schoolYear = "ANO_4",
+                parent = parent,
+            ),
+        )
+        val child = mapOf("editionId" to editionId, "childName" to "Booked", "childBirthDate" to "2016-03-15")
+
+        adminEnroll(child).andExpect { status { isBadRequest() } }
+
+        adminEnroll(child + mapOf("athleteId" to athlete.id.toString())).andExpect {
+            status { isCreated() }
+            jsonPath("$.parentName") { value("Athlete Parent") }
+            jsonPath("$.schoolYear") { value("ANO_4") }
+        }
     }
 
     @Test
@@ -286,10 +310,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
             "observations" to "Nota admin",
         )
 
-        mockMvc.post("/api/v1/admin/colonias/enrollments") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(body)
-        }.andExpect {
+        adminEnroll(body).andExpect {
             status { isCreated() }
             jsonPath("$.childName") { value("Maria") }
             jsonPath("$.schoolYear") { value("ANO_5") }
@@ -483,17 +504,14 @@ class ColoniasControllerIT : IntegrationTestBase() {
         val parent = parentRepository.save(
             Parent(name = "Late Parent", email = "late-camp-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
         )
-        mockMvc.post("/api/v1/admin/colonias/enrollments") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(
-                mapOf(
-                    "editionId" to editionId,
-                    "parentId" to parent.id.toString(),
-                    "childName" to "Late Child",
-                    "childBirthDate" to "2016-03-15",
-                ),
-            )
-        }.andExpect { status { isCreated() } }
+        adminEnroll(
+            mapOf(
+                "editionId" to editionId,
+                "parentId" to parent.id.toString(),
+                "childName" to "Late Child",
+                "childBirthDate" to "2016-03-15",
+            ),
+        ).andExpect { status { isCreated() } }
 
         val invoices = invoiceRepository.findByParentId(parent.id!!)
         assertEquals(1, invoices.size)
