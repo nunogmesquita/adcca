@@ -26,11 +26,18 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteEventType
+import pt.adcca.model.ColoniasEdition
+import pt.adcca.model.ColoniasEnrollment
+import pt.adcca.model.ColoniasEnrollmentStatus
 import pt.adcca.model.Document
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.EquipmentOrder
+import pt.adcca.model.FeriasDesportivasEdition
+import pt.adcca.model.FeriasDesportivasEnrollment
+import pt.adcca.model.FeriasDesportivasEnrollmentStatus
+import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
@@ -44,10 +51,14 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteEventRepository
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.ColoniasEditionRepository
+import pt.adcca.repository.ColoniasEnrollmentRepository
 import pt.adcca.repository.DocumentRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.EquipmentOrderRepository
+import pt.adcca.repository.FeriasDesportivasEditionRepository
+import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.StorageService
@@ -67,6 +78,10 @@ class PermanentDeletionIT : IntegrationTestBase() {
     @Autowired private lateinit var invoiceRepository: InvoiceRepository
     @Autowired private lateinit var equipmentOrderRepository: EquipmentOrderRepository
     @Autowired private lateinit var athleteEventRepository: AthleteEventRepository
+    @Autowired private lateinit var coloniasEditionRepository: ColoniasEditionRepository
+    @Autowired private lateinit var coloniasEnrollmentRepository: ColoniasEnrollmentRepository
+    @Autowired private lateinit var feriasEditionRepository: FeriasDesportivasEditionRepository
+    @Autowired private lateinit var feriasEnrollmentRepository: FeriasDesportivasEnrollmentRepository
 
     @Test
     fun `only an archived athlete can be deleted`() {
@@ -155,6 +170,59 @@ class PermanentDeletionIT : IntegrationTestBase() {
         val left = listOf(erased, archived)
             .map { submissionRepository.findByAthleteId(it.id!!).single().observations }
         assertEquals(listOf(null, "Tem asma"), left)
+    }
+
+    @Test
+    fun `an erased athlete's camp sign-ups keep the birth year, and the name once invoiced`() {
+        val athlete = athlete(parent())
+        val invoiced = campSignUps(athlete.parent, athlete, "INVOICED")
+        val cancelled = campSignUps(athlete.parent, athlete, "CANCELLED")
+        val brother = campSignUps(athlete.parent, athlete = null, "INVOICED")
+
+        mockMvc.delete("/api/v1/admin/athletes/${athlete.id}/permanent").andExpect {
+            jsonPath("$.outcome") { value("ANONYMIZED") }
+        }
+
+        assertEquals(erasedSignUps(name = CHILD), read(invoiced))
+        assertEquals(erasedSignUps(name = "Atleta removido"), read(cancelled))
+        assertEquals(FULL_SIGN_UPS, read(brother))
+    }
+
+    @Test
+    fun `a child who was never an athlete is erased with the parent who signed them up`() {
+        val parent = parent()
+        val invoiced = campSignUps(parent, athlete = null, "INVOICED")
+        val cancelled = campSignUps(parent, athlete = null, "CANCELLED")
+        val another = campSignUps(parent(), athlete = null, "INVOICED")
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}/permanent").andExpect {
+            jsonPath("$.outcome") { value("ANONYMIZED") }
+        }
+
+        assertEquals(erasedSignUps(name = CHILD), read(invoiced))
+        assertEquals(erasedSignUps(name = "Atleta removido"), read(cancelled))
+        assertEquals(FULL_SIGN_UPS, read(another))
+    }
+
+    @Test
+    fun `the camp sign-ups of whoever was erased before lose the same, and only theirs`() {
+        val erased = athleteRepository.saveAndFlush(athlete(parent()).apply { anonymizedAt = Instant.now() })
+        val archived = athlete(parent())
+        val erasedParent = parentRepository.saveAndFlush(parent().apply { anonymizedAt = Instant.now() })
+        val ofErased = campSignUps(erased.parent, erased, "INVOICED")
+        val ofArchived = campSignUps(archived.parent, archived, "INVOICED")
+        val ofErasedParent = campSignUps(erasedParent, athlete = null, "INVOICED")
+        val ofArchivedParent = campSignUps(archived.parent, athlete = null, "INVOICED")
+        // Signed up by a parent since erased, but an athlete still at the club.
+        val athleteOfErasedParent = campSignUps(erasedParent, archived, "INVOICED")
+
+        jdbc.execute(
+            ClassPathResource("db/migration/V106__erase_camp_sign_ups_left_behind.sql")
+                .getContentAsString(Charsets.UTF_8),
+        )
+
+        listOf(ofErased, ofErasedParent).forEach { assertEquals(erasedSignUps(name = CHILD), read(it)) }
+        listOf(ofArchived, ofArchivedParent, athleteOfErasedParent).forEach { assertEquals(FULL_SIGN_UPS, read(it)) }
     }
 
     @Test
@@ -251,6 +319,96 @@ class PermanentDeletionIT : IntegrationTestBase() {
             EquipmentOrder(parent = other, recipientName = "Kit", totalAmount = BigDecimal.TEN, billingMonth = "2026-10"),
         )
         mockMvc.delete("/api/v1/admin/parents/${other.id}/permanent").andExpect { status { isConflict() } }
+    }
+
+    /** One sign-up for Colónias and one for Férias Desportivas, with everything they hold about the child. */
+    private fun campSignUps(parent: Parent, athlete: Athlete?, status: String): Pair<UUID, UUID> {
+        val stamp = System.nanoTime()
+        val colonias = coloniasEditionRepository.saveAndFlush(
+            ColoniasEdition(
+                name = "Verão $stamp",
+                startDate = LocalDate.of(2026, 7, 1),
+                endDate = LocalDate.of(2026, 7, 15),
+                season = "2025/2026",
+                price = BigDecimal("100.00"),
+            ),
+        )
+        val ferias = feriasEditionRepository.saveAndFlush(
+            FeriasDesportivasEdition(
+                name = "Páscoa $stamp",
+                type = FeriasDesportivasType.EASTER,
+                startDate = LocalDate.of(2026, 3, 30),
+                endDate = LocalDate.of(2026, 4, 3),
+                // A season has one edition of each type.
+                season = "T${stamp % 1_000_000_000}",
+            ),
+        )
+        val inColonias = coloniasEnrollmentRepository.saveAndFlush(
+            ColoniasEnrollment(
+                edition = colonias,
+                athlete = athlete,
+                parent = parent,
+                childName = CHILD,
+                childBirthDate = LocalDate.of(2015, 6, 6),
+                schoolYear = "ANO_4",
+                amount = BigDecimal("100.00"),
+                billingMonth = "2026-07",
+                status = ColoniasEnrollmentStatus.valueOf(status),
+                observations = "Tem asma",
+            ),
+        )
+        val inFerias = feriasEnrollmentRepository.saveAndFlush(
+            FeriasDesportivasEnrollment(
+                edition = ferias,
+                athlete = athlete,
+                parent = parent,
+                childName = CHILD,
+                childBirthDate = LocalDate.of(2015, 6, 6),
+                childNif = "123456789",
+                totalAmount = BigDecimal("60.00"),
+                billingMonth = "2026-04",
+                status = FeriasDesportivasEnrollmentStatus.valueOf(status),
+                observations = "Alergia a amendoins",
+            ),
+        )
+        return inColonias.id!! to inFerias.id!!
+    }
+
+    /** What a pair of [campSignUps] says about the child, straight from the database. */
+    private fun read(signUps: Pair<UUID, UUID>): List<Map<String, Any?>> = listOf(
+        jdbc.queryForMap(
+            "SELECT child_name, child_birth_date::text AS born, school_year, observations " +
+                "FROM colonias_enrollments WHERE id = ?",
+            signUps.first,
+        ),
+        jdbc.queryForMap(
+            "SELECT child_name, child_birth_date::text AS born, child_nif, observations " +
+                "FROM ferias_desportivas_enrollments WHERE id = ?",
+            signUps.second,
+        ),
+    )
+
+    private fun erasedSignUps(name: String): List<Map<String, Any?>> = listOf(
+        mapOf("child_name" to name, "born" to "2015-01-01", "school_year" to null, "observations" to null),
+        mapOf("child_name" to name, "born" to "2015-01-01", "child_nif" to null, "observations" to null),
+    )
+
+    private companion object {
+        const val CHILD = "Martim Faria"
+        val FULL_SIGN_UPS = listOf(
+            mapOf(
+                "child_name" to CHILD,
+                "born" to "2015-06-06",
+                "school_year" to "ANO_4",
+                "observations" to "Tem asma",
+            ),
+            mapOf(
+                "child_name" to CHILD,
+                "born" to "2015-06-06",
+                "child_nif" to "123456789",
+                "observations" to "Alergia a amendoins",
+            ),
+        )
     }
 
     private fun count(table: String, athleteId: UUID): Int =
