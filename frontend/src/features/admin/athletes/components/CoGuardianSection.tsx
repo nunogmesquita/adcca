@@ -5,7 +5,15 @@ import {
 	promoteCoGuardian,
 	removeCoGuardian,
 } from "@/api/coGuardians";
-import { Alert, Button, ConfirmDialog, ICONS, Icon, LoadingState } from "@/components/ui";
+import {
+	Alert,
+	Button,
+	ConfirmDialog,
+	ICONS,
+	Icon,
+	LoadError,
+	LoadingState,
+} from "@/components/ui";
 import { IconButton } from "@/components/ui/IconButton";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { relationLabel } from "@/data/constants";
@@ -49,9 +57,7 @@ export function CoGuardianSection({
 		});
 
 	if (list.status === "loading") return <LoadingState />;
-	if (list.status === "error") {
-		return <p className="text-sm text-text-light">{t("common.panel.loadError")}</p>;
-	}
+	if (list.status === "error") return <LoadError onRetry={list.reload} />;
 
 	const byId = new Map(list.data.map((c) => [c.parentId, c]));
 	const links: FamilyLink[] = list.data.map((c) => ({

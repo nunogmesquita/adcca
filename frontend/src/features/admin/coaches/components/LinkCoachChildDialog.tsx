@@ -5,9 +5,13 @@ import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
 
-interface LinkCoachChildDialogProps {
-	coach: { id: string; name: string; kind: CoachKind };
-	athlete: { id: string; name: string; gender: string };
+/** The coach and the athlete about to be linked. */
+export interface NewCoachChild {
+	readonly coach: { readonly id: string; readonly name: string; readonly kind: CoachKind };
+	readonly athlete: { readonly id: string; readonly name: string; readonly gender: string };
+}
+
+interface LinkCoachChildDialogProps extends NewCoachChild {
 	onLinked: () => void;
 	onCancel: () => void;
 }

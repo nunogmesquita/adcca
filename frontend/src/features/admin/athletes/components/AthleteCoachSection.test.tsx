@@ -39,7 +39,7 @@ afterEach(cleanup);
 function show() {
 	render(
 		<MemoryRouter>
-			<AthleteCoachSection athleteId="a1" athleteName="Tiago" />
+			<AthleteCoachSection athlete={{ id: "a1", name: "Tiago", gender: "M" }} />
 		</MemoryRouter>,
 	);
 }
@@ -84,5 +84,25 @@ describe("AthleteCoachSection", () => {
 		await userEvent.click(await screen.findByRole("button", { name: "Associar" }));
 
 		expect(api.linkCoachChild).toHaveBeenCalledWith("c9", "a1");
+	});
+
+	it("says why a link could not be removed", async () => {
+		api.unlinkCoachChild.mockRejectedValue(new Error("Sem permissão"));
+		show();
+
+		await userEvent.click(await screen.findByRole("button", { name: "Remover Rui Sá" }));
+		await userEvent.click(screen.getByRole("button", { name: "Remover" }));
+
+		expect(await screen.findByRole("alert")).toHaveTextContent("Sem permissão");
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("offers to try again when the family can't be loaded", async () => {
+		api.fetchAthleteCoachFamily.mockRejectedValueOnce(new Error("HTTP 500"));
+		show();
+
+		await userEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+
+		expect(await screen.findByRole("link", { name: "Rui Sá" })).toBeInTheDocument();
 	});
 });

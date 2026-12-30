@@ -506,11 +506,7 @@ export function AthleteDetailPage() {
 
 			{!readOnly && (
 				<DetailSection title={t("admin.coachFamily.coachTitle")}>
-					<AthleteCoachSection
-						athleteId={athleteId}
-						athleteName={athlete.name}
-						athleteGender={athlete.gender}
-					/>
+					<AthleteCoachSection athlete={athlete} />
 				</DetailSection>
 			)}
 

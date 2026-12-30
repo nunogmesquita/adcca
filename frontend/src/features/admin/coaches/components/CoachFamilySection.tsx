@@ -1,18 +1,15 @@
-import { useState } from "react";
-import type { AthleteSearchResult } from "@/api/client";
 import type { Coach } from "@/api/coaches";
-import { type CoachFamily, fetchCoachFamily, unlinkCoachChild } from "@/api/coachFamily";
+import { type CoachFamilyChild, fetchCoachFamily } from "@/api/coachFamily";
 import { AthleteTypeahead } from "@/components/form";
-import { Alert, ConfirmDialog, EntityLink, LoadingState } from "@/components/ui";
-import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
-import { useAction } from "@/hooks/useAction";
+import { EntityLink, LoadError, LoadingState } from "@/components/ui";
+import { CoachChildLinks } from "@/features/admin/shared/CoachChildLinks";
+import type { FamilyLink } from "@/features/admin/shared/FamilyLinkList";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
-import { LinkCoachChildDialog } from "./LinkCoachChildDialog";
 
-function toLinks(family: CoachFamily): FamilyLink[] {
-	return family.children.map((child) => ({
+function childLink(child: CoachFamilyChild): FamilyLink {
+	return {
 		id: child.athleteId,
 		name: child.name,
 		to: `/admin/atletas/${child.athleteId}`,
@@ -22,40 +19,23 @@ function toLinks(family: CoachFamily): FamilyLink[] {
 		],
 		removable: child.linked,
 		avatar: { photoUrl: child.photoUrl },
-	}));
+	};
 }
 
 /** A coach's children, and their guardian record if they are also an encarregado de educação. */
 export function CoachFamilySection({ coach }: Readonly<{ coach: Coach }>) {
 	const family = useAsync(() => fetchCoachFamily(coach.id), [coach.id]);
-	const [picked, setPicked] = useState<AthleteSearchResult | null>(null);
-	const [removing, setRemoving] = useState<FamilyLink | null>(null);
-	const removal = useAction(t("admin.coachFamily.error"));
 
-	async function handleRemove() {
-		if (!removing) return;
-		const { id } = removing;
-		setRemoving(null);
-		await removal.run(async () => {
-			await unlinkCoachChild(coach.id, id);
-			family.reload();
-		});
-	}
-
-	if (family.status === "loading") {
-		return <LoadingState />;
-	}
-	if (family.status === "error") {
-		return <p className="text-sm text-text-light">{t("common.panel.loadError")}</p>;
-	}
+	if (family.status === "loading") return <LoadingState />;
+	if (family.status === "error") return <LoadError onRetry={family.reload} />;
+	const { children, guardianRecords } = family.data;
 
 	return (
 		<div className="space-y-4">
-			{removal.error && <Alert>{removal.error}</Alert>}
-			{family.data.guardianRecords.length > 0 && (
+			{guardianRecords.length > 0 && (
 				<p className="text-sm text-on-surface">
 					{t("admin.coachFamily.alsoGuardian")}{" "}
-					{family.data.guardianRecords.map((record, i) => (
+					{guardianRecords.map((record, i) => (
 						<span key={record.parentId}>
 							{i > 0 && ", "}
 							<EntityLink
@@ -68,36 +48,17 @@ export function CoachFamilySection({ coach }: Readonly<{ coach: Coach }>) {
 					))}
 				</p>
 			)}
-			<FamilyLinkList
-				links={toLinks(family.data)}
+			<CoachChildLinks
+				links={children.map(childLink)}
 				emptyText={t("admin.coachFamily.noChildren")}
-				onRemove={setRemoving}
-			/>
-			{coach.active && <AthleteTypeahead onSelect={setPicked} />}
-			{picked && (
-				<LinkCoachChildDialog
-					coach={coach}
-					athlete={picked}
-					onCancel={() => setPicked(null)}
-					onLinked={() => {
-						setPicked(null);
-						family.reload();
-					}}
-				/>
-			)}
-			<ConfirmDialog
-				open={removing !== null}
-				title={t("admin.coachFamily.unlinkTitle")}
-				message={t(
-					`gendered.${genderKey(family.data.children.find((c) => c.athleteId === removing?.id)?.gender)}.coachChildUnlinkMessage`,
-					{
-						athlete: removing?.name ?? "",
-						coach: coach.name,
-					},
-				)}
-				confirmLabel={t("admin.coachFamily.unlinkBtn")}
-				onConfirm={handleRemove}
-				onCancel={() => setRemoving(null)}
+				pairOf={({ id, name }) => ({
+					coach,
+					athlete: { id, name, gender: children.find((c) => c.athleteId === id)?.gender ?? "" },
+				})}
+				search={(pick) =>
+					coach.active && <AthleteTypeahead onSelect={(athlete) => pick({ coach, athlete })} />
+				}
+				onChanged={family.reload}
 			/>
 		</div>
 	);
