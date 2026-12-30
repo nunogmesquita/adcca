@@ -6,7 +6,8 @@ import { useFormStep } from "./FormStepContext";
 interface SelectFieldProps {
 	label: string;
 	value: string;
-	options: { value: string; label: string }[];
+	/** A disabled one shows, but cannot be picked: say why in its label. */
+	options: { value: string; label: string; disabled?: boolean }[];
 	required?: boolean;
 	editing?: boolean;
 	disabled?: boolean;
@@ -53,7 +54,7 @@ export function SelectField({
 				<option value="">{nullLabel ?? placeholder ?? "\u2014"}</option>
 			)}
 			{options.map((o) => (
-				<option key={o.value} value={o.value}>
+				<option key={o.value} value={o.value} disabled={o.disabled}>
 					{o.label}
 				</option>
 			))}
