@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -37,6 +38,8 @@ class SeasonDateWindowTest {
         assertEquals("2025/2026", SeasonDateWindow.seasonOf(LocalDate.of(2026, 7, 31)))
         assertEquals("2026/2027", SeasonDateWindow.seasonOf(LocalDate.of(2026, 8, 1)))
         assertEquals("2026/2027", SeasonDateWindow.seasonOf(LocalDate.of(2026, 12, 31)))
+        assertEquals("2025/2026", SeasonDateWindow.seasonOf(YearMonth.of(2026, 7)))
+        assertEquals("2026/2027", SeasonDateWindow.seasonOf(YearMonth.of(2026, 8)))
         assertEquals("2026/2027", SeasonDateWindow.seasonOf(LocalDate.of(2027, 1, 1)))
         assertEquals(2025, SeasonDateWindow.startYearOf(LocalDate.of(2026, 2, 28)))
     }

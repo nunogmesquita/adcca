@@ -3,6 +3,7 @@ package pt.adcca.service
 import java.time.LocalDate
 import java.time.Month
 import java.time.MonthDay
+import java.time.YearMonth
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 
@@ -48,4 +49,7 @@ object SeasonDateWindow {
 
     /** The name of the season [date] falls in ("2026/2027"). */
     fun seasonOf(date: LocalDate): String = startYearOf(date).let { "$it/${it + 1}" }
+
+    /** The name of the season [month] falls in, whole months being in one season. */
+    fun seasonOf(month: YearMonth): String = seasonOf(month.atDay(1))
 }

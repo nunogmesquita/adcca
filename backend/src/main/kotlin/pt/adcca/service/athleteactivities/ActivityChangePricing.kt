@@ -40,8 +40,8 @@ class ActivityChangePricing(
     fun costOf(plan: ActivityChangePlan): ActivityChangeCost {
         val athlete = plan.athlete
         val settings = settingsService.getSettings()
-        val before = monthlyFeeService.activeEnrollments(athlete)
-        val monthlyBefore = monthly(athlete, plan.target.season, before, settings)
+        val before = monthlyFeeService.activeEnrollments(athlete, plan.target.season)
+        val monthlyBefore = monthly(athlete, before, settings)
         // Waiting costs nothing: the fee stays as it is until there is a place.
         if (plan.waitlisted) return ActivityChangeCost(monthlyBefore, monthlyBefore)
 
@@ -51,7 +51,7 @@ class ActivityChangePricing(
         val place = resultOf(plan, today)
         val cost = ActivityChangeCost(
             monthlyBefore = monthlyBefore,
-            monthlyAfter = monthly(athlete, plan.target.season, staying + place, settings),
+            monthlyAfter = monthly(athlete, staying + place, settings),
             fixedFee = when {
                 athlete.feeOverrideAmount != null -> FixedFee.ATHLETE
                 place.feeOverrideAmount != null -> FixedFee.ACTIVITY
@@ -67,25 +67,24 @@ class ActivityChangePricing(
 
     /** The monthly fee now, and once the athlete is no longer in [enrollment]. */
     fun withAndWithout(enrollment: Enrollment): Pair<BigDecimal, BigDecimal> {
+        val athlete = enrollment.athlete
         val settings = settingsService.getSettings()
-        val active = monthlyFeeService.activeEnrollments(enrollment.athlete)
-        val season = enrollment.activity.season
-        return monthly(enrollment.athlete, season, active, settings) to
-            monthly(enrollment.athlete, season, active.filter { it.id != enrollment.id }, settings)
+        val active = monthlyFeeService.activeEnrollments(athlete, enrollment.activity.season)
+        return monthly(athlete, active, settings) to
+            monthly(athlete, active.filter { it.id != enrollment.id }, settings)
     }
 
-    /** A full month in [season] for an athlete whose [active] enrolments are these, in any season. */
+    /** A full month for the athlete in these [enrollments], all of one season. */
     private fun monthly(
         athlete: Athlete,
-        season: String,
-        active: List<Enrollment>,
+        enrollments: List<Enrollment>,
         settings: AssociationSettings,
-    ): BigDecimal {
-        val inSeason = active.filter { it.activity.season == season }
-        if (inSeason.isEmpty()) return BigDecimal.ZERO
-        val context = monthlyFeeService.resolveDiscountContext(athlete, active)
-        return monthlyFeeService.standardFee(athlete, inSeason, settings, context).total
-    }
+    ): BigDecimal =
+        if (enrollments.isEmpty()) {
+            BigDecimal.ZERO
+        } else {
+            monthlyFeeService.standardFee(athlete, enrollments, settings).total
+        }
 
     /** The enrolment in the new activity as the change leaves it; only to work out its fees, never saved. */
     private fun resultOf(plan: ActivityChangePlan, today: LocalDate): Enrollment {
@@ -145,6 +144,7 @@ class ActivityChangePricing(
 
     private inner class Change(
         val athlete: Athlete,
+        /** The athlete's other enrolments in [place]'s season. */
         val staying: List<Enrollment>,
         val place: Enrollment,
         val settings: AssociationSettings,
@@ -167,11 +167,9 @@ class ActivityChangePricing(
             if (athlete.feeOverrideAmount == null && monthlyFeeService.waivesInitialFees(settings, context)) {
                 return BigDecimal.ZERO
             }
-            val season = place.activity.season
-            val activities = enrollments.map { it.activity }.filter { it.season == season }
             fun owed(type: LineItemType, feeOf: (Activity) -> BigDecimal?): BigDecimal {
-                val dearest = activities.mapNotNull(feeOf).maxOrNull() ?: return BigDecimal.ZERO
-                val charged = invoiceLineItemRepository.sumSeasonCharge(athlete.id!!, season, type)
+                val dearest = enrollments.mapNotNull { feeOf(it.activity) }.maxOrNull() ?: return BigDecimal.ZERO
+                val charged = invoiceLineItemRepository.sumSeasonCharge(athlete.id!!, place.activity.season, type)
                 return (dearest - charged).max(BigDecimal.ZERO)
             }
             return owed(LineItemType.INSURANCE) { it.insuranceFee } +

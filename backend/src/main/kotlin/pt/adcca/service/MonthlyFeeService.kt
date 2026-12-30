@@ -118,6 +118,13 @@ class MonthlyFeeService(
         enrollmentRepository.findByAthleteId(athlete.id!!).filter { it.status == EnrollmentStatus.ACTIVE }
 
     /**
+     * The ones in [season]. An enrolment stays active once its season is over, as that season's record,
+     * so whatever is charged for a season must leave the others out.
+     */
+    fun activeEnrollments(athlete: Athlete, season: String): List<Enrollment> =
+        activeEnrollments(athlete).filter { it.activity.season == season }
+
+    /**
      * Computes an enrollment's fee breakdown.
      *
      * When [billingMonth] is provided, the resulting [FeeBreakdownResponse.totalMonthlyFee] is
@@ -204,9 +211,7 @@ class MonthlyFeeService(
     fun waivesInitialFees(settings: AssociationSettings, context: DiscountContext): Boolean =
         appliedDiscounts(settings, context).sumOf { it.second } >= HUNDRED_PERCENT
 
-    /**
-     * Resolves discount eligibility context for an athlete's active enrollments.
-     */
+    /** Which discounts the athlete is entitled to with these active [enrollments], all of one season. */
     fun resolveDiscountContext(
         athlete: Athlete,
         enrollments: List<Enrollment>,

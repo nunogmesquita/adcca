@@ -118,6 +118,21 @@ class ActivityChangePricingTest {
     }
 
     @Test
+    fun `last season's activity earns no discount for this season's`() {
+        // A second activity would make it free, insurance included.
+        whenever(settingsService.getSettings())
+            .thenReturn(AssociationSettings(multiActivityDiscount = BigDecimal("100")))
+        val last = enrolled(activity("Futsal", "25.00", season = "2025/2026"))
+
+        val cost = costOfAdding(activity("Futsal", "28.00", insurance = "10.00"), on = "2026-12-03", last)
+
+        assertThat(cost.monthlyBefore).isEqualByComparingTo("0.00")
+        assertThat(cost.monthlyAfter).isEqualByComparingTo("28.00")
+        assertThat(cost.firstMonth).isEqualTo(FirstMonthCharge("2026-12", BigDecimal("28.00"), 100))
+        assertThat(cost.initialFees).isEqualByComparingTo("10.00")
+    }
+
+    @Test
     fun `when the season has no month left nothing is billed`() {
         val cost = costOfAdding(activity("Voleibol", "20.00"), on = "2027-06-25")
 

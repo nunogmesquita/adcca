@@ -146,8 +146,7 @@ class InvoiceGenerationService(
 
         enrollments.groupBy { it.athlete.id!! }.values.forEach { athleteEnrollments ->
             val athlete = athleteEnrollments.first().athlete
-            val activeEnrollments = enrollmentRepository.findByAthleteId(athlete.id!!)
-                .filter { it.status == EnrollmentStatus.ACTIVE }
+            val activeEnrollments = enrollmentsBilledBy(invoice, athlete)
             if (athlete.feeOverrideAmount != null) {
                 val alreadyBilled = athlete.id in billedFixedFees
                 addCatchUpFixedFee(athlete, athleteEnrollments, activeEnrollments, alreadyBilled, invoice, lineItems)
@@ -271,9 +270,7 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        val enrollments = enrollmentRepository.findByAthleteId(athlete.id!!)
-            .filter { it.status == EnrollmentStatus.ACTIVE }
-
+        val enrollments = enrollmentsBilledBy(invoice, athlete)
         if (enrollments.isEmpty()) return
 
         // A fixed fee of 0 means a free athlete: no monthly fee, not the full one.
@@ -294,6 +291,13 @@ class InvoiceGenerationService(
             addInitialFees(athlete, billable, invoice, lineItems)
         }
     }
+
+    /** The athlete's active enrolments in the season of [invoice]'s month: no other season's earn a discount in it. */
+    private fun enrollmentsBilledBy(invoice: Invoice, athlete: Athlete): List<Enrollment> =
+        monthlyFeeService.activeEnrollments(
+            athlete,
+            season = SeasonDateWindow.seasonOf(YearMonth.parse(invoice.referenceMonth)),
+        )
 
     private fun addAthleteOverrideFee(
         athlete: Athlete,

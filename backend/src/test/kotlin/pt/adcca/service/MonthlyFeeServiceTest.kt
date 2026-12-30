@@ -55,18 +55,19 @@ class MonthlyFeeServiceTest {
         price: String,
         start: LocalDate = LocalDate.of(2026, 9, 1),
         status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
+        season: String = "2026/2027",
     ): Enrollment {
         val activity = Activity(
             sport = "Futsal",
             level = "PETIZES",
-            season = "2026/2027",
+            season = season,
             price = BigDecimal(price),
             location = "Pavilhão",
         ).apply { id = UUID.randomUUID() }
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = parent,
-            season = "2026/2027",
+            season = season,
             consentCancel = true,
             consentData = true,
         )
@@ -108,6 +109,21 @@ class MonthlyFeeServiceTest {
 
         assertThat(fee.activities.map { it.enrollment }).containsExactly(active)
         assertThat(fee.total).isEqualByComparingTo("30.00")
+    }
+
+    @Test
+    fun `a season's active activities leave out the ones of other seasons`() {
+        val current = enrollment("30.00")
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(
+            listOf(
+                enrollment("20.00", season = "2025/2026"),
+                current,
+                enrollment("40.00", status = EnrollmentStatus.CANCELLED),
+                enrollment("35.00", season = "2027/2028"),
+            ),
+        )
+
+        assertThat(fees.activeEnrollments(athlete, "2026/2027")).containsExactly(current)
     }
 
     @Test
