@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { fetchAvailability } from "@/api/coachPhysical";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
-import { EmdPanel } from "./EmdPanel";
-import { Modelo2Panel } from "./Modelo2Panel";
+import { EMD, MODELO2 } from "../physical/paperwork";
+import { PaperworkStatePanel } from "./PaperworkStatePanel";
 
 /**
  * This season's paperwork (EMD, Modelo 2) on the athlete record. The admin changes it; a coach sees
@@ -30,8 +30,8 @@ export function SeasonPaperwork({ athleteId }: Readonly<{ athleteId: string }>) 
 	if (!access?.see) return null;
 	return (
 		<>
-			<EmdPanel athleteId={athleteId} canEdit={access.edit} card />
-			<Modelo2Panel athleteId={athleteId} canEdit={access.edit} card />
+			<PaperworkStatePanel paperwork={EMD} athleteId={athleteId} canEdit={access.edit} />
+			<PaperworkStatePanel paperwork={MODELO2} athleteId={athleteId} canEdit={access.edit} />
 		</>
 	);
 }
