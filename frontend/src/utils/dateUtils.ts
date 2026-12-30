@@ -161,8 +161,8 @@ const LISBON_DAY_MONTH = {
 const noonOf = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`);
 
 /**
- * "8 de janeiro" (or "8 de jan."), for a date near enough not to need its year. An instant is the
- * club's day.
+ * "8 de janeiro", for a date near enough not to need its year. An instant is the club's day. The
+ * short one is as the browser writes it: "8/01", or "8 de jan." with the newest language data.
  */
 export function formatDayMonth(value: string, style: "long" | "short" = "long"): string {
 	return LISBON_DAY_MONTH[style].format(INSTANT.test(value) ? new Date(value) : noonOf(value));

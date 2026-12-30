@@ -108,7 +108,8 @@ describe("formatDayMonth", () => {
 	it("leaves the year out, and shows an instant as the club's day", () => {
 		expect(formatDayMonth("2027-01-08")).toBe("8 de janeiro");
 		expect(formatDayMonth("2027-07-07T23:30:00Z")).toBe("8 de julho");
-		expect(formatDayMonth("2026-10-13", "short")).toBe("13 de out.");
+		// The short one is worded by the browser: "13/10", or "13 de out." with the newest language data.
+		expect(formatDayMonth("2026-10-13", "short")).toMatch(/^13(\/10| de out\.)$/);
 	});
 
 	it("names a day with its weekday, capitalised for a heading", () => {
