@@ -76,6 +76,7 @@ export { SegmentedControl } from "./SegmentedControl";
 export { ShowMoreList } from "./ShowMoreList";
 export { StatCard } from "./StatCard";
 export { StatusBadge } from "./StatusBadge";
+export { StatusMenuButton, type StatusOption } from "./StatusMenuButton";
 export { SuccessToast, showSuccess } from "./SuccessToast";
 export type { StatusKind, StatusTone } from "./status";
 export {
