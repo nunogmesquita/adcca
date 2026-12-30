@@ -1,9 +1,8 @@
 import { useId, useState } from "react";
-import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { ActionList, type MenuAction } from "./ActionList";
-import { Dialog } from "./Dialog";
 import { Icon } from "./Icon";
+import { MenuPopover } from "./MenuPopover";
 
 export type { MenuAction };
 
@@ -23,10 +22,7 @@ const TRIGGER_TONES = {
 	inverse: "border border-white/30 text-white hover:bg-white/10 focus-visible:outline-white",
 };
 
-/**
- * A button that opens a short list of secondary actions: a popover under the button on wider
- * screens, a sheet from the bottom edge on phones, where a popover would be hard to reach.
- */
+/** A button that opens a short list of secondary actions. */
 export function ActionMenu({
 	label,
 	actions: actionsProp,
@@ -35,8 +31,6 @@ export function ActionMenu({
 }: Readonly<ActionMenuProps>) {
 	const [open, setOpen] = useState(false);
 	const isPhone = useIsPhone();
-	// The phone sheet is a Dialog, which already closes on Escape; the desktop dropdown needs it here.
-	useEscapeKey(open && !isPhone, () => setOpen(false));
 	const menuId = useId();
 	const actions = typeof actionsProp === "function" ? actionsProp() : actionsProp;
 	if (actions.length === 0) return null;
@@ -45,15 +39,6 @@ export function ActionMenu({
 		setOpen(false);
 		action.onSelect();
 	}
-
-	const list = (
-		<ActionList
-			id={menuId}
-			large={isPhone}
-			className={isPhone ? "-mx-2" : "min-w-52 py-1"}
-			actions={actions.map((action) => ({ ...action, onSelect: () => choose(action) }))}
-		/>
-	);
 
 	return (
 		<div className="relative">
@@ -67,26 +52,14 @@ export function ActionMenu({
 			>
 				<Icon name={icon} />
 			</button>
-			{isPhone ? (
-				<Dialog open={open} onClose={() => setOpen(false)} title={label}>
-					{list}
-				</Dialog>
-			) : (
-				open && (
-					<>
-						<button
-							type="button"
-							className="fixed inset-0 z-20 cursor-default"
-							onClick={() => setOpen(false)}
-							aria-hidden="true"
-							tabIndex={-1}
-						/>
-						<div className="absolute top-full right-0 z-30 mt-1 rounded-lg border border-border bg-surface p-1 shadow-lg">
-							{list}
-						</div>
-					</>
-				)
-			)}
+			<MenuPopover open={open} onClose={() => setOpen(false)} title={label}>
+				<ActionList
+					id={menuId}
+					large={isPhone}
+					className={isPhone ? "-mx-2" : "min-w-52 py-1"}
+					actions={actions.map((action) => ({ ...action, onSelect: () => choose(action) }))}
+				/>
+			</MenuPopover>
 		</div>
 	);
 }
