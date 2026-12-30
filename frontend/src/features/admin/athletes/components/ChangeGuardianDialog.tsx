@@ -2,17 +2,15 @@ import { useEffect, useState } from "react";
 import { changeGuardian, type GuardianTarget } from "@/api/athleteLifecycle";
 import type { Coach } from "@/api/coaches";
 import { fetchParentById, type ParentSearchResult } from "@/api/parents";
-import { CoachTypeahead, ParentTypeahead, SelectField } from "@/components/form";
+import { CoachTypeahead, ParentTypeahead, RelationField } from "@/components/form";
 import { Alert, ChipGroup, FormDialog } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
-import { RELATION_OPTIONS } from "@/data/constants";
+import { GuardianFields } from "@/features/admin/shared/GuardianFields";
 import {
-	EMPTY_NEW_PARENT,
-	isNewParentValid,
-	type NewParentDraft,
-	NewParentFields,
-	toCreateParent,
-} from "@/features/admin/shared/NewParentFields";
+	EMPTY_GUARDIAN,
+	guardianProblem,
+	guardianRequest,
+} from "@/features/admin/shared/personValues";
 import { t } from "@/i18n";
 
 interface ChangeGuardianDialogProps {
@@ -36,7 +34,7 @@ export function ChangeGuardianDialog({
 	const [mode, setMode] = useState<Mode>("existing");
 	const [picked, setPicked] = useState<ParentSearchResult | null>(null);
 	const [coach, setCoach] = useState<Coach | null>(null);
-	const [draft, setDraft] = useState<NewParentDraft>(EMPTY_NEW_PARENT);
+	const [draft, setDraft] = useState(EMPTY_GUARDIAN);
 	// The relation of a coach who becomes the guardian.
 	const [relation, setRelation] = useState("");
 	// Whether the current parent keeps another active athlete (else it is archived after the change).
@@ -50,14 +48,14 @@ export function ChangeGuardianDialog({
 
 	const ready = {
 		existing: picked !== null && picked.id !== currentParentId,
-		create: isNewParentValid(draft),
+		create: guardianProblem(draft) === null,
 		coach: coach !== null && relation !== "",
 	}[mode];
 
 	function target(): GuardianTarget {
 		if (mode === "existing" && picked) return { parentId: picked.id };
 		if (mode === "coach" && coach) return { coachId: coach.id, relation };
-		return { newParent: toCreateParent(draft) };
+		return { newParent: guardianRequest(draft) };
 	}
 
 	return (
@@ -93,17 +91,12 @@ export function ChangeGuardianDialog({
 			{mode === "coach" && (
 				<div className="space-y-3">
 					<CoachTypeahead value={coach} onSelect={setCoach} onClear={() => setCoach(null)} />
-					<SelectField
-						label={t("admin.parents.form.relationLabel")}
-						value={relation}
-						options={RELATION_OPTIONS}
-						onChange={setRelation}
-						placeholder={t("admin.parents.form.relationPlaceholder")}
-						required
-					/>
+					<RelationField value={relation} onChange={setRelation} />
 				</div>
 			)}
-			{mode === "create" && <NewParentFields value={draft} onChange={setDraft} />}
+			{mode === "create" && (
+				<GuardianFields value={draft} onChange={setDraft} contactOnly inDialog />
+			)}
 			<p className="text-sm text-text-light">
 				{t("admin.athletes.guardian.explain", { from: currentParentName })}
 			</p>

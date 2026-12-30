@@ -3,39 +3,36 @@ import { ICONS } from "@/components/ui";
 import { CreateButton } from "@/components/ui/CreateButton";
 import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
-import type { SelectionEntry } from "./useSelections";
+import { emptySelection, type SelectionEntry } from "./enrollmentValues";
 
 interface ActivitySelectionsFieldProps {
-	selections: SelectionEntry[];
-	sports: string[];
-	levelsBySport: Record<string, string[]>;
-	onAdd: () => void;
-	onRemove: (index: number) => void;
-	onUpdate: (index: number, field: keyof SelectionEntry, value: string) => void;
+	readonly value: SelectionEntry[];
+	readonly onChange: (selections: SelectionEntry[]) => void;
+	readonly sports: string[];
+	readonly levelsBySport: Record<string, string[]>;
 }
+
+const asOption = (name: string) => ({ value: name, label: name });
 
 /** The sport and level of each activity chosen, with add and remove; the caller gives the title. */
 export function ActivitySelectionsField({
-	selections,
+	value,
+	onChange,
 	sports,
 	levelsBySport,
-	onAdd,
-	onRemove,
-	onUpdate,
-}: Readonly<ActivitySelectionsFieldProps>) {
+}: ActivitySelectionsFieldProps) {
+	const change = (id: string, patch: Partial<SelectionEntry>) =>
+		onChange(value.map((entry) => (entry.id === id ? { ...entry, ...patch } : entry)));
 	return (
 		<div className="space-y-3">
-			{selections.map((selection, index) => (
-				<div key={selection.id} className="flex items-end gap-3">
+			{value.map(({ id, sport, level }) => (
+				<div key={id} className="flex items-end gap-3">
 					<div className="flex-1">
 						<SelectField
 							label={t("admin.enrollments.form.sportLabel")}
-							value={selection.sport}
-							options={sports.map((sport) => ({ value: sport, label: sport }))}
-							onChange={(value) => {
-								onUpdate(index, "sport", value);
-								onUpdate(index, "level", "");
-							}}
+							value={sport}
+							options={sports.map(asOption)}
+							onChange={(next) => change(id, { sport: next, level: "" })}
 							placeholder={t("common.select")}
 							required
 						/>
@@ -43,30 +40,31 @@ export function ActivitySelectionsField({
 					<div className="flex-1">
 						<SelectField
 							label={t("admin.enrollments.form.levelLabel")}
-							value={selection.level}
-							options={(levelsBySport[selection.sport] ?? []).map((level) => ({
-								value: level,
-								label: level,
-							}))}
-							onChange={(value) => onUpdate(index, "level", value)}
+							value={level}
+							options={(levelsBySport[sport] ?? []).map(asOption)}
+							onChange={(next) => change(id, { level: next })}
 							placeholder={t("common.select")}
-							disabled={!selection.sport}
+							disabled={!sport}
 							required
 						/>
 					</div>
-					{selections.length > 1 && (
+					{value.length > 1 && (
 						<IconButton
 							icon={ICONS.remove}
 							label={t("common.remove")}
 							tone="danger"
 							bordered
 							className="mb-0.5"
-							onClick={() => onRemove(index)}
+							onClick={() => onChange(value.filter((entry) => entry.id !== id))}
 						/>
 					)}
 				</div>
 			))}
-			<CreateButton inSection label={t("admin.enrollments.form.addActivity")} onClick={onAdd} />
+			<CreateButton
+				inSection
+				label={t("admin.enrollments.form.addActivity")}
+				onClick={() => onChange([...value, emptySelection()])}
+			/>
 		</div>
 	);
 }

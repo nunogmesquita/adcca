@@ -1,49 +1,29 @@
 import { useState } from "react";
 import { createAthlete } from "@/api/athletes";
-import type { AthleteSearchResult } from "@/api/client";
 import type { Coach } from "@/api/coaches";
-import type { ParentSearchResult } from "@/api/parents";
-import {
-	AthleteTypeahead,
-	CheckboxField,
-	CoachChildField,
-	Field,
-	FileField,
-	FormSection,
-	GenderField,
-	IdDocumentFields,
-	ParentTypeahead,
-	SelectField,
-} from "@/components/form";
-import { Avatar, ICONS, Icon } from "@/components/ui";
+import type { ParentSearchAthlete, ParentSearchResult } from "@/api/parents";
+import { CoachChildField, FileField, FormSection, ParentTypeahead } from "@/components/form";
 import { ChipGroup } from "@/components/ui/ChipGroup";
-import { IconButton } from "@/components/ui/IconButton";
-import { RELATION_OPTIONS, relationLabel, SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { AdminEntityForm, type SavedWithout } from "@/features/admin/shared/AdminEntityForm";
-import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
-import { useAthleteForm } from "@/hooks/useAthleteForm";
-import { t } from "@/i18n";
-import { formatDate } from "@/utils/dateUtils";
-import { genderKey } from "@/utils/genderKey";
-import { type IdDocumentType, validateIdDocument } from "@/utils/idDocuments";
-import { initials } from "@/utils/initials";
+import { AthleteFields } from "@/features/admin/shared/AthleteFields";
+import { GuardianFields } from "@/features/admin/shared/GuardianFields";
 import {
-	validationMessages as msg,
-	validateEmail,
-	validateNif,
-	validatePhone,
-	validateZipCode,
-	yesterdayIso,
-} from "@/utils/validation";
+	type AthleteValues,
+	athleteProblem,
+	athleteRequest,
+	EMPTY_ATHLETE,
+	EMPTY_GUARDIAN,
+	guardianProblem,
+	guardianRequest,
+} from "@/features/admin/shared/personValues";
+import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
+import { t } from "@/i18n";
+import { genderKey } from "@/utils/genderKey";
+import { LinkedGuardianCard } from "./LinkedGuardianCard";
+import { SiblingsPicker } from "./SiblingsPicker";
 
-type ParentMode = "create" | "link";
-
-interface SiblingEntry {
-	id: string;
-	name: string;
-	birthDate: string;
-	photoUrl?: string | null;
-}
+/** Whether the guardian is created with the athlete, or is one already on file. */
+type GuardianMode = "create" | "link";
 
 interface CreateAthleteFormProps {
 	onSave: (id: string) => void;
@@ -51,202 +31,74 @@ interface CreateAthleteFormProps {
 }
 
 export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFormProps>) {
-	const {
-		name,
-		setName,
-		birthDate,
-		setBirthDate,
-		gender,
-		setGender,
-		schoolYear,
-		setSchoolYear,
-		phone,
-		setPhone,
-		nif,
-		setNif,
-		cc,
-		setCc,
-		ccValidity,
-		setCcValidity,
-		idDocumentType,
-		setIdDocumentType,
-		address,
-		setAddress,
-		zipCode,
-		setZipCode,
-		city,
-		setCity,
-		height,
-		setHeight,
-		weight,
-		setWeight,
-		isCaldinhasStudent,
-		setIsCaldinhasStudent,
-		isEducatorChild,
-		setIsEducatorChild,
-	} = useAthleteForm();
-
-	// Parent mode
-	const [parentMode, setParentMode] = useState<ParentMode>("create");
-	const [selectedParent, setSelectedParent] = useState<ParentSearchResult | null>(null);
-
-	// Parent (create mode)
-	const [parentName, setParentName] = useState("");
-	const [parentEmail, setParentEmail] = useState("");
-	const [parentPhone, setParentPhone] = useState("");
-	const [parentNif, setParentNif] = useState("");
-	const [parentCc, setParentCc] = useState("");
-	const [parentIdDocumentType, setParentIdDocumentType] = useState<IdDocumentType>("CITIZEN_CARD");
-	const [parentCcValidity, setParentCcValidity] = useState("");
-	const [relation, setRelation] = useState("PAI");
-	const [whatsAppConsent, setWhatsAppConsent] = useState(false);
-
-	const [imageConsent, setImageConsent] = useState(false);
+	const [athlete, setAthlete] = useState<AthleteValues>({ ...EMPTY_ATHLETE, imageConsent: false });
+	const [mode, setMode] = useState<GuardianMode>("create");
+	const [guardian, setGuardian] = useState({ ...EMPTY_GUARDIAN, relation: "PAI" });
+	const [linked, setLinked] = useState<ParentSearchResult | null>(null);
+	const [coach, setCoach] = useState<Coach | null>(null);
+	const [siblings, setSiblings] = useState<ParentSearchAthlete[]>([]);
 
 	// Documents, sent once the records exist
-	const [athleteCcFile, setAthleteCcFile] = useState<File | undefined>();
-	const [parentCcFile, setParentCcFile] = useState<File | undefined>();
+	const [athleteFile, setAthleteFile] = useState<File | undefined>();
+	const [guardianFile, setGuardianFile] = useState<File | undefined>();
 	const [savedWithout, setSavedWithout] = useState<SavedWithout | null>(null);
 
-	// Siblings
-	const [selectedSiblings, setSelectedSiblings] = useState<SiblingEntry[]>([]);
-	const [coachParent, setCoachParent] = useState<Coach | null>(null);
-
-	function hasValidationErrors(): boolean {
-		const checks: [string, (v: string) => boolean][] = [
-			[phone, validatePhone],
-			[nif, validateNif],
-			[cc, (v) => validateIdDocument(idDocumentType, v)],
-			[zipCode, validateZipCode],
-		];
-
-		// Only validate parent fields in create mode
-		if (parentMode === "create") {
-			checks.push(
-				[parentEmail, validateEmail],
-				[parentPhone, validatePhone],
-				[parentNif, validateNif],
-				[parentCc, (v) => validateIdDocument(parentIdDocumentType, v)],
-			);
-		}
-
-		return checks.some(([value, validate]) => value && !validate(value));
-	}
-
 	function problem(): string | null {
-		if (hasValidationErrors()) return msg.formHasErrors;
-		if (parentMode === "link" && !selectedParent) return t("admin.athletes.form.parentRequired");
-		return null;
+		const inAthlete = athleteProblem(athlete);
+		if (inAthlete) return inAthlete;
+		if (mode === "create") return guardianProblem(guardian);
+		return linked ? null : t("admin.athletes.form.parentRequired");
 	}
 
 	async function create() {
-		const athlete = await createAthlete({
-			name,
-			birthDate,
-			gender,
-			schoolYear: schoolYear || null,
-			nif: nif || null,
-			cc: cc || null,
-			idDocumentType,
-			ccValidity: ccValidity || null,
-			address: address || null,
-			zipCode: zipCode || null,
-			city: city || null,
-			phone: phone || null,
-			height: height ? Number(height) : null,
-			weight: weight ? Number(weight) : null,
-			isCaldinhasStudent: isCaldinhasStudent ?? false,
-			isEducatorChild: isEducatorChild ?? false,
+		const created = await createAthlete({
+			...athleteRequest(athlete),
 			// Unticked is "not answered yet", not a refusal.
-			imageConsent: imageConsent || undefined,
-			parentId: parentMode === "link" ? selectedParent?.id : undefined,
-			parent:
-				parentMode === "create"
-					? {
-							name: parentName,
-							email: parentEmail,
-							phone: parentPhone || null,
-							nif: parentNif || null,
-							cc: parentCc || null,
-							idDocumentType: parentIdDocumentType,
-							ccValidity: parentCcValidity || null,
-							relation,
-							whatsAppConsent,
-						}
-					: undefined,
-			siblingIds: selectedSiblings.length > 0 ? selectedSiblings.map((s) => s.id) : undefined,
-			coachId: coachParent?.id,
+			imageConsent: athlete.imageConsent || undefined,
+			parentId: mode === "link" ? linked?.id : undefined,
+			parent: mode === "create" ? guardianRequest(guardian) : undefined,
+			siblingIds: siblings.length > 0 ? siblings.map((s) => s.id) : undefined,
+			coachId: coach?.id,
 		});
-		const failed = await uploadCcFiles(athlete.id, athlete.parent.id);
-		if (failed.length === 0) onSave(athlete.id);
-		else setSavedWithout({ files: failed, open: () => onSave(athlete.id) });
+		const failed = await uploadDocuments(created.id, created.parent.id);
+		if (failed.length === 0) onSave(created.id);
+		else setSavedWithout({ files: failed, open: () => onSave(created.id) });
 	}
 
 	/** Returns the labels of the documents that did not go through. */
-	async function uploadCcFiles(athleteId: string, parentId: string): Promise<string[]> {
+	async function uploadDocuments(athleteId: string, guardianId: string): Promise<string[]> {
 		const failed: string[] = [];
-		if (athleteCcFile) {
+		if (athleteFile) {
 			const problems = await uploadStagedDocuments("ATHLETE", athleteId, {
-				CITIZEN_CARD: athleteCcFile,
+				CITIZEN_CARD: athleteFile,
 			});
 			if (problems.length > 0) failed.push(t("admin.shared.stagedCc.athlete"));
 		}
-		// Only a guardian created here: an upload would replace the CC of an existing one.
-		if (parentMode === "create" && parentCcFile) {
-			const problems = await uploadStagedDocuments("PARENT", parentId, {
-				CITIZEN_CARD: parentCcFile,
+		if (guardianFile) {
+			const problems = await uploadStagedDocuments("PARENT", guardianId, {
+				CITIZEN_CARD: guardianFile,
 			});
 			if (problems.length > 0) failed.push(t("admin.shared.stagedCc.parent"));
 		}
 		return failed;
 	}
 
-	function handleParentModeChange(mode: ParentMode) {
-		setParentMode(mode);
-		if (mode === "link") setParentCcFile(undefined);
-		if (mode === "create") {
-			setSelectedParent(null);
-			setSelectedSiblings([]);
-		}
+	function changeMode(next: GuardianMode) {
+		setMode(next);
+		// An upload would replace the document of a guardian already on file.
+		if (next === "link") setGuardianFile(undefined);
+		else unlink();
 	}
 
-	function handleParentSelect(parent: ParentSearchResult) {
-		setSelectedParent(parent);
-		// Auto-suggest parent's athletes as siblings
-		if (parent.athletes.length > 0) {
-			setSelectedSiblings(
-				parent.athletes.map((a) => ({
-					id: a.id,
-					name: a.name,
-					birthDate: a.birthDate,
-					photoUrl: a.photoUrl,
-				})),
-			);
-		}
+	function link(parent: ParentSearchResult) {
+		setLinked(parent);
+		// Their athletes are likely the new one's siblings.
+		if (parent.athletes.length > 0) setSiblings(parent.athletes);
 	}
 
-	function handleParentClear() {
-		setSelectedParent(null);
-		setSelectedSiblings([]);
-	}
-
-	function addSibling(sibling: SiblingEntry) {
-		if (!selectedSiblings.some((s) => s.id === sibling.id)) {
-			setSelectedSiblings((prev) => [...prev, sibling]);
-		}
-	}
-
-	function removeSibling(id: string) {
-		setSelectedSiblings((prev) => prev.filter((s) => s.id !== id));
-	}
-
-	function handleSiblingSelect(athlete: AthleteSearchResult) {
-		addSibling({
-			id: athlete.id,
-			name: athlete.name,
-			birthDate: athlete.birthDate,
-			photoUrl: athlete.photoUrl,
-		});
+	function unlink() {
+		setLinked(null);
+		setSiblings([]);
 	}
 
 	return (
@@ -261,106 +113,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 			savedWithout={savedWithout}
 		>
 			<FormSection title={t("admin.shared.sectionLabels.athlete")}>
-				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-					<Field
-						label={t("admin.shared.fieldLabels.name")}
-						value={name}
-						onChange={setName}
-						required
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.birthDate")}
-						value={birthDate}
-						type="date"
-						onChange={setBirthDate}
-						max={yesterdayIso()}
-						required
-					/>
-					<GenderField value={gender} onChange={setGender} required />
-					<SelectField
-						label={t("admin.shared.fieldLabels.schoolYear")}
-						value={schoolYear}
-						options={SCHOOL_YEAR_OPTIONS}
-						onChange={setSchoolYear}
-						placeholder={t("admin.shared.fieldLabels.selectPlaceholder")}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.phone")}
-						value={phone}
-						onChange={setPhone}
-						maxLength={9}
-						digitsOnly
-						validate={validatePhone}
-						errorMessage={msg.invalidPhone}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.nif")}
-						value={nif}
-						onChange={setNif}
-						maxLength={9}
-						digitsOnly
-						validate={validateNif}
-						errorMessage={msg.invalidNif}
-					/>
-					<IdDocumentFields
-						name="athlete-document"
-						type={idDocumentType}
-						number={cc}
-						onTypeChange={setIdDocumentType}
-						onNumberChange={setCc}
-						typeClassName="sm:col-span-2 lg:col-span-3"
-					/>
-					<Field
-						label={t("components.idDocument.validityLabel")}
-						value={ccValidity}
-						type="date"
-						onChange={setCcValidity}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.address")}
-						value={address}
-						onChange={setAddress}
-						colSpan={2}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.zipCode")}
-						value={zipCode}
-						onChange={setZipCode}
-						zipCode
-						validate={validateZipCode}
-						errorMessage={msg.invalidZipCode}
-					/>
-					<Field label={t("admin.shared.fieldLabels.city")} value={city} onChange={setCity} />
-					<Field
-						label={t("admin.shared.fieldLabels.height")}
-						value={height}
-						type="number"
-						onChange={setHeight}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.weight")}
-						value={weight}
-						type="number"
-						onChange={setWeight}
-					/>
-				</div>
-				<div className="mt-4">
-					<CheckboxField
-						label={t(`gendered.${genderKey(gender)}.caldinhasStudent`)}
-						checked={isCaldinhasStudent ?? false}
-						onChange={setIsCaldinhasStudent}
-					/>
-					<CheckboxField
-						label={t(`gendered.${genderKey(gender)}.educatorChild`)}
-						checked={isEducatorChild ?? false}
-						onChange={setIsEducatorChild}
-					/>
-					<CheckboxField
-						label={t("admin.athletes.form.imageConsent")}
-						checked={imageConsent}
-						onChange={setImageConsent}
-					/>
-				</div>
+				<AthleteFields value={athlete} onChange={setAthlete} />
 			</FormSection>
 
 			<FormSection title={t("admin.shared.sectionLabels.parent")}>
@@ -374,128 +127,15 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						{ value: "create", label: t("admin.athletes.form.parentCreate") },
 						{ value: "link", label: t("admin.athletes.form.parentLink") },
 					]}
-					value={parentMode}
-					onChange={handleParentModeChange}
+					value={mode}
+					onChange={changeMode}
 				/>
-
-				{parentMode === "create" && (
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-						<Field
-							label={t("admin.shared.fieldLabels.name")}
-							value={parentName}
-							onChange={setParentName}
-							required
-						/>
-						<Field
-							label={t("admin.shared.fieldLabels.email")}
-							value={parentEmail}
-							type="email"
-							onChange={setParentEmail}
-							validate={validateEmail}
-							errorMessage={msg.invalidEmail}
-							required
-						/>
-						<Field
-							label={t("admin.shared.fieldLabels.phone")}
-							value={parentPhone}
-							onChange={setParentPhone}
-							maxLength={9}
-							digitsOnly
-							validate={validatePhone}
-							errorMessage={msg.invalidPhone}
-						/>
-						<SelectField
-							label={t("admin.shared.fieldLabels.relation")}
-							value={relation}
-							options={RELATION_OPTIONS}
-							onChange={setRelation}
-							required
-						/>
-						<Field
-							label={t("admin.shared.fieldLabels.nif")}
-							value={parentNif}
-							onChange={setParentNif}
-							maxLength={9}
-							digitsOnly
-							validate={validateNif}
-							errorMessage={msg.invalidNif}
-						/>
-						<IdDocumentFields
-							name="parent-document"
-							type={parentIdDocumentType}
-							number={parentCc}
-							onTypeChange={setParentIdDocumentType}
-							onNumberChange={setParentCc}
-							typeClassName="sm:col-span-2 lg:col-span-3"
-						/>
-						<Field
-							label={t("components.idDocument.validityLabel")}
-							value={parentCcValidity}
-							type="date"
-							onChange={setParentCcValidity}
-						/>
-					</div>
-				)}
-				{parentMode === "create" && (
-					<div className="mt-4">
-						<CheckboxField
-							label={t("admin.shared.fieldLabels.whatsAppConsent")}
-							checked={whatsAppConsent}
-							onChange={setWhatsAppConsent}
-						/>
-					</div>
-				)}
-				{parentMode === "link" && (
+				{mode === "create" ? (
+					<GuardianFields value={guardian} onChange={setGuardian} />
+				) : (
 					<div className="space-y-4">
-						<ParentTypeahead
-							onSelect={handleParentSelect}
-							value={selectedParent}
-							onClear={handleParentClear}
-						/>
-
-						{selectedParent && (
-							<div className="rounded-lg border border-border bg-bg-light p-4">
-								<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
-									<div>
-										<span className="text-text-light">{t("admin.shared.fieldLabels.name")}:</span>{" "}
-										<span className="font-medium">{selectedParent.name}</span>
-									</div>
-									<div>
-										<span className="text-text-light">{t("admin.shared.fieldLabels.email")}:</span>{" "}
-										<span className="font-medium">{selectedParent.email}</span>
-									</div>
-									{selectedParent.phone && (
-										<div>
-											<span className="text-text-light">
-												{t("admin.shared.fieldLabels.phone")}:
-											</span>{" "}
-											<span className="font-medium">{selectedParent.phone}</span>
-										</div>
-									)}
-									<div>
-										<span className="text-text-light">
-											{t("admin.shared.fieldLabels.relation")}:
-										</span>{" "}
-										<span className="font-medium">{relationLabel(selectedParent.relation)}</span>
-									</div>
-									{selectedParent.athleteNames.length > 0 && (
-										<div className="sm:col-span-2">
-											<span className="text-text-light">{t("common.panel.athletes")}:</span>{" "}
-											<span className="font-medium">{selectedParent.athleteNames.join(", ")}</span>
-										</div>
-									)}
-								</div>
-								<a
-									href={`/admin/encarregados-educacao/${selectedParent.id}`}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="mt-3 inline-block text-xs text-primary hover:underline"
-								>
-									{t("admin.athletes.form.viewParentDetail")}
-									<Icon name={ICONS.openExternal} size={14} className="ml-1 align-middle" />
-								</a>
-							</div>
-						)}
+						<ParentTypeahead value={linked} onSelect={link} onClear={unlink} />
+						{linked && <LinkedGuardianCard guardian={linked} />}
 					</div>
 				)}
 			</FormSection>
@@ -506,72 +146,31 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						compact
 						kind="document"
 						label={t("admin.shared.stagedCc.athlete")}
-						file={athleteCcFile}
+						file={athleteFile}
 						disabled={savedWithout !== null}
-						onPick={setAthleteCcFile}
-						onRemove={() => setAthleteCcFile(undefined)}
+						onPick={setAthleteFile}
+						onRemove={() => setAthleteFile(undefined)}
 					/>
-					{/* Only a guardian created here: an upload would replace an existing one's CC. */}
-					{parentMode === "create" && (
+					{mode === "create" && (
 						<FileField
 							compact
 							kind="document"
 							label={t("admin.shared.stagedCc.parent")}
-							file={parentCcFile}
+							file={guardianFile}
 							disabled={savedWithout !== null}
-							onPick={setParentCcFile}
-							onRemove={() => setParentCcFile(undefined)}
+							onPick={setGuardianFile}
+							onRemove={() => setGuardianFile(undefined)}
 						/>
 					)}
 				</div>
 			</FormSection>
 
-			<FormSection title={t(`gendered.${genderKey(gender)}.coachChildLabel`)}>
-				<CoachChildField gender={gender} coach={coachParent} onChange={setCoachParent} hideLabel />
+			<FormSection title={t(`gendered.${genderKey(athlete.gender)}.coachChildLabel`)}>
+				<CoachChildField gender={athlete.gender} coach={coach} onChange={setCoach} hideLabel />
 			</FormSection>
 
 			<FormSection title={t("admin.athletes.form.siblingsTitle")}>
-				<div className="space-y-3">
-					{selectedSiblings.length > 0 && (
-						<div className="flex flex-wrap gap-2">
-							{selectedSiblings.map((sibling) => (
-								<div
-									key={sibling.id}
-									className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2"
-								>
-									<Avatar
-										initial={initials(sibling.name)}
-										photoUrl={sibling.photoUrl ?? null}
-										alt=""
-										size="sm"
-									/>
-									<div>
-										<span className="text-sm font-medium">{sibling.name}</span>
-										<span className="ml-2 text-xs text-text-light">
-											{formatDate(sibling.birthDate)}
-										</span>
-									</div>
-									<IconButton
-										icon={ICONS.remove}
-										label={t("common.remove")}
-										tone="danger"
-										onClick={() => removeSibling(sibling.id)}
-									/>
-								</div>
-							))}
-						</div>
-					)}
-
-					<div>
-						<p className="mb-2 text-xs text-text-light">{t("admin.athletes.form.siblingsHint")}</p>
-						<AthleteTypeahead
-							placeholder={t("admin.athletes.siblings.searchPlaceholder")}
-							noResultsText={t("admin.athletes.siblings.noResults")}
-							excludeIds={selectedSiblings.map((s) => s.id)}
-							onSelect={handleSiblingSelect}
-						/>
-					</div>
-				</div>
+				<SiblingsPicker value={siblings} onChange={setSiblings} />
 			</FormSection>
 		</AdminEntityForm>
 	);

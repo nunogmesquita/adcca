@@ -3,13 +3,12 @@ import { addCoGuardian, type CoGuardianTarget } from "@/api/coGuardians";
 import type { ParentSearchResult } from "@/api/parents";
 import { ParentTypeahead } from "@/components/form";
 import { ChipGroup, FormDialog } from "@/components/ui";
+import { GuardianFields } from "@/features/admin/shared/GuardianFields";
 import {
-	EMPTY_NEW_PARENT,
-	isNewParentValid,
-	type NewParentDraft,
-	NewParentFields,
-	toCreateParent,
-} from "@/features/admin/shared/NewParentFields";
+	EMPTY_GUARDIAN,
+	guardianProblem,
+	guardianRequest,
+} from "@/features/admin/shared/personValues";
 import { t } from "@/i18n";
 
 interface AddCoGuardianDialogProps {
@@ -31,14 +30,16 @@ export function AddCoGuardianDialog({
 }: Readonly<AddCoGuardianDialogProps>) {
 	const [mode, setMode] = useState<Mode>("existing");
 	const [picked, setPicked] = useState<ParentSearchResult | null>(null);
-	const [draft, setDraft] = useState<NewParentDraft>(EMPTY_NEW_PARENT);
+	const [draft, setDraft] = useState(EMPTY_GUARDIAN);
 
 	const ready =
-		mode === "existing" ? picked !== null && picked.id !== mainParentId : isNewParentValid(draft);
+		mode === "existing"
+			? picked !== null && picked.id !== mainParentId
+			: guardianProblem(draft) === null;
 
 	function target(): CoGuardianTarget {
 		if (mode === "existing" && picked) return { parentId: picked.id };
-		return { newParent: toCreateParent(draft) };
+		return { newParent: guardianRequest(draft) };
 	}
 
 	return (
@@ -67,7 +68,7 @@ export function AddCoGuardianDialog({
 			{mode === "existing" ? (
 				<ParentTypeahead value={picked} onSelect={setPicked} onClear={() => setPicked(null)} />
 			) : (
-				<NewParentFields value={draft} onChange={setDraft} />
+				<GuardianFields value={draft} onChange={setDraft} contactOnly inDialog />
 			)}
 			<p className="text-sm text-text-light">{t("admin.athletes.coGuardians.addExplain")}</p>
 		</FormDialog>

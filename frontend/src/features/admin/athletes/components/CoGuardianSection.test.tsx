@@ -95,7 +95,13 @@ describe("CoGuardianSection", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Adicionar" }));
 
 		expect(api.addCoGuardian).toHaveBeenCalledWith("a1", {
-			newParent: { name: "Rui Costa", email: "rui@x.pt", relation: "PAI", whatsAppConsent: false },
+			newParent: {
+				name: "Rui Costa",
+				email: "rui@x.pt",
+				idDocumentType: "CITIZEN_CARD",
+				relation: "PAI",
+				whatsAppConsent: false,
+			},
 		});
 	});
 

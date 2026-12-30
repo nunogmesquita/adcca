@@ -91,7 +91,7 @@ describe("ChangeGuardianDialog", () => {
 			newParent: {
 				name: "Tia Nova",
 				email: "tia@x.pt",
-				phone: undefined,
+				idDocumentType: "CITIZEN_CARD",
 				relation: "OUTRO",
 				whatsAppConsent: false,
 			},

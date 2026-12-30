@@ -63,6 +63,12 @@ export function SiblingsSection({
 	}
 
 	const isLink = siblingConfirm?.action === "link";
+	const found = allAthletes.filter(
+		(a) =>
+			a.id !== athleteId &&
+			!athlete.siblings.some((s) => s.id === a.id) &&
+			a.name.toLowerCase().includes(siblingSearch.toLowerCase()),
+	);
 
 	return (
 		<div className="space-y-3">
@@ -114,41 +120,27 @@ export function SiblingsSection({
 						onChange={setSiblingSearch}
 					/>
 					<div className="mt-2 max-h-48 overflow-y-auto space-y-1">
-						{allAthletes
-							.filter(
-								(a) =>
-									a.id !== athleteId &&
-									!athlete.siblings.some((s) => s.id === a.id) &&
-									a.name.toLowerCase().includes(siblingSearch.toLowerCase()),
-							)
-							.slice(0, 10)
-							.map((a) => (
-								<button
-									key={a.id}
-									type="button"
-									onClick={() =>
-										setSiblingConfirm({ action: "link", siblingId: a.id, siblingName: a.name })
-									}
-									disabled={linkingId === a.id}
-									className="w-full text-start px-3 py-2 text-sm hover:bg-bg-light disabled:opacity-50 cursor-pointer"
-								>
-									<span className="font-medium">{a.name}</span>
-									<span className="ml-2 text-xs text-text-light">
-										{formatDate(a.birthDate)} · {a.parentName}
-									</span>
-								</button>
-							))}
-						{siblingSearch.length > 0 &&
-							allAthletes.filter(
-								(a) =>
-									a.id !== athleteId &&
-									!athlete.siblings.some((s) => s.id === a.id) &&
-									a.name.toLowerCase().includes(siblingSearch.toLowerCase()),
-							).length === 0 && (
-								<p className="text-xs text-text-light px-3 py-2">
-									{t("admin.athletes.siblings.noResults")}
-								</p>
-							)}
+						{found.slice(0, 10).map((a) => (
+							<button
+								key={a.id}
+								type="button"
+								onClick={() =>
+									setSiblingConfirm({ action: "link", siblingId: a.id, siblingName: a.name })
+								}
+								disabled={linkingId === a.id}
+								className="w-full text-start px-3 py-2 text-sm hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+							>
+								<span className="font-medium">{a.name}</span>
+								<span className="ml-2 text-xs text-text-light">
+									{formatDate(a.birthDate)} · {a.parentName}
+								</span>
+							</button>
+						))}
+						{siblingSearch.length > 0 && found.length === 0 && (
+							<p className="text-xs text-text-light px-3 py-2">
+								{t("admin.athletes.siblings.noResults")}
+							</p>
+						)}
 					</div>
 				</div>
 			)}

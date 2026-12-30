@@ -15,6 +15,7 @@ export type { CoachLicenseValue } from "./CoachLicenseFields";
 export { CoachLicenseFields, uefaGradeLabel } from "./CoachLicenseFields";
 export { CoachTypeahead } from "./CoachTypeahead";
 export { ConsentCheckbox } from "./ConsentCheckbox";
+export { DocumentValidityField } from "./DocumentValidityField";
 export { DropLicencesDialog } from "./DropLicencesDialog";
 export { EnrollmentOutcomeList } from "./EnrollmentOutcomeList";
 export { EnrollmentSuccess } from "./EnrollmentSuccess";
@@ -43,6 +44,7 @@ export {
 export { NavButtons } from "./NavButtons";
 export { ParentTypeahead } from "./ParentTypeahead";
 export { QuantityStepper } from "./QuantityStepper";
+export { RelationField } from "./RelationField";
 export type { ReviewRow, ReviewSection } from "./ReviewPanel";
 export { ReviewPanel } from "./ReviewPanel";
 export { SelectField } from "./SelectField";

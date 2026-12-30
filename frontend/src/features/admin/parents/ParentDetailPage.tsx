@@ -7,7 +7,6 @@ import {
 	fetchParentById,
 	type ParentDetail,
 	restoreParent,
-	type SaveParentRequest,
 	updateParent,
 } from "@/api/parents";
 import { DocumentUpload } from "@/components/DocumentUpload";
@@ -34,35 +33,26 @@ import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { GuardianFields } from "@/features/admin/shared/GuardianFields";
+import {
+	guardianProblem,
+	guardianRequest,
+	guardianValues,
+} from "@/features/admin/shared/personValues";
 import { useAction } from "@/hooks/useAction";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
-import { idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
+import { idDocumentOnFile } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";
-import { formProblem, validateEmail, validateNif, validatePhone } from "@/utils/validation";
 import { ArchivedAthletesList } from "./components/ArchivedAthletesList";
+import { CoachChildDiscount } from "./components/CoachChildDiscount";
 import { CoGuardedAthletesList } from "./components/CoGuardedAthletesList";
 import { ParentCoachLinks } from "./ParentCoachLinks";
 import { ParentCreditSection } from "./ParentCreditSection";
-import { ParentFields } from "./ParentForm";
 import { ParentInvoiceSection } from "./ParentInvoiceSection";
 import { ParentSuspensionSection } from "./ParentSuspensionSection";
-
-function buildFormFromParent(p: ParentDetail): SaveParentRequest {
-	return {
-		name: p.name,
-		email: p.email,
-		phone: p.phone ?? undefined,
-		nif: p.nif ?? undefined,
-		cc: p.cc ?? undefined,
-		idDocumentType: p.idDocumentType ?? "CITIZEN_CARD",
-		ccValidity: p.ccValidity ?? undefined,
-		relation: p.relation,
-		whatsAppConsent: p.whatsAppConsent,
-	};
-}
 
 export function ParentDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -74,8 +64,7 @@ export function ParentDetailPage() {
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	/** Archiving the record, or bringing it back. */
 	const change = useAction();
-	const [form, setForm] = useState<SaveParentRequest | null>(null);
-	const personal = useSectionEdit(form);
+	const personal = useSectionEdit(detail && guardianValues(detail));
 	const [expandedAthlete, setExpandedAthlete] = useState<string | null>(null);
 	const [showEraseDialog, setShowEraseDialog] = useState(false);
 	const erasure = useAction(t("admin.parents.permanentDelete.error"));
@@ -88,46 +77,17 @@ export function ParentDetailPage() {
 		if (!id) return;
 		setLoading(true);
 		fetchParentById(id, true)
-			.then((data) => {
-				setDetail(data);
-				setForm(buildFormFromParent(data));
-			})
+			.then(setDetail)
 			.catch(() => setDetail(null))
 			.finally(() => setLoading(false));
 	}, [id]);
 
 	function refreshParent() {
 		if (!id) return;
-		fetchParentById(id, true)
-			.then((data) => {
-				setDetail(data);
-				setForm(buildFormFromParent(data));
-			})
-			.catch(reportRequestFailure);
+		fetchParentById(id, true).then(setDetail).catch(reportRequestFailure);
 	}
 
 	const documentOnFile = idDocumentOnFile(detail);
-
-	const problem = (draft: SaveParentRequest) =>
-		formProblem(
-			[],
-			[
-				[draft.phone, validatePhone],
-				[draft.email, validateEmail],
-				[draft.nif, validateNif],
-				[
-					draft.cc,
-					(v) => validateIdDocument(draft.idDocumentType ?? "CITIZEN_CARD", v, documentOnFile),
-				],
-			],
-		);
-
-	async function saveDraft(draft: SaveParentRequest) {
-		if (!id) return;
-		const updated = await updateParent(id, draft);
-		setDetail(updated);
-		setForm(buildFormFromParent(updated));
-	}
 
 	async function handleDelete() {
 		if (!id) return;
@@ -155,11 +115,7 @@ export function ParentDetailPage() {
 	async function handleRestore() {
 		if (!id) return;
 		await change.run(
-			async () => {
-				const restored = await restoreParent(id);
-				setDetail(restored);
-				setForm(buildFormFromParent(restored));
-			},
+			async () => setDetail(await restoreParent(id)),
 			t("common.errorGeneric", { action: t("common.errorActions.restore") }),
 		);
 	}
@@ -178,6 +134,9 @@ export function ParentDetailPage() {
 
 	const isArchived = !!detail.deletedAt;
 	const isErased = !!detail.anonymizedAt;
+	const personalTitle = t("admin.parents.sections.personalInfo");
+	// Coaches are not shown what families pay.
+	const coachChildDiscount = !readOnly && <CoachChildDiscount applies={detail.isCoachChild} />;
 
 	return (
 		<AdminDetailPage
@@ -245,36 +204,27 @@ export function ParentDetailPage() {
 				</TypedConfirmDialog>
 			)}
 
-			{form && (
-				<DetailSection
-					title={t("admin.parents.sections.personalInfo")}
-					onEdit={isArchived ? undefined : personal.open}
-				>
-					<ParentFields
-						form={form}
-						editing={false}
-						onChange={setForm}
-						coachChild={detail.isCoachChild}
-						forCoach={readOnly}
-					/>
-				</DetailSection>
-			)}
+			<DetailSection title={personalTitle} onEdit={isArchived ? undefined : personal.open}>
+				<GuardianFields value={guardianValues(detail)} forCoach={readOnly}>
+					{coachChildDiscount}
+				</GuardianFields>
+			</DetailSection>
 			<SectionEditDialog
 				edit={personal}
-				title={editTitle(t("admin.parents.sections.personalInfo"))}
+				title={editTitle(personalTitle)}
 				maxWidth="max-w-2xl"
-				check={problem}
-				onSave={saveDraft}
+				check={(draft) => guardianProblem(draft, documentOnFile)}
+				onSave={async (draft) => setDetail(await updateParent(detail.id, guardianRequest(draft)))}
 			>
 				{(draft, setDraft) => (
-					<ParentFields
-						form={draft}
-						editing
+					<GuardianFields
+						value={draft}
 						onChange={setDraft}
-						coachChild={detail.isCoachChild}
-						inDialog
 						documentOnFile={documentOnFile}
-					/>
+						inDialog
+					>
+						{coachChildDiscount}
+					</GuardianFields>
 				)}
 			</SectionEditDialog>
 

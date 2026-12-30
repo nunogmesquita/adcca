@@ -1,6 +1,8 @@
 import type { IdDocumentType } from "@/utils/idDocuments";
+import type { AthleteData } from "./athletes";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
+import type { SaveParentRequest } from "./parents";
 import type { AthletePaymentOverview } from "./payments";
 
 // --- Types ---
@@ -58,35 +60,8 @@ export interface CreateAdminEnrollmentRequest {
 	athleteId?: string;
 	/** The coach this athlete is a son or daughter of. */
 	coachId?: string;
-	athlete: {
-		name: string;
-		birthDate: string;
-		gender: string;
-		schoolYear?: string;
-		nif?: string;
-		cc?: string;
-		idDocumentType?: IdDocumentType;
-		ccValidity?: string;
-		address?: string;
-		zipCode?: string;
-		city?: string;
-		phone?: string;
-		height?: number;
-		weight?: number;
-		isCaldinhasStudent: boolean;
-		isEducatorChild?: boolean;
-	};
-	parent: {
-		name: string;
-		email: string;
-		phone: string;
-		nif?: string;
-		cc?: string;
-		idDocumentType?: IdDocumentType;
-		ccValidity?: string;
-		relation: string;
-		whatsAppConsent: boolean;
-	};
+	athlete: AthleteData;
+	parent: SaveParentRequest & { phone: string };
 	selections: { sport: string; level: string }[];
 	isCoachChild: boolean;
 	observations?: string;

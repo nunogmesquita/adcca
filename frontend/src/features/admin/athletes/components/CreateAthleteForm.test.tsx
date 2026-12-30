@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CreateAthleteForm } from "./CreateAthleteForm";
@@ -27,10 +27,18 @@ afterEach(() => {
 	cleanup();
 });
 
-/** Skips the browser's required-field check, which is not what these tests are about. */
+/** Fills in what the form requires, then sends it. */
 async function submit() {
-	const form = document.querySelector("form") as HTMLFormElement;
-	form.noValidate = true;
+	const [athlete, guardian] = ["Atleta", "Encarregado de educação"].map((title) =>
+		within(screen.getByRole("heading", { name: title }).parentElement as HTMLElement),
+	) as [ReturnType<typeof within>, ReturnType<typeof within>];
+	const fill = (field: HTMLElement, value: string) =>
+		fireEvent.change(field, { target: { value } });
+	fill(athlete.getByLabelText(/^Nome/), "Ana Costa");
+	fill(athlete.getByLabelText(/^Data de nascimento/), "2016-03-04");
+	fill(athlete.getByLabelText(/^Género/), "F");
+	fill(guardian.getByLabelText(/^Nome/), "Rui Costa");
+	fill(guardian.getByLabelText(/^Email/), "rui@example.pt");
 	return userEvent.click(screen.getByRole("button", { name: "Criar atleta" }));
 }
 

@@ -14,6 +14,9 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/api/activities", () => api);
 vi.mock("@/api/enrollments", () => api);
+vi.mock("@/hooks/useActiveSeason", () => ({
+	useActiveSeason: () => ({ season: "2026/2027", endDate: "2027-07-31", loading: false }),
+}));
 vi.mock("@/hooks/useActivityGroups", () => ({ useActivityGroups: () => ({ activities: [] }) }));
 
 const enrollment: EnrollmentSubmissionAdmin = {
@@ -106,7 +109,7 @@ describe("EnrollmentForm", () => {
 		expect(request.athlete.name).toBe("João Silva");
 		expect(request.athlete.ccValidity).toBe("2031-05-20");
 		expect(request.observations).toBe("Chega às 18h");
-		expect(request.selections).toEqual([{ id: "saved-0", sport: "Futsal", level: "Petizes" }]);
+		expect(request.selections).toEqual([{ sport: "Futsal", level: "Petizes" }]);
 		expect(screen.getByText("Maria Costa")).toBeInTheDocument();
 		expect(onClose).not.toHaveBeenCalled();
 	});

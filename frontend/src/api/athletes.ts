@@ -3,6 +3,7 @@ import type { ArchivedReason } from "./athleteLifecycle";
 import { authFetch } from "./authFetch";
 import type { AthleteSearchResult } from "./client";
 import { API_BASE_URL } from "./http";
+import type { SaveParentRequest } from "./parents";
 import type { AthletePaymentOverview } from "./payments";
 
 // --- List ---
@@ -138,37 +139,32 @@ export interface AthleteDetail {
 	imageConsent?: boolean | null;
 }
 
-export interface UpdateAthleteRequest {
+/** What a form says about an athlete; what is left out is blank. */
+export interface AthleteData {
 	name: string;
 	birthDate: string;
 	gender: string;
-	schoolYear?: string | null;
-	nif?: string | null;
-	cc?: string | null;
+	schoolYear?: string;
+	nif?: string;
+	cc?: string;
 	idDocumentType?: IdDocumentType;
-	ccValidity?: string | null;
-	address?: string | null;
-	zipCode?: string | null;
-	city?: string | null;
-	phone?: string | null;
-	height?: number | null;
-	weight?: number | null;
+	ccValidity?: string;
+	address?: string;
+	zipCode?: string;
+	city?: string;
+	phone?: string;
+	height?: number;
+	weight?: number;
 	isCaldinhasStudent: boolean;
+	/** Left out, the saved answer stays. */
 	isEducatorChild?: boolean;
-	/** The athlete's image consent. Null or absent leaves it unanswered, or as it was. */
-	imageConsent?: boolean | null;
+}
+
+export interface UpdateAthleteRequest extends AthleteData {
+	/** The athlete's image consent; left out, it stays as it was. */
+	imageConsent?: boolean;
 	parentId?: string;
-	parent?: {
-		name: string;
-		email: string;
-		phone?: string | null;
-		nif?: string | null;
-		cc?: string | null;
-		idDocumentType?: IdDocumentType;
-		ccValidity?: string | null;
-		relation: string;
-		whatsAppConsent: boolean;
-	};
+	parent?: SaveParentRequest;
 	siblingIds?: string[];
 	/** On creation only: the coach this athlete is a son or daughter of. */
 	coachId?: string;
