@@ -53,12 +53,12 @@ describe("SettleInvoicesDialog", () => {
 	it("offers each invoice only the choices it allows, keeping it by default", async () => {
 		show([unpaid, paid]);
 
-		const sent = await screen.findByLabelText("2026-11 · SENT");
+		const sent = await screen.findByLabelText("O que fazer com a fatura de novembro");
 		expect(sent).toHaveValue("KEEP");
 		expect(screen.getAllByRole("option", { name: "Remover a inscrição da fatura" })).toHaveLength(
 			1,
 		);
-		expect(screen.getByLabelText("2026-10 · PAID")).toHaveValue("KEEP");
+		expect(screen.getByLabelText("O que fazer com a fatura de outubro")).toHaveValue("KEEP");
 		expect(
 			screen.getAllByRole("option", { name: "Dar crédito ao encarregado de educação" }),
 		).toHaveLength(1);
@@ -67,11 +67,17 @@ describe("SettleInvoicesDialog", () => {
 	it("sends the decision for every invoice, with the amount where one is needed", async () => {
 		const { onSettled } = show([unpaid, paid]);
 
-		await userEvent.selectOptions(await screen.findByLabelText("2026-11 · SENT"), "CHANGE_VALUE");
-		const value = screen.getByLabelText("Valor (€) 2026-11 · SENT");
+		await userEvent.selectOptions(
+			await screen.findByLabelText("O que fazer com a fatura de novembro"),
+			"CHANGE_VALUE",
+		);
+		const value = screen.getByLabelText("Valor na fatura de novembro (€)");
 		await userEvent.clear(value);
 		await userEvent.type(value, "10");
-		await userEvent.selectOptions(screen.getByLabelText("2026-10 · PAID"), "CREDIT");
+		await userEvent.selectOptions(
+			screen.getByLabelText("O que fazer com a fatura de outubro"),
+			"CREDIT",
+		);
 		await userEvent.click(screen.getByRole("button", { name: "Confirmar" }));
 
 		await waitFor(() => expect(onSettled).toHaveBeenCalled());
@@ -95,8 +101,11 @@ describe("SettleInvoicesDialog", () => {
 	it("cannot confirm a changed value left empty", async () => {
 		show([unpaid]);
 
-		await userEvent.selectOptions(await screen.findByLabelText("2026-11 · SENT"), "CHANGE_VALUE");
-		await userEvent.clear(screen.getByLabelText("Valor (€) 2026-11 · SENT"));
+		await userEvent.selectOptions(
+			await screen.findByLabelText("O que fazer com a fatura de novembro"),
+			"CHANGE_VALUE",
+		);
+		await userEvent.clear(screen.getByLabelText("Valor na fatura de novembro (€)"));
 
 		expect(screen.getByRole("button", { name: "Confirmar" })).toBeDisabled();
 	});

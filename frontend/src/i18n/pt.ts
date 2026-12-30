@@ -4169,14 +4169,15 @@ export const pt = {
 	},
 
 	invoiceDecision: {
-		invoiceLine: "Fatura de {{month}} · {{status}} · {{amount}} desta inscrição",
+		invoiceLine: "Fatura de {{month}} · {{status}} · {{amount}} desta atividade",
+		actionLabel: "O que fazer com a fatura de {{month}}",
 		action: {
 			KEEP: "Manter como está",
 			DISABLE: "Remover a inscrição da fatura",
 			CHANGE_VALUE: "Alterar o valor",
 			CREDIT: "Dar crédito ao encarregado de educação",
 		},
-		amountLabel: "Valor (€)",
+		amountLabel: "Valor na fatura de {{month}} (€)",
 	},
 	table: {
 		loadMore: "Carregar mais ({{count}})",

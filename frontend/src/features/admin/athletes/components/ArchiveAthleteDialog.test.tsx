@@ -70,7 +70,10 @@ describe("ArchiveAthleteDialog", () => {
 	it("archives with the invoice decisions of the enrollments that have invoices", async () => {
 		const onArchived = show();
 
-		await userEvent.selectOptions(await screen.findByLabelText("2026-10 · PAID"), "CREDIT");
+		await userEvent.selectOptions(
+			await screen.findByLabelText("O que fazer com a fatura de outubro"),
+			"CREDIT",
+		);
 		await userEvent.click(screen.getByRole("button", { name: "Arquivar" }));
 
 		await waitFor(() => expect(onArchived).toHaveBeenCalled());
@@ -110,10 +113,12 @@ describe("ArchiveAthleteDialog", () => {
 			],
 		});
 
-		const [futsal] = await screen.findAllByLabelText("2026-10 · SENT");
+		const [futsal] = await screen.findAllByLabelText("O que fazer com a fatura de outubro");
 		await userEvent.selectOptions(futsal as HTMLElement, "DISABLE");
 		expect(
-			screen.getAllByLabelText("2026-10 · SENT").map((s) => (s as HTMLSelectElement).value),
+			screen
+				.getAllByLabelText("O que fazer com a fatura de outubro")
+				.map((s) => (s as HTMLSelectElement).value),
 		).toEqual(["DISABLE", "KEEP"]);
 		await userEvent.click(screen.getByRole("button", { name: "Arquivar" }));
 
