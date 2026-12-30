@@ -44,12 +44,12 @@ export interface ProgrammeDay {
 	readonly programName: string;
 }
 
-/** The days that have a programme, as "Quarta, 16"; none when there are too many to list. */
+/** The open days that have a programme, as "Quarta, 16"; none when there are too many to list. */
 export function programmeDays(
 	edition: Pick<FeriasDesportivasEdition, "dailyPrograms">,
 ): ProgrammeDay[] {
 	const days = (edition.dailyPrograms ?? [])
-		.filter((dp) => dp.programName?.trim())
+		.filter((dp) => !dp.closed && dp.programName?.trim())
 		.sort((a, b) => a.date.localeCompare(b.date))
 		.map((dp) => {
 			const date = parseLocalDate(dp.date);

@@ -56,6 +56,16 @@ describe("programmeDays", () => {
 		]);
 	});
 
+	it("leaves out a day the club closed, though its programme was already written", () => {
+		const days = programmeDays({
+			dailyPrograms: [
+				{ id: "1", date: "2026-12-16", programName: "Patinagem", closed: false },
+				{ id: "2", date: "2026-12-17", programName: "Piscina", closed: true },
+			],
+		});
+		expect(days.map((d) => d.label)).toEqual(["Quarta, 16"]);
+	});
+
 	it("leaves the programme out when there are more than five days", () => {
 		const dailyPrograms = [6, 7, 8, 9, 10, 13].map((day, i) => ({
 			id: String(i),
