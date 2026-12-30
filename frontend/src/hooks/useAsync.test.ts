@@ -31,6 +31,31 @@ describe("useAsync", () => {
 		expect(load).toHaveBeenCalledTimes(2);
 	});
 
+	it("refreshes with the old answer showing until the new one arrives", async () => {
+		// Given
+		let resolveNew: (v: string) => void = () => {};
+		const load = vi
+			.fn()
+			.mockResolvedValueOnce("old")
+			.mockReturnValueOnce(new Promise<string>((r) => (resolveNew = r)))
+			.mockResolvedValueOnce("other");
+		const { result, rerender } = renderHook(({ key }) => useAsync(load, [key]), {
+			initialProps: { key: 1 },
+		});
+		await waitFor(() => expect(result.current.data).toBe("old"));
+
+		// When / Then
+		act(() => result.current.refresh());
+		expect(result.current).toMatchObject({ status: "ready", data: "old" });
+		await act(async () => resolveNew("new"));
+		expect(result.current.data).toBe("new");
+
+		// Then: loading something else hides it as usual
+		rerender({ key: 2 });
+		expect(result.current).toMatchObject({ status: "loading", data: null });
+		await waitFor(() => expect(result.current.data).toBe("other"));
+	});
+
 	it("drops an answer that arrives after a newer request", async () => {
 		// Given: the first request is slow, the second fast
 		let resolveSlow: (v: string) => void = () => {};
