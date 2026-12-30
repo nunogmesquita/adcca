@@ -1,20 +1,20 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { createAdminColoniasEnrollment, fetchAdminColoniasEdition } from "@/api/adminColonias";
-import {
-	type AthleteListItem,
-	fetchAthleteById,
-	fetchAthletes,
-	filterAthletesBySearch,
-} from "@/api/athletes";
+import type { AthleteSearchResult } from "@/api/client";
 import type { ColoniasEdition } from "@/api/colonias";
-import { fetchParents, type ParentListItem } from "@/api/parents";
-import { Field, FormSection, SelectField } from "@/components/form";
-import { LoadError, LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
+import type { ParentSearchResult } from "@/api/parents";
+import {
+	AthleteTypeahead,
+	Field,
+	FormSection,
+	ParentTypeahead,
+	SelectField,
+} from "@/components/form";
+import { LoadError, LoadingState } from "@/components/ui";
 import { SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
-import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { yesterdayIso } from "@/utils/validation";
 
 export function CreateColoniasEnrollmentForm() {
@@ -23,114 +23,48 @@ export function CreateColoniasEnrollmentForm() {
 	const editionId = searchParams.get("edition");
 
 	const [edition, setEdition] = useState<ColoniasEdition | null>(null);
-	const [athletes, setAthletes] = useState<AthleteListItem[]>([]);
-	const [parents, setParents] = useState<ParentListItem[]>([]);
 
 	// Form state
 	const [isAthlete, setIsAthlete] = useState(true);
-	const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
-	const [selectedParentId, setSelectedParentId] = useState<string | null>(null);
+	const [athlete, setAthlete] = useState<AthleteSearchResult | null>(null);
+	const [parent, setParent] = useState<ParentSearchResult | null>(null);
 	const [childName, setChildName] = useState("");
 	const [childBirthDate, setChildBirthDate] = useState("");
 	const [schoolYear, setSchoolYear] = useState("");
 	const [observations, setObservations] = useState("");
 
-	// Resolved parent id from athlete
-	const [resolvedParentId, setResolvedParentId] = useState<string | null>(null);
-
 	const [loadFailed, setLoadFailed] = useState(false);
 	const [attempt, setAttempt] = useState(0);
 
-	// Load edition, athletes, parents; a failure shows a retry instead of an endless spinner.
+	// Load the edition; a failure shows a retry instead of an endless spinner.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: attempt re-runs the load
 	useEffect(() => {
 		setLoadFailed(false);
-		const failed = () => setLoadFailed(true);
 		if (editionId) {
-			fetchAdminColoniasEdition(editionId).then(setEdition).catch(failed);
+			fetchAdminColoniasEdition(editionId)
+				.then(setEdition)
+				.catch(() => setLoadFailed(true));
 		}
-		fetchAthletes().then(setAthletes).catch(failed);
-		// Camp families too: an EE known only from an earlier camp can book again.
-		Promise.all([fetchParents(), fetchParents(false, undefined, true)])
-			.then(([club, camps]) => setParents([...club, ...camps]))
-			.catch(failed);
 	}, [editionId, attempt]);
 
-	const selectedAthlete = selectedAthleteId
-		? athletes.find((a) => a.id === selectedAthleteId)
-		: null;
-
-	const selectedParent = selectedParentId ? parents.find((p) => p.id === selectedParentId) : null;
-
-	const athleteTypeaheadValue: TypeaheadItem | null = selectedAthlete
-		? {
-				id: selectedAthlete.id,
-				label: selectedAthlete.name,
-				sublabel: `${selectedAthlete.birthDate} · EE: ${selectedAthlete.parentName}`,
-			}
-		: null;
-
-	const parentTypeaheadValue: TypeaheadItem | null = selectedParent
-		? { id: selectedParent.id, label: selectedParent.name, sublabel: selectedParent.email }
-		: null;
-
-	const searchAthletesAsync = useCallback(
-		async (query: string): Promise<TypeaheadItem[]> => {
-			return filterAthletesBySearch(athletes, query).map((a) => ({
-				id: a.id,
-				label: a.name,
-				sublabel: `${a.birthDate} · EE: ${a.parentName}`,
-			}));
-		},
-		[athletes],
-	);
-
-	const searchParentsAsync = useCallback(
-		async (query: string): Promise<TypeaheadItem[]> => {
-			return parents
-				.filter((p) => matchesWords(query, p.name, p.email))
-				.slice(0, 10)
-				.map((p) => ({ id: p.id, label: p.name, sublabel: p.email }));
-		},
-		[parents],
-	);
-
-	function handleAthleteSelect(item: TypeaheadItem) {
-		const athlete = athletes.find((a) => a.id === item.id);
-		if (!athlete) return;
-		setSelectedAthleteId(athlete.id);
-		setChildName(athlete.name);
-		setChildBirthDate(athlete.birthDate);
-		setSchoolYear(athlete.schoolYear ?? "");
-		// Resolve parent from athlete detail
-		fetchAthleteById(athlete.id).then((detail) => {
-			setResolvedParentId(detail.parent.id);
-		});
-	}
-
-	function handleAthleteClear() {
-		setSelectedAthleteId(null);
-		setResolvedParentId(null);
-		setChildName("");
-		setChildBirthDate("");
+	function pickAthlete(picked: AthleteSearchResult | null) {
+		setAthlete(picked);
+		setChildName(picked?.name ?? "");
+		setChildBirthDate(picked?.birthDate ?? "");
 		setSchoolYear("");
 	}
 
-	function handleParentSelect(item: TypeaheadItem) {
-		setSelectedParentId(item.id);
+	function problem(): string | null {
+		if (isAthlete) return athlete ? null : t("admin.colonias.form.athleteRequired");
+		return parent ? null : t("admin.colonias.form.parentRequired");
 	}
 
-	function handleParentClear() {
-		setSelectedParentId(null);
-	}
-
-	const parentId = isAthlete ? resolvedParentId : selectedParentId;
-
-	async function create(editionId: string, parentId: string) {
+	async function create(editionId: string) {
 		await createAdminColoniasEnrollment({
 			editionId,
-			parentId,
-			athleteId: isAthlete ? (selectedAthleteId ?? undefined) : undefined,
+			// An athlete is billed to their own guardian, whom the backend takes from the record.
+			parentId: parent?.id,
+			athleteId: athlete?.id,
 			childName,
 			childBirthDate,
 			schoolYear: schoolYear || undefined,
@@ -156,8 +90,8 @@ export function CreateColoniasEnrollmentForm() {
 			subtitle={edition.name}
 			backLabel={t("admin.colonias.form.backLabel")}
 			onBack={() => navigate("/admin/colonias")}
-			check={() => (parentId ? null : t("admin.colonias.form.parentRequired"))}
-			onSubmit={() => parentId && create(editionId, parentId)}
+			check={problem}
+			onSubmit={() => create(editionId)}
 			submitLabel={t("admin.colonias.form.submitLabel")}
 			submitError={t("common.errorGeneric", {
 				action: t("common.errorActions.createEnrollment"),
@@ -172,7 +106,7 @@ export function CreateColoniasEnrollmentForm() {
 							checked={isAthlete}
 							onChange={() => {
 								setIsAthlete(true);
-								handleParentClear();
+								setParent(null);
 							}}
 						/>
 						<span>{t("admin.colonias.form.typeAthlete")}</span>
@@ -183,7 +117,7 @@ export function CreateColoniasEnrollmentForm() {
 							checked={!isAthlete}
 							onChange={() => {
 								setIsAthlete(false);
-								handleAthleteClear();
+								pickAthlete(null);
 							}}
 						/>
 						<span>{t("admin.colonias.form.typeNonAthlete")}</span>
@@ -194,13 +128,10 @@ export function CreateColoniasEnrollmentForm() {
 			{/* Athlete picker */}
 			{isAthlete && (
 				<FormSection title={t("admin.colonias.form.sectionAthlete")}>
-					<Typeahead
-						placeholder={t("admin.colonias.form.athleteSearch")}
-						onSearch={searchAthletesAsync}
-						onSelect={handleAthleteSelect}
-						value={athleteTypeaheadValue}
-						onClear={handleAthleteClear}
-						minChars={1}
+					<AthleteTypeahead
+						value={athlete}
+						onSelect={pickAthlete}
+						onClear={() => pickAthlete(null)}
 					/>
 				</FormSection>
 			)}
@@ -208,14 +139,7 @@ export function CreateColoniasEnrollmentForm() {
 			{/* Parent picker (non-athlete) */}
 			{!isAthlete && (
 				<FormSection title={t("admin.colonias.form.sectionParent")}>
-					<Typeahead
-						placeholder={t("admin.colonias.form.parentSearch")}
-						onSearch={searchParentsAsync}
-						onSelect={handleParentSelect}
-						value={parentTypeaheadValue}
-						onClear={handleParentClear}
-						minChars={1}
-					/>
+					<ParentTypeahead value={parent} onSelect={setParent} onClear={() => setParent(null)} />
 				</FormSection>
 			)}
 

@@ -80,7 +80,7 @@ describe("CreateAthleteForm", () => {
 		]);
 		render(<CreateAthleteForm onSave={vi.fn()} onCancel={vi.fn()} />);
 
-		await userEvent.type(screen.getByPlaceholderText("Pesquisar por nome do atleta"), "vice");
+		await userEvent.type(screen.getByPlaceholderText("Pesquisar por nome do atleta ou EE"), "vice");
 		await userEvent.click(await screen.findByText("Vicente Ramos"));
 
 		const chip = screen.getByText("Vicente Ramos").closest("div")?.parentElement as HTMLElement;

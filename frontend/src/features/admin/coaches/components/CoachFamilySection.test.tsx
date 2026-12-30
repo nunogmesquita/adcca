@@ -13,7 +13,9 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/api/coachFamily", () => api);
 vi.mock("@/api/athletes", () => ({
-	fetchAthletes: vi.fn(async () => [{ id: "a3", name: "Marta Sá", parentName: "Ana Sá" }]),
+	searchAthletesAdmin: vi.fn(async () => [
+		{ id: "a3", name: "Marta Sá", birthDate: "2016-01-09", parentName: "Ana Sá" },
+	]),
 }));
 
 const coach = { id: "c1", name: "Rui Sá", kind: "COACH", active: true } as Coach;

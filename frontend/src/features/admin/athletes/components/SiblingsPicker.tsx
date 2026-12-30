@@ -48,8 +48,6 @@ export function SiblingsPicker({ value, onChange }: SiblingsPickerProps) {
 			<div>
 				<p className="mb-2 text-xs text-text-light">{t("admin.athletes.form.siblingsHint")}</p>
 				<AthleteTypeahead
-					placeholder={t("admin.athletes.siblings.searchPlaceholder")}
-					noResultsText={t("admin.athletes.siblings.noResults")}
 					excludeIds={value.map((s) => s.id)}
 					onSelect={({ id, name, birthDate, photoUrl }) =>
 						onChange([...value, { id, name, birthDate, photoUrl }])

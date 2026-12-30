@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { createAdminFeriasEnrollment, fetchAdminFeriasEdition } from "@/api/adminFeriasDesportivas";
-import { type AthleteListItem, fetchAthletes, filterAthletesBySearch } from "@/api/athletes";
+import type { AthleteSearchResult } from "@/api/client";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import {
+	AthleteTypeahead,
 	CheckboxField,
 	EmailField,
 	Field,
@@ -11,7 +12,7 @@ import {
 	NifField,
 	PhoneField,
 } from "@/components/form";
-import { LoadError, LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
+import { LoadError, LoadingState } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
 import { isFeriasAge } from "@/features/ferias-desportivas/feriasAge";
@@ -25,14 +26,13 @@ export function CreateFeriasEnrollmentForm() {
 	const editionId = searchParams.get("edition");
 
 	const [edition, setEdition] = useState<FeriasDesportivasEdition | null>(null);
-	const [athletes, setAthletes] = useState<AthleteListItem[]>([]);
 
 	// Form state
 	const [childName, setChildName] = useState("");
 	const [childBirthDate, setChildBirthDate] = useState("");
 	const [childNif, setChildNif] = useState("");
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
-	const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
+	const [athlete, setAthlete] = useState<AthleteSearchResult | null>(null);
 
 	// Parent info (for non-athletes)
 	const [parentName, setParentName] = useState("");
@@ -47,7 +47,7 @@ export function CreateFeriasEnrollmentForm() {
 	const [loadFailed, setLoadFailed] = useState(false);
 	const [attempt, setAttempt] = useState(0);
 
-	// Load edition and athletes; a failure shows a retry instead of an endless spinner.
+	// Load the edition; a failure shows a retry instead of an endless spinner.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: attempt re-runs the load
 	useEffect(() => {
 		setLoadFailed(false);
@@ -56,51 +56,17 @@ export function CreateFeriasEnrollmentForm() {
 				.then(setEdition)
 				.catch(() => setLoadFailed(true));
 		}
-		fetchAthletes()
-			.then(setAthletes)
-			.catch(() => setLoadFailed(true));
 	}, [editionId, attempt]);
 
-	const selectedAthlete = selectedAthleteId
-		? athletes.find((a) => a.id === selectedAthleteId)
-		: null;
-
-	const athleteTypeaheadValue: TypeaheadItem | null = selectedAthlete
-		? {
-				id: selectedAthlete.id,
-				label: selectedAthlete.name,
-				sublabel: `${selectedAthlete.birthDate} · EE: ${selectedAthlete.parentName}`,
-			}
-		: null;
-
-	const searchAthletes = useCallback(
-		async (query: string): Promise<TypeaheadItem[]> => {
-			return filterAthletesBySearch(athletes, query).map((a) => ({
-				id: a.id,
-				label: a.name,
-				sublabel: `${a.birthDate} · EE: ${a.parentName}`,
-			}));
-		},
-		[athletes],
-	);
-
-	function handleAthleteSelect(item: TypeaheadItem) {
-		const athlete = athletes.find((a) => a.id === item.id);
-		if (!athlete) return;
-		setSelectedAthleteId(athlete.id);
-		setChildName(athlete.name);
-		setChildBirthDate(athlete.birthDate);
-	}
-
-	function handleAthleteClear() {
-		setSelectedAthleteId(null);
-		setChildName("");
-		setChildBirthDate("");
+	function pickAthlete(picked: AthleteSearchResult | null) {
+		setAthlete(picked);
+		setChildName(picked?.name ?? "");
+		setChildBirthDate(picked?.birthDate ?? "");
 		setChildNif("");
 	}
 
 	function problem(): string | null {
-		if (isAdccaAthlete && !selectedAthleteId) {
+		if (isAdccaAthlete && !athlete) {
 			return t("admin.feriasDesportivas.form.athleteRequired");
 		}
 		// The camps take children from 6 to 13: told here rather than by the server.
@@ -114,7 +80,7 @@ export function CreateFeriasEnrollmentForm() {
 		await createAdminFeriasEnrollment({
 			editionId,
 			// An athlete is billed to their own guardian, whom the backend takes from the record.
-			athleteId: selectedAthleteId ?? undefined,
+			athleteId: athlete?.id,
 			childName,
 			childBirthDate,
 			// Left empty for an athlete, whose NIF is on their record.
@@ -166,19 +132,16 @@ export function CreateFeriasEnrollmentForm() {
 						checked={isAdccaAthlete}
 						onChange={(v) => {
 							setIsAdccaAthlete(v);
-							if (!v) handleAthleteClear();
+							if (!v) pickAthlete(null);
 						}}
 					/>
 				</div>
 
 				{isAdccaAthlete && (
-					<Typeahead
-						placeholder={t("admin.feriasDesportivas.form.athleteSearch")}
-						onSearch={searchAthletes}
-						onSelect={handleAthleteSelect}
-						value={athleteTypeaheadValue}
-						onClear={handleAthleteClear}
-						minChars={1}
+					<AthleteTypeahead
+						value={athlete}
+						onSelect={pickAthlete}
+						onClear={() => pickAthlete(null)}
 					/>
 				)}
 				{!isAdccaAthlete && (

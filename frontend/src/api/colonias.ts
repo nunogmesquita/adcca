@@ -20,7 +20,8 @@ export interface ColoniasEdition {
 
 export interface CreateColoniasEnrollmentRequest {
 	editionId: string;
-	parentId: string;
+	/** Whose child it is; left out for an athlete, who has their guardian on record. */
+	parentId?: string;
 	athleteId?: string;
 	childName: string;
 	childBirthDate: string;

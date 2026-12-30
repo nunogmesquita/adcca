@@ -184,7 +184,10 @@ export async function fetchAthletes(
 	return response.json();
 }
 
-/** Admin typeahead over active athletes by name (min. 3 characters, max. 10 results). */
+/**
+ * Admin typeahead over active athletes by their name or their guardian's (min. 3 characters, max. 10
+ * results).
+ */
 export async function searchAthletesAdmin(name: string): Promise<AthleteSearchResult[]> {
 	const params = new URLSearchParams({ name });
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/search?${params}`);
@@ -280,25 +283,6 @@ export async function clearAthleteFeeOverride(athleteId: string): Promise<Athlet
 		{ method: "DELETE" },
 	);
 	return response.json();
-}
-
-// --- Utilities ---
-
-/**
- * Filters an athlete list by a search query (matches name or parentName).
- * Returns at most `limit` results (default 10).
- */
-export function filterAthletesBySearch(
-	athletes: AthleteListItem[],
-	search: string,
-	limit = 10,
-): AthleteListItem[] {
-	const trimmed = search.trim();
-	if (!trimmed) return athletes.slice(0, limit);
-	const q = trimmed.toLowerCase();
-	return athletes
-		.filter((a) => a.name.toLowerCase().includes(q) || a.parentName.toLowerCase().includes(q))
-		.slice(0, limit);
 }
 
 /** This season's athletes whose guardian did not authorise images, with their activities. */

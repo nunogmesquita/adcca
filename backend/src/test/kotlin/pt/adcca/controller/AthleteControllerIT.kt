@@ -1136,4 +1136,28 @@ class AthleteControllerIT : IntegrationTestBase() {
                 jsonPath("$.length()") { value(0) }
             }
     }
+
+    @Test
+    fun `admin athlete search finds a guardian's athletes too, after those of that name`() {
+        fun athlete(name: String, guardian: String) = athleteRepository.save(
+            Athlete(
+                name = name,
+                birthDate = LocalDate.of(2015, 1, 2),
+                gender = Gender.F,
+                parent = parentRepository.save(
+                    Parent(name = guardian, email = "search-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+                ),
+            ),
+        )
+        athlete("Alice Procura", guardian = "Zulmira Procura")
+        athlete("Zulmira Procura", guardian = "Bento Procura")
+
+        mockMvc.get("/api/v1/admin/athletes/search") { param("name", "zulmira proc") }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(2) }
+            jsonPath("$[0].name") { value("Zulmira Procura") }
+            jsonPath("$[1].name") { value("Alice Procura") }
+            jsonPath("$[1].parentName") { value("Zulmira Procura") }
+        }
+    }
 }

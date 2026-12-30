@@ -64,6 +64,7 @@ export const pt = {
 		editSection: "Editar {{section}}",
 		save: "Guardar",
 		cancel: "Cancelar",
+		change: "Alterar",
 		showMore: "Ver mais ({{count}})",
 		delete: "Eliminar",
 		archive: "Arquivar",
@@ -98,7 +99,6 @@ export const pt = {
 		processing: "A processar...",
 		create: "Criar",
 		searchPlaceholder: "Pesquisar por nome",
-		noResultsShort: "Sem resultados",
 		selected: "{{count}} selecionado(s)",
 		viewPhoto: "Ver a fotografia de {{name}}",
 		downloadZip: "Descarregar ZIP",
@@ -2096,8 +2096,6 @@ export const pt = {
 				noSiblings: "Sem irmãos registados.",
 				linkSibling: "Ligar irmão/ã",
 				cancelLink: "Cancelar",
-				searchPlaceholder: "Pesquisar por nome do atleta",
-				noResults: "Nenhum atleta encontrado.",
 				linkTitle: "Ligar irmão/ã",
 				unlinkTitle: "Remover ligação",
 				linkMessage:
@@ -2196,7 +2194,6 @@ export const pt = {
 			inactiveTag: "Inativo/a",
 			noChildren: "Sem filhos/as associados.",
 			noCoach: "Sem treinador/a associado/a.",
-			addChild: "Pesquisar por nome do atleta",
 			alsoGuardian: "Também é encarregado/a de educação:",
 			removeLabel: "Remover {{name}}",
 			linkTitle: "Associar treinador/a",
@@ -2962,7 +2959,6 @@ export const pt = {
 				childBirthDate: "Data de nascimento",
 				childNif: "NIF da criança",
 				isAdccaAthlete: "Atleta ADCCA",
-				athleteSearch: "Pesquisar por nome do atleta",
 				parentName: "Nome do EE",
 				parentEmail: "Email do EE",
 				parentPhone: "Contacto do EE",
@@ -3111,9 +3107,8 @@ export const pt = {
 				sectionParent: "Encarregado de educação",
 				sectionChild: "Criança",
 				sectionObservations: "Observações",
-				athleteSearch: "Pesquisar por nome do atleta",
-				parentSearch: "Pesquisar por nome ou email do EE",
 				observationsPlaceholder: "Opcional",
+				athleteRequired: "É necessário selecionar um atleta.",
 				parentRequired: "É necessário selecionar um encarregado de educação.",
 			},
 			detail: {
@@ -4284,24 +4279,19 @@ export const pt = {
 	athleteSearch: {
 		title: "Atleta da ADCCA",
 		subtitle: "Confirme o seu email para escolher um dos seus atletas.",
-		placeholder: "Pesquisar por nome do atleta",
+		placeholder: "Pesquisar por nome do atleta ou EE",
 		noResults: "Nenhum atleta encontrado",
-		loading: "A pesquisar...",
-		clear: "Alterar",
+		guardian: "EE: {{name}}",
 	},
 
 	coachSearch: {
 		placeholder: "Pesquisar por nome do treinador",
 		noResults: "Nenhum treinador encontrado",
-		loading: "A pesquisar...",
-		clear: "Alterar",
 	},
 
 	parentSearch: {
 		placeholder: "Pesquisar por nome ou email do EE",
 		noResults: "Nenhum encarregado de educação encontrado",
-		loading: "A pesquisar...",
-		clear: "Alterar",
 	},
 
 	imageConsent: {

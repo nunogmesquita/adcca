@@ -1,15 +1,14 @@
-import { useCallback, useRef, useState } from "react";
-import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
+import { useState } from "react";
+import type { AthleteSearchResult } from "@/api/client";
 import type { Coach } from "@/api/coaches";
 import { type CoachFamily, fetchCoachFamily, unlinkCoachChild } from "@/api/coachFamily";
+import { AthleteTypeahead } from "@/components/form";
 import { Alert, ConfirmDialog, EntityLink, LoadingState } from "@/components/ui";
-import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
 import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
-import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { LinkCoachChildDialog } from "./LinkCoachChildDialog";
 
 function toLinks(family: CoachFamily): FamilyLink[] {
@@ -29,18 +28,9 @@ function toLinks(family: CoachFamily): FamilyLink[] {
 /** A coach's children, and their guardian record if they are also an encarregado de educação. */
 export function CoachFamilySection({ coach }: Readonly<{ coach: Coach }>) {
 	const family = useAsync(() => fetchCoachFamily(coach.id), [coach.id]);
-	const [picked, setPicked] = useState<AthleteListItem | null>(null);
+	const [picked, setPicked] = useState<AthleteSearchResult | null>(null);
 	const [removing, setRemoving] = useState<FamilyLink | null>(null);
 	const removal = useAction(t("admin.coachFamily.error"));
-	const athletes = useRef<Promise<AthleteListItem[]> | null>(null);
-
-	const handleSearch = useCallback(async (query: string): Promise<TypeaheadItem[]> => {
-		athletes.current ??= fetchAthletes();
-		return (await athletes.current)
-			.filter((a) => matchesWords(query, a.name))
-			.slice(0, 10)
-			.map((a) => ({ id: a.id, label: a.name, sublabel: a.parentName, data: a }));
-	}, []);
 
 	async function handleRemove() {
 		if (!removing) return;
@@ -83,14 +73,7 @@ export function CoachFamilySection({ coach }: Readonly<{ coach: Coach }>) {
 				emptyText={t("admin.coachFamily.noChildren")}
 				onRemove={setRemoving}
 			/>
-			{coach.active && (
-				<Typeahead
-					placeholder={t("admin.coachFamily.addChild")}
-					onSearch={handleSearch}
-					onSelect={(item) => setPicked(item.data as AthleteListItem)}
-					minChars={2}
-				/>
-			)}
+			{coach.active && <AthleteTypeahead onSelect={setPicked} />}
 			{picked && (
 				<LinkCoachChildDialog
 					coach={coach}

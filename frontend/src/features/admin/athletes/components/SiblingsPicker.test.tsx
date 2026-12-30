@@ -22,7 +22,7 @@ describe("SiblingsPicker", () => {
 		const onChange = vi.fn();
 		render(<SiblingsPicker value={[ana]} onChange={onChange} />);
 
-		await userEvent.type(screen.getByPlaceholderText("Pesquisar por nome do atleta"), "vice");
+		await userEvent.type(screen.getByPlaceholderText("Pesquisar por nome do atleta ou EE"), "vice");
 		await userEvent.click(await screen.findByText("Vicente Ramos"));
 
 		expect(onChange).toHaveBeenCalledWith([ana, vicente]);

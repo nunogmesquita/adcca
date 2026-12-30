@@ -521,12 +521,7 @@ export function AthleteDetailPage() {
 			{!readOnly && !isArchived && (
 				<>
 					<DetailSection title={t("admin.athletes.sections.siblings")}>
-						<SiblingsSection
-							athlete={athlete}
-							athleteId={athleteId}
-							onUpdate={setAthlete}
-							onError={(msg) => setError(msg)}
-						/>
+						<SiblingsSection athlete={athlete} onUpdate={setAthlete} />
 					</DetailSection>
 
 					<DetailSection title={t("admin.athletes.sections.teams")}>

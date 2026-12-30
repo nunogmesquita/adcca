@@ -1,78 +1,51 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
-import type { AthleteDetail, AthleteListItem, AthleteSibling } from "@/api/athletes";
-import { fetchAthletes, linkSibling, unlinkSibling } from "@/api/athletes";
-import { SearchField } from "@/components/form/SearchField";
-import { Avatar, ConfirmDialog, EmptyState, ICONS } from "@/components/ui";
-import { Button } from "@/components/ui/Button";
-import { reportRequestFailure } from "@/components/ui/ErrorToast";
+import {
+	type AthleteDetail,
+	type AthleteSibling,
+	linkSibling,
+	unlinkSibling,
+} from "@/api/athletes";
+import { AthleteTypeahead } from "@/components/form";
+import { Alert, Avatar, Button, ConfirmDialog, EmptyState, ICONS } from "@/components/ui";
 import { IconButton } from "@/components/ui/IconButton";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
-import { errorMessage } from "@/utils/errorMessage";
 import { initials } from "@/utils/initials";
 import { formatSchoolYear } from "@/utils/schoolYear";
 
 interface SiblingsSectionProps {
 	athlete: AthleteDetail;
-	athleteId: string;
 	onUpdate: (updated: AthleteDetail) => void;
-	onError: (msg: string) => void;
 }
 
-export function SiblingsSection({
-	athlete,
-	athleteId,
-	onUpdate,
-	onError,
-}: Readonly<SiblingsSectionProps>) {
-	const navigate = useNavigate();
-	const panelBase = usePanelBase();
-	const [showLinkSibling, setShowLinkSibling] = useState(false);
-	const [siblingSearch, setSiblingSearch] = useState("");
-	const [allAthletes, setAllAthletes] = useState<AthleteListItem[]>([]);
-	const [linkingId, setLinkingId] = useState<string | null>(null);
-	const siblingSearchRef = useRef<HTMLInputElement>(null);
-	const [siblingConfirm, setSiblingConfirm] = useState<{
+/** An athlete's brothers and sisters: links one already on file, or removes a link. */
+export function SiblingsSection({ athlete, onUpdate }: Readonly<SiblingsSectionProps>) {
+	const [adding, setAdding] = useState(false);
+	const [asking, setAsking] = useState<{
 		action: "link" | "unlink";
-		siblingId: string;
-		siblingName: string;
+		sibling: { id: string; name: string };
 	} | null>(null);
+	const change = useAction(t("admin.athletes.siblings.errorUpdate"));
 
-	async function confirmSiblingAction() {
-		if (!siblingConfirm) return;
-		const { action, siblingId } = siblingConfirm;
-		setLinkingId(siblingId);
-		setSiblingConfirm(null);
-		try {
-			const updated =
-				action === "link"
-					? await linkSibling(athleteId, siblingId)
-					: await unlinkSibling(athleteId, siblingId);
-			onUpdate(updated);
-			if (action === "link") {
-				setShowLinkSibling(false);
-				setSiblingSearch("");
-			}
-		} catch (err) {
-			onError(errorMessage(err, t("admin.athletes.siblings.errorUpdate")));
-		} finally {
-			setLinkingId(null);
+	async function confirm() {
+		if (!asking) return;
+		const send = asking.action === "link" ? linkSibling : unlinkSibling;
+		if (await change.run(async () => onUpdate(await send(athlete.id, asking.sibling.id)))) {
+			setAdding(false);
 		}
+		setAsking(null);
 	}
 
-	const isLink = siblingConfirm?.action === "link";
-	const found = allAthletes.filter(
-		(a) =>
-			a.id !== athleteId &&
-			!athlete.siblings.some((s) => s.id === a.id) &&
-			a.name.toLowerCase().includes(siblingSearch.toLowerCase()),
-	);
+	const isLink = asking?.action === "link";
+	const siblingName = asking?.sibling.name ?? "";
 
 	return (
 		<div className="space-y-3">
-			{(athlete.siblings ?? []).length === 0 ? (
+			{change.error && <Alert>{change.error}</Alert>}
+			{athlete.siblings.length === 0 ? (
 				<EmptyState variant="section" message={t("admin.athletes.siblings.noSiblings")} />
 			) : (
 				<div className="flex flex-wrap gap-3">
@@ -80,92 +53,42 @@ export function SiblingsSection({
 						<SiblingCard
 							key={sibling.id}
 							sibling={sibling}
-							linkingId={linkingId}
-							onNavigate={() => navigate(`${panelBase}/atletas/${sibling.id}`)}
-							onUnlink={() =>
-								setSiblingConfirm({
-									action: "unlink",
-									siblingId: sibling.id,
-									siblingName: sibling.name,
-								})
-							}
+							onUnlink={() => setAsking({ action: "unlink", sibling })}
 						/>
 					))}
 				</div>
 			)}
 
-			<Button
-				onClick={() => {
-					if (!showLinkSibling) {
-						fetchAthletes().then(setAllAthletes).catch(reportRequestFailure);
-					}
-					setShowLinkSibling((v) => !v);
-					setSiblingSearch("");
-					setTimeout(() => siblingSearchRef.current?.focus(), 50);
-				}}
-				variant="link"
-			>
-				{showLinkSibling
+			<Button variant="link" onClick={() => setAdding(!adding)}>
+				{adding
 					? t("admin.athletes.siblings.cancelLink")
 					: t("admin.athletes.siblings.linkSibling")}
 			</Button>
-
-			{showLinkSibling && (
-				<div className="mt-2 rounded-lg border border-border p-3">
-					<SearchField
-						inputRef={siblingSearchRef}
-						label={t("admin.athletes.siblings.searchPlaceholder")}
-						placeholder={t("admin.athletes.siblings.searchPlaceholder")}
-						value={siblingSearch}
-						onChange={setSiblingSearch}
-					/>
-					<div className="mt-2 max-h-48 overflow-y-auto space-y-1">
-						{found.slice(0, 10).map((a) => (
-							<button
-								key={a.id}
-								type="button"
-								onClick={() =>
-									setSiblingConfirm({ action: "link", siblingId: a.id, siblingName: a.name })
-								}
-								disabled={linkingId === a.id}
-								className="w-full text-start px-3 py-2 text-sm hover:bg-bg-light disabled:opacity-50 cursor-pointer"
-							>
-								<span className="font-medium">{a.name}</span>
-								<span className="ml-2 text-xs text-text-light">
-									{formatDate(a.birthDate)} · {a.parentName}
-								</span>
-							</button>
-						))}
-						{siblingSearch.length > 0 && found.length === 0 && (
-							<p className="text-xs text-text-light px-3 py-2">
-								{t("admin.athletes.siblings.noResults")}
-							</p>
-						)}
-					</div>
-				</div>
+			{adding && (
+				<AthleteTypeahead
+					autoFocus
+					excludeIds={[athlete.id, ...athlete.siblings.map(({ id }) => id)]}
+					onSelect={(sibling) => setAsking({ action: "link", sibling })}
+				/>
 			)}
 
 			<ConfirmDialog
-				open={siblingConfirm !== null}
+				open={asking !== null}
 				title={
 					isLink ? t("admin.athletes.siblings.linkTitle") : t("admin.athletes.siblings.unlinkTitle")
 				}
 				message={
 					isLink
-						? t("admin.athletes.siblings.linkMessage", {
-								siblingName: siblingConfirm?.siblingName ?? "",
-								athleteName: athlete.name,
-							})
-						: t("admin.athletes.siblings.unlinkMessage", {
-								siblingName: siblingConfirm?.siblingName ?? "",
-							})
+						? t("admin.athletes.siblings.linkMessage", { siblingName, athleteName: athlete.name })
+						: t("admin.athletes.siblings.unlinkMessage", { siblingName })
 				}
 				confirmLabel={
 					isLink ? t("admin.athletes.siblings.linkBtn") : t("admin.athletes.siblings.unlinkBtn")
 				}
 				variant={isLink ? "primary" : "danger"}
-				onConfirm={confirmSiblingAction}
-				onCancel={() => setSiblingConfirm(null)}
+				loading={change.busy}
+				onConfirm={confirm}
+				onCancel={() => setAsking(null)}
 			/>
 		</div>
 	);
@@ -173,20 +96,15 @@ export function SiblingsSection({
 
 function SiblingCard({
 	sibling,
-	linkingId,
-	onNavigate,
 	onUnlink,
-}: Readonly<{
-	sibling: AthleteSibling;
-	linkingId: string | null;
-	onNavigate: () => void;
-	onUnlink: () => void;
-}>) {
+}: Readonly<{ sibling: AthleteSibling; onUnlink: () => void }>) {
+	const navigate = useNavigate();
+	const panelBase = usePanelBase();
 	return (
 		<div className="flex items-center gap-3 rounded-lg border border-border p-3">
 			<button
 				type="button"
-				onClick={onNavigate}
+				onClick={() => navigate(`${panelBase}/atletas/${sibling.id}`)}
 				className="flex items-center gap-3 hover:opacity-75 transition cursor-pointer"
 			>
 				<Avatar
@@ -209,7 +127,6 @@ function SiblingCard({
 				tone="danger"
 				className="ml-auto"
 				onClick={onUnlink}
-				disabled={linkingId === sibling.id}
 			/>
 		</div>
 	);

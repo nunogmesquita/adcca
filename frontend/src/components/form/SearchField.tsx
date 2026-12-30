@@ -1,4 +1,4 @@
-import { type Ref, useId } from "react";
+import { useId } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { t } from "@/i18n";
 
@@ -17,7 +17,6 @@ interface SearchFieldProps {
 	readonly required?: boolean;
 	/** The id of the text that says what is wrong. */
 	readonly describedBy?: string;
-	readonly inputRef?: Ref<HTMLInputElement>;
 }
 
 /** The one search box of the portals: a magnifier, square, as tall as a button. */
@@ -29,7 +28,6 @@ export function SearchField({
 	showLabel = false,
 	required = false,
 	describedBy,
-	inputRef,
 	id,
 	className = "",
 }: SearchFieldProps) {
@@ -59,7 +57,6 @@ export function SearchField({
 					placeholder={placeholder}
 					autoComplete="off"
 					aria-describedby={describedBy}
-					ref={inputRef}
 					className="form-input form-input-search"
 				/>
 			</div>

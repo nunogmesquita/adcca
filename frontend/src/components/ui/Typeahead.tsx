@@ -9,43 +9,45 @@ import { Icon } from "./Icon";
 /** How long after the last key the search starts. */
 const DEBOUNCE_MS = 300;
 
+/** How a result is listed, and how it shows on the card once it is the value. */
 export interface TypeaheadItem {
 	id: string;
 	label: string;
 	sublabel?: string;
 	/** Shows the person's photo, or their initials, before the name. */
 	avatar?: { initial: string; photoUrl?: string | null };
-	data?: unknown;
 }
 
-interface TypeaheadProps {
-	placeholder?: string;
-	minChars?: number;
-	onSearch: (query: string) => Promise<TypeaheadItem[]>;
-	onSelect: (item: TypeaheadItem) => void;
-	noResultsText?: string;
-	loadingText?: string;
-	/** Currently selected item — when set, shows the selected card instead of the input */
-	value?: TypeaheadItem | null;
+interface TypeaheadProps<T> {
+	placeholder: string;
+	/** How many letters it takes to start a search. */
+	minChars: number;
+	onSearch: (query: string) => Promise<readonly T[]>;
+	toItem: (result: T) => TypeaheadItem;
+	onSelect: (result: T) => void;
+	noResultsText: string;
+	/** Who is selected: their card then stands in for the box. */
+	value?: T | null;
 	/** Clears the selected value, which brings the search back. */
 	onClear?: () => void;
-	/** Label for the clear/remove button in the selected card */
-	clearLabel?: string;
+	/** Ready to type as soon as it shows, e.g. after the button that opens it. */
+	autoFocus?: boolean;
 }
 
-export function Typeahead({
-	placeholder = t("common.searchPlaceholder"),
-	minChars = 3,
+/** Looks someone up as their name is typed. */
+export function Typeahead<T>({
+	placeholder,
+	minChars,
 	onSearch,
+	toItem,
 	onSelect,
-	noResultsText = t("common.noResultsShort"),
-	loadingText = t("common.searching"),
+	noResultsText,
 	value,
 	onClear,
-	clearLabel = t("common.remove"),
-}: Readonly<TypeaheadProps>) {
+	autoFocus,
+}: Readonly<TypeaheadProps<T>>) {
 	const [query, setQuery] = useState("");
-	const [results, setResults] = useState<TypeaheadItem[]>([]);
+	const [results, setResults] = useState<readonly T[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [open, setOpen] = useState(false);
 	const [activeIdx, setActiveIdx] = useState(-1);
@@ -62,10 +64,10 @@ export function Typeahead({
 		}
 		setLoading(true);
 		try {
-			const items = await onSearch(text);
+			const found = await onSearch(text);
 			// A newer search took over.
 			if (current !== latestSearch.current) return;
-			setResults(items);
+			setResults(found);
 			setOpen(true);
 			setActiveIdx(-1);
 		} catch (err) {
@@ -104,41 +106,32 @@ export function Typeahead({
 			setActiveIdx((prev) => Math.max(prev - 1, 0));
 		} else if (e.key === "Enter" && activeIdx >= 0) {
 			const selected = results[activeIdx];
-			if (selected) {
-				selectItem(selected);
-			}
+			if (selected) select(selected);
 		} else if (e.key === "Escape") {
 			setOpen(false);
 		}
 	}
 
 	/** Whoever is picked shows on the card or in the page's own list, so the box empties for the next search. */
-	function selectItem(item: TypeaheadItem) {
+	function select(result: T) {
 		setQuery("");
 		setResults([]);
 		setOpen(false);
 		setActiveIdx(-1);
-		onSelect(item);
+		onSelect(result);
 	}
 
-	// If a value is provided, show the selected entity card
 	if (value) {
+		const { label, sublabel, avatar } = toItem(value);
 		return (
 			<div className="flex items-center gap-3 border border-outline bg-surface px-4 py-3">
-				{value.avatar && (
-					<Avatar
-						initial={value.avatar.initial}
-						photoUrl={value.avatar.photoUrl}
-						alt=""
-						size="sm"
-					/>
-				)}
+				{avatar && <Avatar initial={avatar.initial} photoUrl={avatar.photoUrl} alt="" size="sm" />}
 				<div className="flex-1">
-					<p className="text-sm font-medium text-on-surface">{value.label}</p>
-					{value.sublabel && <p className="text-xs text-text-light">{value.sublabel}</p>}
+					<p className="text-sm font-medium text-on-surface">{label}</p>
+					{sublabel && <p className="text-xs text-text-light">{sublabel}</p>}
 				</div>
 				<Button variant="link" onClick={onClear}>
-					{clearLabel}
+					{t("common.change")}
 				</Button>
 			</div>
 		);
@@ -161,6 +154,8 @@ export function Typeahead({
 				}}
 				onKeyDown={handleKeyDown}
 				placeholder={placeholder}
+				// biome-ignore lint/a11y/noAutofocus: only where a button just opened the search
+				autoFocus={autoFocus}
 				className="form-input form-input-search"
 				role="combobox"
 				aria-expanded={showDropdown}
@@ -170,7 +165,7 @@ export function Typeahead({
 			/>
 			{loading && (
 				<span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-text-light">
-					{loadingText}
+					{t("common.searching")}
 				</span>
 			)}
 			{showDropdown && (
@@ -182,30 +177,26 @@ export function Typeahead({
 					{results.length === 0 && !loading && (
 						<div className="px-3 py-2 text-sm text-text-light">{noResultsText}</div>
 					)}
-					{results.map((item, i) => (
-						<div
-							key={item.id}
-							id={`typeahead-opt-${i}`}
-							role="option"
-							tabIndex={-1}
-							aria-selected={i === activeIdx}
-							onMouseDown={() => selectItem(item)}
-							className={`cursor-pointer px-3 py-2 text-sm ${item.avatar ? "flex items-center gap-3" : ""} ${i === activeIdx ? "bg-surface-container text-on-surface" : "text-on-surface hover:bg-bg-light"}`}
-						>
-							{item.avatar && (
-								<Avatar
-									initial={item.avatar.initial}
-									photoUrl={item.avatar.photoUrl}
-									alt=""
-									size="xs"
-								/>
-							)}
-							<span className="font-medium">{item.label}</span>
-							{item.sublabel && (
-								<span className="ml-2 text-xs text-text-light">{item.sublabel}</span>
-							)}
-						</div>
-					))}
+					{results.map((result, i) => {
+						const { id, label, sublabel, avatar } = toItem(result);
+						return (
+							<div
+								key={id}
+								id={`typeahead-opt-${i}`}
+								role="option"
+								tabIndex={-1}
+								aria-selected={i === activeIdx}
+								onMouseDown={() => select(result)}
+								className={`cursor-pointer px-3 py-2 text-sm ${avatar ? "flex items-center gap-3" : ""} ${i === activeIdx ? "bg-surface-container text-on-surface" : "text-on-surface hover:bg-bg-light"}`}
+							>
+								{avatar && (
+									<Avatar initial={avatar.initial} photoUrl={avatar.photoUrl} alt="" size="xs" />
+								)}
+								<span className="font-medium">{label}</span>
+								{sublabel && <span className="ml-2 text-xs text-text-light">{sublabel}</span>}
+							</div>
+						);
+					})}
 				</div>
 			)}
 		</div>

@@ -53,16 +53,19 @@ class AthleteService(
     private val coachFamilyService: CoachFamilyService,
 ) {
 
-    /** Admin typeahead: active athletes whose name holds every word of [query], in any order. */
+    /**
+     * Admin typeahead: active athletes whose name, or whose guardian's, holds every word of [query],
+     * in any order. The ones found by their own name come first.
+     */
     @Transactional(readOnly = true)
     fun searchByName(query: String): List<AthleteSearchResult> {
         val trimmed = query.trim()
         if (trimmed.length < MIN_SEARCH_LENGTH) return emptyList()
         val words = NameSearch.words(trimmed)
-        val found = athleteRepository.findAllActive()
-            .filter { NameSearch.matches(words, it.name) }
-            .sortedBy { it.name }
-            .take(MAX_SEARCH_RESULTS)
+        val (byName, others) = athleteRepository.findAllActive().sortedBy { it.name }
+            .partition { NameSearch.matches(words, it.name) }
+        val byGuardian = others.asSequence().filter { NameSearch.matches(words, it.parent.name) }
+        val found = (byName.asSequence() + byGuardian).take(MAX_SEARCH_RESULTS).toList()
         val photos = documentService.getPhotoUrls(EntityType.ATHLETE, found.map { it.id!! })
         return found.map {
             AthleteSearchResult(
@@ -71,6 +74,7 @@ class AthleteService(
                 birthDate = it.birthDate,
                 gender = it.gender,
                 photoUrl = photos[it.id],
+                parentName = it.parent.name,
             )
         }
     }
