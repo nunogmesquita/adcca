@@ -15,6 +15,40 @@ export interface IdDocumentValue {
 	readonly number: string;
 }
 
+/** A document as a form holds it: a blank is an empty text. */
+export interface IdDocumentDraft {
+	idDocumentType: IdDocumentType;
+	cc: string;
+	/** An ISO date. */
+	ccValidity: string;
+}
+
+export const NO_ID_DOCUMENT: Readonly<IdDocumentDraft> = {
+	idDocumentType: "CITIZEN_CARD",
+	cc: "",
+	ccValidity: "",
+};
+
+/** What a person has on file, as a form holds it. */
+export function idDocumentDraft(
+	person: Readonly<{
+		idDocumentType?: IdDocumentType | null;
+		cc?: string | null;
+		ccValidity?: string | null;
+	}>,
+): IdDocumentDraft {
+	return {
+		idDocumentType: person.idDocumentType ?? NO_ID_DOCUMENT.idDocumentType,
+		cc: person.cc ?? "",
+		ccValidity: person.ccValidity ?? "",
+	};
+}
+
+/** The document as the API takes it. */
+export function idDocumentRequest({ idDocumentType, cc, ccValidity }: Readonly<IdDocumentDraft>) {
+	return { idDocumentType, cc: cc || undefined, ccValidity: ccValidity || undefined };
+}
+
 const CITIZEN_CARD = /^\d{8}\s?[A-Z0-9]\s?[A-Z0-9]{2}\s?[A-Z0-9]$/;
 const RESIDENCE_PERMIT = /^[A-Z0-9]{6,12}$/;
 const PASSPORT = /^[A-Z0-9]{6,9}$/;
@@ -72,6 +106,14 @@ export function validateIdDocument(
 		case "PASSPORT":
 			return PASSPORT.test(value);
 	}
+}
+
+/** The number and its rule, for formProblem. */
+export function idDocumentCheck(
+	{ idDocumentType, cc }: Readonly<IdDocumentDraft>,
+	onFile?: IdDocumentValue | null,
+): [number: string, isValid: (number: string) => boolean] {
+	return [cc, (number) => validateIdDocument(idDocumentType, number, onFile)];
 }
 
 const KEY: Record<IdDocumentType, "citizenCard" | "residencePermit" | "passport"> = {

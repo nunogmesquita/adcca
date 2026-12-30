@@ -1,8 +1,15 @@
 import type { ReactNode } from "react";
-import { CheckboxField, EmailField, Field, PhoneField, RelationField } from "@/components/form";
+import {
+	CheckboxField,
+	EmailField,
+	Field,
+	IdDocumentFields,
+	NifField,
+	PhoneField,
+	RelationField,
+} from "@/components/form";
 import { t } from "@/i18n";
-import { IdentityFields } from "./IdentityFields";
-import { type PersonFieldsProps, personGrid } from "./personFields";
+import { type PersonFieldsProps, personGrid, personRow } from "./personFields";
 import type { GuardianValues } from "./personValues";
 
 /** A guardian's data: read-only in a record's section, editable in its dialog and in a form. */
@@ -52,13 +59,17 @@ export function GuardianFields({
 				onChange={(relation) => set({ relation })}
 			/>
 			{!forCoach && !contactOnly && (
-				<IdentityFields
-					name="guardian-document"
-					value={value}
-					onChange={onChange}
-					documentOnFile={documentOnFile}
-					inDialog={inDialog}
-				/>
+				<>
+					<NifField value={value.nif} editing={editing} onChange={(nif) => set({ nif })} />
+					<IdDocumentFields
+						name="guardian-document"
+						value={value}
+						onChange={set}
+						original={documentOnFile}
+						editing={editing}
+						typeClassName={personRow(inDialog)}
+					/>
+				</>
 			)}
 			{!contactOnly && (
 				<CheckboxField

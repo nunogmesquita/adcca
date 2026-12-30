@@ -1,7 +1,14 @@
 import type { AthleteData, AthleteParent } from "@/api/athletes";
 import type { AthleteAdmin } from "@/api/enrollments";
 import type { SaveParentRequest } from "@/api/parents";
-import { type IdDocumentType, type IdDocumentValue, validateIdDocument } from "@/utils/idDocuments";
+import {
+	type IdDocumentDraft,
+	type IdDocumentValue,
+	idDocumentCheck,
+	idDocumentDraft,
+	idDocumentRequest,
+	NO_ID_DOCUMENT,
+} from "@/utils/idDocuments";
 import {
 	formProblem,
 	validateEmail,
@@ -10,21 +17,14 @@ import {
 	validateZipCode,
 } from "@/utils/validation";
 
-/** A person's tax number and identity document, as a form holds them: a blank is an empty text. */
-export interface IdentityValues {
-	nif: string;
-	idDocumentType: IdDocumentType;
-	cc: string;
-	ccValidity: string;
-}
-
 /** What the admin's forms ask about an athlete. */
-export interface AthleteValues extends IdentityValues {
+export interface AthleteValues extends IdDocumentDraft {
 	name: string;
 	birthDate: string;
 	gender: string;
 	schoolYear: string;
 	phone: string;
+	nif: string;
 	address: string;
 	zipCode: string;
 	city: string;
@@ -38,20 +38,14 @@ export interface AthleteValues extends IdentityValues {
 }
 
 /** What the admin's forms ask about a guardian. */
-export interface GuardianValues extends IdentityValues {
+export interface GuardianValues extends IdDocumentDraft {
 	name: string;
 	email: string;
 	phone: string;
 	relation: string;
+	nif: string;
 	whatsAppConsent: boolean;
 }
-
-const NO_IDENTITY: IdentityValues = {
-	nif: "",
-	idDocumentType: "CITIZEN_CARD",
-	cc: "",
-	ccValidity: "",
-};
 
 export const EMPTY_ATHLETE: AthleteValues = {
 	name: "",
@@ -59,7 +53,8 @@ export const EMPTY_ATHLETE: AthleteValues = {
 	gender: "",
 	schoolYear: "",
 	phone: "",
-	...NO_IDENTITY,
+	nif: "",
+	...NO_ID_DOCUMENT,
 	address: "",
 	zipCode: "",
 	city: "",
@@ -74,20 +69,10 @@ export const EMPTY_GUARDIAN: GuardianValues = {
 	email: "",
 	phone: "",
 	relation: "",
-	...NO_IDENTITY,
+	nif: "",
+	...NO_ID_DOCUMENT,
 	whatsAppConsent: false,
 };
-
-type SavedIdentity = Pick<AthleteParent, "nif" | "idDocumentType" | "cc" | "ccValidity">;
-
-function identityValues(saved: SavedIdentity): IdentityValues {
-	return {
-		nif: saved.nif ?? "",
-		idDocumentType: saved.idDocumentType ?? "CITIZEN_CARD",
-		cc: saved.cc ?? "",
-		ccValidity: saved.ccValidity ?? "",
-	};
-}
 
 /** The saved athlete as the form's values. */
 export function athleteValues(
@@ -99,7 +84,8 @@ export function athleteValues(
 		gender: saved.gender,
 		schoolYear: saved.schoolYear ?? "",
 		phone: saved.phone ?? "",
-		...identityValues(saved),
+		nif: saved.nif ?? "",
+		...idDocumentDraft(saved),
 		address: saved.address ?? "",
 		zipCode: saved.zipCode ?? "",
 		city: saved.city ?? "",
@@ -117,17 +103,9 @@ export function guardianValues(saved: Omit<AthleteParent, "id">): GuardianValues
 		email: saved.email,
 		phone: saved.phone ?? "",
 		relation: saved.relation,
-		...identityValues(saved),
+		nif: saved.nif ?? "",
+		...idDocumentDraft(saved),
 		whatsAppConsent: saved.whatsAppConsent,
-	};
-}
-
-function identityRequest(values: IdentityValues) {
-	return {
-		nif: values.nif || undefined,
-		idDocumentType: values.idDocumentType,
-		cc: values.cc || undefined,
-		ccValidity: values.ccValidity || undefined,
 	};
 }
 
@@ -141,7 +119,8 @@ export function athleteRequest(values: AthleteValues): AthleteData {
 		gender: values.gender,
 		schoolYear: values.schoolYear || undefined,
 		phone: values.phone || undefined,
-		...identityRequest(values),
+		nif: values.nif || undefined,
+		...idDocumentRequest(values),
 		address: values.address || undefined,
 		zipCode: values.zipCode || undefined,
 		city: values.city || undefined,
@@ -159,22 +138,16 @@ export function guardianRequest(values: GuardianValues): SaveParentRequest {
 		email: values.email,
 		phone: values.phone || undefined,
 		relation: values.relation,
-		...identityRequest(values),
+		nif: values.nif || undefined,
+		...idDocumentRequest(values),
 		whatsAppConsent: values.whatsAppConsent,
 	};
 }
 
-type Check = [value: string, isValid: (value: string) => boolean];
-
-/** The checks of the identity. An unchanged number [onFile] is not held to the check digit. */
-function identityChecks(values: IdentityValues, onFile?: IdDocumentValue | null): Check[] {
-	return [
-		[values.nif, validateNif],
-		[values.cc, (number) => validateIdDocument(values.idDocumentType, number, onFile)],
-	];
-}
-
-/** What is missing or not valid in the athlete's data, else null. */
+/**
+ * What is missing or not valid in the athlete's data, else null. An unchanged document number, the one
+ * [onFile], is not held to its check digit.
+ */
 export function athleteProblem(
 	values: AthleteValues,
 	onFile?: IdDocumentValue | null,
@@ -184,7 +157,8 @@ export function athleteProblem(
 		[
 			[values.phone, validatePhone],
 			[values.zipCode, validateZipCode],
-			...identityChecks(values, onFile),
+			[values.nif, validateNif],
+			idDocumentCheck(values, onFile),
 		],
 	);
 }
@@ -199,7 +173,8 @@ export function guardianProblem(
 		[
 			[values.email, validateEmail],
 			[values.phone, validatePhone],
-			...identityChecks(values, onFile),
+			[values.nif, validateNif],
+			idDocumentCheck(values, onFile),
 		],
 	);
 }

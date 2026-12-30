@@ -384,11 +384,11 @@ export const isPortalStale = (error: unknown) =>
 export interface PortalParentUpdate {
 	version: number;
 	name: string;
-	phone: string | null;
-	nif: string | null;
-	cc: string | null;
+	phone?: string;
+	nif?: string;
+	cc?: string;
 	idDocumentType: IdDocumentType;
-	ccValidity: string | null;
+	ccValidity?: string;
 	relation: string;
 	whatsAppConsent: boolean;
 }
@@ -398,15 +398,15 @@ export interface PortalAthleteUpdate {
 	name: string;
 	birthDate: string;
 	gender: string;
-	schoolYear: string | null;
-	nif: string | null;
-	cc: string | null;
+	schoolYear?: string;
+	nif?: string;
+	cc?: string;
 	idDocumentType: IdDocumentType;
-	ccValidity: string | null;
-	address: string | null;
-	zipCode: string | null;
-	city: string | null;
-	phone: string | null;
+	ccValidity?: string;
+	address?: string;
+	zipCode?: string;
+	city?: string;
+	phone?: string;
 }
 
 const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });

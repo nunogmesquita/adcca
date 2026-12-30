@@ -2,6 +2,8 @@ import {
 	CheckboxField,
 	Field,
 	GenderField,
+	IdDocumentFields,
+	NifField,
 	PhoneField,
 	SelectField,
 	ZipCodeField,
@@ -11,8 +13,7 @@ import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { yesterdayIso } from "@/utils/validation";
-import { IdentityFields } from "./IdentityFields";
-import { type PersonFieldsProps, personGrid } from "./personFields";
+import { type PersonFieldsProps, personGrid, personRow } from "./personFields";
 import type { AthleteValues } from "./personValues";
 
 /** An athlete's own data: read-only in a record's section, editable in its dialog and in a form. */
@@ -62,13 +63,17 @@ export function AthleteFields({
 			/>
 			<PhoneField value={value.phone} editing={editing} onChange={(phone) => set({ phone })} />
 			{!forCoach && (
-				<IdentityFields
-					name="athlete-document"
-					value={value}
-					onChange={onChange}
-					documentOnFile={documentOnFile}
-					inDialog={inDialog}
-				/>
+				<>
+					<NifField value={value.nif} editing={editing} onChange={(nif) => set({ nif })} />
+					<IdDocumentFields
+						name="athlete-document"
+						value={value}
+						onChange={set}
+						original={documentOnFile}
+						editing={editing}
+						typeClassName={personRow(inDialog)}
+					/>
+				</>
 			)}
 			<Field
 				label={t("admin.shared.fieldLabels.address")}

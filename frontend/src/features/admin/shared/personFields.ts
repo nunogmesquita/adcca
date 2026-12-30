@@ -13,6 +13,11 @@ export interface PersonFieldsProps<T> {
 	readonly forCoach?: boolean;
 }
 
+/** What takes a whole row of the grid. */
+export function personRow(inDialog = false): string {
+	return `sm:col-span-2${inDialog ? "" : " lg:col-span-3"}`;
+}
+
 export function personGrid(inDialog = false): string {
 	return `grid grid-cols-1 gap-4 sm:grid-cols-2${inDialog ? "" : " lg:grid-cols-3"}`;
 }

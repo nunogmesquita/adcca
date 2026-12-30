@@ -1,19 +1,22 @@
-import { useState } from "react";
-import { isPortalStale, type PortalMe, updatePortalMe } from "@/api/parentPortal";
+import { type PortalMe, updatePortalMe } from "@/api/parentPortal";
 import {
-	CcValidityWarning,
 	CheckboxField,
 	Field,
 	IdDocumentFields,
 	NifField,
 	PhoneField,
-	SelectField,
+	RelationField,
 } from "@/components/form";
 import { Alert, EditDialog } from "@/components/ui";
-import { RELATION_OPTIONS } from "@/data/constants";
 import { t } from "@/i18n";
-import { type IdDocumentType, idDocumentOnFile, validateIdDocument } from "@/utils/idDocuments";
+import {
+	idDocumentCheck,
+	idDocumentDraft,
+	idDocumentOnFile,
+	idDocumentRequest,
+} from "@/utils/idDocuments";
 import { formProblem, validateNif, validatePhone } from "@/utils/validation";
+import { usePortalForm } from "./usePortalForm";
 
 interface ParentEditDialogProps {
 	me: PortalMe;
@@ -23,56 +26,43 @@ interface ParentEditDialogProps {
 
 /** The parent's own data, every field but the sign-in email. Archived parents edit contacts only. */
 export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDialogProps>) {
-	const [initial] = useState(() => ({
+	const { form, change, saving, dialog } = usePortalForm(() => ({
 		name: me.name,
 		phone: me.phone ?? "",
 		nif: me.nif ?? "",
-		cc: me.cc ?? "",
-		idDocumentType: me.idDocumentType ?? ("CITIZEN_CARD" as IdDocumentType),
-		ccValidity: me.ccValidity ?? "",
+		...idDocumentDraft(me),
 		relation: me.relation,
 		whatsAppConsent: me.whatsAppConsent,
 	}));
-	const [form, setForm] = useState(initial);
-	const [stale, setStale] = useState(false);
 	const documentOnFile = idDocumentOnFile(me);
-	const set = (field: keyof typeof form) => (value: string) =>
-		setForm((f) => ({ ...f, [field]: value }));
 	const identityLocked = me.archived;
 
 	const problem = () =>
 		formProblem(
 			[form.name],
-			[
-				[form.phone, validatePhone],
-				[form.nif, validateNif],
-				[form.cc, (v) => validateIdDocument(form.idDocumentType, v, documentOnFile)],
-			],
+			[[form.phone, validatePhone], [form.nif, validateNif], idDocumentCheck(form, documentOnFile)],
 		);
 
 	async function save() {
-		await updatePortalMe({
-			version: me.version,
-			...form,
-			phone: form.phone || null,
-			nif: form.nif || null,
-			cc: form.cc || null,
-			ccValidity: form.ccValidity || null,
-		}).catch((err) => {
-			setStale(isPortalStale(err));
-			throw err;
-		});
+		await saving(
+			updatePortalMe({
+				version: me.version,
+				...form,
+				...idDocumentRequest(form),
+				phone: form.phone || undefined,
+				nif: form.nif || undefined,
+			}),
+		);
 		onSaved();
 	}
 
 	return (
 		<EditDialog
 			title={t("parent.edit.editParent")}
-			dirty={JSON.stringify(form) !== JSON.stringify(initial)}
 			check={problem}
-			submitDisabled={stale}
 			onSave={save}
 			onClose={onClose}
+			{...dialog}
 		>
 			{identityLocked && (
 				<Alert tone="info" className="mb-4">
@@ -84,47 +74,33 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 					<Field
 						label={t("parent.fields.name")}
 						value={form.name}
-						onChange={set("name")}
+						onChange={(name) => change({ name })}
 						required
 						colSpan={2}
 						autoComplete="name"
 					/>
 				)}
-				<PhoneField value={form.phone} onChange={set("phone")} autoComplete="tel-national" />
-				{!identityLocked && (
-					<SelectField
-						label={t("parent.fields.relation")}
-						value={form.relation}
-						onChange={set("relation")}
-						options={RELATION_OPTIONS}
-					/>
-				)}
+				<PhoneField
+					value={form.phone}
+					onChange={(phone) => change({ phone })}
+					autoComplete="tel-national"
+				/>
 				{!identityLocked && (
 					<>
+						<RelationField value={form.relation} onChange={(relation) => change({ relation })} />
 						<NifField
 							value={form.nif}
-							onChange={set("nif")}
+							onChange={(nif) => change({ nif })}
 							hint={t("parent.edit.nifHint")}
 							colSpan={2}
 						/>
 						<IdDocumentFields
 							name="parent-document"
-							type={form.idDocumentType}
-							number={form.cc}
-							onTypeChange={(idDocumentType) => setForm((f) => ({ ...f, idDocumentType }))}
-							onNumberChange={set("cc")}
+							value={form}
+							onChange={change}
 							original={documentOnFile}
 							typeClassName="sm:col-span-2"
 						/>
-						<div>
-							<Field
-								label={t("components.idDocument.validityLabel")}
-								value={form.ccValidity}
-								onChange={set("ccValidity")}
-								type="date"
-							/>
-							<CcValidityWarning ccValidity={form.ccValidity || null} />
-						</div>
 					</>
 				)}
 			</div>
@@ -132,7 +108,7 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 				<CheckboxField
 					label={t("parent.profile.whatsApp")}
 					checked={form.whatsAppConsent}
-					onChange={(checked) => setForm((f) => ({ ...f, whatsAppConsent: checked }))}
+					onChange={(whatsAppConsent) => change({ whatsAppConsent })}
 				/>
 			</div>
 		</EditDialog>

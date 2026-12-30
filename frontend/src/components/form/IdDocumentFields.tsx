@@ -2,7 +2,7 @@ import { ChipGroup } from "@/components/ui";
 import { t } from "@/i18n";
 import {
 	ID_DOCUMENT_TYPES,
-	type IdDocumentType,
+	type IdDocumentDraft,
 	type IdDocumentValue,
 	idDocumentLabel,
 	idDocumentMaxLength,
@@ -10,15 +10,14 @@ import {
 	normalizeIdDocument,
 	validateIdDocument,
 } from "@/utils/idDocuments";
+import { CcValidityWarning } from "./CcValidityWarning";
 import { Field } from "./Field";
 
 interface IdDocumentFieldsProps {
 	/** Radio group name, unique on the page, e.g. "parent-document". */
 	readonly name: string;
-	readonly type: IdDocumentType;
-	readonly number: string;
-	readonly onTypeChange: (type: IdDocumentType) => void;
-	readonly onNumberChange: (number: string) => void;
+	readonly value: Readonly<IdDocumentDraft>;
+	readonly onChange: (change: Partial<IdDocumentDraft>) => void;
 	/** The document on file, if any: an unchanged CC is not held to the check digit. */
 	readonly original?: IdDocumentValue | null;
 	readonly editing?: boolean;
@@ -28,20 +27,27 @@ interface IdDocumentFieldsProps {
 
 /**
  * The identity document of an EE or athlete: which one (Cartão de Cidadão, Título de Residência or
- * Passaporte) and its number, whose label, hint and check follow the choice. Read-only, it shows
- * the document's name and number.
+ * Passaporte), its number, whose label, hint and check follow the choice, and until when it is
+ * valid, with a warning when that is past or before the season ends. Read-only, it shows the three.
  */
 export function IdDocumentFields({
 	name,
-	type,
-	number,
-	onTypeChange,
-	onNumberChange,
+	value: { idDocumentType: type, cc, ccValidity },
+	onChange,
 	original,
 	editing = true,
 	typeClassName = "",
 }: IdDocumentFieldsProps) {
 	const text = idDocumentNumberText(type);
+	const validity = (
+		<Field
+			label={t("components.idDocument.validityLabel")}
+			type="date"
+			value={ccValidity}
+			editing={editing}
+			onChange={(next) => onChange({ ccValidity: next })}
+		/>
+	);
 
 	if (!editing) {
 		return (
@@ -54,10 +60,11 @@ export function IdDocumentFields({
 				/>
 				<Field
 					label={t("components.idDocument.numberLabel")}
-					value={number}
+					value={cc}
 					editing={false}
 					onChange={() => {}}
 				/>
+				{validity}
 			</>
 		);
 	}
@@ -69,20 +76,25 @@ export function IdDocumentFields({
 				name={name}
 				options={ID_DOCUMENT_TYPES.map((value) => ({ value, label: idDocumentLabel(value) }))}
 				value={type}
-				onChange={onTypeChange}
+				onChange={(idDocumentType) => onChange({ idDocumentType })}
 				wrap
 				className={typeClassName}
 			/>
 			<Field
 				label={text.label}
-				value={number}
-				onChange={(v) => onNumberChange(normalizeIdDocument(type, v))}
+				value={cc}
+				onChange={(number) => onChange({ cc: normalizeIdDocument(type, number) })}
 				maxLength={idDocumentMaxLength(type)}
-				validate={(v) => validateIdDocument(type, v, original)}
+				validate={(number) => validateIdDocument(type, number, original)}
 				errorMessage={text.invalid}
 				hint={text.hint}
 				autoCapitalize="characters"
 			/>
+			<div>
+				{validity}
+				{/* Compares with the season's end, which nobody needs to load before there is a date. */}
+				{ccValidity && <CcValidityWarning ccValidity={ccValidity} />}
+			</div>
 		</>
 	);
 }

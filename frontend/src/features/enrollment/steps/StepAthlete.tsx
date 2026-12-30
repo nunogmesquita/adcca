@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import {
-	CcValidityWarning,
 	Field,
 	FieldGroup,
-	FormField,
 	FormStep,
 	GenderField,
 	IdDocumentFields,
@@ -13,12 +11,11 @@ import {
 	YesNoField,
 	ZipCodeField,
 } from "@/components/form";
-import { DateInput } from "@/components/form/DateInput";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
-import { type IdDocumentValue, validateIdDocument } from "@/utils/idDocuments";
-import { validateNif, validatePhone, validateZipCode } from "@/utils/validation";
+import { type IdDocumentValue, idDocumentCheck } from "@/utils/idDocuments";
+import { formProblem, validateNif, validatePhone, validateZipCode } from "@/utils/validation";
 import { DuplicateMatchDialog } from "../components/DuplicateMatchDialog";
 import type { AthleteAnswers } from "../enrollmentAnswers";
 
@@ -57,14 +54,17 @@ export function StepAthlete({
 	const activeMatch = detectedMatch && !matchDismissed ? detectedMatch : null;
 
 	const canProceed =
-		value.name.trim() !== "" &&
-		gender !== "" &&
 		value.isCaldinhasStudent !== null &&
 		value.isEducatorChild !== null &&
-		(!value.nif || validateNif(value.nif)) &&
-		(!value.cc || validateIdDocument(value.idDocumentType, value.cc, documentOnFile)) &&
-		(!value.zipCode || validateZipCode(value.zipCode)) &&
-		(!value.phone || validatePhone(value.phone));
+		formProblem(
+			[value.name, gender],
+			[
+				[value.nif, validateNif],
+				idDocumentCheck(value, documentOnFile),
+				[value.zipCode, validateZipCode],
+				[value.phone, validatePhone],
+			],
+		) === null;
 
 	return (
 		<FormStep
@@ -106,26 +106,11 @@ export function StepAthlete({
 				/>
 				<IdDocumentFields
 					name="athlete-document"
-					type={value.idDocumentType}
-					number={value.cc}
-					onTypeChange={(idDocumentType) => onChange({ idDocumentType })}
-					onNumberChange={(cc) => onChange({ cc })}
+					value={value}
+					onChange={onChange}
 					original={documentOnFile}
 					typeClassName="sm:col-span-2"
 				/>
-				<FormField label={t("components.idDocument.validityLabel")} optional>
-					{(control) => (
-						<>
-							<DateInput
-								{...control}
-								value={value.ccValidity}
-								onChange={(e) => onChange({ ccValidity: e.target.value })}
-								className="form-input"
-							/>
-							<CcValidityWarning ccValidity={value.ccValidity} />
-						</>
-					)}
-				</FormField>
 			</FieldGroup>
 
 			<FieldGroup legend={t("enrollment.stepAthlete.groupAddress")} className="sm:grid-cols-2">

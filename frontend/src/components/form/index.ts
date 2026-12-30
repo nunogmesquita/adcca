@@ -15,7 +15,6 @@ export type { CoachLicenseValue } from "./CoachLicenseFields";
 export { CoachLicenseFields, uefaGradeLabel } from "./CoachLicenseFields";
 export { CoachTypeahead } from "./CoachTypeahead";
 export { ConsentCheckbox } from "./ConsentCheckbox";
-export { DocumentValidityField } from "./DocumentValidityField";
 export { DropLicencesDialog } from "./DropLicencesDialog";
 export { EnrollmentOutcomeList } from "./EnrollmentOutcomeList";
 export { EnrollmentSuccess } from "./EnrollmentSuccess";

@@ -1,17 +1,19 @@
 import type { ActivitySelection, AthleteRenewalData, CreateEnrollmentRequest } from "@/api/client";
-import type { IdDocumentType } from "@/utils/idDocuments";
+import {
+	type IdDocumentDraft,
+	idDocumentDraft,
+	idDocumentRequest,
+	NO_ID_DOCUMENT,
+} from "@/utils/idDocuments";
 
 /** The child as the form holds them: numbers as typed, the yes/no questions null until answered. */
-export interface AthleteAnswers {
+export interface AthleteAnswers extends IdDocumentDraft {
 	name: string;
 	birthDate: string;
 	gender: string;
 	schoolYear: string;
 	phone: string;
 	nif: string;
-	cc: string;
-	ccValidity: string;
-	idDocumentType: IdDocumentType;
 	address: string;
 	zipCode: string;
 	city: string;
@@ -22,14 +24,11 @@ export interface AthleteAnswers {
 	isEducatorChild: boolean | null;
 }
 
-export interface ParentAnswers {
+export interface ParentAnswers extends IdDocumentDraft {
 	name: string;
 	email: string;
 	phone: string;
 	nif: string;
-	cc: string;
-	ccValidity: string;
-	idDocumentType: IdDocumentType;
 	relation: string;
 	whatsApp: boolean | null;
 }
@@ -55,9 +54,7 @@ export const EMPTY_ANSWERS: EnrollmentAnswers = {
 		schoolYear: "",
 		phone: "",
 		nif: "",
-		cc: "",
-		ccValidity: "",
-		idDocumentType: "CITIZEN_CARD",
+		...NO_ID_DOCUMENT,
 		address: "",
 		zipCode: "",
 		city: "",
@@ -71,9 +68,7 @@ export const EMPTY_ANSWERS: EnrollmentAnswers = {
 		email: "",
 		phone: "",
 		nif: "",
-		cc: "",
-		ccValidity: "",
-		idDocumentType: "CITIZEN_CARD",
+		...NO_ID_DOCUMENT,
 		relation: "",
 		whatsApp: null,
 	},
@@ -98,9 +93,7 @@ export function renewalAnswers(record: AthleteRenewalData): EnrollmentAnswers {
 			schoolYear: record.suggestedSchoolYear ?? record.schoolYear ?? "",
 			phone: record.phone ?? "",
 			nif: record.nif ?? "",
-			cc: record.cc ?? "",
-			ccValidity: record.ccValidity ?? "",
-			idDocumentType: record.idDocumentType,
+			...idDocumentDraft(record),
 			address: record.address ?? "",
 			zipCode: record.zipCode ?? "",
 			city: record.city ?? "",
@@ -114,9 +107,7 @@ export function renewalAnswers(record: AthleteRenewalData): EnrollmentAnswers {
 			email: parent.email,
 			phone: parent.phone ?? "",
 			nif: parent.nif ?? "",
-			cc: parent.cc ?? "",
-			ccValidity: parent.ccValidity ?? "",
-			idDocumentType: parent.idDocumentType,
+			...idDocumentDraft(parent),
 			relation: parent.relation,
 			whatsApp: parent.whatsAppConsent,
 		},
@@ -135,9 +126,7 @@ export function toEnrollmentRequest(answers: EnrollmentAnswers): CreateEnrollmen
 			gender: athlete.gender,
 			schoolYear: athlete.schoolYear,
 			nif: athlete.nif || undefined,
-			cc: athlete.cc || undefined,
-			idDocumentType: athlete.idDocumentType,
-			ccValidity: athlete.ccValidity || undefined,
+			...idDocumentRequest(athlete),
 			address: athlete.address || undefined,
 			zipCode: athlete.zipCode || undefined,
 			city: athlete.city || undefined,
@@ -152,9 +141,7 @@ export function toEnrollmentRequest(answers: EnrollmentAnswers): CreateEnrollmen
 			email: parent.email.trim().toLowerCase(),
 			phone: parent.phone,
 			nif: parent.nif || undefined,
-			cc: parent.cc || undefined,
-			idDocumentType: parent.idDocumentType,
-			ccValidity: parent.ccValidity || undefined,
+			...idDocumentRequest(parent),
 			relation: parent.relation,
 			whatsAppConsent: parent.whatsApp === true,
 		},

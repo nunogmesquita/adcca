@@ -83,18 +83,10 @@ export function StepParent({
 				/>
 				<IdDocumentFields
 					name="parent-document"
-					type={value.idDocumentType}
-					number={value.cc}
-					onTypeChange={(idDocumentType) => onChange({ idDocumentType })}
-					onNumberChange={(cc) => onChange({ cc })}
+					value={value}
+					onChange={onChange}
 					original={documentOnFile}
 					typeClassName="sm:col-span-2"
-				/>
-				<Field
-					label={t("components.idDocument.validityLabel")}
-					type="date"
-					value={value.ccValidity}
-					onChange={(ccValidity) => onChange({ ccValidity })}
 				/>
 			</FieldGroup>
 
