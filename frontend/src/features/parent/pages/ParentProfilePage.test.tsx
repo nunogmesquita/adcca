@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PortalMe } from "@/api/parentPortal";
+import { portalMe } from "../portalFixtures";
 import { ParentProfilePage } from "./ParentProfilePage";
 
 const portal = vi.hoisted(() => ({ me: null as unknown as PortalMe }));
@@ -11,23 +12,7 @@ vi.mock("../layout/ParentPortalContext", () => ({
 
 afterEach(cleanup);
 
-const me: PortalMe = {
-	id: "p",
-	version: 3,
-	name: "Ana Ferreira",
-	email: "ana@exemplo.pt",
-	phone: "913000111",
-	nif: null,
-	cc: "12345678",
-	ccValidity: "2030-03-12",
-	relation: "MAE",
-	whatsAppConsent: true,
-	archived: false,
-	activeSeason: "2026/2027",
-	pendingEmailChange: null,
-	children: [],
-	alerts: [],
-};
+const me = portalMe({ cc: "12345678", ccValidity: "2030-03-12" });
 
 describe("ParentProfilePage documents", () => {
 	it("lets the guardian send their own Cartão de Cidadão when the club has none", () => {

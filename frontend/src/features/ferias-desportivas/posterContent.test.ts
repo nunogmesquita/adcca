@@ -45,9 +45,9 @@ describe("programmeDays", () => {
 	it("lists the days that have a programme as 'Quarta, 16'", () => {
 		const days = programmeDays({
 			dailyPrograms: [
-				{ id: "2", date: "2026-12-17", programName: "Piscina" },
-				{ id: "1", date: "2026-12-16", programName: "Patinagem" },
-				{ id: "3", date: "2026-12-18", programName: null },
+				{ id: "2", date: "2026-12-17", programName: "Piscina", closed: false },
+				{ id: "1", date: "2026-12-16", programName: "Patinagem", closed: false },
+				{ id: "3", date: "2026-12-18", programName: null, closed: false },
 			],
 		});
 		expect(days.map((d) => [d.label, d.programName])).toEqual([
@@ -61,6 +61,7 @@ describe("programmeDays", () => {
 			id: String(i),
 			date: `2027-07-${String(day).padStart(2, "0")}`,
 			programName: "Atividade",
+			closed: false,
 		}));
 		expect(programmeDays({ dailyPrograms })).toEqual([]);
 	});

@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api/http";
-import { type PortalMe, updatePortalMe } from "@/api/parentPortal";
+import { updatePortalMe } from "@/api/parentPortal";
+import { portalMe } from "../portalFixtures";
 import { ParentEditDialog } from "./ParentEditDialog";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
@@ -17,23 +18,7 @@ vi.mock("@/api/parentPortal", async (original) => ({
 
 afterEach(cleanup);
 
-const me: PortalMe = {
-	id: "p",
-	version: 3,
-	name: "Ana Ferreira",
-	email: "ana@exemplo.pt",
-	phone: "913000111",
-	nif: null,
-	cc: null,
-	ccValidity: null,
-	relation: "MAE",
-	whatsAppConsent: true,
-	archived: false,
-	activeSeason: "2026/2027",
-	pendingEmailChange: null,
-	children: [],
-	alerts: [],
-};
+const me = portalMe();
 
 describe("ParentEditDialog", () => {
 	it("sends the version it loaded and saves", async () => {

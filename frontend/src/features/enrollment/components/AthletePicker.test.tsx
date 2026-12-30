@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getParentVerificationToken, setParentVerificationToken } from "@/api/parentVerification";
+import { foundAthlete } from "../enrollmentFixtures";
 import { AthletePicker, activeAthletes } from "./AthletePicker";
 
 afterEach(cleanup);
@@ -12,8 +13,14 @@ function renderWithRouter(ui: ReactElement) {
 	return render(<MemoryRouter>{ui}</MemoryRouter>);
 }
 
-const ana = { id: "a", name: "Ana", birthDate: "2014-01-01" };
-const rui = { id: "r", name: "Rui", birthDate: "2012-05-05", archived: true };
+const ana = foundAthlete();
+const rui = foundAthlete({
+	id: "r",
+	name: "Rui",
+	birthDate: "2012-05-05",
+	gender: "M",
+	archived: true,
+});
 
 describe("AthletePicker", () => {
 	it("tags an archived child, who can still be picked to renew", async () => {
@@ -22,7 +29,7 @@ describe("AthletePicker", () => {
 			<AthletePicker athletes={[ana, rui]} onSelect={onSelect} onChangeEmail={vi.fn()} />,
 		);
 
-		expect(screen.getByText("Inativo/a")).toBeInTheDocument();
+		expect(screen.getByText("Inativo")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: /Rui/ }));
 		expect(onSelect).toHaveBeenCalledWith(rui);
 	});
