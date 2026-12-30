@@ -3318,7 +3318,7 @@ export const pt = {
 				imageLabel: "Imagem",
 				saveError: "Erro ao guardar o artigo.",
 				nameLabel: "Nome",
-				priceLabel: "Preço",
+				priceLabel: "Preço (€)",
 				categoryLabel: "Categoria",
 				sportLabel: "Modalidade (opcional)",
 				sportPlaceholder: "Ex: Futsal, Voleibol",
@@ -3342,7 +3342,7 @@ export const pt = {
 				deleteKitMessage:
 					'Tem a certeza que pretende remover o kit "{{name}}"? Os artigos ficam no catálogo e as atividades deixam de ter este kit.',
 				kitNameLabel: "Nome do kit",
-				kitPriceLabel: "Preço do kit",
+				kitPriceLabel: "Preço do kit (€)",
 				kitItemsSum: "Soma dos artigos: {{amount}}",
 				kitPriceAboveSum:
 					"O preço do kit é superior à soma dos artigos: comprar o kit fica mais caro do que os artigos avulso.",

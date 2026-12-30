@@ -34,7 +34,7 @@ function show(kit: KitGroupResponse | null = null, items = [shirt, shorts, retir
 	return { onSave };
 }
 
-const price = () => screen.getByLabelText("Preço do kit") as HTMLInputElement;
+const price = () => screen.getByLabelText(/^Preço do kit/) as HTMLInputElement;
 
 describe("EquipmentKitForm", () => {
 	it("asks for no sport and offers every active item, even ones that sit in other kits", () => {
@@ -65,7 +65,7 @@ describe("EquipmentKitForm", () => {
 
 	it("warns when the price is above the sum of the items, and still saves", async () => {
 		const { onSave } = show();
-		await userEvent.type(screen.getByLabelText("Nome do kit"), "Futsal");
+		await userEvent.type(screen.getByLabelText(/^Nome do kit/), "Futsal");
 		await userEvent.click(screen.getByText("Camisola"));
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
@@ -84,7 +84,7 @@ describe("EquipmentKitForm", () => {
 
 	it("needs a price to save", async () => {
 		const { onSave } = show();
-		await userEvent.type(screen.getByLabelText("Nome do kit"), "Futsal");
+		await userEvent.type(screen.getByLabelText(/^Nome do kit/), "Futsal");
 		await userEvent.click(screen.getByText("Camisola"));
 		await userEvent.clear(price());
 
@@ -107,7 +107,7 @@ describe("EquipmentKitForm", () => {
 
 	it("holds one of an item until the admin raises it, and saves the counts above one", async () => {
 		const { onSave } = show();
-		await userEvent.type(screen.getByLabelText("Nome do kit"), "Futsal");
+		await userEvent.type(screen.getByLabelText(/^Nome do kit/), "Futsal");
 		await userEvent.click(screen.getByText("Camisola"));
 		await userEvent.click(screen.getByText("Calções"));
 		expect(screen.getByText("Soma dos artigos: 40,00 €")).toBeInTheDocument();

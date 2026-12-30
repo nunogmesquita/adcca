@@ -47,6 +47,7 @@ export { RelationField } from "./RelationField";
 export type { ReviewRow, ReviewSection } from "./ReviewPanel";
 export { ReviewPanel } from "./ReviewPanel";
 export { SelectField } from "./SelectField";
+export { SizeSelect } from "./SizeSelect";
 export type { StepperStep } from "./Stepper";
 export { Stepper } from "./Stepper";
 export { SummaryRow } from "./SummaryRow";

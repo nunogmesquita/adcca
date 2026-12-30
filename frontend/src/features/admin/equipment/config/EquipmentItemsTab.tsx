@@ -11,19 +11,13 @@ import {
 	updateEquipmentShopSettings,
 	uploadEquipmentImage,
 } from "@/api/equipment";
-import {
-	Alert,
-	Button,
-	ConfirmDialog,
-	LoadError,
-	LoadingState,
-	ToggleSwitch,
-} from "@/components/ui";
+import { Alert, ConfirmDialog, LoadError, LoadingState, ToggleSwitch } from "@/components/ui";
 import { CreateButton } from "@/components/ui/CreateButton";
 import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
+import { CatalogRow } from "./CatalogRow";
 import { EquipmentItemForm, type ItemFormData } from "./EquipmentItemForm";
 
 /** Sent only when something changed, since most articles are never in the Loja. */
@@ -204,7 +198,7 @@ function ItemRow({
 	onDelete: () => void;
 }>) {
 	return (
-		<div className="flex items-center gap-3 rounded-lg border border-border px-3 py-2">
+		<CatalogRow onEdit={onEdit} onDelete={onDelete}>
 			{item.imageUrl ? (
 				<img src={item.imageUrl} alt={item.name} className="h-10 w-10 rounded object-cover" />
 			) : (
@@ -235,14 +229,6 @@ function ItemRow({
 					</span>
 				</div>
 			</div>
-			<div className="flex gap-1">
-				<Button size="sm" variant="ghost" onClick={onEdit}>
-					{t("common.edit")}
-				</Button>
-				<Button size="sm" variant="danger" onClick={onDelete}>
-					{t("common.delete")}
-				</Button>
-			</div>
-		</div>
+		</CatalogRow>
 	);
 }

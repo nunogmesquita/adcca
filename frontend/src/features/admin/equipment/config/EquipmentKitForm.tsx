@@ -1,11 +1,9 @@
-import type React from "react";
 import { useState } from "react";
 import type { EquipmentItem, KitGroupResponse } from "@/api/equipment";
-import { QuantityStepper } from "@/components/form";
-import { Button } from "@/components/ui";
-import { FormError } from "@/features/admin/shared/FormError";
+import { Field, QuantityStepper } from "@/components/form";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
+import { CatalogForm } from "./CatalogForm";
 
 export interface KitFormData {
 	name: string;
@@ -51,12 +49,7 @@ export function EquipmentKitForm({
 	const price = typedPrice ?? (selectedItemIds.length > 0 ? itemsSum.toFixed(2) : "");
 	const aboveSum = price.trim() !== "" && Number(price) > itemsSum;
 
-	const canSave =
-		name.trim() && price.trim() !== "" && Number(price) >= 0 && selectedItemIds.length > 0;
-
-	function handleSubmit(e: React.SyntheticEvent) {
-		e.preventDefault();
-		if (!canSave) return;
+	function save() {
 		const itemQuantities = Object.fromEntries(
 			selectedItemIds
 				.map((id) => [id, quantities[id] ?? 1] as const)
@@ -72,31 +65,27 @@ export function EquipmentKitForm({
 	}
 
 	return (
-		<form onSubmit={handleSubmit} className="space-y-4">
-			<h3 className="text-sm font-semibold text-on-surface">
-				{kit ? t("admin.equipment.config.editKit") : t("admin.equipment.config.newKit")}
-			</h3>
+		<CatalogForm
+			title={kit ? t("admin.equipment.config.editKit") : t("admin.equipment.config.newKit")}
+			saving={saving}
+			error={error}
+			canSave={
+				Boolean(name.trim() && price.trim()) && Number(price) >= 0 && selectedItemIds.length > 0
+			}
+			onSave={save}
+			onCancel={onCancel}
+		>
+			{/* Renaming a kit also renames it on its activities and orders. */}
+			<Field
+				label={t("admin.equipment.config.kitNameLabel")}
+				value={name}
+				onChange={setName}
+				placeholder={t("admin.equipment.config.kitNamePlaceholder")}
+				required
+			/>
 
-			<FormError message={error} />
-
-			{/* Kit name; renaming an existing kit also renames it on its activities and orders */}
 			<div>
-				<label htmlFor="kit-name" className="text-xs font-medium text-text-light">
-					{t("admin.equipment.config.kitNameLabel")}
-				</label>
-				<input
-					id="kit-name"
-					type="text"
-					value={name}
-					onChange={(e) => setName(e.target.value)}
-					className="form-input mt-1 w-full"
-					placeholder={t("admin.equipment.config.kitNamePlaceholder")}
-				/>
-			</div>
-
-			{/* Items selection */}
-			<div>
-				<span className="text-xs font-medium text-text-light">
+				<span className="text-label text-on-surface-variant">
 					{t("admin.equipment.config.kitItemsLabel")}
 				</span>
 				<div className="mt-2 space-y-1.5 max-h-[200px] overflow-y-auto rounded border border-border p-2">
@@ -150,24 +139,17 @@ export function EquipmentKitForm({
 				)}
 			</div>
 
-			{/* Price */}
 			<div>
-				<label htmlFor="kit-price" className="text-xs font-medium text-text-light">
-					{t("admin.equipment.config.kitPriceLabel")}
-				</label>
-				<div className="mt-1 flex items-center gap-2">
-					<input
-						id="kit-price"
-						type="number"
-						step="0.01"
-						min="0"
-						value={price}
-						onChange={(e) => setTypedPrice(e.target.value)}
-						className="form-input w-28"
-						placeholder="0.00"
-					/>
-					<span className="text-xs text-text-light">EUR</span>
-				</div>
+				<Field
+					label={t("admin.equipment.config.kitPriceLabel")}
+					type="number"
+					step="0.01"
+					min="0"
+					value={price}
+					onChange={setTypedPrice}
+					placeholder="0.00"
+					required
+				/>
 				<p className="mt-1 text-xs text-text-light">
 					{t("admin.equipment.config.kitItemsSum", { amount: money(itemsSum) })}
 				</p>
@@ -177,16 +159,6 @@ export function EquipmentKitForm({
 					</p>
 				)}
 			</div>
-
-			{/* Actions */}
-			<div className="flex justify-end gap-2 pt-2 border-t border-border">
-				<Button variant="outline" size="sm" onClick={onCancel} disabled={saving}>
-					{t("common.cancel")}
-				</Button>
-				<Button type="submit" size="sm" disabled={!canSave || saving} loading={saving}>
-					{t("common.save")}
-				</Button>
-			</div>
-		</form>
+		</CatalogForm>
 	);
 }

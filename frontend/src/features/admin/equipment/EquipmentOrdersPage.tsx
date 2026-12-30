@@ -28,6 +28,7 @@ import {
 	equipmentOrdersConfig,
 	renderEquipmentOrderCell,
 } from "./equipmentOrders.config";
+import { recipientOf } from "./orderLists";
 import { useOrderBulkActions } from "./useOrderBulkActions";
 
 export function EquipmentOrdersPage() {
@@ -41,7 +42,7 @@ export function EquipmentOrdersPage() {
 		removeMany: bulkDeleteEquipmentOrders,
 		labelOf: (id) => {
 			const order = list.items.find((o) => o.id === id);
-			return order?.athleteName ?? order?.coachName ?? order?.recipientName ?? id;
+			return order ? recipientOf(order) : id;
 		},
 		refresh: list.refresh,
 	});
@@ -68,7 +69,7 @@ export function EquipmentOrdersPage() {
 
 	const detailedExportData: Record<string, string>[] = useMemo(() => {
 		return list.sorted.map((order) => {
-			const recipient = order.athleteName ?? order.coachName ?? order.recipientName ?? "—";
+			const recipient = recipientOf(order);
 			const itemsDetail = order.items
 				.map((item) => {
 					const size = item.size ?? "—";

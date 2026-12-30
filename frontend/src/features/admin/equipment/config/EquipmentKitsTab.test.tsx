@@ -117,8 +117,8 @@ describe("EquipmentKitsTab", () => {
 
 		await user.click(await screen.findByRole("button", { name: "Novo kit" }));
 
-		expect(screen.getByLabelText("Nome do kit")).toBeInTheDocument();
-		expect(screen.getByLabelText("Preço do kit")).toBeInTheDocument();
+		expect(screen.getByLabelText(/^Nome do kit/)).toBeInTheDocument();
+		expect(screen.getByLabelText(/^Preço do kit/)).toBeInTheDocument();
 		expect(screen.queryByLabelText("Modalidade")).not.toBeInTheDocument();
 	});
 
@@ -134,7 +134,7 @@ describe("EquipmentKitsTab", () => {
 
 		expect(screen.getByText("Editar kit")).toBeInTheDocument();
 		// The name is pre-filled and can be changed to rename the kit.
-		const nameInput = screen.getByLabelText("Nome do kit") as HTMLInputElement;
+		const nameInput = screen.getByLabelText(/^Nome do kit/) as HTMLInputElement;
 		expect(nameInput.value).toBe("Futsal");
 		expect(nameInput).toBeEnabled();
 	});
@@ -149,8 +149,8 @@ describe("EquipmentKitsTab", () => {
 
 		await screen.findByText("Kit Futsal");
 		await user.click(screen.getAllByText("Editar")[0]);
-		await user.clear(screen.getByLabelText("Nome do kit"));
-		await user.type(screen.getByLabelText("Nome do kit"), "Futsal Sénior");
+		await user.clear(screen.getByLabelText(/^Nome do kit/));
+		await user.type(screen.getByLabelText(/^Nome do kit/), "Futsal Sénior");
 		await user.click(screen.getByText("Guardar"));
 
 		expect(mockUpdateKit).toHaveBeenCalledWith(
@@ -170,8 +170,8 @@ describe("EquipmentKitsTab", () => {
 
 		await screen.findByText("Kit Futsal");
 		await user.click(screen.getAllByText("Editar")[0]);
-		await user.clear(screen.getByLabelText("Nome do kit"));
-		await user.type(screen.getByLabelText("Nome do kit"), "Voleibol");
+		await user.clear(screen.getByLabelText(/^Nome do kit/));
+		await user.type(screen.getByLabelText(/^Nome do kit/), "Voleibol");
 		await user.click(screen.getByText("Guardar"));
 
 		expect(await screen.findByText("Já existe um kit com o nome Voleibol")).toBeInTheDocument();
@@ -243,10 +243,10 @@ describe("EquipmentKitsTab", () => {
 		render(<EquipmentKitsTab />);
 
 		await user.click(await screen.findByRole("button", { name: "Novo kit" }));
-		await user.type(screen.getByLabelText("Nome do kit"), "Dança");
+		await user.type(screen.getByLabelText(/^Nome do kit/), "Dança");
 		await user.click(screen.getByText("Mochila"));
-		await user.clear(screen.getByLabelText("Preço do kit"));
-		await user.type(screen.getByLabelText("Preço do kit"), "30");
+		await user.clear(screen.getByLabelText(/^Preço do kit/));
+		await user.type(screen.getByLabelText(/^Preço do kit/), "30");
 		await user.click(screen.getByText("Guardar"));
 
 		await waitFor(() => {

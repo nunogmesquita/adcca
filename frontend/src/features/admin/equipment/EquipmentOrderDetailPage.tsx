@@ -16,7 +16,7 @@ import {
 	updateEquipmentOrderItems,
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
-import { Field, QuantityStepper } from "@/components/form";
+import { Field, QuantityStepper, SizeSelect } from "@/components/form";
 import {
 	Alert,
 	BackLink,
@@ -51,6 +51,7 @@ import {
 } from "./kitLines";
 import { LineDeliveryToggle } from "./LineDeliveryToggle";
 import { OrderStatusSelect } from "./OrderStatusSelect";
+import { recipientOf } from "./orderLists";
 import { PickupEmailControl } from "./PickupEmailControl";
 
 export function EquipmentOrderDetailPage() {
@@ -97,9 +98,7 @@ export function EquipmentOrderDetailPage() {
 	// Once something is handed over, the order can't go back, be cancelled or deleted.
 	const hasDeliveries = order.items.some((i) => i.delivered);
 
-	const recipientName = shortName(
-		order.athleteName ?? order.coachName ?? order.recipientName ?? "—",
-	);
+	const recipientName = shortName(recipientOf(order));
 
 	return (
 		<AdminDetailPage
@@ -476,27 +475,19 @@ function ItemsSection({
 											<td className="py-2 pr-4 font-medium">{itemName}</td>
 											<td className="py-2 pr-4">
 												{sizes.length > 0 ? (
-													<select
+													<SizeSelect
+														label={t("admin.equipment.colSize")}
+														sizes={sizes}
 														value={item.size ?? ""}
-														onChange={(e) =>
+														onChange={(size) =>
 															updateItems((items) =>
 																items.map((i) =>
-																	i.itemId === item.itemId
-																		? { ...i, size: e.target.value || null }
-																		: i,
+																	i.itemId === item.itemId ? { ...i, size: size || null } : i,
 																),
 															)
 														}
-														aria-label={t("admin.equipment.colSize")}
 														className="form-input w-auto"
-													>
-														<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
-														{sizes.map((s) => (
-															<option key={s} value={s}>
-																{s}
-															</option>
-														))}
-													</select>
+													/>
 												) : (
 													<span className="text-xs text-text-light">—</span>
 												)}

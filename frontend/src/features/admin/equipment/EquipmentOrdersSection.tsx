@@ -9,6 +9,7 @@ import { errorMessage } from "@/utils/errorMessage";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";
+import { recipientOf } from "./orderLists";
 
 interface EquipmentOrdersSectionProps {
 	athleteId?: string;
@@ -59,7 +60,7 @@ export function EquipmentOrdersSection({
 						<div className="space-y-1">
 							<div className="flex items-center gap-2">
 								<span className="text-sm font-medium text-on-surface">
-									{shortName(order.athleteName ?? order.coachName ?? order.recipientName ?? "—")}
+									{shortName(recipientOf(order))}
 								</span>
 								<span className="text-xs text-text-light">{formatDate(order.createdAt, "—")}</span>
 							</div>

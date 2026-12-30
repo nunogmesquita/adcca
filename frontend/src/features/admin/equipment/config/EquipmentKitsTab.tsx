@@ -7,13 +7,14 @@ import {
 	type KitGroupResponse,
 	updateKitGroup,
 } from "@/api/equipment";
-import { Alert, Button, ConfirmDialog, LoadError, LoadingState } from "@/components/ui";
+import { Alert, ConfirmDialog, LoadError, LoadingState } from "@/components/ui";
 import { CreateButton } from "@/components/ui/CreateButton";
 import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
+import { CatalogRow } from "./CatalogRow";
 import { EquipmentKitForm, type KitFormData } from "./EquipmentKitForm";
 
 export function EquipmentKitsTab() {
@@ -126,7 +127,7 @@ function KitRow({
 	onDelete: () => void;
 }>) {
 	return (
-		<div className="flex items-center gap-3 rounded-lg border border-border px-4 py-3">
+		<CatalogRow onEdit={onEdit} onDelete={onDelete}>
 			<div className="flex-1 min-w-0">
 				<p className="text-sm font-medium text-on-surface">{kitLabel(kit.name)}</p>
 				<p className="text-xs text-text-light">
@@ -143,15 +144,7 @@ function KitRow({
 						: t("admin.equipment.config.kitUnused")}
 				</p>
 			</div>
-			<div className="flex gap-1">
-				<Button size="sm" variant="ghost" onClick={onEdit}>
-					{t("common.edit")}
-				</Button>
-				<Button size="sm" variant="danger" onClick={onDelete}>
-					{t("common.delete")}
-				</Button>
-			</div>
-		</div>
+		</CatalogRow>
 	);
 }
 

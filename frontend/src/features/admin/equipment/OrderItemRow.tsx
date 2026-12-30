@@ -1,5 +1,5 @@
 import type { EquipmentItem } from "@/api/equipment";
-import { QuantityStepper } from "@/components/form/QuantityStepper";
+import { QuantityStepper, SizeSelect } from "@/components/form";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 
@@ -48,19 +48,12 @@ export function OrderItemRow({
 			</div>
 			<div className="grid grid-cols-[1fr_auto] items-center gap-2 sm:grid-cols-[7rem_auto]">
 				{item.availableSizes && item.availableSizes.length > 0 && (
-					<select
+					<SizeSelect
+						label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
+						sizes={item.availableSizes}
 						value={size}
-						onChange={(e) => onSizeChange(e.target.value)}
-						className="form-input"
-						aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
-					>
-						<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
-						{item.availableSizes.map((s) => (
-							<option key={s} value={s}>
-								{s}
-							</option>
-						))}
-					</select>
+						onChange={onSizeChange}
+					/>
 				)}
 				<div className="col-start-2">
 					<QuantityStepper

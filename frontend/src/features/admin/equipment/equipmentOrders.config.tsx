@@ -8,6 +8,14 @@ import { money } from "@/utils/money";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
+import {
+	orderColumns,
+	orderedText,
+	orderStatusGroups,
+	orderStatusOptions,
+	ordersTotal,
+	recipientOf,
+} from "./orderLists";
 
 export type EquipmentOrderSortField =
 	| "athleteName"
@@ -17,11 +25,6 @@ export type EquipmentOrderSortField =
 	| "paymentStatus"
 	| "createdAt";
 
-/** Display name for an order recipient (athlete > coach > recipientName) */
-function getRecipientName(order: EquipmentOrderResponse): string {
-	return order.athleteName ?? order.coachName ?? order.recipientName ?? "—";
-}
-
 export const equipmentOrdersConfig: AdminListConfig<
 	EquipmentOrderResponse,
 	EquipmentOrderSortField
@@ -30,36 +33,13 @@ export const equipmentOrdersConfig: AdminListConfig<
 	columns: [
 		{ key: "athleteName", label: t("admin.equipment.ordersColumns.recipient"), toggleable: false },
 		{ key: "parentName", card: "hidden", label: t("admin.equipment.ordersColumns.parent") },
-		{ key: "totalAmount", card: "amount", label: t("admin.equipment.ordersColumns.total") },
-		{ key: "status", card: "badge", label: t("admin.equipment.ordersColumns.status") },
-		{ key: "paymentStatus", card: "badge", label: t("admin.equipment.ordersColumns.payment") },
-		{ key: "createdAt", card: "hidden", label: t("admin.equipment.ordersColumns.date") },
+		...orderColumns,
 	],
 	grouping: {
 		of: (order) => order.status,
 		column: "status",
-		groups: [
-			{ key: "PENDING", label: statusLabel("equipmentOrder", "PENDING"), tone: "warning" },
-			{ key: "AWAITING", label: statusLabel("equipmentOrder", "AWAITING"), tone: "warning" },
-			{
-				key: "PARTIALLY_DELIVERED",
-				label: statusLabel("equipmentOrder", "PARTIALLY_DELIVERED"),
-				tone: "warning",
-			},
-			{
-				key: "COMPLETED",
-				label: statusLabel("equipmentOrder", "COMPLETED"),
-				tone: "success",
-				collapsed: true,
-			},
-			{
-				key: "CANCELLED",
-				label: statusLabel("equipmentOrder", "CANCELLED"),
-				tone: "neutral",
-				collapsed: true,
-			},
-		],
-		summary: (orders) => money(orders.reduce((sum, o) => sum + o.totalAmount, 0)),
+		groups: orderStatusGroups,
+		summary: ordersTotal,
 	},
 	defaultSortField: "createdAt",
 	defaultSortDir: "desc",
@@ -70,16 +50,7 @@ export const equipmentOrdersConfig: AdminListConfig<
 			key: "status",
 			label: t("admin.equipment.ordersFilters.status"),
 			placeholder: t("admin.equipment.ordersFilters.statusAll"),
-			options: [
-				{ value: "PENDING", label: statusLabel("equipmentOrder", "PENDING") },
-				{ value: "AWAITING", label: statusLabel("equipmentOrder", "AWAITING") },
-				{
-					value: "PARTIALLY_DELIVERED",
-					label: statusLabel("equipmentOrder", "PARTIALLY_DELIVERED"),
-				},
-				{ value: "COMPLETED", label: statusLabel("equipmentOrder", "COMPLETED") },
-				{ value: "CANCELLED", label: statusLabel("equipmentOrder", "CANCELLED") },
-			],
+			options: orderStatusOptions,
 		},
 		{
 			key: "paymentStatus",
@@ -92,7 +63,7 @@ export const equipmentOrdersConfig: AdminListConfig<
 			],
 		},
 	],
-	matchesSearch: (order, q) => matchesWords(q, getRecipientName(order), order.parentName),
+	matchesSearch: (order, q) => matchesWords(q, recipientOf(order), order.parentName),
 	matchesFilter: (order, key, value) => {
 		switch (key) {
 			case "status":
@@ -106,7 +77,7 @@ export const equipmentOrdersConfig: AdminListConfig<
 	getSortValue: (order, field) => {
 		switch (field) {
 			case "athleteName":
-				return getRecipientName(order);
+				return recipientOf(order);
 			case "parentName":
 				return order.parentName ?? "";
 			case "totalAmount":
@@ -120,14 +91,9 @@ export const equipmentOrdersConfig: AdminListConfig<
 		}
 	},
 	exportMapper: (order) => ({
-		athleteName: getRecipientName(order),
+		athleteName: recipientOf(order),
 		parentName: order.parentName ?? "—",
-		items: order.items
-			.map((i) => {
-				const size = i.size ? ` (${i.size})` : "";
-				return `${i.name}${size} x${i.quantity}`;
-			})
-			.join(", "),
+		items: orderedText(order.items),
 		totalAmount: money(order.totalAmount),
 		status: statusLabel("equipmentOrder", order.status),
 		paymentStatus: statusLabel("equipmentPayment", order.paymentStatus ?? "NOT_INVOICED"),
@@ -141,9 +107,7 @@ export function renderEquipmentOrderCell(
 ) {
 	switch (field) {
 		case "athleteName":
-			return (
-				<span className="font-medium text-on-surface">{shortName(getRecipientName(order))}</span>
-			);
+			return <span className="font-medium text-on-surface">{shortName(recipientOf(order))}</span>;
 		case "parentName":
 			return order.parentName ? shortName(order.parentName) : "—";
 		case "totalAmount":

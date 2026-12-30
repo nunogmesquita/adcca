@@ -132,8 +132,8 @@ describe("EquipmentItemsTab", () => {
 
 		await user.click(screen.getByRole("button", { name: "Novo artigo" }));
 
-		expect(screen.getByLabelText("Nome")).toBeInTheDocument();
-		expect(screen.getByLabelText("Preço")).toBeInTheDocument();
+		expect(screen.getByLabelText(/^Nome/)).toBeInTheDocument();
+		expect(screen.getByLabelText(/^Preço/)).toBeInTheDocument();
 	});
 
 	it("opens edit form when clicking edit button", async () => {
@@ -198,8 +198,8 @@ describe("EquipmentItemsTab", () => {
 		});
 
 		await user.click(screen.getByRole("button", { name: "Novo artigo" }));
-		await user.type(screen.getByLabelText("Nome"), "Novo artigo");
-		await user.type(screen.getByLabelText("Preço"), "15");
+		await user.type(screen.getByLabelText(/^Nome/), "Novo artigo");
+		await user.type(screen.getByLabelText(/^Preço/), "15");
 
 		// Select a size
 		await user.click(screen.getByRole("button", { name: "M" }));
@@ -230,8 +230,8 @@ describe("EquipmentItemsTab", () => {
 
 		render(<EquipmentItemsTab />);
 		await user.click(await screen.findByRole("button", { name: "Novo artigo" }));
-		await user.type(screen.getByLabelText("Nome"), "Mochila");
-		await user.type(screen.getByLabelText("Preço"), "25");
+		await user.type(screen.getByLabelText(/^Nome/), "Mochila");
+		await user.type(screen.getByLabelText(/^Preço/), "25");
 		const file = new File(["img"], "mochila.png", { type: "image/png" });
 		await user.upload(screen.getByLabelText("Imagem"), file);
 		await user.click(screen.getByText("Guardar"));
@@ -262,8 +262,8 @@ describe("EquipmentItemsTab", () => {
 
 		render(<EquipmentItemsTab />);
 		await user.click(await screen.findByRole("button", { name: "Novo artigo" }));
-		await user.type(screen.getByLabelText("Nome"), "Mochila");
-		await user.type(screen.getByLabelText("Preço"), "25");
+		await user.type(screen.getByLabelText(/^Nome/), "Mochila");
+		await user.type(screen.getByLabelText(/^Preço/), "25");
 		await user.upload(
 			screen.getByLabelText("Imagem"),
 			new File(["img"], "mochila.png", { type: "image/png" }),
