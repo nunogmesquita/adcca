@@ -2,7 +2,6 @@ package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
-import java.time.Instant
 import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
@@ -10,7 +9,6 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
-import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
@@ -18,8 +16,6 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.error.Messages
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
-import pt.adcca.model.Coach
-import pt.adcca.model.CoachKind
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
@@ -28,8 +24,6 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.CoachChildRepository
-import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
@@ -49,9 +43,6 @@ class AthleteControllerIT : IntegrationTestBase() {
     private lateinit var parentRepository: ParentRepository
 
     @Autowired
-    private lateinit var coachChildRule: pt.adcca.service.CoachChildRule
-
-    @Autowired
     private lateinit var athleteRepository: AthleteRepository
 
     @Autowired
@@ -60,52 +51,9 @@ class AthleteControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var objectMapper: ObjectMapper
 
-    @Autowired
-    private lateinit var coachRepository: CoachRepository
-
-    @Autowired
-    private lateinit var coachChildRepository: CoachChildRepository
-
     @BeforeEach
     fun setupSeason() {
         seasonRepository.saveAndFlush(Season(name = "2026/2027", isActive = true))
-        activityRepository.save(
-            Activity(
-                sport = "Futsal",
-                level = "PETIZES",
-                season = "2026/2027",
-                price = BigDecimal("30.00"),
-                location = "Pavilhão",
-                birthYears = (2005..2020).toList(),
-                program = "Regular",
-            ),
-        )
-        if (activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Xadrez", "INICIACAO").isEmpty()) {
-            activityRepository.save(
-                Activity(
-                    sport = "Xadrez",
-                    level = "INICIACAO",
-                    season = "2026/2027",
-                    price = BigDecimal("20.00"),
-                    location = "Sala Xadrez",
-                    birthYears = (2005..2020).toList(),
-                    program = "Regular",
-                ),
-            )
-        }
-        if (activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Voleibol", "MINIS").isEmpty()) {
-            activityRepository.save(
-                Activity(
-                    sport = "Voleibol",
-                    level = "MINIS",
-                    season = "2026/2027",
-                    price = BigDecimal("28.00"),
-                    location = "Pavilhão",
-                    birthYears = (2005..2020).toList(),
-                    program = "Regular",
-                ),
-            )
-        }
     }
 
     // --- Athletes ---
@@ -738,402 +686,6 @@ class AthleteControllerIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$") { isArray() }
             }
-    }
-
-    @Test
-    fun `Should create enrollment via admin endpoint`() {
-        val requestBody = mapOf(
-            "athlete" to mapOf(
-                "name" to "IT Atleta Teste",
-                "birthDate" to "2016-05-20",
-                "gender" to "F",
-                "schoolYear" to "ANO_5",
-                "isCaldinhasStudent" to true,
-            ),
-            "parent" to mapOf(
-                "name" to "IT Pai Teste",
-                "email" to "it-pai-${System.nanoTime()}@example.com",
-                "phone" to "912000001",
-                "relation" to "PAI",
-                "whatsAppConsent" to false,
-            ),
-            "selections" to listOf(
-                mapOf("sport" to "Futsal", "level" to "PETIZES"),
-            ),
-            "isCoachChild" to false,
-            "observations" to "Criado via IT",
-        )
-
-        mockMvc.post("/api/v1/admin/enrollments") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(requestBody)
-        }.andExpect {
-            status { isCreated() }
-            jsonPath("$.id") { exists() }
-            jsonPath("$.athlete.name") { value("IT Atleta Teste") }
-            jsonPath("$.parentName") { value("IT Pai Teste") }
-            jsonPath("$.season") { value("2026/2027") }
-            jsonPath("$.selections.length()") { value(1) }
-            jsonPath("$.selections[0].sport") { value("Futsal") }
-            jsonPath("$.selections[0].level") { value("PETIZES") }
-        }
-    }
-
-    @Test
-    fun `Should link the athlete to a coach and give the guardian the coach-child discount`() {
-        val coach = coachRepository.saveAndFlush(Coach(name = "Rui Treinador", kind = CoachKind.COACH))
-        val email = "it-coach-pai-${System.nanoTime()}@example.com"
-        val requestBody = mapOf(
-            "athlete" to mapOf(
-                "name" to "IT Filho Treinador",
-                "birthDate" to "2016-05-20",
-                "gender" to "M",
-                "schoolYear" to "ANO_5",
-                "isCaldinhasStudent" to false,
-            ),
-            "parent" to mapOf(
-                "name" to "IT Pai Treinador",
-                "email" to email,
-                "phone" to "912000003",
-                "relation" to "PAI",
-                "whatsAppConsent" to false,
-            ),
-            "selections" to listOf(mapOf("sport" to "Futsal", "level" to "PETIZES")),
-            "isCoachChild" to false,
-            "coachId" to coach.id.toString(),
-        )
-
-        val response = mockMvc.post("/api/v1/admin/enrollments") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(requestBody)
-        }.andExpect { status { isCreated() } }.andReturn().response.contentAsString
-
-        val athleteId = java.util.UUID.fromString(objectMapper.readTree(response)["athlete"]["id"].asText())
-        org.junit.jupiter.api.Assertions.assertTrue(
-            coachChildRepository.existsByCoachIdAndAthleteId(coach.id!!, athleteId),
-        )
-        org.junit.jupiter.api.Assertions.assertTrue(
-            coachChildRule.applies(parentRepository.findByEmail(email).get()),
-        )
-    }
-
-    @Test
-    fun `Should create enrollment with multiple selections`() {
-        val requestBody = mapOf(
-            "athlete" to mapOf(
-                "name" to "IT Multi Atleta",
-                "birthDate" to "2015-01-15",
-                "gender" to "M",
-                "schoolYear" to "ANO_6",
-                "isCaldinhasStudent" to false,
-            ),
-            "parent" to mapOf(
-                "name" to "IT Multi Pai",
-                "email" to "it-multi-${System.nanoTime()}@example.com",
-                "phone" to "913000002",
-                "relation" to "MAE",
-                "whatsAppConsent" to true,
-            ),
-            "selections" to listOf(
-                mapOf("sport" to "Futsal", "level" to "PETIZES"),
-                mapOf("sport" to "Xadrez", "level" to "INICIACAO"),
-            ),
-            "isCoachChild" to false,
-        )
-
-        mockMvc.post("/api/v1/admin/enrollments") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(requestBody)
-        }.andExpect {
-            status { isCreated() }
-            jsonPath("$.selections.length()") { value(2) }
-        }
-    }
-
-    @Test
-    fun `Should return 400 when creating enrollment with invalid sport`() {
-        val requestBody = mapOf(
-            "athlete" to mapOf(
-                "name" to "IT Bad Sport",
-                "birthDate" to "2016-06-01",
-                "gender" to "M",
-                "schoolYear" to "ANO_3",
-                "isCaldinhasStudent" to false,
-            ),
-            "parent" to mapOf(
-                "name" to "IT Bad Parent",
-                "email" to "it-bad-${System.nanoTime()}@example.com",
-                "phone" to "914000003",
-                "relation" to "TUTOR",
-                "whatsAppConsent" to false,
-            ),
-            "selections" to listOf(
-                mapOf("sport" to "INVALID_SPORT", "level" to "TEST"),
-            ),
-            "isCoachChild" to false,
-        )
-
-        mockMvc.post("/api/v1/admin/enrollments") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(requestBody)
-        }.andExpect {
-            status { isBadRequest() }
-        }
-    }
-
-    @Test
-    fun `Should return 400 when creating enrollment with empty selections`() {
-        val requestBody = mapOf(
-            "athlete" to mapOf(
-                "name" to "IT Empty Sel",
-                "birthDate" to "2016-06-01",
-                "gender" to "F",
-                "schoolYear" to "ANO_2",
-                "isCaldinhasStudent" to false,
-            ),
-            "parent" to mapOf(
-                "name" to "IT Empty Parent",
-                "email" to "it-empty-${System.nanoTime()}@example.com",
-                "phone" to "915000004",
-                "relation" to "MAE",
-                "whatsAppConsent" to false,
-            ),
-            "selections" to emptyList<Any>(),
-            "isCoachChild" to false,
-        )
-
-        mockMvc.post("/api/v1/admin/enrollments") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(requestBody)
-        }.andExpect {
-            status { isBadRequest() }
-        }
-    }
-
-    @Test
-    fun `Should update enrollment via admin endpoint`() {
-        val parent = parentRepository.save(Parent(
-            name = "IT Update Parent",
-            email = "it-update-${System.nanoTime()}@example.com",
-            phone = "916000005",
-            relation = ParentRelation.PAI,
-            whatsAppConsent = false,
-        ))
-        val athlete = athleteRepository.save(Athlete(
-            name = "IT Update Atleta",
-            birthDate = LocalDate.of(2017, 4, 10),
-            gender = Gender.M,
-            schoolYear = "ANO_3",
-            isCaldinhasStudent = true,
-            parent = parent,
-        ))
-        val submission = enrollmentSubmissionRepository.save(EnrollmentSubmission(
-            athlete = athlete,
-            parent = parent,
-            season = "2026/2027",
-            consentCancel = true,
-            consentData = true,
-        ))
-
-        val updateBody = mapOf(
-            "athlete" to mapOf(
-                "name" to "IT Updated Atleta Name",
-                "birthDate" to "2017-04-10",
-                "gender" to "M",
-                "schoolYear" to "ANO_4",
-                "isCaldinhasStudent" to false,
-            ),
-            "parent" to mapOf(
-                "name" to "IT Updated Parent Name",
-                "email" to parent.email,
-                "phone" to "917000006",
-                "relation" to "MAE",
-                "whatsAppConsent" to true,
-            ),
-            "selections" to listOf(
-                mapOf("sport" to "Voleibol", "level" to "MINIS"),
-            ),
-            "isCoachChild" to true,
-        )
-
-        mockMvc.put("/api/v1/admin/enrollments/${submission.id}") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(updateBody)
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.athlete.name") { value("IT Updated Atleta Name") }
-            jsonPath("$.parentName") { value("IT Updated Parent Name") }
-            jsonPath("$.selections.length()") { value(1) }
-            jsonPath("$.selections[0].sport") { value("Voleibol") }
-        }
-    }
-
-    @Test
-    fun `Should keep the athlete's card validity when an enrollment is saved as it was read`() {
-        val validity = LocalDate.of(2027, 1, 20)
-        val renewalRequestedAt = Instant.parse("2026-12-01T10:00:00Z")
-        val parent = parentRepository.save(Parent(
-            name = "IT Validity Parent",
-            email = "it-validity-${System.nanoTime()}@example.com",
-            phone = "916000007",
-            relation = ParentRelation.MAE,
-        ))
-        val athlete = athleteRepository.save(
-            Athlete(
-                name = "IT Validity Atleta",
-                birthDate = LocalDate.of(2017, 4, 10),
-                gender = Gender.F,
-                parent = parent,
-            ).apply {
-                ccValidity = validity
-                ccRenewalRequestedAt = renewalRequestedAt
-            },
-        )
-        val submission = enrollmentSubmissionRepository.save(EnrollmentSubmission(
-            athlete = athlete,
-            parent = parent,
-            season = "2026/2027",
-            consentCancel = true,
-            consentData = true,
-        ))
-
-        // As the edit page does: every section saved sends back the whole athlete the list returned.
-        val enrollments = mockMvc.get("/api/v1/admin/enrollments").andReturn().response.contentAsString
-        val athleteAsRead = objectMapper.readTree(enrollments)
-            .first { it["id"].asText() == submission.id.toString() }["athlete"]
-        val updateBody = mapOf(
-            "athlete" to athleteAsRead,
-            "parent" to mapOf(
-                "name" to "IT Validity Parent Renamed",
-                "email" to parent.email,
-                "phone" to parent.phone,
-                "relation" to "MAE",
-                "whatsAppConsent" to false,
-            ),
-            "selections" to listOf(mapOf("sport" to "Futsal", "level" to "PETIZES")),
-            "isCoachChild" to false,
-        )
-
-        mockMvc.put("/api/v1/admin/enrollments/${submission.id}") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(updateBody)
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.parentName") { value("IT Validity Parent Renamed") }
-        }
-
-        val saved = athleteRepository.findById(athlete.id!!).orElseThrow()
-        assertEquals(validity, saved.ccValidity)
-        assertEquals(renewalRequestedAt, saved.ccRenewalRequestedAt)
-    }
-
-    @Test
-    fun `Should return 404 when updating non-existent enrollment`() {
-        val updateBody = mapOf(
-            "athlete" to mapOf(
-                "name" to "Ghost",
-                "birthDate" to "2016-01-01",
-                "gender" to "M",
-                "isCaldinhasStudent" to false,
-            ),
-            "parent" to mapOf(
-                "name" to "Ghost Parent",
-                "email" to "ghost@example.com",
-                "phone" to "918000007",
-                "relation" to "PAI",
-                "whatsAppConsent" to false,
-            ),
-            "selections" to listOf(
-                mapOf("sport" to "Futsal", "level" to "PETIZES"),
-            ),
-            "isCoachChild" to false,
-        )
-
-        mockMvc.put("/api/v1/admin/enrollments/00000000-0000-0000-0000-000000000000") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(updateBody)
-        }.andExpect {
-            status { isNotFound() }
-        }
-    }
-
-    @Test
-    fun `Should delete enrollment via admin endpoint`() {
-        val parent = parentRepository.save(Parent(
-            name = "IT Delete Parent",
-            email = "it-delete-${System.nanoTime()}@example.com",
-            phone = "919000008",
-            relation = ParentRelation.MAE,
-            whatsAppConsent = false,
-        ))
-        val athlete = athleteRepository.save(Athlete(
-            name = "IT Delete Atleta",
-            birthDate = LocalDate.of(2018, 8, 22),
-            gender = Gender.F,
-            schoolYear = "ANO_1",
-            isCaldinhasStudent = false,
-            parent = parent,
-        ))
-        val submission = enrollmentSubmissionRepository.save(EnrollmentSubmission(
-            athlete = athlete,
-            parent = parent,
-            season = "2026/2027",
-            consentCancel = true,
-            consentData = true,
-        ))
-
-        mockMvc.delete("/api/v1/admin/enrollments/${submission.id}")
-            .andExpect {
-                status { isOk() }
-                jsonPath("$.deleted") { value(true) }
-                jsonPath("$.message") { value("Inscrição eliminada com sucesso") }
-            }
-
-        mockMvc.get("/api/v1/admin/enrollments")
-            .andExpect {
-                status { isOk() }
-                jsonPath("$[?(@.id == '${submission.id}')]") { doesNotExist() }
-            }
-    }
-
-    @Test
-    fun `Should return 404 when deleting non-existent enrollment`() {
-        mockMvc.delete("/api/v1/admin/enrollments/00000000-0000-0000-0000-000000000000")
-            .andExpect {
-                status { isNotFound() }
-            }
-    }
-
-    @Test
-    fun `Should return 400 when creating enrollment with invalid zip code`() {
-        val requestBody = mapOf(
-            "athlete" to mapOf(
-                "name" to "IT Bad Zip",
-                "birthDate" to "2016-06-01",
-                "gender" to "M",
-                "schoolYear" to "ANO_3",
-                "isCaldinhasStudent" to false,
-                "zipCode" to "47000-01",
-            ),
-            "parent" to mapOf(
-                "name" to "IT Bad Zip Parent",
-                "email" to "it-bad-zip-${System.nanoTime()}@example.com",
-                "phone" to "914000099",
-                "relation" to "PAI",
-                "whatsAppConsent" to false,
-            ),
-            "selections" to listOf(
-                mapOf("sport" to "Futsal", "level" to "PETIZES"),
-            ),
-            "isCoachChild" to false,
-        )
-
-        mockMvc.post("/api/v1/admin/enrollments") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(requestBody)
-        }.andExpect {
-            status { isBadRequest() }
-        }
     }
 
     @Test

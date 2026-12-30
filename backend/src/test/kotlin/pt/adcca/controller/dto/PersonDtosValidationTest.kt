@@ -6,20 +6,20 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 
-class AdminEnrollmentDtosValidationTest {
+class PersonDtosValidationTest {
 
     private val validator = Validation.buildDefaultValidatorFactory().validator
 
     private val spacedCc = "12345678 9 ZZ4"
 
-    private fun athlete(cc: String?) = AdminAthleteRequest(
+    private fun athlete(cc: String?) = UpdateAthleteRequest(
         name = "Ana Silva",
         birthDate = LocalDate.of(2015, 3, 1),
         gender = "F",
         cc = cc,
     )
 
-    private fun parent(cc: String?) = AdminParentRequest(
+    private fun parent(cc: String?) = SaveParentRequest(
         name = "João Silva",
         email = "joao@example.com",
         phone = "912345678",

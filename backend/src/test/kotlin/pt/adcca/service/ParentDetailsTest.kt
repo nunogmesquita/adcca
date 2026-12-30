@@ -103,43 +103,6 @@ class ParentDetailsTest {
         assertEquals(ParentRelation.TUTOR, parent.relation)
     }
 
-    @Test
-    fun `keeping takes what was typed and leaves the rest as it is on file`() {
-        val onFile = Parent(
-            name = "Marta Costa",
-            email = "marta@example.com",
-            phone = "912345678",
-            nif = "501442600",
-            cc = "P4821937",
-            idDocumentType = IdDocumentType.PASSPORT,
-            ccValidity = LocalDate.of(2031, 5, 20),
-            relation = ParentRelation.MAE,
-            whatsAppConsent = true,
-        )
-        val blanks = ParentDetails(
-            name = "Marta Costa",
-            phone = "",
-            nif = " ",
-            cc = "",
-            idDocumentType = IdDocumentType.CITIZEN_CARD,
-            relation = ParentRelation.TUTOR,
-        )
-        val asOnFile = ParentDetails(
-            name = "Marta Costa",
-            phone = "912345678",
-            nif = "501442600",
-            cc = "P4821937",
-            idDocumentType = IdDocumentType.PASSPORT,
-            ccValidity = LocalDate.of(2031, 5, 20),
-            relation = ParentRelation.TUTOR,
-            whatsAppConsent = true,
-        )
-
-        assertEquals(asOnFile, blanks.keeping(onFile))
-        val typed = asOnFile.copy(phone = "919876543", cc = "30042118 5 ZW1", idDocumentType = IdDocumentType.CITIZEN_CARD)
-        assertEquals(typed, typed.keeping(onFile))
-    }
-
     private data class TestParentFields(
         override val name: String,
         override val email: String,

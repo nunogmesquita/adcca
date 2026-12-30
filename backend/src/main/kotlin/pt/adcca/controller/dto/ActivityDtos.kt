@@ -1,22 +1,17 @@
 package pt.adcca.controller.dto
 
-import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.Valid
-import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
-import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.util.UUID
 import pt.adcca.error.Messages
 import pt.adcca.model.Activity
 import pt.adcca.model.enums.CourtShare
-import pt.adcca.model.enums.IdDocumentType
 import pt.adcca.model.enums.SchoolYear
 import pt.adcca.model.enums.Weekday
 import pt.adcca.model.ScheduleSlot
@@ -209,46 +204,15 @@ data class DeleteActivityResponse(
 
 data class EnrollmentSubmissionAdminResponse(
     val id: String,
-    val athlete: AthleteAdminResponse,
-    val parentName: String,
-    val parentEmail: String,
-    val parentPhone: String?,
-    val parentNif: String?,
-    val parentCc: String?,
-    val parentIdDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
-    val parentCcValidity: String?,
-    val parentRelation: String,
-    val whatsAppConsent: Boolean,
-    val observations: String?,
-    val season: String,
-    val selections: List<EnrollmentSelectionAdmin>,
-    val isCoachChild: Boolean,
-    val createdAt: String,
     val athleteId: String,
+    val season: String,
+    val createdAt: String,
     /** Made by the club, so it is nothing a parent sent and Inscrições leaves it out. */
     val byClub: Boolean,
+    /** Its activities as they are today. */
+    val selections: List<EnrollmentSelectionAdmin>,
     /** What the parent sent, as the SubmissionSnapshot kept it; as it is now when no copy was kept. */
     val sent: Map<String, Any?>,
-)
-
-data class AthleteAdminResponse(
-    val id: String,
-    val name: String,
-    val birthDate: String,
-    val gender: String,
-    val schoolYear: String?,
-    val phone: String?,
-    val nif: String?,
-    val cc: String?,
-    val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
-    val ccValidity: String?,
-    val address: String?,
-    val zipCode: String?,
-    val city: String?,
-    val height: Int?,
-    val weight: Int?,
-    @get:JsonProperty("isCaldinhasStudent")
-    val isCaldinhasStudent: Boolean,
 )
 
 data class EnrollmentSelectionAdmin(
@@ -257,149 +221,6 @@ data class EnrollmentSelectionAdmin(
     val level: String,
     /** ACTIVE, WAITLISTED, CANCELLED or COMPLETED. */
     val status: String,
-)
-
-// --- Admin Enrollment CRUD DTOs ---
-
-data class CreateAdminEnrollmentRequest(
-    @field:Valid
-    @field:NotNull(message = Messages.ENROLLMENT_ATHLETE_DATA_REQUIRED)
-    var athlete: AdminAthleteRequest,
-
-    @field:Valid
-    @field:NotNull(message = Messages.PARENT_DATA_REQUIRED)
-    var parent: AdminParentRequest,
-
-    @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
-    val selections: List<@Valid AdminEnrollmentSelectionRequest>,
-
-    @field:NotNull(message = Messages.ENROLLMENT_COACH_CHILD_INFO_REQUIRED)
-    var isCoachChild: Boolean,
-
-    val observations: String? = null,
-
-    /** When set, the enrollment is added to this existing athlete instead of creating a new one. */
-    val athleteId: UUID? = null,
-
-    /** The coach this athlete is a son or daughter of. */
-    val coachId: UUID? = null,
-
-    /** Ticked by the admin when the guardian authorised image use; unticked leaves it unasked. */
-    val imageConsent: Boolean = false,
-)
-
-data class UpdateAdminEnrollmentRequest(
-    @field:Valid
-    @field:NotNull(message = Messages.ENROLLMENT_ATHLETE_DATA_REQUIRED)
-    var athlete: AdminAthleteRequest,
-
-    @field:Valid
-    @field:NotNull(message = Messages.PARENT_DATA_REQUIRED)
-    var parent: AdminParentRequest,
-
-    @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
-    val selections: List<@Valid AdminEnrollmentSelectionRequest>,
-
-    @field:NotNull(message = Messages.ENROLLMENT_COACH_CHILD_INFO_REQUIRED)
-    var isCoachChild: Boolean,
-
-    val observations: String? = null,
-)
-
-data class AdminAthleteRequest(
-    @field:NotBlank(message = Messages.NAME_REQUIRED)
-    @field:Size(max = 255)
-    override val name: String,
-
-    @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
-    @field:Past(message = Messages.ATHLETE_BIRTH_DATE_PAST)
-    override var birthDate: LocalDate,
-
-    @field:NotBlank(message = Messages.GENDER_REQUIRED)
-    @field:Pattern(regexp = "^[MF]$", message = Messages.ATHLETE_GENDER_INVALID)
-    override val gender: String,
-
-    @field:Size(max = 50)
-    override val schoolYear: String? = null,
-
-    @field:Size(max = 9)
-    override val nif: String? = null,
-
-    @field:Size(max = 14)
-    override val cc: String? = null,
-    override val idDocumentType: IdDocumentType? = null,
-
-    override val ccValidity: LocalDate? = null,
-
-    @field:Size(max = 255)
-    override val address: String? = null,
-
-    @field:Size(max = 10)
-    @field:Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = Messages.ATHLETE_ZIP_CODE_INVALID)
-    override val zipCode: String? = null,
-
-    @field:Size(max = 100)
-    override val city: String? = null,
-
-    @field:Size(max = 9)
-    override val phone: String? = null,
-
-    @field:Positive(message = Messages.ATHLETE_HEIGHT_POSITIVE)
-    override val height: Int? = null,
-
-    @field:Positive(message = Messages.ATHLETE_WEIGHT_POSITIVE)
-    override val weight: Int? = null,
-
-    @JsonProperty("isCaldinhasStudent")
-    override val isCaldinhasStudent: Boolean = false,
-
-    @JsonProperty("isEducatorChild")
-    override val isEducatorChild: Boolean? = null,
-) : AthleteFieldsRequest
-
-data class AdminParentRequest(
-    @field:NotBlank(message = Messages.NAME_REQUIRED)
-    @field:Size(max = 255)
-    override val name: String,
-
-    @field:NotBlank(message = Messages.PARENT_EMAIL_REQUIRED)
-    @field:Email(message = Messages.PARENT_EMAIL_INVALID)
-    @field:Size(max = 255)
-    override val email: String,
-
-    @field:NotBlank(message = Messages.ENROLLMENT_CONTACT_REQUIRED)
-    override val phone: String,
-
-    @field:Size(max = 9)
-    override val nif: String? = null,
-
-    @field:Size(max = 14)
-    override val cc: String? = null,
-    override val idDocumentType: IdDocumentType? = null,
-
-    override val ccValidity: LocalDate? = null,
-
-    @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
-    @field:Pattern(
-        regexp = "^(PAI|MAE|TUTOR|OUTRO)$",
-        message = Messages.PARENT_RELATION_INVALID,
-    )
-    override val relation: String,
-
-    override val whatsAppConsent: Boolean = false,
-) : ParentFields
-
-data class AdminEnrollmentSelectionRequest(
-    @field:NotBlank(message = Messages.SPORT_REQUIRED)
-    val sport: String,
-
-    @field:NotBlank(message = Messages.LEVEL_REQUIRED)
-    val level: String,
-)
-
-data class DeleteEnrollmentResponse(
-    val deleted: Boolean,
-    val message: String,
 )
 
 // --- Activity Enrolled Athletes ---
