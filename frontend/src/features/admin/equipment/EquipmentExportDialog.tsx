@@ -1,42 +1,48 @@
 import { useMemo, useState } from "react";
-import type { EquipmentOrderResponse } from "@/api/equipment";
 import { SelectField } from "@/components/form";
 import { downloadCsv } from "@/components/table/csv";
 import { type ExportColumn, printTable } from "@/components/table/ExportDialog";
 import { Button } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { byName } from "@/utils/portugueseOrder";
-import { itemName, orderedText, orderStatusOptions, recipientOf } from "./orderLists";
+import type { OrderExport } from "./orderExport";
+import { itemName, orderedText } from "./orderLists";
 
 type ExportMode = "per-order" | "per-item";
 
-interface EquipmentExportDialogProps {
-	open: boolean;
-	onClose: () => void;
-	orders: EquipmentOrderResponse[];
+interface EquipmentExportDialogProps extends OrderExport {
+	readonly open: boolean;
+	readonly onClose: () => void;
 }
 
+/**
+ * "Exportar detalhado" of either list of orders: one row per order, or how many of each article all
+ * of them come to, printed or as a CSV.
+ */
 export function EquipmentExportDialog({
 	open,
 	onClose,
+	title,
+	fileName,
+	ownerColumns,
+	sections,
 	orders,
-}: Readonly<EquipmentExportDialogProps>) {
+}: EquipmentExportDialogProps) {
 	const [mode, setMode] = useState<ExportMode>("per-order");
-	const [statusFilter, setStatusFilter] = useState("");
+	const [section, setSection] = useState("");
 
 	const filteredOrders = useMemo(() => {
-		if (!statusFilter) return orders;
-		return orders.filter((o) => o.status === statusFilter);
-	}, [orders, statusFilter]);
+		if (!section) return orders;
+		return orders.filter((o) => o.section === section);
+	}, [orders, section]);
 
 	// Mode A: per order
 	const perOrderColumns: ExportColumn[] = [
-		{ key: "recipient", label: t("admin.equipment.exportColumns.recipient") },
+		...ownerColumns,
 		{ key: "items", label: t("admin.equipment.exportColumns.items") },
 		{ key: "status", label: t("admin.equipment.exportColumns.status") },
 		{ key: "delivered", label: t("admin.equipment.exportColumns.delivered") },
@@ -47,14 +53,14 @@ export function EquipmentExportDialog({
 	const perOrderData = useMemo(
 		() =>
 			filteredOrders.map((order) => ({
-				recipient: recipientOf(order),
+				...order.owner,
 				items: orderedText(order.items),
-				status: statusLabel("equipmentOrder", order.status),
+				status: order.status,
 				delivered: order.items
 					.filter((i) => i.delivered)
 					.map((i) => (i.deliveredOn ? `${itemName(i)} ${formatDate(i.deliveredOn)}` : itemName(i)))
 					.join(", "),
-				paymentStatus: statusLabel("equipmentPayment", order.paymentStatus ?? "NOT_INVOICED"),
+				paymentStatus: order.payment,
 				total: money(order.totalAmount),
 			})),
 		[filteredOrders],
@@ -100,7 +106,7 @@ export function EquipmentExportDialog({
 	function handleExport() {
 		const columns = mode === "per-order" ? perOrderColumns : perItemColumns;
 		const data: Record<string, string>[] = mode === "per-order" ? perOrderData : perItemData;
-		printTable(t("admin.equipment.title"), columns, data, ["imageUrl"]);
+		printTable(title, columns, data, ["imageUrl"]);
 		onClose();
 	}
 
@@ -108,7 +114,7 @@ export function EquipmentExportDialog({
 		const columns = mode === "per-order" ? perOrderColumns : perItemColumns;
 		const data: Record<string, string>[] = mode === "per-order" ? perOrderData : perItemData;
 		downloadCsv(
-			`equipamentos_${mode}_${todayIso()}.csv`,
+			`${fileName}_${mode}_${todayIso()}.csv`,
 			columns.map((c) => c.label),
 			data.map((row) => columns.map((c) => row[c.key] ?? "")),
 		);
@@ -138,9 +144,9 @@ export function EquipmentExportDialog({
 				{/* Status filter */}
 				<SelectField
 					label={t("admin.equipment.exportStatusFilter")}
-					value={statusFilter}
-					options={orderStatusOptions}
-					onChange={setStatusFilter}
+					value={section}
+					options={sections}
+					onChange={setSection}
 					nullable
 					nullLabel={t("common.all")}
 				/>
