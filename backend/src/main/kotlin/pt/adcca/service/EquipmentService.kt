@@ -18,6 +18,8 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EquipmentItemRepository
 import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.EquipmentOrderRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.findActiveName
 
 /** Most units of one item a single kit can hold. */
 const val MAX_KIT_ITEM_QUANTITY = 10
@@ -31,6 +33,7 @@ class EquipmentService(
     private val activityRepository: ActivityRepository,
     private val documentService: DocumentService,
     private val equipmentOrderRepository: EquipmentOrderRepository,
+    private val seasonRepository: SeasonRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -48,21 +51,15 @@ class EquipmentService(
         equipmentItemRepository.findBySportAndLevel(sport, level)
 
     /**
-     * The kits of the athlete's active enrollments (one per distinct activity kit, with its active
-     * items) plus every active item that belongs to no kit.
+     * The kits of the athlete's activities (one per distinct activity kit, with its active items) plus
+     * every active item, to buy on its own.
      */
     @Transactional(readOnly = true)
     fun findItemsForAthlete(athleteId: UUID): ItemsForAthlete {
         athleteRepository.findById(athleteId)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
 
-        val activeEnrollments = enrollmentRepository.findByAthleteId(athleteId)
-            .filter { it.status == EnrollmentStatus.ACTIVE }
-        if (activeEnrollments.isEmpty()) {
-            throw BadRequestException(Messages.ACTIVE_ENROLLMENTS_NOT_FOUND)
-        }
-
-        val kits = activeEnrollments.mapNotNull { it.activity.kit?.name }.distinct()
+        val kits = activitiesToEquip(athleteId).mapNotNull { it.kit?.name }.distinct()
             .let { names -> if (names.isEmpty()) emptyList() else kitGroupRepository.findAllWithItemsByName(names) }
             .sortedBy { it.name }
             .map { group ->
@@ -76,6 +73,15 @@ class EquipmentService(
             .filter { it.items.isNotEmpty() }
 
         return ItemsForAthlete(kits = kits, extras = equipmentItemRepository.findByActiveTrueOrderBySortOrderAsc())
+    }
+
+    /** The athlete's activities this season, or in the latest one they have any in when they have not renewed. */
+    private fun activitiesToEquip(athleteId: UUID): List<Activity> {
+        val bySeason = enrollmentRepository.findByAthleteId(athleteId)
+            .filter { it.status == EnrollmentStatus.ACTIVE }
+            .groupBy({ it.activity.season }, { it.activity })
+        if (bySeason.isEmpty()) throw BadRequestException(Messages.ACTIVE_ENROLLMENTS_NOT_FOUND)
+        return bySeason[seasonRepository.findActiveName()] ?: bySeason.getValue(bySeason.keys.max())
     }
 
     /** Every kit with its items loaded. */
