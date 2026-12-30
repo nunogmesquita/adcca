@@ -2962,7 +2962,6 @@ export const pt = {
 				parentName: "Nome do EE",
 				parentEmail: "Email do EE",
 				parentPhone: "Contacto do EE",
-				observations: "Observações",
 				submitLabel: "Criar inscrição",
 			},
 			editionForm: {
@@ -3106,8 +3105,6 @@ export const pt = {
 				sectionAthlete: "Atleta",
 				sectionParent: "Encarregado de educação",
 				sectionChild: "Criança",
-				sectionObservations: "Observações",
-				observationsPlaceholder: "Opcional",
 				athleteRequired: "É necessário selecionar um atleta.",
 				parentRequired: "É necessário selecionar um encarregado de educação.",
 			},

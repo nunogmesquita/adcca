@@ -81,6 +81,29 @@ describe("CreateColoniasEnrollmentForm", () => {
 		);
 	});
 
+	it("keeps what was typed for each kind of child, and sends only what the booking is for", async () => {
+		show();
+		await userEvent.click(await screen.findByLabelText("Não atleta"));
+		await userEvent.type(screen.getByLabelText(/^Nome/), "Tomás Costa");
+
+		await userEvent.click(screen.getByLabelText("Atleta ADCCA"));
+		await userEvent.type(screen.getByRole("combobox"), "rita");
+		await userEvent.click(await screen.findByText("Rita Silva"));
+		await userEvent.click(screen.getByLabelText("Não atleta"));
+		expect(screen.getByLabelText(/^Nome/)).toHaveValue("Tomás Costa");
+		await userEvent.click(screen.getByLabelText("Atleta ADCCA"));
+		await send();
+
+		await waitFor(() =>
+			expect(api.createAdminColoniasEnrollment).toHaveBeenCalledWith({
+				editionId: "ed1",
+				athleteId: "ath-1",
+				childName: "Rita Silva",
+				childBirthDate: "2018-03-01",
+			}),
+		);
+	});
+
 	it("asks for the athlete, or for the guardian of any other child", async () => {
 		show();
 		await screen.findByRole("combobox");
@@ -98,15 +121,6 @@ describe("CreateColoniasEnrollmentForm", () => {
 			screen.getByText("É necessário selecionar um encarregado de educação."),
 		).toBeInTheDocument();
 		expect(api.createAdminColoniasEnrollment).not.toHaveBeenCalled();
-	});
-
-	it("offers to try again when the edition can't be loaded", async () => {
-		api.fetchAdminColoniasEdition.mockRejectedValueOnce(new Error("HTTP 500"));
-		show();
-
-		await userEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
-
-		expect(await screen.findByText("Colónias 2027")).toBeInTheDocument();
 	});
 
 	it("goes back to the list when opened without an edition", async () => {

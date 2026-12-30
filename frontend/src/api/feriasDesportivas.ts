@@ -70,7 +70,6 @@ export interface FeriasDesportivasEdition {
 
 export interface CreateFeriasDesportivasEnrollmentRequest {
 	editionId: string;
-	parentId?: string;
 	athleteId?: string;
 	childName: string;
 	childBirthDate: string;
@@ -82,14 +81,6 @@ export interface CreateFeriasDesportivasEnrollmentRequest {
 	siblingDiscount?: boolean;
 	/** A new child's "son or daughter of an educator of the Colégio". */
 	educatorChild?: boolean | null;
-	/** Brothers and sisters signed up on the same form: linked and paid together. */
-	siblings?: {
-		childName: string;
-		childBirthDate: string;
-		childNif: string;
-		educatorChild: boolean | null;
-		selectedDays: string[];
-	}[];
 	parentName?: string;
 	parentEmail?: string;
 	parentPhone?: string;

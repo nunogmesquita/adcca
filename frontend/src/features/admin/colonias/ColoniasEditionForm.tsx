@@ -8,8 +8,9 @@ import {
 } from "@/api/adminColonias";
 import type { ColoniasEdition } from "@/api/colonias";
 import { CheckboxField, Field, FormSection } from "@/components/form";
-import { Alert, Button, ConfirmDialog, LoadError, LoadingState } from "@/components/ui";
+import { Alert, Button, ConfirmDialog } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { AdminPageLoad } from "@/features/admin/shared/AdminPageLoad";
 import { useAction } from "@/hooks/useAction";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useAsync } from "@/hooks/useAsync";
@@ -21,11 +22,7 @@ export function ColoniasEditionForm() {
 	const saved = useAsync(() => fetchAdminColoniasEdition(id as string), [id], Boolean(id));
 
 	if (id && saved.status !== "ready") {
-		return (
-			<div className="max-w-4xl">
-				{saved.status === "error" ? <LoadError onRetry={saved.reload} /> : <LoadingState />}
-			</div>
-		);
+		return <AdminPageLoad load={saved} />;
 	}
 	return <EditionForm key={id} edition={saved.data} />;
 }

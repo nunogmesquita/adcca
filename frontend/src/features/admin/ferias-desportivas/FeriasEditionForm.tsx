@@ -18,9 +18,10 @@ import {
 import { fetchSeasons } from "@/api/seasons";
 import { CheckboxField, Field, FileField, FormSection, SelectField } from "@/components/form";
 import { PercentToggle } from "@/components/form/PercentToggle";
-import { Button, LoadError, LoadingState } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { AdminPageLoad } from "@/features/admin/shared/AdminPageLoad";
 import { useAsync } from "@/hooks/useAsync";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
@@ -44,11 +45,7 @@ export function FeriasEditionForm() {
 	const saved = useAsync(() => fetchAdminFeriasEdition(id as string), [id], Boolean(id));
 
 	if (id && saved.status !== "ready") {
-		return (
-			<div className="max-w-4xl">
-				{saved.status === "error" ? <LoadError onRetry={saved.reload} /> : <LoadingState />}
-			</div>
-		);
+		return <AdminPageLoad load={saved} />;
 	}
 	return <EditionForm key={id} edition={saved.data} />;
 }
