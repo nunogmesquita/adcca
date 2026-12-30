@@ -83,8 +83,8 @@ class AthleteService(
     }
 
     /**
-     * The athletes of [season], each with what they pay in it. The active season also lists current
-     * athletes with no enrollment in it yet. A season other than the active one is
+     * The athletes of [season], each with their sports and what they pay in it. The active season also
+     * lists current athletes with no enrollment in it yet. A season other than the active one is
      * history ([historical]): it lists everyone enrolled in it, archived since or not, with what they
      * had in that season, not their state today.
      */
@@ -114,8 +114,8 @@ class AthleteService(
         return allAthletes.map { athlete ->
             val athleteId = athlete.id!!
             val allEnrollments = enrollmentsByAthlete[athleteId].orEmpty()
-                .filter { !historical || it.activity.season == season }
-            val activeEnrollments = allEnrollments.filter { it.status == EnrollmentStatus.ACTIVE }
+            val seasonEnrollments = allEnrollments.filter { it.activity.season == season }
+            val activeEnrollments = seasonEnrollments.filter { it.status == EnrollmentStatus.ACTIVE }
             val activeSports = activeEnrollments.map { it.activity.sport }.distinct()
             val futsalLevel = activeEnrollments
                 .firstOrNull { it.activity.sport == "Futsal" }
@@ -123,9 +123,8 @@ class AthleteService(
 
             val siblings = siblingsByAthlete[athleteId].orEmpty()
 
-            val billed = activeEnrollments.filter { it.activity.season == season }
             val discountContext = DiscountContext(
-                activeEnrollmentCount = billed.size,
+                activeEnrollmentCount = activeEnrollments.size,
                 // As the invoices count them; a past season's list, archived since or not.
                 hasSibling = siblings.any { it.id in inSeason && (historical || it.deletedAt == null) },
                 isCoachChild = coachChildByParent.getOrPut(
@@ -133,7 +132,7 @@ class AthleteService(
                 ) { coachChildRule.applies(athlete.parent) },
                 isEducatorChild = athlete.isEducatorChild,
             )
-            val totalMonthlyFee = monthlyFeeService.standardFee(athlete, billed, settings, discountContext)
+            val totalMonthlyFee = monthlyFeeService.standardFee(athlete, activeEnrollments, settings, discountContext)
                 .takeUnless { it.isEmpty }?.total
 
             AthleteListResponse(
@@ -147,12 +146,12 @@ class AthleteService(
                 isEducatorChild = athlete.isEducatorChild,
                 parentName = athlete.parent.name,
                 parentEmail = athlete.parent.email,
-                enrollmentCount = allEnrollments.size,
+                enrollmentCount = if (historical) seasonEnrollments.size else allEnrollments.size,
                 activeSports = activeSports,
                 siblingCount = siblings.size,
                 futsalLevel = futsalLevel,
                 totalMonthlyFee = totalMonthlyFee,
-                status = deriveStatus(athlete, allEnrollments, ignoreArchive = historical),
+                status = deriveStatus(athlete, seasonEnrollments, ignoreArchive = historical),
                 deletedAt = athlete.deletedAt?.toString(),
                 ccStatus = ccStatuses[athleteId],
                 photoUrl = photoUrls[athleteId],

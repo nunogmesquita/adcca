@@ -64,9 +64,6 @@ class ParentServiceTest {
     private lateinit var athleteRepository: AthleteRepository
 
     @Mock
-    private lateinit var enrollmentRepository: pt.adcca.repository.EnrollmentRepository
-
-    @Mock
     private lateinit var monthlyFeeService: MonthlyFeeService
 
     @Mock
@@ -298,6 +295,35 @@ class ParentServiceTest {
         // Then
         assertEquals(1, result.athletes.size)
         assertEquals(listOf("Futsal"), result.athletes[0].activeSports)
+    }
+
+    @Test
+    fun `a co-guarded child's sports are the active season's`() {
+        // Given
+        val coGuardian = createParent("Rui Costa", "rui@example.com")
+        val child = createAthlete("Tomás Silva", createParent("Maria Silva", "maria@example.com"))
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = java.math.BigDecimal("30.00"),
+            location = "Pavilhão",
+        )
+        val enrollment = Enrollment(
+            submission = EnrollmentSubmission(athlete = child, parent = child.parent, season = "2026/2027"),
+            athlete = child,
+            activity = activity,
+        )
+        whenever(parentRepository.findActiveById(coGuardian.id!!)).thenReturn(Optional.of(coGuardian))
+        whenever(coGuardianRepository.findByParentId(coGuardian.id!!))
+            .thenReturn(listOf(pt.adcca.model.AthleteCoGuardian(athlete = child, parent = coGuardian)))
+        whenever(monthlyFeeService.activeEnrollments(child, "2026/2027")).thenReturn(listOf(enrollment))
+
+        // When
+        val result = parentService.getParentById(coGuardian.id!!)
+
+        // Then
+        assertEquals(listOf("Futsal"), result.coGuardedAthletes.single().activeSports)
     }
 
     @Test

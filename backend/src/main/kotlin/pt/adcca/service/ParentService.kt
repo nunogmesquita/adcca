@@ -21,14 +21,12 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
-import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.Parent
 import pt.adcca.model.ParentChangeActor
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.AthleteCoGuardianRepository
 import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.findActiveName
@@ -41,7 +39,6 @@ import pt.adcca.service.identity.setIdDocument
 class ParentService(
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
-    private val enrollmentRepository: EnrollmentRepository,
     private val monthlyFeeService: MonthlyFeeService,
     private val coachChildRule: CoachChildRule,
     private val settingsService: SettingsService,
@@ -316,7 +313,7 @@ class ParentService(
             archivedAthletes = archived.map {
                 mapAthleteToDetailResponse(it, season, settings).copy(photoUrl = photos[it.id])
             },
-            coGuardedAthletes = coGuardedAthletes(parent.id!!),
+            coGuardedAthletes = coGuardedAthletes(parent.id!!, season),
             documents = mapParentDocuments(parent.id!!),
             createdAt = parent.createdAt.toString(),
             deletedAt = parent.deletedAt?.toString(),
@@ -324,8 +321,8 @@ class ParentService(
         )
     }
 
-    /** The current athletes [parentId] co-guards, each with their main guardian. */
-    private fun coGuardedAthletes(parentId: UUID): List<CoGuardedAthleteResponse> {
+    /** The current athletes [parentId] co-guards, each with their sports in [season] and their main guardian. */
+    private fun coGuardedAthletes(parentId: UUID, season: String?): List<CoGuardedAthleteResponse> {
         val athletes = coGuardianRepository.findByParentId(parentId).map { it.athlete }
             .filter { it.deletedAt == null }
             .sortedBy { it.name }
@@ -334,8 +331,7 @@ class ParentService(
             CoGuardedAthleteResponse(
                 id = athlete.id.toString(),
                 name = athlete.name,
-                activeSports = enrollmentRepository.findByAthleteIdIn(listOf(athlete.id!!))
-                    .filter { it.status == EnrollmentStatus.ACTIVE }
+                activeSports = monthlyFeeService.activeEnrollments(athlete, season)
                     .map { it.activity.sport }
                     .distinct(),
                 mainGuardianId = athlete.parent.id.toString(),

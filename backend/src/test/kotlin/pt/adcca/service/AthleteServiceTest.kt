@@ -214,11 +214,15 @@ class AthleteServiceTest {
         return enrollment
     }
 
-    private fun createActivity(sport: String = "Xadrez", level: String = "BENJAMINS"): Activity {
+    private fun createActivity(
+        sport: String = "Xadrez",
+        level: String = "BENJAMINS",
+        season: String = "2026/2027",
+    ): Activity {
         val activity = Activity(
             sport = sport,
             level = level,
-            season = "2026/2027",
+            season = season,
             price = BigDecimal("28.00"),
             location = "Pavilhão",
         )
@@ -373,21 +377,10 @@ class AthleteServiceTest {
         val parent = createParent()
         val athlete = createAthlete(parent = parent)
 
-        val submission1 = createSubmission(athlete = athlete, season = "2025/2026")
-        val enrollment1 = createEnrollment(
-            submission = submission1,
-            athlete = athlete,
-            sport = "Futsal",
-        )
-        submission1.enrollments.add(enrollment1)
-
-        val submission2 = createSubmission(athlete = athlete, season = "2026/2027")
-        val enrollment2 = createEnrollment(
-            submission = submission2,
-            athlete = athlete,
-            sport = "Futsal",
-        )
-        submission2.enrollments.add(enrollment2)
+        val submission = createSubmission(athlete = athlete)
+        val enrollment1 = createEnrollment(submission = submission, athlete = athlete, sport = "Futsal")
+        val enrollment2 = createEnrollment(submission = submission, athlete = athlete, sport = "Futsal")
+        submission.enrollments.addAll(listOf(enrollment1, enrollment2))
 
         whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete))
         stubEnrollments(enrollment1, enrollment2)
@@ -398,6 +391,40 @@ class AthleteServiceTest {
         // Then
         assertEquals(1, result[0].activeSports.size)
         assertEquals("Futsal", result[0].activeSports[0])
+    }
+
+    @Test
+    fun `an athlete's sports and futsal level are the season's, and none before they renew`() {
+        // Given
+        val parent = createParent()
+        val renewed = createAthlete(name = "Renewed", parent = parent)
+        val notRenewed = createAthlete(name = "Not Renewed", parent = parent)
+        fun enrolled(athlete: Athlete, sport: String, level: String, season: String) = createEnrollment(
+            submission = createSubmission(athlete = athlete, season = season),
+            athlete = athlete,
+            activity = createActivity(sport, level, season),
+        )
+
+        whenever(athleteRepository.findAllActive()).thenReturn(listOf(renewed, notRenewed))
+        stubEnrollments(
+            enrolled(renewed, "Futsal", "PETIZES", "2025/2026"),
+            enrolled(renewed, "Xadrez", "INICIADOS", "2025/2026"),
+            enrolled(renewed, "Futsal", "BENJAMINS", "2026/2027"),
+            enrolled(notRenewed, "Futsal", "PETIZES", "2025/2026"),
+        )
+
+        // When
+        val (first, second) = athleteService.getAthletes("2026/2027")
+
+        // Then
+        assertEquals(listOf("Futsal"), first.activeSports)
+        assertEquals("BENJAMINS", first.futsalLevel)
+        assertEquals("ACTIVE", first.status)
+        assertEquals(emptyList<String>(), second.activeSports)
+        assertEquals(null, second.futsalLevel)
+        assertEquals("INACTIVE", second.status)
+        // The count is still of every enrolment they ever had.
+        assertEquals(1, second.enrollmentCount)
     }
 
     @Test
