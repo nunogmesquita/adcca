@@ -329,9 +329,7 @@ class TeamService(
         val existingTeams = teamRepository.findByActivityIdWithDetails(activityId)
         val target = when {
             existingTeams.isEmpty() -> getOrCreateDefaultTeam(activityId)
-            else -> existingTeams.find {
-                it.name.equals(defaultTeamName(activity), ignoreCase = true)
-            } ?: existingTeams.singleOrNull()
+            else -> defaultTeamAmong(activity, existingTeams)
         } ?: return false
 
         if (teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(teamId = target.id!!, athleteId = athleteId)) {
@@ -426,15 +424,14 @@ private fun requireEligible(enrollmentRepository: EnrollmentRepository, team: Te
     val enrolled = enrollmentRepository
         .findActiveAthleteIdsBySeasonAndSport(athletes.map { it.id!! }, activity.season, activity.sport)
         .toSet()
-    val minYear = activity.birthYears.minOrNull()
     val problems = athletes.mapNotNull { athlete ->
         when {
             athlete.id !in enrolled ->
                 Messages.TEAM_ATHLETE_NOT_ENROLLED.format(athlete.name, activity.sport)
-            minYear != null && athlete.birthDate.year < minYear ->
-                Messages.TEAM_ATHLETE_BEFORE_MIN_YEAR.format(athlete.name, athlete.birthDate.year, minYear)
-            !ActivityEligibility.isEligible(athlete, activity) &&
-                !ActivityEligibility.isPlayingUp(athlete, activity) ->
+            ActivityEligibility.isTooOld(athlete, activity) ->
+                Messages.TEAM_ATHLETE_BEFORE_MIN_YEAR
+                    .format(athlete.name, athlete.birthDate.year, activity.birthYears.min())
+            !ActivityEligibility.mayPlayFor(athlete, activity) ->
                 Messages.ATHLETE_NOT_ELIGIBLE.format("${activity.sport} ${activity.level}")
             else -> null
         }
@@ -452,3 +449,7 @@ private fun requireJerseyNumbers(sport: String) {
 
 /** The default team of an activity is named after its level ("INFANTIS" -> "Infantis"). */
 private fun defaultTeamName(activity: Activity): String = activity.level
+
+/** Of the activity's [teams], the one a new athlete joins; null when an admin has to choose. */
+internal fun defaultTeamAmong(activity: Activity, teams: List<Team>): Team? =
+    teams.find { it.name.equals(defaultTeamName(activity), ignoreCase = true) } ?: teams.singleOrNull()

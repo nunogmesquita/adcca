@@ -1,6 +1,5 @@
 package pt.adcca.service
 
-import java.time.YearMonth
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -8,7 +7,6 @@ import pt.adcca.controller.dto.ArchiveAthleteRequest
 import pt.adcca.controller.dto.ArchivedEnrollmentPreview
 import pt.adcca.controller.dto.AthleteArchivePreview
 import pt.adcca.controller.dto.InactiveAthleteResponse
-import pt.adcca.controller.dto.InvoiceToSettle
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -80,7 +78,7 @@ class AthleteLifecycleService(
         enrollmentId = enrollment.id.toString(),
         label = adminEnrollmentService.activityLabel(enrollment),
         status = enrollment.status.name,
-        invoices = invoicesFromThisMonth(enrollment),
+        invoices = settlementService.fromThisMonth(enrollment),
     )
 
     @Transactional
@@ -177,13 +175,6 @@ class AthleteLifecycleService(
             enrollmentRepository.findByAthleteIdIn(listOf(athleteId))
                 .filter { it.status == EnrollmentStatus.ACTIVE || it.status == EnrollmentStatus.WAITLISTED }
         }
-
-    /** Same decisions as settling a cancelled enrollment, for the invoices from this month on. */
-    private fun invoicesFromThisMonth(enrollment: Enrollment): List<InvoiceToSettle> =
-        settlementService.describe(
-            enrollment,
-            settlementService.invoicesFrom(enrollment, YearMonth.now(CalendarRules.LISBON).toString()),
-        )
 
     private fun findAthlete(id: UUID): Athlete = athleteRepository.findById(id)
         .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }

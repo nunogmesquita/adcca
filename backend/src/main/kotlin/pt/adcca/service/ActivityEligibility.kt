@@ -18,6 +18,18 @@ object ActivityEligibility {
     fun isPlayingUp(athlete: Athlete, activity: Activity): Boolean =
         activity.birthYears.isNotEmpty() && activity.birthYears.max() < athlete.birthDate.year
 
+    /** Born before every birth year the activity lists: playing up is fine, playing down is not. */
+    fun isTooOld(athlete: Athlete, activity: Activity): Boolean =
+        activity.birthYears.isNotEmpty() && athlete.birthDate.year < activity.birthYears.min()
+
+    /** Whether a team of [activity] takes the athlete, enrolled in its sport. */
+    fun mayPlayFor(athlete: Athlete, activity: Activity): Boolean =
+        !isTooOld(athlete, activity) && (isEligible(athlete, activity) || isPlayingUp(athlete, activity))
+
+    /** Whether the athlete would be playing up in [activity]: open to them only because they are younger. */
+    fun playsUp(athlete: Athlete, activity: Activity): Boolean =
+        !isEligible(athlete, activity) && isPlayingUp(athlete, activity)
+
     /** Parents may enrol eligible athletes only. */
     fun requireEligible(athlete: Athlete, activity: Activity) {
         if (!isEligible(athlete, activity)) throw notEligible(activity)

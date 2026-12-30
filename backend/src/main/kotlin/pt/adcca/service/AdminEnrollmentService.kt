@@ -1,7 +1,6 @@
 package pt.adcca.service
 
 import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
@@ -28,6 +27,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SportRepository
+import pt.adcca.repository.findLatestOf
 import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
 import pt.adcca.service.familychanges.SubmissionSnapshot
@@ -63,10 +63,6 @@ class AdminEnrollmentService(
     fun getEnrollmentsBySeason(season: String): List<EnrollmentSubmissionAdminResponse> {
         return enrollmentSubmissionRepository.findBySeason(season).map { mapToAdminResponse(it) }
     }
-
-    /** Only the latest submission counts, so a new activity keeps what the guardian already answered. */
-    private fun latestSubmission(athlete: Athlete): EnrollmentSubmission? =
-        enrollmentSubmissionRepository.findByAthleteId(athlete.id!!).maxByOrNull { it.createdAt ?: Instant.EPOCH }
 
     private fun adminSubmission(
         athlete: Athlete,
@@ -115,7 +111,8 @@ class AdminEnrollmentService(
 
         // The coach link decides the coach-child discount; the form's own tick decides nothing.
         request.coachId?.let { coachFamilyService.link(it, athlete.id!!) }
-        val submission = adminSubmission(athlete, parent, season, request, existing?.let { latestSubmission(it) })
+        val latest = existing?.let { enrollmentSubmissionRepository.findLatestOf(it.id!!) }
+        val submission = adminSubmission(athlete, parent, season, request, latest)
 
         val enrollments = request.selections.map { sel ->
             if (!sportRepository.existsById(sel.sport)) {

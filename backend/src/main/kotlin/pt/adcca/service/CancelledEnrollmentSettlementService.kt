@@ -50,6 +50,11 @@ class CancelledEnrollmentSettlementService(
             .filter { it.status != InvoiceStatus.CANCELLED && it.referenceMonth >= fromMonth }
             .sortedBy { it.referenceMonth }
 
+    /** What to decide before cancelling [enrollment]: its issued invoices from this month on. */
+    @Transactional(readOnly = true)
+    fun fromThisMonth(enrollment: Enrollment): List<InvoiceToSettle> =
+        describe(enrollment, invoicesFrom(enrollment, YearMonth.now(clock).toString()))
+
     /** Cancelled enrollments of [season] that still have invoices to settle. */
     @Transactional(readOnly = true)
     fun awaitingSettlement(season: String): List<Enrollment> =

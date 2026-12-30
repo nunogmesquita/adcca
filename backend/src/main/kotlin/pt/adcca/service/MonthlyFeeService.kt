@@ -121,8 +121,8 @@ class MonthlyFeeService(
      * Computes an enrollment's fee breakdown.
      *
      * When [billingMonth] is provided, the resulting [FeeBreakdownResponse.totalMonthlyFee] is
-     * prorated for that month via [resolveMonthPercentage] (join-month tier or admin override,
-     * 100% for later months, 0% before the first billed month). When [billingMonth] is null the
+     * prorated for that month via [monthPercentage] (join-month tier or admin override, 100% for
+     * later months, 0% before the first billed month). When [billingMonth] is null the
      * standard, un-prorated monthly fee is returned — this is what the payment-overview UI shows.
      */
     fun computeFeeBreakdown(
@@ -134,7 +134,7 @@ class MonthlyFeeService(
         billingMonth: YearMonth? = null,
         isEducatorChild: Boolean = false,
     ): FeeBreakdownResponse {
-        val monthPercentage = resolveMonthPercentage(enrollment, billingMonth)
+        val monthPercentage = billingMonth?.let { monthPercentage(enrollment, it) } ?: HUNDRED_PERCENT
 
         if (enrollment.feeOverrideAmount != null) {
             val proratedOverride = applyPercentage(enrollment.feeOverrideAmount!!, monthPercentage)
@@ -162,13 +162,11 @@ class MonthlyFeeService(
 
     /**
      * The proration percentage to apply to [enrollment]'s fee for [billingMonth]:
-     * - null [billingMonth] -> 100% (no proration; used by the standard payment overview),
      * - the join month -> the admin override [Enrollment.joinMonthFeePercentage] if set, else the
      *   default tier from [BillingCalendar],
      * - any other month -> the [BillingCalendar] value (100% after the first billed month, 0% before).
      */
-    private fun resolveMonthPercentage(enrollment: Enrollment, billingMonth: YearMonth?): BigDecimal {
-        if (billingMonth == null) return HUNDRED_PERCENT
+    fun monthPercentage(enrollment: Enrollment, billingMonth: YearMonth): BigDecimal {
         val start = enrollment.effectiveStartDate
         val override = enrollment.joinMonthFeePercentage
         return if (override != null && BillingCalendar.isJoinMonth(start, billingMonth)) {

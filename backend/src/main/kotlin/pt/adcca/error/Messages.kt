@@ -88,6 +88,8 @@ object Messages {
     const val ATHLETE_NOT_ELIGIBLE = "Atleta não elegível para %s"
     const val ACTIVITY_NOT_FOUND_FOR_SELECTION = "Atividade não encontrada para %s / %s na época %s"
     const val ACTIVITY_FULL = "A atividade %s / %s atingiu a lotação máxima"
+    const val ACTIVITY_PLACES_CHANGED = "As vagas em %s - %s mudaram entretanto. Confirme de novo o que muda."
+    const val ACTIVITY_OF_OTHER_SEASON = "A atividade %s - %s é de outra época (%s)"
     const val ACTIVITY_PRICE_MISMATCH =
         "Já existe uma atividade %s / %s nesta época com um preço diferente (%s EUR). " +
             "Atividades da mesma modalidade e escalão devem ter o mesmo preço."
@@ -104,6 +106,9 @@ object Messages {
     const val ATHLETE_SELF_SIBLING = "Um atleta não pode ser irmão de si próprio"
     const val ATHLETE_ALREADY_ARCHIVED = "O/A atleta já está arquivado/a"
     const val ATHLETE_NOT_ARCHIVED = "O/A atleta não está arquivado/a"
+    const val ATHLETE_ARCHIVED_RESTORE_FIRST =
+        "O/A atleta está arquivado/a. Reponha-o/a antes de mudar as atividades."
+    const val ATHLETE_ACTIVITY_GONE = "O/A atleta já não tem esta atividade. Atualize a página."
     const val ATHLETE_ERASED = "Os dados deste/a atleta foram apagados; não pode ser reposto/a nem alterado/a"
     const val ATHLETE_DELETE_NOT_ARCHIVED = "Arquive o/a atleta antes de o/a eliminar definitivamente"
     const val ATHLETE_HAS_PENDING_PURCHASES = "Não é possível eliminar: há compras por concluir (%s)."
@@ -159,6 +164,7 @@ object Messages {
     // Team
     const val TEAM_NOT_FOUND = "Equipa não encontrada: %s"
     const val TEAM_NAME_EXISTS = "Já existe uma equipa com o nome '%s' nesta atividade"
+    const val TEAM_OF_OTHER_SPORT = "A equipa %s não é de %s na época %s"
     const val ATTENDANCE_ONLY_TRAINING = "A presença só se regista em treinos."
     const val ATTENDANCE_NOT_YET = "As presenças abrem no dia do treino."
     const val ATTENDANCE_ROW_INVALID = "Linha de presenças inválida: indique um atleta ou o nome de quem experimenta."
@@ -238,6 +244,9 @@ object Messages {
     const val ENROLLMENT_NOT_FOUND = "Inscrição não encontrada: %s"
     const val ENROLLMENT_CONSENTS_REQUIRED = "Os consentimentos obrigatórios devem ser aceites"
     const val ENROLLMENT_ACTIVITY_ALREADY_ENROLLED = "Atleta já está inscrito em %s - %s"
+    const val ENROLLMENT_ACTIVITY_ALREADY_WAITING = "Atleta já está na lista de espera de %s - %s"
+    const val ENROLLMENT_PAPER_CONSENTS_REQUIRED =
+        "Confirme que o encarregado de educação assinou as autorizações em papel"
     const val ENROLLMENT_ATHLETE_ALREADY_ENROLLED_SEASON = "Atleta já tem inscrições ativas na época atual"
     const val ENROLLMENT_NO_CHANGES = "Deve adicionar ou remover pelo menos uma atividade"
 

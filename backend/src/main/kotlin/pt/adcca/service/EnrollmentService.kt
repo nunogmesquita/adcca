@@ -1,7 +1,6 @@
 package pt.adcca.service
 
 import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
@@ -41,6 +40,7 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.findActiveName
+import pt.adcca.repository.findLatestOf
 import pt.adcca.service.familychanges.SubmissionSnapshot
 
 @Service
@@ -302,8 +302,7 @@ class EnrollmentService(
             validateNoDuplicateEnrollments(athlete.id!!, activeSeason.name, request.selections)
 
             // Get consents from the most recent submission for this athlete
-            val latestSubmission = enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)
-                .maxByOrNull { it.createdAt ?: Instant.MIN }
+            val latestSubmission = enrollmentSubmissionRepository.findLatestOf(athlete.id!!)
 
             val submission =
                 buildAddActivitySubmission(athlete, parent, activeSeason.name, latestSubmission, request.selections)

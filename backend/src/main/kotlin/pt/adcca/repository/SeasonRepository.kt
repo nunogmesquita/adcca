@@ -18,3 +18,9 @@ interface SeasonRepository : JpaRepository<Season, UUID> {
 
 /** The active season's name, or null before any season is active. */
 fun SeasonRepository.findActiveName(): String? = findByIsActiveTrue().map { it.name }.orElse(null)
+
+/** The active season's name, then any later one already created; none before any season is active. */
+fun SeasonRepository.findCurrentAndLaterNames(): List<String> {
+    val current = findActiveName() ?: return emptyList()
+    return findAll().map { it.name }.filter { it >= current }.sorted()
+}
