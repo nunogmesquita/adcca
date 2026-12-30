@@ -8,7 +8,7 @@ interface DeleteGameConfirmProps {
 	/** What deleting the game would also delete; asked when the dialog opens. */
 	readonly loadAtStake: () => Promise<AtStake>;
 	readonly loading?: boolean;
-	readonly onConfirm: () => void;
+	readonly onConfirm: () => unknown;
 	readonly onCancel: () => void;
 }
 
@@ -42,7 +42,6 @@ export function DeleteGameConfirm({
 				title={t("games.atStake.title")}
 				confirmText={t("games.atStake.confirmWord")}
 				confirmLabel={t("games.atStake.confirm")}
-				loading={loading}
 				onConfirm={onConfirm}
 				onCancel={onCancel}
 			>

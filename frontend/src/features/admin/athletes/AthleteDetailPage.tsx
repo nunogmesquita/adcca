@@ -47,7 +47,6 @@ import {
 import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
 import { AvailabilityPanel } from "@/features/coach/components/AvailabilityPanel";
 import { SeasonPaperwork } from "@/features/coach/components/SeasonPaperwork";
-import { useAction } from "@/hooks/useAction";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
 import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
@@ -110,7 +109,6 @@ export function AthleteDetailPage() {
 	const [showArchiveDialog, setShowArchiveDialog] = useState(false);
 	const [showGuardianDialog, setShowGuardianDialog] = useState(false);
 	const [showEraseDialog, setShowEraseDialog] = useState(false);
-	const erasure = useAction(t("admin.athletes.permanentDelete.error"));
 	const [error, setError] = useState<string | null>(null);
 	const personal = useSectionEdit(athlete && personalValues(athlete));
 	const guardian = useSectionEdit(athlete && guardianValues(athlete.parent));
@@ -196,15 +194,13 @@ export function AthleteDetailPage() {
 
 	async function handleErase() {
 		if (!id) return;
-		await erasure.run(async () => {
-			const outcome = await deleteAthletePermanently(id);
-			if (outcome === "HARD_DELETED") {
-				navigate(`${panelBase}/atletas`);
-			} else {
-				setShowEraseDialog(false);
-				refreshAthlete();
-			}
-		});
+		const outcome = await deleteAthletePermanently(id);
+		if (outcome === "HARD_DELETED") {
+			navigate(`${panelBase}/atletas`);
+		} else {
+			setShowEraseDialog(false);
+			refreshAthlete();
+		}
 	}
 
 	// --- PDF handlers ---
@@ -625,8 +621,6 @@ export function AthleteDetailPage() {
 					title={t("admin.athletes.permanentDelete.title", { name: athlete.name })}
 					confirmText={athlete.name}
 					confirmLabel={t("admin.athletes.permanentDelete.confirm")}
-					loading={erasure.busy}
-					error={erasure.error}
 					onConfirm={handleErase}
 					onCancel={() => setShowEraseDialog(false)}
 				>

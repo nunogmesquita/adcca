@@ -1937,7 +1937,6 @@ export const pt = {
 				title: "Eliminar {{name}} definitivamente",
 				irreversible: "Esta ação não pode ser desfeita.",
 				confirm: "Eliminar definitivamente",
-				error: "Não foi possível eliminar.",
 			},
 			guardian: {
 				open: "Mudar EE",
@@ -2364,7 +2363,6 @@ export const pt = {
 				body: "Os atletas deste encarregado de educação (todos arquivados) e os documentos são eliminados também. O que não tiver faturas, inscrições ou compras desaparece; o resto fica com os dados pessoais apagados (as faturas emitidas não mudam).",
 				irreversible: "Esta ação não pode ser desfeita.",
 				confirm: "Eliminar definitivamente",
-				error: "Não foi possível eliminar.",
 			},
 			restore: "Restaurar",
 			archivedBanner: "Este encarregado de educação foi arquivado.",

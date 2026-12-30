@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -63,6 +63,57 @@ function Harness({
 		</>
 	);
 }
+
+describe("StepActivities at the same time", () => {
+	const chess: ActivityGroupResponse = {
+		...futsal,
+		sport: "Xadrez",
+		level: "",
+		scheduleOptions: [{ slots: [{ weekday: "MONDAY", startTime: "18:30", endTime: "19:30" }] }],
+	};
+
+	function show() {
+		const setSelections = vi.fn();
+		const chosen = { sport: "Futsal", level: "BENJAMINS" };
+		render(
+			<StepActivities
+				activities={[futsal, chess]}
+				loading={false}
+				athlete={child}
+				selections={[chosen]}
+				setSelections={setSelections}
+				onBack={vi.fn()}
+				onNext={vi.fn()}
+			/>,
+		);
+		return { setSelections, chosen };
+	}
+
+	it("asks before adding an activity that clashes with one already chosen", async () => {
+		const { setSelections, chosen } = show();
+
+		await userEvent.click(screen.getByRole("button", { name: /Xadrez/ }));
+		const dialog = await screen.findByRole("dialog");
+		expect(dialog).toHaveTextContent(/Xadrez.*Futsal \(BENJAMINS\).*18:30-19:30/);
+		expect(setSelections).not.toHaveBeenCalled();
+		await userEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));
+
+		expect(setSelections).toHaveBeenCalledWith([chosen, { sport: "Xadrez", level: "" }]);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("leaves it out when the parent cancels", async () => {
+		const { setSelections } = show();
+
+		await userEvent.click(screen.getByRole("button", { name: /Xadrez/ }));
+		await userEvent.click(
+			within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancelar" }),
+		);
+
+		expect(setSelections).not.toHaveBeenCalled();
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+});
 
 describe("StepActivities full activities", () => {
 	function showFull(over: Partial<ActivityGroupResponse>) {

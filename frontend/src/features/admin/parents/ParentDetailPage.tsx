@@ -67,7 +67,6 @@ export function ParentDetailPage() {
 	const personal = useSectionEdit(detail && guardianValues(detail));
 	const [expandedAthlete, setExpandedAthlete] = useState<string | null>(null);
 	const [showEraseDialog, setShowEraseDialog] = useState(false);
-	const erasure = useAction(t("admin.parents.permanentDelete.error"));
 	const ccRequest = useCcRenewalRequest((emailSent) => {
 		if (emailSent) showSuccess(t("admin.athletes.ccRequest.sent"));
 		refreshParent();
@@ -101,15 +100,13 @@ export function ParentDetailPage() {
 
 	async function handleErase() {
 		if (!id) return;
-		await erasure.run(async () => {
-			const outcome = await deleteParentPermanently(id);
-			if (outcome === "HARD_DELETED") {
-				navigate(`${panelBase}/encarregados-educacao`);
-			} else {
-				setShowEraseDialog(false);
-				refreshParent();
-			}
-		});
+		const outcome = await deleteParentPermanently(id);
+		if (outcome === "HARD_DELETED") {
+			navigate(`${panelBase}/encarregados-educacao`);
+		} else {
+			setShowEraseDialog(false);
+			refreshParent();
+		}
 	}
 
 	async function handleRestore() {
@@ -192,8 +189,6 @@ export function ParentDetailPage() {
 					title={t("admin.parents.permanentDelete.title", { name: detail.name })}
 					confirmText={detail.name}
 					confirmLabel={t("admin.parents.permanentDelete.confirm")}
-					loading={erasure.busy}
-					error={erasure.error}
 					onConfirm={handleErase}
 					onCancel={() => setShowEraseDialog(false)}
 				>

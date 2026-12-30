@@ -3,7 +3,7 @@ import type { ActivityGroupResponse, ActivitySelection } from "@/api/client";
 import { FieldGroup, FormField, FormStep, NavButtons, useFormStep } from "@/components/form";
 import { DateInput } from "@/components/form/DateInput";
 import { MultiActivityDiscountNote } from "@/components/MultiActivityDiscountNote";
-import { Button, Dialog, DialogFooter, EmptyState, Icon } from "@/components/ui";
+import { ConfirmDialog, EmptyState, Icon } from "@/components/ui";
 import { SCHOOL_YEARS, weekdayLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { isEligible } from "@/utils/activityEligibility";
@@ -23,6 +23,10 @@ interface ConflictInfo {
 	startTime: string;
 	endTime: string;
 }
+
+/** "Futsal (Petizes)", or just the sport when it has no level. */
+const activityName = ({ sport, level }: ActivityGroupResponse) =>
+	level ? `${sport} (${level})` : sport;
 
 interface EnrolledActivityInfo {
 	activity: ActivityGroupResponse;
@@ -256,46 +260,6 @@ function EnrolledActivityCard({
 	);
 }
 
-function ConflictDialog({
-	conflict,
-	onConfirm,
-	onCancel,
-}: Readonly<{ conflict: ConflictInfo | null; onConfirm: () => void; onCancel: () => void }>) {
-	return (
-		<Dialog
-			open={conflict !== null}
-			onClose={onCancel}
-			title={t("enrollment.stepActivities.conflictTitle")}
-			maxWidth="max-w-md"
-		>
-			{conflict && (
-				<>
-					<p className="text-body-md text-on-surface-variant">
-						{t("enrollment.stepActivities.conflictMessage", {
-							incoming: conflict.incoming.level
-								? `${conflict.incoming.sport} (${conflict.incoming.level})`
-								: conflict.incoming.sport,
-							existing: conflict.existing.level
-								? `${conflict.existing.sport} (${conflict.existing.level})`
-								: conflict.existing.sport,
-							schedule: `${weekdayLabel(conflict.weekday)} ${conflict.startTime}-${conflict.endTime}`,
-						})}
-					</p>
-					<p className="mt-2 text-sm text-text-muted">
-						{t("enrollment.stepActivities.conflictQuestion")}
-					</p>
-					<DialogFooter>
-						<Button variant="ghost" onClick={onCancel}>
-							{t("common.cancel")}
-						</Button>
-						<Button onClick={onConfirm}>{t("common.confirm")}</Button>
-					</DialogFooter>
-				</>
-			)}
-		</Dialog>
-	);
-}
-
 // --- Main component ---
 
 export function StepActivities({
@@ -426,11 +390,24 @@ export function StepActivities({
 
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
 
-			<ConflictDialog
-				conflict={conflict}
-				onConfirm={confirmConflict}
-				onCancel={() => setConflict(null)}
-			/>
+			{conflict && (
+				<ConfirmDialog
+					open
+					title={t("enrollment.stepActivities.conflictTitle")}
+					message={t("enrollment.stepActivities.conflictMessage", {
+						incoming: activityName(conflict.incoming),
+						existing: activityName(conflict.existing),
+						schedule: `${weekdayLabel(conflict.weekday)} ${conflict.startTime}-${conflict.endTime}`,
+					})}
+					variant="primary"
+					onConfirm={confirmConflict}
+					onCancel={() => setConflict(null)}
+				>
+					<p className="mt-2 text-sm text-text-muted">
+						{t("enrollment.stepActivities.conflictQuestion")}
+					</p>
+				</ConfirmDialog>
+			)}
 		</FormStep>
 	);
 }

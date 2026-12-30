@@ -78,6 +78,8 @@ function OpenFormDialog({
 
 	async function submit(event: FormEvent) {
 		event.preventDefault();
+		// A dialog opened from inside a form is not part of it, though React passes the event up.
+		event.stopPropagation();
 		if (readOnly || busy) return;
 		const found = check?.();
 		setProblem(found);

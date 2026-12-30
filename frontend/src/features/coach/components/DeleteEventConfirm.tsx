@@ -10,7 +10,7 @@ interface DeleteEventConfirmProps {
 	readonly loadAtStake?: () => Promise<AtStake>;
 	readonly loading?: boolean;
 	/** FOLLOWING also deletes the later events of its weekly series. */
-	readonly onConfirm: (scope: SeriesScope) => void;
+	readonly onConfirm: (scope: SeriesScope) => unknown;
 	readonly onCancel: () => void;
 }
 

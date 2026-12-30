@@ -147,7 +147,7 @@ export function EventMenuDialog({
 					event={event}
 					loadAtStake={atStake}
 					loading={removal.busy}
-					onConfirm={(scope) => void remove(scope)}
+					onConfirm={remove}
 					onCancel={() => setConfirming(false)}
 				/>
 			)}

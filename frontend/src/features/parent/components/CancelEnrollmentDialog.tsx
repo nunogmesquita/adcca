@@ -26,10 +26,8 @@ export function CancelEnrollmentDialog({
 	const save = useAction();
 	const firstName = childName.split(" ")[0] ?? childName;
 	const cancel = async () => {
-		const ok = await save.run(() =>
-			parentCancelEnrollment(enrollmentId, getParentVerificationToken() ?? ""),
-		);
-		if (ok) onCancelled();
+		await parentCancelEnrollment(enrollmentId, getParentVerificationToken() ?? "");
+		onCancelled();
 	};
 
 	if (isLast) {
@@ -38,9 +36,7 @@ export function CancelEnrollmentDialog({
 				title={t("parent.cancel.lastTitle", { activity })}
 				confirmText={firstName}
 				confirmLabel={t("parent.cancel.confirm")}
-				loading={save.busy}
-				error={save.error}
-				onConfirm={() => void cancel()}
+				onConfirm={cancel}
 				onCancel={onClose}
 			>
 				<p className="font-semibold">{t("parent.cancel.lastText", { name: firstName })}</p>
@@ -60,7 +56,7 @@ export function CancelEnrollmentDialog({
 			confirmLabel={t("parent.cancel.confirm")}
 			cancelLabel={t("parent.cancel.keep")}
 			loading={save.busy}
-			onConfirm={() => void cancel()}
+			onConfirm={() => void save.run(cancel)}
 			onCancel={onClose}
 		>
 			{save.error && <Alert>{save.error}</Alert>}

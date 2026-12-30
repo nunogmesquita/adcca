@@ -97,4 +97,21 @@ describe("FormDialog", () => {
 		expect(screen.getByRole("button", { name: "Fechar" })).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
 	});
+
+	it("does not send the form it was opened from", async () => {
+		const outer = vi.fn((event: React.FormEvent) => event.preventDefault());
+		const inner = vi.fn();
+		render(
+			<form onSubmit={outer}>
+				<FormDialog title="Novo clube" onSubmit={inner} onClose={vi.fn()}>
+					<p>Campos</p>
+				</FormDialog>
+			</form>,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+		expect(inner).toHaveBeenCalledOnce();
+		expect(outer).not.toHaveBeenCalled();
+	});
 });
