@@ -330,7 +330,7 @@ describe("FinancialEntriesPage", () => {
 		expect(confirm).toHaveTextContent("duplicado");
 	});
 
-	it("warns that a generated copy can come back", async () => {
+	it("says the recurring entry still makes the next months' copies", async () => {
 		mockFetchEntries.mockResolvedValue([
 			{ ...mockEntries[1], isRecurring: false, parentEntryId: "e1" },
 		]);
@@ -338,7 +338,7 @@ describe("FinancialEntriesPage", () => {
 
 		const confirm = await pressDelete(user);
 
-		expect(confirm).toHaveTextContent("volta a ser criado");
+		expect(confirm).toHaveTextContent("continua a gerar os dos próximos meses");
 	});
 
 	it("shows the reason when the delete fails", async () => {

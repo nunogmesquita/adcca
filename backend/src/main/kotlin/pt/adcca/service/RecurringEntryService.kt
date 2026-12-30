@@ -9,8 +9,8 @@ import pt.adcca.model.FinancialEntry
 import pt.adcca.repository.FinancialEntryRepository
 
 /**
- * Generates the month's financial entries from recurring templates, in one transaction.
- * Idempotent: skips templates that already have a generated entry for the target month.
+ * Generates the month's financial entries from recurring templates, in one transaction. Safe to run
+ * every day: each template's month is done once, even when its copy is deleted afterwards.
  */
 @Service
 class RecurringEntryService(
@@ -21,54 +21,37 @@ class RecurringEntryService(
 
     @Transactional
     fun generateForMonth(referenceDate: LocalDate): Int {
-        val targetMonth = YearMonth.from(referenceDate)
-        val firstOfMonth = targetMonth.atDay(1)
-        val lastOfMonth = targetMonth.atEndOfMonth()
+        val month = YearMonth.from(referenceDate)
+        val due = entryRepository.findByIsRecurringTrueAndParentEntryIsNull()
+            .filter { startedBefore(it, month) && !isExpired(it, month) && !isDone(it, month) }
+        val missing = due.filter { !hasCopy(it, month) }
+        missing.forEach { entryRepository.save(copyFor(it, month)) }
+        due.forEach { it.lastGeneratedMonth = month.atDay(1) }
 
-        log.info("Recurring entry generation started for {}", targetMonth)
-
-        val templates = entryRepository.findByIsRecurringTrueAndParentEntryIsNull()
-
-        val toGenerate = templates
-            .filter { startedBefore(it, targetMonth) }
-            .filter { !isExpired(it, firstOfMonth) }
-            .filter { !alreadyGenerated(it, firstOfMonth, lastOfMonth) }
-
-        for (template in toGenerate) {
-            val entry = FinancialEntry(
-                category = template.category,
-                description = template.description,
-                amount = template.amount,
-                date = firstOfMonth,
-                isRecurring = false,
-                parentEntry = template,
-                coach = template.coach,
-            )
-            entryRepository.save(entry)
-        }
-
-        log.info("Recurring entry generation completed for {}: {} entries generated", targetMonth, toGenerate.size)
-        return toGenerate.size
+        if (missing.isNotEmpty()) log.info("Recurring entries generated for {}: {}", month, missing.size)
+        return missing.size
     }
+
+    private fun copyFor(template: FinancialEntry, month: YearMonth) = FinancialEntry(
+        category = template.category,
+        description = template.description,
+        amount = template.amount,
+        date = month.atDay(1),
+        isRecurring = false,
+        parentEntry = template,
+        coach = template.coach,
+    )
 
     /** A template is itself the entry of its own month, so its first copy is for the month after. */
-    private fun startedBefore(template: FinancialEntry, targetMonth: YearMonth): Boolean =
-        YearMonth.from(template.date).isBefore(targetMonth)
+    private fun startedBefore(template: FinancialEntry, month: YearMonth): Boolean =
+        YearMonth.from(template.date).isBefore(month)
 
-    private fun isExpired(template: FinancialEntry, firstOfMonth: LocalDate): Boolean {
-        val recurrenceEnd = template.recurrenceEnd ?: return false
-        return recurrenceEnd.isBefore(firstOfMonth)
-    }
+    private fun isExpired(template: FinancialEntry, month: YearMonth): Boolean =
+        template.recurrenceEnd?.isBefore(month.atDay(1)) == true
 
-    private fun alreadyGenerated(
-        template: FinancialEntry,
-        firstOfMonth: LocalDate,
-        lastOfMonth: LocalDate,
-    ): Boolean {
-        return entryRepository.existsByParentEntryIdAndDateBetween(
-            template.id!!,
-            firstOfMonth,
-            lastOfMonth,
-        )
-    }
+    private fun isDone(template: FinancialEntry, month: YearMonth): Boolean =
+        template.lastGeneratedMonth?.isBefore(month.atDay(1)) == false
+
+    private fun hasCopy(template: FinancialEntry, month: YearMonth): Boolean =
+        entryRepository.existsByParentEntryIdAndDateBetween(template.id!!, month.atDay(1), month.atEndOfMonth())
 }

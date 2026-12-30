@@ -20,7 +20,7 @@ import pt.adcca.repository.FinancialEntryRepository
 /**
  * Manages coach payments, modeled as [FinancialEntry] COST rows in the
  * "Honorários" category linked to a coach. The assumed monthly fee is a
- * recurring template (expanded by [RecurringEntryScheduler] on the 1st);
+ * recurring template (expanded each month by [RecurringEntryScheduler]);
  * extra payments are one-off entries.
  */
 @Service

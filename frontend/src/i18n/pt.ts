@@ -3507,7 +3507,7 @@ export const pt = {
 				deleteTitle: "Eliminar registo",
 				deleteConfirm: 'Eliminar "{{description}}"? Esta ação não pode ser desfeita.',
 				deleteConfirmCopy:
-					'Eliminar "{{description}}"? Foi gerado por um registo recorrente: se for deste mês, volta a ser criado ao usar "Gerar registos do mês". Esta ação não pode ser desfeita.',
+					'Eliminar "{{description}}"? Foi gerado por um registo recorrente, que continua a gerar os dos próximos meses. Esta ação não pode ser desfeita.',
 				deleteConfirmRecurring:
 					'Eliminar "{{description}}"? Este registo sai das contas do seu mês e deixa de gerar registos todos os meses. Os registos já gerados ficam. Esta ação não pode ser desfeita.',
 				deleteConfirmCoachFee:
