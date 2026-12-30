@@ -1,9 +1,6 @@
 import type { ActivityLink } from "@/api/client";
 import { t } from "@/i18n";
-
-interface CalendarLinksProps {
-	links: ActivityLink[];
-}
+import { ActivityLinkButtons } from "./ActivityLinkButtons";
 
 /** A calendar page, drawn in the button's text colour. */
 function CalendarIcon() {
@@ -22,34 +19,17 @@ function CalendarIcon() {
 	);
 }
 
-/**
- * The Google Calendars of the activities a child was enrolled in: one full-width button per
- * calendar, large enough to tap, so parents can subscribe to the schedule.
- */
-export function CalendarLinks({ links }: Readonly<CalendarLinksProps>) {
-	if (links.length === 0) return null;
+/** The Google Calendars of the activities a child was enrolled in, for parents to subscribe to. */
+export function CalendarLinks({ links }: Readonly<{ links: ActivityLink[] }>) {
 	return (
-		<div className="space-y-3 border border-primary/30 bg-surface p-6">
-			<h3 className="text-sm font-semibold text-on-surface">
-				{t("enrollment.stepUploads.calendarTitle")}
-			</h3>
-			<p className="text-xs text-text-muted">{t("enrollment.stepUploads.calendarDescription")}</p>
-			<div className="space-y-2">
-				{links.map((link) => (
-					<a
-						key={`${link.sport}-${link.level}`}
-						href={link.link}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="flex min-h-11 w-full items-center justify-center gap-2 bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-					>
-						<CalendarIcon />
-						<span>
-							{t("enrollment.stepUploads.calendarJoinBtn")}: {link.sport} — {link.level}
-						</span>
-					</a>
-				))}
-			</div>
-		</div>
+		<ActivityLinkButtons
+			links={links}
+			title={t("enrollment.stepUploads.calendarTitle")}
+			description={t("enrollment.stepUploads.calendarDescription")}
+			action={t("enrollment.stepUploads.calendarJoinBtn")}
+			icon={<CalendarIcon />}
+			className="border-primary/30 bg-surface"
+			buttonClassName="bg-primary hover:opacity-90 focus-visible:outline-primary"
+		/>
 	);
 }

@@ -1,14 +1,7 @@
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import {
-	ConsentCheckbox,
-	FieldGroup,
-	FormStep,
-	NavButtons,
-	SummaryRow,
-	TextAreaField,
-} from "@/components/form";
-import { Alert } from "@/components/ui";
+import { ConsentCheckbox, FieldGroup, FormStep, SummaryRow } from "@/components/form";
 import { guardianText } from "@/features/shared/campAnswers";
+import { CampSummaryEnd } from "@/features/shared/components/CampSummaryEnd";
 import { t } from "@/i18n";
 import { formatDate, formatDayShort } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -32,10 +25,7 @@ export function StepFeriasSummary({
 	answers,
 	onChange,
 	edition,
-	submitting,
-	error,
-	onBack,
-	onSubmit,
+	...sending
 }: Readonly<StepFeriasSummaryProps>) {
 	const { selectedDays, siblings, healthFit, healthNoContraindication } = answers;
 	const child = firstChild(answers);
@@ -143,27 +133,16 @@ export function StepFeriasSummary({
 				</ConsentCheckbox>
 			</FieldGroup>
 
-			<TextAreaField
-				label={t("shared.summary.observations")}
-				value={answers.observations}
-				onChange={(observations) => onChange({ observations })}
-				maxLength={2000}
-			/>
-
-			{error && <Alert>{error}</Alert>}
-
-			<NavButtons
-				onBack={onBack}
-				onNext={onSubmit}
-				loading={submitting}
-				loadingText={t("shared.summary.submitting")}
-				canProceed={
+			<CampSummaryEnd
+				observations={answers.observations}
+				onObservations={(observations) => onChange({ observations })}
+				ready={
 					healthFit &&
 					healthNoContraindication &&
 					siblings.every((s) => siblingReady(s, edition)) &&
 					repeated.size === 0
 				}
-				nextLabel={t("shared.summary.submitButton")}
+				{...sending}
 			/>
 		</FormStep>
 	);

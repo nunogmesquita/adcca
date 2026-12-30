@@ -1,7 +1,7 @@
 import type { ColoniasEdition } from "@/api/colonias";
-import { FormStep, NavButtons, SummaryRow, TextAreaField } from "@/components/form";
-import { Alert } from "@/components/ui";
+import { FormStep, SummaryRow } from "@/components/form";
 import { guardianText } from "@/features/shared/campAnswers";
+import { CampSummaryEnd } from "@/features/shared/components/CampSummaryEnd";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -22,10 +22,7 @@ export function StepColoniasSummary({
 	answers,
 	onChange,
 	edition,
-	submitting,
-	error,
-	onBack,
-	onSubmit,
+	...sending
 }: Readonly<StepColoniasSummaryProps>) {
 	return (
 		<FormStep title={t("shared.summary.title")}>
@@ -53,22 +50,10 @@ export function StepColoniasSummary({
 				</div>
 			</div>
 
-			<TextAreaField
-				label={t("shared.summary.observations")}
-				value={answers.observations}
-				onChange={(observations) => onChange({ observations })}
-				maxLength={2000}
-			/>
-
-			{error && <Alert>{error}</Alert>}
-
-			<NavButtons
-				onBack={onBack}
-				onNext={onSubmit}
-				loading={submitting}
-				loadingText={t("shared.summary.submitting")}
-				canProceed
-				nextLabel={t("shared.summary.submitButton")}
+			<CampSummaryEnd
+				observations={answers.observations}
+				onObservations={(observations) => onChange({ observations })}
+				{...sending}
 			/>
 		</FormStep>
 	);
