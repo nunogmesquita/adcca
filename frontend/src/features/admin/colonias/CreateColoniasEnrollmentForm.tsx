@@ -12,6 +12,7 @@ import {
 	SelectField,
 	TextAreaField,
 } from "@/components/form";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { NewCampBooking } from "@/features/admin/shared/NewCampBooking";
@@ -70,23 +71,17 @@ function BookingForm({ edition }: Readonly<{ edition: ColoniasEdition }>) {
 			})}
 		>
 			<FormSection title={t("admin.colonias.form.sectionType")}>
-				<div className="flex gap-4">
-					{[true, false].map((choice) => (
-						<label key={String(choice)} className="flex cursor-pointer items-center gap-2 text-sm">
-							<input
-								type="radio"
-								name="booking-type"
-								checked={isAthlete === choice}
-								onChange={() => setIsAthlete(choice)}
-							/>
-							<span>
-								{choice
-									? t("admin.colonias.form.typeAthlete")
-									: t("admin.colonias.form.typeNonAthlete")}
-							</span>
-						</label>
-					))}
-				</div>
+				<SegmentedControl
+					legend={t("admin.colonias.form.sectionType")}
+					name="booking-type"
+					options={[
+						{ value: "athlete", label: t("admin.colonias.form.typeAthlete") },
+						{ value: "other", label: t("admin.colonias.form.typeNonAthlete") },
+					]}
+					value={isAthlete ? "athlete" : "other"}
+					onChange={(type) => setIsAthlete(type === "athlete")}
+					fill={false}
+				/>
 			</FormSection>
 
 			{isAthlete ? (

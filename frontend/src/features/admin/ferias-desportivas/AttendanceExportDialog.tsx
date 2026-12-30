@@ -3,9 +3,11 @@ import type {
 	FeriasDesportivasEdition,
 	FeriasDesportivasEnrollmentResponse,
 } from "@/api/feriasDesportivas";
+import { ChoiceCards } from "@/components/form";
 import { downloadCsv } from "@/components/table/csv";
+import { type ExportFormat, FormatChoice } from "@/components/table/FormatChoice";
 import { loadPdfTable } from "@/components/table/pdfTable";
-import { Button, Dialog } from "@/components/ui";
+import { FormDialog } from "@/components/ui/FormDialog";
 import { openDays } from "@/features/ferias-desportivas/feriasPricing";
 import { t } from "@/i18n";
 import { formatDayShort } from "@/utils/dateUtils";
@@ -17,7 +19,6 @@ interface AttendanceExportDialogProps {
 }
 
 type ExportMode = "matrix" | "perDay";
-type ExportFormat = "csv" | "pdf";
 
 /**
  * The children who come: confirmed bookings only. A waiting-list booking carries the days it
@@ -29,6 +30,24 @@ export function attendees(
 	return enrollments.filter((e) => e.status !== "CANCELLED" && !e.waitlisted);
 }
 
+/** Each day the edition is open, with its programme and the children who come, by name. */
+function dayLists(
+	edition: FeriasDesportivasEdition,
+	children: readonly FeriasDesportivasEnrollmentResponse[],
+) {
+	const programs = new Map(edition.dailyPrograms?.map((dp) => [dp.date, dp.programName]));
+	return openDays(edition).map((day) => ({
+		label: formatDayShort(day),
+		program: programs.get(day) ?? t("admin.feriasDesportivas.attendance.tbd"),
+		children: children.filter((child) => child.selectedDays?.includes(day)),
+	}));
+}
+
+const HEAD_STYLES = { fillColor: [59, 130, 246] as [number, number, number] };
+const athleteCell = (child: FeriasDesportivasEnrollmentResponse) =>
+	child.isAdccaAthlete ? t("common.yes") : t("common.no");
+
+/** Exports who comes to an edition: a map of children by days, or a list for each day. */
 export function AttendanceExportDialog({
 	edition,
 	enrollments,
@@ -37,234 +56,141 @@ export function AttendanceExportDialog({
 	const [mode, setMode] = useState<ExportMode>("matrix");
 	const [format, setFormat] = useState<ExportFormat>("csv");
 
-	const activeEnrollments = attendees(enrollments);
-	const allDays = openDays(edition);
-	const programMap = new Map((edition.dailyPrograms ?? []).map((dp) => [dp.date, dp.programName]));
-
-	const tbd = t("admin.feriasDesportivas.attendance.tbd");
+	const children = attendees(enrollments).toSorted((a, b) =>
+		a.childName.localeCompare(b.childName),
+	);
 
 	async function exportMatrix() {
+		const days = dayLists(edition, children);
 		// The fonts of a PDF have no ✓: it would come out as an apostrophe.
 		const present = format === "csv" ? "✓" : "X";
 		const headers = [
 			t("admin.feriasDesportivas.attendance.csvHeaderChild"),
-			...allDays.map(formatDayShort),
+			...days.map((day) => day.label),
 		];
-		const rows = activeEnrollments
-			.toSorted((a, b) => a.childName.localeCompare(b.childName))
-			.map((e) => [
-				e.childName,
-				...allDays.map((day) => (e.selectedDays?.includes(day) ? present : "")),
-			]);
-
-		// Add program row at the top
-		const programRow = [
-			t("admin.feriasDesportivas.attendance.program"),
-			...allDays.map((d) => programMap.get(d) ?? tbd),
+		const rows = [
+			[t("admin.feriasDesportivas.attendance.program"), ...days.map((day) => day.program)],
+			...children.map((child) => [
+				child.childName,
+				...days.map((day) => (day.children.includes(child) ? present : "")),
+			]),
 		];
 
-		if (format === "csv") {
-			downloadCsv(`mapa-presencas-${edition.name}.csv`, headers, [programRow, ...rows]);
-		} else {
-			const { jsPDF, autoTable } = await loadPdfTable();
-			const doc = new jsPDF({ orientation: "landscape" });
-			doc.setFontSize(12);
-			doc.text(`${t("admin.feriasDesportivas.attendance.matrixLabel")} - ${edition.name}`, 14, 15);
-			autoTable(doc, {
-				head: [headers],
-				body: [programRow, ...rows],
-				startY: 20,
-				styles: { fontSize: 7, cellPadding: 2 },
-				headStyles: { fillColor: [59, 130, 246] },
-			});
-			doc.save(`mapa-presencas-${edition.name}.pdf`);
-		}
-		onClose();
+		const file = `mapa-presencas-${edition.name}`;
+		if (format === "csv") return downloadCsv(`${file}.csv`, headers, rows);
+
+		const { jsPDF, autoTable } = await loadPdfTable();
+		const doc = new jsPDF({ orientation: "landscape" });
+		doc.setFontSize(12);
+		doc.text(`${t("admin.feriasDesportivas.attendance.matrixLabel")} - ${edition.name}`, 14, 15);
+		autoTable(doc, {
+			head: [headers],
+			body: rows,
+			startY: 20,
+			styles: { fontSize: 7, cellPadding: 2 },
+			headStyles: HEAD_STYLES,
+		});
+		doc.save(`${file}.pdf`);
 	}
 
 	async function exportPerDay() {
+		const days = dayLists(edition, children);
+		const file = `lista-diaria-${edition.name}`;
 		if (format === "csv") {
-			const headers = [
-				t("admin.feriasDesportivas.attendance.csvHeaderDay"),
-				t("admin.feriasDesportivas.attendance.program"),
-				t("admin.feriasDesportivas.attendance.csvHeaderChild"),
-				t("admin.feriasDesportivas.attendance.csvHeaderAthlete"),
-			];
-			const rows: string[][] = [];
-			for (const day of allDays) {
-				const dayLabel = formatDayShort(day);
-				const program = programMap.get(day) ?? tbd;
-				const childrenForDay = activeEnrollments
-					.filter((e) => e.selectedDays?.includes(day))
-					.sort((a, b) => a.childName.localeCompare(b.childName));
+			return downloadCsv(
+				`${file}.csv`,
+				[
+					t("admin.feriasDesportivas.attendance.csvHeaderDay"),
+					t("admin.feriasDesportivas.attendance.program"),
+					t("admin.feriasDesportivas.attendance.csvHeaderChild"),
+					t("admin.feriasDesportivas.attendance.csvHeaderAthlete"),
+				],
+				days.flatMap(({ label, program, children }) => [
+					...(children.length === 0
+						? [[label, program, t("admin.feriasDesportivas.attendance.noEnrollments"), ""]]
+						: children.map((child) => [label, program, child.childName, athleteCell(child)])),
+					[label, program, `Total: ${children.length}`, ""],
+					["", "", "", ""], // blank separator
+				]),
+			);
+		}
 
-				if (childrenForDay.length === 0) {
-					rows.push([dayLabel, program, t("admin.feriasDesportivas.attendance.noEnrollments"), ""]);
-				} else {
-					for (const child of childrenForDay) {
-						rows.push([
-							dayLabel,
-							program,
-							child.childName,
-							child.isAdccaAthlete ? t("common.yes") : t("common.no"),
-						]);
-					}
-				}
-				// Add count row
-				rows.push([dayLabel, program, `Total: ${childrenForDay.length}`, ""], ["", "", "", ""]); // blank separator
-			}
-			downloadCsv(`lista-diaria-${edition.name}.csv`, headers, rows);
-		} else {
-			const { jsPDF, autoTable } = await loadPdfTable();
-			const doc = new jsPDF();
-			doc.setFontSize(12);
-			doc.text(`${t("admin.feriasDesportivas.attendance.perDayLabel")} - ${edition.name}`, 14, 15);
-			let startY = 25;
+		const { jsPDF, autoTable } = await loadPdfTable();
+		const doc = new jsPDF();
+		doc.setFontSize(12);
+		doc.text(`${t("admin.feriasDesportivas.attendance.perDayLabel")} - ${edition.name}`, 14, 15);
+		let startY = 25;
 
-			for (const day of allDays) {
-				const dayLabel = formatDayShort(day);
-				const program = programMap.get(day) ?? tbd;
-				const childrenForDay = activeEnrollments
-					.filter((e) => e.selectedDays?.includes(day))
-					.sort((a, b) => a.childName.localeCompare(b.childName));
+		for (const { label, program, children } of days) {
+			const count = t("admin.feriasDesportivas.attendance.childrenCount", {
+				count: String(children.length),
+			});
+			doc.setFontSize(10);
+			doc.text(`${label} — ${program} (${count})`, 14, startY);
+			startY += 5;
 
-				doc.setFontSize(10);
-				doc.text(
-					`${dayLabel} — ${program} (${t("admin.feriasDesportivas.attendance.childrenCount", { count: String(childrenForDay.length) })})`,
-					14,
-					startY,
-				);
-				startY += 5;
-
-				if (childrenForDay.length > 0) {
-					autoTable(doc, {
-						head: [
-							[
-								"#",
-								t("admin.feriasDesportivas.attendance.csvHeaderChild"),
-								t("admin.feriasDesportivas.attendance.csvHeaderAthlete"),
-							],
+			if (children.length > 0) {
+				autoTable(doc, {
+					head: [
+						[
+							"#",
+							t("admin.feriasDesportivas.attendance.csvHeaderChild"),
+							t("admin.feriasDesportivas.attendance.csvHeaderAthlete"),
 						],
-						body: childrenForDay.map((child, i) => [
-							String(i + 1),
-							child.childName,
-							child.isAdccaAthlete ? t("common.yes") : t("common.no"),
-						]),
-						startY,
-						styles: { fontSize: 8, cellPadding: 2 },
-						headStyles: { fillColor: [59, 130, 246] },
-						margin: { left: 14 },
-					});
-					startY =
-						(doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
-				} else {
-					startY += 8;
-				}
-
-				// Page break if needed
-				if (startY > 260) {
-					doc.addPage();
-					startY = 15;
-				}
+					],
+					body: children.map((child, i) => [String(i + 1), child.childName, athleteCell(child)]),
+					startY,
+					styles: { fontSize: 8, cellPadding: 2 },
+					headStyles: HEAD_STYLES,
+					margin: { left: 14 },
+				});
+				startY =
+					(doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+			} else {
+				startY += 8;
 			}
-			doc.save(`lista-diaria-${edition.name}.pdf`);
-		}
-		onClose();
-	}
 
-	function handleExport() {
-		if (mode === "matrix") {
-			void exportMatrix();
-		} else {
-			void exportPerDay();
+			// Page break if needed
+			if (startY > 260) {
+				doc.addPage();
+				startY = 15;
+			}
 		}
+		doc.save(`${file}.pdf`);
 	}
 
 	return (
-		<Dialog
-			open={true}
-			onClose={onClose}
+		<FormDialog
 			title={t("admin.feriasDesportivas.attendance.exportTitle")}
+			submitLabel={t("table.export")}
+			submittingLabel={t("common.processing")}
+			submitDisabled={children.length === 0}
+			onSubmit={async () => {
+				await (mode === "matrix" ? exportMatrix() : exportPerDay());
+				onClose();
+			}}
+			onClose={onClose}
 			maxWidth="max-w-md"
 		>
-			<div className="space-y-4">
-				<div>
-					<p className="block text-sm font-medium text-on-surface-variant mb-2">
-						{t("admin.feriasDesportivas.attendance.exportType")}
-					</p>
-					<div className="space-y-2">
-						<label className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-surface-dim">
-							<input
-								type="radio"
-								name="mode"
-								checked={mode === "matrix"}
-								onChange={() => setMode("matrix")}
-								className="mt-0.5"
-							/>
-							<div>
-								<span className="text-sm font-medium text-on-surface">
-									{t("admin.feriasDesportivas.attendance.matrixLabel")}
-								</span>
-								<p className="text-xs text-text-light">
-									{t("admin.feriasDesportivas.attendance.matrixDescription")}
-								</p>
-							</div>
-						</label>
-						<label className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-surface-dim">
-							<input
-								type="radio"
-								name="mode"
-								checked={mode === "perDay"}
-								onChange={() => setMode("perDay")}
-								className="mt-0.5"
-							/>
-							<div>
-								<span className="text-sm font-medium text-on-surface">
-									{t("admin.feriasDesportivas.attendance.perDayLabel")}
-								</span>
-								<p className="text-xs text-text-light">
-									{t("admin.feriasDesportivas.attendance.perDayDescription")}
-								</p>
-							</div>
-						</label>
-					</div>
-				</div>
-
-				<div>
-					<p className="block text-sm font-medium text-on-surface-variant mb-2">
-						{t("admin.feriasDesportivas.attendance.formatLabel")}
-					</p>
-					<div className="flex gap-3">
-						<label className="flex items-center gap-2 cursor-pointer">
-							<input
-								type="radio"
-								name="format"
-								checked={format === "csv"}
-								onChange={() => setFormat("csv")}
-							/>
-							<span className="text-sm">CSV</span>
-						</label>
-						<label className="flex items-center gap-2 cursor-pointer">
-							<input
-								type="radio"
-								name="format"
-								checked={format === "pdf"}
-								onChange={() => setFormat("pdf")}
-							/>
-							<span className="text-sm">PDF</span>
-						</label>
-					</div>
-				</div>
-
-				<div className="flex justify-end gap-2 pt-2">
-					<Button variant="outline" onClick={onClose}>
-						{t("common.cancel")}
-					</Button>
-					<Button onClick={handleExport} disabled={activeEnrollments.length === 0}>
-						{t("table.export")}
-					</Button>
-				</div>
-			</div>
-		</Dialog>
+			<ChoiceCards
+				legend={t("admin.feriasDesportivas.attendance.exportType")}
+				name="export-mode"
+				options={[
+					{
+						value: "matrix",
+						label: t("admin.feriasDesportivas.attendance.matrixLabel"),
+						description: t("admin.feriasDesportivas.attendance.matrixDescription"),
+					},
+					{
+						value: "perDay",
+						label: t("admin.feriasDesportivas.attendance.perDayLabel"),
+						description: t("admin.feriasDesportivas.attendance.perDayDescription"),
+					},
+				]}
+				value={mode}
+				onChange={setMode}
+			/>
+			<FormatChoice value={format} onChange={setFormat} />
+		</FormDialog>
 	);
 }
