@@ -20,7 +20,7 @@ describe("authFetch", () => {
 
 		await authFetch("/api/v1/admin/x");
 
-		expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer tok");
+		expect(fetchMock.mock.calls[0]![1].headers.Authorization).toBe("Bearer tok");
 	});
 
 	it("marks requests made from the coach panel, and only those", async () => {
@@ -33,8 +33,8 @@ describe("authFetch", () => {
 		vi.stubGlobal("location", { href: "/", pathname: "/admin/atletas" });
 		await authFetch("/api/v1/admin/athletes");
 
-		expect(fetchMock.mock.calls[0][1].headers["X-Panel"]).toBe("coach");
-		expect(fetchMock.mock.calls[1][1].headers["X-Panel"]).toBeUndefined();
+		expect(fetchMock.mock.calls[0]![1].headers["X-Panel"]).toBe("coach");
+		expect(fetchMock.mock.calls[1]![1].headers["X-Panel"]).toBeUndefined();
 	});
 
 	it("signs out locally before sending a 401 to the login page", async () => {

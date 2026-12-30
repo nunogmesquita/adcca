@@ -67,9 +67,9 @@ describe("entriesFor", () => {
 			closedPages: ["/treinador/biblioteca"],
 		});
 
-		expect(teams.link?.to).toBe("/treinador/equipas");
-		expect(moves.title).toBe("Novidade 1");
-		expect(moves.link).toBeUndefined();
+		expect(teams!.link?.to).toBe("/treinador/equipas");
+		expect(moves!.title).toBe("Novidade 1");
+		expect(moves!.link).toBeUndefined();
 	});
 });
 

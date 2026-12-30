@@ -57,8 +57,8 @@ describe("ErrorBoundary", () => {
 		);
 
 		expect(onError).toHaveBeenCalledTimes(1);
-		expect(onError.mock.calls[0][0]).toEqual(new Error("relatado"));
-		expect(onError.mock.calls[0][1]).toHaveProperty("componentStack");
+		expect(onError.mock.calls[0]![0]).toEqual(new Error("relatado"));
+		expect(onError.mock.calls[0]![1]).toHaveProperty("componentStack");
 	});
 
 	it("tries its children again when the reset key changes", () => {

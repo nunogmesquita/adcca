@@ -77,11 +77,11 @@ describe("CreateEquipmentOrderForm order", () => {
 	/** Orders one bag and returns the call made to the server. */
 	async function orderBag() {
 		const stepper = await screen.findByRole("group", { name: "Mochila" });
-		await userEvent.click(within(stepper).getAllByRole("button")[1]);
+		await userEvent.click(within(stepper).getAllByRole("button")[1]!);
 		await userEvent.click(screen.getByRole("button", { name: "Criar encomenda" }));
 		await userEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
 		await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
-		const [url, init] = request.mock.calls[0];
+		const [url, init] = request.mock.calls[0]!;
 		return { url, method: init.method, body: JSON.parse(init.body) };
 	}
 

@@ -172,7 +172,7 @@ describe("FinancialCategoriesPage", () => {
 		// The type filter is the one with "Todas" or "Todos" as default option
 		const typeFilter =
 			filterSelects.find((el) => el.querySelector("option[value='COST']") !== null) ??
-			filterSelects[0];
+			filterSelects[0]!;
 		await user.selectOptions(typeFilter, "COST");
 
 		// Revenue items should be hidden

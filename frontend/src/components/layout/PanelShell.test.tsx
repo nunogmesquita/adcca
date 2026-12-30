@@ -25,7 +25,7 @@ function shell(props: Partial<React.ComponentProps<typeof PanelShell>> = {}, pat
 				roleLabel="Treinador"
 				userName="Rui"
 				nav={nav}
-				tabs={[nav[0]]}
+				tabs={[nav[0]!]}
 				footerLinks={[{ to: "/painel/perfil", label: "O meu perfil" }]}
 				onLogout={() => {}}
 				{...props}
@@ -41,7 +41,7 @@ describe("PanelShell", () => {
 		shell();
 
 		expect(screen.getByText("Conteúdo")).toBeInTheDocument();
-		const sidebar = screen.getAllByRole("navigation", { name: "Navegação principal" })[0];
+		const sidebar = screen.getAllByRole("navigation", { name: "Navegação principal" })[0]!;
 		expect(within(sidebar).getByRole("link", { name: "Início" })).toHaveAttribute(
 			"href",
 			"/painel",
@@ -61,7 +61,7 @@ describe("PanelShell", () => {
 
 		const toggle = screen.getByRole("button", { name: "Expandir menu lateral" });
 		expect(toggle).toHaveAttribute("aria-expanded", "false");
-		const sidebar = screen.getAllByRole("navigation", { name: "Navegação principal" })[0];
+		const sidebar = screen.getAllByRole("navigation", { name: "Navegação principal" })[0]!;
 		expect(within(sidebar).getByRole("link", { name: "Início" })).toHaveAttribute(
 			"title",
 			"Início",
@@ -95,7 +95,7 @@ describe("PanelShell", () => {
 		const onLogout = vi.fn();
 		shell({ onLogout });
 
-		fireEvent.click(screen.getAllByRole("button", { name: "Terminar sessão" })[0]);
+		fireEvent.click(screen.getAllByRole("button", { name: "Terminar sessão" })[0]!);
 
 		expect(onLogout).toHaveBeenCalledOnce();
 	});
@@ -121,7 +121,7 @@ describe("PanelShell", () => {
 	});
 
 	it("shows the tab bar with the active destination highlighted", () => {
-		shell({ tabs: [nav[0], nav[1]] }, "/painel/atividades");
+		shell({ tabs: [nav[0]!, nav[1]!] }, "/painel/atividades");
 
 		const tabs = screen.getByRole("navigation", { name: "Secções principais" });
 		expect(within(tabs).getAllByRole("link")).toHaveLength(2);

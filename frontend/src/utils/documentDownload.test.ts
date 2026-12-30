@@ -39,7 +39,7 @@ describe("downloadDocumentsZip", () => {
 
 		expect(result).toEqual({ downloaded: 2, skipped: 0 });
 		expect(mockDownloadBlob).toHaveBeenCalledTimes(1);
-		expect(mockDownloadBlob.mock.calls[0][1]).toBe("fotos.zip");
+		expect(mockDownloadBlob.mock.calls[0]![1]).toBe("fotos.zip");
 	});
 
 	it("skips entries with null url", async () => {

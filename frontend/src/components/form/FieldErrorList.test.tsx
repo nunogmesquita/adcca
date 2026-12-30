@@ -30,7 +30,7 @@ describe("FieldErrorList", () => {
 		);
 		const fix = screen.getAllByRole("button", { name: "Corrigir" });
 		expect(fix).toHaveLength(1);
-		await userEvent.click(fix[0]);
+		await userEvent.click(fix[0]!);
 		expect(onFix).toHaveBeenCalledOnce();
 	});
 

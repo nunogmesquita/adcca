@@ -83,11 +83,11 @@ describe("MergeAthletesDialog", () => {
 		show();
 		await screen.findByRole("region", { name: "Resultado" });
 
-		await userEvent.click(screen.getAllByRole("radio", { name: /Ana Silva/ })[0]);
+		await userEvent.click(screen.getAllByRole("radio", { name: /Ana Silva/ })[0]!);
 		await userEvent.click(screen.getByRole("button", { name: "Juntar atletas" }));
 
 		await waitFor(() => expect(api.mergeDuplicateReview).toHaveBeenCalled());
-		expect(api.mergeDuplicateReview.mock.calls[0][1]).toMatchObject({
+		expect(api.mergeDuplicateReview.mock.calls[0]![1]).toMatchObject({
 			keepAthleteId: "a",
 			fieldChoices: { phone: "KEEP" },
 		});

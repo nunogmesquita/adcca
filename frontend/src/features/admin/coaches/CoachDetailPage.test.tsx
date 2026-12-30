@@ -313,7 +313,7 @@ describe("CoachDetailPage", () => {
 			await user.click(screen.getAllByText("Guardar")[0] as HTMLElement);
 
 			await waitFor(() => expect(mockUpdateCoach).toHaveBeenCalled());
-			expect(mockUpdateCoach.mock.calls[0][1].staffRoles).toBeUndefined();
+			expect(mockUpdateCoach.mock.calls[0]![1].staffRoles).toBeUndefined();
 		});
 
 		it("lists a staff person's roles", async () => {

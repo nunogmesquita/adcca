@@ -109,7 +109,7 @@ describe("publicFetch", () => {
 
 		await publicFetch("/x", { method: "POST", headers: { "X-Parent-Verification": "tok" } });
 
-		expect(fetchMock.mock.calls[0][1].headers).toEqual({
+		expect(fetchMock.mock.calls[0]![1].headers).toEqual({
 			"Content-Type": "application/json",
 			"X-Parent-Verification": "tok",
 		});

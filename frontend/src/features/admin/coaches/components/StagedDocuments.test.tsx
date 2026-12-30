@@ -31,7 +31,7 @@ describe("StagedDocuments", () => {
 			PHOTO: existing.PHOTO,
 			UEFA_LICENSE: expect.any(File),
 		});
-		expect(onChange.mock.calls[0][0].UEFA_LICENSE.name).toBe("uefa.pdf");
+		expect(onChange.mock.calls[0]![0].UEFA_LICENSE.name).toBe("uefa.pdf");
 	});
 
 	it("shows the chosen file's name and lets it be removed", async () => {

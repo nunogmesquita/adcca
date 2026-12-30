@@ -28,7 +28,7 @@ describe("EntryFormDialog", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
 		await waitFor(() => expect(onSave).toHaveBeenCalled());
-		expect(onSave.mock.calls[0][1]).toEqual([fatura]);
+		expect(onSave.mock.calls[0]![1]).toEqual([fatura]);
 	});
 
 	it("saves without any file", async () => {
@@ -40,6 +40,6 @@ describe("EntryFormDialog", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
 		await waitFor(() => expect(onSave).toHaveBeenCalled());
-		expect(onSave.mock.calls[0][1]).toEqual([]);
+		expect(onSave.mock.calls[0]![1]).toEqual([]);
 	});
 });

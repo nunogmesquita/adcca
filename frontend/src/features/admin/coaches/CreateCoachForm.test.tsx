@@ -97,7 +97,7 @@ describe("CreateCoachForm", () => {
 		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
-		expect(api.createCoach.mock.calls[0][0].staffRoles).toBeUndefined();
+		expect(api.createCoach.mock.calls[0]![0].staffRoles).toBeUndefined();
 	});
 
 	it("sends the IBAN without spaces, and does not send a malformed one", async () => {
@@ -131,7 +131,7 @@ describe("CreateCoachForm", () => {
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
 		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
-		expect(api.createCoach.mock.calls[0][0].tptdNumber).toBeUndefined();
+		expect(api.createCoach.mock.calls[0]![0].tptdNumber).toBeUndefined();
 	});
 
 	it("hides and forgets the licence for staff, even with Futsal chosen", async () => {
@@ -146,7 +146,7 @@ describe("CreateCoachForm", () => {
 		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.click(screen.getByLabelText("Delegado"));
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
-		expect(api.createCoach.mock.calls[0][0].tptdNumber).toBeUndefined();
+		expect(api.createCoach.mock.calls[0]![0].tptdNumber).toBeUndefined();
 	});
 
 	it("sends the licence when it is filled in, and nothing when it is not", async () => {
@@ -162,7 +162,7 @@ describe("CreateCoachForm", () => {
 		await userEvent.selectOptions(uefaGrade as HTMLElement, "B");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
-		const sent = api.createCoach.mock.calls[0][0];
+		const sent = api.createCoach.mock.calls[0]![0];
 		expect(sent).toMatchObject({ tptdNumber: "TPTD-9", tptdGrade: "GRAU_II", uefaGrade: "B" });
 	});
 

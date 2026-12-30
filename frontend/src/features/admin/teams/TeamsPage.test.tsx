@@ -339,7 +339,7 @@ describe("AdminTeams", () => {
 			expect(screen.getAllByRole("button", { name: "Eliminar equipa" }).length).toBeGreaterThan(0);
 		});
 
-		await user.click(screen.getAllByRole("button", { name: "Eliminar equipa" })[0]);
+		await user.click(screen.getAllByRole("button", { name: "Eliminar equipa" })[0]!);
 
 		expect(screen.getByText(/Tem a certeza/)).toBeInTheDocument();
 	});
@@ -352,7 +352,7 @@ describe("AdminTeams", () => {
 			expect(screen.getAllByLabelText("Modalidade").length).toBeGreaterThan(0);
 		});
 
-		const sportSelect = screen.getAllByLabelText("Modalidade")[0];
+		const sportSelect = screen.getAllByLabelText("Modalidade")[0]!;
 		await user.selectOptions(sportSelect, "Voleibol");
 
 		const { fetchTeams } = await import("@/api/teams");

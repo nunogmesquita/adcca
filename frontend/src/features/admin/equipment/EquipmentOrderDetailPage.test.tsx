@@ -71,7 +71,7 @@ describe("EquipmentOrderDetailPage delete", () => {
 		await userEvent.click(await screen.findByRole("button", { name: "Eliminar" }));
 		expect(screen.getByText(/Eliminar a encomenda de Tomás Ferreira/)).toBeInTheDocument();
 		const buttons = screen.getAllByRole("button", { name: "Eliminar" });
-		await userEvent.click(buttons[buttons.length - 1]);
+		await userEvent.click(buttons[buttons.length - 1]!);
 
 		expect(api.deleteEquipmentOrder).toHaveBeenCalledWith("ord-1");
 		expect(await screen.findByText("lista de encomendas")).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe("EquipmentOrderDetailPage delete", () => {
 
 		await userEvent.click(await screen.findByRole("button", { name: "Eliminar" }));
 		const buttons = screen.getAllByRole("button", { name: "Eliminar" });
-		await userEvent.click(buttons[buttons.length - 1]);
+		await userEvent.click(buttons[buttons.length - 1]!);
 
 		expect(await screen.findByText(/Já paga — cancele a encomenda/)).toBeInTheDocument();
 		expect(screen.queryByText("lista de encomendas")).toBeNull();

@@ -40,10 +40,10 @@ describe("AddAthleteModal", () => {
 		const user = userEvent.setup();
 		renderModal();
 		const checkboxes = screen.getAllByRole("checkbox");
-		await user.click(checkboxes[0]);
-		await user.click(checkboxes[1]);
+		await user.click(checkboxes[0]!);
+		await user.click(checkboxes[1]!);
 		expect(screen.getByText("2 selecionado(s)")).toBeInTheDocument();
-		await user.click(checkboxes[0]);
+		await user.click(checkboxes[0]!);
 		expect(screen.getByText("1 selecionado(s)")).toBeInTheDocument();
 	});
 
@@ -51,15 +51,15 @@ describe("AddAthleteModal", () => {
 		const user = userEvent.setup();
 		const { onAdd } = renderModal();
 		const checkboxes = screen.getAllByRole("checkbox");
-		await user.click(checkboxes[0]);
-		await user.click(checkboxes[2]);
+		await user.click(checkboxes[0]!);
+		await user.click(checkboxes[2]!);
 		await user.click(screen.getByRole("button", { name: "Adicionar" }));
 		expect(onAdd).toHaveBeenCalledWith(["ath-1", "ath-3"]);
 	});
 
 	it("does not add who is ticked when Enter is pressed in the search box", async () => {
 		const { onAdd } = renderModal();
-		await userEvent.click(screen.getAllByRole("checkbox")[0]);
+		await userEvent.click(screen.getAllByRole("checkbox")[0]!);
 		await userEvent.type(screen.getByRole("searchbox"), "Martim{Enter}");
 		expect(onAdd).not.toHaveBeenCalled();
 	});

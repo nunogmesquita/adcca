@@ -257,7 +257,7 @@ describe("DocumentUpload", () => {
 		await waitFor(() => {
 			expect(screen.getByText(/Tem a certeza/)).toBeInTheDocument();
 		});
-		await user.click(screen.getAllByText("Eliminar")[1]);
+		await user.click(screen.getAllByText("Eliminar")[1]!);
 
 		await waitFor(() => {
 			expect(mockDeleteDocument).toHaveBeenCalledWith("doc-1");

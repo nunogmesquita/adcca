@@ -130,7 +130,7 @@ describe("EquipmentKitsTab", () => {
 		render(<EquipmentKitsTab />);
 
 		await screen.findByText("Kit Futsal");
-		await user.click(screen.getAllByText("Editar")[0]);
+		await user.click(screen.getAllByText("Editar")[0]!);
 
 		expect(screen.getByText("Editar kit")).toBeInTheDocument();
 		// The name is pre-filled and can be changed to rename the kit.
@@ -148,7 +148,7 @@ describe("EquipmentKitsTab", () => {
 		render(<EquipmentKitsTab />);
 
 		await screen.findByText("Kit Futsal");
-		await user.click(screen.getAllByText("Editar")[0]);
+		await user.click(screen.getAllByText("Editar")[0]!);
 		await user.clear(screen.getByLabelText(/^Nome do kit/));
 		await user.type(screen.getByLabelText(/^Nome do kit/), "Futsal Sénior");
 		await user.click(screen.getByText("Guardar"));
@@ -169,7 +169,7 @@ describe("EquipmentKitsTab", () => {
 		render(<EquipmentKitsTab />);
 
 		await screen.findByText("Kit Futsal");
-		await user.click(screen.getAllByText("Editar")[0]);
+		await user.click(screen.getAllByText("Editar")[0]!);
 		await user.clear(screen.getByLabelText(/^Nome do kit/));
 		await user.type(screen.getByLabelText(/^Nome do kit/), "Voleibol");
 		await user.click(screen.getByText("Guardar"));
@@ -186,7 +186,7 @@ describe("EquipmentKitsTab", () => {
 		render(<EquipmentKitsTab />);
 
 		await screen.findByText("Kit Futsal");
-		await user.click(screen.getAllByText("Eliminar")[0]);
+		await user.click(screen.getAllByText("Eliminar")[0]!);
 
 		expect(screen.getByText("Remover kit")).toBeInTheDocument();
 	});
@@ -200,11 +200,11 @@ describe("EquipmentKitsTab", () => {
 		render(<EquipmentKitsTab />);
 
 		await screen.findByText("Kit Futsal");
-		await user.click(screen.getAllByText("Eliminar")[0]);
+		await user.click(screen.getAllByText("Eliminar")[0]!);
 
 		// Click the confirmation button (last "Eliminar" in the dialog)
 		const allDeleteButtons = screen.getAllByText("Eliminar");
-		await user.click(allDeleteButtons[allDeleteButtons.length - 1]);
+		await user.click(allDeleteButtons[allDeleteButtons.length - 1]!);
 
 		await waitFor(() => {
 			expect(mockDeleteKit).toHaveBeenCalledWith("Futsal");
@@ -219,7 +219,7 @@ describe("EquipmentKitsTab", () => {
 
 		render(<EquipmentKitsTab />);
 		await screen.findByText("Kit Futsal");
-		await user.click(screen.getAllByText("Eliminar")[0]);
+		await user.click(screen.getAllByText("Eliminar")[0]!);
 		await user.click(screen.getAllByText("Eliminar").at(-1)!);
 
 		expect(await screen.findByRole("alert")).toHaveTextContent("O kit está em uso.");

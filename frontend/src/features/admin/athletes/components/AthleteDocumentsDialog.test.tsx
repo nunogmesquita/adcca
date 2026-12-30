@@ -82,7 +82,7 @@ describe("AthleteDocumentsDialog", () => {
 		await userEvent.click(await screen.findByRole("button", { name: "Descarregar ZIP" }));
 
 		await waitFor(() => expect(mocks.downloadFilesZip).toHaveBeenCalledTimes(1));
-		const [files, zipName] = mocks.downloadFilesZip.mock.calls[0];
+		const [files, zipName] = mocks.downloadFilesZip.mock.calls[0]!;
 		expect(Object.keys(files).sort()).toEqual([
 			"cc_Ana_Silva.pdf",
 			"cc_encarregado_Ana_Silva.png",
@@ -107,7 +107,7 @@ describe("AthleteDocumentsDialog", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Descarregar ZIP" }));
 
 		await waitFor(() => expect(mocks.downloadFilesZip).toHaveBeenCalledTimes(1));
-		expect(Object.keys(mocks.downloadFilesZip.mock.calls[0][0]).sort()).toEqual([
+		expect(Object.keys(mocks.downloadFilesZip.mock.calls[0]![0]).sort()).toEqual([
 			"cc_Ana_Silva.pdf",
 			"cc_encarregado_Ana_Silva.png",
 		]);

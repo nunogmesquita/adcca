@@ -45,7 +45,7 @@ describe("CoachLayout", () => {
 		renderLayout();
 
 		expect(screen.getByText("Página")).toBeInTheDocument();
-		const sidebar = screen.getAllByRole("navigation", { name: "Navegação principal" })[0];
+		const sidebar = screen.getAllByRole("navigation", { name: "Navegação principal" })[0]!;
 		for (const name of ["Início", "Equipas", "Atletas", "Atividades", "Horários", "EE"]) {
 			expect(within(sidebar).getByRole("link", { name })).toBeInTheDocument();
 		}
@@ -55,7 +55,7 @@ describe("CoachLayout", () => {
 		profile.sports = ["Futsal"];
 		renderLayout();
 
-		const sidebar = screen.getAllByRole("navigation", { name: "Navegação principal" })[0];
+		const sidebar = screen.getAllByRole("navigation", { name: "Navegação principal" })[0]!;
 		await waitFor(() =>
 			expect(within(sidebar).getByRole("link", { name: /Biblioteca/ })).toBeInTheDocument(),
 		);
@@ -67,7 +67,7 @@ describe("CoachLayout", () => {
 		profile.sports = ["Xadrez"];
 		renderLayout();
 
-		const sidebar = screen.getAllByRole("navigation", { name: "Navegação principal" })[0];
+		const sidebar = screen.getAllByRole("navigation", { name: "Navegação principal" })[0]!;
 		await waitFor(() =>
 			expect(within(sidebar).queryByRole("link", { name: /Biblioteca/ })).toBeNull(),
 		);

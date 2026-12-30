@@ -112,7 +112,7 @@ describe("CreateAthleteForm", () => {
 		await submit();
 
 		await waitFor(() => expect(api.createAthlete).toHaveBeenCalledTimes(1));
-		expect(api.createAthlete.mock.calls[0][0].coachId).toBe("c1");
+		expect(api.createAthlete.mock.calls[0]![0].coachId).toBe("c1");
 	});
 
 	it("sends no coach when none was chosen", async () => {
@@ -121,7 +121,7 @@ describe("CreateAthleteForm", () => {
 		await submit();
 
 		await waitFor(() => expect(api.createAthlete).toHaveBeenCalledTimes(1));
-		expect(api.createAthlete.mock.calls[0][0].coachId).toBeUndefined();
+		expect(api.createAthlete.mock.calls[0]![0].coachId).toBeUndefined();
 	});
 
 	it("uploads nothing when no file was chosen", async () => {

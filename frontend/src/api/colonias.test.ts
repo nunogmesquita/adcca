@@ -4,7 +4,7 @@ import { submitColoniasEnrollment } from "./colonias";
 const URL = "http://localhost:8080/api/v1/colonias/enrollments";
 
 function lastRequest(): { url: unknown; headers: Record<string, string>; body: unknown } {
-	const [url, init] = vi.mocked(fetch).mock.calls[0];
+	const [url, init] = vi.mocked(fetch).mock.calls[0]!;
 	const request = init ?? {};
 	return {
 		url,
