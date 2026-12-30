@@ -3,7 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bulkUpdateShopOrders, fetchShopOrders, type ShopOrder } from "@/api/shopOrders";
+import { printTable } from "@/components/table/ExportDialog";
 import { ShopOrdersPage } from "./ShopOrdersPage";
+
+vi.mock("@/components/table/ExportDialog", async (original) => ({
+	...(await original<typeof import("@/components/table/ExportDialog")>()),
+	printTable: vi.fn(),
+}));
 
 vi.mock("@/api/shopOrders", () => ({
 	fetchShopOrders: vi.fn(),
@@ -65,6 +71,57 @@ describe("ShopOrdersPage", () => {
 		const lapsed = screen.getByText("L-0002").closest("tr") as HTMLElement;
 		expect(within(lapsed).getByText("Não foi paga")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Loja" })).toHaveAttribute("aria-current", "page");
+	});
+
+	it("has the three buttons of the club's orders", async () => {
+		vi.mocked(fetchShopOrders).mockResolvedValue([order()]);
+		show();
+		await screen.findByText("L-0001");
+
+		for (const name of ["Configurar", "Exportar detalhado", "Nova encomenda"]) {
+			expect(screen.getByRole("button", { name })).toBeInTheDocument();
+		}
+	});
+
+	it("exports its own orders, telling the paid ones to prepare from the unpaid", async () => {
+		const scarf = {
+			itemId: "i1",
+			name: "Cachecol",
+			size: null,
+			price: 10,
+			delivered: false,
+			deliveredOn: null,
+			imageUrl: null,
+			availableSizes: [],
+		};
+		vi.mocked(fetchShopOrders).mockResolvedValue([
+			order({ items: [{ ...scarf, quantity: 2 }] }),
+			order({
+				id: "o2",
+				orderNumber: "L-0002",
+				paymentStatus: "UNPAID",
+				paidAt: null,
+				items: [{ ...scarf, quantity: 5 }],
+			}),
+		]);
+		show();
+		await screen.findByText("L-0001");
+
+		await userEvent.click(screen.getByRole("button", { name: "Exportar detalhado" }));
+		const dialog = await screen.findByRole("dialog", { name: "Exportar equipamentos" });
+		await userEvent.selectOptions(within(dialog).getByRole("combobox"), "Registada");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Imprimir" }));
+
+		const [title, , rows] = vi.mocked(printTable).mock.calls[0] ?? [];
+		expect(title).toBe("Encomendas da Loja");
+		expect(rows).toEqual([
+			expect.objectContaining({
+				orderNumber: "L-0001",
+				buyerName: "Ana Costa",
+				items: "Cachecol x2",
+				paymentStatus: "Paga",
+			}),
+		]);
 	});
 
 	it("does not offer to cancel several at once", async () => {
