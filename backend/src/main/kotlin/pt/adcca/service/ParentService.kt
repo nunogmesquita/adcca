@@ -92,6 +92,12 @@ class ParentService(
         return parentRepository.save(existing)
     }
 
+    /** Holds the family's record until the transaction ends, so changes to it run one after the other. */
+    @Transactional
+    fun lockFamily(parentId: UUID) {
+        parentRepository.lockById(parentId)
+    }
+
     @Transactional(readOnly = true)
     fun searchParents(query: String, includeDeleted: Boolean = false): List<ParentSearchResponse> {
         if (query.isBlank() || query.length < 2) return emptyList()

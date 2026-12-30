@@ -34,6 +34,7 @@ class AthleteLifecycleService(
     private val seasonRepository: SeasonRepository,
     private val adminEnrollmentService: AdminEnrollmentService,
     private val athleteArchivingService: AthleteArchivingService,
+    private val athleteEventService: AthleteEventService,
     private val pendingPurchases: PendingPurchases,
     private val emailService: EmailService,
     private val cancelledInvoiceNotices: CancelledInvoiceNotices,
@@ -71,6 +72,7 @@ class AthleteLifecycleService(
     fun cancelSeason(athleteId: UUID, season: String, request: ArchiveAthleteRequest = ArchiveAthleteRequest()) {
         val athlete = findAthlete(athleteId)
         val live = liveEnrollments(athleteId, season)
+        live.forEach { athleteEventService.activityRemoved(it) }
         cancelWithDecisions(athlete, live, request)
     }
 

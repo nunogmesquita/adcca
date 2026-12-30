@@ -97,6 +97,9 @@ class EnrollmentServiceTest {
     private lateinit var athleteArchivingService: AthleteArchivingService
 
     @Mock
+    private lateinit var athleteEventService: AthleteEventService
+
+    @Mock
     private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
 
     @Mock
@@ -104,9 +107,6 @@ class EnrollmentServiceTest {
 
     @Mock
     private lateinit var discountClaimService: pt.adcca.service.discounts.DiscountClaimService
-
-    @Mock
-    private lateinit var parentRepository: pt.adcca.repository.ParentRepository
 
     @BeforeEach
     fun defaultStatusResolution() {

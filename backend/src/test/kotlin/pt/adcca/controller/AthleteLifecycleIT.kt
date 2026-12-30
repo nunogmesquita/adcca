@@ -310,6 +310,9 @@ class AthleteLifecycleIT : IntegrationTestBase() {
         assertEquals(EnrollmentStatus.CANCELLED, enrollmentRepository.findById(later.id!!).get().status)
         assertEquals(EnrollmentStatus.ACTIVE, enrollmentRepository.findById(now.id!!).get().status)
         assertNull(athleteRepository.findById(athlete.id!!).get().deletedAt)
+        val event = athleteEventRepository.findByAthleteIdOrderByCreatedAtDesc(athlete.id!!).single()
+        assertEquals(AthleteEventType.ACTIVITY_REMOVED, event.type)
+        assertEquals(next, event.details!!["season"])
     }
 
     @Test

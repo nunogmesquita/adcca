@@ -28,6 +28,7 @@ import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.findLatestOf
 import pt.adcca.service.AdminEnrollmentService
 import pt.adcca.service.AthleteArchivingService
+import pt.adcca.service.AthleteEventService
 import pt.adcca.service.CancelledInvoiceNotices
 import pt.adcca.service.EmailService
 import pt.adcca.service.EnrollmentCancellationService
@@ -52,6 +53,7 @@ class AthleteActivityChangeService(
     private val cancellationService: EnrollmentCancellationService,
     private val promotionService: WaitlistPromotionService,
     private val archivingService: AthleteArchivingService,
+    private val athleteEventService: AthleteEventService,
     private val cancelledInvoiceNotices: CancelledInvoiceNotices,
     private val emailService: EmailService,
     private val eventPublisher: ApplicationEventPublisher,
@@ -68,6 +70,7 @@ class AthleteActivityChangeService(
         submission.enrollments.add(enrollment)
         submission.snapshot = SubmissionSnapshot.of(submission)
         submissionRepository.saveAndFlush(submission)
+        athleteEventService.activityAdded(enrollment)
 
         if (!plan.waitlisted) {
             joinTeams(athleteId, plan.target, request.teamIds)
@@ -94,12 +97,12 @@ class AthleteActivityChangeService(
         val seats = liveActivities.seatsOf(athleteId, live)
         if (current.activity.id == request.activityId) {
             if (current.status == EnrollmentStatus.ACTIVE) {
-                leaveTeams(athleteId, seats[current.id].orEmpty(), staying = request.teamIds)
-                putInTeams(athleteId, current.activity, request.teamIds)
+                changeTeams(athleteId, current.activity, seats[current.id].orEmpty(), request.teamIds)
             }
             return
         }
         val plan = planAsShown(athleteId, request.activityId, enrollmentId, request.waitlisted)
+        recordChange(plan, from = plan.moved ?: current)
         if (plan.waitlisted) {
             waitForPlace(plan, current)
         } else {
@@ -114,6 +117,7 @@ class AthleteActivityChangeService(
         val athlete = liveActivities.requireNotArchived(athleteId)
         val live = liveActivities.of(athleteId)
         val enrollment = live.requireById(enrollmentId)
+        athleteEventService.activityRemoved(enrollment)
         // Its own teams too, which another enrolment in the sport would otherwise keep.
         leaveTeams(athleteId, liveActivities.seatsOf(athleteId, live)[enrollmentId].orEmpty())
         val (_, cancelledInvoices) = cancelledInvoiceNotices.collect(athlete.parent.id!!) {
@@ -163,6 +167,12 @@ class AthleteActivityChangeService(
         return submission
     }
 
+    /** The history has the change itself, and any other place or wait that ends with it. */
+    private fun recordChange(plan: ActivityChangePlan, from: Enrollment) {
+        athleteEventService.activityChanged(plan.athlete.id!!, from.activity, plan.target, plan.waitlisted)
+        plan.ended.filter { it.id != from.id }.forEach { athleteEventService.activityRemoved(it) }
+    }
+
     /** The target is full: a place on its waiting list, last in line, that later takes over from what is kept. */
     private fun waitForPlace(plan: ActivityChangePlan, current: Enrollment) {
         plan.ended.forEach(cancellationService::cancel)
@@ -188,6 +198,20 @@ class AthleteActivityChangeService(
         } else {
             eventPublisher.publishEvent(EnrollmentsActivatedEvent(listOf(moved.id!!)))
         }
+    }
+
+    private fun changeTeams(athleteId: UUID, activity: Activity, seats: List<TeamAthlete>, teamIds: List<UUID>) {
+        val before = seats.map { it.team }
+        if (before.map { it.id }.toSet() == teamIds.toSet()) return
+        leaveTeams(athleteId, seats, staying = teamIds)
+        putInTeams(athleteId, activity, teamIds)
+        val after = teamRepository.findAllById(teamIds)
+        athleteEventService.activityTeamsChanged(
+            athleteId,
+            activity,
+            from = before.map { it.name }.sorted(),
+            to = after.map { it.name }.sorted(),
+        )
     }
 
     /** Puts the athlete in the teams the admin picked; an activity with no team yet gets its first one. */

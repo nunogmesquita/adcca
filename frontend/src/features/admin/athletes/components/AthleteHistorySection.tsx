@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
-import { type AthleteEvent, fetchAthleteHistory } from "@/api/athleteLifecycle";
+import {
+	type AthleteEvent,
+	type AthleteEventType,
+	fetchAthleteHistory,
+} from "@/api/athleteLifecycle";
 import { LoadingState, Timeline, type TimelineItem } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { t } from "@/i18n";
 import { formatDateTime } from "@/utils/dateUtils";
 import { genderKey } from "@/utils/genderKey";
+
+type ActivityEventType = Extract<AthleteEventType, `ACTIVITY_${string}`>;
 
 /** "admin:<email>" → "Secretaria (email)", "parent:<email>" → "Encarregado (email)". */
 function actorLabel(actor: string): string {
@@ -15,29 +21,58 @@ function actorLabel(actor: string): string {
 	return t("admin.athletes.lifecycle.actor.system");
 }
 
-function toItem(event: AthleteEvent, index: number, athleteGender: string): TimelineItem {
-	const g = genderKey(athleteGender);
-	const type =
-		event.type === "ARCHIVED"
-			? t(`gendered.${g}.eventArchived`)
-			: event.type === "RESTORED"
-				? t(`gendered.${g}.eventRestored`)
-				: event.type === "HARD_DELETED"
-					? t(`gendered.${g}.eventHardDeleted`)
-					: t(`admin.athletes.lifecycle.type.${event.type}`);
-	const reason = event.reason ? ` · ${t(`admin.athletes.lifecycle.reason.${event.reason}`)}` : "";
-	const from = event.details?.fromParentName;
-	const to = event.details?.toParentName;
-	const change = from && to ? ` · ${from} → ${to}` : "";
-	return {
-		id: `${event.createdAt}-${index}`,
-		title: `${type}${reason}${change}`,
-		detail: actorLabel(event.actor),
-		when: formatDateTime(event.createdAt),
-	};
+/** "Atividade adicionada: Futsal · Iniciados (2026/2027, em lista de espera)". */
+function activityTitle(type: ActivityEventType, details: AthleteEvent["details"]): string {
+	const label = t(`admin.athletes.lifecycle.type.${type}`);
+	// An erased athlete's history keeps what happened, without the details.
+	if (!details) return label;
+	const waitlisted = details.waitlisted && t("admin.athletes.lifecycle.waitlisted");
+	const place = [details.season, waitlisted].filter(Boolean).join(", ");
+	if (details.to) return `${label}: ${details.from} → ${details.to} (${place})`;
+	const name = `${details.activity} (${place})`;
+	if (type !== "ACTIVITY_CHANGED") return `${label}: ${name}`;
+	const none = t("admin.athletes.lifecycle.noTeam");
+	return t("admin.athletes.lifecycle.teamsChanged", {
+		name,
+		from: details.teamsFrom ?? none,
+		to: details.teamsTo ?? none,
+	});
 }
 
-/** The athlete's lifecycle history: archived, restored, guardian changed. */
+function titleOf(event: AthleteEvent, athleteGender: string): string {
+	const g = genderKey(athleteGender);
+	switch (event.type) {
+		case "ACTIVITY_ADDED":
+		case "ACTIVITY_CHANGED":
+		case "ACTIVITY_REMOVED":
+			return activityTitle(event.type, event.details);
+		case "ARCHIVED": {
+			const reason = event.reason && ` · ${t(`admin.athletes.lifecycle.reason.${event.reason}`)}`;
+			return `${t(`gendered.${g}.eventArchived`)}${reason ?? ""}`;
+		}
+		case "RESTORED":
+			return t(`gendered.${g}.eventRestored`);
+		case "HARD_DELETED":
+			return t(`gendered.${g}.eventHardDeleted`);
+		case "ANONYMIZED":
+			return t("admin.athletes.lifecycle.type.ANONYMIZED");
+		case "PARENT_CHANGED": {
+			const from = event.details?.fromParentName;
+			const to = event.details?.toParentName;
+			const change = from && to ? ` · ${from} → ${to}` : "";
+			return `${t("admin.athletes.lifecycle.type.PARENT_CHANGED")}${change}`;
+		}
+	}
+}
+
+const toItem = (event: AthleteEvent, index: number, athleteGender: string): TimelineItem => ({
+	id: `${event.createdAt}-${index}`,
+	title: titleOf(event, athleteGender),
+	detail: actorLabel(event.actor),
+	when: formatDateTime(event.createdAt),
+});
+
+/** The athlete's history: archived, restored, guardian changed, and changes to their activities. */
 export function AthleteHistorySection({
 	athleteId,
 	athleteGender,

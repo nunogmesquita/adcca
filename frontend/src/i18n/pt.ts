@@ -1995,7 +1995,13 @@ export const pt = {
 				type: {
 					PARENT_CHANGED: "Encarregado de educação alterado",
 					ANONYMIZED: "Dados pessoais apagados",
+					ACTIVITY_ADDED: "Atividade adicionada",
+					ACTIVITY_CHANGED: "Atividade alterada",
+					ACTIVITY_REMOVED: "Atividade removida",
 				},
+				teamsChanged: "Equipas alteradas em {{name}}: {{from}} → {{to}}",
+				noTeam: "nenhuma",
+				waitlisted: "em lista de espera",
 				reason: {
 					ADMIN_ARCHIVED: "pela secretaria",
 					PARENT_REMOVED_ACTIVITIES: "o encarregado de educação removeu todas as atividades",

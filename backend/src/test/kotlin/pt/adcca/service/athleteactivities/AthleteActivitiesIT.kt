@@ -33,6 +33,7 @@ import pt.adcca.controller.dto.RemoveAthleteActivityRequest
 import pt.adcca.model.Activity
 import pt.adcca.model.ArchivedReason
 import pt.adcca.model.Athlete
+import pt.adcca.model.AthleteEventType
 import pt.adcca.model.ConsentSource
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentOrigin
@@ -59,6 +60,7 @@ import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.service.AthleteEventService
 import pt.adcca.service.CancelledInvoice
 import pt.adcca.service.EmailService
 import pt.adcca.service.EnrollmentCancellationService
@@ -79,7 +81,7 @@ class AthleteActivitiesIT : IntegrationTestBase() {
     @Autowired private lateinit var invoiceRepository: InvoiceRepository
     @Autowired private lateinit var invoiceGenerationService: InvoiceGenerationService
     @Autowired private lateinit var cancellationService: EnrollmentCancellationService
-
+    @Autowired private lateinit var athleteEventService: AthleteEventService
 
     @MockitoBean private lateinit var emailService: EmailService
 
@@ -377,6 +379,68 @@ class AthleteActivitiesIT : IntegrationTestBase() {
 
         change(futsal, infantis).andExpect { status { isNoContent() } }
         assertThat(teams()).isEmpty()
+    }
+
+    // --- The history ---
+
+    @Test
+    fun `the history tells who added, changed and removed an activity`() {
+        val teamA = team("Infantis A", infantis)
+        val teamB = team("Infantis B", infantis)
+
+        add(volleyball, paperConsents = true).andExpect { status { isNoContent() } }
+        val enrolled = enrollments().single()
+        change(enrolled, infantis, listOf(teamA)).andExpect { status { isNoContent() } }
+        change(enrolled, infantis, listOf(teamB, teamA)).andExpect { status { isNoContent() } }
+        change(enrolled, infantis, listOf(teamA, teamB)).andExpect { status { isNoContent() } }
+        change(enrolled, infantis).andExpect { status { isNoContent() } }
+        remove(enrolled).andExpect { status { isNoContent() } }
+
+        val events = athleteEventService.historyOf(athlete.id!!).reversed()
+        val volleyballName = "Voleibol · Infantis"
+        val infantisName = "Futsal · Infantis"
+        assertThat(events.map { it.type to it.details }).containsExactly(
+            AthleteEventType.ACTIVITY_ADDED to mapOf("activity" to volleyballName, "season" to SEASON),
+            AthleteEventType.ACTIVITY_CHANGED to
+                mapOf("from" to volleyballName, "to" to infantisName, "season" to SEASON),
+            // The same teams in another order change nothing.
+            AthleteEventType.ACTIVITY_CHANGED to mapOf(
+                "activity" to infantisName,
+                "teamsFrom" to "Infantis A",
+                "teamsTo" to "Infantis A, Infantis B",
+                "season" to SEASON,
+            ),
+            AthleteEventType.ACTIVITY_CHANGED to mapOf(
+                "activity" to infantisName,
+                "teamsFrom" to "Infantis A, Infantis B",
+                "teamsTo" to null,
+                "season" to SEASON,
+            ),
+            AthleteEventType.ACTIVITY_REMOVED to mapOf("activity" to infantisName, "season" to SEASON),
+            AthleteEventType.ARCHIVED to null,
+        )
+        assertThat(events.map { it.actor }).allMatch { it.startsWith("admin:") }
+    }
+
+    @Test
+    fun `the history has a wait given up with a change, and one asked for`() {
+        val futsal = enroll(infantis)
+        val waiting = enroll(iniciados, EnrollmentStatus.WAITLISTED)
+        replace(futsal, by = waiting)
+        fill(volleyball, places = 1, waitlist = true)
+
+        change(futsal, volleyball, waitlisted = true).andExpect { status { isNoContent() } }
+
+        assertThat(athleteEventService.historyOf(athlete.id!!).map { it.type to it.details }).containsExactlyInAnyOrder(
+            AthleteEventType.ACTIVITY_CHANGED to mapOf(
+                "from" to "Futsal · Infantis",
+                "to" to "Voleibol · Infantis",
+                "season" to SEASON,
+                "waitlisted" to "true",
+            ),
+            AthleteEventType.ACTIVITY_REMOVED to
+                mapOf("activity" to "Futsal · Iniciados", "season" to SEASON, "waitlisted" to "true"),
+        )
     }
 
     // --- Removing ---

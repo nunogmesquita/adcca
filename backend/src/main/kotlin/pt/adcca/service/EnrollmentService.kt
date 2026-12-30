@@ -58,12 +58,12 @@ class EnrollmentService(
     private val enrollmentStatusResolver: EnrollmentStatusResolver,
     private val enrollmentCancellationService: EnrollmentCancellationService,
     private val athleteArchivingService: AthleteArchivingService,
+    private val athleteEventService: AthleteEventService,
     private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
     private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
     private val uploadGrantService: UploadGrantService,
     private val measurementService: AthleteMeasurementService,
     private val discountClaimService: pt.adcca.service.discounts.DiscountClaimService,
-    private val parentRepository: pt.adcca.repository.ParentRepository,
     private val clock: Clock,
 ) {
 
@@ -91,7 +91,7 @@ class EnrollmentService(
         val parent = parentService.findOrCreateForVerifiedSubmission(verifiedEmail, request.parent.toDetails())
 
         // One family's sign-ups run one after the other, so a form sent twice finds the first child.
-        parentRepository.lockById(parent.id!!)
+        parentService.lockFamily(parent.id!!)
         refuseChildAlreadyEnrolled(parent, request)
 
         val athlete = athleteRepository.save(AthleteFactory.create(request = request.athlete, parent = parent))
@@ -270,6 +270,7 @@ class EnrollmentService(
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(request.athleteId)) }
 
         val parent = athlete.parent
+        val actor = AthleteEventService.parent(parent.email)
 
         val activeSeason = requireActiveSeason()
 
@@ -288,6 +289,7 @@ class EnrollmentService(
                 athlete.id!!,
                 activeSeason.name,
                 request.removals,
+                actor,
             )
         }
 
@@ -316,6 +318,7 @@ class EnrollmentService(
             savedSubmission.enrollments.firstOrNull { it.status == EnrollmentStatus.WAITLISTED }?.let { waiting ->
                 kept.forEach { it.replacedByEnrollmentId = waiting.id }
             }
+            savedSubmission.enrollments.forEach { athleteEventService.activityAdded(it, actor) }
             addedLabels = savedSubmission.enrollments.map { it.emailLabel(waitlistRankOf(it)) }
             response = buildResponse(savedSubmission, athlete, parent)
         }
@@ -325,7 +328,7 @@ class EnrollmentService(
             athlete.id!!,
             activeSeason.name,
             ArchivedReason.PARENT_REMOVED_ACTIVITIES,
-            actor = AthleteEventService.parent(parent.email),
+            actor,
         )
 
         // One summary email for the whole change (suppressed internally when nothing changed).
@@ -346,12 +349,14 @@ class EnrollmentService(
         if (enrollment.status == EnrollmentStatus.CANCELLED) {
             throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
         }
+        val actor = AthleteEventService.parent(verifiedEmail)
+        athleteEventService.activityRemoved(enrollment, actor)
         enrollmentCancellationService.cancel(enrollment)
         athleteArchivingService.syncArchiveState(
             enrollment.athlete.id!!,
             enrollment.activity.season,
             ArchivedReason.PARENT_REMOVED_ACTIVITIES,
-            actor = AthleteEventService.parent(verifiedEmail),
+            actor,
         )
         val athlete = enrollment.athlete
         emailService.sendEnrollmentChanges(
@@ -390,6 +395,7 @@ class EnrollmentService(
         athleteId: UUID,
         season: String,
         removals: List<ActivitySelectionRequest>,
+        actor: String,
     ): List<String> {
         if (removals.isEmpty()) return emptyList()
 
@@ -399,6 +405,7 @@ class EnrollmentService(
         val removed = mutableListOf<String>()
         for ((sport, level) in removals) {
             liveByKey["$sport::$level"]?.let {
+                athleteEventService.activityRemoved(it, actor)
                 enrollmentCancellationService.cancel(it)
                 removed.add("${it.activity.sport} - ${it.activity.level}")
             }
