@@ -13,7 +13,7 @@ export function BySportPanel({ sports, status, onRetry }: Readonly<BySportPanelP
 	return (
 		<Panel
 			title={t("admin.dashboard.bySport.title")}
-			action={{ label: t("admin.dashboard.attention.seeAll"), to: "/admin/inscricoes" }}
+			action={{ label: t("admin.dashboard.attention.seeAll"), to: "/admin/atletas" }}
 			status={status}
 			onRetry={onRetry}
 			skeletonRows={5}
