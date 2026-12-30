@@ -3015,7 +3015,7 @@ export const pt = {
 				exportTitle: "Exportar Mapa de Presenças",
 				exportType: "Tipo de exportação",
 				matrixLabel: "Mapa de presenças (matriz)",
-				matrixDescription: "Uma coluna por dia com ✓/✗ para cada criança, incluindo programa.",
+				matrixDescription: "Uma linha por criança e uma coluna por dia, com o programa.",
 				perDayLabel: "Lista por dia",
 				perDayDescription: "Para cada dia: programa, lista de crianças e contagem total.",
 				program: "Programa",

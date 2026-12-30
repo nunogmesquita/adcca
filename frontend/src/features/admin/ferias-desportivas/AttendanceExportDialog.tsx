@@ -44,6 +44,8 @@ export function AttendanceExportDialog({
 	const tbd = t("admin.feriasDesportivas.attendance.tbd");
 
 	async function exportMatrix() {
+		// The fonts of a PDF have no ✓: it would come out as an apostrophe.
+		const present = format === "csv" ? "✓" : "X";
 		const headers = [
 			t("admin.feriasDesportivas.attendance.csvHeaderChild"),
 			...allDays.map(formatDayShort),
@@ -52,7 +54,7 @@ export function AttendanceExportDialog({
 			.toSorted((a, b) => a.childName.localeCompare(b.childName))
 			.map((e) => [
 				e.childName,
-				...allDays.map((day) => (e.selectedDays?.includes(day) ? "✓" : "")),
+				...allDays.map((day) => (e.selectedDays?.includes(day) ? present : "")),
 			]);
 
 		// Add program row at the top
