@@ -108,6 +108,10 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
     @Query("SELECT a FROM Athlete a WHERE a.deletedAt IS NULL")
     fun findAllActive(): List<Athlete>
 
+    /** Every athlete, archived ones included; not the ones erased for good. */
+    @Query("SELECT a FROM Athlete a WHERE a.anonymizedAt IS NULL")
+    fun findAllNotErased(): List<Athlete>
+
     /** Active athletes with no ACTIVE or WAITLISTED enrollment in [season]: the ones that did not renew. */
     @Query(
         """

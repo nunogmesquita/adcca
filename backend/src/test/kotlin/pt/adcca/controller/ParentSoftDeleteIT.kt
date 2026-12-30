@@ -209,6 +209,24 @@ class ParentSoftDeleteIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an archived parent is listed with no sign-up this season, and an erased one is not`() {
+        val archived = createParent()
+        val erased = createParent()
+        mockMvc.delete("/api/v1/admin/parents/${archived.id}").andExpect { status { isNoContent() } }
+        mockMvc.delete("/api/v1/admin/parents/${erased.id}").andExpect { status { isNoContent() } }
+        parentRepository.save(
+            parentRepository.findById(erased.id!!).get().apply { anonymizedAt = java.time.Instant.now() },
+        )
+
+        mockMvc.get("/api/v1/admin/parents?includeDeleted=true")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.id == '${archived.id}')].deletedAt") { isNotEmpty() }
+                jsonPath("$[?(@.id == '${erased.id}')]") { isEmpty() }
+            }
+    }
+
+    @Test
     fun `should include soft-deleted parents in search when includeDeleted is true`() {
         val parent = createParent(name = "SearchDeleted${System.nanoTime()}")
 

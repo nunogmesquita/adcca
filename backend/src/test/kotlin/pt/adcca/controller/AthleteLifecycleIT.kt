@@ -329,6 +329,24 @@ class AthleteLifecycleIT : IntegrationTestBase() {
         }
     }
 
+    @Test
+    fun `the archived list has everyone archived, signed up this season or not, but nobody erased`() {
+        val now = java.time.Instant.now()
+        val archived = athleteRepository.saveAndFlush(athlete(parent()).apply { deletedAt = now })
+        val erased = athleteRepository.saveAndFlush(
+            athlete(parent()).apply {
+                deletedAt = now
+                anonymizedAt = now
+            },
+        )
+
+        mockMvc.get("/api/v1/admin/athletes?includeArchived=true&season=$season").andExpect {
+            status { isOk() }
+            jsonPath("$[?(@.id == '${archived.id}')].status") { value("ARCHIVED") }
+            jsonPath("$[?(@.id == '${erased.id}')]") { isEmpty() }
+        }
+    }
+
     private fun parent(): Parent = parentRepository.saveAndFlush(
         Parent(name = "P", email = "life-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
     )

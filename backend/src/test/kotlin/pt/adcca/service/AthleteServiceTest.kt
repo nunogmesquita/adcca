@@ -20,6 +20,7 @@ import org.mockito.Mockito.lenient
 import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.never
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -441,14 +442,13 @@ class AthleteServiceTest {
     }
 
     @Test
-    fun `getAthletes with season and includeArchived uses archived-aware query`() {
+    fun `getAthletes for the active season with archived lists every one, signed up in it or not`() {
         // Given
         val parent = createParent()
-        val athlete = createAthlete(name = "Archived Season Athlete", parent = parent)
+        val athlete = createAthlete(name = "Archived Athlete", parent = parent)
             .apply { deletedAt = Instant.now() }
 
-        whenever(athleteRepository.findAllActive()).thenReturn(emptyList())
-        whenever(athleteRepository.findAllBySeason("2024/2025")).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllNotErased()).thenReturn(listOf(athlete))
 
         // When
         val result = athleteService.getAthletes(includeArchived = true, season = "2024/2025")
@@ -456,7 +456,7 @@ class AthleteServiceTest {
         // Then
         assertEquals(1, result.size)
         assertEquals("ARCHIVED", result[0].status)
-        verify(athleteRepository).findAllBySeason("2024/2025")
+        verify(athleteRepository, never()).findAllBySeason(any())
     }
 
     // --- getAthleteById ---

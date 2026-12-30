@@ -82,6 +82,10 @@ interface ParentRepository : JpaRepository<Parent, UUID> {
     @Query("SELECT p FROM Parent p ORDER BY p.name")
     fun findAllIncludingDeleted(): List<Parent>
 
+    /** Every parent, archived ones included; not the ones erased for good. */
+    @Query("SELECT p FROM Parent p WHERE p.anonymizedAt IS NULL ORDER BY p.name")
+    fun findAllNotErased(): List<Parent>
+
     /**
      * Guardians with a CC validity set and earlier than [cutoff] who are the main guardian of an athlete
      * not archived, enrolled or not. Feeds the guardians' CC-expiry alert.

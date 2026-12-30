@@ -231,9 +231,9 @@ class AthleteService(
         season: String? = null,
         historical: Boolean = false,
     ): List<Athlete> = when {
-        // The active season lists every current athlete, enrolled in it yet or not.
-        season != null && !historical && includeArchived ->
-            (athleteRepository.findAllActive() + athleteRepository.findAllBySeason(season)).distinctBy { it.id }
+        // The active season lists every current athlete, enrolled in it yet or not, and with the archived
+        // ones, all of them: someone archived without a sign-up in it would be in no list at all.
+        season != null && !historical && includeArchived -> athleteRepository.findAllNotErased()
         season != null && !historical -> athleteRepository.findAllActive()
         season != null && includeArchived -> athleteRepository.findAllBySeason(season)
         includeArchived -> athleteRepository.findAll().toList()

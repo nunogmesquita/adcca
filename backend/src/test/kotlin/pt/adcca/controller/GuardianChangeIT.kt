@@ -14,11 +14,13 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
+import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
 
 /** An admin moves an athlete to another guardian; the past stays with the previous one. */
 class GuardianChangeIT : IntegrationTestBase() {
@@ -27,6 +29,7 @@ class GuardianChangeIT : IntegrationTestBase() {
     @Autowired private lateinit var parentRepository: ParentRepository
     @Autowired private lateinit var athleteRepository: AthleteRepository
     @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
+    @Autowired private lateinit var seasonRepository: SeasonRepository
 
     @Test
     fun `moves the athlete to an existing parent, archiving the one left without athletes`() {
@@ -48,6 +51,19 @@ class GuardianChangeIT : IntegrationTestBase() {
             jsonPath("$[0].type") { value("PARENT_CHANGED") }
             jsonPath("$[0].details.fromParentName") { value(previous.name) }
             jsonPath("$[0].details.toParentName") { value(next.name) }
+        }
+    }
+
+    @Test
+    fun `lists the guardian left without athletes among the archived, with no sign-up this season`() {
+        seasonRepository.saveAndFlush(Season(name = "2026/2027", isActive = true))
+        val previous = parent("Avô")
+
+        change(athlete(previous), """{"parentId":"${parent("Mãe").id}"}""").andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/admin/parents?includeDeleted=true&season=2026/2027").andExpect {
+            status { isOk() }
+            jsonPath("$[?(@.id == '${previous.id}')].deletedAt") { isNotEmpty() }
         }
     }
 

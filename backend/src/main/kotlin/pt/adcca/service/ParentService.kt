@@ -136,10 +136,9 @@ class ParentService(
         val campOnlyIds = parentRepository.findCampOnlyIds().toSet()
         // Camp-only EEs are listed on their own (the "Só campos de férias" filter), not with the club's.
         val all = when {
-            // The active season lists every current parent, with an enrollment in it yet or not.
-            season != null && !historical && includeDeleted ->
-                (parentRepository.findAllActive() + parentRepository.findAllBySeason(season))
-                    .distinctBy { it.id }.sortedBy { it.name }
+            // The active season lists every current parent, with an enrollment in it yet or not, and with
+            // the archived ones, all of them: one whose last athlete changed guardian has no sign-up in it.
+            season != null && !historical && includeDeleted -> parentRepository.findAllNotErased()
             season != null && !historical -> parentRepository.findAllActive()
             season != null && includeDeleted -> parentRepository.findAllBySeason(season)
             season != null -> parentRepository.findActiveBySeason(season)
