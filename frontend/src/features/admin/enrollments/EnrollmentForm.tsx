@@ -5,7 +5,13 @@ import {
 	updateAdminEnrollment,
 } from "@/api/enrollments";
 import { Field } from "@/components/form";
-import { DetailSection, editTitle, SectionEditDialog, useSectionEdit } from "@/components/ui";
+import {
+	ConfirmDialog,
+	DetailSection,
+	editTitle,
+	SectionEditDialog,
+	useSectionEdit,
+} from "@/components/ui";
 import { genderLabel } from "@/data/constants";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { AthleteFields } from "@/features/admin/shared/AthleteFields";
@@ -18,7 +24,6 @@ import { formatDate } from "@/utils/dateUtils";
 import { idDocumentOnFile } from "@/utils/idDocuments";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { ActivitySelectionsField } from "./ActivitySelectionsField";
-import { EnrollmentDeleteDialog } from "./EnrollmentDeleteDialog";
 import {
 	type EnrollmentValues,
 	enrolledGuardianProblem,
@@ -179,13 +184,16 @@ export function EnrollmentForm({ season, enrollment, onClose }: Readonly<Enrollm
 				{(draft, setDraft) => <ObservationsField value={draft} onChange={setDraft} />}
 			</SectionEditDialog>
 
-			{confirmingDelete && (
-				<EnrollmentDeleteDialog
-					enrollment={current}
-					onConfirm={remove}
-					onCancel={() => setConfirmingDelete(false)}
-				/>
-			)}
+			<ConfirmDialog
+				open={confirmingDelete}
+				title={t("admin.enrollments.deleteDialogTitle")}
+				message={t("admin.enrollments.deleteConfirm", { name: current.athlete.name })}
+				loading={removal.busy}
+				onConfirm={remove}
+				onCancel={() => setConfirmingDelete(false)}
+			>
+				<p className="mt-1 text-xs text-text-light">{t("admin.enrollments.deleteWarning")}</p>
+			</ConfirmDialog>
 		</AdminDetailPage>
 	);
 }

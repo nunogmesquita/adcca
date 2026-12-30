@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { TextAreaField } from "@/components/form";
 import {
@@ -13,9 +13,11 @@ import {
 	useSectionEdit,
 } from "@/components/ui";
 import { campStatus, statusLabel } from "@/components/ui/status";
+import { useAction } from "@/hooks/useAction";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
-import { errorMessage } from "@/utils/errorMessage";
 import { AdminDetailPage } from "./AdminDetailPage";
+import { AdminPageLoad } from "./AdminPageLoad";
 
 // --- Generic enrollment type constraint ---
 
@@ -58,8 +60,6 @@ interface EnrollmentDetailShellConfig<T extends BaseEnrollment, R extends BaseUp
 	deleteDialogTitle: string;
 	deleteDialogMessage: string;
 	deleteDialogConfirm: string;
-	/** Not found error message */
-	notFoundMessage: string;
 	/** Title of the observations section */
 	observationsTitle: string;
 	/** What cancelling would do (e.g. to the payments), shown in the cancel dialog. */
@@ -81,98 +81,61 @@ interface EnrollmentDetailShellProps<T extends BaseEnrollment, R extends BaseUpd
 	children: (props: EnrollmentSectionProps<T, R>) => ReactNode;
 }
 
+/** The page of a camp booking: its sections, edited one at a time, and cancelling or deleting it. */
 export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUpdateRequest>({
 	config,
 	children,
 }: Readonly<EnrollmentDetailShellProps<T, R>>) {
-	const { id } = useParams<{ id: string }>();
+	const { id = "" } = useParams<{ id: string }>();
+	const booking = useAsync(() => config.fetchFn(id), [id, config]);
+
+	if (booking.status !== "ready") return <AdminPageLoad load={booking} />;
+	return (
+		<EnrollmentDetail id={id} enrollment={booking.data} onChange={booking.setData} config={config}>
+			{children}
+		</EnrollmentDetail>
+	);
+}
+
+interface EnrollmentDetailProps<T extends BaseEnrollment, R extends BaseUpdateRequest>
+	extends EnrollmentDetailShellProps<T, R> {
+	id: string;
+	enrollment: T;
+	onChange: (enrollment: T) => void;
+}
+
+function EnrollmentDetail<T extends BaseEnrollment, R extends BaseUpdateRequest>({
+	id,
+	enrollment,
+	onChange,
+	config,
+	children,
+}: Readonly<EnrollmentDetailProps<T, R>>) {
 	const navigate = useNavigate();
-	const [enrollment, setEnrollment] = useState<T | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
-	const [showCancel, setShowCancel] = useState(false);
-	const [showDelete, setShowDelete] = useState(false);
-	const [cancelDetails, setCancelDetails] = useState<ReactNode>(null);
-	const observations = useSectionEdit(enrollment?.observations ?? "");
-
-	const [loadFailed, setLoadFailed] = useState(false);
-	const [attempt, setAttempt] = useState(0);
-
-	// biome-ignore lint/correctness/useExhaustiveDependencies: attempt re-runs the load
-	useEffect(() => {
-		if (!id) return;
-		setLoading(true);
-		setLoadFailed(false);
-		config
-			.fetchFn(id)
-			.then(setEnrollment)
-			.catch((err) => {
-				// A failed load (network, 500) is not "not found": say so and offer a retry.
-				setLoadFailed(true);
-				setError(errorMessage(err, null));
-			})
-			.finally(() => setLoading(false));
-	}, [id, config, attempt]);
+	const [asking, setAsking] = useState<"cancel" | "delete" | null>(null);
+	const action = useAction();
+	const observations = useSectionEdit(enrollment.observations ?? "");
+	const { cancelPreview } = config;
 
 	async function saveSection(changes: Partial<R>) {
-		if (!id || !enrollment) return;
-		setEnrollment(await config.updateFn(id, { ...config.toRequest(enrollment), ...changes }));
+		onChange(await config.updateFn(id, { ...config.toRequest(enrollment), ...changes }));
 	}
 
-	function openCancel() {
-		setCancelDetails(null);
-		setShowCancel(true);
-		if (id && config.cancelPreview) {
-			config
-				.cancelPreview(id)
-				.then(setCancelDetails)
-				.catch(() => setCancelDetails(null));
-		}
-	}
-
-	async function handleCancelEnrollment() {
-		if (!id) return;
-		try {
-			const updated = await config.cancelFn(id);
-			setEnrollment(updated);
-			setShowCancel(false);
-		} catch (err) {
-			setError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.cancel") })),
-			);
-		}
-	}
-
-	async function handleDelete() {
-		if (!id) return;
-		try {
-			await config.deleteFn(id);
-			navigate(config.backPath);
-		} catch (err) {
-			setError(
-				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.delete") })),
-			);
-		}
-	}
-
-	if (loading) {
-		return (
-			<div className="max-w-4xl">
-				<LoadingState />
-			</div>
+	async function cancelEnrollment() {
+		await action.run(
+			async () => onChange(await config.cancelFn(id)),
+			t("common.errorGeneric", { action: t("common.errorActions.cancel") }),
 		);
+		setAsking(null);
 	}
 
-	if (!enrollment) {
-		return (
-			<div className="max-w-4xl">
-				{loadFailed ? (
-					<LoadError onRetry={() => setAttempt((n) => n + 1)} />
-				) : (
-					<p className="text-sm text-primary">{config.notFoundMessage}</p>
-				)}
-			</div>
+	async function deleteEnrollment() {
+		const deleted = await action.run(
+			() => config.deleteFn(id),
+			t("common.errorGeneric", { action: t("common.errorActions.delete") }),
 		);
+		if (deleted) navigate(config.backPath);
+		else setAsking(null);
 	}
 
 	const canCancel = enrollment.status !== "CANCELLED";
@@ -184,7 +147,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 				onBack={() => navigate(config.backPath)}
 				title={enrollment.childName}
 				subtitle={`${enrollment.editionName} · ${statusLabel("camp", campStatus(enrollment))}`}
-				onDelete={() => setShowDelete(true)}
+				onDelete={() => setAsking("delete")}
 				menuActions={
 					canCancel
 						? [
@@ -193,21 +156,21 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 									label: config.cancelButtonLabel,
 									icon: "event_busy",
 									variant: "danger",
-									onSelect: openCancel,
+									onSelect: () => setAsking("cancel"),
 								},
 							]
 						: []
 				}
 				extraActions={
 					canCancel ? (
-						<Button variant="danger" size="sm" onClick={openCancel}>
+						<Button variant="danger" size="sm" onClick={() => setAsking("cancel")}>
 							{config.cancelButtonLabel}
 						</Button>
 					) : undefined
 				}
-				error={error}
+				error={action.error}
 			>
-				{children({ enrollment, saveSection, replaceEnrollment: setEnrollment })}
+				{children({ enrollment, saveSection, replaceEnrollment: onChange })}
 
 				<DetailSection title={config.observationsTitle} onEdit={observations.open}>
 					{enrollment.observations ? (
@@ -233,29 +196,35 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 				)}
 			</SectionEditDialog>
 
-			{showCancel && (
-				<ConfirmDialog
-					open={showCancel}
-					title={config.cancelDialogTitle}
-					message={config.cancelDialogMessage}
-					confirmLabel={config.cancelDialogConfirm}
-					onConfirm={handleCancelEnrollment}
-					onCancel={() => setShowCancel(false)}
-				>
-					{cancelDetails}
-				</ConfirmDialog>
-			)}
-
-			{showDelete && (
-				<ConfirmDialog
-					open={showDelete}
-					title={config.deleteDialogTitle}
-					message={config.deleteDialogMessage}
-					confirmLabel={config.deleteDialogConfirm}
-					onConfirm={handleDelete}
-					onCancel={() => setShowDelete(false)}
-				/>
-			)}
+			<ConfirmDialog
+				open={asking === "cancel"}
+				title={config.cancelDialogTitle}
+				message={config.cancelDialogMessage}
+				confirmLabel={config.cancelDialogConfirm}
+				loading={action.busy}
+				onConfirm={cancelEnrollment}
+				onCancel={() => setAsking(null)}
+			>
+				{cancelPreview && <CancelPreview load={() => cancelPreview(id)} />}
+			</ConfirmDialog>
+			<ConfirmDialog
+				open={asking === "delete"}
+				title={config.deleteDialogTitle}
+				message={config.deleteDialogMessage}
+				confirmLabel={config.deleteDialogConfirm}
+				loading={action.busy}
+				onConfirm={deleteEnrollment}
+				onCancel={() => setAsking(null)}
+			/>
 		</>
 	);
+}
+
+/** What cancelling would do; when it can't be worked out, it says so and offers to try again. */
+function CancelPreview({ load }: Readonly<{ load: () => Promise<ReactNode> }>) {
+	const preview = useAsync(load, []);
+
+	if (preview.status === "loading") return <LoadingState />;
+	if (preview.status === "error") return <LoadError onRetry={preview.reload} className="mt-3" />;
+	return preview.data;
 }

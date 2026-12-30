@@ -2776,7 +2776,7 @@ export const pt = {
 			createTitle: "Nova inscrição",
 			submitLabel: "Criar inscrição",
 			deleteDialogTitle: "Eliminar inscrição",
-			deleteConfirm: "Tem a certeza que pretende eliminar a inscrição de",
+			deleteConfirm: "Tem a certeza que pretende eliminar a inscrição de {{name}}?",
 			deleteWarning: "Esta ação irá remover todas as atividades associadas a esta inscrição.",
 			enrolledAt: "Inscrito em {{date}} · Época: {{season}}",
 			noSchoolYear: "Sem ano escolar",
@@ -2860,7 +2860,6 @@ export const pt = {
 			searchPlaceholder: "Pesquisar por nome da criança ou EE",
 			detail: {
 				backLabel: "Voltar às Férias Desportivas",
-				notFound: "Inscrição não encontrada.",
 				sectionChild: "Criança",
 				sectionParent: "Encarregado de educação",
 				sectionTiers: "Períodos selecionados",
@@ -3058,7 +3057,6 @@ export const pt = {
 				deleteDialogTitle: "Eliminar inscrição",
 				deleteDialogMessage: "Tem a certeza que pretende eliminar permanentemente esta inscrição?",
 				deleteDialogConfirm: "Eliminar",
-				notFoundMessage: "Inscrição não encontrada.",
 			},
 			editionForm: {
 				createTitle: "Nova edição",

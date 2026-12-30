@@ -166,4 +166,32 @@ describe("EnrollmentForm", () => {
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(screen.queryByText("Descartar alterações?")).toBeNull();
 	});
+
+	it("deletes the enrolment after asking, and goes back to the list", async () => {
+		api.deleteAdminEnrollment.mockResolvedValue(undefined);
+		const onClose = renderForm();
+
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar" }));
+		const dialog = await screen.findByRole("dialog");
+		expect(within(dialog).getByText(/eliminar a inscrição de João Silva\?/)).toBeInTheDocument();
+		expect(onClose).not.toHaveBeenCalled();
+		await userEvent.click(within(dialog).getByRole("button", { name: "Eliminar" }));
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+		expect(api.deleteAdminEnrollment).toHaveBeenCalledWith("sub-1");
+	});
+
+	it("says why it could not be deleted, on the page", async () => {
+		api.deleteAdminEnrollment.mockRejectedValue(new Error("Tem faturas pagas"));
+		const onClose = renderForm();
+
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar" }));
+		await userEvent.click(
+			within(await screen.findByRole("dialog")).getByRole("button", { name: "Eliminar" }),
+		);
+
+		expect(await screen.findByRole("alert")).toHaveTextContent("Tem faturas pagas");
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(onClose).not.toHaveBeenCalled();
+	});
 });

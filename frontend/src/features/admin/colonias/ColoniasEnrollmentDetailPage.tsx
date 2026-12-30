@@ -43,7 +43,6 @@ const config = {
 	deleteDialogTitle: t("admin.colonias.enrollmentDetail.deleteDialogTitle"),
 	deleteDialogMessage: t("admin.colonias.enrollmentDetail.deleteDialogMessage"),
 	deleteDialogConfirm: t("admin.colonias.enrollmentDetail.deleteDialogConfirm"),
-	notFoundMessage: t("admin.colonias.enrollmentDetail.notFoundMessage"),
 	observationsTitle: t("admin.colonias.detail.sectionObservations"),
 };
 

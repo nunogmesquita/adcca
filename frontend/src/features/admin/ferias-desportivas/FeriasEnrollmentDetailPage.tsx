@@ -73,7 +73,6 @@ const config = {
 	deleteDialogTitle: t("admin.feriasDesportivas.detail.deleteTitle"),
 	deleteDialogMessage: t("admin.feriasDesportivas.detail.deleteMessage"),
 	deleteDialogConfirm: t("admin.feriasDesportivas.detail.deleteConfirm"),
-	notFoundMessage: t("admin.feriasDesportivas.detail.notFound"),
 	observationsTitle: t("admin.feriasDesportivas.detail.observations"),
 	cancelPreview: async (id: string) => (
 		<FeriasPaymentPreview preview={await previewFeriasCancel(id)} />
