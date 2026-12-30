@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { type AthleteActivity, fetchAthleteActivities } from "@/api/athleteActivities";
 import type { AthleteDetail } from "@/api/athletes";
 import {
@@ -9,6 +9,7 @@ import {
 	LoadingState,
 	showSuccess,
 } from "@/components/ui";
+import { BySeason } from "@/features/admin/athletes/components/BySeason";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
@@ -69,14 +70,18 @@ export function ActivitiesSection({ athlete, onChanged }: ActivitiesSectionProps
 				<EmptyState variant="section" message={t("admin.athletes.activities.empty")} />
 			)}
 			{data && data.activities.length > 0 && (
-				<BySeason seasons={data.seasons} activities={data.activities}>
-					{(activity) => (
-						<ActivityRow
-							key={activity.enrollmentId}
-							activity={activity}
-							onEdit={editable ? () => setDialog({ kind: "edit", activity }) : undefined}
-							onRemove={editable ? () => setDialog({ kind: "remove", activity }) : undefined}
-						/>
+				<BySeason current={data.seasons[0]} items={data.activities}>
+					{(activities) => (
+						<ul className="divide-y divide-border">
+							{activities.map((activity) => (
+								<ActivityRow
+									key={activity.enrollmentId}
+									activity={activity}
+									onEdit={editable ? () => setDialog({ kind: "edit", activity }) : undefined}
+									onRemove={editable ? () => setDialog({ kind: "remove", activity }) : undefined}
+								/>
+							))}
+						</ul>
 					)}
 				</BySeason>
 			)}
@@ -101,28 +106,4 @@ export function ActivitiesSection({ athlete, onChanged }: ActivitiesSectionProps
 			)}
 		</DetailSection>
 	);
-}
-
-interface BySeasonProps {
-	readonly seasons: readonly string[];
-	readonly activities: readonly AthleteActivity[];
-	readonly children: (activity: AthleteActivity) => ReactNode;
-}
-
-/** The list, under a heading per season once there is something in a season after the current one. */
-function BySeason({ seasons, activities, children }: BySeasonProps) {
-	const used = seasons.filter((season) => activities.some((a) => a.season === season));
-	const onlyCurrent = used.every((season) => season === seasons[0]);
-	return used.map((season) => (
-		<div key={season} className="not-first:mt-5">
-			{!onlyCurrent && (
-				<h3 className="mb-3 text-sm font-medium text-text-light">
-					{t("admin.athletes.activities.season", { season })}
-				</h3>
-			)}
-			<ul className="divide-y divide-border">
-				{activities.filter((activity) => activity.season === season).map(children)}
-			</ul>
-		</div>
-	));
 }
