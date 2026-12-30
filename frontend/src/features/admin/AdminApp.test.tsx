@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminApp } from "./AdminApp";
 
@@ -11,6 +11,10 @@ vi.mock("@/api/adminNotifications", async (original) => ({
 vi.mock("@/api/seasons", async (original) => ({
 	...(await original<typeof import("@/api/seasons")>()),
 	fetchActiveSeasonName: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
+vi.mock("@/features/admin/layout/AdminDashboard", () => ({
+	AdminDashboard: () => <h1>Painel</h1>,
 }));
 
 vi.mock("@/auth/AuthContext", () => ({
@@ -29,6 +33,10 @@ vi.stubGlobal("matchMedia", () => ({
 	removeEventListener: vi.fn(),
 }));
 
+function Address() {
+	return <output data-testid="address">{useLocation().pathname}</output>;
+}
+
 describe("AdminApp", () => {
 	afterEach(() => cleanup());
 
@@ -43,5 +51,21 @@ describe("AdminApp", () => {
 		);
 
 		expect(await screen.findByRole("heading", { name: "O meu perfil" })).toBeInTheDocument();
+	});
+
+	it("sends the old Formação address to the dashboard, and has no menu entry for it", async () => {
+		render(
+			<MemoryRouter initialEntries={["/admin/formacao"]}>
+				<Routes>
+					<Route path="admin/*" element={<AdminApp />} />
+				</Routes>
+				<Address />
+			</MemoryRouter>,
+		);
+
+		expect(await screen.findByRole("heading", { name: "Painel" })).toBeInTheDocument();
+		expect(screen.getByTestId("address")).toHaveTextContent(/^\/admin$/);
+		expect(screen.getAllByRole("link", { name: "Certificação" })).not.toHaveLength(0);
+		expect(screen.queryByRole("link", { name: "Formação" })).not.toBeInTheDocument();
 	});
 });

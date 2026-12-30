@@ -1601,20 +1601,6 @@ export const pt = {
 			empty: "Sem notificações pendentes.",
 			dismiss: "Dispensar (são atletas diferentes)",
 		},
-		clubView: {
-			title: "Formação no clube",
-			subtitle: "Futsal. Só dados agregados por escalão, sem nenhum atleta identificado.",
-			season: "Época",
-			band: "Escalão",
-			minutesShare: "Minutos de jogo por trimestre de nascimento",
-			minutesHint: "Numa distribuição justa, cada trimestre fica perto de 25%.",
-			injuries: "Lesões por 1.000 h",
-			athletes: "Atletas",
-			fewData: "Poucos dados",
-			shareRow: "T1 {{t1}}%, T2 {{t2}}%, T3 {{t3}}%, T4 {{t4}}%",
-			empty: "Esta época ainda não tem equipas de futsal.",
-			errorLoad: "Não foi possível carregar a vista do clube.",
-		},
 		certification: {
 			title: "Certificação",
 			subtitle:
@@ -1804,7 +1790,6 @@ export const pt = {
 			equipment: "Equipamentos",
 			teams: "Equipas",
 			enrollments: "Inscrições",
-			clubView: "Formação",
 			certification: "Certificação",
 			birthdays: "Aniversários",
 			news: "Notícias",

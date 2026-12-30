@@ -52,7 +52,6 @@ export function AdminLayout() {
 				{ to: "/admin/financeiro/categorias", label: t("admin.layout.financialCategories") },
 			],
 		},
-		{ to: "/admin/formacao", label: t("admin.layout.clubView"), icon: "monitoring" },
 		{
 			to: "/admin/certificacao",
 			label: t("admin.layout.certification"),

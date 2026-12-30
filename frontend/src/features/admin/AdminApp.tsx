@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import { AdminLayout } from "@/features/admin/layout/AdminLayout";
 import { lazyPage } from "@/utils/lazyPage";
 
@@ -32,7 +32,6 @@ const EvaluationsPage = lazyPage(
 	() => import("@/features/admin/certification/EvaluationsPage"),
 	"EvaluationsPage",
 );
-const ClubViewPage = lazyPage(() => import("@/features/admin/club/ClubViewPage"), "ClubViewPage");
 const CoachDetailPage = lazyPage(
 	() => import("@/features/admin/coaches/CoachDetailPage"),
 	"CoachDetailPage",
@@ -185,7 +184,8 @@ export function AdminApp() {
 				<Route path="presencas" element={<AttendancePage />} />
 				<Route path="presencas/:teamId/:eventId" element={<TrainingAttendancePage />} />
 				<Route path="jogos" element={<AdminGamesPage />} />
-				<Route path="formacao" element={<ClubViewPage />} />
+				{/* A page that is gone: an old bookmark still opens the panel. */}
+				<Route path="formacao" element={<Navigate to="/admin" replace />} />
 				<Route path="certificacao" element={<CertificationPage />} />
 				<Route path="certificacao/equipas/:teamId/avaliacao" element={<EvaluationsPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />
