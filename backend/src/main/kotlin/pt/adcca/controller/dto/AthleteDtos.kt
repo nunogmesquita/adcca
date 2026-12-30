@@ -143,6 +143,10 @@ data class AthleteEnrollmentHistoryEntry(
     val selections: List<AthleteEnrollmentSelection>,
     val isCoachChild: Boolean,
     val createdAt: String,
+    /** What the parent wrote with it; null for coaches. */
+    val observations: String? = null,
+    /** Made by the club, so Inscrições has no page of it. */
+    val byClub: Boolean = false,
 )
 
 data class AthleteEnrollmentSelection(

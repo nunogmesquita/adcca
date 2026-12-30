@@ -4,6 +4,7 @@ import pt.adcca.model.ParentChangeActor
 import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
 
+import java.time.Instant
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -22,6 +23,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EnrollmentOrigin
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.DocumentType
@@ -322,14 +324,16 @@ class AthleteService(
         )
     }
 
+    /** The newest first, each with its activities by name. */
     private fun mapEnrollmentHistory(
         submissions: List<EnrollmentSubmission>,
     ): List<AthleteEnrollmentHistoryEntry> {
-        return submissions.map { submission ->
+        val byName = compareBy<Enrollment>({ it.activity.sport }, { it.activity.level })
+        return submissions.sortedByDescending { it.createdAt ?: Instant.EPOCH }.map { submission ->
             AthleteEnrollmentHistoryEntry(
                 submissionId = submission.id.toString(),
                 season = submission.season,
-                selections = submission.enrollments.map { enrollment ->
+                selections = submission.enrollments.sortedWith(byName).map { enrollment ->
                     AthleteEnrollmentSelection(
                         enrollmentId = enrollment.id.toString(),
                         activityId = enrollment.activity.id.toString(),
@@ -340,6 +344,8 @@ class AthleteService(
                 },
                 isCoachChild = coachChildRule.applies(submission.parent),
                 createdAt = submission.createdAt.toString(),
+                observations = submission.observations,
+                byClub = submission.origin == EnrollmentOrigin.CLUB,
             )
         }
     }

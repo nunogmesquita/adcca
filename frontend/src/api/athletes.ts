@@ -79,6 +79,10 @@ export interface AthleteEnrollmentHistoryEntry {
 	selections: AthleteEnrollmentSelection[];
 	isCoachChild: boolean;
 	createdAt: string;
+	/** What the parent wrote with it; a coach never gets it. */
+	observations: string | null;
+	/** Made by the club, on the athlete's page: no parent sent it. */
+	byClub: boolean;
 }
 
 export interface AthleteDocument {

@@ -1,12 +1,14 @@
 package pt.adcca.controller
 
 import java.util.UUID
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.test.web.servlet.get
 import pt.adcca.TeamTestSupport
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
+import pt.adcca.model.Coach
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentOrigin
 import pt.adcca.model.EnrollmentStatus
@@ -83,6 +85,36 @@ class SentEnrollmentsIT : TeamTestSupport() {
             jsonPath("$[?(@.id == '${fromParent.id}')].byClub") { value(false) }
             jsonPath("$[?(@.id == '${byClub.id}')].byClub") { value(true) }
         }
+    }
+
+    @Test
+    fun `the athlete's page tells the club's own from the parent's and shows what the parent wrote`() {
+        val fromParent = send(EnrollmentOrigin.PARENT)
+        val byClub = send(EnrollmentOrigin.CLUB)
+
+        fun history(of: EnrollmentSubmission) = "$.enrollmentHistory[?(@.submissionId == '${of.id}')]"
+        mvc.get("/api/v1/admin/athletes/${fromParent.athlete.id}") { with(adminJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("${history(fromParent)}.observations") { value("Só às terças") }
+            jsonPath("${history(fromParent)}.byClub") { value(false) }
+        }
+        mvc.get("/api/v1/admin/athletes/${byClub.athlete.id}") { with(adminJwt) }.andExpect {
+            jsonPath("${history(byClub)}.byClub") { value(true) }
+        }
+    }
+
+    @Test
+    fun `a coach's view of the athlete leaves out what the parent wrote`() {
+        val athlete = enrol("Ana Costa", futsal)
+        val submission = submissionRepository.findByAthleteId(athlete.id!!).single()
+        submissionRepository.saveAndFlush(submission.apply { observations = "Só às terças" })
+        val coach = coachRepository.save(Coach(name = "Coach").apply { cognitoSub = "sent-enrollments-coach-sub" })
+        teamOf("Infantis A", futsal, coach, athlete)
+
+        val seen = mvc.get("/api/v1/admin/athletes/${athlete.id}") { with(coachJwt) }
+            .andExpect { status { isOk() } }.andReturn().response.contentAsString
+
+        assertThat(seen).contains(athlete.name).doesNotContain("terças")
     }
 
     @Test

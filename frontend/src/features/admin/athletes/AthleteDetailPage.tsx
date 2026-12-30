@@ -524,6 +524,7 @@ export function AthleteDetailPage() {
 				<EnrollmentHistorySection
 					history={athlete.enrollmentHistory}
 					athleteGender={athlete.gender}
+					linked={!readOnly}
 				/>
 			</DetailSection>
 

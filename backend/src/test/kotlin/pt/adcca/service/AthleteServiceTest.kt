@@ -799,45 +799,28 @@ class AthleteServiceTest {
     }
 
     @Test
-    fun `Should return enrollment history ordered by season`() {
+    fun `Should list the newest enrolment first, with its activities by name`() {
         // Given
-        val athleteId = UUID.randomUUID()
-        val parent = createParent()
-        val athlete = createAthlete(id = athleteId, parent = parent)
+        val athlete = createAthlete()
+        fun sent(season: String, at: String, vararg activities: Pair<String, String>) =
+            createSubmission(athlete, season).apply {
+                createdAt = Instant.parse(at)
+                activities.mapTo(enrollments) { (sport, level) ->
+                    createEnrollment(this, athlete, activity = createActivity(sport, level))
+                }
+            }
+        val renewed = sent("2026/2027", "2026-08-20T10:00:00Z", "Xadrez" to "Todos", "Futsal" to "Infantis")
+        val first = sent("2025/2026", "2025-09-01T10:00:00Z", "Futsal" to "Benjamins")
 
-        val submission1 = createSubmission(athlete = athlete, season = "2025/2026")
-        val enrollment1 = createEnrollment(
-            submission = submission1,
-            athlete = athlete,
-            sport = "Futsal",
-            status = EnrollmentStatus.COMPLETED,
-        )
-        submission1.enrollments.add(enrollment1)
-
-        val submission2 = createSubmission(athlete = athlete, season = "2026/2027")
-        val enrollment2 = createEnrollment(
-            submission = submission2,
-            athlete = athlete,
-            sport = "Futsal",
-        )
-        submission2.enrollments.add(enrollment2)
-
-        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
-        whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete))
-        whenever(athleteRepository.findAllById(emptySet<UUID>())).thenReturn(emptyList())
-        whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(listOf(submission1, submission2))
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(first, renewed))
 
         // When
-        val result = athleteService.getAthleteById(athleteId)
+        val history = athleteService.getAthleteById(athlete.id!!).enrollmentHistory
 
         // Then
-        assertEquals(2, result.enrollmentHistory.size)
-        assertEquals("2025/2026", result.enrollmentHistory[0].season)
-        assertEquals("COMPLETED", result.enrollmentHistory[0].selections[0].status)
-        assertNotNull(result.enrollmentHistory[0].selections[0].activityId)
-        assertEquals("2026/2027", result.enrollmentHistory[1].season)
-        assertEquals("ACTIVE", result.enrollmentHistory[1].selections[0].status)
-        assertNotNull(result.enrollmentHistory[1].selections[0].activityId)
+        assertEquals(listOf("2026/2027", "2025/2026"), history.map { it.season })
+        assertEquals(listOf("Futsal", "Xadrez"), history.first().selections.map { it.sport })
     }
 
     // --- updateAthlete ---

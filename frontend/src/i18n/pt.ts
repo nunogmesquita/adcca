@@ -2215,6 +2215,7 @@ export const pt = {
 			history: {
 				noHistory: "Sem inscrições registadas.",
 				season: "Época {{season}}",
+				byClub: "Adicionada pela secretaria",
 			},
 			payments: {
 				noActivePayments: "Nenhuma inscrição ativa com pagamentos.",
