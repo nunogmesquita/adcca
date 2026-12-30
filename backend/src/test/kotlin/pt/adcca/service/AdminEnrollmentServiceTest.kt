@@ -474,7 +474,6 @@ class AdminEnrollmentServiceTest {
     fun `updateAdminEnrollment persists athlete ccValidity`() {
         val submissionId = UUID.randomUUID()
         val submission = createSubmissionWithEnrollment().apply { id = submissionId }
-        val activity = createActivity("2025/2026")
         val ccValidity = LocalDate.of(2031, 1, 15)
         val request = createUpdateRequest().let {
             it.copy(athlete = it.athlete.copy(ccValidity = ccValidity))
@@ -483,8 +482,6 @@ class AdminEnrollmentServiceTest {
         whenever(enrollmentSubmissionRepository.findById(submissionId)).thenReturn(Optional.of(submission))
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
-        whenever(activityRepository.findBySeasonAndSportAndLevel("2025/2026", "Futsal", "PETIZES"))
-            .thenReturn(listOf(activity))
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
             (it.arguments[0] as EnrollmentSubmission).apply {
                 enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
@@ -502,7 +499,6 @@ class AdminEnrollmentServiceTest {
     fun `updateAdminEnrollment updates athlete, parent and enrollments`() {
         val submissionId = UUID.randomUUID()
         val submission = createSubmissionWithEnrollment().apply { id = submissionId }
-        val activity = createActivity("2025/2026")
 
         val request = createUpdateRequest()
 
@@ -510,8 +506,6 @@ class AdminEnrollmentServiceTest {
             .thenReturn(Optional.of(submission))
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
-        whenever(activityRepository.findBySeasonAndSportAndLevel("2025/2026", "Futsal", "PETIZES"))
-            .thenReturn(listOf(activity))
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
             (it.arguments[0] as EnrollmentSubmission).apply {
                 enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
@@ -542,8 +536,6 @@ class AdminEnrollmentServiceTest {
         whenever(enrollmentSubmissionRepository.findById(submissionId)).thenReturn(Optional.of(submission))
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
-        whenever(activityRepository.findBySeasonAndSportAndLevel("2025/2026", "Futsal", "PETIZES"))
-            .thenReturn(listOf(kept))
         whenever(activityRepository.findBySeasonAndSportAndLevel("2025/2026", "Futsal", "INFANTIS"))
             .thenReturn(listOf(added))
         whenever(enrollmentStatusResolver.resolve(added)).thenReturn(EnrollmentStatus.ACTIVE)
