@@ -1,8 +1,11 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { reportRequestFailure } from "./ErrorToast";
 import { Typeahead } from "./Typeahead";
+
+vi.mock("./ErrorToast", () => ({ reportRequestFailure: vi.fn() }));
 
 afterEach(() => {
 	cleanup();
@@ -15,6 +18,9 @@ beforeEach(() => {
 afterEach(() => {
 	vi.useRealTimers();
 });
+
+/** Lets the pause before a search go by, and its answer arrive. */
+const searchTime = () => act(() => vi.advanceTimersByTimeAsync(300));
 
 const mockResults = [
 	{ id: "1", label: "João Silva", sublabel: "15/05/2017" },
@@ -172,6 +178,23 @@ describe("Typeahead", () => {
 		expect(onSelect).toHaveBeenCalledWith(mockResults[0]);
 	});
 
+	it("keeps Enter from sending the form around it", async () => {
+		const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(
+			<form onSubmit={onSubmit}>
+				<Typeahead onSearch={vi.fn().mockResolvedValue(mockResults)} onSelect={vi.fn()} />
+				<button type="submit">Guardar</button>
+			</form>,
+		);
+
+		await user.type(screen.getByRole("combobox"), "João{Enter}");
+		await searchTime();
+		await user.keyboard("{Enter}");
+
+		expect(onSubmit).not.toHaveBeenCalled();
+	});
+
 	it("should close dropdown on Escape", async () => {
 		// Given
 		const { user } = setup();
@@ -186,17 +209,54 @@ describe("Typeahead", () => {
 		expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 	});
 
-	it("should set input value to selected item label", async () => {
-		// Given
-		const { user } = setup();
-
-		// When
+	it("empties once someone is picked, and stays closed", async () => {
+		const { onSearch, user } = setup();
 		await user.type(screen.getByRole("combobox"), "João");
 		vi.advanceTimersByTime(300);
-		await user.click(await screen.findByText("João Silva"));
 
-		// Then
-		expect(screen.getByRole("combobox")).toHaveValue("João Silva");
+		await user.click(await screen.findByText("João Silva"));
+		await searchTime();
+
+		expect(screen.getByRole("combobox")).toHaveValue("");
+		expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+		expect(onSearch).toHaveBeenCalledTimes(1);
+	});
+
+	it("searches again only when the text changes, not when the page around it does", async () => {
+		const search = vi.fn().mockResolvedValue(mockResults);
+		const field = () => <Typeahead onSearch={(text) => search(text)} onSelect={vi.fn()} />;
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		const { rerender } = render(field());
+		await user.type(screen.getByRole("combobox"), "João");
+		await searchTime();
+
+		rerender(field());
+		await searchTime();
+
+		expect(search).toHaveBeenCalledTimes(1);
+	});
+
+	it("stops saying it is searching once the text is deleted", async () => {
+		const { user } = setup({ onSearch: () => new Promise(() => {}), loadingText: "A pesquisar" });
+		await user.type(screen.getByRole("combobox"), "João");
+		await searchTime();
+		expect(screen.getByText("A pesquisar")).toBeInTheDocument();
+
+		await user.clear(screen.getByRole("combobox"));
+		await searchTime();
+
+		expect(screen.queryByText("A pesquisar")).not.toBeInTheDocument();
+	});
+
+	it("says when a search fails", async () => {
+		const failure = new Error("HTTP 500");
+		const { user } = setup({ onSearch: () => Promise.reject(failure) });
+
+		await user.type(screen.getByRole("combobox"), "João");
+		await searchTime();
+
+		expect(reportRequestFailure).toHaveBeenCalledWith(failure);
+		expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 	});
 
 	it("should have proper aria attributes", () => {

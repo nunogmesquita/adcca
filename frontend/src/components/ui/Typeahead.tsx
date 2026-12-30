@@ -1,8 +1,9 @@
 import type React from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { Avatar } from "./Avatar";
 import { Button } from "./Button";
+import { reportRequestFailure } from "./ErrorToast";
 import { Icon } from "./Icon";
 
 /** How long after the last key the search starts. */
@@ -26,7 +27,7 @@ interface TypeaheadProps {
 	loadingText?: string;
 	/** Currently selected item — when set, shows the selected card instead of the input */
 	value?: TypeaheadItem | null;
-	/** Callback to clear the selected value and return to search mode */
+	/** Clears the selected value, which brings the search back. */
 	onClear?: () => void;
 	/** Label for the clear/remove button in the selected card */
 	clearLabel?: string;
@@ -48,45 +49,38 @@ export function Typeahead({
 	const [loading, setLoading] = useState(false);
 	const [open, setOpen] = useState(false);
 	const [activeIdx, setActiveIdx] = useState(-1);
-	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
-	const inputRef = useRef<HTMLInputElement>(null);
-	const requestIdRef = useRef(0);
+	const latestSearch = useRef(0);
 
-	const doSearch = useCallback(
-		async (q: string) => {
-			if (q.length < minChars) {
-				requestIdRef.current += 1;
-				setResults([]);
-				setOpen(false);
-				return;
-			}
-			const requestId = ++requestIdRef.current;
-			setLoading(true);
-			try {
-				const items = await onSearch(q);
-				// Drop responses that were superseded by a newer query.
-				if (requestId !== requestIdRef.current) return;
-				setResults(items);
-				setOpen(true);
-				setActiveIdx(-1);
-			} catch {
-				if (requestId !== requestIdRef.current) return;
-				setResults([]);
-			} finally {
-				if (requestId === requestIdRef.current) setLoading(false);
-			}
-		},
-		[onSearch, minChars],
-	);
+	const search = useEffectEvent(async (text: string) => {
+		const current = ++latestSearch.current;
+		if (text.trim().length < minChars) {
+			setResults([]);
+			setOpen(false);
+			setLoading(false);
+			return;
+		}
+		setLoading(true);
+		try {
+			const items = await onSearch(text);
+			// A newer search took over.
+			if (current !== latestSearch.current) return;
+			setResults(items);
+			setOpen(true);
+			setActiveIdx(-1);
+		} catch (err) {
+			if (current !== latestSearch.current) return;
+			setResults([]);
+			reportRequestFailure(err);
+		} finally {
+			if (current === latestSearch.current) setLoading(false);
+		}
+	});
 
 	useEffect(() => {
-		if (timerRef.current) clearTimeout(timerRef.current);
-		timerRef.current = setTimeout(() => doSearch(query), DEBOUNCE_MS);
-		return () => {
-			if (timerRef.current) clearTimeout(timerRef.current);
-		};
-	}, [query, doSearch]);
+		const timer = setTimeout(() => search(query), DEBOUNCE_MS);
+		return () => clearTimeout(timer);
+	}, [query]);
 
 	useEffect(() => {
 		function handleClickOutside(e: MouseEvent) {
@@ -99,6 +93,8 @@ export function Typeahead({
 	}, []);
 
 	function handleKeyDown(e: React.KeyboardEvent) {
+		// Enter picks from the list; it must not send the form around the box.
+		if (e.key === "Enter") e.preventDefault();
 		if (!open) return;
 		if (e.key === "ArrowDown") {
 			e.preventDefault();
@@ -107,7 +103,6 @@ export function Typeahead({
 			e.preventDefault();
 			setActiveIdx((prev) => Math.max(prev - 1, 0));
 		} else if (e.key === "Enter" && activeIdx >= 0) {
-			e.preventDefault();
 			const selected = results[activeIdx];
 			if (selected) {
 				selectItem(selected);
@@ -117,18 +112,13 @@ export function Typeahead({
 		}
 	}
 
+	/** Whoever is picked shows on the card or in the page's own list, so the box empties for the next search. */
 	function selectItem(item: TypeaheadItem) {
-		onSelect(item);
-		setQuery(item.label);
-		setOpen(false);
-	}
-
-	function handleClear() {
 		setQuery("");
 		setResults([]);
 		setOpen(false);
 		setActiveIdx(-1);
-		onClear?.();
+		onSelect(item);
 	}
 
 	// If a value is provided, show the selected entity card
@@ -147,7 +137,7 @@ export function Typeahead({
 					<p className="text-sm font-medium text-on-surface">{value.label}</p>
 					{value.sublabel && <p className="text-xs text-text-light">{value.sublabel}</p>}
 				</div>
-				<Button variant="link" onClick={handleClear}>
+				<Button variant="link" onClick={onClear}>
 					{clearLabel}
 				</Button>
 			</div>
@@ -163,7 +153,6 @@ export function Typeahead({
 				className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
 			/>
 			<input
-				ref={inputRef}
 				type="text"
 				value={query}
 				onChange={(e) => setQuery(e.target.value)}
