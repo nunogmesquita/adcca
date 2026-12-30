@@ -3,23 +3,19 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Team } from "@/api/teams";
+import { teamRecord } from "../teamFixtures";
 import { TeamCard } from "./TeamCard";
 
 afterEach(cleanup);
 
-const team: Team = {
-	id: "t1",
+const team = teamRecord({
 	name: "Futsal Petizes",
-	activityId: "a1",
-	sport: "Futsal",
 	level: "Petizes",
 	coaches: [
 		{ id: "c1", name: "Rui Costa" },
 		{ id: "c2", name: "Ana Dias" },
 	],
-	athletes: [],
-	schedule: [],
-};
+});
 
 function show(value: Team) {
 	render(

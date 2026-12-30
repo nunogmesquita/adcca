@@ -36,18 +36,18 @@ describe("AthleteHistorySection", () => {
 			},
 		]);
 
-		render(<AthleteHistorySection athleteId="a-1" />);
+		render(<AthleteHistorySection athleteId="a-1" athleteGender="F" />);
 
-		expect(await screen.findByText("Reposto/a")).toBeInTheDocument();
+		expect(await screen.findByText("Reposta")).toBeInTheDocument();
 		expect(screen.getByText("Encarregado de educação (ana@example.com)")).toBeInTheDocument();
-		expect(screen.getByText("Arquivado/a · pela secretaria")).toBeInTheDocument();
+		expect(screen.getByText("Arquivada · pela secretaria")).toBeInTheDocument();
 		expect(screen.getByText("Secretaria (sec@adcca.pt)")).toBeInTheDocument();
 		expect(screen.getByText("Automático")).toBeInTheDocument();
 	});
 
 	it("says when there is no history", async () => {
 		vi.mocked(fetchAthleteHistory).mockResolvedValue([]);
-		render(<AthleteHistorySection athleteId="a-1" />);
+		render(<AthleteHistorySection athleteId="a-1" athleteGender="F" />);
 		expect(await screen.findByText("Sem alterações registadas.")).toBeInTheDocument();
 	});
 });

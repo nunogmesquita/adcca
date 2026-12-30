@@ -27,12 +27,17 @@ const game: AdminGame = {
 	teamName: "Benjamins A",
 	sport: "Futsal",
 	level: "Benjamins",
-	event: { ...playedGame(null, null), id: "g1" },
+	event: playedGame(null, null),
 };
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	vi.mocked(fetchGameAtStake).mockResolvedValue({ calledUp: 0, liveEvents: 0, media: 0 });
+	vi.mocked(fetchGameAtStake).mockResolvedValue({
+		calledUp: 0,
+		liveEvents: 0,
+		media: 0,
+		any: false,
+	});
 });
 
 function show(props: Partial<React.ComponentProps<typeof AdminGameDialog>> = {}) {
@@ -50,10 +55,8 @@ describe("AdminGameDialog", () => {
 	});
 
 	it("saves the game being edited, then closes", async () => {
-		const complete = structuredClone(game);
-		Object.assign(complete.event.game ?? {}, { opponentClubId: "club-1", venueMapsUrl: null });
-		vi.mocked(updateGame).mockResolvedValue(complete);
-		const { onChanged, onClose } = show({ game: complete });
+		vi.mocked(updateGame).mockResolvedValue(game);
+		const { onChanged, onClose } = show({ game });
 
 		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 

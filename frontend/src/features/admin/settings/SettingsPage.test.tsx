@@ -1,8 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchSeasons } from "@/api/seasons";
-import { type AssociationSettings, fetchSettings, updateSettings } from "@/api/settings";
+import { fetchSettings, updateSettings } from "@/api/settings";
 import { SettingsPage } from "./SettingsPage";
+import { associationSettings } from "./settingsFixtures";
 
 vi.mock("@/api/seasons", () => ({
 	fetchSeasons: vi.fn(),
@@ -17,25 +18,7 @@ vi.mock("./components/WhatsAppLinksSection", () => ({ WhatsAppLinksSection: () =
 vi.mock("./components/CalendarLinksSection", () => ({ CalendarLinksSection: () => null }));
 vi.mock("./components/NotificationsSection", () => ({ NotificationsSection: () => null }));
 
-const settings: AssociationSettings = {
-	siblingDiscount: 10,
-	multiActivityDiscount: 10,
-	coachChildDiscount: 10,
-	siblingMultiActivityCumulative: false,
-	siblingCoachChildCumulative: false,
-	multiActivityCoachChildCumulative: false,
-	educatorChildDiscount: 0,
-	siblingEducatorChildCumulative: false,
-	multiActivityEducatorChildCumulative: false,
-	coachChildEducatorChildCumulative: false,
-	paymentDayOfMonth: 1,
-	paymentDueDays: 8,
-	paymentGraceDays: 30,
-	paymentReminderIntervalDays: 15,
-	invoicesOnPaymentPage: false,
-	birthdayEmailEnabled: false,
-	schedulesInfoItems: [],
-};
+const settings = associationSettings();
 
 const field = (id: string) => document.getElementById(id) as HTMLInputElement;
 

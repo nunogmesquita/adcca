@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AdminGame } from "@/api/adminGames";
 import { addDays, startOfWeek } from "@/features/coach/calendar/calendarDates";
+import { gameEvent } from "@/features/coach/calendar/gameFixtures";
 import { todayIso } from "@/utils/dateUtils";
 import { WeekGames } from "./WeekGames";
 
@@ -23,45 +24,21 @@ const away: AdminGame = {
 	teamName: "Iniciados",
 	sport: "Futsal",
 	level: "Iniciados",
-	event: {
-		id: "g1",
-		type: "GAME",
-		title: null,
-		startsAt: "2026-11-08T11:00:00Z",
-		endsAt: "2026-11-08T12:30:00Z",
-		location: null,
-		notes: null,
-		version: 3,
-		utNumber: null,
-		timeTbd: false,
-		game: {
+	event: gameEvent(
+		{
 			homeAway: "AWAY",
 			opponent: "SC Maximinos",
 			opponentClubId: "max",
 			opponentInitials: "SM",
-			opponentCrestUrl: null,
-			status: "SCHEDULED",
-			competition: null,
-			official: true,
-			serie: null,
-			round: null,
 			venue: "Pavilhão de Maximinos",
-			venueMapsUrl: null,
-			mapsLink: null,
-			halfMinutes: 25,
-			recordPlayers: true,
-			result: {
-				goalsFor: null,
-				goalsAgainst: null,
-				extraTimeFor: null,
-				extraTimeAgainst: null,
-				penaltiesFor: null,
-				penaltiesAgainst: null,
-			},
-			externalSource: null,
-			externalId: null,
 		},
-	},
+		{
+			startsAt: "2026-11-08T11:00:00Z",
+			endsAt: "2026-11-08T12:30:00Z",
+			version: 3,
+			timeTbd: false,
+		},
+	),
 };
 
 afterEach(() => {

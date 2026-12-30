@@ -33,6 +33,7 @@ const invoice: InvoiceDetail = {
 	attachmentCount: 0,
 	lineItems: [],
 	payments: [],
+	paymentToken: null,
 };
 
 afterEach(() => {

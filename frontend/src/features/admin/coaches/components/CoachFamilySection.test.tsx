@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Coach } from "@/api/coaches";
+import { coachRecord } from "../coachFixtures";
 import { CoachFamilySection } from "./CoachFamilySection";
 
 const api = vi.hoisted(() => ({
@@ -18,7 +18,7 @@ vi.mock("@/api/athletes", () => ({
 	]),
 }));
 
-const coach = { id: "c1", name: "Rui Sá", kind: "COACH", active: true } as Coach;
+const coach = coachRecord();
 
 beforeEach(() => {
 	api.fetchCoachFamily.mockReset().mockResolvedValue({

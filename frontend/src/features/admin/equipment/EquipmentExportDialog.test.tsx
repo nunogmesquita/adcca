@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { EquipmentOrderResponse } from "@/api/equipment";
 import { printTable } from "@/components/table/ExportDialog";
 import { EquipmentExportDialog } from "./EquipmentExportDialog";
 
@@ -19,7 +20,7 @@ afterEach(() => {
 	vi.clearAllMocks();
 });
 
-const mockOrders = [
+const mockOrders: EquipmentOrderResponse[] = [
 	{
 		id: "order-1",
 		athleteId: "a1",
@@ -39,6 +40,8 @@ const mockOrders = [
 				isKitItem: true,
 				kitGroup: "Futsal",
 				imageUrl: "/images/equipments/t-shirt_azul_futsal.jpg",
+				delivered: false,
+				deliveredOn: null,
 			},
 			{
 				itemId: "item-2",
@@ -49,8 +52,11 @@ const mockOrders = [
 				isKitItem: false,
 				kitGroup: null,
 				imageUrl: "/images/equipments/mochila_grande.png",
+				delivered: false,
+				deliveredOn: null,
 			},
 		],
+		kits: [],
 		totalAmount: 75.0,
 		billingMonth: "2026-01",
 		status: "PENDING",
@@ -58,6 +64,7 @@ const mockOrders = [
 		overrideAmount: null,
 		overrideReason: null,
 		createdAt: "2026-01-15T10:00:00Z",
+		pickupEmailSentAt: null,
 	},
 ];
 
@@ -76,7 +83,7 @@ describe("EquipmentExportDialog", () => {
 		await user.click(screen.getByText("Imprimir"));
 
 		expect(mockPrintTable).toHaveBeenCalledTimes(1);
-		const [, columns] = mockPrintTable.mock.calls[0];
+		const [, columns] = mockPrintTable.mock.calls[0]!;
 		expect(columns.map((c: { key: string }) => c.key)).not.toContain("imageUrl");
 	});
 
@@ -88,7 +95,7 @@ describe("EquipmentExportDialog", () => {
 		await user.click(screen.getByText("Imprimir"));
 
 		expect(mockPrintTable).toHaveBeenCalledTimes(1);
-		const [title, columns, data, imageColumns] = mockPrintTable.mock.calls[0];
+		const [title, columns, data, imageColumns] = mockPrintTable.mock.calls[0]!;
 		expect(title).toBe("Equipamentos");
 		expect(imageColumns).toEqual(["imageUrl"]);
 
@@ -123,7 +130,7 @@ describe("EquipmentExportDialog", () => {
 
 		// Verify Blob was created with correct content
 		expect(createObjectURL).toHaveBeenCalled();
-		const blobArg = createObjectURL.mock.calls[0][0];
+		const blobArg = createObjectURL.mock.calls[0]![0];
 		const csvText = await blobArg.text();
 
 		// Header should include Imagem and not Preço
@@ -143,10 +150,10 @@ describe("EquipmentExportDialog", () => {
 	it("per-item aggregation groups by name+size and sums quantities", async () => {
 		const ordersWithDuplicates = [
 			{
-				...mockOrders[0],
+				...mockOrders[0]!,
 				items: [
-					{ ...mockOrders[0].items[0], quantity: 2 },
-					{ ...mockOrders[0].items[0], quantity: 3 }, // Same item+size
+					{ ...mockOrders[0]!.items[0]!, quantity: 2 },
+					{ ...mockOrders[0]!.items[0]!, quantity: 3 }, // Same item+size
 				],
 			},
 		];
@@ -156,7 +163,7 @@ describe("EquipmentExportDialog", () => {
 		await user.click(screen.getByText("Por artigo (agregado)"));
 		await user.click(screen.getByText("Imprimir"));
 
-		const [, , data] = mockPrintTable.mock.calls[0];
+		const [, , data] = mockPrintTable.mock.calls[0]!;
 		const tshirt = data.find((d: Record<string, string>) => d.name === "T-shirt de jogo");
 		expect(tshirt.quantity).toBe("5"); // 2 + 3
 	});

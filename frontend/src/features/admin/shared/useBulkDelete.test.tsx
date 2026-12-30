@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BulkSummary } from "./runBulk";
+import type { BulkResult } from "@/api/bulkDelete";
 import { useBulkDelete } from "./useBulkDelete";
 
 afterEach(cleanup);
@@ -26,7 +26,7 @@ function ManyHarness({
 	removeMany,
 	refresh,
 }: {
-	removeMany: (ids: string[]) => Promise<BulkSummary>;
+	removeMany: (ids: string[]) => Promise<BulkResult>;
 	refresh: () => void;
 }) {
 	const { onBulkDelete, resultDialog } = useBulkDelete({

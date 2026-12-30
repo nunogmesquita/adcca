@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	createEquipmentItem,
 	deleteEquipmentItem,
+	type EquipmentItem,
 	fetchAvailableSizes,
 	fetchEquipmentItems,
 	updateEquipmentItem,
@@ -35,7 +36,7 @@ afterEach(() => {
 	vi.clearAllMocks();
 });
 
-const mockItems = [
+const mockItems: EquipmentItem[] = [
 	{
 		id: "item-1",
 		name: "T-shirt de jogo",
@@ -43,8 +44,6 @@ const mockItems = [
 		sport: "Futsal",
 		level: null,
 		price: 25.0,
-		isKitItem: true,
-		kitGroup: "Futsal",
 		sortOrder: 1,
 		imageUrl: "https://s3/t-shirt.jpg",
 		imageDocumentId: "doc-1",
@@ -58,8 +57,6 @@ const mockItems = [
 		sport: null,
 		level: null,
 		price: 25.0,
-		isKitItem: false,
-		kitGroup: null,
 		sortOrder: 2,
 		imageUrl: "https://s3/mochila.png",
 		imageDocumentId: "doc-2",
@@ -73,8 +70,6 @@ const mockItems = [
 		sport: null,
 		level: null,
 		price: 10.0,
-		isKitItem: false,
-		kitGroup: null,
 		sortOrder: 3,
 		imageUrl: null,
 		imageDocumentId: null,
@@ -148,7 +143,7 @@ describe("EquipmentItemsTab", () => {
 		});
 
 		const editButtons = screen.getAllByText("Editar");
-		await user.click(editButtons[0]);
+		await user.click(editButtons[0]!);
 
 		expect(screen.getByText("Editar artigo")).toBeInTheDocument();
 		expect(screen.getByDisplayValue("T-shirt de jogo")).toBeInTheDocument();
@@ -166,7 +161,7 @@ describe("EquipmentItemsTab", () => {
 		});
 
 		const deleteButtons = screen.getAllByText("Eliminar");
-		await user.click(deleteButtons[0]);
+		await user.click(deleteButtons[0]!);
 
 		expect(screen.getByText("Remover artigo")).toBeInTheDocument();
 	});
@@ -291,7 +286,7 @@ describe("EquipmentItemsTab", () => {
 		const user = userEvent.setup();
 
 		render(<EquipmentItemsTab />);
-		await user.click((await screen.findAllByText("Editar"))[0]);
+		await user.click((await screen.findAllByText("Editar"))[0]!);
 		await user.click(screen.getByText("Remover"));
 		await user.click(screen.getByText("Guardar"));
 
@@ -311,7 +306,7 @@ describe("EquipmentItemsTab", () => {
 		const user = userEvent.setup();
 
 		render(<EquipmentItemsTab />);
-		await user.click((await screen.findAllByText("Editar"))[0]);
+		await user.click((await screen.findAllByText("Editar"))[0]!);
 		await user.click(screen.getByText("Guardar"));
 
 		await waitFor(() => {
@@ -335,11 +330,11 @@ describe("EquipmentItemsTab", () => {
 		});
 
 		const deleteButtons = screen.getAllByText("Eliminar");
-		await user.click(deleteButtons[0]);
+		await user.click(deleteButtons[0]!);
 
 		// Confirm deletion in dialog
 		const confirmButtons = screen.getAllByText("Eliminar");
-		const dialogConfirmBtn = confirmButtons[confirmButtons.length - 1];
+		const dialogConfirmBtn = confirmButtons[confirmButtons.length - 1]!;
 		await user.click(dialogConfirmBtn);
 
 		await waitFor(() => {
@@ -368,7 +363,7 @@ describe("EquipmentItemsTab when loading fails", () => {
 		mockFetchItems.mockResolvedValue(mockItems);
 		mockFetchSizes.mockResolvedValue(mockSizes);
 		vi.mocked(updateEquipmentShopSettings).mockResolvedValue({
-			...mockItems[1],
+			...mockItems[1]!,
 			shop: { inShop: true, description: null, soldOut: true, soldOutSizes: [] },
 		});
 		render(<EquipmentItemsTab />);
@@ -388,12 +383,12 @@ describe("EquipmentItemsTab when loading fails", () => {
 		mockFetchItems.mockResolvedValue(mockItems);
 		mockFetchSizes.mockResolvedValue(mockSizes);
 		mockUpdateItem.mockResolvedValue(mockItems[0]);
-		vi.mocked(updateEquipmentShopSettings).mockResolvedValue(mockItems[0]);
+		vi.mocked(updateEquipmentShopSettings).mockResolvedValue(mockItems[0]!);
 		const user = userEvent.setup();
 		render(<EquipmentItemsTab />);
 		await screen.findByText("T-shirt de jogo");
 
-		await user.click(screen.getAllByText("Editar")[0]);
+		await user.click(screen.getAllByText("Editar")[0]!);
 		await user.click(screen.getByRole("switch", { name: "Na Loja" }));
 		await user.type(screen.getByLabelText("Descrição na Loja (opcional)"), "Algodão");
 		const soldOut = screen.getByRole("group", { name: "Tamanhos esgotados na Loja" });

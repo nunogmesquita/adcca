@@ -67,7 +67,7 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
 
 async function renderAndSubmitWithImage(
 	user: ReturnType<typeof userEvent.setup>,
-	onSaved: ReturnType<typeof vi.fn>,
+	onSaved: (article: NewsArticle) => void,
 ) {
 	render(<NewsForm onSaved={onSaved} onCancel={vi.fn()} />);
 	await fillRequiredFields(user);

@@ -3,18 +3,17 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AssociationSettings } from "@/api/settings";
+import { associationSettings } from "../settingsFixtures";
 import { DiscountsSection } from "./DiscountsSection";
 
 afterEach(cleanup);
 
-const settings = {
-	siblingDiscount: 10,
+const settings = associationSettings({
 	multiActivityDiscount: 20,
 	coachChildDiscount: 30,
 	educatorChildDiscount: 40,
 	siblingMultiActivityCumulative: true,
-	siblingCoachChildCumulative: false,
-} as AssociationSettings;
+});
 
 function Harness({ onSave }: { onSave: (form: AssociationSettings) => void }) {
 	const [form, setForm] = useState(settings);

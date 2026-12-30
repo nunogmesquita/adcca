@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Coach, CoachAccountStatus } from "@/api/coaches";
+import { coachRecord } from "../coachFixtures";
 import { CoachAccountSection } from "./CoachAccountSection";
 
 const api = vi.hoisted(() => ({
@@ -13,18 +14,14 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/api/coaches", () => api);
 
-function coach(overrides: Partial<Coach> = {}): Coach {
-	return {
-		id: "c1",
+const coach = (overrides: Partial<Coach> = {}) =>
+	coachRecord({
 		name: "Rita Costa",
 		fullName: "Rita Costa",
-		kind: "COACH",
-		active: true,
-		accountStatus: "NO_ACCOUNT",
+		gender: "F",
 		email: "rita@adcca.pt",
 		...overrides,
-	} as Coach;
-}
+	});
 
 function show(c: Coach) {
 	const onChange = vi.fn();

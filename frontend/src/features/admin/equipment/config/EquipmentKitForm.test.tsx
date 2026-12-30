@@ -29,7 +29,14 @@ const retired = item("old", "Camisola antiga", 20, false);
 function show(kit: KitGroupResponse | null = null, items = [shirt, shorts, retired]) {
 	const onSave = vi.fn();
 	render(
-		<EquipmentKitForm kit={kit} items={items} saving={false} onSave={onSave} onCancel={vi.fn()} />,
+		<EquipmentKitForm
+			kit={kit}
+			items={items}
+			saving={false}
+			error={null}
+			onSave={onSave}
+			onCancel={vi.fn()}
+		/>,
 	);
 	return { onSave };
 }

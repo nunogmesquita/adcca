@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { AdminActivity } from "@/api/activities";
 import type { AdminNotifications } from "@/api/adminNotifications";
 import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
+import { activityRecord } from "../activities/activityFixtures";
 import {
 	athleteCounts,
 	attentionGroups,
@@ -12,36 +12,6 @@ import {
 	sessionsOn,
 	upcomingBirthdays,
 } from "./dashboardData";
-
-function activity(overrides: Partial<AdminActivity> = {}): AdminActivity {
-	return {
-		id: "a1",
-		sport: "Futsal",
-		level: "Benjamins",
-		season: "2026/2027",
-		schedule: [],
-		coach: "Ricardo Ferreira",
-		coachId: "c1",
-		kitName: null,
-		price: 25,
-		location: "Pavilhão",
-		program: "Regular",
-		birthYears: [],
-		schoolYears: [],
-		startDate: null,
-		note: null,
-		insuranceFee: null,
-		annualEnrollmentFee: null,
-		whatsappGroupLink: null,
-		googleCalendarLink: null,
-		enrolledAthleteCount: 0,
-		suspendedAthleteCount: 0,
-		maxAthletes: null,
-		waitlistEnabled: false,
-		waitlistedAthleteCount: 0,
-		...overrides,
-	};
-}
 
 function enrollment(
 	athleteId: string,
@@ -116,11 +86,11 @@ describe("sessionsOn", () => {
 	it("lists the day's sessions in time order", () => {
 		// Given
 		const activities = [
-			activity({
+			activityRecord({
 				id: "late",
 				schedule: [{ weekday: "THURSDAY", startTime: "19:15", endTime: "20:15" }],
 			}),
-			activity({
+			activityRecord({
 				id: "early",
 				coach: null,
 				schedule: [
@@ -144,7 +114,11 @@ describe("sessionsOn", () => {
 		const sunday = new Date(2026, 9, 25);
 		expect(
 			sessionsOn(
-				[activity({ schedule: [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }] })],
+				[
+					activityRecord({
+						schedule: [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }],
+					}),
+				],
 				sunday,
 			),
 		).toEqual([]);
@@ -179,10 +153,10 @@ describe("capacityRanking", () => {
 	it("ranks activities with a limit, fullest first, waitlist breaking ties", () => {
 		// Given
 		const activities = [
-			activity({ id: "open", maxAthletes: 20, enrolledAthleteCount: 7 }),
-			activity({ id: "unlimited", maxAthletes: null, enrolledAthleteCount: 40 }),
-			activity({ id: "full", maxAthletes: 12, enrolledAthleteCount: 12 }),
-			activity({
+			activityRecord({ id: "open", maxAthletes: 20, enrolledAthleteCount: 7 }),
+			activityRecord({ id: "unlimited", maxAthletes: null, enrolledAthleteCount: 40 }),
+			activityRecord({ id: "full", maxAthletes: 12, enrolledAthleteCount: 12 }),
+			activityRecord({
 				id: "full-queue",
 				maxAthletes: 10,
 				enrolledAthleteCount: 11,
@@ -271,8 +245,8 @@ describe("attentionGroups", () => {
 	it("puts activities without a coach first and leaves out empty groups", () => {
 		// When
 		const groups = attentionGroups(notifications, [
-			activity({ id: "x", coach: null }),
-			activity({ id: "y" }),
+			activityRecord({ id: "x", coach: null }),
+			activityRecord({ id: "y" }),
 		]);
 
 		// Then
@@ -382,7 +356,7 @@ describe("attentionGroups", () => {
 	});
 
 	it("still lists activities without a coach when notifications failed to load", () => {
-		expect(attentionGroups(null, [activity({ coach: null })]).map((g) => g.key)).toEqual([
+		expect(attentionGroups(null, [activityRecord({ coach: null })]).map((g) => g.key)).toEqual([
 			"noCoach",
 		]);
 	});

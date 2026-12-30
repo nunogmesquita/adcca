@@ -18,6 +18,7 @@ function makeAthlete(overrides: Partial<AthleteListItem>): AthleteListItem {
 		siblingCount: 0,
 		futsalLevel: null,
 		totalMonthlyFee: null,
+		status: "ACTIVE",
 		...overrides,
 	};
 }

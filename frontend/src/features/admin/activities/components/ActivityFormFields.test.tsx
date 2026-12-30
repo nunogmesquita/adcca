@@ -4,15 +4,15 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Coach } from "@/api/coaches";
 import type { KitGroupResponse } from "@/api/equipment";
+import { coachRecord } from "../../coaches/coachFixtures";
 import { EMPTY_ACTIVITY } from "../activityForm";
 import type { ActivityForm } from "../useActivityForm";
 import { ActivityFormFields } from "./ActivityFormFields";
 
 afterEach(cleanup);
 
-function coach(id: string, name: string, overrides: Partial<Coach> = {}): Coach {
-	return { id, name, active: true, kind: "COACH", sports: ["Futsal"], ...overrides } as Coach;
-}
+const coach = (id: string, name: string, overrides: Partial<Coach> = {}) =>
+	coachRecord({ id, name, ...overrides });
 
 function kit(name: string): KitGroupResponse {
 	return { name, price: 30, itemIds: [], itemQuantities: {}, itemsTotal: 40, activities: [] };

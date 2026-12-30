@@ -1,98 +1,46 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { AdminActivity } from "@/api/activities";
-import type { Team } from "@/api/teams";
+import { activityRecord } from "../../activities/activityFixtures";
+import { coachRecord } from "../../coaches/coachFixtures";
+import { teamRecord } from "../teamFixtures";
 import { TeamDialog } from "./TeamDialog";
 
-const mockCoaches = [
-	{
-		id: "c1",
-		name: "Ricardo Pinto",
-		birthDate: null,
-		sports: ["Futsal"],
-		phone: null,
-		email: null,
-		nif: null,
-		cc: null,
-	},
-	{
-		id: "c2",
-		name: "Filipa Sousa",
-		birthDate: null,
-		sports: ["Voleibol"],
-		phone: null,
-		email: null,
-		nif: null,
-		cc: null,
-	},
+const coaches = [
+	coachRecord({ id: "c1", name: "Ricardo Pinto" }),
+	coachRecord({ id: "c2", name: "Filipa Sousa", gender: "F", sports: ["Voleibol"] }),
 ];
 
-const mockActivities = [
-	{
-		id: "act-1",
-		sport: "Futsal",
-		level: "Benjamins",
-		season: "2026/2027",
-		schedule: [],
-		coach: "Ricardo Pinto",
-		price: 28,
-		location: "Pavilhão",
-		program: "Regular",
-		birthYears: [2016, 2017],
-		schoolYears: [],
-		startDate: null,
-		note: null,
-		insuranceFee: null,
-		annualEnrollmentFee: null,
-		enrolledAthleteCount: 0,
-	},
-	{
-		id: "act-2",
-		sport: "Voleibol",
-		level: "Minis A",
-		season: "2026/2027",
-		schedule: [],
-		coach: null,
-		price: 27,
-		location: "Pavilhão",
-		program: "Regular",
-		birthYears: [],
-		schoolYears: [],
-		startDate: null,
-		note: null,
-		insuranceFee: null,
-		annualEnrollmentFee: null,
-		enrolledAthleteCount: 0,
-	},
-] as AdminActivity[];
+const benjamins = activityRecord({
+	id: "act-1",
+	coach: "Ricardo Pinto",
+	price: 28,
+	birthYears: [2016, 2017],
+});
+const minis = activityRecord({
+	id: "act-2",
+	sport: "Voleibol",
+	level: "Minis A",
+	coach: null,
+	coachId: null,
+	price: 27,
+});
 
-const mockSports = ["Futsal", "Voleibol"];
+const equipaA = teamRecord({ coaches: [{ id: "c2", name: "Filipa Sousa" }] });
 
-const equipaA = {
-	id: "t1",
-	name: "Equipa A",
-	activityId: "act-1",
-	sport: "Futsal",
-	level: "Benjamins",
-	coaches: [{ id: "c2", name: "Filipa Sousa" }],
-	athletes: [],
-	schedule: [],
-} as unknown as Team;
-
-function renderDialog(overrides = {}) {
-	const props = {
-		sports: mockSports,
-		coaches: mockCoaches,
-		activities: mockActivities,
-		team: null,
-		onSave: vi.fn(),
-		onClose: vi.fn(),
-		...overrides,
-	};
-	render(<TeamDialog {...props} />);
-	const dialog = screen.getByRole("dialog");
-	return { ...props, dialog };
+function renderDialog(overrides: Partial<React.ComponentProps<typeof TeamDialog>> = {}) {
+	const handlers = { onSave: vi.fn(), onClose: vi.fn() };
+	render(
+		<TeamDialog
+			sports={["Futsal", "Voleibol"]}
+			coaches={coaches}
+			activities={[benjamins, minis]}
+			team={null}
+			{...handlers}
+			{...overrides}
+		/>,
+	);
+	return { ...handlers, dialog: screen.getByRole("dialog") };
 }
 
 describe("TeamDialog", () => {
@@ -146,7 +94,7 @@ describe("TeamDialog", () => {
 		await user.selectOptions(within(dialog).getByLabelText(/^Escalão \/ Atividade/), "act-1");
 		// Click the checkbox for coach c1
 		const coachCheckboxes = within(dialog).getAllByRole("checkbox");
-		await user.click(coachCheckboxes[0]); // Ricardo Pinto
+		await user.click(coachCheckboxes[0]!); // Ricardo Pinto
 		await user.click(within(dialog).getByRole("button", { name: "Criar" }));
 
 		expect(onSave).toHaveBeenCalledWith({
@@ -215,7 +163,7 @@ describe("TeamDialog", () => {
 	describe("the training times", () => {
 		const monday = { weekday: "MONDAY", startTime: "18:00", endTime: "19:00" };
 		const friday = { weekday: "FRIDAY", startTime: "18:30", endTime: "19:30" };
-		const activities = [{ ...mockActivities[0], schedule: [monday, friday] }];
+		const activities = [{ ...benjamins, schedule: [monday, friday] }];
 
 		it("are the activity's when none or all of them are ticked", async () => {
 			const { dialog, onSave } = renderDialog({ activities, team: equipaA });

@@ -23,8 +23,8 @@ const edition: FeriasDesportivasEdition = {
 	siblingDiscountPercent: 10,
 	educatorDiscountPercent: null,
 	dailyPrograms: [
-		{ date: "2027-07-05", programName: "Piscina", closed: false },
-		{ date: "2027-07-06", programName: null, closed: true },
+		{ id: "d1", date: "2027-07-05", programName: "Piscina", closed: false },
+		{ id: "d2", date: "2027-07-06", programName: null, closed: true },
 	],
 	holidays: [],
 	days: [],
@@ -44,7 +44,10 @@ describe("the Férias edition form", () => {
 			pricePerDayAthlete: 12,
 			pricePerDayNonAthlete: 15.5,
 			siblingDiscountPercent: 10,
-			dailyPrograms: edition.dailyPrograms,
+			dailyPrograms: [
+				{ date: "2027-07-05", programName: "Piscina", closed: false },
+				{ date: "2027-07-06", programName: null, closed: true },
+			],
 		});
 	});
 

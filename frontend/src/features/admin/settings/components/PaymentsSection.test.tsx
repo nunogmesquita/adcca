@@ -1,27 +1,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AssociationSettings } from "@/api/settings";
 import { t } from "@/i18n";
+import { associationSettings } from "../settingsFixtures";
 import { DiscountsSection } from "./DiscountsSection";
 import { PaymentsSection } from "./PaymentsSection";
 
 afterEach(cleanup);
 
-const form = {
-	siblingDiscount: 10,
-	multiActivityDiscount: 10,
-	coachChildDiscount: 10,
-	siblingMultiActivityCumulative: false,
-	siblingCoachChildCumulative: false,
-	multiActivityCoachChildCumulative: false,
-	paymentDayOfMonth: 1,
-	paymentDueDays: 8,
-	paymentGraceDays: 30,
-	paymentReminderIntervalDays: 15,
-	invoicesOnPaymentPage: false,
-	birthdayEmailEnabled: false,
-	schedulesInfoItems: [],
-} as AssociationSettings;
+const form = associationSettings();
 
 describe("PaymentsSection", () => {
 	it("is a card of its own, with the payment day and the three terms", () => {
