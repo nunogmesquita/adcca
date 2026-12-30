@@ -19,6 +19,7 @@ import {
 	Button,
 	EntityLink,
 	editTitle,
+	ICONS,
 	LoadingState,
 	type MenuAction,
 	SectionEditDialog,
@@ -305,7 +306,7 @@ export function AthleteDetailPage() {
 			{
 				key: "documents",
 				label: t("admin.athletes.documentsBundle.open"),
-				icon: "folder_zip",
+				icon: ICONS.download,
 				onSelect: () => setShowDocumentsDialog(true),
 			},
 			...(canRequestCc

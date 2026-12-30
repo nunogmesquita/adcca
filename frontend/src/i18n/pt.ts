@@ -2027,7 +2027,7 @@ export const pt = {
 			noSchoolYear: "Sem ano escolar",
 			enroll: "Inscrever",
 			documentsBundle: {
-				open: "Documentos",
+				open: "Download",
 				title: "Documentos de {{name}}",
 				subtitle: "Escolha os documentos e descarregue-os num só ZIP.",
 				photo: "Foto",

@@ -565,14 +565,14 @@ describe("AthleteDetailPage", () => {
 
 	// ── Exame médico button ────────────────────────────────────────────────
 
-	it("has no separate Exame médico or Modelo 2 button: both are in Documentos", async () => {
+	it("has no separate Exame médico or Modelo 2 button: both are in Download", async () => {
 		render(<AthleteDetailPage />);
 		await waitFor(() =>
 			expect(screen.getAllByText("Diogo Mendes").length).toBeGreaterThanOrEqual(1),
 		);
 		expect(screen.queryByRole("button", { name: "Exame médico" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "Modelo 2" })).toBeNull();
-		expect(screen.getAllByRole("button", { name: "Documentos" }).length).toBeGreaterThan(0);
+		expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
 	});
 
 	it("offers to leave only the season the Atletas page was showing", async () => {
