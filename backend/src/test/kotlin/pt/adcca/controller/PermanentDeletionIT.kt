@@ -34,6 +34,8 @@ import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.EquipmentOrder
+import pt.adcca.model.EquipmentOrderStatus
+import pt.adcca.model.PaymentStatus
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
@@ -321,6 +323,42 @@ class PermanentDeletionIT : IntegrationTestBase() {
         mockMvc.delete("/api/v1/admin/parents/${other.id}/permanent").andExpect { status { isConflict() } }
     }
 
+    @Test
+    fun `the reasons typed about an erased athlete's money go, and nobody else's`() {
+        val parent = parent()
+        val athlete = athlete(parent)
+        val erased = typedReasons(parent, athlete)
+        val brother = typedReasons(parent, athlete(parent))
+        val ofParent = parentReasons(parent)
+
+        mockMvc.delete("/api/v1/admin/athletes/${athlete.id}/permanent").andExpect {
+            jsonPath("$.outcome") { value("ANONYMIZED") }
+        }
+
+        assertEquals(ERASED_REASONS, read(erased))
+        assertEquals(TYPED_REASONS, read(brother))
+        assertEquals(TYPED_PARENT_REASONS, read(ofParent))
+    }
+
+    @Test
+    fun `erasing a parent clears the reasons typed about them and their athletes, and nobody else's`() {
+        val parent = parent()
+        val ofChild = typedReasons(parent, athlete(parent))
+        val ofParent = parentReasons(parent)
+        val otherParent = parent()
+        val ofOtherChild = typedReasons(otherParent, athlete(otherParent))
+        val ofOtherParent = parentReasons(otherParent)
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}/permanent").andExpect {
+            jsonPath("$.outcome") { value("ANONYMIZED") }
+        }
+
+        assertEquals(ERASED_REASONS, read(ofChild))
+        assertEquals(ERASED_PARENT_REASONS, read(ofParent))
+        assertEquals(TYPED_REASONS, read(ofOtherChild))
+        assertEquals(TYPED_PARENT_REASONS, read(ofOtherParent))
+    }
+
     /** One sign-up for Colónias and one for Férias Desportivas, with everything they hold about the child. */
     private fun campSignUps(parent: Parent, athlete: Athlete?, status: String): Pair<UUID, UUID> {
         val stamp = System.nanoTime()
@@ -395,6 +433,10 @@ class PermanentDeletionIT : IntegrationTestBase() {
 
     private companion object {
         const val CHILD = "Martim Faria"
+        val TYPED_REASONS = listOf("Lesão no joelho", "Pai desempregado", "Família em dificuldades")
+        val ERASED_REASONS = listOf("Removido", null, null)
+        val TYPED_PARENT_REASONS = listOf("Lesão no joelho", "Mãe hospitalizada", "Família em dificuldades")
+        val ERASED_PARENT_REASONS = listOf("Removido", "Removido", null)
         val FULL_SIGN_UPS = listOf(
             mapOf(
                 "child_name" to CHILD,
@@ -410,6 +452,72 @@ class PermanentDeletionIT : IntegrationTestBase() {
             ),
         )
     }
+
+    /** What an admin types about one athlete's money: a suspension, a fixed fee and a changed kit price. */
+    private fun typedReasons(parent: Parent, athlete: Athlete): AthleteReasons {
+        val enrollment = enroll(athlete)
+        enrollment.feeOverrideNote = "Pai desempregado"
+        enrollmentRepository.saveAndFlush(enrollment)
+        return AthleteReasons(
+            suspension = suspension("athlete_id", athlete.id!!),
+            enrollment = enrollment.id!!,
+            order = order(parent, athlete),
+        )
+    }
+
+    /** The same about a parent: a suspension, an account credit and a changed price on their own order. */
+    private fun parentReasons(parent: Parent): ParentReasons {
+        val credit = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO parent_credits (id, parent_id, amount, remaining, reason, created_at) " +
+                "VALUES (?, ?, 10, 10, 'Mãe hospitalizada', now())",
+            credit,
+            parent.id,
+        )
+        return ParentReasons(suspension("parent_id", parent.id!!), credit, order(parent, athlete = null))
+    }
+
+    private fun suspension(target: String, id: UUID): UUID {
+        val suspension = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO fee_suspensions (id, $target, start_date, reason, created_at) " +
+                "VALUES (?, ?, CURRENT_DATE, 'Lesão no joelho', now())",
+            suspension,
+            id,
+        )
+        return suspension
+    }
+
+    private fun order(parent: Parent, athlete: Athlete?): UUID = equipmentOrderRepository.saveAndFlush(
+        EquipmentOrder(
+            parent = parent,
+            athlete = athlete,
+            totalAmount = BigDecimal.TEN,
+            billingMonth = "2026-10",
+            status = EquipmentOrderStatus.COMPLETED,
+            paymentStatus = PaymentStatus.INVOICED,
+            overrideReason = "Família em dificuldades",
+        ),
+    ).id!!
+
+    private fun read(reasons: AthleteReasons): List<String?> = listOf(
+        text("fee_suspensions", "reason", reasons.suspension),
+        text("enrollments", "fee_override_note", reasons.enrollment),
+        text("equipment_orders", "override_reason", reasons.order),
+    )
+
+    private fun read(reasons: ParentReasons): List<String?> = listOf(
+        text("fee_suspensions", "reason", reasons.suspension),
+        text("parent_credits", "reason", reasons.credit),
+        text("equipment_orders", "override_reason", reasons.order),
+    )
+
+    private fun text(table: String, column: String, id: UUID): String? =
+        jdbc.queryForObject("SELECT $column::text FROM $table WHERE id = ?", String::class.java, id)
+
+    private class AthleteReasons(val suspension: UUID, val enrollment: UUID, val order: UUID)
+
+    private class ParentReasons(val suspension: UUID, val credit: UUID, val order: UUID)
 
     private fun count(table: String, athleteId: UUID): Int =
         jdbc.queryForObject("SELECT count(*) FROM $table WHERE athlete_id = ?", Int::class.java, athleteId)!!
