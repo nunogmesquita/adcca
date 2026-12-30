@@ -64,13 +64,13 @@ describe("DataTable export mapping", () => {
 		// When: select the first and third rows (Ana and Carla), skipping Bruno
 		const checkboxes = screen.getAllByRole("checkbox");
 		// checkboxes[0] is the header select-all; rows start at index 1
-		await user.click(checkboxes[1]); // Ana
-		await user.click(checkboxes[3]); // Carla
+		await user.click(checkboxes[1]!); // Ana
+		await user.click(checkboxes[3]!); // Carla
 		await user.click(screen.getByRole("button", { name: "Imprimir (2)" }));
 
 		// Then: printTable receives exactly Ana and Carla, not Bruno
 		expect(printTableMock).toHaveBeenCalledTimes(1);
-		const exportedRows = printTableMock.mock.calls[0][2] as Array<Record<string, string>>;
+		const exportedRows = printTableMock.mock.calls[0]![2] as Array<Record<string, string>>;
 		expect(exportedRows).toEqual([{ name: "Ana" }, { name: "Carla" }]);
 	});
 
@@ -83,7 +83,7 @@ describe("DataTable export mapping", () => {
 		await user.click(screen.getByRole("button", { name: "Imprimir" }));
 
 		// Then
-		const exportedRows = printTableMock.mock.calls[0][2] as Array<Record<string, string>>;
+		const exportedRows = printTableMock.mock.calls[0]![2] as Array<Record<string, string>>;
 		expect(exportedRows).toEqual(exportData);
 	});
 });
@@ -225,7 +225,6 @@ describe("DataTable results bar", () => {
 				entityLabel="linhas"
 				totalCount={5}
 			/>,
-			{ wrapper: MemoryRouter },
 		);
 
 		// Then
@@ -257,7 +256,7 @@ describe("DataTable results bar", () => {
 		expect(screen.queryByRole("region", { name: t("table.selectionActions") })).toBeNull();
 
 		// When
-		await user.click(screen.getAllByRole("checkbox")[2]); // Bruno
+		await user.click(screen.getAllByRole("checkbox")[2]!); // Bruno
 		const bar = screen.getByRole("region", { name: t("table.selectionActions") });
 		await user.click(within(bar).getByRole("button", { name: "Estado" }));
 
@@ -371,7 +370,7 @@ describe("DataTable on a phone", () => {
 			await user.click(screen.getByRole("button", { name: t("table.listTools") }));
 			await user.click(screen.getByRole("button", { name: t("table.print") }));
 
-			const printed = printTableMock.mock.calls[0][1] as Array<{ key: string }>;
+			const printed = printTableMock.mock.calls[0]![1] as Array<{ key: string }>;
 			expect(printed.map((c) => c.key)).toEqual(["name", "program"]);
 		});
 	});

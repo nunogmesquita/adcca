@@ -7,7 +7,12 @@ import {
 	useAuth,
 } from "./AuthContext";
 
-type Callbacks = Record<string, (arg?: unknown) => void>;
+/** The answers of the Cognito library this panel waits for. */
+interface Callbacks {
+	onSuccess(session?: unknown): void;
+	onFailure(error: Error): void;
+	inputVerificationCode(data: unknown): void;
+}
 
 const cognito = vi.hoisted(() => ({
 	/** Error code Cognito answers with for each call; null means success. */
