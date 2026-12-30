@@ -24,10 +24,15 @@ const settings: AssociationSettings = {
 	siblingMultiActivityCumulative: false,
 	siblingCoachChildCumulative: false,
 	multiActivityCoachChildCumulative: false,
+	educatorChildDiscount: 0,
+	siblingEducatorChildCumulative: false,
+	multiActivityEducatorChildCumulative: false,
+	coachChildEducatorChildCumulative: false,
 	paymentDayOfMonth: 1,
 	paymentDueDays: 8,
 	paymentGraceDays: 30,
 	paymentReminderIntervalDays: 15,
+	invoicesOnPaymentPage: false,
 	birthdayEmailEnabled: false,
 	schedulesInfoItems: [],
 };
@@ -68,6 +73,15 @@ describe("SettingsPage", () => {
 			...settings,
 			paymentDayOfMonth: 5,
 		});
+	});
+
+	it("saves paying invoices on the club's own page with the other payment settings", async () => {
+		await showPage();
+		fireEvent.click(screen.getByRole("switch", { name: "Pagar faturas na página do clube" }));
+
+		await savePayments();
+
+		expect(updateSettings).toHaveBeenCalledWith({ ...settings, invoicesOnPaymentPage: true });
 	});
 
 	it("keeps another section's unsaved draft on screen after saving", async () => {

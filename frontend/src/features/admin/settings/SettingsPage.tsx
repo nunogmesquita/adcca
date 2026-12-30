@@ -16,37 +16,42 @@ import { SeasonsSection } from "./components/SeasonsSection";
 import { SportsLocationsSection } from "./components/SportsLocationsSection";
 import { WhatsAppLinksSection } from "./components/WhatsAppLinksSection";
 
-/** Which fields each section owns. The API takes every setting at once. */
-const SECTION_FIELDS = {
-	discounts: [
-		"siblingDiscount",
-		"multiActivityDiscount",
-		"coachChildDiscount",
-		"siblingMultiActivityCumulative",
-		"siblingCoachChildCumulative",
-		"multiActivityCoachChildCumulative",
-		"educatorChildDiscount",
-		"siblingEducatorChildCumulative",
-		"multiActivityEducatorChildCumulative",
-		"coachChildEducatorChildCumulative",
-	],
-	payments: [
-		"paymentDayOfMonth",
-		"paymentDueDays",
-		"paymentGraceDays",
-		"paymentReminderIntervalDays",
-	],
-	birthday: ["birthdayEmailEnabled"],
-	schedulesContent: ["schedulesInfoItems"],
-} as const satisfies Record<string, readonly (keyof AssociationSettings)[]>;
+/**
+ * The section that saves each setting. The API takes every setting at once, so one missing here
+ * would never be saved: the type asks for them all.
+ */
+const SECTION_OF = {
+	siblingDiscount: "discounts",
+	multiActivityDiscount: "discounts",
+	coachChildDiscount: "discounts",
+	educatorChildDiscount: "discounts",
+	siblingMultiActivityCumulative: "discounts",
+	siblingCoachChildCumulative: "discounts",
+	multiActivityCoachChildCumulative: "discounts",
+	siblingEducatorChildCumulative: "discounts",
+	multiActivityEducatorChildCumulative: "discounts",
+	coachChildEducatorChildCumulative: "discounts",
+	paymentDayOfMonth: "payments",
+	paymentDueDays: "payments",
+	paymentGraceDays: "payments",
+	paymentReminderIntervalDays: "payments",
+	invoicesOnPaymentPage: "payments",
+	birthdayEmailEnabled: "birthday",
+	schedulesInfoItems: "schedulesContent",
+} as const satisfies Record<keyof AssociationSettings, string>;
 
-type SettingsSection = keyof typeof SECTION_FIELDS;
+type SettingsSection = (typeof SECTION_OF)[keyof AssociationSettings];
 
 function sectionValues(
 	settings: AssociationSettings,
 	section: SettingsSection,
 ): Partial<AssociationSettings> {
-	return Object.fromEntries(SECTION_FIELDS[section].map((field) => [field, settings[field]]));
+	const fields = Object.keys(SECTION_OF) as (keyof AssociationSettings)[];
+	return Object.fromEntries(
+		fields
+			.filter((field) => SECTION_OF[field] === section)
+			.map((field) => [field, settings[field]]),
+	);
 }
 
 export function SettingsPage() {
