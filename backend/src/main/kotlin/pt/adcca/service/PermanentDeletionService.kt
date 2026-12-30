@@ -111,9 +111,12 @@ class PermanentDeletionService(
         certificationFiles.forgetAthlete(athleteId)
         jdbc.update("DELETE FROM coach_children WHERE athlete_id = ?", athleteId)
         jdbc.update("DELETE FROM athlete_co_guardians WHERE athlete_id = ?", athleteId)
-        // The change log and the submission copies hold the child's data as it was typed.
+        // The change log and the submissions hold the child's data, and words about them, as typed.
         jdbc.update("DELETE FROM parent_change_log WHERE athlete_id = ?", athleteId)
-        jdbc.update("UPDATE enrollment_submissions SET snapshot = NULL WHERE athlete_id = ?", athleteId)
+        jdbc.update(
+            "UPDATE enrollment_submissions SET snapshot = NULL, observations = NULL WHERE athlete_id = ?",
+            athleteId,
+        )
         jdbc.update(
             "DELETE FROM duplicate_review WHERE new_athlete_id = ? OR matched_athlete_id = ?",
             athleteId,

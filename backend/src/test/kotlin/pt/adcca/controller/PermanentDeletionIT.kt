@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.core.io.ClassPathResource
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.bean.override.mockito.MockitoBean
@@ -91,7 +92,7 @@ class PermanentDeletionIT : IntegrationTestBase() {
     fun `an athlete with enrollments is anonymized, stops matching and can't be restored`() {
         val athlete = athlete(parent(), cc = "123456789ZZ1")
         athleteRepository.saveAndFlush(athlete.apply { notes = "Boleia com o avô" })
-        enroll(athlete)
+        enroll(athlete, observations = "Tem asma")
         jdbc.update(
             "INSERT INTO athlete_measurements (id, athlete_id, kind, value, measured_on, source, created_at, updated_at) " +
                 "VALUES (?, ?, 'HEIGHT', 150, CURRENT_DATE, 'COACH', now(), now())",
@@ -126,6 +127,7 @@ class PermanentDeletionIT : IntegrationTestBase() {
         assertEquals("Atleta removido", erased.name)
         assertNull(erased.cc)
         assertNull(erased.notes)
+        assertNull(submissionRepository.findByAthleteId(athlete.id!!).single().observations)
         assertEquals(LocalDate.of(2015, 1, 1), erased.birthDate)
         assertNotNull(erased.anonymizedAt)
         assertEquals(0, count("athlete_measurements", athlete.id!!))
@@ -137,6 +139,22 @@ class PermanentDeletionIT : IntegrationTestBase() {
         }.andExpect { jsonPath("$.tier") { value("NONE") } }
         mockMvc.put("/api/v1/admin/athletes/${athlete.id}/restore").andExpect { status { isBadRequest() } }
         mockMvc.delete("/api/v1/admin/athletes/${athlete.id}/permanent").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `the Observações of the athletes erased before go too, and only theirs`() {
+        val erased = athlete(parent()).apply { anonymizedAt = Instant.now() }
+        athleteRepository.saveAndFlush(erased)
+        val archived = athlete(parent())
+        listOf(erased, archived).forEach { enroll(it, observations = "Tem asma") }
+
+        jdbc.execute(
+            ClassPathResource("db/migration/V104__erase_observations_left_behind.sql").getContentAsString(Charsets.UTF_8),
+        )
+
+        val left = listOf(erased, archived)
+            .map { submissionRepository.findByAthleteId(it.id!!).single().observations }
+        assertEquals(listOf(null, "Tem asma"), left)
     }
 
     @Test
@@ -260,12 +278,19 @@ class PermanentDeletionIT : IntegrationTestBase() {
         )
     }
 
-    private fun enroll(athlete: Athlete): Enrollment {
+    private fun enroll(athlete: Athlete, observations: String? = null): Enrollment {
         val activity = activityRepository.saveAndFlush(
             Activity(sport = "Futsal", level = "L${System.nanoTime()}", season = "2025/2026", price = BigDecimal.TEN, location = "Pav"),
         )
         val submission = submissionRepository.saveAndFlush(
-            EnrollmentSubmission(athlete = athlete, parent = athlete.parent, season = "2025/2026", consentCancel = true, consentData = true),
+            EnrollmentSubmission(
+                athlete = athlete,
+                parent = athlete.parent,
+                season = "2025/2026",
+                consentCancel = true,
+                consentData = true,
+                observations = observations,
+            ),
         )
         return enrollmentRepository.saveAndFlush(
             Enrollment(submission = submission, athlete = athlete, activity = activity, status = EnrollmentStatus.CANCELLED),
