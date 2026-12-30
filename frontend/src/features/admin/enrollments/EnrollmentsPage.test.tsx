@@ -1,132 +1,82 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchAdminEnrollments } from "@/api/enrollments";
 import { EnrollmentsPage } from "./EnrollmentsPage";
+import { sentActivity, sentEnrollment } from "./sentEnrollment.test-utils";
 
-vi.mock("@/api/activities", () => ({
-	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
-	fetchLocations: vi.fn().mockResolvedValue(["Pavilhão", "Ginásio Pequeno"]),
-	fetchPrograms: vi.fn().mockResolvedValue(["Regular", "Hoopi"]),
-}));
-vi.mock("@/api/enrollments", () => ({
-	deleteAdminEnrollment: vi.fn(),
-	bulkDeleteAdminEnrollments: vi.fn(),
-	fetchAdminEnrollments: vi.fn().mockResolvedValue([
-		{
-			id: "sub-1",
-			athlete: {
-				id: "ath-1",
-				name: "João Silva",
-				birthDate: "2015-03-10",
-				gender: "M",
-				schoolYear: "4ANO",
-				phone: null,
-				nif: null,
-				cc: null,
-				address: null,
-				zipCode: null,
-				city: null,
-				height: null,
-				weight: null,
-				isCaldinhasStudent: false,
-			},
-			parentName: "Maria Silva",
-			parentEmail: "maria@example.com",
-			season: "2026/2027",
-			selections: [
-				{
-					enrollmentId: "enr-1",
-					sport: "Futsal",
-
-					level: "Petizes",
-				},
-				{
-					enrollmentId: "enr-2",
-					sport: "Xadrez",
-
-					level: "Iniciados",
-				},
-			],
-			isCoachChild: false,
-			createdAt: "2026-07-01T10:00:00",
-		},
-		{
-			id: "sub-2",
-			athlete: {
-				id: "ath-2",
-				name: "Ana Pereira",
-				birthDate: "2016-09-22",
-				gender: "F",
-				schoolYear: "3ANO",
-				phone: null,
-				nif: null,
-				cc: null,
-				address: null,
-				zipCode: null,
-				city: null,
-				height: null,
-				weight: null,
-				isCaldinhasStudent: false,
-			},
-			parentName: "Carlos Pereira",
-			parentEmail: "carlos@example.com",
-			season: "2026/2027",
-			selections: [
-				{
-					enrollmentId: "enr-3",
-					sport: "Voleibol",
-
-					level: "Minis",
-				},
-			],
-			isCoachChild: false,
-			createdAt: "2026-07-02T14:30:00",
-		},
-	]),
-}));
+vi.mock("@/api/enrollments", () => ({ fetchAdminEnrollments: vi.fn() }));
 vi.mock("@/api/seasons", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", active: true }]),
-	activateSeason: vi.fn(),
 }));
 
-describe("AdminEnrollments", () => {
-	it("should render enrollment list", async () => {
-		render(
-			<MemoryRouter>
-				<EnrollmentsPage />
-			</MemoryRouter>,
-		);
+const JOAO = sentEnrollment({
+	activities: [sentActivity(), sentActivity({ sport: "Xadrez", level: "Iniciação" })],
+});
+const ANA = sentEnrollment({
+	id: "sub-2",
+	athlete: { name: "Ana Pereira", gender: "F" },
+	parent: { name: "Carlos Pereira", email: "carlos@example.com" },
+	activities: [sentActivity({ sport: "Voleibol", level: "Minis" })],
+});
 
-		await waitFor(() => {
-			expect(screen.getByText("João Silva")).toBeInTheDocument();
-			expect(screen.getByText("Ana Pereira")).toBeInTheDocument();
-		});
+function renderPage() {
+	render(
+		<MemoryRouter>
+			<EnrollmentsPage />
+		</MemoryRouter>,
+	);
+}
+
+beforeEach(() => {
+	sessionStorage.clear();
+	vi.mocked(fetchAdminEnrollments).mockResolvedValue([JOAO, ANA]);
+});
+afterEach(cleanup);
+
+describe("EnrollmentsPage", () => {
+	it("lists what each parent sent, and every row opens it", async () => {
+		renderPage();
+
+		const joao = (await screen.findAllByText("João Silva"))[0]?.closest("tr") as HTMLElement;
+		// The link lies over the cell, out of the accessibility tree: the row itself opens with Enter.
+		expect(within(joao).getAllByRole("link", { hidden: true })[0]).toHaveAttribute(
+			"href",
+			"/admin/inscricoes/sub-1",
+		);
+		expect(screen.getAllByText("maria@example.com").length).toBeGreaterThan(0);
+		expect(screen.getAllByText("Xadrez").length).toBeGreaterThan(0);
+		expect(screen.getAllByText("Voleibol").length).toBeGreaterThan(0);
 	});
 
-	it("should display sport names as badges", async () => {
-		render(
-			<MemoryRouter>
-				<EnrollmentsPage />
-			</MemoryRouter>,
-		);
+	it("leaves out the enrolments the club made itself", async () => {
+		vi.mocked(fetchAdminEnrollments).mockResolvedValue([JOAO, { ...ANA, byClub: true }]);
 
-		await waitFor(() => {
-			expect(screen.getAllByText("Futsal").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Xadrez").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Voleibol").length).toBeGreaterThan(0);
-		});
+		renderPage();
+
+		expect((await screen.findAllByText("João Silva")).length).toBeGreaterThan(0);
+		expect(screen.queryByText("Ana Pereira")).not.toBeInTheDocument();
 	});
 
-	it("should display parent information", async () => {
-		render(
-			<MemoryRouter>
-				<EnrollmentsPage />
-			</MemoryRouter>,
+	it("offers nothing that changes them", async () => {
+		renderPage();
+		await screen.findAllByText("João Silva");
+
+		expect(screen.queryByRole("button", { name: "Nova inscrição" })).not.toBeInTheDocument();
+		expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+	});
+
+	it("finds an enrolment by the guardian's name", async () => {
+		renderPage();
+		await screen.findAllByText("João Silva");
+
+		await userEvent.type(
+			screen.getByPlaceholderText("Pesquisar por nome do atleta ou EE"),
+			"carlos",
 		);
 
-		await waitFor(() => {
-			expect(screen.getAllByText("maria@example.com").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("carlos@example.com").length).toBeGreaterThan(0);
-		});
+		expect((await screen.findAllByText("Ana Pereira")).length).toBeGreaterThan(0);
+		expect(screen.queryByText("João Silva")).not.toBeInTheDocument();
 	});
 });

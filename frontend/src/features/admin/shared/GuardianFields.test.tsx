@@ -56,12 +56,4 @@ describe("GuardianFields", () => {
 		expect(screen.getByLabelText(/^Parentesco/)).toBeInTheDocument();
 		expect(screen.queryByRole("checkbox")).toBeNull();
 	});
-
-	it("asks for the phone only where it is needed", () => {
-		const { rerender } = render(<GuardianFields value={guardian} onChange={vi.fn()} />);
-		expect(screen.getByLabelText(/^Telemóvel/)).not.toBeRequired();
-
-		rerender(<GuardianFields value={guardian} onChange={vi.fn()} phoneRequired />);
-		expect(screen.getByLabelText(/^Telemóvel/)).toBeRequired();
-	});
 });

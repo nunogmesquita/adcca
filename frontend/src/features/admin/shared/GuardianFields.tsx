@@ -20,13 +20,10 @@ export function GuardianFields({
 	inDialog,
 	forCoach = false,
 	contactOnly = false,
-	phoneRequired,
 	children,
 }: PersonFieldsProps<GuardianValues> & {
 	/** Asks only who they are and how to reach them; the rest is added on their own page. */
 	readonly contactOnly?: boolean;
-	/** An enrolment needs a phone number to call. */
-	readonly phoneRequired?: boolean;
 	/** More fields for the end of the grid. */
 	readonly children?: ReactNode;
 }) {
@@ -47,12 +44,7 @@ export function GuardianFields({
 				editing={editing}
 				onChange={(email) => set({ email })}
 			/>
-			<PhoneField
-				value={value.phone}
-				required={phoneRequired}
-				editing={editing}
-				onChange={(phone) => set({ phone })}
-			/>
+			<PhoneField value={value.phone} editing={editing} onChange={(phone) => set({ phone })} />
 			<RelationField
 				value={value.relation}
 				editing={editing}

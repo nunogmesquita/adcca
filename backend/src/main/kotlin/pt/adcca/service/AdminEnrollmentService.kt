@@ -64,6 +64,11 @@ class AdminEnrollmentService(
         return enrollmentSubmissionRepository.findBySeason(season).map { mapToAdminResponse(it) }
     }
 
+    @Transactional(readOnly = true)
+    fun getEnrollment(submissionId: UUID): EnrollmentSubmissionAdminResponse =
+        enrollmentSubmissionRepository.findById(submissionId).map(::mapToAdminResponse)
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId)) }
+
     private fun adminSubmission(
         athlete: Athlete,
         parent: Parent,
@@ -371,7 +376,9 @@ class AdminEnrollmentService(
             },
             isCoachChild = coachChildRule.applies(submission.parent),
             createdAt = submission.createdAt.toString(),
-            original = submission.snapshot,
+            athleteId = athlete.id.toString(),
+            byClub = submission.origin == EnrollmentOrigin.CLUB,
+            sent = submission.snapshot ?: SubmissionSnapshot.of(submission),
         )
     }
 }

@@ -15,14 +15,12 @@ import {
 
 function enrollment(
 	athleteId: string,
-	gender: string,
 	createdAt: string,
 	activities = 1,
 	status = "ACTIVE",
 ): EnrollmentSubmissionAdmin {
 	return {
 		id: `${athleteId}-${createdAt}`,
-		athlete: { id: athleteId, gender } as EnrollmentSubmissionAdmin["athlete"],
 		createdAt,
 		selections: Array.from({ length: activities }, (_, i) => ({
 			enrollmentId: `${athleteId}-${i}`,
@@ -39,9 +37,9 @@ describe("seasonNumbers", () => {
 	it("counts one enrollment per activity and each athlete once", () => {
 		// Given: Ana enrolled twice (two activities, then one more), Rui once
 		const enrollments = [
-			enrollment("ana", "F", "2026-09-01T10:00:00Z", 2),
-			enrollment("ana", "F", "2026-10-20T10:00:00Z"),
-			enrollment("rui", "M", "2026-10-21T10:00:00Z"),
+			enrollment("ana", "2026-09-01T10:00:00Z", 2),
+			enrollment("ana", "2026-10-20T10:00:00Z"),
+			enrollment("rui", "2026-10-21T10:00:00Z"),
 		];
 
 		// When
@@ -57,10 +55,10 @@ describe("seasonNumbers", () => {
 	it("counts only the activities athletes are enrolled in now", () => {
 		// Given: one athlete in two activities, one in one, and some that are cancelled or waiting
 		const enrollments = [
-			enrollment("ana", "F", "2026-10-20T10:00:00Z", 2),
-			enrollment("rui", "M", "2026-10-21T10:00:00Z"),
-			enrollment("rui", "M", "2026-10-21T11:00:00Z", 2, "CANCELLED"),
-			enrollment("rui", "M", "2026-10-21T12:00:00Z", 1, "WAITLISTED"),
+			enrollment("ana", "2026-10-20T10:00:00Z", 2),
+			enrollment("rui", "2026-10-21T10:00:00Z"),
+			enrollment("rui", "2026-10-21T11:00:00Z", 2, "CANCELLED"),
+			enrollment("rui", "2026-10-21T12:00:00Z", 1, "WAITLISTED"),
 		];
 
 		// When
@@ -129,8 +127,8 @@ describe("enrollmentTrend", () => {
 	it("keeps a running total week by week, flat through quiet weeks", () => {
 		// Given: two enrollments in the week of 5 Oct, none the next, one in the week of 19 Oct
 		const enrollments = [
-			enrollment("a", "F", "2026-10-06T10:00:00", 2),
-			enrollment("b", "M", "2026-10-21T10:00:00"),
+			enrollment("a", "2026-10-06T10:00:00", 2),
+			enrollment("b", "2026-10-21T10:00:00"),
 		];
 
 		// When
@@ -365,9 +363,9 @@ describe("attentionGroups", () => {
 describe("enrollmentsBySport", () => {
 	it("counts each activity chosen under its sport, largest first", () => {
 		// Given
-		const futsal = enrollment("a", "F", "2026-10-01T10:00:00", 2);
+		const futsal = enrollment("a", "2026-10-01T10:00:00", 2);
 		const chess = {
-			...enrollment("b", "M", "2026-10-01T10:00:00"),
+			...enrollment("b", "2026-10-01T10:00:00"),
 			selections: [{ enrollmentId: "x", sport: "Xadrez", level: "Todos", status: "ACTIVE" }],
 		};
 

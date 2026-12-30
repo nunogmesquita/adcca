@@ -182,14 +182,6 @@ export async function deleteSport(name: string, confirm?: string): Promise<void>
 	);
 }
 
-export async function fetchLevelsBySport(sport: string): Promise<string[]> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/sports/${encodeURIComponent(sport)}/levels`,
-	);
-	const data: { level: string }[] = await response.json();
-	return data.map((d) => d.level);
-}
-
 // --- Locations ---
 
 export async function fetchLocations(): Promise<string[]> {

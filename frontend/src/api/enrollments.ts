@@ -1,9 +1,6 @@
 import type { IdDocumentType } from "@/utils/idDocuments";
-import type { AthleteData } from "./athletes";
 import { authFetch } from "./authFetch";
-import { bulkDelete } from "./bulkDelete";
 import { API_BASE_URL, withQuery } from "./http";
-import type { SaveParentRequest } from "./parents";
 import type { AthletePaymentOverview } from "./payments";
 
 // --- Types ---
@@ -16,8 +13,8 @@ export interface EnrollmentSelectionAdmin {
 	status: string;
 }
 
-export interface AthleteAdmin {
-	id: string;
+/** The athlete, as the parent's form described them. */
+export interface SentAthlete {
 	name: string;
 	birthDate: string;
 	gender: string;
@@ -33,48 +30,54 @@ export interface AthleteAdmin {
 	height: number | null;
 	weight: number | null;
 	isCaldinhasStudent: boolean;
+	/** Missing from the copies made before it was kept. */
+	isEducatorChild?: boolean;
+}
+
+/** The guardian, as they described themselves. */
+export interface SentParent {
+	name: string;
+	email: string;
+	phone: string | null;
+	nif: string | null;
+	cc: string | null;
+	idDocumentType?: IdDocumentType;
+	ccValidity: string | null;
+	relation: string;
+	/** Kept as text: "true" or "false". */
+	whatsAppConsent: string;
+}
+
+export interface SentActivity {
+	sport: string;
+	/** Empty when the activity was gone before its level was kept apart; the sport is then its whole name. */
+	level: string;
+	/** ACTIVE, or WAITLISTED when it was full. */
+	status: string;
+	/** Its price a month at the time, without discounts. */
+	monthlyFee: string | null;
+}
+
+/** What a parent sent, whatever the club changed on the athlete's page since. */
+export interface SentEnrollment {
+	athlete: SentAthlete;
+	parent: SentParent;
+	activities: SentActivity[];
+	/** Null when not given: `data` is required, so without it the parent was never asked any. */
+	consents: { data: boolean | null; image: boolean | null };
+	observations: string | null;
 }
 
 export interface EnrollmentSubmissionAdmin {
 	id: string;
-	athlete: AthleteAdmin;
-	parentName: string;
-	parentEmail: string;
-	parentPhone: string | null;
-	parentNif: string | null;
-	parentCc: string | null;
-	parentIdDocumentType?: IdDocumentType;
-	parentCcValidity: string | null;
-	parentRelation: string;
-	whatsAppConsent: boolean;
-	observations: string | null;
+	athleteId: string;
 	season: string;
-	selections: EnrollmentSelectionAdmin[];
-	isCoachChild: boolean;
 	createdAt: string;
-	/** What the parent sent, frozen at submission; null for submissions made before it was kept. */
-	original: import("./parentPortal").PortalOriginal | null;
-}
-
-export interface CreateAdminEnrollmentRequest {
-	/** Add the activities to this existing athlete instead of creating a new one. */
-	athleteId?: string;
-	/** The coach this athlete is a son or daughter of. */
-	coachId?: string;
-	athlete: AthleteData;
-	parent: SaveParentRequest & { phone: string };
-	selections: { sport: string; level: string }[];
-	isCoachChild: boolean;
-	observations?: string;
-	/** The guardian authorised image use (ticked by the admin); left out, it stays unasked. */
-	imageConsent?: boolean;
-}
-
-export type UpdateAdminEnrollmentRequest = CreateAdminEnrollmentRequest;
-
-export interface DeleteEnrollmentResponse {
-	deleted: boolean;
-	message: string;
+	/** Made by the club, on the athlete's page. */
+	byClub: boolean;
+	/** Its activities as they are today. */
+	selections: EnrollmentSelectionAdmin[];
+	sent: SentEnrollment;
 }
 
 // --- API functions ---
@@ -86,38 +89,10 @@ export async function fetchAdminEnrollments(season?: string): Promise<Enrollment
 	return response.json();
 }
 
-export async function createAdminEnrollment(
-	request: CreateAdminEnrollmentRequest,
-	season?: string,
-): Promise<EnrollmentSubmissionAdmin> {
-	const response = await authFetch(
-		withQuery(`${API_BASE_URL}/api/v1/admin/enrollments`, { season }),
-		{ method: "POST", body: JSON.stringify(request) },
-	);
+export async function fetchAdminEnrollment(id: string): Promise<EnrollmentSubmissionAdmin> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/enrollments/${id}`);
 	return response.json();
 }
-
-export async function updateAdminEnrollment(
-	id: string,
-	request: UpdateAdminEnrollmentRequest,
-): Promise<EnrollmentSubmissionAdmin> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/enrollments/${id}`, {
-		method: "PUT",
-		body: JSON.stringify(request),
-	});
-	return response.json();
-}
-
-export async function deleteAdminEnrollment(id: string): Promise<DeleteEnrollmentResponse> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/enrollments/${id}`, {
-		method: "DELETE",
-	});
-	return response.json();
-}
-
-/** Deletes several submissions in one request; each parent gets one email for what it cancelled. */
-export const bulkDeleteAdminEnrollments = (ids: string[]) =>
-	bulkDelete(`${API_BASE_URL}/api/v1/admin/enrollments/bulk-delete`, ids);
 
 export async function setEnrollmentFeeOverride(
 	enrollmentId: string,

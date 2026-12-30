@@ -224,8 +224,11 @@ data class EnrollmentSubmissionAdminResponse(
     val selections: List<EnrollmentSelectionAdmin>,
     val isCoachChild: Boolean,
     val createdAt: String,
-    /** What the parent sent, frozen at submission; null for submissions made before it was kept. */
-    val original: Map<String, Any?>? = null,
+    val athleteId: String,
+    /** Made by the club, so it is nothing a parent sent and Inscrições leaves it out. */
+    val byClub: Boolean,
+    /** What the parent sent, as the SubmissionSnapshot kept it; as it is now when no copy was kept. */
+    val sent: Map<String, Any?>,
 )
 
 data class AthleteAdminResponse(

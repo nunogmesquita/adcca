@@ -200,6 +200,11 @@ class AthleteController(
         return adminEnrollmentService.getEnrollmentsBySeason(targetSeason)
     }
 
+    @GetMapping("/enrollments/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun getEnrollment(@PathVariable id: UUID): EnrollmentSubmissionAdminResponse =
+        adminEnrollmentService.getEnrollment(id)
+
     @PostMapping("/enrollments")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")

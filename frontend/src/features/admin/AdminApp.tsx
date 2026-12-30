@@ -57,6 +57,10 @@ const EnrollmentsPage = lazyPage(
 	() => import("@/features/admin/enrollments/EnrollmentsPage"),
 	"EnrollmentsPage",
 );
+const EnrollmentDetailPage = lazyPage(
+	() => import("@/features/admin/enrollments/EnrollmentDetailPage"),
+	"EnrollmentDetailPage",
+);
 const EquipmentOrderDetailPage = lazyPage(
 	() => import("@/features/admin/equipment/EquipmentOrderDetailPage"),
 	"EquipmentOrderDetailPage",
@@ -169,7 +173,7 @@ export function AdminApp() {
 				<Route path="equipa-tecnica" element={<CoachesPage />} />
 				<Route path="equipa-tecnica/:id" element={<CoachDetailPage />} />
 				<Route path="inscricoes" element={<EnrollmentsPage />} />
-				<Route path="inscricoes/:id" element={<EnrollmentsPage />} />
+				<Route path="inscricoes/:id" element={<EnrollmentDetailPage />} />
 				<Route path="atividades" element={<ActivitiesPage />} />
 				<Route path="atividades/:id" element={<ActivityDetailPage />} />
 				<Route path="noticias" element={<NewsPage />} />
