@@ -430,7 +430,7 @@ export function AthleteDetailPage() {
 			)}
 			{ccRequest.dialog}
 
-			{!isArchived && <AvailabilityPanel athleteId={athleteId} />}
+			{readOnly && !isArchived && <AvailabilityPanel athleteId={athleteId} />}
 
 			<DetailSection title={personalTitle} onEdit={isArchived ? undefined : personal.open}>
 				<AthleteFields value={personalValues(athlete)} forCoach={readOnly} />

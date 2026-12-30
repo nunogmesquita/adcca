@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActiveSeasonContext } from "@/contexts/ActiveSeasonContext";
+import { PanelBaseProvider, ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { AthleteDetailPage } from "./AthleteDetailPage";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
@@ -155,6 +156,7 @@ describe("AthleteDetailPage", () => {
 	afterEach(() => cleanup());
 
 	beforeEach(() => {
+		emdApi.fetchAvailability.mockReset().mockRejectedValue(new Error("not under test"));
 		emdApi.fetchEmd
 			.mockReset()
 			.mockResolvedValue({ applies: true, status: "TODO", season: "2026/2027" });
@@ -207,6 +209,32 @@ describe("AthleteDetailPage", () => {
 		await userEvent.click(within(panel).getByRole("radio", { name: "Entregue" }));
 		expect(emdApi.saveModelo2).toHaveBeenCalledWith("ath-1", { status: "DELIVERED" });
 		expect(await within(panel).findByText("Modelo 2 entregue")).toBeInTheDocument();
+	});
+
+	const asCoach = () =>
+		render(
+			<PanelBaseProvider base="/treinador">
+				<ReadOnlyProvider readOnly>
+					<AthleteDetailPage />
+				</ReadOnlyProvider>
+			</PanelBaseProvider>,
+		);
+
+	it("shows Disponibilidade to a coach, and not to the admin", async () => {
+		emdApi.fetchAvailability.mockResolvedValue({
+			allSeasons: true,
+			canEdit: true,
+			injury: null,
+			attendance: { sessions: 4, attended: 3, percent: 75 },
+		});
+		asCoach();
+		expect(await screen.findByRole("heading", { name: "Disponibilidade" })).toBeInTheDocument();
+
+		cleanup();
+		emdApi.fetchAvailability.mockClear();
+		render(<AthleteDetailPage />);
+		await screen.findAllByText("Diogo Mendes");
+		expect(emdApi.fetchAvailability).not.toHaveBeenCalled();
 	});
 
 	it("should render athlete personal details", async () => {
