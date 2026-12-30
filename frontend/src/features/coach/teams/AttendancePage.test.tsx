@@ -200,12 +200,14 @@ describe("AttendancePage", () => {
 		expect(screen.getByText("1 de 2 presentes")).toBeInTheDocument();
 	});
 
-	it("shows an error when the sheet can't be loaded", async () => {
-		api.fetchAttendance.mockImplementation(() =>
-			Promise.reject(new Error("A presença só se regista em treinos.")),
-		);
+	it("says why the sheet can't be loaded and tries again", async () => {
+		api.fetchAttendance.mockRejectedValueOnce(new Error("A presença só se regista em treinos."));
 		show();
 		expect(await screen.findByText("A presença só se regista em treinos.")).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+		expect(await screen.findByText("2 de 2 presentes")).toBeInTheDocument();
 	});
 
 	it("keeps links to the training's video on the sheet", async () => {

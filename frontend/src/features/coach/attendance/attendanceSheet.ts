@@ -144,9 +144,11 @@ export function addVisitors(
 	return trialNames.reduce(addTrial, guests.reduce(addGuest, [...rows]));
 }
 
-/** Guests and trial children can be taken off the sheet; the squad cannot. */
+/** A guest or a trial child: they can be taken off the sheet, the squad cannot. */
+export function isVisitor(row: AttendanceRow): boolean {
+	return row.guest || row.trial;
+}
+
 export function removeVisitor(rows: readonly AttendanceRow[], index: number): AttendanceRow[] {
-	const row = rows[index];
-	if (!row || !(row.guest || row.trial)) return [...rows];
-	return rows.filter((_, i) => i !== index);
+	return rows.filter((row, i) => i !== index || !isVisitor(row));
 }

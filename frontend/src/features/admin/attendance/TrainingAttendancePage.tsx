@@ -6,14 +6,15 @@ import {
 	saveAdminAttendance,
 } from "@/api/adminAttendance";
 import { Alert, BackLink, LoadingState, PageHeader } from "@/components/ui";
+import type { AttendanceApi } from "@/features/coach/attendance/useAttendanceRows";
 import { lisbonParts } from "@/features/coach/calendar/calendarDates";
-import { type PresenceApi, PresenceSheet } from "@/features/coach/components/PresenceSheet";
+import { PresenceSheet } from "@/features/coach/components/PresenceSheet";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { dayTitle, todayIso } from "@/utils/dateUtils";
 import { errorMessage } from "@/utils/errorMessage";
 
-const ADMIN_API: PresenceApi = {
+const ADMIN_API: AttendanceApi = {
 	fetchAttendance: fetchAdminAttendance,
 	saveAttendance: saveAdminAttendance,
 	fetchGuestCandidates: fetchAdminGuestCandidates,
