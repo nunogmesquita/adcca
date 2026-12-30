@@ -9,6 +9,7 @@ import {
 	requestCcRenewal,
 } from "@/api/adminNotifications";
 import { type DuplicateReview, dismissDuplicateReview } from "@/api/duplicateReviews";
+import { t } from "@/i18n";
 import { NotificationBell } from "./NotificationBell";
 
 vi.mock("@/api/adminNotifications", () => ({
@@ -220,6 +221,14 @@ describe("NotificationBell", () => {
 		renderBell();
 		await waitFor(() => expect(fetchAdminNotifications).toHaveBeenCalled());
 		expect(screen.queryByText("1")).not.toBeInTheDocument();
+	});
+
+	it("says there is nothing when no section has anything in it", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue({ badgeCount: 0 });
+		renderBell();
+		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
+
+		expect(screen.getByText(t("admin.notifications.empty"))).toBeInTheDocument();
 	});
 
 	it("lists both suspected athletes with links on open", async () => {

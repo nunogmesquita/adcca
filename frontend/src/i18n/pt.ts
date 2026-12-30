@@ -1854,6 +1854,13 @@ export const pt = {
 				educatorChildClaims: "Filhos de educadores por confirmar",
 				gamesMissingResult: "Jogos sem resultado",
 				parentArchived: "Arquivados pelo encarregado de educação",
+				parentReactivated: "Encarregados de educação reativados por uma nova inscrição",
+				campBillingGaps: "Faturação de férias e colónias por acertar",
+				campRefunds: "Devoluções de férias e colónias por fazer",
+				feriasSiblingClaims: "Irmãos nas Férias por confirmar",
+				feriasEducatorClaims: "Filhos de educadores nas Férias por confirmar",
+				shopOrders: "Encomendas da Loja por tratar",
+				shopRefunds: "Devoluções da Loja por fazer",
 			},
 			today: {
 				title: "Hoje no clube",

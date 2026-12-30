@@ -1,9 +1,15 @@
 import type { AdminActivity } from "@/api/activities";
-import type { AdminNotifications } from "@/api/adminNotifications";
+import type { AlertItems, AlertKind, AlertSections } from "@/api/adminNotifications";
 import type { Gender } from "@/api/coaches";
 import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
-import type { ResolvableKind } from "@/features/admin/notifications/ResolvableItems";
+import {
+	ALERT_LINKS,
+	type AlertLink,
+	type LinkedKind,
+} from "@/features/admin/notifications/alertLinks";
+import { isResolvable, type ResolvableKind } from "@/features/admin/notifications/ResolvableItems";
 import { ageAt, parseLocalDate, toIsoDate } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 
 const WEEKDAY_KEYS = [
 	"SUNDAY",
@@ -218,39 +224,74 @@ export function upcomingBirthdays(
 
 // --- Needs attention ---
 
-export type AttentionKey =
-	| "noCoach"
-	| "ccExpiry"
-	| "teamCcExpiry"
-	| "guardianCcExpiry"
-	| "waitlist"
-	| "cancelledToSettle"
-	| "duplicates"
-	| "kitsAbovePrice"
-	| "unplaced"
-	| "emailChangeRequests"
-	| "parentChanges"
-	| "siblingClaims"
-	| "coachChildClaims"
-	| "educatorChildClaims"
-	| "gamesMissingResult"
-	| "parentArchived";
+export type AttentionKey = "noCoach" | AlertKind;
 
-export interface AttentionItem {
-	id: string;
-	label: string;
+/** One case: who or what it is about, and the page to see to it on. */
+export interface AttentionItem extends AlertLink {
 	detail?: string;
-	to?: string;
 }
 
 export interface AttentionGroup {
 	key: AttentionKey;
 	total: number;
+	/** Empty for a group settled from its rows. */
 	items: AttentionItem[];
 	/** A list page showing all of them, when there is one. */
 	seeAllTo?: string;
 	/** Settled from the rows themselves, as in the notification bell, rather than from a page. */
 	resolvable?: ResolvableKind;
+}
+
+/** What the dashboard adds to an alert: a word on each case, and the page that lists them all. */
+interface AlertGroup<T> {
+	detail?: (item: T) => string;
+	seeAllTo?: string;
+}
+
+type LinkedGroups = { [K in LinkedKind]: AlertGroup<AlertItems[K]> };
+
+/**
+ * Every section of the bell and the unplaced athletes, most blocking first; null for the ones
+ * settled from their rows. One that is left out does not compile.
+ */
+const ALERT_GROUPS: LinkedGroups & Record<ResolvableKind, null> = {
+	ccExpiry: { seeAllTo: "/admin/atletas?cc=alert" },
+	teamCcExpiry: {},
+	guardianCcExpiry: {},
+	waitlist: { detail: (item) => item.activity },
+	cancelledToSettle: null,
+	campBillingGaps: { detail: (item) => item.editionName },
+	campRefunds: { detail: (item) => `${money(item.amount)} · ${item.editionName}` },
+	shopOrders: { detail: (item) => money(item.amount) },
+	shopRefunds: { detail: (item) => money(item.amount) },
+	duplicates: null,
+	emailChangeRequests: null,
+	siblingClaims: null,
+	coachChildClaims: null,
+	educatorChildClaims: null,
+	feriasSiblingClaims: { detail: (item) => item.editionName },
+	feriasEducatorClaims: { detail: (item) => item.editionName },
+	parentChanges: null,
+	gamesMissingResult: { detail: (item) => item.opponent },
+	unplaced: { detail: (item) => `${item.sport} · ${item.level}` },
+	kitsAbovePrice: { seeAllTo: "/admin/equipamentos?config=kits" },
+	parentArchived: {},
+	parentReactivated: {},
+};
+
+function linkedGroup<K extends LinkedKind>(kind: K, sections: AlertSections): AttentionGroup {
+	const groups: LinkedGroups = ALERT_GROUPS;
+	const { detail, seeAllTo } = groups[kind];
+	const section = sections[kind];
+	return {
+		key: kind,
+		total: section?.total ?? 0,
+		items: (section?.items ?? []).map((item) => ({
+			...ALERT_LINKS[kind](item),
+			detail: detail?.(item),
+		})),
+		seeAllTo,
+	};
 }
 
 /**
@@ -259,190 +300,29 @@ export interface AttentionGroup {
  * left out.
  */
 export function attentionGroups(
-	notifications: AdminNotifications | null,
+	notifications: AlertSections | null,
 	activities: AdminActivity[] | null,
 ): AttentionGroup[] {
-	const groups: AttentionGroup[] = [];
 	const noCoach = (activities ?? []).filter((a) => !a.coach);
-	groups.push({
-		key: "noCoach",
-		total: noCoach.length,
-		items: noCoach.map((a) => ({
-			id: a.id,
-			label: `${a.sport} · ${a.level}`,
-			to: `/admin/atividades/${a.id}`,
-		})),
-	});
-	if (notifications) {
-		// A backend from before a section existed leaves it out; read that as empty.
-		const empty = { total: 0, items: [] };
-		const n: AdminNotifications = {
-			...notifications,
-			duplicates: notifications.duplicates ?? empty,
-			ccExpiry: notifications.ccExpiry ?? empty,
-			teamCcExpiry: notifications.teamCcExpiry ?? empty,
-			waitlist: notifications.waitlist ?? empty,
-			cancelledToSettle: notifications.cancelledToSettle ?? empty,
-			kitsAbovePrice: notifications.kitsAbovePrice ?? empty,
-			unplaced: notifications.unplaced ?? empty,
-		};
-		const unplaced = n.unplaced ?? empty;
-		const emailChangeRequests = n.emailChangeRequests ?? empty;
-		const parentChanges = n.parentChanges ?? empty;
-		const siblingClaims = n.siblingClaims ?? empty;
-		const coachChildClaims = n.coachChildClaims ?? empty;
-		const educatorChildClaims = n.educatorChildClaims ?? empty;
-		const gamesMissingResult = n.gamesMissingResult ?? empty;
-		const parentArchived = n.parentArchived ?? empty;
-		const guardianCcExpiry = n.guardianCcExpiry ?? empty;
-		const claimItems = (claims: typeof siblingClaims) =>
-			claims.items.map((i) => ({
-				id: i.athleteId,
-				label: i.athleteName,
-				detail: i.parentName,
-				to: `/admin/atletas/${i.athleteId}`,
-			}));
-		groups.push(
-			{
-				key: "ccExpiry",
-				total: n.ccExpiry.total,
-				items: n.ccExpiry.items.map((i) => ({
-					id: i.athleteId,
-					label: i.athleteName,
-					to: `/admin/atletas/${i.athleteId}`,
-				})),
-				seeAllTo: "/admin/atletas?cc=alert",
-			},
-			{
-				key: "teamCcExpiry",
-				total: n.teamCcExpiry.total,
-				items: n.teamCcExpiry.items.map((i) => ({
-					id: i.coachId,
-					label: i.coachName,
-					to: `/admin/equipa-tecnica/${i.coachId}`,
-				})),
-			},
-			{
-				key: "guardianCcExpiry",
-				total: guardianCcExpiry.total,
-				items: guardianCcExpiry.items.map((i) => ({
-					id: i.parentId,
-					label: i.parentName,
-					to: `/admin/encarregados-educacao/${i.parentId}`,
-				})),
-			},
-			{
-				key: "waitlist",
-				total: n.waitlist.total,
-				items: n.waitlist.items.map((i) => ({
-					id: i.enrollmentId,
-					label: i.athleteName,
-					detail: i.activity,
-					to: `/admin/atletas/${i.athleteId}`,
-				})),
-			},
-			{
-				key: "cancelledToSettle",
-				total: n.cancelledToSettle.total,
-				items: n.cancelledToSettle.items.map((i) => ({
-					id: i.enrollmentId,
-					label: i.athleteName,
-					detail: i.activity,
-					to: `/admin/atletas/${i.athleteId}`,
-				})),
-				resolvable: "cancelledToSettle",
-			},
-			{
-				key: "duplicates",
-				total: n.duplicates.total,
-				items: n.duplicates.items.map((i) => ({
-					id: i.id,
-					label: i.newAthleteName,
-					detail: i.matchedAthleteName,
-					to: `/admin/atletas/${i.newAthleteId}`,
-				})),
-				resolvable: "duplicates",
-			},
-			{
-				key: "emailChangeRequests",
-				total: emailChangeRequests.total,
-				items: emailChangeRequests.items.map((i) => ({
-					id: i.id,
-					label: i.parentName,
-					detail: i.requestedEmail,
-					to: `/admin/encarregados-educacao/${i.parentId}`,
-				})),
-				resolvable: "emailChangeRequests",
-			},
-			{
-				key: "siblingClaims",
-				total: siblingClaims.total,
-				items: claimItems(siblingClaims),
-				resolvable: "siblingClaims",
-			},
-			{
-				key: "coachChildClaims",
-				total: coachChildClaims.total,
-				items: claimItems(coachChildClaims),
-				resolvable: "coachChildClaims",
-			},
-			{
-				key: "educatorChildClaims",
-				total: educatorChildClaims.total,
-				items: claimItems(educatorChildClaims),
-				resolvable: "educatorChildClaims",
-			},
-			{
-				key: "parentChanges",
-				total: parentChanges.total,
-				items: parentChanges.items.map((i) => ({
-					id: i.id,
-					label: i.athleteName ?? i.parentName,
-					detail: i.athleteName ? i.parentName : undefined,
-					to: i.athleteId
-						? `/admin/atletas/${i.athleteId}`
-						: `/admin/encarregados-educacao/${i.parentId}`,
-				})),
-				resolvable: "parentChanges",
-			},
-			{
-				key: "gamesMissingResult",
-				total: gamesMissingResult.total,
-				items: gamesMissingResult.items.map((i) => ({
-					id: i.eventId,
-					label: `${i.sport}, ${i.teamName}`,
-					detail: i.opponent,
-					to: `/admin/jogos?vista=epoca&team=${i.teamId}`,
-				})),
-			},
-			{
-				key: "unplaced",
-				total: unplaced.total,
-				items: unplaced.items.map((i) => ({
-					id: i.enrollmentId,
-					label: i.athleteName,
-					detail: `${i.sport} · ${i.level}`,
-					to: `/admin/equipas?${new URLSearchParams({ modalidade: i.sport, escalao: i.level })}`,
-				})),
-			},
-			{
-				key: "kitsAbovePrice",
-				total: n.kitsAbovePrice.total,
-				items: n.kitsAbovePrice.items.map((i) => ({ id: i.name, label: i.name })),
-				seeAllTo: "/admin/equipamentos",
-			},
-			{
-				key: "parentArchived",
-				total: parentArchived.total,
-				items: parentArchived.items.map((i) => ({
-					id: i.athleteId,
-					label: i.athleteName,
-					to: `/admin/atletas/${i.athleteId}`,
-				})),
-			},
-		);
-	}
-	return groups.filter((g) => g.total > 0);
+	const sections = notifications ?? {};
+	const alerts = (Object.keys(ALERT_GROUPS) as AlertKind[]).map(
+		(kind): AttentionGroup =>
+			isResolvable(kind)
+				? { key: kind, total: sections[kind]?.total ?? 0, items: [], resolvable: kind }
+				: linkedGroup(kind, sections),
+	);
+	return [
+		{
+			key: "noCoach" as const,
+			total: noCoach.length,
+			items: noCoach.map((a) => ({
+				id: a.id,
+				name: `${a.sport} · ${a.level}`,
+				to: `/admin/atividades/${a.id}`,
+			})),
+		},
+		...alerts,
+	].filter((group) => group.total > 0);
 }
 
 // --- By sport ---

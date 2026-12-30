@@ -1,28 +1,35 @@
 import { Link } from "react-router";
-import type { AdminNotifications } from "@/api/adminNotifications";
-import { Icon, Panel, type PanelStatus } from "@/components/ui";
+import type { AlertSections } from "@/api/adminNotifications";
+import { ICONS, Icon, Panel, type PanelStatus } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { ResolvableItems } from "@/features/admin/notifications/ResolvableItems";
 import { t } from "@/i18n";
 import type { AttentionGroup, AttentionKey } from "./dashboardData";
 
-const ICONS: Record<AttentionKey, string> = {
+const GROUP_ICONS: Record<AttentionKey, string> = {
 	noCoach: "person_off",
-	ccExpiry: "badge",
-	teamCcExpiry: "badge",
-	guardianCcExpiry: "badge",
+	ccExpiry: ICONS.idCard,
+	teamCcExpiry: ICONS.idCard,
+	guardianCcExpiry: ICONS.idCard,
 	waitlist: "hourglass_top",
-	cancelledToSettle: "receipt_long",
-	duplicates: "content_copy",
+	cancelledToSettle: ICONS.invoices,
+	campBillingGaps: ICONS.invoices,
+	campRefunds: "currency_exchange",
+	shopOrders: "shopping_bag",
+	shopRefunds: "currency_exchange",
+	duplicates: ICONS.duplicate,
 	kitsAbovePrice: "checkroom",
 	unplaced: "group_add",
 	emailChangeRequests: "alternate_email",
 	parentChanges: "edit_note",
-	siblingClaims: "family_restroom",
-	coachChildClaims: "sports",
+	siblingClaims: ICONS.guardian,
+	coachChildClaims: ICONS.coach,
 	educatorChildClaims: "school",
+	feriasSiblingClaims: ICONS.guardian,
+	feriasEducatorClaims: "school",
 	gamesMissingResult: "scoreboard",
 	parentArchived: "inventory_2",
+	parentReactivated: "unarchive",
 };
 
 /** Items shown when a group is opened; the rest are counted. */
@@ -31,7 +38,7 @@ const SHOWN = 5;
 interface AttentionPanelProps {
 	groups: AttentionGroup[];
 	/** What the resolvable groups settle against. */
-	notifications: AdminNotifications | null;
+	notifications: AlertSections | null;
 	/** Called after a row is settled, so the notifications reload. */
 	onResolved: () => void;
 	status: PanelStatus;
@@ -80,14 +87,14 @@ function AttentionRow({
 	onResolved,
 }: Readonly<{
 	group: AttentionGroup;
-	notifications: AdminNotifications | null;
+	notifications: AlertSections | null;
 	onResolved: () => void;
 }>) {
 	const hidden = group.total - Math.min(group.items.length, SHOWN);
 	return (
 		<details className="group">
 			<summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-lg px-2 py-2 text-sm text-on-surface hover:bg-bg-light [&::-webkit-details-marker]:hidden">
-				<Icon name={ICONS[group.key]} className="text-text-light" />
+				<Icon name={GROUP_ICONS[group.key]} className="text-text-light" />
 				<span className="flex-1">{t(`admin.dashboard.attention.${group.key}`)}</span>
 				<Badge variant="amber">{group.total}</Badge>
 				<Icon
@@ -108,13 +115,9 @@ function AttentionRow({
 					<ul className="space-y-1.5">
 						{group.items.slice(0, SHOWN).map((item) => (
 							<li key={item.id} className="flex flex-wrap items-baseline gap-x-2">
-								{item.to ? (
-									<Link to={item.to} className="font-medium text-primary hover:underline">
-										{item.label}
-									</Link>
-								) : (
-									<span className="font-medium text-on-surface">{item.label}</span>
-								)}
+								<Link to={item.to} className="font-medium text-primary hover:underline">
+									{item.name}
+								</Link>
 								{item.detail && <span className="text-xs text-text-light">{item.detail}</span>}
 							</li>
 						))}
