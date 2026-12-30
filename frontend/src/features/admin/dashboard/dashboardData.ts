@@ -10,6 +10,7 @@ import {
 import { isResolvable, type ResolvableKind } from "@/features/admin/notifications/ResolvableItems";
 import { ageAt, parseLocalDate, toIsoDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { byName, byPt } from "@/utils/portugueseOrder";
 
 const WEEKDAY_KEYS = [
 	"SUNDAY",
@@ -98,7 +99,7 @@ export function sessionsOn(activities: AdminActivity[], date: Date): Session[] {
 					endTime: slot.endTime,
 				})),
 		)
-		.sort((x, y) => x.startTime.localeCompare(y.startTime) || x.sport.localeCompare(y.sport, "pt"));
+		.sort((x, y) => x.startTime.localeCompare(y.startTime) || byPt(x.sport, y.sport));
 }
 
 // --- Enrollment trend ---
@@ -219,7 +220,7 @@ export function upcomingBirthdays(
 			turns: ageAt(person.birthDate, next),
 		});
 	}
-	return result.sort((x, y) => x.inDays - y.inDays || x.name.localeCompare(y.name, "pt"));
+	return result.sort((x, y) => x.inDays - y.inDays || byName(x, y));
 }
 
 // --- Needs attention ---
@@ -339,5 +340,5 @@ export function enrollmentsBySport(
 	}
 	return [...counts]
 		.map(([sport, count]) => ({ sport, count }))
-		.sort((x, y) => y.count - x.count || x.sport.localeCompare(y.sport, "pt"));
+		.sort((x, y) => y.count - x.count || byPt(x.sport, y.sport));
 }

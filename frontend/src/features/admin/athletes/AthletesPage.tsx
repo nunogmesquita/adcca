@@ -23,6 +23,7 @@ import { t } from "@/i18n";
 import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
 import { exameMedicoForm, isEligibleForExameMedico } from "@/utils/fillExameMedico";
 import { modelo2Form } from "@/utils/fillModelo2";
+import { byName } from "@/utils/portugueseOrder";
 import { shortName } from "@/utils/shortName";
 import { needsEmd } from "@/utils/sportRules";
 import { groupAthletesBySport } from "./athleteGrouping";
@@ -50,7 +51,7 @@ const LEVEL_ORDER = [
 function byLevel(a: AthleteListItem, b: AthleteListItem) {
 	return (
 		LEVEL_ORDER.indexOf(a.futsalLevel ?? "") - LEVEL_ORDER.indexOf(b.futsalLevel ?? "") ||
-		a.name.localeCompare(b.name, "pt")
+		byName(a, b)
 	);
 }
 
@@ -134,15 +135,13 @@ export function AthletesPage() {
 	// The photo view has no column to sort by: always by name.
 	const photoPeople = useMemo(
 		() =>
-			[...list.filtered]
-				.sort((a, b) => a.name.localeCompare(b.name, "pt"))
-				.map((a) => ({
-					id: a.id,
-					name: shortName(a.name),
-					photoUrl: a.photoUrl,
-					subtitle: athletePhotoSubtitle(a),
-					dimmed: a.deletedAt != null,
-				})),
+			[...list.filtered].sort(byName).map((a) => ({
+				id: a.id,
+				name: shortName(a.name),
+				photoUrl: a.photoUrl,
+				subtitle: athletePhotoSubtitle(a),
+				dimmed: a.deletedAt != null,
+			})),
 		[list.filtered],
 	);
 

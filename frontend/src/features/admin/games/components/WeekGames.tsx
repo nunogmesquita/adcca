@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { type AdminGame, fetchGamesBetween, updateGame } from "@/api/adminGames";
-import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
+import { Button, EmptyState, LoadError, LoadingState } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { addDays, lisbonParts, startOfWeek } from "@/features/coach/calendar/calendarDates";
 import { scoreLine } from "@/features/coach/calendar/gameForm";
@@ -100,7 +100,10 @@ export function WeekGames({ season }: { readonly season: string }) {
 			</div>
 			{games.status === "loading" && <LoadingState />}
 			{games.status === "error" && (
-				<Alert>{errorMessage(games.error, t("coach.calendar.errorSave"))}</Alert>
+				<LoadError
+					message={errorMessage(games.error, t("common.loadError"))}
+					onRetry={games.reload}
+				/>
 			)}
 			{games.status === "ready" && list.length === 0 && (
 				<EmptyState message={t("games.admin.week.empty")} />
@@ -122,15 +125,7 @@ export function WeekGames({ season }: { readonly season: string }) {
 				<AdminGameDialog
 					team={{ id: editing.teamId, name: editing.teamName, sport: editing.sport }}
 					game={editing}
-					onSave={async (input) => {
-						await updateGame(editing.teamId, editing.event.id, input);
-						setEditing(null);
-						games.reload();
-					}}
-					onDeleted={() => {
-						setEditing(null);
-						games.reload();
-					}}
+					onChanged={games.reload}
 					onClose={() => setEditing(null)}
 				/>
 			)}

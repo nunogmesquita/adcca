@@ -15,6 +15,7 @@ import { money } from "@/utils/money";
 import { downloadBlob, printPdf } from "@/utils/pdfUtils";
 import { DashboardCards } from "./components/DashboardCards";
 import { FinancialReportExportDialog } from "./components/FinancialReportExportDialog";
+import { MetricCard } from "./components/MetricCard";
 import { PeriodFilter } from "./components/PeriodFilter";
 import { SportBreakdown } from "./components/SportBreakdown";
 import { TopDebtors } from "./components/TopDebtors";
@@ -260,27 +261,6 @@ export function FinancialDashboardPage() {
 				customTo={customTo}
 				season={season}
 			/>
-		</div>
-	);
-}
-
-// --- Helper components ---
-
-function MetricCard({
-	label,
-	value,
-	accent,
-}: Readonly<{ label: string; value: string; accent?: "red" | "green" }>) {
-	const colors: Record<string, string> = {
-		red: "text-primary",
-		green: "text-status-success-text",
-	};
-	const accentColor = accent ? colors[accent] : "text-on-surface";
-
-	return (
-		<div className="rounded-lg border border-border bg-surface p-4">
-			<p className="text-xs font-medium text-text-light">{label}</p>
-			<p className={`mt-1 text-lg font-semibold ${accentColor}`}>{value}</p>
 		</div>
 	);
 }

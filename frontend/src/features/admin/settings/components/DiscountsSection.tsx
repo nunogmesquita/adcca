@@ -1,11 +1,10 @@
-import type React from "react";
 import { useState } from "react";
 import type { AssociationSettings } from "@/api/settings";
 import { CheckboxField } from "@/components/form/CheckboxField";
 import { NumberInput } from "@/components/form/NumberInput";
 import { Button, FormDialog, InfoTip } from "@/components/ui";
-import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
+import { SettingsCard, type SettingsSectionProps } from "./SettingsCard";
 
 const PAIRS: { key: keyof AssociationSettings; label: string }[] = [
 	{ key: "siblingMultiActivityCumulative", label: t("admin.settings.discounts.pairSiblingMulti") },
@@ -25,21 +24,7 @@ const PAIRS: { key: keyof AssociationSettings; label: string }[] = [
 	},
 ];
 
-interface DiscountsSectionProps {
-	form: AssociationSettings;
-	onChange: (form: AssociationSettings) => void;
-	onSave: (e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) => void;
-	loading: boolean;
-	message: { ok: boolean; text: string } | null;
-}
-
-export function DiscountsSection({
-	form,
-	onChange,
-	onSave,
-	loading,
-	message,
-}: Readonly<DiscountsSectionProps>) {
+export function DiscountsSection({ form, onChange, ...save }: SettingsSectionProps) {
 	const [showCumulativeDialog, setShowCumulativeDialog] = useState(false);
 
 	function setField<K extends keyof AssociationSettings>(key: K, value: AssociationSettings[K]) {
@@ -59,11 +44,8 @@ export function DiscountsSection({
 	}
 
 	return (
-		<section className="flex h-full flex-col rounded-xl border border-border bg-surface p-6 shadow-sm">
-			<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
-				{t("admin.settings.discounts.title")}
-			</h2>
-			<form onSubmit={onSave} className="flex flex-1 flex-col">
+		<>
+			<SettingsCard title={t("admin.settings.discounts.title")} {...save}>
 				<div className="space-y-4">
 					<PercentField
 						id="sibling-discount"
@@ -121,16 +103,8 @@ export function DiscountsSection({
 							</Button>
 						)}
 					</div>
-
-					{message && <Alert tone={message.ok ? "success" : "danger"}>{message.text}</Alert>}
 				</div>
-
-				<div className="mt-auto pt-4">
-					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
-						{t("common.save")}
-					</Button>
-				</div>
-			</form>
+			</SettingsCard>
 
 			{showCumulativeDialog && (
 				<CumulativeDialog
@@ -142,7 +116,7 @@ export function DiscountsSection({
 					onClose={() => setShowCumulativeDialog(false)}
 				/>
 			)}
-		</section>
+		</>
 	);
 }
 

@@ -16,6 +16,7 @@ import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useSeasonalAdminList } from "@/features/admin/shared/useSeasonalAdminList";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { byName } from "@/utils/portugueseOrder";
 import { CreateParentForm } from "./CreateParentForm";
 import {
 	COACH_HIDDEN_PARENT_FIELDS,
@@ -80,10 +81,7 @@ export function ParentsPage() {
 		refresh: list.refresh,
 	});
 
-	const alphabeticalParents = useMemo(
-		() => [...list.filtered].sort((a, b) => a.name.localeCompare(b.name, "pt")),
-		[list.filtered],
-	);
+	const alphabeticalParents = useMemo(() => [...list.filtered].sort(byName), [list.filtered]);
 
 	if (showCreateForm) {
 		return (

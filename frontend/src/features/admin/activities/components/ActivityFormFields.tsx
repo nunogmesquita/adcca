@@ -7,6 +7,7 @@ import { AddButton, Button, InfoTip } from "@/components/ui";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
+import { byName } from "@/utils/portugueseOrder";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { FUTSAL } from "@/utils/sportRules";
 import { parseBirthYears } from "../birthYears";
@@ -131,7 +132,7 @@ export function ActivityFormFields({ form, isEdit }: Readonly<ActivityFormFields
 					label={t("admin.activities.form.coachLabel")}
 					value={coachId}
 					options={eligibleCoaches(lists.coaches, sport, coachId)
-						.toSorted((a, b) => a.name.localeCompare(b.name, "pt"))
+						.toSorted(byName)
 						.map((c) => ({ value: c.id, label: c.name }))}
 					onChange={(id) => change({ coachId: id })}
 					nullable

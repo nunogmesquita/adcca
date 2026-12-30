@@ -11,6 +11,7 @@ import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { formatPercent } from "@/utils/formatPercent";
+import { distinct } from "@/utils/portugueseOrder";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import type { ActivityResponse } from "../api/client";
 import { usePublicActivities } from "../hooks/usePublicActivities";
@@ -72,10 +73,7 @@ export function SchedulesPage() {
 		const years = [...new Set(activities.flatMap((a) => a.schoolYears))];
 		return years.sort((a, b) => SCHOOL_YEAR_ORDER.indexOf(a) - SCHOOL_YEAR_ORDER.indexOf(b));
 	}, [activities]);
-	const allSports = useMemo(
-		() => [...new Set(activities.map((a) => a.sport))].sort((a, b) => a.localeCompare(b, "pt")),
-		[activities],
-	);
+	const allSports = useMemo(() => distinct(activities.map((a) => a.sport)), [activities]);
 
 	const filtered = useMemo(() => {
 		return sortBySportThenAge(activities).filter((a) => {

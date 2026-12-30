@@ -9,6 +9,7 @@ import { t } from "@/i18n";
 import { COACH_DOCUMENTS, coachDocumentLabel } from "@/utils/coachDocuments";
 import { formatDate } from "@/utils/dateUtils";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
+import { optionsOf } from "@/utils/portugueseOrder";
 import type { AdminListConfig } from "../shared/useAdminList";
 import {
 	CoachAccountStatusBadge,
@@ -87,11 +88,7 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 			label: t("admin.coaches.filterSport"),
 			placeholder: t("admin.coaches.filterSportAll"),
 			id: "filter-sport",
-			getOptions: (items) => {
-				const s = new Set<string>();
-				for (const c of items as Coach[]) for (const sp of c.sports ?? []) s.add(sp);
-				return [...s].sort((a, b) => a.localeCompare(b, "pt")).map((v) => ({ value: v, label: v }));
-			},
+			getOptions: (coaches) => optionsOf(coaches.flatMap((c) => c.sports ?? [])),
 		},
 	],
 	// The short name too: "Carlos Fernandes" is not part of "Carlos Duarte Fernandes".

@@ -5,7 +5,7 @@ import type { AdminListResult, FilterDef } from "./useAdminList";
 interface AdminFilterBarProps<T, SortField extends string> {
 	list: AdminListResult<T, SortField>;
 	/** The filters to offer, for a viewer who does not get all of the list's. */
-	filters?: FilterDef[];
+	filters?: FilterDef<T>[];
 	/** Shown at the end of the bar, on phones too, e.g. the list/photos switch. */
 	trailing?: ReactNode;
 }

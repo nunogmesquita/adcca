@@ -5,6 +5,7 @@ import { GENDER_OPTIONS, genderLabel, SCHOOL_YEAR_OPTIONS } from "@/data/constan
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/dateUtils";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
+import { optionsOf } from "@/utils/portugueseOrder";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -67,14 +68,8 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 			key: "sport",
 			label: t("admin.enrollments.config.filterSport"),
 			placeholder: t("admin.enrollments.config.filterSportAll"),
-			getOptions: (items) => {
-				const sports = new Set<string>();
-				for (const e of items as EnrollmentSubmissionAdmin[])
-					for (const s of e.selections) sports.add(s.sport);
-				return [...sports]
-					.sort((a, b) => a.localeCompare(b, "pt"))
-					.map((v) => ({ value: v, label: v }));
-			},
+			getOptions: (enrollments) =>
+				optionsOf(enrollments.flatMap((e) => e.selections.map((s) => s.sport))),
 		},
 		{
 			key: "gender",

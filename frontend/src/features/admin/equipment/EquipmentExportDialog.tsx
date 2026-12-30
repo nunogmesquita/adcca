@@ -10,6 +10,7 @@ import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { byName } from "@/utils/portugueseOrder";
 import { itemName, orderedText, orderStatusOptions, recipientOf } from "./orderLists";
 
 type ExportMode = "per-order" | "per-item";
@@ -88,14 +89,12 @@ export function EquipmentExportDialog({
 				}
 			}
 		}
-		return [...map.values()]
-			.sort((a, b) => a.name.localeCompare(b.name, "pt"))
-			.map((i) => ({
-				imageUrl: i.imageUrl,
-				name: i.name,
-				size: i.size,
-				quantity: String(i.quantity),
-			}));
+		return [...map.values()].sort(byName).map((i) => ({
+			imageUrl: i.imageUrl,
+			name: i.name,
+			size: i.size,
+			quantity: String(i.quantity),
+		}));
 	}, [filteredOrders]);
 
 	function handleExport() {

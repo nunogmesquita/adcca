@@ -1,18 +1,9 @@
-import type React from "react";
 import { useState } from "react";
-import type { AssociationSettings } from "@/api/settings";
 import { Button, ConfirmDialog, EmptyState, Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
 import { CollapsibleSection } from "./CollapsibleSection";
-
-interface SchedulesContentSectionProps {
-	form: AssociationSettings;
-	onChange: (form: AssociationSettings) => void;
-	onSave: (e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) => void;
-	loading: boolean;
-	message: { ok: boolean; text: string } | null;
-}
+import type { SettingsSectionProps } from "./SettingsCard";
 
 export function SchedulesContentSection({
 	form,
@@ -20,7 +11,7 @@ export function SchedulesContentSection({
 	onSave,
 	loading,
 	message,
-}: Readonly<SchedulesContentSectionProps>) {
+}: SettingsSectionProps) {
 	const items = form.schedulesInfoItems;
 	const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
 

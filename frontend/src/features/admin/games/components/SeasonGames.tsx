@@ -1,14 +1,8 @@
 import { useState } from "react";
-import {
-	type AdminGame,
-	createGame,
-	fetchGameTeams,
-	fetchTeamGames,
-	updateGame,
-} from "@/api/adminGames";
+import { type AdminGame, fetchGameTeams, fetchTeamGames } from "@/api/adminGames";
 import { fetchClubs } from "@/api/opponentClubs";
 import { SelectField } from "@/components/form/SelectField";
-import { Alert, CreateButton, EmptyState, LoadingState } from "@/components/ui";
+import { CreateButton, EmptyState, LoadError, LoadingState } from "@/components/ui";
 import { showSuccess } from "@/components/ui/SuccessToast";
 import { lisbonParts } from "@/features/coach/calendar/calendarDates";
 import { scoreLine } from "@/features/coach/calendar/gameForm";
@@ -36,8 +30,14 @@ export function SeasonGames({ season, teamId, onTeam }: SeasonGamesProps) {
 	const list = games.data ?? [];
 
 	if (teams.status === "loading") return <LoadingState />;
-	if (teams.status === "error")
-		return <Alert>{errorMessage(teams.error, t("games.club.loadError"))}</Alert>;
+	if (teams.status === "error") {
+		return (
+			<LoadError
+				message={errorMessage(teams.error, t("common.loadError"))}
+				onRetry={teams.reload}
+			/>
+		);
+	}
 
 	return (
 		<section className="space-y-5">
@@ -65,6 +65,12 @@ export function SeasonGames({ season, teamId, onTeam }: SeasonGamesProps) {
 							<CreateButton label={t("games.admin.season.add")} onClick={() => setEditing("new")} />
 						</div>
 						{games.status === "loading" && <LoadingState />}
+						{games.status === "error" && (
+							<LoadError
+								message={errorMessage(games.error, t("common.loadError"))}
+								onRetry={games.reload}
+							/>
+						)}
 						{games.status === "ready" && list.length === 0 && (
 							<EmptyState message={t("games.admin.season.empty")} />
 						)}
@@ -133,16 +139,7 @@ export function SeasonGames({ season, teamId, onTeam }: SeasonGamesProps) {
 				<AdminGameDialog
 					team={team}
 					game={editing === "new" ? null : editing}
-					onSave={async (input) => {
-						if (editing === "new") await createGame(team.id, input);
-						else await updateGame(team.id, editing.event.id, input);
-						setEditing(null);
-						games.reload();
-					}}
-					onDeleted={() => {
-						setEditing(null);
-						games.reload();
-					}}
+					onChanged={games.reload}
 					onClose={() => setEditing(null)}
 				/>
 			)}

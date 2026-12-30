@@ -1,4 +1,5 @@
 import type { ActivityResponse } from "@/api/client";
+import { byPt } from "@/utils/portugueseOrder";
 
 export interface FeeRow {
 	sports: string[];
@@ -50,9 +51,9 @@ export function computeFeeRows(activities: ActivityResponse[]): FeeRow[] {
 	return [...rowsByTotal.entries()]
 		.map(([total, sports]) => ({
 			total,
-			sports: sports.sort((a, b) => a.localeCompare(b, "pt")),
+			sports: sports.sort(byPt),
 		}))
-		.sort((a, b) => (a.sports[0] ?? "").localeCompare(b.sports[0] ?? "", "pt"));
+		.sort((a, b) => byPt(a.sports[0] ?? "", b.sports[0] ?? ""));
 }
 
 /** Most common value in the list; ties broken by the highest value. */

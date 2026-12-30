@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import {
 	type AdminGame,
+	createGame,
 	deleteGame,
 	fetchGameAtStake,
 	fetchTeamCompetitions,
 	fetchTeamGames,
 	type GameTeam,
+	updateGame,
 } from "@/api/adminGames";
 import type { TeamEventInput } from "@/api/coachCalendar";
 import type { TeamCompetition } from "@/api/coachTeams";
@@ -35,13 +37,13 @@ interface AdminGameDialogProps {
 	readonly team: Pick<GameTeam, "id" | "name" | "sport">;
 	/** The game being edited, or null for a new one. */
 	readonly game: AdminGame | null;
-	readonly onSave: (input: TeamEventInput) => Promise<void>;
-	readonly onDeleted: () => void;
+	/** Called once the game is saved or deleted, after the dialog closes. */
+	readonly onChanged: () => void;
 	readonly onClose: () => void;
 }
 
 /** One game, as the admin sets it: when, against whom, where, its status and its score. */
-export function AdminGameDialog({ team, game, onSave, onDeleted, onClose }: AdminGameDialogProps) {
+export function AdminGameDialog({ team, game, onChanged, onClose }: AdminGameDialogProps) {
 	const event = game?.event ?? null;
 	const when = event ? lisbonParts(event.startsAt) : null;
 	const volleyball = team.sport === "Voleibol";
@@ -77,9 +79,14 @@ export function AdminGameDialog({ team, game, onSave, onDeleted, onClose }: Admi
 	const problem = gameProblem(form, volleyball);
 	const incomplete = date === "" || (!timeTbd && time === "") || problem !== null;
 
-	const save = () => {
+	const done = () => {
+		onClose();
+		onChanged();
+	};
+
+	const save = async () => {
 		const startsAt = lisbonInstant(date, timeTbd ? TBD_TIME : time);
-		return onSave({
+		const input: TeamEventInput = {
 			type: "GAME",
 			title: null,
 			startsAt,
@@ -89,13 +96,16 @@ export function AdminGameDialog({ team, game, onSave, onDeleted, onClose }: Admi
 			version: event?.version,
 			timeTbd,
 			game: toGameDetails(form, volleyball),
-		});
+		};
+		if (event) await updateGame(team.id, event.id, input);
+		else await createGame(team.id, input);
+		done();
 	};
 
 	const remove = async (existing: AdminGame["event"]) => {
 		if (!(await deletion.ask(existing))) return;
 		await deleteGame(team.id, existing.id);
-		onDeleted();
+		done();
 	};
 
 	return (

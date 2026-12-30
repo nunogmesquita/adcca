@@ -12,6 +12,7 @@ import { WEEKDAYS } from "@/data/constants";
 import { TOUCH_QUERY, useIsPhone, useMediaQuery } from "@/hooks/useMediaQuery";
 import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
+import { distinct } from "@/utils/portugueseOrder";
 import { ScheduleBlockDetails } from "./ScheduleBlockDetails";
 import { assignColumns, minutesToTime, type ScheduleBlock, timeToMinutes } from "./schedule.utils";
 
@@ -137,17 +138,11 @@ export function AdminSchedulesPage({ initialLocations = PAVILION }: AdminSchedul
 	}, [scheduleBlocks]);
 
 	const allSports = useMemo(
-		() =>
-			[...new Set(activities.map((a) => a.sport))]
-				.sort((a, b) => a.localeCompare(b, "pt"))
-				.map((k) => ({ key: k, label: k })),
+		() => distinct(activities.map((a) => a.sport)).map((k) => ({ key: k, label: k })),
 		[activities],
 	);
 	const allLocations = useMemo(
-		() =>
-			[...new Set(activities.map((a) => a.location))]
-				.sort((a, b) => a.localeCompare(b, "pt"))
-				.map((k) => ({ key: k, label: k })),
+		() => distinct(activities.map((a) => a.location)).map((k) => ({ key: k, label: k })),
 		[activities],
 	);
 

@@ -17,6 +17,7 @@ import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";
 import { type CoachDocument, coachDocumentLabel, coachDocumentsOf } from "@/utils/coachDocuments";
+import { byName } from "@/utils/portugueseOrder";
 import { CreateCoachForm } from "./CreateCoachForm";
 import {
 	type CoachSortField,
@@ -101,10 +102,7 @@ export function CoachesPage() {
 		refresh: list.refresh,
 	});
 
-	const alphabeticalCoaches = useMemo(
-		() => [...list.filtered].sort((a, b) => a.name.localeCompare(b.name, "pt")),
-		[list.filtered],
-	);
+	const alphabeticalCoaches = useMemo(() => [...list.filtered].sort(byName), [list.filtered]);
 
 	// The photo view has no column to sort by: always by name.
 	const photoPeople = useMemo(

@@ -10,12 +10,12 @@ import { currentListKey, readListState, storeListState } from "./rememberedListS
 
 // --- Types ---
 
-export interface FilterDef {
+export interface FilterDef<T = unknown> {
 	key: string;
 	label: string;
 	placeholder: string;
 	/** Compute available options from current items */
-	getOptions?: (items: unknown[]) => { value: string; label: string }[];
+	getOptions?: (items: T[]) => { value: string; label: string }[];
 	/** Static options (e.g. gender) */
 	options?: { value: string; label: string }[];
 	/** Optional HTML id for the select */
@@ -38,7 +38,7 @@ export interface AdminListConfig<T, SortField extends string> {
 	/** What the export offers, when it is more than the table's columns. */
 	exportColumns?: ExportColumn[];
 	/** Filter definitions */
-	filters?: FilterDef[];
+	filters?: FilterDef<T>[];
 	/** Custom search match function. Default: name-based search. */
 	matchesSearch?: (item: T, query: string) => boolean;
 	/** Custom filter match function for each filter key */

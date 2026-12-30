@@ -27,6 +27,7 @@ import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
+import { distinct } from "@/utils/portugueseOrder";
 import { AddAthleteModal, DraggableAthlete, TeamCard, TeamDialog } from "./components";
 
 const actionFailed = (what: "loadData" | "moveAthlete" | "removeAthlete" | "deleteTeam") =>
@@ -106,10 +107,10 @@ export function TeamsPage() {
 	);
 
 	// Available levels (unique) for the dropdown
-	const sportLevels = useMemo(() => {
-		const levels = [...new Set(sportActivities.map((a) => a.level))];
-		return levels.sort((a, b) => a.localeCompare(b));
-	}, [sportActivities]);
+	const sportLevels = useMemo(
+		() => distinct(sportActivities.map((a) => a.level)),
+		[sportActivities],
+	);
 
 	// Current season from activities
 	const currentSeason = useMemo(() => sportActivities[0]?.season, [sportActivities]);

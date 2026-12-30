@@ -1,6 +1,7 @@
 import type { FinancialDashboard } from "@/api/dashboard";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
+import { MetricCard } from "./MetricCard";
 
 interface DashboardCardsProps {
 	data: FinancialDashboard;
@@ -14,45 +15,28 @@ export function DashboardCards({ data }: Readonly<DashboardCardsProps>) {
 
 	return (
 		<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-			<Card label={t("admin.financial.revenueThisMonth")} value={money(data.revenueThisMonth)} />
-			<Card
+			<MetricCard
+				label={t("admin.financial.revenueThisMonth")}
+				value={money(data.revenueThisMonth)}
+			/>
+			<MetricCard
 				label={t("admin.financial.outstandingDebt")}
 				value={money(data.outstandingDebt)}
 				accent="red"
 			/>
-			<Card
+			<MetricCard
 				label={t("admin.financial.paymentRate")}
 				value={`${paymentPct}%`}
 				accent={paymentPct >= 80 ? "green" : "yellow"}
 			/>
-			<Card
+			<MetricCard
 				label={t("admin.financial.suspendedAthletes")}
 				value={String(data.suspendedAthleteCount)}
 			/>
-			<Card
+			<MetricCard
 				label={t("admin.financial.creditAvailable")}
 				value={money(data.creditBalanceOutstanding)}
 			/>
-		</div>
-	);
-}
-
-function Card({
-	label,
-	value,
-	accent,
-}: Readonly<{ label: string; value: string; accent?: "red" | "green" | "yellow" }>) {
-	const colors: Record<string, string> = {
-		red: "text-primary",
-		green: "text-status-success-text",
-		yellow: "text-status-warning-text",
-	};
-	const accentColor = accent ? colors[accent] : "text-on-surface";
-
-	return (
-		<div className="rounded-lg border border-border bg-surface p-4">
-			<p className="text-xs font-medium text-text-light">{label}</p>
-			<p className={`mt-1 text-lg font-semibold ${accentColor}`}>{value}</p>
 		</div>
 	);
 }

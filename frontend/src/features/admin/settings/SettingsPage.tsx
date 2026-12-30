@@ -13,6 +13,7 @@ import { NotificationsSection } from "./components/NotificationsSection";
 import { PaymentsSection } from "./components/PaymentsSection";
 import { SchedulesContentSection } from "./components/SchedulesContentSection";
 import { SeasonsSection } from "./components/SeasonsSection";
+import type { SettingsSectionProps } from "./components/SettingsCard";
 import { SportsLocationsSection } from "./components/SportsLocationsSection";
 import { WhatsAppLinksSection } from "./components/WhatsAppLinksSection";
 
@@ -108,6 +109,14 @@ export function SettingsPage() {
 	if (!form) return loadFailed ? <LoadError onRetry={load} /> : <LoadingState />;
 
 	const activeSeason = seasons.find((s) => s.active);
+	/** What each section gets: all the settings, and its own save. */
+	const section = (id: SettingsSection): SettingsSectionProps => ({
+		form,
+		onChange: setForm,
+		onSave: createSaveHandler(id),
+		loading: savingSource === id,
+		message: settingsMsg?.source === id ? settingsMsg : null,
+	});
 
 	return (
 		<div className="space-y-6">
@@ -124,41 +133,17 @@ export function SettingsPage() {
 			    The seasons and the birthday email run the full width, each in its own row, because
 			    their heights differ too much to share one. */}
 			<div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-				<DiscountsSection
-					form={form}
-					onChange={setForm}
-					onSave={createSaveHandler("discounts")}
-					loading={savingSource === "discounts"}
-					message={settingsMsg?.source === "discounts" ? settingsMsg : null}
-				/>
-				<PaymentsSection
-					form={form}
-					onChange={setForm}
-					onSave={createSaveHandler("payments")}
-					loading={savingSource === "payments"}
-					message={settingsMsg?.source === "payments" ? settingsMsg : null}
-				/>
+				<DiscountsSection {...section("discounts")} />
+				<PaymentsSection {...section("payments")} />
 				<div className="lg:col-span-2">
 					<SeasonsSection />
 				</div>
 				<div className="lg:col-span-2">
-					<BirthdayEmailSection
-						form={form}
-						onChange={setForm}
-						onSave={createSaveHandler("birthday")}
-						loading={savingSource === "birthday"}
-						message={settingsMsg?.source === "birthday" ? settingsMsg : null}
-					/>
+					<BirthdayEmailSection {...section("birthday")} />
 				</div>
 			</div>
 			<CollapsibleGroup>
-				<SchedulesContentSection
-					form={form}
-					onChange={setForm}
-					onSave={createSaveHandler("schedulesContent")}
-					loading={savingSource === "schedulesContent"}
-					message={settingsMsg?.source === "schedulesContent" ? settingsMsg : null}
-				/>
+				<SchedulesContentSection {...section("schedulesContent")} />
 				<SportsLocationsSection />
 				<WhatsAppLinksSection />
 				<CalendarLinksSection />

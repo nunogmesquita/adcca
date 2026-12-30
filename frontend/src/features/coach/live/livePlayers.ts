@@ -1,5 +1,6 @@
 import type { CallUpPlayer } from "@/api/coachGames";
 import type { PlayerPosition } from "@/utils/playerPosition";
+import { byName } from "@/utils/portugueseOrder";
 import { shortName } from "@/utils/shortName";
 
 /** A player as the live screens show them. */
@@ -22,10 +23,7 @@ export const toLivePlayers = (called: readonly CallUpPlayer[]): LivePlayer[] =>
 			position: p.position,
 			photoUrl: p.photoUrl ?? null,
 		}))
-		.sort(
-			(a, b) =>
-				(a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999) || a.name.localeCompare(b.name, "pt"),
-		);
+		.sort((a, b) => (a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999) || byName(a, b));
 
 export const playerLabel = (p: LivePlayer) =>
 	p.jerseyNumber == null ? shortName(p.name) : `${p.jerseyNumber} · ${shortName(p.name)}`;

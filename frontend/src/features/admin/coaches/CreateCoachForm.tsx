@@ -31,6 +31,7 @@ import {
 	LICENCE_DOCUMENTS,
 	SECURITY_DOCUMENTS,
 } from "@/utils/coachDocuments";
+import { byPt } from "@/utils/portugueseOrder";
 import { hasLicences } from "@/utils/sportRules";
 import {
 	formProblem,
@@ -96,7 +97,7 @@ export function CreateCoachForm({
 	// The server only accepts sports from its own list, so offer exactly that list.
 	useEffect(() => {
 		fetchSports()
-			.then((sports) => setAllSports(sports.toSorted((a, b) => a.localeCompare(b, "pt"))))
+			.then((sports) => setAllSports(sports.toSorted(byPt)))
 			.catch(reportRequestFailure);
 	}, []);
 

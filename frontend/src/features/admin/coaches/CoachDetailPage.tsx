@@ -57,6 +57,7 @@ import {
 } from "@/utils/coachDocuments";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
+import { byPt } from "@/utils/portugueseOrder";
 import { FUTSAL, hasLicences } from "@/utils/sportRules";
 import {
 	formProblem,
@@ -120,7 +121,7 @@ export function CoachDetailPage() {
 
 	useEffect(() => {
 		fetchSports()
-			.then((sports) => setAllSports(sports.toSorted((a, b) => a.localeCompare(b, "pt"))))
+			.then((sports) => setAllSports(sports.toSorted(byPt)))
 			.catch(reportRequestFailure);
 	}, []);
 

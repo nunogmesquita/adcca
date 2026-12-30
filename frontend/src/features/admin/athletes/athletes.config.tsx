@@ -7,6 +7,7 @@ import { formatDate } from "@/utils/dateUtils";
 import { idDocumentLabel } from "@/utils/idDocuments";
 import { money } from "@/utils/money";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
+import { optionsOf } from "@/utils/portugueseOrder";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -99,13 +100,7 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 			key: "sport",
 			label: t("admin.athletes.filterSport"),
 			placeholder: t("admin.athletes.filterSportAll"),
-			getOptions: (items) => {
-				const sports = new Set<string>();
-				for (const a of items as AthleteListItem[]) for (const s of a.activeSports) sports.add(s);
-				return [...sports]
-					.sort((a, b) => a.localeCompare(b, "pt"))
-					.map((v) => ({ value: v, label: v }));
-			},
+			getOptions: (athletes) => optionsOf(athletes.flatMap((a) => a.activeSports)),
 		},
 		{
 			key: "gender",

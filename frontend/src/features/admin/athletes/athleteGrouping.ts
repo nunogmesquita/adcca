@@ -1,6 +1,7 @@
 import type { AthleteListItem } from "@/api/athletes";
 import type { SelectionGroup } from "@/features/admin/shared/BulkSelectionList";
 import { safeName } from "@/utils/pdfUtils";
+import { byName, byPt } from "@/utils/portugueseOrder";
 
 /**
  * Groups athletes by each of their active sports. Athletes enrolled in
@@ -21,9 +22,9 @@ export function groupAthletesBySport(
 	}
 
 	return [...bySport.entries()]
-		.sort(([a], [b]) => a.localeCompare(b, "pt"))
+		.sort(([a], [b]) => byPt(a, b))
 		.map(([sport, group]) => {
-			const sorted = [...group].sort((a, b) => a.name.localeCompare(b.name, "pt"));
+			const sorted = [...group].sort(byName);
 			return {
 				key: sport,
 				label: `${sport} (${sorted.length})`,

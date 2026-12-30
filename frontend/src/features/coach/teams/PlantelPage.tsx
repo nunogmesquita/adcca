@@ -7,6 +7,7 @@ import { Alert, EmptyState, LoadingState } from "@/components/ui";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
+import { byName } from "@/utils/portugueseOrder";
 import { hasJerseyNumbers } from "@/utils/sportRules";
 import { SquadList } from "../components/SquadList";
 import { TeamPhysicalSection } from "../components/TeamPhysicalSection";
@@ -125,10 +126,10 @@ function sortSquad(squad: SquadAthlete[], sortBy: SortField): SquadAthlete[] {
 	return [...squad].sort((a, b) => {
 		switch (sortBy) {
 			case "name":
-				return a.name.localeCompare(b.name, "pt");
+				return byName(a, b);
 			case "status": {
 				const byStatus = availabilityRank(a) - availabilityRank(b);
-				return byStatus || a.name.localeCompare(b.name, "pt");
+				return byStatus || byName(a, b);
 			}
 			default:
 				return (a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999);
