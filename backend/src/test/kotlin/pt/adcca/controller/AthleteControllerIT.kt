@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
+import pt.adcca.error.Messages
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
@@ -317,6 +318,27 @@ class AthleteControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             jsonPath("$.imageConsent") { value(true) }
+        }
+    }
+
+    @Test
+    fun `a new athlete's guardian whose email is on file is refused by name`() {
+        val email = "it-known-guardian-${System.nanoTime()}@example.com"
+        val body = mapOf(
+            "name" to "IT Known Guardian",
+            "birthDate" to "2016-03-15",
+            "gender" to "F",
+            "parent" to mapOf("name" to "IT Known Guardian Parent", "email" to email, "relation" to "MAE"),
+        )
+        fun create() = mockMvc.post("/api/v1/admin/athletes") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }
+
+        create().andExpect { status { isCreated() } }
+        create().andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value(Messages.PARENT_EMAIL_EXISTS.format(email)) }
         }
     }
 

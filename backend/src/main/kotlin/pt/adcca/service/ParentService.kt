@@ -10,6 +10,7 @@ import pt.adcca.controller.dto.ParentAthleteEnrollmentFeeResponse
 import pt.adcca.controller.dto.ParentAthleteResponse
 import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.ParentDocumentResponse
+import pt.adcca.controller.dto.ParentFields
 import pt.adcca.controller.dto.ParentListResponse
 import pt.adcca.controller.dto.ParentSearchAthleteResponse
 import pt.adcca.controller.dto.ParentSearchResponse
@@ -201,7 +202,7 @@ class ParentService(
 
     /** Creates a parent; refuses an email any parent already uses, archived ones included (it is unique). */
     @Transactional
-    fun createParentEntity(request: SaveParentRequest): Parent {
+    fun createParentEntity(request: ParentFields): Parent {
         val normalizedEmail = request.email.trim().lowercase()
 
         if (parentRepository.findByEmailIncludingDeleted(normalizedEmail).isPresent) {

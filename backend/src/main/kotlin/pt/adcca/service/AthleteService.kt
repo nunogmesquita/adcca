@@ -41,6 +41,7 @@ class AthleteService(
     private val enrollmentRepository: EnrollmentRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val parentRepository: ParentRepository,
+    private val parentService: ParentService,
     private val monthlyFeeService: MonthlyFeeService,
     private val coachChildRule: CoachChildRule,
     private val settingsService: SettingsService,
@@ -408,7 +409,7 @@ class AthleteService(
         } else {
             val parentData = request.parent
                 ?: throw BadRequestException(Messages.PARENT_DATA_REQUIRED)
-            parentRepository.save(parentData.toDetails().newParent(parentData.email.trim().lowercase()))
+            parentService.createParentEntity(parentData)
         }
 
         val athlete = Athlete(
