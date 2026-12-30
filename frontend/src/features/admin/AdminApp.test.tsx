@@ -53,19 +53,23 @@ describe("AdminApp", () => {
 		expect(await screen.findByRole("heading", { name: "O meu perfil" })).toBeInTheDocument();
 	});
 
-	it("sends the old Formação address to the dashboard, and has no menu entry for it", async () => {
-		render(
-			<MemoryRouter initialEntries={["/admin/formacao"]}>
-				<Routes>
-					<Route path="admin/*" element={<AdminApp />} />
-				</Routes>
-				<Address />
-			</MemoryRouter>,
-		);
+	// Formação was a page once; the others never were.
+	it.each(["/admin/formacao", "/admin/nao-existe", "/admin/jogos/nao-existe"])(
+		"sends %s, which no page answers to, to the dashboard",
+		async (address) => {
+			render(
+				<MemoryRouter initialEntries={[address]}>
+					<Routes>
+						<Route path="admin/*" element={<AdminApp />} />
+					</Routes>
+					<Address />
+				</MemoryRouter>,
+			);
 
-		expect(await screen.findByRole("heading", { name: "Painel" })).toBeInTheDocument();
-		expect(screen.getByTestId("address")).toHaveTextContent(/^\/admin$/);
-		expect(screen.getAllByRole("link", { name: "Certificação" })).not.toHaveLength(0);
-		expect(screen.queryByRole("link", { name: "Formação" })).not.toBeInTheDocument();
-	});
+			expect(await screen.findByRole("heading", { name: "Painel" })).toBeInTheDocument();
+			expect(screen.getByTestId("address")).toHaveTextContent(/^\/admin$/);
+			expect(screen.getAllByRole("link", { name: "Certificação" })).not.toHaveLength(0);
+			expect(screen.queryByRole("link", { name: "Formação" })).not.toBeInTheDocument();
+		},
+	);
 });

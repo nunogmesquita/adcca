@@ -188,8 +188,6 @@ export function AdminApp() {
 				<Route path="presencas" element={<AttendancePage />} />
 				<Route path="presencas/:teamId/:eventId" element={<TrainingAttendancePage />} />
 				<Route path="jogos" element={<AdminGamesPage />} />
-				{/* A page that is gone: an old bookmark still opens the panel. */}
-				<Route path="formacao" element={<Navigate to="/admin" replace />} />
 				<Route path="certificacao" element={<CertificationPage />} />
 				<Route path="certificacao/equipas/:teamId/avaliacao" element={<EvaluationsPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />
@@ -213,6 +211,8 @@ export function AdminApp() {
 				<Route path="configuracoes" element={<SettingsPage />} />
 				<Route path="utilizadores" element={<UsersPage />} />
 				<Route path="perfil" element={<ProfilePage />} />
+				{/* A mistyped address, or the bookmark of a page that is gone, still opens the panel. */}
+				<Route path="*" element={<Navigate to="/admin" replace />} />
 			</Route>
 		</Routes>
 	);

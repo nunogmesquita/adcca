@@ -163,6 +163,8 @@ export function CoachApp() {
 					<Route path="horarios" element={<AdminSchedulesPage initialLocations={[]} />} />
 					<Route path="perfil" element={<CoachProfilePage />} />
 					<Route path="boas-vindas" element={<WelcomePage />} />
+					{/* A mistyped address, or the bookmark of a page that is gone, still opens the panel. */}
+					<Route path="*" element={<Navigate to="/treinador" replace />} />
 				</Route>
 			</Route>
 		</Routes>
