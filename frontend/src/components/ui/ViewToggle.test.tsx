@@ -32,6 +32,15 @@ describe("ViewToggle", () => {
 		expect(screen.getByRole("radio", { name: "Fotos" })).not.toBeChecked();
 	});
 
+	it("changes under the mouse only the view that is not open", () => {
+		render(<Harness />);
+
+		const look = (name: string) => screen.getByRole("radio", { name }).nextElementSibling;
+		expect(look("Fotos")).toHaveClass("hover:text-on-surface");
+		expect(look("Lista")).toHaveClass("bg-navy-fill");
+		expect(look("Lista")?.className).not.toContain("hover:");
+	});
+
 	it("switches the view when another option is chosen", async () => {
 		render(<Harness />);
 

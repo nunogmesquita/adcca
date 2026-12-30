@@ -32,6 +32,19 @@ describe("LineupSetup", () => {
 		expect(onConfirm).toHaveBeenCalledWith(["c", "a", "b", "d", "e"]);
 	});
 
+	it("shows a starter picked in navy, and changes only the others under the mouse", async () => {
+		render(<LineupSetup players={squad} onConfirm={vi.fn()} />);
+		await pick("1 · Jogador a");
+
+		const picked = screen.getByRole("button", { name: "1 · Jogador a" });
+		expect(picked).toHaveClass("bg-navy-fill", "text-on-navy-fill");
+		expect(picked).not.toHaveClass("bg-surface");
+		expect(picked.className).not.toContain("hover:");
+		expect(screen.getByRole("button", { name: "2 · Jogador b" })).toHaveClass(
+			"hover:bg-surface-dim",
+		);
+	});
+
 	it("puts the one goalkeeper of the five in goal without asking", async () => {
 		const onConfirm = vi.fn();
 		const withKeeper = squad.map((x) => (x.id === "d" ? { ...x, position: "GR" as const } : x));

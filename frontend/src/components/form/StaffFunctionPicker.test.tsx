@@ -46,6 +46,15 @@ describe("StaffFunctionPicker", () => {
 		expect(screen.getByText("Escolha as funções.")).toBeInTheDocument();
 	});
 
+	it("changes under the mouse only the functions not chosen yet", () => {
+		render(<Harness initial={[{ function: "ANALISTA", label: null }]} onChange={() => {}} />);
+
+		const look = (name: string) => screen.getByRole("checkbox", { name }).nextElementSibling;
+		expect(look("Treinador adjunto")).toHaveClass("hover:bg-surface-dim");
+		expect(look("Analista")).toHaveClass("bg-navy-fill");
+		expect(look("Analista")?.className).not.toContain("hover:");
+	});
+
 	it("lets a person hold several functions", async () => {
 		const onChange = vi.fn();
 		render(<Harness onChange={onChange} />);

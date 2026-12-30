@@ -51,6 +51,16 @@ describe("ChipGroup", () => {
 		expect(screen.getByRole("status")).toHaveTextContent("2016");
 	});
 
+	it("changes under the mouse only while it is not picked, so white text never lands on grey", () => {
+		render(
+			<ChipGroup legend="Ano" name="y" options={YEARS} value="2017" onChange={() => undefined} />,
+		);
+
+		expect(screen.getByText("2018")).toHaveClass("hover:bg-surface-dim");
+		expect(screen.getByText("2017")).toHaveClass("bg-navy-fill");
+		expect(screen.getByText("2017").className).not.toContain("hover:");
+	});
+
 	it("scrolls sideways on a phone by default, and wraps when asked to", () => {
 		const { rerender } = render(
 			<ChipGroup legend="Ano" name="y" options={YEARS} value={null} onChange={() => undefined} />,

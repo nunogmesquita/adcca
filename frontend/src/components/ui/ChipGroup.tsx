@@ -28,6 +28,13 @@ interface ChipGroupProps<T extends string> {
 	readonly fill?: boolean;
 }
 
+// Only a chip still to be picked changes under the mouse: the light grey would hide the white text
+// of the picked one.
+const PICKED =
+	"border-navy-fill bg-navy-fill text-on-navy-fill in-[.public-site]:peer-checked:border-primary in-[.public-site]:peer-checked:bg-primary in-[.public-site]:peer-checked:text-white";
+const UNPICKED =
+	"border-outline bg-surface text-on-surface hover:bg-surface-dim in-[.public-site]:hover:border-primary";
+
 /**
  * Single choice shown as a row of chips. Built on native radio buttons, so arrow keys, one tab
  * stop and screen-reader semantics come for free. On narrow screens the row scrolls sideways
@@ -77,7 +84,7 @@ export function ChipGroup<T extends string>({
 							className="peer sr-only"
 						/>
 						<span
-							className={`text-body-md flex min-h-11 min-w-14 cursor-pointer items-center justify-center border border-outline bg-surface px-4 font-semibold tabular-nums text-on-surface transition hover:bg-surface-dim peer-disabled:cursor-not-allowed peer-disabled:border-outline peer-disabled:bg-surface-dim peer-disabled:text-text-muted peer-checked:border-navy-fill peer-checked:bg-navy-fill peer-checked:text-on-navy-fill in-[.public-site]:hover:border-primary in-[.public-site]:peer-disabled:border-outline in-[.public-site]:peer-checked:border-primary in-[.public-site]:peer-checked:bg-primary in-[.public-site]:peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${fill ? "h-full text-center" : ""}`}
+							className={`text-body-md flex min-h-11 min-w-14 cursor-pointer items-center justify-center border px-4 font-semibold tabular-nums transition peer-disabled:cursor-not-allowed peer-disabled:border-outline peer-disabled:bg-surface-dim peer-disabled:text-text-muted in-[.public-site]:peer-disabled:border-outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${value === option.value ? PICKED : UNPICKED} ${fill ? "h-full text-center" : ""}`}
 						>
 							{option.label}
 						</span>

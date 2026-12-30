@@ -1,4 +1,5 @@
 import { STAFF_FUNCTIONS, type StaffFunction, type StaffFunctionEntry } from "@/api/coachTeams";
+import { choiceClasses } from "@/components/ui/choiceStyles";
 import { ICONS, Icon } from "@/components/ui/Icon";
 import { t } from "@/i18n";
 
@@ -47,7 +48,12 @@ export function StaffFunctionPicker({
 							onChange={() => toggle(fn)}
 							className="peer sr-only"
 						/>
-						<span className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 border border-outline bg-surface px-3.5 text-sm font-medium text-on-surface transition hover:bg-surface-dim peer-checked:border-navy-fill peer-checked:bg-navy-fill peer-checked:text-on-navy-fill peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
+						<span
+							className={choiceClasses(
+								chosen.has(fn),
+								"inline-flex items-center gap-1.5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary",
+							)}
+						>
 							{chosen.has(fn) && <Icon name={ICONS.check} size={18} />}
 							{t(`coach.staff.function.${fn}`)}
 						</span>
