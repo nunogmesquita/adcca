@@ -2376,7 +2376,7 @@ export const pt = {
 			showArchived: "Mostrar arquivados",
 			showActive: "Mostrar ativos",
 			showCampOnly: "Outras atividades",
-			showClub: "Mostrar EE do clube",
+			showClub: "EE do clube",
 			columns: {
 				name: "Nome",
 				email: "Email",

@@ -61,6 +61,7 @@ export function AdminDetailPage({
 		containerRef: rowRef,
 		besideWidth: () => (backRef.current?.getBoundingClientRect().width ?? 0) + ROW_GAP_PX,
 		actionsRef,
+		signature: menuActions?.map((action) => action.label).join("|"),
 	});
 	const folded = menuActions !== undefined && (isNarrow || !fits);
 	const foldedActions: MenuAction[] = [

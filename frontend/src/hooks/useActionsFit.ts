@@ -9,6 +9,8 @@ interface ActionsFitOptions {
 	besideWidth: () => number;
 	/** The full actions as shown, measured while they fit. */
 	actionsRef: RefObject<HTMLElement | null>;
+	/** What the actions read or how many they are: when it changes, they are measured again. */
+	signature?: string;
 }
 
 /**
@@ -16,15 +18,19 @@ interface ActionsFitOptions {
  * into one menu instead of letting them wrap. While they are shown it watches the row and the
  * actions, so it follows window resizes and buttons that come and go (say, once a list loads).
  * Once folded, the full actions are not on the page at all: it keeps their last width and unfolds
- * when the row has room for it again. Without layout (tests) it says they fit.
+ * when the row has room for it again, or when they change ([signature]) to ones that fit. Without
+ * layout (tests) it says they fit.
  */
 export function useActionsFit({
 	enabled,
 	containerRef,
 	besideWidth,
 	actionsRef,
+	signature = "",
 }: ActionsFitOptions): boolean {
-	const [fits, setFits] = useState(true);
+	// The actions found too wide. Others come back to be measured, before the browser paints.
+	const [tooWide, setTooWide] = useState<string | null>(null);
+	const fits = tooWide !== signature;
 	const besideRef = useRef(besideWidth);
 	besideRef.current = besideWidth;
 	const fullWidth = useRef(0);
@@ -35,13 +41,14 @@ export function useActionsFit({
 		const check = () => {
 			const available = container.clientWidth;
 			if (actions) fullWidth.current = actions.scrollWidth;
-			setFits(available === 0 || besideRef.current() + fullWidth.current <= available);
+			const hasRoom = available === 0 || besideRef.current() + fullWidth.current <= available;
+			setTooWide(hasRoom ? null : signature);
 		};
 		check();
 		const observer = new ResizeObserver(check);
 		observer.observe(container);
 		if (actions) observer.observe(actions);
 		return () => observer.disconnect();
-	}, [enabled, fits, containerRef, actionsRef]);
+	}, [enabled, fits, signature, containerRef, actionsRef]);
 	return fits;
 }

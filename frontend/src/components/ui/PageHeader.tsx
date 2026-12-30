@@ -21,6 +21,11 @@ interface PageHeaderProps {
 	 */
 	crowdedActions?: ReactNode;
 	/**
+	 * What `actions` reads, when that can change: a button that says "Mostrar arquivados" and then
+	 * "Mostrar ativos". The actions are then measured again, as others may fit where these did not.
+	 */
+	actionsSignature?: string;
+	/**
 	 * Phone list pages: the title and actions share one line, with the aside and subtitle on a
 	 * single small line under them.
 	 */
@@ -43,6 +48,7 @@ export function PageHeader({
 	create,
 	menuActions,
 	crowdedActions,
+	actionsSignature,
 	compact = false,
 	className = "",
 }: Readonly<PageHeaderProps>) {
@@ -58,6 +64,7 @@ export function PageHeader({
 		containerRef: headerRef,
 		besideWidth: () => titleBlockWidth(titleRowRef.current, subtitleRef.current) + ROW_GAP_PX,
 		actionsRef,
+		signature: actionsSignature,
 	});
 	const folded = canFold && !fits;
 	const besideTitle = isPhone ? create : null;
