@@ -2,7 +2,7 @@ import type { IdDocumentType } from "@/utils/idDocuments";
 import type { CcExpiryStatus } from "./athletes";
 import { authFetch } from "./authFetch";
 import type { DocumentInfo } from "./documents";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 import type { DiscountLine } from "./payments";
 
 export interface ParentListItem {
@@ -124,7 +124,7 @@ export interface ParentSearchAthlete {
 
 export async function searchParents(query: string): Promise<ParentSearchResult[]> {
 	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/parents/search?query=${encodeURIComponent(query)}`,
+		withQuery(`${API_BASE_URL}/api/v1/admin/parents/search`, { query }),
 	);
 	return response.json();
 }
@@ -135,18 +135,22 @@ export async function fetchParents(
 	season?: string,
 	campOnly = false,
 ): Promise<ParentListItem[]> {
-	const params = new URLSearchParams();
-	if (includeDeleted) params.set("includeDeleted", "true");
-	if (season) params.set("season", season);
-	if (campOnly) params.set("campOnly", "true");
-	const qs = params.toString();
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents${qs ? `?${qs}` : ""}`);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/parents`, {
+			includeDeleted: includeDeleted || null,
+			season,
+			campOnly: campOnly || null,
+		}),
+	);
 	return response.json();
 }
 
 export async function fetchParentById(id: string, includeDeleted = false): Promise<ParentDetail> {
-	const params = includeDeleted ? "?includeDeleted=true" : "";
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents/${id}${params}`);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/parents/${id}`, {
+			includeDeleted: includeDeleted || null,
+		}),
+	);
 	return response.json();
 }
 

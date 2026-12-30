@@ -4,7 +4,7 @@ import type {
 	ColoniasEnrollmentResponse,
 	CreateColoniasEnrollmentRequest,
 } from "./colonias";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 // --- Edition request types ---
 
@@ -31,10 +31,9 @@ export interface UpdateColoniasEnrollmentRequest {
 // --- Edition API ---
 
 export async function fetchAdminColoniasEditions(season?: string): Promise<ColoniasEdition[]> {
-	const params = new URLSearchParams();
-	if (season) params.set("season", season);
-	const query = params.toString() ? `?${params.toString()}` : "";
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/editions${query}`);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/colonias/editions`, { season }),
+	);
 	return response.json();
 }
 

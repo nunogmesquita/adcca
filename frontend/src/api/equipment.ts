@@ -1,6 +1,7 @@
 import { authFetch } from "@/api/authFetch";
+import { bulkDelete } from "./bulkDelete";
 import { confirmUpload, type DocumentInfo, requestUploadUrl, uploadFileToS3 } from "./documents";
-import { API_BASE_URL, publicFetch, verifiedHeaders } from "./http";
+import { API_BASE_URL, publicFetch, verifiedHeaders, withQuery } from "./http";
 
 // --- Types ---
 
@@ -172,20 +173,12 @@ export async function createEquipmentOrder(
 }
 
 /** Fetch all equipment orders (admin) */
-export async function fetchAllEquipmentOrders(params?: {
-	athleteId?: string;
-	parentId?: string;
-	coachId?: string;
-	season?: string;
-}): Promise<EquipmentOrderResponse[]> {
-	const searchParams = new URLSearchParams();
-	if (params?.athleteId) searchParams.set("athleteId", params.athleteId);
-	if (params?.parentId) searchParams.set("parentId", params.parentId);
-	if (params?.coachId) searchParams.set("coachId", params.coachId);
-	if (params?.season) searchParams.set("season", params.season);
-	const qs = searchParams.toString();
-	const suffix = qs ? `?${qs}` : "";
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders${suffix}`);
+export async function fetchAllEquipmentOrders(
+	params: { athleteId?: string; parentId?: string; coachId?: string; season?: string } = {},
+): Promise<EquipmentOrderResponse[]> {
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/equipment/orders`, params),
+	);
 	return response.json();
 }
 
@@ -225,18 +218,8 @@ export async function deleteEquipmentOrder(id: string): Promise<void> {
 }
 
 /** Delete several orders in one request (admin); reports the ones that could not be deleted. */
-export async function bulkDeleteEquipmentOrders(ids: string[]): Promise<{
-	succeeded: string[];
-	failed: { id: string; message: string }[];
-}> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/bulk-delete`, {
-		method: "POST",
-		body: JSON.stringify({ ids }),
-	});
-	const data: { deleted: string[]; failed: { id: string; message: string }[] } =
-		await response.json();
-	return { succeeded: data.deleted, failed: data.failed };
-}
+export const bulkDeleteEquipmentOrders = (ids: string[]) =>
+	bulkDelete(`${API_BASE_URL}/api/v1/admin/equipment/orders/bulk-delete`, ids);
 
 /** Send a "ready for pickup" email for a single order (admin) */
 export async function sendEquipmentPickupEmail(

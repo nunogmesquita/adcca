@@ -3,14 +3,10 @@ import type { Gender, TptdGrade, UefaGrade } from "./coaches";
 import type { DocumentInfo, DocumentSource } from "./documents";
 import { API_BASE_URL } from "./http";
 
-/** The signed-in coach's own profile. Pay, kind and account state are the admin's, not here. */
-export interface CoachProfile {
-	id: string;
+/** What a coach says about themselves on the profile page. */
+interface CoachProfileFields {
 	fullName: string;
-	/** The login; only an admin can change it. */
-	email: string | null;
 	birthDate: string | null;
-	gender: Gender | null;
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
@@ -21,14 +17,22 @@ export interface CoachProfile {
 	city: string | null;
 	profession: string | null;
 	sports: string[];
-	/** The sports of the teams they coach this season; empty when they have none yet. */
-	teamSports?: string[];
-	/** Every sport the club has, to pick from. */
-	availableSports: string[];
 	tptdNumber: string | null;
 	tptdGrade: TptdGrade | null;
 	tptdValidity: string | null;
 	uefaGrade: UefaGrade | null;
+}
+
+/** The signed-in coach's own profile. Pay, kind and account state are the admin's, not here. */
+export interface CoachProfile extends CoachProfileFields {
+	id: string;
+	/** The login; only an admin can change it. */
+	email: string | null;
+	gender: Gender | null;
+	/** The sports of the teams they coach this season; empty when they have none yet. */
+	teamSports?: string[];
+	/** Every sport the club has, to pick from. */
+	availableSports: string[];
 	/** Set by the admin; decides whether the security documents are offered. */
 	securityManager: boolean;
 	photoUrl: string | null;
@@ -36,25 +40,9 @@ export interface CoachProfile {
 	profileComplete: boolean;
 }
 
-export interface CoachProfileUpdate {
-	fullName: string;
-	birthDate: string | null;
+export interface CoachProfileUpdate extends CoachProfileFields {
 	/** Left out, it stays as it is. */
 	gender?: Gender;
-	phone: string | null;
-	nif: string | null;
-	cc: string | null;
-	ccValidity: string | null;
-	iban: string | null;
-	address: string | null;
-	postalCode: string | null;
-	city: string | null;
-	profession: string | null;
-	sports: string[];
-	tptdNumber: string | null;
-	tptdGrade: TptdGrade | null;
-	tptdValidity: string | null;
-	uefaGrade: UefaGrade | null;
 	/** True when finishing the welcome steps. */
 	complete?: boolean;
 }

@@ -1,7 +1,14 @@
 import type { IdDocumentType } from "@/utils/idDocuments";
 import { downloadBlob } from "@/utils/pdfUtils";
 import type { GalleryAlbumDetail } from "./gallery";
-import { API_BASE_URL, ApiError, networkFetch, throwIfNotOk, verifiedHeaders } from "./http";
+import {
+	API_BASE_URL,
+	ApiError,
+	networkFetch,
+	throwIfNotOk,
+	verifiedHeaders,
+	withQuery,
+} from "./http";
 import { getParentVerificationToken, setParentVerificationToken } from "./parentVerification";
 
 /**
@@ -329,11 +336,9 @@ export async function refreshPortalSession(): Promise<void> {
 export const fetchPortalMe = () => get<PortalMe>("/me");
 export const fetchPortalAthlete = (id: string) => get<PortalAthlete>(`/athletes/${id}`);
 export const fetchPortalAttendance = (id: string, season?: string) =>
-	get<PortalAttendance>(
-		`/athletes/${id}/attendance${season ? `?season=${encodeURIComponent(season)}` : ""}`,
-	);
+	get<PortalAttendance>(withQuery(`/athletes/${id}/attendance`, { season }));
 export const fetchPortalInvoices = (season?: string) =>
-	get<PortalInvoiceSummary[]>(`/invoices${season ? `?season=${encodeURIComponent(season)}` : ""}`);
+	get<PortalInvoiceSummary[]>(withQuery("/invoices", { season }));
 export const fetchPortalInvoice = (id: string) => get<PortalInvoiceDetail>(`/invoices/${id}`);
 export const fetchPortalCredits = () => get<PortalCredits>("/credits");
 export const fetchPortalEquipmentOrders = () => get<PortalEquipmentOrder[]>("/equipment-orders");

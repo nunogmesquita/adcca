@@ -2,7 +2,7 @@ import type { IdDocumentType } from "@/utils/idDocuments";
 import type { ArchivedReason } from "./athleteLifecycle";
 import { authFetch } from "./authFetch";
 import type { AthleteSearchResult } from "./client";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 import type { SaveParentRequest } from "./parents";
 import type { AthletePaymentOverview } from "./payments";
 
@@ -176,11 +176,12 @@ export async function fetchAthletes(
 	season?: string,
 	includeArchived = false,
 ): Promise<AthleteListItem[]> {
-	const params = new URLSearchParams();
-	if (season) params.set("season", season);
-	if (includeArchived) params.set("includeArchived", "true");
-	const query = params.toString() ? `?${params}` : "";
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes${query}`);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/athletes`, {
+			season,
+			includeArchived: includeArchived || null,
+		}),
+	);
 	return response.json();
 }
 
@@ -189,8 +190,9 @@ export async function fetchAthletes(
  * results).
  */
 export async function searchAthletesAdmin(name: string): Promise<AthleteSearchResult[]> {
-	const params = new URLSearchParams({ name });
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/search?${params}`);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/athletes/search`, { name }),
+	);
 	return response.json();
 }
 

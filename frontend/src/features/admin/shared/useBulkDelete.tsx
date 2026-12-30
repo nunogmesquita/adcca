@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
+import type { BulkResult } from "@/api/bulkDelete";
 import { BulkResultDialog } from "./BulkResultDialog";
-import { type BulkSummary, runBulk } from "./runBulk";
+import { runBulk } from "./runBulk";
 
 interface CommonOptions {
 	/** The row's name, for the failure report. */
@@ -18,7 +19,7 @@ type UseBulkDeleteOptions = CommonOptions &
 		  }
 		| {
 				/** Deletes all the rows in one request, which reports the ones it could not delete. */
-				removeMany: (ids: string[]) => Promise<BulkSummary>;
+				removeMany: (ids: string[]) => Promise<BulkResult>;
 				remove?: never;
 		  }
 	);
@@ -29,7 +30,7 @@ type UseBulkDeleteOptions = CommonOptions &
  */
 export function useBulkDelete(options: UseBulkDeleteOptions) {
 	const { labelOf, refresh } = options;
-	const [failures, setFailures] = useState<BulkSummary | null>(null);
+	const [failures, setFailures] = useState<BulkResult | null>(null);
 
 	async function onBulkDelete(ids: Set<string>) {
 		const summary = options.removeMany

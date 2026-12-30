@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 /** One escalão: aggregates only, with no athlete in them. */
 export interface ClubBandRow {
@@ -18,7 +18,6 @@ export interface ClubView {
 }
 
 export async function fetchClubView(season: string | null): Promise<ClubView> {
-	const query = season ? `?season=${encodeURIComponent(season)}` : "";
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/club-view${query}`);
+	const response = await authFetch(withQuery(`${API_BASE_URL}/api/v1/admin/club-view`, { season }));
 	return response.json();
 }

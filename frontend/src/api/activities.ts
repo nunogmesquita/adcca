@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 /** How much of the regulation court a training has. */
 export type CourtShare = "FULL" | "HALF" | "THIRD" | "QUARTER";
@@ -83,10 +83,9 @@ export interface ActivityEnrolledAthlete {
 }
 
 export async function fetchAdminActivities(season?: string): Promise<AdminActivity[]> {
-	const url = season
-		? `${API_BASE_URL}/api/v1/admin/activities?season=${encodeURIComponent(season)}`
-		: `${API_BASE_URL}/api/v1/admin/activities`;
-	const response = await authFetch(url);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/activities`, { season }),
+	);
 	return response.json();
 }
 
@@ -143,11 +142,10 @@ export async function deleteActivity(
 	force = false,
 	confirm?: string,
 ): Promise<DeleteActivityResponse> {
-	const query = new URLSearchParams({ force: String(force) });
-	if (confirm) query.set("confirm", confirm);
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities/${id}?${query}`, {
-		method: "DELETE",
-	});
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/activities/${id}`, { force, confirm }),
+		{ method: "DELETE" },
+	);
 	return response.json();
 }
 
@@ -178,10 +176,10 @@ export async function createSport(name: string): Promise<string> {
 
 /** [confirm] is the sport's name typed back, needed when its activities have history. */
 export async function deleteSport(name: string, confirm?: string): Promise<void> {
-	const query = confirm ? `?${new URLSearchParams({ confirm })}` : "";
-	await authFetch(`${API_BASE_URL}/api/v1/admin/sports/${encodeURIComponent(name)}${query}`, {
-		method: "DELETE",
-	});
+	await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/sports/${encodeURIComponent(name)}`, { confirm }),
+		{ method: "DELETE" },
+	);
 }
 
 export async function fetchLevelsBySport(sport: string): Promise<string[]> {
@@ -247,10 +245,9 @@ export interface WhatsAppLinkItem {
 }
 
 export async function fetchWhatsAppLinks(season?: string): Promise<WhatsAppLinkItem[]> {
-	const url = season
-		? `${API_BASE_URL}/api/v1/admin/activities/whatsapp-links?season=${encodeURIComponent(season)}`
-		: `${API_BASE_URL}/api/v1/admin/activities/whatsapp-links`;
-	const response = await authFetch(url);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/activities/whatsapp-links`, { season }),
+	);
 	return response.json();
 }
 
@@ -280,9 +277,8 @@ export interface CalendarLinkItem {
 
 /** The active season's activities (or [season]'s) with their Google Calendar link. */
 export async function fetchCalendarLinks(season?: string): Promise<CalendarLinkItem[]> {
-	const query = season ? `?season=${encodeURIComponent(season)}` : "";
 	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/activities/calendar-links${query}`,
+		withQuery(`${API_BASE_URL}/api/v1/admin/activities/calendar-links`, { season }),
 	);
 	return response.json();
 }

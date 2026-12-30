@@ -1,7 +1,7 @@
 import { authFetch } from "./authFetch";
 import type { StaffFunctionEntry } from "./coachTeams";
 import type { DocumentInfo, DocumentType } from "./documents";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 /** A person's gender, as the API stores it. */
 export type Gender = "M" | "F";
@@ -151,7 +151,8 @@ export interface CoachTeam {
 
 /** The person's teams in [season]; the active season when it is left out. */
 export async function fetchCoachTeams(id: string, season?: string): Promise<CoachTeam[]> {
-	const query = season ? `?season=${encodeURIComponent(season)}` : "";
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/${id}/teams${query}`);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/coaches/${id}/teams`, { season }),
+	);
 	return response.json();
 }

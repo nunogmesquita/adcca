@@ -6,7 +6,7 @@ import type { AttendanceStatus } from "./coachAttendance";
 import type { TeamCalendar } from "./coachCalendar";
 import type { SeasonPlan, WeekPlan } from "./coachPlan";
 import type { UtPlan } from "./coachPlans";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 import { uploadThroughPresignedUrl } from "./presignedUpload";
 
 /** What a team's training dossier is made of. */
@@ -168,22 +168,19 @@ export type CertificationFileTarget =
 	| { file: "INJURIES" | "WEEK_MAP" | "WEEK_MAP_DONE"; season: string };
 
 const BASE = `${API_BASE_URL}/api/v1/admin/certification`;
-const seasonQuery = (season: string | null) =>
-	season ? `?season=${encodeURIComponent(season)}` : "";
 
 export async function fetchCertification(season: string | null): Promise<Certification> {
-	const response = await authFetch(`${BASE}${seasonQuery(season)}`);
+	const response = await authFetch(withQuery(BASE, { season }));
 	return response.json();
 }
 
 export async function fetchInjuryRegister(season: string): Promise<InjuryRegister> {
-	const response = await authFetch(`${BASE}/injuries${seasonQuery(season)}`);
+	const response = await authFetch(withQuery(`${BASE}/injuries`, { season }));
 	return response.json();
 }
 
 export async function fetchDossier(teamId: string, from: string, to: string): Promise<Dossier> {
-	const query = new URLSearchParams({ from, to });
-	const response = await authFetch(`${BASE}/teams/${teamId}/dossier?${query}`);
+	const response = await authFetch(withQuery(`${BASE}/teams/${teamId}/dossier`, { from, to }));
 	return response.json();
 }
 

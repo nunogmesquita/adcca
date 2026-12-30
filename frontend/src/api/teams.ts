@@ -1,6 +1,6 @@
 import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 // --- Types ---
 
@@ -107,10 +107,9 @@ export interface RosterEntryUpdate {
 // --- API functions ---
 
 export async function fetchTeams(sport: string, season?: string, level?: string): Promise<Team[]> {
-	const params = new URLSearchParams({ sport });
-	if (season) params.set("season", season);
-	if (level) params.set("level", level);
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/teams?${params}`);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/teams`, { sport, season, level }),
+	);
 	return response.json();
 }
 
@@ -126,11 +125,8 @@ export async function fetchAvailableAthletes(
 	level?: string,
 	season?: string,
 ): Promise<AvailableAthlete[]> {
-	const params = new URLSearchParams({ sport });
-	if (level) params.set("level", level);
-	if (season) params.set("season", season);
 	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/teams/available-athletes?${params}`,
+		withQuery(`${API_BASE_URL}/api/v1/admin/teams/available-athletes`, { sport, level, season }),
 	);
 	return response.json();
 }

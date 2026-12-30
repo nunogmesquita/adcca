@@ -2,6 +2,20 @@ import { t } from "@/i18n";
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
+/** [url] with the parameters that have a value; one that is missing, null or empty is left out. */
+export function withQuery(
+	url: string,
+	params: Record<string, string | number | boolean | null | undefined>,
+): string {
+	const query = new URLSearchParams();
+	for (const [key, value] of Object.entries(params)) {
+		if (value != null && value !== "") query.set(key, String(value));
+	}
+	// Not query.size: Safari has it only from version 17.
+	const text = query.toString();
+	return text ? `${url}?${text}` : url;
+}
+
 /**
  * A failed API call. The message is meant for the user (Portuguese). `code` is a stable reason the
  * server may add (for example NOT_A_COACH) for the UI to act on instead of parsing the message.

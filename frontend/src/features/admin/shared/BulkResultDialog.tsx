@@ -1,9 +1,9 @@
+import type { BulkResult } from "@/api/bulkDelete";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
-import type { BulkSummary } from "./runBulk";
 
 interface BulkResultDialogProps {
-	summary: BulkSummary;
+	summary: BulkResult;
 	labelOf: (id: string) => string;
 	onClose: () => void;
 }

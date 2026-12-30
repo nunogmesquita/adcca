@@ -1,7 +1,7 @@
 import { t } from "@/i18n";
 import { authFetch } from "./authFetch";
 import type { DiagramFrame } from "./coachMoves";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 import { type UploadedFile, uploadThroughPresignedUrl } from "./presignedUpload";
 
 export type UtPart = "INITIAL" | "MAIN" | "FINAL";
@@ -143,15 +143,16 @@ export type UploadedDiagram = UploadedFile;
 const BASE = `${API_BASE_URL}/api/v1/coach/exercises`;
 
 export async function fetchExercises(filters: ExerciseFilters = {}): Promise<ExerciseSummary[]> {
-	const params = new URLSearchParams();
-	if (filters.players != null) params.set("players", String(filters.players));
-	if (filters.authorId) params.set("authorId", filters.authorId);
-	if (filters.q?.trim()) params.set("q", filters.q.trim());
-	if (filters.sport) params.set("sport", filters.sport);
-	if (filters.goalkeeper != null) params.set("goalkeeper", String(filters.goalkeeper));
-	if (filters.favourite) params.set("favourite", "true");
-	const query = params.toString();
-	const response = await authFetch(query ? `${BASE}?${query}` : BASE);
+	const response = await authFetch(
+		withQuery(BASE, {
+			players: filters.players,
+			authorId: filters.authorId,
+			q: filters.q?.trim(),
+			sport: filters.sport,
+			goalkeeper: filters.goalkeeper,
+			favourite: filters.favourite || null,
+		}),
+	);
 	return response.json();
 }
 

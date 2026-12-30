@@ -1,6 +1,6 @@
 import { authFetch } from "./authFetch";
 import type { AttendanceRowInput, AttendanceSheet, GuestCandidate } from "./coachAttendance";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 /** A training of any team of the active season, on the admin's Presenças page. */
 export interface AdminTraining {
@@ -22,7 +22,7 @@ const trainingUrl = (teamId: string, eventId: string) =>
 
 /** Every team's trainings between two days (ISO dates, both included), earliest first. */
 export async function fetchTrainingsBetween(from: string, to: string): Promise<AdminTraining[]> {
-	return (await authFetch(`${BASE}/trainings?${new URLSearchParams({ from, to })}`)).json();
+	return (await authFetch(withQuery(`${BASE}/trainings`, { from, to }))).json();
 }
 
 /** The trainings up to today that nobody marked, latest first. */
@@ -57,6 +57,6 @@ export async function fetchAdminGuestCandidates(
 	teamId: string,
 	query: string,
 ): Promise<GuestCandidate[]> {
-	const q = encodeURIComponent(query);
-	return (await authFetch(`${BASE}/teams/${teamId}/guest-candidates?q=${q}`)).json();
+	const url = `${BASE}/teams/${teamId}/guest-candidates`;
+	return (await authFetch(withQuery(url, { q: query }))).json();
 }

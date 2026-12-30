@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 export interface PaymentRate {
 	paid: number;
@@ -84,17 +84,9 @@ export async function fetchFinancialDashboard(
 	to?: string,
 	season?: string,
 ): Promise<FinancialDashboard> {
-	const params = new URLSearchParams();
-	if (period) params.set("period", period);
-	if (from) params.set("from", from);
-	if (to) params.set("to", to);
-	if (season) params.set("season", season);
-
-	const qs = params.toString();
-	const url = qs
-		? `${API_BASE_URL}/api/v1/admin/dashboard/financial?${qs}`
-		: `${API_BASE_URL}/api/v1/admin/dashboard/financial`;
-	const response = await authFetch(url);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/dashboard/financial`, { period, from, to, season }),
+	);
 	return response.json();
 }
 
@@ -116,18 +108,15 @@ export async function fetchFinancialExport(
 	type?: "REVENUE" | "COST",
 	season?: string,
 ): Promise<FinancialExportRow[]> {
-	const params = new URLSearchParams();
-	if (period) params.set("period", period);
-	if (from) params.set("from", from);
-	if (to) params.set("to", to);
-	if (type) params.set("type", type);
-	if (season) params.set("season", season);
-
-	const qs = params.toString();
-	const url = qs
-		? `${API_BASE_URL}/api/v1/admin/dashboard/financial/export?${qs}`
-		: `${API_BASE_URL}/api/v1/admin/dashboard/financial/export`;
-	const response = await authFetch(url);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/dashboard/financial/export`, {
+			period,
+			from,
+			to,
+			type,
+			season,
+		}),
+	);
 	return response.json();
 }
 
@@ -144,19 +133,13 @@ export async function fetchFinancialReportPdf(
 	to?: string,
 	season?: string,
 ): Promise<Blob> {
-	const params = new URLSearchParams();
-	if (period) params.set("period", period);
-	if (from) params.set("from", from);
-	if (to) params.set("to", to);
-	if (season) params.set("season", season);
-
-	const qs = params.toString();
-	const url = qs
-		? `${API_BASE_URL}/api/v1/admin/dashboard/financial/report.pdf?${qs}`
-		: `${API_BASE_URL}/api/v1/admin/dashboard/financial/report.pdf`;
-	const response = await authFetch(url);
-	if (!response.ok) {
-		throw new Error(`HTTP ${response.status}`);
-	}
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/dashboard/financial/report.pdf`, {
+			period,
+			from,
+			to,
+			season,
+		}),
+	);
 	return response.blob();
 }

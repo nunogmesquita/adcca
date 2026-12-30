@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 /** How many trainings already held had a plan. */
 export interface Trained {
@@ -9,10 +9,6 @@ export interface Trained {
 const base = (teamId: string) => `${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/analysis`;
 
 export async function fetchTrained(teamId: string, from?: string, to?: string): Promise<Trained> {
-	const params = new URLSearchParams();
-	if (from) params.set("from", from);
-	if (to) params.set("to", to);
-	const query = params.size > 0 ? `?${params}` : "";
-	const response = await authFetch(`${base(teamId)}/trained${query}`);
+	const response = await authFetch(withQuery(`${base(teamId)}/trained`, { from, to }));
 	return response.json();
 }
