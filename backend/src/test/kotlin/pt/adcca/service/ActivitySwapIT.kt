@@ -13,6 +13,7 @@ import pt.adcca.model.Activity
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentOrigin
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
@@ -76,6 +77,16 @@ class ActivitySwapIT : IntegrationTestBase() {
         enrollmentService.addActivities(swap(current.athlete, cancelAnyway = true))
 
         assertThat(enrollmentRepository.findById(current.id!!).get().status).isEqualTo(EnrollmentStatus.CANCELLED)
+    }
+
+    @Test
+    fun `what a parent adds is recorded as made by the parent`() {
+        val (current, _, _) = setUpSwap()
+
+        enrollmentService.addActivities(swap(current.athlete, cancelAnyway = false))
+
+        val origins = submissionRepository.findByAthleteId(current.athlete.id!!).map { it.origin }
+        assertThat(origins).containsExactlyInAnyOrder(null, EnrollmentOrigin.PARENT)
     }
 
     @Test

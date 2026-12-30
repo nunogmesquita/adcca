@@ -35,6 +35,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentOrigin
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
@@ -324,6 +325,7 @@ class AdminEnrollmentServiceTest {
         assertEquals(pt.adcca.model.ConsentSource.PAPER, saved.firstValue.consentSource)
         assertEquals(false, saved.firstValue.consentsPending)
         assertEquals(false, saved.firstValue.consentImage)
+        assertEquals(EnrollmentOrigin.CLUB, saved.firstValue.origin)
         assertEquals(false, athlete.imageConsent)
     }
 

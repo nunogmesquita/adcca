@@ -18,6 +18,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.model.ConsentSource
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentOrigin
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
@@ -78,6 +79,7 @@ class AdminEnrollmentService(
         parent = parent,
         season = season,
         observations = request.observations.trimToNull(),
+        origin = EnrollmentOrigin.CLUB,
     ).also { submission ->
         // The club enrols only with the cancellation and data consents in hand, so they are recorded as
         // given (PAPER: taken by the club, not on a form). Image use is the admin's tick: a refusal

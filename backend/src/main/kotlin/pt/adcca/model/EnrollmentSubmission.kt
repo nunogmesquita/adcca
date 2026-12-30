@@ -51,6 +51,11 @@ class EnrollmentSubmission(
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,
 
+    /** Who made it; null when it was made before this was recorded. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20, updatable = false)
+    val origin: EnrollmentOrigin? = null,
+
     /** The form's key for this sign-up: a resend with the same key gets the first result back. */
     @Column(name = "idempotency_key", length = 64)
     var idempotencyKey: String? = null,
@@ -97,6 +102,9 @@ class EnrollmentSubmission(
         const val CONSENT_POLICY_VERSION = "2026-11"
     }
 }
+
+/** Who made an enrolment: the parent (public form, renewal, portal) or the club, for them. */
+enum class EnrollmentOrigin { PARENT, CLUB }
 
 /** Where a guardian's consents were given. */
 enum class ConsentSource { FORM, PAPER, PORTAL }
