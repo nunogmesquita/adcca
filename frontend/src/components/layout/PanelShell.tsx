@@ -138,7 +138,8 @@ export function PanelShell({
 					</div>
 				</header>
 
-				<main className="flex-1 p-4 pb-24 sm:p-6 md:pb-6 lg:p-8 lg:pb-8">
+				{/* Below md the tab bar covers the foot of the page, so its padding clears it. */}
+				<main className="flex-1 p-4 pb-24 sm:px-6 sm:pt-6 md:pb-6 lg:p-8">
 					{banner}
 					{children}
 				</main>
