@@ -66,7 +66,6 @@ import {
 import { type LivePlayer, playersById, toLivePlayers } from "../live/livePlayers";
 import { liveStore } from "../live/liveQueue";
 import { playersOf } from "../live/liveStats";
-import { handResultToLive } from "../live/resultChoice";
 import {
 	type Change,
 	keeperAfter,
@@ -109,7 +108,6 @@ export function LiveGamePage() {
 	const [askFinish, setAskFinish] = useState(false);
 	const [askResult, setAskResult] = useState(false);
 	const [offerInjuries, setOfferInjuries] = useState(false);
-	const [choosing, setChoosing] = useState(false);
 	const navigate = useNavigate();
 	const autoPaused = useRef<number | null>(null);
 	// Hooks come before the early returns; what a drop does is set further down, each render.
@@ -734,23 +732,16 @@ export function LiveGamePage() {
 					}}
 				/>
 
-				<ResultChoiceDialog
-					open={askResult}
-					typed={{ us: game.result.goalsFor ?? 0, them: game.result.goalsAgainst ?? 0 }}
-					live={score}
-					saving={choosing}
-					onKeepTyped={() => setAskResult(false)}
-					onUseLive={async () => {
-						setChoosing(true);
-						try {
-							await handResultToLive(teamId, event.id);
-							await reload();
-						} finally {
-							setChoosing(false);
-							setAskResult(false);
-						}
-					}}
-				/>
+				{askResult && (
+					<ResultChoiceDialog
+						teamId={teamId}
+						eventId={event.id}
+						typed={game.result}
+						live={score}
+						onLiveUsed={reload}
+						onClose={() => setAskResult(false)}
+					/>
+				)}
 
 				{offerInjuries && !askResult && (
 					<GameInjuryOffer

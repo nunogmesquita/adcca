@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { TeamEvent, TeamEventInput } from "@/api/coachCalendar";
-import { CheckboxField } from "@/components/form/CheckboxField";
 import { Field } from "@/components/form/Field";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -10,6 +9,7 @@ import { t } from "@/i18n";
 import { dayTitle } from "@/utils/dateUtils";
 import { trainingDay } from "../attendance/trainings";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
+import { type Repeat, RepeatWeekly, repeatProblem } from "./RepeatWeekly";
 
 const LOCATION_MAX = 255;
 
@@ -59,13 +59,11 @@ export function TrainingDialog({
 	const [location, setLocation] = useState(
 		training ? (training.location ?? "") : defaults.location,
 	);
-	const [repeat, setRepeat] = useState(false);
-	const [until, setUntil] = useState(defaults.repeatUntil);
+	const [repeat, setRepeat] = useState<Repeat>({ on: false, until: defaults.repeatUntil });
 	const deletion = useQuestion<TeamEvent>();
 
 	const endsBeforeStart = start !== "" && end !== "" && end <= start;
-	const untilBeforeDate = repeat && until !== "" && date !== "" && until < date;
-	const incomplete = !date || !start || !end || (repeat && !until);
+	const incomplete = !date || !start || !end;
 
 	const save = () =>
 		onSave({
@@ -77,7 +75,7 @@ export function TrainingDialog({
 			notes: training?.notes ?? null,
 			version: training?.version,
 			...(training ? { scope: "ONE" as const } : {}),
-			...(repeat ? { repeatWeeklyUntil: until } : {}),
+			...(repeat.on ? { repeatWeeklyUntil: repeat.until } : {}),
 		});
 
 	return (
@@ -85,7 +83,7 @@ export function TrainingDialog({
 			<FormDialog
 				title={t(training ? "coach.trainings.edit" : "coach.trainings.add")}
 				submitLabel={t(training ? "coach.trainings.saveChanges" : "coach.trainings.create")}
-				submitDisabled={incomplete || endsBeforeStart || untilBeforeDate}
+				submitDisabled={incomplete || endsBeforeStart || repeatProblem(repeat, date) !== null}
 				onSubmit={save}
 				onClose={onClose}
 				footerStart={
@@ -135,28 +133,7 @@ export function TrainingDialog({
 						onChange={setLocation}
 						maxLength={LOCATION_MAX}
 					/>
-					{!training && (
-						<CheckboxField
-							label={t("coach.calendar.repeatWeekly")}
-							checked={repeat}
-							onChange={setRepeat}
-						/>
-					)}
-					{repeat && (
-						<Field
-							label={t("coach.calendar.repeatUntil")}
-							type="date"
-							value={until}
-							min={date}
-							onChange={setUntil}
-							required
-						/>
-					)}
-					{untilBeforeDate && (
-						<p role="alert" className="text-xs text-status-danger-text">
-							{t("coach.calendar.repeatUntilBefore")}
-						</p>
-					)}
+					{!training && <RepeatWeekly repeat={repeat} date={date} onChange={setRepeat} />}
 				</div>
 			</FormDialog>
 			{deletion.asked && (

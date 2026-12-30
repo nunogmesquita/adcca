@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 import { positionLabel } from "@/utils/playerPosition";
+import { describeLine } from "../eventText";
 import { isClockEvent, type LiveEvent } from "../liveGame";
 import { isKeeper, type LivePlayer, playerLabel } from "../livePlayers";
 import type { SyncState } from "../useLiveGame";
@@ -121,27 +122,6 @@ export function SyncBadge({ state, pending }: Readonly<{ state: SyncState; pendi
 	);
 }
 
-/** One line of the log in words: "12' ADCCA Golo (Jogada) · Ana". */
-export function describeLine(
-	e: LiveEvent,
-	players: readonly LivePlayer[],
-	teamName: string,
-	opponent: string,
-): string {
-	const names = new Map(players.map((p) => [p.id, p.name]));
-	const parts = [
-		`${Math.floor(e.second / 60)}'`,
-		e.team ? (e.team === "US" ? teamName : opponent) : "",
-		t(`coach.live.event.${e.type}`),
-	];
-	if (e.outcome) parts.push(`(${t(`coach.live.outcome.${e.outcome as "JOGADA"}`)})`);
-	else if (e.type === "GOAL") parts.push(`(${t("coach.live.toComplete")})`);
-	if (e.details?.tactic) parts.push(e.details.tactic);
-	if (e.athleteId) parts.push(`· ${names.get(e.athleteId) ?? ""}`);
-	if (e.athleteInId) parts.push(`→ ${names.get(e.athleteInId) ?? ""}`);
-	return parts.filter(Boolean).join(" ");
-}
-
 interface RecentEventsProps {
 	readonly events: readonly LiveEvent[];
 	readonly players: readonly LivePlayer[];
@@ -195,7 +175,7 @@ export function RecentEvents({
 							{faces.map((p) => (
 								<PlayerFace key={p.id} player={p} size="xxs" />
 							))}
-							<span className="min-w-0">{describeLine(e, players, teamName, opponent)}</span>
+							<span className="min-w-0">{describeLine(e, { players, teamName, opponent })}</span>
 						</li>
 					);
 				})}

@@ -30,6 +30,7 @@ import {
 } from "../calendar/gameForm";
 import { DeleteEventConfirm } from "./DeleteEventConfirm";
 import { GameFields } from "./GameFields";
+import { type Repeat, RepeatWeekly, repeatProblem } from "./RepeatWeekly";
 import { SeriesScopeDialog } from "./SeriesScopeDialog";
 
 const TITLE_MAX = 120;
@@ -109,8 +110,7 @@ export function EventDialog({
 	const [game, setGame] = useState<GameForm>(() =>
 		event?.game ? toGameForm(event.game) : emptyGameForm(defaults.competitionId ?? ""),
 	);
-	const [repeat, setRepeat] = useState(false);
-	const [until, setUntil] = useState(defaults.repeatUntil ?? "");
+	const [repeat, setRepeat] = useState<Repeat>({ on: false, until: defaults.repeatUntil ?? "" });
 	/** Which events of its weekly series a change, or the deletion, reaches; null for neither. */
 	const change = useQuestion<TeamEvent, SeriesScope | null>();
 	const deletion = useQuestion<TeamEvent, SeriesScope | null>();
@@ -118,12 +118,12 @@ export function EventDialog({
 	// A game only has a start time.
 	const isGame = type === "GAME";
 	// Only a new event other than a game can repeat; one already in a series is changed through it.
-	const repeating = !event && !isGame && repeat;
+	const canRepeat = !event && !isGame;
+	const cantRepeat = canRepeat ? repeatProblem(repeat, date) : null;
 	const endsBeforeStart = !isGame && start !== "" && end !== "" && end <= start;
-	const untilBeforeDate = repeating && until !== "" && date !== "" && until < date;
 	const incomplete =
 		date === "" ||
-		(repeating && until === "") ||
+		cantRepeat === "missing" ||
 		(start === "" && !(isGame && timeTbd)) ||
 		(!isGame && end === "") ||
 		(isGame && gameProblem(game, setScores) !== null);
@@ -144,7 +144,7 @@ export function EventDialog({
 			notes: notes.trim() || null,
 			version: event?.version,
 			...(isGame ? { timeTbd, game: toGameDetails(gameToSave(), setScores) } : {}),
-			...(repeating ? { repeatWeeklyUntil: until } : {}),
+			...(canRepeat && repeat.on ? { repeatWeeklyUntil: repeat.until } : {}),
 		};
 		if (!event?.seriesId || isGame) return onSave(input);
 		const scope = await change.ask(event);
@@ -190,30 +190,7 @@ export function EventDialog({
 					{t("coach.calendar.eventEndBeforeStart")}
 				</p>
 			)}
-			{!event && !isGame && (
-				<>
-					<CheckboxField
-						label={t("coach.calendar.repeatWeekly")}
-						checked={repeat}
-						onChange={setRepeat}
-					/>
-					{repeat && (
-						<Field
-							label={t("coach.calendar.repeatUntil")}
-							type="date"
-							value={until}
-							min={date}
-							onChange={setUntil}
-							required
-						/>
-					)}
-					{untilBeforeDate && (
-						<p role="alert" className="text-xs text-status-danger-text">
-							{t("coach.calendar.repeatUntilBefore")}
-						</p>
-					)}
-				</>
-			)}
+			{canRepeat && <RepeatWeekly repeat={repeat} date={date} onChange={setRepeat} />}
 			{isGame ? (
 				<CheckboxField label={t("games.timeTbd")} checked={timeTbd} onChange={setTimeTbd} />
 			) : (
@@ -232,7 +209,7 @@ export function EventDialog({
 			<FormDialog
 				title={event ? t("coach.calendar.eventEdit") : (newTitle ?? t("coach.calendar.eventNew"))}
 				submitLabel={t("coach.calendar.eventSave")}
-				submitDisabled={endsBeforeStart || untilBeforeDate || (incomplete && !isGame)}
+				submitDisabled={endsBeforeStart || cantRepeat === "before" || (incomplete && !isGame)}
 				check={() => {
 					setTried(true);
 					return incomplete ? validationMessages.formHasErrors : null;

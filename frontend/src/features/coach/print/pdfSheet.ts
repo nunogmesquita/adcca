@@ -7,6 +7,16 @@ const BAND_GAP = 3;
 const BAND_SIZE = 17;
 /** Where text of a size starts so it sits in the middle of the band. */
 const middle = (top: number, size: number) => top + (BAND_HEIGHT - size * 0.35) / 2;
+
+type Point = readonly [number, number];
+
+/** jsPDF draws a line as the steps from each point to the next. */
+const steps = (points: readonly Point[]): [number, number][] =>
+	points.slice(1).map(([x, y], i) => {
+		const [fromX, fromY] = points[i] as Point;
+		return [x - fromX, y - fromY];
+	});
+
 const FAMILY: Record<SheetFont, [string, string]> = {
 	body: ["Hanken", "normal"],
 	bold: ["Hanken", "bold"],
@@ -88,40 +98,20 @@ export async function pdfSheet(landscape: boolean, assets: A4Assets): Promise<A4
 			pdf.circle(cx, cy, r, fill && stroke ? "FD" : fill ? "F" : "S");
 		},
 		polygon(points, fill) {
-			const [first, ...rest] = points;
-			if (!first || rest.length < 2) return;
+			const [first] = points;
+			if (!first || points.length < 3) return;
 			pdf.setFillColor(fill);
-			pdf.lines(
-				rest.map((p, i) => {
-					const prev = points[i] ?? first;
-					return [p[0] - prev[0], p[1] - prev[1]];
-				}),
-				first[0],
-				first[1],
-				[1, 1],
-				"F",
-				true,
-			);
+			pdf.lines(steps(points), first[0], first[1], [1, 1], "F", true);
 		},
 		polyline(points, color, lineWidth, dash, closed) {
-			const [first, ...rest] = points;
-			if (!first || rest.length < 1) return;
+			const [first] = points;
+			if (!first || points.length < 2) return;
 			pdf.setDrawColor(color);
 			pdf.setLineWidth(lineWidth);
 			pdf.setLineCap(dash ? "butt" : "round");
 			pdf.setLineJoin("round");
 			if (dash) pdf.setLineDashPattern([...dash], 0);
-			pdf.lines(
-				rest.map((p, i) => {
-					const prev = points[i] ?? first;
-					return [p[0] - prev[0], p[1] - prev[1]];
-				}),
-				first[0],
-				first[1],
-				[1, 1],
-				"S",
-				Boolean(closed),
-			);
+			pdf.lines(steps(points), first[0], first[1], [1, 1], "S", Boolean(closed));
 			if (dash) pdf.setLineDashPattern([], 0);
 			pdf.setLineCap("butt");
 		},

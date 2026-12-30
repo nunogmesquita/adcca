@@ -7,6 +7,7 @@ import type { LivePlayer } from "../livePlayers";
 import { INTERVAL_EVENTS, intervalCounts, type PlayerLine, statsOf } from "../liveStats";
 import { type StatOverrides, timeoutCount, withOverrides } from "../statOverrides";
 import { PlayerFace } from "./PlayerFace";
+import { TeamsTable } from "./TeamsTable";
 
 type Scope = "game" | "h1" | "h2";
 
@@ -90,7 +91,7 @@ export function GameStatsView({
 		return (
 			<section aria-label={title}>
 				<h3 className="mb-2 text-sm font-semibold text-on-surface">{title}</h3>
-				<StatTable
+				<TeamsTable
 					rows={present.map((k) => [
 						t(`coach.live.outcome.${k as "JOGADA"}`),
 						us[k] ?? 0,
@@ -117,7 +118,7 @@ export function GameStatsView({
 				value={scope}
 				onChange={setScope}
 			/>
-			<StatTable rows={rows} teamName={teamName} opponent={opponent} />
+			<TeamsTable rows={rows} teamName={teamName} opponent={opponent} />
 			{scope === "game" && Object.keys(overrides).length > 0 && (
 				<p className="text-xs text-text-light">{t("coach.stats.someCorrected")}</p>
 			)}
@@ -225,51 +226,6 @@ export function GameStatsView({
 					)}
 				</>
 			)}
-		</div>
-	);
-}
-
-function StatTable({
-	rows,
-	teamName,
-	opponent,
-}: Readonly<{
-	rows: readonly [string, string | number, string | number][];
-	teamName: string;
-	opponent: string;
-}>) {
-	return (
-		<div className="overflow-x-auto rounded-lg border border-border bg-surface">
-			<table className="w-full text-sm">
-				<thead className="bg-surface-container text-xs">
-					<tr>
-						<th
-							scope="col"
-							className="w-1/3 px-3 py-2 text-center font-semibold text-status-success-text"
-						>
-							{teamName}
-						</th>
-						<th scope="col" className="px-3 py-2" />
-						<th
-							scope="col"
-							className="w-1/3 px-3 py-2 text-center font-semibold text-status-danger-text"
-						>
-							{opponent}
-						</th>
-					</tr>
-				</thead>
-				<tbody className="divide-y divide-border">
-					{rows.map(([label, us, them]) => (
-						<tr key={label}>
-							<td className="px-3 py-2 text-center font-semibold tabular-nums">{us}</td>
-							<th scope="row" className="px-3 py-2 text-center font-normal text-text-light">
-								{label}
-							</th>
-							<td className="px-3 py-2 text-center font-semibold tabular-nums">{them}</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
 		</div>
 	);
 }

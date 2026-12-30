@@ -1,7 +1,9 @@
-import { type SortableColumn, SortableTable } from "@/components/table/SortableTable";
+import type { SortableColumn } from "@/components/table/SortableTable";
 import { t } from "@/i18n";
+import { TeamsTable } from "../live/components/TeamsTable";
 import { per40, percent, type SeasonPlayer, type SeasonTotals } from "../live/seasonStats";
 import { type PlayerFace, PlayerName } from "./PlayerName";
+import { SeasonPlayers, Tile } from "./SeasonParts";
 
 interface SeasonStatsViewProps {
 	readonly totals: SeasonTotals;
@@ -111,64 +113,10 @@ export function SeasonStatsView({
 
 			<section aria-label={t("coach.season.team")}>
 				<h3 className="mb-2 text-sm font-semibold text-on-surface">{t("coach.season.team")}</h3>
-				<div className="overflow-x-auto rounded-lg border border-border bg-surface">
-					<table className="w-full text-sm">
-						<thead className="bg-surface-container text-xs">
-							<tr>
-								<th
-									scope="col"
-									className="w-1/3 px-3 py-2 text-center font-semibold text-status-success-text"
-								>
-									{teamName}
-								</th>
-								<th scope="col" className="px-3 py-2" />
-								<th
-									scope="col"
-									className="w-1/3 px-3 py-2 text-center font-semibold text-status-danger-text"
-								>
-									{t("coach.season.opponents")}
-								</th>
-							</tr>
-						</thead>
-						<tbody className="divide-y divide-border">
-							{rows.map(([label, us, them]) => (
-								<tr key={label}>
-									<td className="px-3 py-2 text-center font-semibold tabular-nums">{us}</td>
-									<th scope="row" className="px-3 py-2 text-center font-normal text-text-light">
-										{label}
-									</th>
-									<td className="px-3 py-2 text-center font-semibold tabular-nums">{them}</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
+				<TeamsTable teamName={teamName} opponent={t("coach.season.opponents")} rows={rows} />
 			</section>
 
-			{players.length > 0 && (
-				<section aria-label={t("coach.season.players")}>
-					<h3 className="mb-2 text-sm font-semibold text-on-surface">
-						{t("coach.season.players")}
-					</h3>
-					<SortableTable
-						label={t("coach.season.players")}
-						rows={players}
-						rowKey={(p) => p.athleteId}
-						sortBy="minutes"
-						columns={columns}
-					/>
-				</section>
-			)}
-		</div>
-	);
-}
-
-/** One number of the season, large, with what it counts. */
-export function Tile({ label, value }: Readonly<{ label: string; value: string }>) {
-	return (
-		<div className="rounded-xl border border-border bg-surface p-4">
-			<p className="font-display text-3xl leading-none tabular-nums text-on-surface">{value}</p>
-			<p className="mt-1 text-xs text-text-light">{label}</p>
+			<SeasonPlayers players={players} sortBy="minutes" columns={columns} />
 		</div>
 	);
 }

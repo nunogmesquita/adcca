@@ -14,7 +14,7 @@ import { benchChoices } from "../print/playbookChoices";
 import { useGame } from "../teams/GameContext";
 import { useTeamContext } from "../teams/TeamContext";
 import { CadernoMovePicker } from "./components/CadernoMovePicker";
-import { MoveThumb } from "./components/MoveThumb";
+import { MoveLine } from "./components/MoveLine";
 
 /** A game's plan: what the opponent does, and the caderno's moves for this game with a note each. */
 export function GamePlanPage() {
@@ -116,15 +116,7 @@ export function GamePlanPage() {
 								className="rounded-xl border border-outline-variant bg-surface p-3"
 							>
 								<div className="flex items-center gap-3">
-									<span className="w-28 shrink-0">
-										<MoveThumb move={entry.move} />
-									</span>
-									<span className="min-w-0 flex-1">
-										{entry.chapter ? (
-											<span className="block text-sm text-on-surface-variant">{entry.chapter}</span>
-										) : null}
-										<span className="block text-base font-bold">{entry.move.title}</span>
-									</span>
+									<MoveLine entry={entry} />
 									{!readOnly && (
 										<button
 											type="button"

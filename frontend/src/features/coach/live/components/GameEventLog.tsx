@@ -8,6 +8,7 @@ import { FormDialog } from "@/components/ui/FormDialog";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
+import { describeLine, momentText } from "../eventText";
 import {
 	firstHalfSeconds,
 	isClockEvent,
@@ -61,25 +62,18 @@ export function GameEventLog({
 	const change = useAction(t("coach.stats.correctionError"));
 	// Read-only: the lines show, with no way to change them.
 	const readOnly = useReadOnly();
-	const names = new Map(players.map((p) => [p.id, p.name]));
 	const lines = sortEvents(events).filter((e) => !isClockEvent(e.type));
 	const firstHalf = firstHalfSeconds(sortEvents(events), halfMinutes);
 
 	const describe = (e: LiveEvent) => {
-		const parts = [
-			`${e.half}.ª ${Math.floor(e.second / 60)}'${String(e.second % 60).padStart(2, "0")}`,
-			e.team ? (e.team === "US" ? teamName : opponent) : "",
-			t(`coach.live.event.${e.type}`),
-		];
-		if (e.outcome) parts.push(`(${t(`coach.live.outcome.${e.outcome as "JOGADA"}`)})`);
-		if (e.athleteId) parts.push(`· ${names.get(e.athleteId) ?? ""}`);
-		if (e.athleteInId) parts.push(`→ ${names.get(e.athleteInId) ?? ""}`);
-		if (videoKickoff != null) {
-			parts.push(
-				`[${t("coach.media.videoTime")} ${formatVideoTime(videoSecond(e.half, e.second, firstHalf, videoKickoff))}]`,
-			);
-		}
-		return parts.filter(Boolean).join(" ");
+		const line = describeLine(
+			e,
+			{ players, teamName, opponent },
+			`${e.half}.ª ${momentText(e.second)}`,
+		);
+		if (videoKickoff == null) return line;
+		const at = formatVideoTime(videoSecond(e.half, e.second, firstHalf, videoKickoff));
+		return `${line} [${t("coach.media.videoTime")} ${at}]`;
 	};
 
 	return (

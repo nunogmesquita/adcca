@@ -2,6 +2,7 @@ import { csvCell } from "@/components/table/csv";
 import { t } from "@/i18n";
 import { downloadBlob, safeName } from "@/utils/pdfUtils";
 import { hourText, lisbonParts } from "../calendar/calendarDates";
+import { momentText, outcomeText, sideName } from "./eventText";
 import type { LiveEvent } from "./liveGame";
 import type { LivePlayer } from "./livePlayers";
 import type { ArchivedLog } from "./liveQueue";
@@ -22,10 +23,10 @@ export function logCsv(
 	const rows = lines.map((e) =>
 		[
 			String(e.half),
-			`${Math.floor(e.second / 60)}'${String(e.second % 60).padStart(2, "0")}`,
-			e.team ? (e.team === "US" ? teamName : opponent) : "",
+			momentText(e.second),
+			sideName(e.team, { teamName, opponent }),
 			t(`coach.live.event.${e.type}`),
-			e.outcome ? t(`coach.live.outcome.${e.outcome as "JOGADA"}`) : "",
+			outcomeText(e.outcome),
 			name(e.athleteId),
 			name(e.athleteInId),
 			e.recordedAt,

@@ -1,8 +1,8 @@
-import { type SortableColumn, SortableTable } from "@/components/table/SortableTable";
+import type { SortableColumn } from "@/components/table/SortableTable";
 import { t } from "@/i18n";
 import type { ResultsPlayer, ResultsTotals } from "../live/resultsSeason";
 import { type PlayerFace, PlayerName } from "./PlayerName";
-import { Tile } from "./SeasonStatsView";
+import { SeasonPlayers, Tile } from "./SeasonParts";
 
 interface ResultsSeasonViewProps {
 	readonly totals: ResultsTotals;
@@ -52,20 +52,7 @@ export function ResultsSeasonView({
 				/>
 			</div>
 
-			{players.length > 0 && (
-				<section aria-label={t("coach.season.players")}>
-					<h3 className="mb-2 text-sm font-semibold text-on-surface">
-						{t("coach.season.players")}
-					</h3>
-					<SortableTable
-						label={t("coach.season.players")}
-						rows={players}
-						rowKey={(p) => p.athleteId}
-						sortBy="played"
-						columns={columns}
-					/>
-				</section>
-			)}
+			<SeasonPlayers players={players} sortBy="played" columns={columns} />
 		</div>
 	);
 }
