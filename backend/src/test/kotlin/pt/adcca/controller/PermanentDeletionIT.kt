@@ -376,6 +376,31 @@ class PermanentDeletionIT : IntegrationTestBase() {
         assertEquals(FULL_ATTENDANCE, attendance(kept))
     }
 
+    @Test
+    fun `what was typed about whoever was erased before goes too, and only theirs`() {
+        val erased = athleteRepository.saveAndFlush(athlete(parent()).apply { anonymizedAt = Instant.now() })
+        val archived = athlete(parent())
+        val erasedParent = parentRepository.saveAndFlush(parent().apply { anonymizedAt = Instant.now() })
+        val archivedParent = parent()
+        val training = training()
+        val ofErased = typedReasons(erased.parent, erased) to attend(training, erased)
+        val ofArchived = typedReasons(archived.parent, archived) to attend(training, archived)
+        val ofErasedParent = parentReasons(erasedParent)
+        val ofArchivedParent = parentReasons(archivedParent)
+
+        jdbc.execute(
+            ClassPathResource("db/migration/V107__erase_typed_reasons_left_behind.sql")
+                .getContentAsString(Charsets.UTF_8),
+        )
+
+        assertEquals(ERASED_REASONS, read(ofErased.first))
+        assertEquals(ERASED_ATTENDANCE, attendance(ofErased.second))
+        assertEquals(ERASED_PARENT_REASONS, read(ofErasedParent))
+        assertEquals(TYPED_REASONS, read(ofArchived.first))
+        assertEquals(FULL_ATTENDANCE, attendance(ofArchived.second))
+        assertEquals(TYPED_PARENT_REASONS, read(ofArchivedParent))
+    }
+
     /** One sign-up for Colónias and one for Férias Desportivas, with everything they hold about the child. */
     private fun campSignUps(parent: Parent, athlete: Athlete?, status: String): Pair<UUID, UUID> {
         val stamp = System.nanoTime()
