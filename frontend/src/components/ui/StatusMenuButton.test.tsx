@@ -26,14 +26,13 @@ function show(stacked = false) {
 			stacked={stacked}
 		/>,
 	);
-	return { onPick, button: screen.getByRole("button", { name: /^EMD/ }) };
+	return { onPick, button: screen.getByRole("button", { name: "EMD Por fazer" }) };
 }
 
 describe("StatusMenuButton", () => {
 	it("shows the state, and saves another one as soon as it is picked", async () => {
 		const user = userEvent.setup();
 		const { onPick, button } = show();
-		expect(button).toHaveTextContent("Por fazer");
 		expect(screen.queryByText("Exame médico-desportivo")).toBeNull();
 
 		await user.click(button);

@@ -48,6 +48,7 @@ import {
 import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
 import { AvailabilityPanel } from "@/features/coach/components/AvailabilityPanel";
 import { SeasonPaperwork } from "@/features/coach/components/SeasonPaperwork";
+import { EMD, MODELO2 } from "@/features/coach/physical/paperwork";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
 import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
@@ -69,6 +70,7 @@ import { AttendanceSection } from "./components/AttendanceSection";
 import { ChangeGuardianDialog } from "./components/ChangeGuardianDialog";
 import { CoGuardianSection } from "./components/CoGuardianSection";
 import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
+import { PaperworkMenu } from "./components/PaperworkMenu";
 import { SiblingsSection } from "./components/SiblingsSection";
 import { TeamsSection } from "./components/TeamsSection";
 
@@ -336,19 +338,21 @@ export function AthleteDetailPage() {
 		<>
 			<Button
 				variant="outline"
+				size="sm"
 				onClick={() => navigate(`${panelBase}/inscricoes?athleteId=${athleteId}`)}
 			>
 				{t("admin.athletes.enroll")}
 			</Button>
-			<Button variant="outline" onClick={() => setShowGuardianDialog(true)}>
+			<Button variant="outline" size="sm" onClick={() => setShowGuardianDialog(true)}>
 				{t("admin.athletes.guardian.open")}
 			</Button>
-			<Button variant="outline" onClick={() => setShowDocumentsDialog(true)}>
+			<Button variant="outline" size="sm" onClick={() => setShowDocumentsDialog(true)}>
 				{t("admin.athletes.documentsBundle.open")}
 			</Button>
 			{canRequestCc && (
 				<Button
 					variant="outline"
+					size="sm"
 					onClick={askForCc}
 					loading={ccSending}
 					loadingText={t("admin.athletes.ccRequest.sending")}
@@ -356,6 +360,13 @@ export function AthleteDetailPage() {
 					{ccRequestLabel}
 				</Button>
 			)}
+		</>
+	);
+
+	const paperworkMenus = (stacked: boolean) => (
+		<>
+			<PaperworkMenu paperwork={EMD} athleteId={athleteId} stacked={stacked} />
+			<PaperworkMenu paperwork={MODELO2} athleteId={athleteId} stacked={stacked} />
 		</>
 	);
 
@@ -396,6 +407,7 @@ export function AthleteDetailPage() {
 			error={error}
 			extraActions={extraActions}
 			menuActions={menuActions}
+			pinnedActions={isArchived ? undefined : paperworkMenus}
 		>
 			{isErased && (
 				<Alert tone="info" className="mb-6">
@@ -538,8 +550,8 @@ export function AthleteDetailPage() {
 				</DetailSection>
 			)}
 
-			{/* This season's paperwork, for athletes on teams that ask for it. */}
-			{!isArchived && <SeasonPaperwork athleteId={athleteId} />}
+			{/* The admin has it as buttons at the top. */}
+			{readOnly && !isArchived && <SeasonPaperwork athleteId={athleteId} />}
 
 			<DetailSection title={t("admin.athletes.sections.enrollmentHistory")}>
 				<EnrollmentHistorySection

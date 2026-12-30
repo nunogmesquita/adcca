@@ -65,13 +65,13 @@ export function StatusMenuButton<S extends string>({
 			>
 				{stacked ? (
 					<span className="flex min-w-0 flex-1 flex-col text-left">
-						<span className="text-xs font-normal text-text-light">{label}</span>
+						<span className="text-xs font-normal text-text-light">{label}</span>{" "}
 						<span className={current && TONE_TEXT[current.tone]}>{current?.label}</span>
 					</span>
 				) : (
 					<>
-						{label}
-						{current && <Badge variant={TONE_BADGE[current.tone]}>{current.label}</Badge>}
+						{/* The space is for the button's name, read out as "EMD Por fazer". */}
+						{label} {current && <Badge variant={TONE_BADGE[current.tone]}>{current.label}</Badge>}
 					</>
 				)}
 				<Icon name={ICONS.expand} />

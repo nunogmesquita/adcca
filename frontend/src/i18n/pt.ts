@@ -6385,6 +6385,7 @@ export const pt = {
 			},
 			emd: {
 				title: "Exame médico-desportivo",
+				short: "EMD",
 				states: {
 					TODO: "Por fazer",
 					UNSIGNED: "Feito, falta assinatura",
@@ -6396,6 +6397,7 @@ export const pt = {
 			},
 			modelo2: {
 				title: "Modelo 2",
+				short: "Modelo 2",
 				states: {
 					PENDING: "Por entregar",
 					DELIVERED: "Entregue",

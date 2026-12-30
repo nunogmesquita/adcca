@@ -152,6 +152,15 @@ vi.mock("@/api/suspensions", async (importOriginal) => ({
 	fetchSuspensionsByParent: vi.fn().mockResolvedValue([]),
 }));
 
+const asCoach = () =>
+	render(
+		<PanelBaseProvider base="/treinador">
+			<ReadOnlyProvider readOnly>
+				<AthleteDetailPage />
+			</ReadOnlyProvider>
+		</PanelBaseProvider>,
+	);
+
 describe("AthleteDetailPage", () => {
 	afterEach(() => cleanup());
 
@@ -188,13 +197,13 @@ describe("AthleteDetailPage", () => {
 		});
 	});
 
-	it("lets the admin set this season's EMD", async () => {
+	it("lets the admin set this season's EMD from a button at the top", async () => {
 		emdApi.saveEmd.mockResolvedValue({ applies: true, status: "DONE", season: "2026/2027" });
 		render(<AthleteDetailPage />);
-		const panel = await screen.findByRole("region", { name: "Exame médico-desportivo" });
-		expect(within(panel).getByText("EMD em falta")).toBeInTheDocument();
-		await userEvent.click(within(panel).getByRole("radio", { name: "Feito" }));
+		await userEvent.click(await screen.findByRole("button", { name: "EMD Por fazer" }));
+		await userEvent.click(screen.getByRole("button", { name: "Feito" }));
 		expect(emdApi.saveEmd).toHaveBeenCalledWith("ath-1", { status: "DONE" });
+		expect(screen.queryByRole("region", { name: "Exame médico-desportivo" })).toBeNull();
 	});
 
 	it("lets the admin mark this season's Modelo 2 handed in", async () => {
@@ -204,21 +213,34 @@ describe("AthleteDetailPage", () => {
 			season: "2026/2027",
 		});
 		render(<AthleteDetailPage />);
-		const panel = await screen.findByRole("region", { name: "Modelo 2" });
-		expect(within(panel).getByText("Modelo 2 em falta")).toBeInTheDocument();
-		await userEvent.click(within(panel).getByRole("radio", { name: "Entregue" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Modelo 2 Por entregar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Entregue" }));
 		expect(emdApi.saveModelo2).toHaveBeenCalledWith("ath-1", { status: "DELIVERED" });
-		expect(await within(panel).findByText("Modelo 2 entregue")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Modelo 2 Entregue" })).toBeInTheDocument();
 	});
 
-	const asCoach = () =>
-		render(
-			<PanelBaseProvider base="/treinador">
-				<ReadOnlyProvider readOnly>
-					<AthleteDetailPage />
-				</ReadOnlyProvider>
-			</PanelBaseProvider>,
-		);
+	it("offers neither for an archived athlete, who has to be restored first", async () => {
+		mockFetchAthleteById.mockResolvedValue({ ...baseAthlete, deletedAt: "2026-12-01T10:00:00Z" });
+		render(<AthleteDetailPage />);
+		expect(await screen.findByRole("button", { name: "Repor" })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /^(EMD|Modelo 2)/ })).toBeNull();
+		expect(emdApi.fetchEmd).not.toHaveBeenCalled();
+	});
+
+	it("keeps both as cards on the coach's page", async () => {
+		emdApi.fetchAvailability.mockResolvedValue({
+			allSeasons: true,
+			canEdit: true,
+			injury: null,
+			attendance: { sessions: 0, attended: 0, percent: 0 },
+		});
+		asCoach();
+		expect(
+			await screen.findByRole("region", { name: "Exame médico-desportivo" }),
+		).toBeInTheDocument();
+		expect(await screen.findByRole("region", { name: "Modelo 2" })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /^EMD/ })).toBeNull();
+	});
 
 	it("shows Disponibilidade to a coach, and not to the admin", async () => {
 		emdApi.fetchAvailability.mockResolvedValue({
