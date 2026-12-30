@@ -52,8 +52,8 @@ class AthleteController(
         val activeSeason = seasonService.getActiveSeason().name
         val targetSeason = season ?: activeSeason
         val athletes = athleteService.getAthletes(
-            includeArchived,
             targetSeason,
+            includeArchived,
             historical = targetSeason != activeSeason,
         )
         val scope = coachScopeService.currentScope() ?: return athletes

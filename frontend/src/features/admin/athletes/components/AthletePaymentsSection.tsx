@@ -13,6 +13,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
+import { BySeason } from "./BySeason";
 
 interface AthletePaymentsSectionProps {
 	athleteId: string;
@@ -20,6 +21,10 @@ interface AthletePaymentsSectionProps {
 	changes?: number;
 }
 
+/**
+ * What the athlete pays a month this season, and each activity's share of it. The activities of a later
+ * season are listed apart, so their fee can be fixed before it starts, and are not in the total.
+ */
 export function AthletePaymentsSection({
 	athleteId,
 	changes,
@@ -65,12 +70,17 @@ export function AthletePaymentsSection({
 		return <EmptyState variant="section" message={t("admin.athletes.payments.noActivePayments")} />;
 	}
 
+	const { season } = data;
+	const onlyCurrent = data.enrollments.every((enrollment) => enrollment.season === season);
+
 	return (
 		<div className="space-y-4">
 			{/* Total monthly fee summary */}
 			<div className="flex items-center justify-between rounded-lg border border-border bg-bg-light px-4 py-3">
 				<span className="text-sm font-medium text-on-surface-variant">
-					{t("admin.athletes.payments.totalMonthly")}
+					{onlyCurrent || !season
+						? t("admin.athletes.payments.totalMonthly")
+						: t("admin.athletes.payments.totalMonthlyOf", { season })}
 				</span>
 				<div className="flex items-center gap-2">
 					<span className="text-base font-semibold text-on-surface">
@@ -96,19 +106,29 @@ export function AthletePaymentsSection({
 				</p>
 			)}
 
-			{data.enrollments.map((enrollment) => (
-				<EnrollmentPaymentCard
-					key={enrollment.enrollmentId}
-					enrollment={enrollment}
-					expanded={expandedEnrollment === enrollment.enrollmentId}
-					onToggle={() =>
-						setExpandedEnrollment(
-							expandedEnrollment === enrollment.enrollmentId ? null : enrollment.enrollmentId,
-						)
-					}
-					onOverride={() => setFixing(enrollment)}
-				/>
-			))}
+			<div>
+				<BySeason current={season} items={data.enrollments}>
+					{(enrollments) => (
+						<div className="space-y-4">
+							{enrollments.map((enrollment) => (
+								<EnrollmentPaymentCard
+									key={enrollment.enrollmentId}
+									enrollment={enrollment}
+									expanded={expandedEnrollment === enrollment.enrollmentId}
+									onToggle={() =>
+										setExpandedEnrollment(
+											expandedEnrollment === enrollment.enrollmentId
+												? null
+												: enrollment.enrollmentId,
+										)
+									}
+									onOverride={() => setFixing(enrollment)}
+								/>
+							))}
+						</div>
+					)}
+				</BySeason>
+			</div>
 
 			{fixing === "athlete" && (
 				<FeeOverrideDialog

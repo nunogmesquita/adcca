@@ -87,12 +87,16 @@ class ParentServiceTest {
     @Mock
     private lateinit var ccExpiryService: pt.adcca.service.cc.CcExpiryService
 
+    @Mock
+    private lateinit var seasonRepository: pt.adcca.repository.SeasonRepository
+
     @BeforeEach
     fun setUp() {
+        lenient().`when`(seasonRepository.findByIsActiveTrue())
+            .thenReturn(Optional.of(pt.adcca.model.Season(name = "2026/2027", isActive = true)))
         lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
         // Fee amounts are pinned by MonthlyFeeReadersIT; here every athlete has none.
-        lenient().`when`(monthlyFeeService.standardFee(anyOrNull(), anyOrNull())).thenReturn(StandardFee(null, emptyList()))
-        lenient().`when`(monthlyFeeService.standardFee(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
+        lenient().`when`(monthlyFeeService.standardFee(anyOrNull(), anyOrNull<String>(), anyOrNull()))
             .thenReturn(StandardFee(null, emptyList()))
     }
 
@@ -139,7 +143,7 @@ class ParentServiceTest {
         whenever(athleteRepository.findByParentIdIn(any())).thenReturn(listOf(athlete1, athlete2, athlete3))
 
         // When
-        val result = parentService.getParents()
+        val result = parentService.getParents("2025/2026")
 
         // Then
         assertEquals(2, result.size)
@@ -163,7 +167,7 @@ class ParentServiceTest {
         whenever(athleteRepository.findByParentIdIn(any())).thenReturn(emptyList())
 
         // When
-        val result = parentService.getParents()
+        val result = parentService.getParents("2025/2026")
 
         // Then
         assertEquals(0, result.size)
@@ -179,7 +183,7 @@ class ParentServiceTest {
         whenever(athleteRepository.findByParentIdIn(any())).thenReturn(listOf(athlete))
 
         // When
-        val result = parentService.getParents(season = "2024/2025", historical = true)
+        val result = parentService.getParents("2024/2025", historical = true)
 
         // Then
         assertEquals(1, result.size)
@@ -193,7 +197,7 @@ class ParentServiceTest {
         whenever(parentRepository.findAllActive()).thenReturn(listOf(parent))
         whenever(athleteRepository.findByParentIdIn(any())).thenReturn(emptyList())
 
-        val result = parentService.getParents(season = "2025/2026")
+        val result = parentService.getParents("2025/2026")
 
         assertEquals(listOf("No Enrollment Parent"), result.map { it.name })
         verify(parentRepository).findAllActive()
@@ -208,7 +212,7 @@ class ParentServiceTest {
         whenever(athleteRepository.findByParentIdIn(any())).thenReturn(emptyList())
 
         // When
-        val result = parentService.getParents(includeDeleted = true, season = "2024/2025", historical = true)
+        val result = parentService.getParents("2024/2025", includeDeleted = true, historical = true)
 
         // Then
         assertEquals(1, result.size)
@@ -285,7 +289,7 @@ class ParentServiceTest {
             discounts = emptyList(),
             totalMonthlyFee = java.math.BigDecimal("30.00"),
         )
-        whenever(monthlyFeeService.standardFee(athlete, settings))
+        whenever(monthlyFeeService.standardFee(athlete, "2026/2027", settings))
             .thenReturn(StandardFee(null, listOf(ActivityFee(enrollment, breakdown))))
 
         // When

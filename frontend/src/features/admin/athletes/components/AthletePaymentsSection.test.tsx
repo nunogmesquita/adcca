@@ -7,7 +7,7 @@ import {
 	setAthleteFeeOverride,
 } from "@/api/athletes";
 import { setEnrollmentFeeOverride } from "@/api/enrollments";
-import type { AthletePaymentOverview } from "@/api/payments";
+import type { AthletePaymentOverview, EnrollmentPayment } from "@/api/payments";
 import { AthletePaymentsSection } from "./AthletePaymentsSection";
 
 vi.mock("@/api/athletes", () => ({
@@ -20,26 +20,27 @@ vi.mock("@/api/enrollments", () => ({
 	clearEnrollmentFeeOverride: vi.fn(),
 }));
 
+const benjamins: EnrollmentPayment = {
+	enrollmentId: "e1",
+	season: "2026/2027",
+	sport: "Futsal",
+	level: "Benjamins",
+	activityId: "act-1",
+	feeBreakdown: {
+		basePrice: 28,
+		discounts: [],
+		totalMonthlyFee: 28,
+		isOverridden: false,
+		overrideNote: null,
+	},
+};
 const overview: AthletePaymentOverview = {
 	athleteId: "a1",
 	athleteName: "Ana Sousa",
+	season: "2026/2027",
 	totalMonthlyFee: 28,
 	athleteFeeOverride: null,
-	enrollments: [
-		{
-			enrollmentId: "e1",
-			sport: "Futsal",
-			level: "Benjamins",
-			activityId: "act-1",
-			feeBreakdown: {
-				basePrice: 28,
-				discounts: [],
-				totalMonthlyFee: 28,
-				isOverridden: false,
-				overrideNote: null,
-			},
-		},
-	],
+	enrollments: [benjamins],
 };
 const fixed: AthletePaymentOverview = {
 	...overview,
@@ -55,6 +56,50 @@ beforeEach(() => {
 const dialogButton = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 
 describe("AthletePaymentsSection", () => {
+	it("shows the season's total over its activities", async () => {
+		render(<AthletePaymentsSection athleteId="a1" />);
+
+		expect(await screen.findByText("Total mensal")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: /Futsal — Benjamins/ })).toBeInTheDocument();
+		expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+	});
+
+	it("lists a later season's activities apart, and says which season the total is for", async () => {
+		const infantis = {
+			...benjamins,
+			enrollmentId: "e2",
+			season: "2027/2028",
+			level: "Infantis",
+		};
+		vi.mocked(fetchAthletePayments).mockResolvedValue({
+			...overview,
+			enrollments: [benjamins, infantis],
+		});
+		vi.mocked(setEnrollmentFeeOverride).mockResolvedValue(overview);
+		render(<AthletePaymentsSection athleteId="a1" />);
+
+		expect(await screen.findByText("Total mensal em 2026/2027")).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "Época 2026/2027" })).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "Época 2027/2028" })).toBeInTheDocument();
+		// Its fee can already be fixed.
+		await userEvent.click(screen.getByRole("button", { name: /Futsal — Infantis/ }));
+		await userEvent.click(screen.getByRole("button", { name: "Fixar valor" }));
+		await userEvent.type(screen.getByLabelText("Valor mensal (EUR)"), "20");
+		await dialogButton("Confirmar");
+		expect(setEnrollmentFeeOverride).toHaveBeenCalledWith("e2", 20, undefined);
+	});
+
+	it("says when there is nothing to pay this season", async () => {
+		vi.mocked(fetchAthletePayments).mockResolvedValue({
+			...overview,
+			enrollments: [],
+			totalMonthlyFee: 0,
+		});
+		render(<AthletePaymentsSection athleteId="a1" />);
+
+		expect(await screen.findByText("Sem inscrições ativas nesta época.")).toBeInTheDocument();
+	});
+
 	it("fixes the athlete's fee, with the reason", async () => {
 		vi.mocked(setAthleteFeeOverride).mockResolvedValue(fixed);
 		render(<AthletePaymentsSection athleteId="a1" />);

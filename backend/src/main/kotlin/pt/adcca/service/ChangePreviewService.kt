@@ -112,8 +112,9 @@ class ChangePreviewService(
         settings: AssociationSettings,
         context: DiscountContext,
     ): BigDecimal {
-        val fee = monthlyFeeService.standardFee(athlete, enrollments, settings, context)
-        if (fee.athleteFixedFee != null) return fee.total
-        return fee.total + newActivities.sumOf { monthlyFeeService.newActivityFee(it, settings, context) }
+        val fixed = athlete.feeOverrideAmount
+        if (fixed != null) return if (enrollments.isEmpty() && newActivities.isEmpty()) BigDecimal.ZERO else fixed
+        return monthlyFeeService.standardFee(athlete, enrollments, settings, context).total +
+            newActivities.sumOf { monthlyFeeService.newActivityFee(it, settings, context) }
     }
 }

@@ -24,10 +24,12 @@ import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
+import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.SeasonRepository
 
 @ExtendWith(MockitoExtension::class)
 class FeeCalculationServiceTest {
@@ -47,7 +49,12 @@ class FeeCalculationServiceTest {
     @org.junit.jupiter.api.BeforeEach
     fun coachChildFollowsTheTestList() {
         monthlyFeeService = MonthlyFeeService(athleteRepository, enrollmentRepository, coachChildRule, feeSuspensionService)
-        feeCalculationService = FeeCalculationService(athleteRepository, enrollmentRepository, settingsService, monthlyFeeService)
+        feeCalculationService = FeeCalculationService(
+            athleteRepository, enrollmentRepository, settingsService, monthlyFeeService, seasonRepository,
+        )
+        val season = Season(name = "2026/2027", isActive = true)
+        lenient().`when`(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
+        lenient().`when`(seasonRepository.findAll()).thenReturn(listOf(season))
         lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
             .thenAnswer { coachChildParents.any { p -> p === it.arguments[0] } }
     }
@@ -63,6 +70,9 @@ class FeeCalculationServiceTest {
 
     @Mock
     private lateinit var feeSuspensionService: FeeSuspensionService
+
+    @Mock
+    private lateinit var seasonRepository: SeasonRepository
 
     private fun createSettings(
         siblingDiscount: BigDecimal = BigDecimal("10.00"),

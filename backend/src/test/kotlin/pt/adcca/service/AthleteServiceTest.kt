@@ -262,7 +262,7 @@ class AthleteServiceTest {
             .thenReturn(mapOf(athlete1.id!! to listOf("CITIZEN_CARD")))
 
         // When
-        val result = athleteService.getAthletes()
+        val result = athleteService.getAthletes("2026/2027")
 
         // Then
         assertEquals(2, result.size)
@@ -310,10 +310,10 @@ class AthleteServiceTest {
         )
         submission.enrollments.add(waitEnrollment)
 
-        whenever(athleteRepository.findAll()).thenReturn(listOf(waitlistedAthlete, archivedAthlete))
+        whenever(athleteRepository.findAllNotErased()).thenReturn(listOf(waitlistedAthlete, archivedAthlete))
         stubEnrollments(waitEnrollment)
 
-        val result = athleteService.getAthletes(includeArchived = true)
+        val result = athleteService.getAthletes("2026/2027", includeArchived = true)
 
         assertEquals("WAITLISTED", result.first { it.name == "Wait Athlete" }.status)
         val archived = result.first { it.name == "Archived Athlete" }
@@ -327,7 +327,7 @@ class AthleteServiceTest {
         whenever(athleteRepository.findAllActive()).thenReturn(emptyList())
 
         // When
-        val result = athleteService.getAthletes()
+        val result = athleteService.getAthletes("2026/2027")
 
         // Then
         assertEquals(0, result.size)
@@ -358,7 +358,7 @@ class AthleteServiceTest {
         stubEnrollments(activeEnrollment, cancelledEnrollment)
 
         // When
-        val result = athleteService.getAthletes()
+        val result = athleteService.getAthletes("2026/2027")
 
         // Then
         assertEquals(1, result.size)
@@ -393,7 +393,7 @@ class AthleteServiceTest {
         stubEnrollments(enrollment1, enrollment2)
 
         // When
-        val result = athleteService.getAthletes()
+        val result = athleteService.getAthletes("2026/2027")
 
         // Then
         assertEquals(1, result[0].activeSports.size)
@@ -420,7 +420,7 @@ class AthleteServiceTest {
         stubEnrollments(cancelled)
 
         // When
-        val result = athleteService.getAthletes(season = "2024/2025", historical = true)
+        val result = athleteService.getAthletes("2024/2025", historical = true)
 
         // Then — athlete still present in their season despite all enrollments cancelled
         assertEquals(1, result.size)
@@ -435,7 +435,7 @@ class AthleteServiceTest {
         whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete))
         stubEnrollments()
 
-        val result = athleteService.getAthletes(season = "2025/2026")
+        val result = athleteService.getAthletes("2026/2027")
 
         assertEquals(listOf("No Enrollment Athlete"), result.map { it.name })
         verify(athleteRepository).findAllActive()
@@ -451,7 +451,7 @@ class AthleteServiceTest {
         whenever(athleteRepository.findAllNotErased()).thenReturn(listOf(athlete))
 
         // When
-        val result = athleteService.getAthletes(includeArchived = true, season = "2024/2025")
+        val result = athleteService.getAthletes("2024/2025", includeArchived = true)
 
         // Then
         assertEquals(1, result.size)

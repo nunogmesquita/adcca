@@ -41,7 +41,7 @@ class ActivityChangePricing(
         val athlete = plan.athlete
         val settings = settingsService.getSettings()
         val before = monthlyFeeService.activeEnrollments(athlete, plan.target.season)
-        val monthlyBefore = monthly(athlete, before, settings)
+        val monthlyBefore = monthlyFeeService.standardFee(athlete, before, settings).total
         // Waiting costs nothing: the fee stays as it is until there is a place.
         if (plan.waitlisted) return ActivityChangeCost(monthlyBefore, monthlyBefore)
 
@@ -51,7 +51,7 @@ class ActivityChangePricing(
         val place = resultOf(plan, today)
         val cost = ActivityChangeCost(
             monthlyBefore = monthlyBefore,
-            monthlyAfter = monthly(athlete, staying + place, settings),
+            monthlyAfter = monthlyFeeService.standardFee(athlete, staying + place, settings).total,
             fixedFee = when {
                 athlete.feeOverrideAmount != null -> FixedFee.ATHLETE
                 place.feeOverrideAmount != null -> FixedFee.ACTIVITY
@@ -70,21 +70,10 @@ class ActivityChangePricing(
         val athlete = enrollment.athlete
         val settings = settingsService.getSettings()
         val active = monthlyFeeService.activeEnrollments(athlete, enrollment.activity.season)
-        return monthly(athlete, active, settings) to
-            monthly(athlete, active.filter { it.id != enrollment.id }, settings)
+        val without = active.filter { it.id != enrollment.id }
+        return monthlyFeeService.standardFee(athlete, active, settings).total to
+            monthlyFeeService.standardFee(athlete, without, settings).total
     }
-
-    /** A full month for the athlete in these [enrollments], all of one season. */
-    private fun monthly(
-        athlete: Athlete,
-        enrollments: List<Enrollment>,
-        settings: AssociationSettings,
-    ): BigDecimal =
-        if (enrollments.isEmpty()) {
-            BigDecimal.ZERO
-        } else {
-            monthlyFeeService.standardFee(athlete, enrollments, settings).total
-        }
 
     /** The enrolment in the new activity as the change leaves it; only to work out its fees, never saved. */
     private fun resultOf(plan: ActivityChangePlan, today: LocalDate): Enrollment {

@@ -105,14 +105,14 @@ class MonthlyFeeServiceTest {
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!))
             .thenReturn(listOf(active, enrollment("40.00", status = EnrollmentStatus.WAITLISTED)))
 
-        val fee = fees.standardFee(athlete, settings)
+        val fee = fees.standardFee(athlete, "2026/2027", settings)
 
         assertThat(fee.activities.map { it.enrollment }).containsExactly(active)
         assertThat(fee.total).isEqualByComparingTo("30.00")
     }
 
     @Test
-    fun `a season's active activities leave out the ones of other seasons`() {
+    fun `each season has its own fee, with only its own activities counting for the discounts`() {
         val current = enrollment("30.00")
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(
             listOf(
@@ -120,15 +120,30 @@ class MonthlyFeeServiceTest {
                 current,
                 enrollment("40.00", status = EnrollmentStatus.CANCELLED),
                 enrollment("35.00", season = "2027/2028"),
+                enrollment("35.00", season = "2027/2028"),
             ),
         )
 
         assertThat(fees.activeEnrollments(athlete, "2026/2027")).containsExactly(current)
+        assertThat(fees.standardFee(athlete, "2026/2027", settings).total).isEqualByComparingTo("30.00")
+        val totals = fees.standardFees(athlete, settings).mapValues { it.value.total }
+        assertThat(totals).isEqualTo(
+            mapOf(
+                "2025/2026" to BigDecimal("20.00"),
+                "2026/2027" to BigDecimal("30.00"),
+                "2027/2028" to BigDecimal("63.00"),
+            ),
+        )
     }
 
     @Test
-    fun `no fixed fee and no activity is no fee at all`() {
+    fun `without an activity there is no fee at all, not even a fixed one`() {
         assertThat(fees.standardFee(athlete, emptyList(), settings).isEmpty).isTrue()
+
+        athlete.feeOverrideAmount = BigDecimal("45.00")
+        val fee = fees.standardFee(athlete, emptyList(), settings)
+        assertThat(fee.isEmpty).isTrue()
+        assertThat(fee.total).isEqualByComparingTo("0")
     }
 
     @Test

@@ -83,18 +83,18 @@ class AthleteService(
     }
 
     /**
-     * The athletes of [season] (every athlete when null). The active season also lists current
+     * The athletes of [season], each with what they pay in it. The active season also lists current
      * athletes with no enrollment in it yet. A season other than the active one is
      * history ([historical]): it lists everyone enrolled in it, archived since or not, with what they
      * had in that season, not their state today.
      */
     @Transactional(readOnly = true)
     fun getAthletes(
+        season: String,
         includeArchived: Boolean = false,
-        season: String? = null,
         historical: Boolean = false,
     ): List<AthleteListResponse> {
-        val allAthletes = listAthletes(includeArchived || historical, season, historical)
+        val allAthletes = listAthletes(season, includeArchived || historical, historical)
 
         val siblingsByAthlete = computeSiblings(allAthletes)
         val athletesPerParent = allAthletes.groupingBy { it.parent.id }.eachCount()
@@ -119,15 +119,16 @@ class AthleteService(
 
             val siblings = siblingsByAthlete[athleteId].orEmpty()
 
+            val billed = activeEnrollments.filter { it.activity.season == season }
             val discountContext = DiscountContext(
-                activeEnrollmentCount = activeEnrollments.size,
+                activeEnrollmentCount = billed.size,
                 hasSibling = SiblingRule.applies(athlete, athletesOfParent = athletesPerParent[athlete.parent.id] ?: 1),
                 isCoachChild = coachChildByParent.getOrPut(
                     athlete.parent.id!!,
                 ) { coachChildRule.applies(athlete.parent) },
                 isEducatorChild = athlete.isEducatorChild,
             )
-            val totalMonthlyFee = monthlyFeeService.standardFee(athlete, activeEnrollments, settings, discountContext)
+            val totalMonthlyFee = monthlyFeeService.standardFee(athlete, billed, settings, discountContext)
                 .takeUnless { it.isEmpty }?.total
 
             AthleteListResponse(
@@ -229,17 +230,11 @@ class AthleteService(
         }
     }
 
-    private fun listAthletes(
-        includeArchived: Boolean,
-        season: String? = null,
-        historical: Boolean = false,
-    ): List<Athlete> = when {
+    private fun listAthletes(season: String, includeArchived: Boolean, historical: Boolean): List<Athlete> = when {
+        historical -> athleteRepository.findAllBySeason(season)
         // The active season lists every current athlete, enrolled in it yet or not, and with the archived
         // ones, all of them: someone archived without a sign-up in it would be in no list at all.
-        season != null && !historical && includeArchived -> athleteRepository.findAllNotErased()
-        season != null && !historical -> athleteRepository.findAllActive()
-        season != null && includeArchived -> athleteRepository.findAllBySeason(season)
-        includeArchived -> athleteRepository.findAll().toList()
+        includeArchived -> athleteRepository.findAllNotErased()
         else -> athleteRepository.findAllActive()
     }
 
