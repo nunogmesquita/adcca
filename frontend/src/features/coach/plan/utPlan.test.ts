@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type ExerciseContent, NO_DETAILS } from "@/api/coachLibrary";
 import type { UtPlan } from "@/api/coachPlans";
+import { exerciseContent } from "../library/exerciseFixtures";
 import {
 	addExercise,
 	canMove,
@@ -29,22 +30,8 @@ import {
 	volumes,
 } from "./utPlan";
 
-const content = (over: Partial<ExerciseContent> = {}): ExerciseContent => ({
-	name: "Ex",
-	part: "MAIN",
-	form: null,
-	space: null,
-	players: null,
-	constraints: null,
-	objectives: null,
-	description: null,
-	durationSeconds: 600,
-	repetitions: 2,
-	restSeconds: null,
-	diagramDocumentId: null,
-	diagramUrl: null,
-	...over,
-});
+const content = (over: Partial<ExerciseContent> = {}) =>
+	exerciseContent({ name: "Ex", part: "MAIN", players: null, ...over });
 
 const ex = (key: string, over: Partial<ExerciseContent> = {}): DraftExercise => ({
 	key,

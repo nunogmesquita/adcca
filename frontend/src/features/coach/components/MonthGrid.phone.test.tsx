@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TeamEvent } from "@/api/coachCalendar";
+import { closedDay } from "./calendarFixtures";
 import { MonthGrid } from "./MonthGrid";
 
 vi.mock("@/hooks/useMediaQuery", () => ({ useIsPhone: () => true }));
@@ -30,16 +31,7 @@ describe("MonthGrid on a phone", () => {
 					month="2026-11"
 					seasonStart="2026-09-01"
 					events={events}
-					blackouts={[
-						{
-							id: "b",
-							kind: "TEAM",
-							name: "Pausa",
-							startDate: "2026-11-20",
-							endDate: "2026-11-20",
-							teamId: null,
-						},
-					]}
+					blackouts={[closedDay("2026-11-20", { kind: "TEAM", name: "Pausa" })]}
 					blocks={[]}
 				/>
 			</MemoryRouter>,

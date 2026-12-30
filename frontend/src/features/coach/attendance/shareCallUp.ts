@@ -1,6 +1,6 @@
 import { TOUCH_QUERY } from "@/hooks/useMediaQuery";
+import { downloadBlob } from "@/utils/pdfUtils";
 import { isAppleMobile } from "../live/offlineApp";
-import { downloadPdf } from "../print/a4Output";
 
 const SAMPLE = () => new File([], "convocatoria.pdf", { type: "application/pdf" });
 
@@ -46,7 +46,7 @@ export async function saveCallUpAndOpen(
 	groupLink: string | null,
 ): Promise<boolean> {
 	const copied = await copy(message);
-	downloadPdf(file, file.name);
+	downloadBlob(file, file.name);
 	if (groupLink) window.open(groupLink, "_blank", "noopener,noreferrer");
 	return copied;
 }

@@ -1,154 +1,68 @@
-import { useCallback, useEffect, useState } from "react";
-import {
-	type CoachPayment,
-	createCoachPayment,
-	deleteCoachPayment,
-	fetchCoachPayments,
-	updateCoachPayment,
-} from "@/api/coachPayments";
-import { DateInput } from "@/components/form/DateInput";
+import { useState } from "react";
+import { type CoachPayment, deleteCoachPayment, fetchCoachPayments } from "@/api/coachPayments";
 import {
 	Alert,
 	Badge,
 	Button,
 	ConfirmDialog,
-	Dialog,
-	DialogFooter,
 	EmptyState,
+	LoadError,
 	LoadingState,
 } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
+import { useAction } from "@/hooks/useAction";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
-import { formatDate, todayIso } from "@/utils/dateUtils";
+import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
+import { CoachPaymentDialog } from "./components/CoachPaymentDialog";
 
 interface CoachPaymentsSectionProps {
 	coachId: string;
 }
 
-interface PaymentForm {
-	description: string;
-	amount: string;
-	date: string;
-	isRecurring: boolean;
-}
-
-function emptyForm(): PaymentForm {
-	return { description: "", amount: "", date: todayIso(), isRecurring: false };
-}
-
 export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionProps>) {
-	const [payments, setPayments] = useState<CoachPayment[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
-
-	const [showForm, setShowForm] = useState(false);
-	const [editing, setEditing] = useState<CoachPayment | null>(null);
-	const [form, setForm] = useState<PaymentForm>(emptyForm());
-	const [saving, setSaving] = useState(false);
-
+	const {
+		data: payments,
+		status,
+		error: loadError,
+		reload,
+	} = useAsync(() => fetchCoachPayments(coachId), [coachId]);
+	const [editing, setEditing] = useState<CoachPayment | "new" | null>(null);
 	const [toDelete, setToDelete] = useState<CoachPayment | null>(null);
-	const [deleting, setDeleting] = useState(false);
+	const removal = useAction(t("admin.coaches.payments.errorDelete"));
 
-	const load = useCallback(() => {
-		setLoading(true);
-		fetchCoachPayments(coachId)
-			.then(setPayments)
-			.catch(() => setError(t("admin.coaches.payments.errorLoading")))
-			.finally(() => setLoading(false));
-	}, [coachId]);
-
-	useEffect(() => {
-		load();
-	}, [load]);
-
-	function openAdd() {
-		setEditing(null);
-		setForm(emptyForm());
-		setError(null);
-		setShowForm(true);
-	}
-
-	function openEdit(p: CoachPayment) {
-		setEditing(p);
-		setForm({
-			description: p.description,
-			amount: String(p.amount),
-			date: p.date,
-			isRecurring: p.isRecurring,
+	async function remove(payment: CoachPayment) {
+		setToDelete(null);
+		await removal.run(async () => {
+			await deleteCoachPayment(coachId, payment.id);
+			reload();
 		});
-		setError(null);
-		setShowForm(true);
-	}
-
-	async function handleSave() {
-		const amount = Number(form.amount);
-		if (!form.description.trim() || !(amount > 0) || !form.date) {
-			setError(t("admin.coaches.payments.errorSave"));
-			return;
-		}
-		setSaving(true);
-		setError(null);
-		try {
-			if (editing) {
-				await updateCoachPayment(coachId, editing.id, {
-					description: form.description.trim(),
-					amount,
-					date: form.date,
-				});
-			} else {
-				await createCoachPayment(coachId, {
-					description: form.description.trim(),
-					amount,
-					date: form.date,
-					isRecurring: form.isRecurring,
-				});
-			}
-			setShowForm(false);
-			load();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.coaches.payments.errorSave"));
-		} finally {
-			setSaving(false);
-		}
-	}
-
-	async function handleDelete() {
-		if (!toDelete) return;
-		setDeleting(true);
-		try {
-			await deleteCoachPayment(coachId, toDelete.id);
-			setToDelete(null);
-			load();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.coaches.payments.errorDelete"));
-		} finally {
-			setDeleting(false);
-		}
-	}
-
-	if (loading) {
-		return (
-			<DetailSection title={t("admin.coaches.sections.payments")}>
-				<LoadingState />
-			</DetailSection>
-		);
 	}
 
 	return (
 		<DetailSection
 			title={t("admin.coaches.sections.payments")}
 			action={
-				<Button size="sm" onClick={openAdd}>
+				<Button size="sm" onClick={() => setEditing("new")}>
 					{t("admin.coaches.payments.addExtra")}
 				</Button>
 			}
 		>
-			{error && <Alert className="mb-4">{error}</Alert>}
+			{removal.error && <Alert className="mb-4">{removal.error}</Alert>}
 
-			{payments.length === 0 ? (
+			{status === "loading" && <LoadingState />}
+			{status === "error" && (
+				<LoadError
+					message={errorMessage(loadError, t("admin.coaches.payments.errorLoading"))}
+					onRetry={reload}
+				/>
+			)}
+			{payments?.length === 0 && (
 				<EmptyState variant="section" message={t("admin.coaches.payments.empty")} />
-			) : (
+			)}
+			{payments && payments.length > 0 && (
 				<div className="space-y-2">
 					{payments.map((p) => (
 						<div
@@ -170,7 +84,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 								<span className="mr-auto text-sm font-semibold text-on-surface sm:mr-0">
 									{money(p.amount)}
 								</span>
-								<Button onClick={() => openEdit(p)} variant="link" size="sm">
+								<Button onClick={() => setEditing(p)} variant="link" size="sm">
 									{t("admin.coaches.payments.edit")}
 								</Button>
 								<Button onClick={() => setToDelete(p)} variant="linkDanger" size="sm">
@@ -182,69 +96,17 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 				</div>
 			)}
 
-			<Dialog
-				open={showForm}
-				onClose={() => setShowForm(false)}
-				title={
-					editing ? t("admin.coaches.payments.editTitle") : t("admin.coaches.payments.addTitle")
-				}
-			>
-				<div className="space-y-3">
-					<label className="block text-xs font-medium text-text-muted">
-						{t("admin.coaches.payments.descriptionLabel")}
-						<input
-							type="text"
-							className="form-input mt-1 block w-full"
-							value={form.description}
-							onChange={(e) => setForm({ ...form, description: e.target.value })}
-							placeholder={t("admin.coaches.payments.descriptionPlaceholder")}
-						/>
-					</label>
-					<label className="block text-xs font-medium text-text-muted">
-						{t("admin.coaches.payments.amountLabel")}
-						<input
-							type="number"
-							step="0.01"
-							min="0"
-							className="form-input mt-1"
-							value={form.amount}
-							onChange={(e) => setForm({ ...form, amount: e.target.value })}
-							placeholder={t("admin.coaches.payments.amountPlaceholder")}
-						/>
-					</label>
-					<label className="block text-xs font-medium text-text-muted">
-						{t("admin.coaches.payments.dateLabel")}
-						<DateInput
-							className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-on-surface focus:outline-none"
-							value={form.date}
-							onChange={(e) => setForm({ ...form, date: e.target.value })}
-						/>
-					</label>
-					{!editing && (
-						<label className="flex items-center gap-2 text-xs font-medium text-text-muted">
-							<input
-								type="checkbox"
-								checked={form.isRecurring}
-								onChange={(e) => setForm({ ...form, isRecurring: e.target.checked })}
-								className="checkbox-primary"
-							/>
-							{t("admin.coaches.payments.recurringLabel")}
-						</label>
-					)}
-				</div>
-				<DialogFooter>
-					<Button variant="outline" onClick={() => setShowForm(false)} disabled={saving}>
-						{t("common.cancel")}
-					</Button>
-					<Button
-						onClick={handleSave}
-						loading={saving}
-						loadingText={t("admin.coaches.payments.saving")}
-					>
-						{t("admin.coaches.payments.save")}
-					</Button>
-				</DialogFooter>
-			</Dialog>
+			{editing && (
+				<CoachPaymentDialog
+					coachId={coachId}
+					payment={editing === "new" ? null : editing}
+					onSaved={() => {
+						setEditing(null);
+						reload();
+					}}
+					onClose={() => setEditing(null)}
+				/>
+			)}
 
 			<ConfirmDialog
 				open={toDelete != null}
@@ -254,8 +116,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 						? t("admin.coaches.payments.deleteRecurringMessage")
 						: t("admin.coaches.payments.deleteMessage")
 				}
-				loading={deleting}
-				onConfirm={handleDelete}
+				onConfirm={() => toDelete && remove(toDelete)}
 				onCancel={() => setToDelete(null)}
 			/>
 		</DetailSection>

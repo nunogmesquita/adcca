@@ -153,7 +153,6 @@ class InvoiceControllerIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$.paymentRate") { exists() }
                 jsonPath("$.outstandingDebt") { exists() }
-                jsonPath("$.revenuePerMonth") { isArray() }
                 jsonPath("$.revenuePerSport") { isArray() }
                 jsonPath("$.topDebtors") { isArray() }
             }

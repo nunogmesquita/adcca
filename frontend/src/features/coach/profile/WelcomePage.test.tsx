@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoachProfile } from "@/api/coachProfile";
+import { coachProfile } from "./profileFixtures";
 import { WelcomePage } from "./WelcomePage";
 
 const mocks = vi.hoisted(() => ({
@@ -26,28 +27,20 @@ vi.mock("./CoachProfileContext", () => ({
 	}),
 }));
 
-function profile(overrides: Partial<CoachProfile> = {}): CoachProfile {
-	return {
-		id: "c1",
-		fullName: "Rita Costa",
-		email: "rita@adcca.pt",
+/** A coach the admin has just created: only the name and the email are known. */
+const profile = (overrides: Partial<CoachProfile> = {}) =>
+	coachProfile({
 		birthDate: null,
+		gender: null,
 		phone: null,
 		nif: null,
-		cc: null,
-		ccValidity: null,
 		sports: [],
-		availableSports: ["Futsal", "Xadrez"],
 		tptdNumber: null,
 		tptdGrade: null,
 		uefaGrade: null,
-		photoUrl: null,
-		documents: [],
 		profileComplete: false,
-		missingFields: ["phone", "birthDate"],
 		...overrides,
-	};
-}
+	});
 
 function show() {
 	return render(
@@ -117,7 +110,7 @@ describe("WelcomePage", () => {
 		await next();
 
 		await waitFor(() => expect(mocks.updateMyProfile).toHaveBeenCalledTimes(1));
-		const sent = mocks.updateMyProfile.mock.calls[0][0];
+		const sent = mocks.updateMyProfile.mock.calls[0]![0];
 		expect(sent).toMatchObject({ fullName: "Rita Costa", phone: "912345678" });
 		expect(sent).not.toHaveProperty("complete");
 		expect(mocks.setProfile).toHaveBeenCalled();
@@ -136,8 +129,8 @@ describe("WelcomePage", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Concluir" }));
 
 		await waitFor(() => expect(mocks.updateMyProfile).toHaveBeenCalledTimes(3));
-		expect(mocks.updateMyProfile.mock.calls[1][0]).toMatchObject({ sports: ["Futsal"] });
-		expect(mocks.updateMyProfile.mock.calls[2][0]).toMatchObject({ complete: true });
+		expect(mocks.updateMyProfile.mock.calls[1]![0]).toMatchObject({ sports: ["Futsal"] });
+		expect(mocks.updateMyProfile.mock.calls[2]![0]).toMatchObject({ complete: true });
 		expect(await screen.findByText("Painel")).toBeInTheDocument();
 	});
 

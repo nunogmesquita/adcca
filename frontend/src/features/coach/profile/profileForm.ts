@@ -1,10 +1,9 @@
 import type { Gender, TptdGrade, UefaGrade } from "@/api/coaches";
 import type { CoachProfile, CoachProfileUpdate } from "@/api/coachProfile";
-import type { DocumentInfo, DocumentType } from "@/api/documents";
 import { t } from "@/i18n";
-import { LICENCE_DOCUMENTS } from "@/utils/sportRules";
 import {
 	isValidPtIban,
+	validationMessages as msg,
 	normalizeIban,
 	validateCc,
 	validateNif,
@@ -87,12 +86,12 @@ export function toUpdateRequest(
 export function profileErrors(value: CoachProfileFormValue): Partial<Record<ProfileField, string>> {
 	const errors: Partial<Record<ProfileField, string>> = {};
 	if (!value.fullName.trim()) errors.fullName = t("coach.profile.errors.fullName");
-	if (value.phone && !validatePhone(value.phone)) errors.phone = t("coach.profile.errors.phone");
-	if (value.nif && !validateNif(value.nif)) errors.nif = t("coach.profile.errors.nif");
+	if (value.phone && !validatePhone(value.phone)) errors.phone = msg.invalidPhone;
+	if (value.nif && !validateNif(value.nif)) errors.nif = msg.invalidNif;
 	if (value.cc.trim() && !validateCc(value.cc.trim())) errors.cc = t("coach.profile.errors.cc");
 	if (value.iban.trim() && !isValidPtIban(value.iban)) errors.iban = t("coach.profile.errors.iban");
 	if (value.postalCode && !validateZipCode(value.postalCode)) {
-		errors.postalCode = t("coach.profile.errors.postalCode");
+		errors.postalCode = msg.invalidZipCode;
 	}
 	return errors;
 }
@@ -103,9 +102,4 @@ export function missingForWelcome(value: CoachProfileFormValue): ProfileField[] 
 	if (!value.phone) missing.push("phone");
 	if (!value.birthDate) missing.push("birthDate");
 	return missing;
-}
-
-/** Whether a licence document is on file, which taking Futsal off the coach deletes. */
-export function hasLicenceDocuments(documents: readonly DocumentInfo[]): boolean {
-	return documents.some((d) => LICENCE_DOCUMENTS.has(d.docType as DocumentType));
 }

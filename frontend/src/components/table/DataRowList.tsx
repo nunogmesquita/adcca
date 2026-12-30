@@ -163,7 +163,6 @@ export function DataRowList<K extends string, R extends { id: string }>({
 								)}
 								<Icon
 									name="expand_more"
-									size={20}
 									className={`text-text-light transition motion-reduce:transition-none ${
 										grouping.summary ? "" : "ml-auto"
 									} ${folded ? "-rotate-90" : ""}`}

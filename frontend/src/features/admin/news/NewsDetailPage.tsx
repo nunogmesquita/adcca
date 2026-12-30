@@ -17,15 +17,20 @@ import {
 	DetailSection,
 	EditDialog,
 	EmptyState,
+	editTitle,
 	HtmlContent,
 	LoadingState,
+	SectionEditDialog,
 	useSectionEdit,
 } from "@/components/ui";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { useAction } from "@/hooks/useAction";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { formatLongDate } from "@/utils/dateUtils";
-import { validationMessages as msg } from "@/utils/validation";
+import { errorMessage } from "@/utils/errorMessage";
+import { formProblem } from "@/utils/validation";
 import { NewsImageConsentNotice } from "./NewsImageConsentNotice";
 import { VisibilityBadge } from "./news.config";
 
@@ -43,14 +48,12 @@ function toRequest(article: NewsArticle): NewsArticleRequest {
 }
 
 export function NewsDetailPage() {
-	const { id } = useParams<{ id: string }>();
+	const { id = "" } = useParams<{ id: string }>();
 	const navigate = useNavigate();
-	const [article, setArticle] = useState<NewsArticle | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [deleting, setDeleting] = useState(false);
+	const loaded = useAsync(() => fetchAdminNewsArticle(id), [id]);
+	const { data: article, setData: setArticle } = loaded;
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const [editError, setEditError] = useState<string | null>(null);
+	const deletion = useAction(t("admin.news.errorDeleting"));
 
 	const text = useSectionEdit(article && { title: article.title, summary: article.summary });
 	const body = useSectionEdit(article?.body ?? "");
@@ -62,70 +65,27 @@ export function NewsDetailPage() {
 		},
 	);
 
-	useEffect(() => {
-		if (!id) return;
-		setLoading(true);
-		fetchAdminNewsArticle(id)
-			.then(setArticle)
-			.catch((err) => setError(err instanceof Error ? err.message : t("admin.news.errorLoading")))
-			.finally(() => setLoading(false));
-	}, [id]);
-
 	async function handleDelete() {
 		if (!article) return;
-		setDeleting(true);
-		setError(null);
-		try {
-			await deleteNewsArticle(article.id);
-			navigate("/admin/noticias");
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.news.errorDeleting"));
-			setShowDeleteDialog(false);
-		} finally {
-			setDeleting(false);
-		}
+		if (await deletion.run(() => deleteNewsArticle(article.id))) navigate("/admin/noticias");
+		else setShowDeleteDialog(false);
 	}
 
-	/** Saves a section's fields over the rest of the article; resolves true when it worked. */
-	async function saveSection(changes: Partial<NewsArticleRequest>): Promise<boolean> {
-		if (!article) return false;
-		setEditError(null);
-		try {
-			setArticle(await updateNewsArticle(article.id, { ...toRequest(article), ...changes }));
-			return true;
-		} catch (err) {
-			setEditError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("admin.news.form.saveAction") }),
-			);
-			return false;
-		}
+	/** Saves a section's fields over the rest of the article. */
+	async function saveSection(changes: Partial<NewsArticleRequest>) {
+		if (!article) return;
+		setArticle(await updateNewsArticle(article.id, { ...toRequest(article), ...changes }));
 	}
 
-	/** Saves with required text checked first, so an empty field keeps the dialog open. */
-	function saveRequired(changes: Partial<NewsArticleRequest>, required: string[]) {
-		if (required.some((v) => !v.trim())) {
-			setEditError(msg.formHasErrors);
-			return Promise.resolve(false);
-		}
-		return saveSection(changes);
-	}
+	if (loaded.status === "loading") return <LoadingState />;
 
-	function closeDialog(section: { close: () => void }) {
-		section.close();
-		setEditError(null);
-	}
-
-	if (loading) return <LoadingState />;
-
-	if (error || !article) {
+	if (!article) {
 		return (
 			<div>
 				<BackLink onClick={() => navigate("/admin/noticias")} className="mb-4">
 					{t("admin.news.backToNews")}
 				</BackLink>
-				<Alert>{error ?? t("admin.news.notFound")}</Alert>
+				<Alert>{errorMessage(loaded.error, t("admin.news.errorLoading"))}</Alert>
 			</div>
 		);
 	}
@@ -134,8 +94,6 @@ export function NewsDetailPage() {
 	const bodyTitle = t("admin.news.detail.body");
 	const imageTitle = t("admin.news.form.image");
 	const detailsTitle = t("admin.news.detail.details");
-	const editTitle = (section: string) =>
-		t("common.editSection", { section: section.toLowerCase() });
 
 	return (
 		<>
@@ -150,7 +108,7 @@ export function NewsDetailPage() {
 					) : undefined
 				}
 				onDelete={() => setShowDeleteDialog(true)}
-				error={error}
+				error={deletion.error}
 			>
 				<DetailSection title={textTitle} onEdit={text.open}>
 					<p className="whitespace-pre-wrap text-sm leading-6 text-on-surface">{article.summary}</p>
@@ -201,114 +159,83 @@ export function NewsDetailPage() {
 				</DetailSection>
 			</AdminDetailPage>
 
-			<EditDialog
-				open={text.isOpen}
+			<SectionEditDialog
+				edit={text}
 				title={editTitle(textTitle)}
-				dirty={text.dirty}
-				error={editError}
 				maxWidth="max-w-2xl"
-				onSave={() =>
-					text.draft
-						? saveRequired({ title: text.draft.title.trim(), summary: text.draft.summary.trim() }, [
-								text.draft.title,
-								text.draft.summary,
-							])
-						: Promise.resolve(false)
+				check={({ title, summary }) => formProblem([title, summary])}
+				onSave={({ title, summary }) =>
+					saveSection({ title: title.trim(), summary: summary.trim() })
 				}
-				onClose={() => closeDialog(text)}
 			>
-				{text.draft && (
+				{(draft, setDraft) => (
 					<div className="grid grid-cols-1 gap-4">
 						<Field
 							label={t("admin.news.form.title")}
-							value={text.draft.title}
+							value={draft.title}
 							maxLength={200}
-							onChange={(title) => text.draft && text.setDraft({ ...text.draft, title })}
+							onChange={(title) => setDraft({ ...draft, title })}
 							required
 						/>
 						<TextAreaField
 							label={t("admin.news.form.summary")}
-							value={text.draft.summary}
+							value={draft.summary}
 							maxLength={500}
-							rows={3}
-							onChange={(summary) => text.draft && text.setDraft({ ...text.draft, summary })}
+							onChange={(summary) => setDraft({ ...draft, summary })}
 						/>
 					</div>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 
-			<EditDialog
-				open={body.isOpen}
+			<SectionEditDialog
+				edit={body}
 				title={editTitle(bodyTitle)}
-				dirty={body.dirty}
-				error={editError}
 				maxWidth="max-w-3xl"
-				onSave={() =>
-					body.draft !== null
-						? saveRequired({ body: body.draft.trim() }, [body.draft])
-						: Promise.resolve(false)
-				}
-				onClose={() => closeDialog(body)}
+				check={(draft) => formProblem([draft])}
+				onSave={(draft) => saveSection({ body: draft.trim() })}
 			>
-				{body.draft !== null && <RichTextEditor value={body.draft} onChange={body.setDraft} />}
-			</EditDialog>
+				{(draft, setDraft) => <RichTextEditor value={draft} onChange={setDraft} />}
+			</SectionEditDialog>
 
-			<EditDialog
-				open={details.isOpen}
+			<SectionEditDialog
+				edit={details}
 				title={editTitle(detailsTitle)}
-				dirty={details.dirty}
-				error={editError}
-				onSave={() =>
-					details.draft
-						? saveRequired(
-								{
-									publishedAt: details.draft.publishedAt,
-									externalLink: details.draft.externalLink.trim() || null,
-									visible: details.draft.visible,
-								},
-								[details.draft.publishedAt],
-							)
-						: Promise.resolve(false)
+				check={({ publishedAt }) => formProblem([publishedAt])}
+				onSave={(draft) =>
+					saveSection({ ...draft, externalLink: draft.externalLink.trim() || null })
 				}
-				onClose={() => closeDialog(details)}
 			>
-				{details.draft && (
+				{(draft, setDraft) => (
 					<div className="grid grid-cols-1 gap-4">
 						<Field
 							label={t("admin.news.form.publishedAt")}
 							type="date"
-							value={details.draft.publishedAt}
-							onChange={(publishedAt) =>
-								details.draft && details.setDraft({ ...details.draft, publishedAt })
-							}
+							value={draft.publishedAt}
+							onChange={(publishedAt) => setDraft({ ...draft, publishedAt })}
 							required
 						/>
 						<Field
 							label={t("admin.news.form.externalLink")}
 							type="url"
-							value={details.draft.externalLink}
+							value={draft.externalLink}
 							placeholder={t("admin.news.form.externalLinkPlaceholder")}
-							onChange={(externalLink) =>
-								details.draft && details.setDraft({ ...details.draft, externalLink })
-							}
+							onChange={(externalLink) => setDraft({ ...draft, externalLink })}
 						/>
 						<CheckboxField
 							label={t("admin.news.form.visible")}
-							checked={details.draft.visible}
-							onChange={(visible) =>
-								details.draft && details.setDraft({ ...details.draft, visible })
-							}
+							checked={draft.visible}
+							onChange={(visible) => setDraft({ ...draft, visible })}
 						/>
 					</div>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 
 			<ConfirmDialog
 				open={showDeleteDialog}
 				title={t("admin.news.deleteTitle")}
 				message={t("admin.news.deleteMessage", { title: article.title })}
 				confirmLabel={t("common.delete")}
-				loading={deleting}
+				loading={deletion.busy}
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}
 			/>
@@ -331,7 +258,6 @@ function ImageSection({
 	const [preview, setPreview] = useState<string | null>(null);
 	// A ref, not state: the dialog closes right after a save, before a re-render.
 	const uploadedId = useRef<string | null>(null);
-	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		return () => {
@@ -364,32 +290,17 @@ function ImageSection({
 		setFile(null);
 		setRemoved(false);
 		setPreview(null);
-		setError(null);
 	}
 
-	async function save(): Promise<boolean> {
-		setError(null);
-		try {
-			let imageDocumentId: string | null = removed ? null : article.imageDocumentId;
-			if (file) {
-				uploadedId.current ??= (await uploadNewsImage(article.id, file)).id;
-				imageDocumentId = uploadedId.current;
-			}
-			onSaved(await updateNewsArticle(article.id, { ...toRequest(article), imageDocumentId }));
-			// Saved: the upload now belongs to the article, so closing must not delete it.
-			uploadedId.current = null;
-			setFile(null);
-			setRemoved(false);
-			setPreview(null);
-			return true;
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("admin.news.form.saveAction") }),
-			);
-			return false;
+	async function save() {
+		let imageDocumentId: string | null = removed ? null : article.imageDocumentId;
+		if (file) {
+			uploadedId.current ??= (await uploadNewsImage(article.id, file)).id;
+			imageDocumentId = uploadedId.current;
 		}
+		onSaved(await updateNewsArticle(article.id, { ...toRequest(article), imageDocumentId }));
+		// Saved: the upload now belongs to the article, so closing must not delete it.
+		uploadedId.current = null;
 	}
 
 	const shownUrl = preview ?? (removed ? null : article.imageUrl);
@@ -409,9 +320,8 @@ function ImageSection({
 			</DetailSection>
 			<EditDialog
 				open={open}
-				title={t("common.editSection", { section: title.toLowerCase() })}
+				title={editTitle(title)}
 				dirty={file !== null || removed}
-				error={error}
 				onSave={save}
 				onClose={close}
 			>

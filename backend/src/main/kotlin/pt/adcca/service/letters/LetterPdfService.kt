@@ -1,12 +1,12 @@
 package pt.adcca.service.letters
 
-import java.text.Normalizer
 import java.time.LocalDate
 import org.springframework.stereotype.Service
 import pt.adcca.config.LetterheadProperties
 import pt.adcca.model.LetterContent
 import pt.adcca.service.PdfTemplateSupport
 import pt.adcca.service.PdfTemplateSupport.esc
+import pt.adcca.service.identity.IdentityNormalizer
 
 /** What one ofício prints: its content, date and the values typed for its blanks. */
 data class LetterPrint(
@@ -22,7 +22,6 @@ class LetterPdfService(
 ) {
 
     private val template by lazy { PdfTemplateSupport.loadTemplate(TEMPLATE_PATH) }
-    private val logo by lazy { PdfTemplateSupport.logoDataUri(LOGO_PATH) }
 
     fun generate(letter: LetterPrint): ByteArray = PdfTemplateSupport.renderPdf(html(letter))
 
@@ -31,7 +30,6 @@ class LetterPdfService(
         val subject = LetterPlaceholders.fillText(c.subject, c.fields, letter.fieldValues)
         return template
             .replace("{{title}}", esc(subject ?: "Ofício"))
-            .replace("{{logo_src}}", logo)
             .replace("{{name}}", esc(letterhead.name))
             .replace("{{motto}}", esc(letterhead.motto))
             .replace("{{footer}}", letterhead.footerLines.joinToString("<br/>") { esc(it) })
@@ -76,15 +74,11 @@ class LetterPdfService(
 
     companion object {
         private const val TEMPLATE_PATH = "letterhead/letter.html"
-        private const val LOGO_PATH = "receipt/logo-adcca.png"
         private val NON_ALNUM = Regex("[^a-z0-9]+")
-        private val MARKS = Regex("\\p{M}+")
 
         /** `assunto-AAAA-MM-DD.pdf`, ASCII only. */
         fun fileName(subject: String?, date: LocalDate): String {
-            val slug = Normalizer.normalize(subject.orEmpty(), Normalizer.Form.NFD)
-                .replace(MARKS, "")
-                .lowercase()
+            val slug = IdentityNormalizer.normalizeName(subject).orEmpty()
                 .replace(NON_ALNUM, "-")
                 .trim('-')
                 .take(MAX_SLUG)

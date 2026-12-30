@@ -21,8 +21,6 @@ interface FileDropProps {
 	readonly hint?: string;
 	/** What went wrong outside the picker, e.g. the upload failed. */
 	readonly error?: string | null;
-	/** Takes a pasted image; on by default for kinds that take images. */
-	readonly paste?: boolean;
 	/** One short row instead of the tall area, for forms with several files side by side. */
 	readonly compact?: boolean;
 }
@@ -43,9 +41,9 @@ export function FileDrop({
 	buttonLabel,
 	hint,
 	error = null,
-	paste = takesImages(kind),
 	compact = false,
 }: FileDropProps) {
+	const paste = takesImages(kind);
 	const drop = useFileDrop({ kind, onFile, onFiles, multiple, disabled: disabled || busy, paste });
 	const message = drop.problem ?? error;
 	const drag = t(multiple ? "components.files.dragManyHint" : "components.files.dragHint");

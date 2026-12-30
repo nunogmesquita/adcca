@@ -1,9 +1,9 @@
 import type { AdminTraining } from "@/api/adminAttendance";
 import { Badge } from "@/components/ui";
 import { lisbonParts } from "@/features/coach/calendar/calendarDates";
-import { dayTitle } from "@/features/coach/components/CalendarAgenda";
 import { DayCard, SessionLink } from "@/features/coach/components/DayCard";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 
 interface TrainingDaysProps {
 	/** In the order they are shown. */

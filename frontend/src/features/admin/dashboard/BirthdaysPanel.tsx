@@ -2,8 +2,8 @@ import { Link } from "react-router";
 import { EmptyState, Icon, Panel, type PanelStatus } from "@/components/ui";
 import { t } from "@/i18n";
 import { coachTitle } from "@/utils/coachTitle";
+import { formatDayShort, toIsoDate } from "@/utils/dateUtils";
 import type { UpcomingBirthday } from "./dashboardData";
-import { shortDate } from "./format";
 
 interface BirthdaysPanelProps {
 	birthdays: UpcomingBirthday[];
@@ -14,7 +14,7 @@ interface BirthdaysPanelProps {
 function when(b: UpcomingBirthday): string {
 	if (b.inDays === 0) return t("admin.dashboard.birthdays.today");
 	if (b.inDays === 1) return t("admin.dashboard.birthdays.tomorrow");
-	return shortDate(b.date);
+	return formatDayShort(toIsoDate(b.date));
 }
 
 /** Athletes and coaches with a birthday in the coming week. */
@@ -38,7 +38,6 @@ export function BirthdaysPanel({ birthdays, status, onRetry }: Readonly<Birthday
 							>
 								<Icon
 									name="cake"
-									size={20}
 									className={`${b.inDays === 0 ? "text-primary" : "text-text-light"}`}
 								/>
 								<span className="min-w-0 flex-1">

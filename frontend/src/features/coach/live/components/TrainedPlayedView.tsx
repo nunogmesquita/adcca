@@ -5,6 +5,7 @@ import { SelectField } from "@/components/form/SelectField";
 import { LoadingState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { usePlan } from "../../plan/usePlan";
 import { concededByMoment, concededTrend } from "../trainedPlayed";
 import { GoalsTrend } from "./GoalsTrend";
@@ -27,7 +28,7 @@ export function TrainedPlayedView({ teamId, logs }: TrainedPlayedViewProps) {
 		fetchTrained(teamId, block?.startsOn, block?.endsOn)
 			.then((held) => !cancelled && setTrained(held))
 			.catch((err) => {
-				if (!cancelled) setError(err instanceof Error ? err.message : t("coach.analysis.error"));
+				if (!cancelled) setError(errorMessage(err, t("coach.analysis.error")));
 			});
 		return () => {
 			cancelled = true;

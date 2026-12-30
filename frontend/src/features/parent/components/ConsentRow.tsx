@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { updatePortalConsents } from "@/api/parentPortal";
 import { Alert, ConfirmDialog, Icon } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
-import { useSaveState } from "./useSaveState";
 
 interface ConsentRowProps {
 	athleteId: string;
@@ -25,7 +25,7 @@ export function ConsentRow({
 	onChanged,
 }: Readonly<ConsentRowProps>) {
 	const [asking, setAsking] = useState(false);
-	const save = useSaveState();
+	const save = useAction();
 	const label = t("parent.child.imageConsent");
 	const detail = !given
 		? t("parent.child.consentNotGiven")

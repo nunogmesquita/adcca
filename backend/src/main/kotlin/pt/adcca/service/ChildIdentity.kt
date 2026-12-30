@@ -1,8 +1,8 @@
 package pt.adcca.service
 
-import java.text.Normalizer
 import java.time.LocalDate
 import java.util.UUID
+import pt.adcca.service.identity.IdentityNormalizer
 
 /**
  * Whether two sign-ups are for the same child: the same athlete record, or the same name (ignoring
@@ -18,13 +18,5 @@ object ChildIdentity {
         return a.birthDate == b.birthDate && normalize(a.name) == normalize(b.name)
     }
 
-    fun normalize(name: String): String =
-        Normalizer.normalize(name, Normalizer.Form.NFD)
-            .replace(DIACRITICS, "")
-            .lowercase()
-            .trim()
-            .replace(SPACES, " ")
-
-    private val DIACRITICS = Regex("\\p{M}+")
-    private val SPACES = Regex("\\s+")
+    fun normalize(name: String): String = IdentityNormalizer.normalizeName(name).orEmpty()
 }

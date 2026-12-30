@@ -3,11 +3,11 @@ import type { GuestCandidate } from "@/api/coachAttendance";
 import { Field } from "@/components/form/Field";
 import { SearchField } from "@/components/form/SearchField";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { FormDialog } from "@/components/ui/FormDialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { shortName } from "@/utils/shortName";
 
 const NAME_MAX = 100;
@@ -50,7 +50,7 @@ export function GuestDialog({ search, onAdd, onClose, allowTrial = true }: Guest
 			.catch((err) => {
 				if (cancelled) return;
 				setFound([]);
-				setError(err instanceof Error ? err.message : t("coach.attendance.errorSearch"));
+				setError(errorMessage(err, t("coach.attendance.errorSearch")));
 			});
 		return () => {
 			cancelled = true;
@@ -72,97 +72,86 @@ export function GuestDialog({ search, onAdd, onClose, allowTrial = true }: Guest
 		...(found ?? []),
 	];
 
-	const submit = (e: React.SyntheticEvent) => {
-		e.preventDefault();
-		if (count === 0) return;
-		onAdd(picked, trialNames);
-		onClose();
-	};
-
 	return (
-		<Dialog open onClose={onClose} title={t("coach.attendance.guestTitle")} maxWidth="max-w-lg">
-			<form onSubmit={submit} className="space-y-4">
-				{allowTrial && (
-					<SegmentedControl
-						legend={t("coach.attendance.guestTitle")}
-						name="guest-mode"
-						options={[
-							{ value: "club", label: t("coach.attendance.guestTab") },
-							{ value: "trial", label: t("coach.attendance.trialTab") },
-						]}
-						value={mode}
-						onChange={setMode}
+		<FormDialog
+			title={t("coach.attendance.guestTitle")}
+			submitLabel={
+				count > 1
+					? t("coach.attendance.addConfirmMany", { count: String(count) })
+					: t("coach.attendance.addConfirm")
+			}
+			submitDisabled={count === 0}
+			onSubmit={() => {
+				onAdd(picked, trialNames);
+				onClose();
+			}}
+			onClose={onClose}
+		>
+			{allowTrial && (
+				<SegmentedControl
+					legend={t("coach.attendance.guestTitle")}
+					name="guest-mode"
+					options={[
+						{ value: "club", label: t("coach.attendance.guestTab") },
+						{ value: "trial", label: t("coach.attendance.trialTab") },
+					]}
+					value={mode}
+					onChange={setMode}
+				/>
+			)}
+
+			{error && <Alert>{error}</Alert>}
+
+			{mode === "club" ? (
+				<div>
+					<p className="mb-3 text-xs text-text-light">{t("coach.attendance.guestHint")}</p>
+					<SearchField
+						label={t("coach.attendance.guestSearch")}
+						showLabel
+						value={query}
+						onChange={setQuery}
+						placeholder={t("coach.attendance.guestSearchPlaceholder")}
 					/>
-				)}
-
-				{error && <Alert>{error}</Alert>}
-
-				{mode === "club" ? (
-					<div>
-						<p className="mb-3 text-xs text-text-light">{t("coach.attendance.guestHint")}</p>
-						<SearchField
-							label={t("coach.attendance.guestSearch")}
-							showLabel
-							value={query}
-							onChange={setQuery}
-							placeholder={t("coach.attendance.guestSearchPlaceholder")}
+					{found?.length === 0 && !error && (
+						<p className="mt-3 text-sm text-text-light">{t("coach.attendance.guestNone")}</p>
+					)}
+					{listed.length > 0 && (
+						<ul className="mt-3 max-h-56 divide-y divide-border overflow-y-auto border border-outline">
+							{listed.map((candidate) => (
+								<li key={candidate.athleteId}>
+									<label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm text-on-surface transition hover:bg-surface-dim">
+										<input
+											type="checkbox"
+											checked={isPicked(candidate.athleteId)}
+											onChange={() => toggle(candidate)}
+											className="checkbox-primary h-5 w-5 shrink-0 cursor-pointer"
+										/>
+										<span className="min-w-0 flex-1 truncate">{shortName(candidate.name)}</span>
+										<span className="shrink-0 text-xs text-text-light">{candidate.birthYear}</span>
+									</label>
+								</li>
+							))}
+						</ul>
+					)}
+				</div>
+			) : (
+				<div className="space-y-2">
+					<p className="text-xs text-text-light">{t("coach.attendance.trialHint")}</p>
+					{/* Always one empty field at the end, for the next name. */}
+					{[...names, ""].map((name, i) => (
+						<Field
+							// biome-ignore lint/suspicious/noArrayIndexKey: a name has nothing else to tell it by.
+							key={i}
+							label={t(i === 0 ? "coach.attendance.trialName" : "coach.attendance.trialNameNext")}
+							value={name}
+							onChange={(v) =>
+								setNames(i < names.length ? names.map((n, j) => (j === i ? v : n)) : [...names, v])
+							}
+							maxLength={NAME_MAX}
 						/>
-						{found?.length === 0 && !error && (
-							<p className="mt-3 text-sm text-text-light">{t("coach.attendance.guestNone")}</p>
-						)}
-						{listed.length > 0 && (
-							<ul className="mt-3 max-h-56 divide-y divide-border overflow-y-auto border border-outline">
-								{listed.map((candidate) => (
-									<li key={candidate.athleteId}>
-										<label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm text-on-surface transition hover:bg-surface-dim">
-											<input
-												type="checkbox"
-												checked={isPicked(candidate.athleteId)}
-												onChange={() => toggle(candidate)}
-												className="checkbox-primary h-5 w-5 shrink-0 cursor-pointer"
-											/>
-											<span className="min-w-0 flex-1 truncate">{shortName(candidate.name)}</span>
-											<span className="shrink-0 text-xs text-text-light">
-												{candidate.birthYear}
-											</span>
-										</label>
-									</li>
-								))}
-							</ul>
-						)}
-					</div>
-				) : (
-					<div className="space-y-2">
-						<p className="text-xs text-text-light">{t("coach.attendance.trialHint")}</p>
-						{/* Always one empty field at the end, for the next name. */}
-						{[...names, ""].map((name, i) => (
-							<Field
-								// biome-ignore lint/suspicious/noArrayIndexKey: a name has nothing else to tell it by.
-								key={i}
-								label={t(i === 0 ? "coach.attendance.trialName" : "coach.attendance.trialNameNext")}
-								value={name}
-								onChange={(v) =>
-									setNames(
-										i < names.length ? names.map((n, j) => (j === i ? v : n)) : [...names, v],
-									)
-								}
-								maxLength={NAME_MAX}
-							/>
-						))}
-					</div>
-				)}
-
-				<DialogFooter>
-					<Button type="button" variant="outline" onClick={onClose}>
-						{t("common.cancel")}
-					</Button>
-					<Button type="submit" disabled={count === 0}>
-						{count > 1
-							? t("coach.attendance.addConfirmMany", { count: String(count) })
-							: t("coach.attendance.addConfirm")}
-					</Button>
-				</DialogFooter>
-			</form>
-		</Dialog>
+					))}
+				</div>
+			)}
+		</FormDialog>
 	);
 }

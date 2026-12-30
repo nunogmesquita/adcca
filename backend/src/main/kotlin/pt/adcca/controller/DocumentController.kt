@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.ConfirmUploadRequest
@@ -148,17 +147,6 @@ class DocumentController(
 
         /** What the enrollment form collects: a photo and the citizen card. */
         val PUBLIC_DOCUMENT_TYPES = setOf(DocumentType.PHOTO, DocumentType.CITIZEN_CARD)
-    }
-
-    @GetMapping("/admin/documents")
-    fun getDocuments(
-        @RequestParam entityType: String,
-        @RequestParam entityId: String,
-    ): List<DocumentResponse> {
-        return documentService.getDocuments(
-            entityType = EntityType.valueOf(entityType),
-            entityId = UUID.fromString(entityId),
-        )
     }
 
     @DeleteMapping("/admin/documents/{id}")

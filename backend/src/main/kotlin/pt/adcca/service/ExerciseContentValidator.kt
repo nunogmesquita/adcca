@@ -39,9 +39,9 @@ class ExerciseContentValidator(
             space = short(request.space, "espaço"),
             players = request.players,
             playersMax = request.playersMax?.takeIf { it != request.players },
-            constraints = long(request.constraints, "condicionantes"),
-            objectives = long(request.objectives, "comportamentos desejados"),
-            description = long(request.description, "descrição"),
+            constraints = longText(request.constraints, "condicionantes"),
+            objectives = longText(request.objectives, "comportamentos desejados"),
+            description = longText(request.description, "descrição"),
             durationSeconds = request.durationSeconds,
             repetitions = request.repetitions,
             restSeconds = request.restSeconds,
@@ -81,11 +81,12 @@ class ExerciseContentValidator(
         if (details.moment != null && referencialService.referencial().moments.none { it.code == details.moment }) {
             throw BadRequestException(invalid("momento"))
         }
-        return details.copy(numericalRelation = text(details.numericalRelation, MAX_RELATION, "relação numérica"))
+        val relation = limitedText(details.numericalRelation, MAX_RELATION, invalid("relação numérica"))
+        return details.copy(numericalRelation = relation)
     }
 
     /** A free text of up to [MAX_LONG] letters, or null when blank. */
-    fun longText(value: String?, field: String): String? = text(value, MAX_LONG, field)
+    fun longText(value: String?, field: String): String? = limitedText(value, MAX_LONG, invalid(field))
 
     private fun invalid(field: String) = Messages.EXERCISE_FIELD_INVALID.format(field)
 
@@ -93,15 +94,7 @@ class ExerciseContentValidator(
         if (value != null && value !in range) throw BadRequestException(invalid(field))
     }
 
-    private fun short(value: String?, field: String): String? = text(value, MAX_SHORT, field)
-
-    private fun long(value: String?, field: String): String? = longText(value, field)
-
-    private fun text(value: String?, max: Int, field: String): String? {
-        val trimmed = value?.trim()?.ifBlank { null }
-        if (trimmed != null && trimmed.length > max) throw BadRequestException(invalid(field))
-        return trimmed
-    }
+    private fun short(value: String?, field: String): String? = limitedText(value, MAX_SHORT, invalid(field))
 
     private companion object {
         const val MAX_NAME = 160

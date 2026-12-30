@@ -1,9 +1,7 @@
 package pt.adcca.controller
 
 import java.time.LocalDate
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -13,7 +11,6 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
@@ -26,7 +23,6 @@ import pt.adcca.model.DuplicateReview
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.AdminNotificationPreferenceRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.DuplicateReviewRepository
 import pt.adcca.repository.ParentRepository
@@ -40,18 +36,8 @@ class AdminNotificationSettingsIT : IntegrationTestBase() {
     @Autowired private lateinit var athleteRepository: AthleteRepository
     @Autowired private lateinit var parentRepository: ParentRepository
     @Autowired private lateinit var duplicateReviewRepository: DuplicateReviewRepository
-    @Autowired private lateinit var preferenceRepository: AdminNotificationPreferenceRepository
     @Autowired private lateinit var emailer: AdminNotificationEmailer
-    @Autowired private lateinit var jdbc: JdbcTemplate
     @MockitoBean private lateinit var emailService: EmailService
-
-    @BeforeEach
-    @AfterEach
-    fun clean() {
-        preferenceRepository.deleteAll()
-        jdbc.update("DELETE FROM admin_notification_emailed")
-        duplicateReviewRepository.deleteAll()
-    }
 
     private fun duplicate(): DuplicateReview {
         fun athlete(name: String): Athlete {

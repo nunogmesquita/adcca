@@ -1,7 +1,7 @@
 import { authFetch } from "./authFetch";
 import type { AtStake, TeamEvent, TeamEventInput } from "./coachCalendar";
 import type { TeamCompetition } from "./coachTeams";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 /** A Futsal or Voleibol team the admin can load games for. */
 export interface GameTeam {
@@ -28,12 +28,12 @@ const send = (method: string, body?: unknown): RequestInit => ({
 });
 
 export async function fetchGameTeams(season: string): Promise<GameTeam[]> {
-	return (await authFetch(`${BASE}/teams?season=${encodeURIComponent(season)}`)).json();
+	return (await authFetch(withQuery(`${BASE}/teams`, { season }))).json();
 }
 
 /** One team's whole season. */
 export async function fetchTeamGames(teamId: string): Promise<AdminGame[]> {
-	return (await authFetch(`${BASE}?teamId=${teamId}`)).json();
+	return (await authFetch(withQuery(BASE, { teamId }))).json();
 }
 
 /** Every team's games between two days (ISO dates, both included). */
@@ -42,8 +42,7 @@ export async function fetchGamesBetween(
 	from: string,
 	to: string,
 ): Promise<AdminGame[]> {
-	const query = new URLSearchParams({ season, from, to });
-	return (await authFetch(`${BASE}?${query}`)).json();
+	return (await authFetch(withQuery(BASE, { season, from, to }))).json();
 }
 
 export async function createGame(teamId: string, input: TeamEventInput): Promise<AdminGame> {

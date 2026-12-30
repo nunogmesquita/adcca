@@ -1,57 +1,59 @@
 import { useState } from "react";
 import type { AthleteSearchResult } from "@/api/client";
-import { BackButton } from "@/components/ui";
+import { FormStep } from "@/components/form";
+import { Alert, BackButton } from "@/components/ui";
 import { AthletePicker, activeAthletes } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { t } from "@/i18n";
 
 interface VerifiedAthleteStepProps {
-	onSelect: (athlete: AthleteSearchResult) => void;
-	onBack?: () => void;
-	/** Why the athlete just picked can't go on (e.g. outside the program's ages). */
-	error?: string | null;
+	readonly title?: string;
+	readonly subtitle?: string;
+	/** Also offer archived athletes: only a renewal brings them back. */
+	readonly withArchived?: boolean;
+	readonly onSelect: (athlete: AthleteSearchResult) => void;
+	/** Where Voltar goes: a page, or a step back in the form. */
+	readonly back: string | (() => void);
+	/** Why an athlete can't go on (e.g. outside the program's ages); null when they can. */
+	readonly refuse?: (athlete: AthleteSearchResult) => string | null;
 }
 
 /**
- * "Existing ADCCA athlete" step for the public wizards. The parent verifies their email first and
- * then picks from their own athletes, so no athlete data is ever looked up by name in public.
+ * Where a parent finds one of their athletes. They verify their email first and then pick from
+ * their own, so no athlete data is ever looked up by name in public.
  */
 export function VerifiedAthleteStep({
+	title = t("athleteSearch.title"),
+	subtitle = t("athleteSearch.subtitle"),
+	withArchived = false,
 	onSelect,
-	onBack,
-	error,
-}: Readonly<VerifiedAthleteStepProps>) {
+	back,
+	refuse,
+}: VerifiedAthleteStepProps) {
 	const [athletes, setAthletes] = useState<AthleteSearchResult[] | null>(null);
+	const [refusal, setRefusal] = useState<string | null>(null);
 
-	function handlePick(id: string) {
-		const athlete = athletes?.find((a) => a.id === id);
-		if (athlete) onSelect(athlete);
+	function select(athlete: AthleteSearchResult) {
+		const reason = refuse?.(athlete) ?? null;
+		setRefusal(reason);
+		if (reason === null) onSelect(athlete);
 	}
 
 	return (
-		<div className="flex flex-col gap-6">
-			<header>
-				<h2 className="text-headline-lg text-on-surface">{t("athleteSearch.title")}</h2>
-				<p className="text-body-md mt-2 text-on-surface-variant">{t("athleteSearch.subtitle")}</p>
-			</header>
+		<FormStep title={title} subtitle={subtitle}>
 			{athletes === null ? (
-				<ParentVerificationGate onVerified={(_token, list) => setAthletes(activeAthletes(list))} />
+				<ParentVerificationGate
+					onVerified={(all) => setAthletes(withArchived ? all : activeAthletes(all))}
+				/>
 			) : (
 				<AthletePicker
 					athletes={athletes}
-					onSelect={handlePick}
+					onSelect={select}
 					onChangeEmail={() => setAthletes(null)}
 				/>
 			)}
-			{error && (
-				<p
-					role="alert"
-					className="text-body-sm border-l-4 border-status-danger-text bg-surface-dim p-4 text-status-danger-text"
-				>
-					{error}
-				</p>
-			)}
-			{onBack && <BackButton onClick={onBack} />}
-		</div>
+			{refusal && <Alert>{refusal}</Alert>}
+			{typeof back === "string" ? <BackButton to={back} /> : <BackButton onClick={back} />}
+		</FormStep>
 	);
 }

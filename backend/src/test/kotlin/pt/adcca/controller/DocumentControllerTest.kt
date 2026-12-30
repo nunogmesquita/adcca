@@ -262,32 +262,6 @@ class DocumentControllerTest {
     }
 
     @Test
-    fun `getDocuments delegates to service`() {
-        // Given
-        val docs = listOf(
-            DocumentResponse(
-                id = docId.toString(),
-                entityType = "ATHLETE",
-                entityId = athleteId.toString(),
-                docType = "PHOTO",
-                fileName = "photo.jpg",
-                contentType = "image/jpeg",
-                fileSize = 1024,
-                downloadUrl = "https://s3.example.com/dl",
-                uploadedAt = "2024-01-01T10:00:00Z",
-            ),
-        )
-        whenever(documentService.getDocuments(EntityType.ATHLETE, athleteId)).thenReturn(docs)
-
-        // When
-        val result = controller.getDocuments("ATHLETE", athleteId.toString())
-
-        // Then
-        assertEquals(1, result.size)
-        assertEquals(docId.toString(), result[0].id)
-    }
-
-    @Test
     fun `deleteDocument delegates to service`() {
         // When
         controller.deleteDocument(docId)

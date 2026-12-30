@@ -310,10 +310,5 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
   payment return pages) from that one address (`app.frontend-url`).
 - **Enforce the Content-Security-Policy:** it is report-only. Check the browser console for
   violations, then switch the header.
-- **Code follow-ups from the October 2026 audit:**
-  - move repository logic out of the backend controllers;
-  - drop the legacy Férias tier path, now unused by the SPA;
-  - pt-PT currency formatting in the SPA;
-  - generic Colónias/Férias components;
-  - retire the `api/admin` barrel;
-  - decide on the parent self-cancel API, which has no UI yet.
+- **Code follow-up from the October 2026 audit:** move repository logic out of the backend
+  controllers. Seven still reach a repository themselves, `AdminActivityController` most of all.

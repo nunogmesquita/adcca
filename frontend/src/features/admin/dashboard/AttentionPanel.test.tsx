@@ -19,6 +19,35 @@ const notifications = {
 } as unknown as AdminNotifications;
 
 describe("AttentionPanel", () => {
+	it("names the first cases of a group, each opening its page, and counts the rest", async () => {
+		const items = Array.from({ length: 6 }, (_, i) => ({
+			id: `r${i}`,
+			name: `Atleta ${i}`,
+			to: `/admin/colonias/c${i}`,
+			detail: "Agosto",
+		}));
+		render(
+			<MemoryRouter>
+				<AttentionPanel
+					groups={[{ key: "campRefunds", total: 9, items }]}
+					notifications={notifications}
+					onResolved={() => {}}
+					status="ready"
+					onRetry={() => {}}
+				/>
+			</MemoryRouter>,
+		);
+
+		await userEvent.click(screen.getByText("Devoluções de férias e colónias por fazer"));
+
+		expect(screen.getByRole("link", { name: "Atleta 0" })).toHaveAttribute(
+			"href",
+			"/admin/colonias/c0",
+		);
+		expect(screen.queryByText("Atleta 5")).not.toBeInTheDocument();
+		expect(screen.getByText("e mais 4")).toBeInTheDocument();
+	});
+
 	it("settles a bell notification from its row", async () => {
 		const onResolved = vi.fn();
 		render(
@@ -28,7 +57,7 @@ describe("AttentionPanel", () => {
 						{
 							key: "siblingClaims",
 							total: 1,
-							items: [{ id: "a1", label: "Maria" }],
+							items: [],
 							resolvable: "siblingClaims",
 						},
 					]}

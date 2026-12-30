@@ -114,9 +114,6 @@ data class PortalSibling(
 
 data class PortalEnrollment(
     val id: UUID,
-    /** The submission it came from; its original copy is at /parent/submissions/{id}. */
-    val submissionId: UUID,
-    val hasOriginal: Boolean,
     val season: String,
     val activity: String,
     val status: String,
@@ -128,7 +125,6 @@ data class PortalEnrollment(
     val location: String,
     val startDate: LocalDate,
     val cancelledAt: Instant?,
-    val submittedAt: Instant?,
 )
 
 data class PortalTeam(val name: String, val activity: String, val jerseyNumber: Int?)
@@ -218,9 +214,7 @@ data class PortalMultibanco(
 
 data class PortalMbway(val payLinkUrl: String, val expiresAt: Instant?)
 
-data class PortalCreditsResponse(val available: BigDecimal, val credits: List<PortalCredit>)
-
-data class PortalCredit(val amount: BigDecimal, val remaining: BigDecimal, val reason: String, val createdAt: Instant?)
+data class PortalCreditsResponse(val available: BigDecimal)
 
 data class PortalEquipmentOrder(
     val id: UUID,

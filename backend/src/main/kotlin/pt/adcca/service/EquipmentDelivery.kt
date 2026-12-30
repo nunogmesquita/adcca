@@ -16,6 +16,14 @@ object EquipmentDelivery {
 
     fun hasDeliveries(order: DeliverableOrder): Boolean = order.items.any { it.delivered }
 
+    /** The lines not handed over yet, or only those at [indexes] when given. */
+    fun stillToHandOver(order: DeliverableOrder, indexes: Collection<Int>?): List<OrderItem> {
+        if (indexes != null && indexes.any { it !in order.items.indices }) {
+            throw BadRequestException(Messages.EQUIPMENT_DELIVERY_LINE_INVALID)
+        }
+        return order.items.filterIndexed { i, line -> !line.delivered && (indexes == null || i in indexes) }
+    }
+
     /** Ticks or unticks the lines at [indexes] and recomputes the status. */
     fun setDelivered(order: DeliverableOrder, indexes: Collection<Int>, delivered: Boolean, today: LocalDate) {
         if (order.status == EquipmentOrderStatus.CANCELLED) {

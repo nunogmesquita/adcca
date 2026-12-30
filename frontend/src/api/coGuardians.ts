@@ -1,6 +1,6 @@
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
-import type { CreateParentRequest } from "./parents";
+import type { SaveParentRequest } from "./parents";
 
 const BASE = `${API_BASE_URL}/api/v1/admin/athletes`;
 
@@ -16,7 +16,7 @@ export interface CoGuardian {
 }
 
 /** An existing parent record, or a new person (a known email reuses its record). */
-export type CoGuardianTarget = { parentId: string } | { newParent: CreateParentRequest };
+export type CoGuardianTarget = { parentId: string } | { newParent: SaveParentRequest };
 
 export async function fetchCoGuardians(athleteId: string): Promise<CoGuardian[]> {
 	const response = await authFetch(`${BASE}/${athleteId}/co-guardians`);

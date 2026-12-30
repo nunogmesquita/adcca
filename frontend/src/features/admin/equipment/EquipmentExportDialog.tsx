@@ -1,11 +1,8 @@
 import { useMemo, useState } from "react";
 import type { EquipmentOrderResponse } from "@/api/equipment";
+import { SelectField } from "@/components/form";
 import { downloadCsv } from "@/components/table/csv";
-import {
-	type ExportColumn,
-	printTable,
-	printTableWithImages,
-} from "@/components/table/ExportDialog";
+import { type ExportColumn, printTable } from "@/components/table/ExportDialog";
 import { Button } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -13,6 +10,8 @@ import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { byName } from "@/utils/portugueseOrder";
+import { itemName, orderedText, orderStatusOptions, recipientOf } from "./orderLists";
 
 type ExportMode = "per-order" | "per-item";
 
@@ -48,21 +47,12 @@ export function EquipmentExportDialog({
 	const perOrderData = useMemo(
 		() =>
 			filteredOrders.map((order) => ({
-				recipient: order.athleteName ?? order.coachName ?? order.recipientName ?? "—",
-				items: order.items
-					.map((i) => {
-						const size = i.size ? ` (${i.size})` : "";
-						return `${i.name}${size} x${i.quantity}`;
-					})
-					.join(", "),
+				recipient: recipientOf(order),
+				items: orderedText(order.items),
 				status: statusLabel("equipmentOrder", order.status),
 				delivered: order.items
 					.filter((i) => i.delivered)
-					.map((i) => {
-						const size = i.size ? ` (${i.size})` : "";
-						const on = i.deliveredOn ? ` ${formatDate(i.deliveredOn)}` : "";
-						return `${i.name}${size}${on}`;
-					})
+					.map((i) => (i.deliveredOn ? `${itemName(i)} ${formatDate(i.deliveredOn)}` : itemName(i)))
 					.join(", "),
 				paymentStatus: statusLabel("equipmentPayment", order.paymentStatus ?? "NOT_INVOICED"),
 				total: money(order.totalAmount),
@@ -99,24 +89,18 @@ export function EquipmentExportDialog({
 				}
 			}
 		}
-		return [...map.values()]
-			.sort((a, b) => a.name.localeCompare(b.name, "pt"))
-			.map((i) => ({
-				imageUrl: i.imageUrl,
-				name: i.name,
-				size: i.size,
-				quantity: String(i.quantity),
-			}));
+		return [...map.values()].sort(byName).map((i) => ({
+			imageUrl: i.imageUrl,
+			name: i.name,
+			size: i.size,
+			quantity: String(i.quantity),
+		}));
 	}, [filteredOrders]);
 
 	function handleExport() {
 		const columns = mode === "per-order" ? perOrderColumns : perItemColumns;
 		const data: Record<string, string>[] = mode === "per-order" ? perOrderData : perItemData;
-		if (mode === "per-item") {
-			printTableWithImages(t("admin.equipment.title"), columns, data, ["imageUrl"]);
-		} else {
-			printTable(t("admin.equipment.title"), columns, data);
-		}
+		printTable(t("admin.equipment.title"), columns, data, ["imageUrl"]);
 		onClose();
 	}
 
@@ -132,12 +116,7 @@ export function EquipmentExportDialog({
 	}
 
 	return (
-		<Dialog
-			open={open}
-			onClose={onClose}
-			title={t("admin.equipment.exportTitle")}
-			maxWidth="max-w-lg"
-		>
+		<Dialog open={open} onClose={onClose} title={t("admin.equipment.exportTitle")}>
 			<div className="space-y-4">
 				{/* Mode selection */}
 				<div className="space-y-2">
@@ -157,29 +136,14 @@ export function EquipmentExportDialog({
 				</div>
 
 				{/* Status filter */}
-				<div className="space-y-2">
-					<label
-						htmlFor="export-status-filter"
-						className="text-sm font-medium text-on-surface-variant"
-					>
-						{t("admin.equipment.exportStatusFilter")}
-					</label>
-					<select
-						id="export-status-filter"
-						value={statusFilter}
-						onChange={(e) => setStatusFilter(e.target.value)}
-						className="form-input w-full"
-					>
-						<option value="">{t("common.all")}</option>
-						<option value="PENDING">{statusLabel("equipmentOrder", "PENDING")}</option>
-						<option value="AWAITING">{statusLabel("equipmentOrder", "AWAITING")}</option>
-						<option value="PARTIALLY_DELIVERED">
-							{statusLabel("equipmentOrder", "PARTIALLY_DELIVERED")}
-						</option>
-						<option value="COMPLETED">{statusLabel("equipmentOrder", "COMPLETED")}</option>
-						<option value="CANCELLED">{statusLabel("equipmentOrder", "CANCELLED")}</option>
-					</select>
-				</div>
+				<SelectField
+					label={t("admin.equipment.exportStatusFilter")}
+					value={statusFilter}
+					options={orderStatusOptions}
+					onChange={setStatusFilter}
+					nullable
+					nullLabel={t("common.all")}
+				/>
 
 				{/* Preview info */}
 				<div className="rounded-lg border border-border bg-bg-light p-3 text-xs text-text-light">

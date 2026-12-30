@@ -11,7 +11,10 @@ import {
 } from "@/api/coachTeams";
 import { Alert, ConfirmDialog, CreateButton, EmptyState, LoadingState } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { AddStaffDialog } from "../components/AddStaffDialog";
 import { FunctionsSection } from "../components/FunctionsSection";
 import { StaffFunctionsDialog } from "../components/StaffFunctionsDialog";
@@ -19,46 +22,30 @@ import { StaffMemberCard } from "../components/StaffMemberCard";
 import { useCoachProfile } from "../profile/CoachProfileContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
+const NOBODY: TeamStaffMember[] = [];
+
 /** The team's technical staff: who is on it, and under them who does what at each moment. */
 export function StaffPage() {
 	const { teamId, onStaffChange } = useTeamContext();
 	const features = useTeamFeatures();
 	const { profile } = useCoachProfile();
-	const [staff, setStaff] = useState<TeamStaffMember[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
+	const {
+		data,
+		status,
+		error: loadError,
+		setData: setStaff,
+	} = useAsync(() => fetchStaff(teamId), [teamId]);
+	const staff = data ?? NOBODY;
+	const removal = useAction(t("coach.staff.errorSave"));
 	const [adding, setAdding] = useState(false);
 	const readOnly = useReadOnly();
 	const [editing, setEditing] = useState<TeamStaffMember | null>(null);
 	const [removing, setRemoving] = useState<TeamStaffMember | null>(null);
-	const [removeBusy, setRemoveBusy] = useState(false);
 
 	useEffect(() => {
-		let cancelled = false;
-		setLoading(true);
-		setError(null);
-		fetchStaff(teamId)
-			.then((data) => {
-				if (!cancelled) setStaff(data);
-			})
-			.catch((err) => {
-				if (!cancelled) {
-					setStaff([]);
-					setError(err instanceof Error ? err.message : t("coach.staff.errorLoad"));
-				}
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [teamId]);
-
-	useEffect(() => {
-		if (!loading && !error)
-			onStaffChange?.(staff.map((m) => ({ id: m.coachId, name: m.name, photoUrl: m.photoUrl })));
-	}, [staff, loading, error, onStaffChange]);
+		if (data)
+			onStaffChange?.(data.map((m) => ({ id: m.coachId, name: m.name, photoUrl: m.photoUrl })));
+	}, [data, onStaffChange]);
 
 	const search = useCallback((query: string) => fetchStaffCandidates(teamId, query), [teamId]);
 
@@ -66,16 +53,8 @@ export function StaffPage() {
 
 	const confirmRemove = async () => {
 		if (!removing) return;
-		setRemoveBusy(true);
-		try {
-			setStaff(await removeStaffMember(teamId, removing.coachId));
-			setRemoving(null);
-		} catch (err) {
-			setRemoving(null);
-			setError(err instanceof Error ? err.message : t("coach.staff.errorSave"));
-		} finally {
-			setRemoveBusy(false);
-		}
+		await removal.run(async () => setStaff(await removeStaffMember(teamId, removing.coachId)));
+		setRemoving(null);
 	};
 
 	return (
@@ -88,11 +67,10 @@ export function StaffPage() {
 				{!readOnly && <CreateButton label={t("coach.staff.add")} onClick={() => setAdding(true)} />}
 			</div>
 
-			{error && <Alert>{error}</Alert>}
-			{loading && <LoadingState />}
-			{!loading && !error && staff.length === 0 && (
-				<EmptyState variant="card" message={t("coach.staff.empty")} />
-			)}
+			{status === "error" && <Alert>{errorMessage(loadError, t("coach.staff.errorLoad"))}</Alert>}
+			{removal.error && <Alert>{removal.error}</Alert>}
+			{status === "loading" && <LoadingState />}
+			{data?.length === 0 && <EmptyState variant="card" message={t("coach.staff.empty")} />}
 
 			{staff.length > 0 && (
 				<ul className="space-y-3">
@@ -108,7 +86,7 @@ export function StaffPage() {
 				</ul>
 			)}
 
-			{!loading && <FunctionsSection staffKey={staffKey} />}
+			{status !== "loading" && <FunctionsSection staffKey={staffKey} />}
 
 			{adding && (
 				<AddStaffDialog
@@ -147,7 +125,7 @@ export function StaffPage() {
 				title={t("coach.staff.removeTitle", { name: removing?.name ?? "" })}
 				message={t("coach.staff.removeMessage", { name: removing?.name ?? "" })}
 				confirmLabel={t("coach.staff.removeConfirm")}
-				loading={removeBusy}
+				loading={removal.busy}
 				loadingText={t("common.saving")}
 				onConfirm={confirmRemove}
 				onCancel={() => setRemoving(null)}

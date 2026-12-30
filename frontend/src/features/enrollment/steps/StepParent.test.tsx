@@ -1,38 +1,23 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { EMPTY_ANSWERS, type ParentAnswers } from "../enrollmentAnswers";
 import { StepParent } from "./StepParent";
 
 afterEach(() => {
 	cleanup();
 });
 
-function renderStepParent(overrides: Partial<Parameters<typeof StepParent>[0]> = {}) {
-	const defaults = {
-		name: "",
-		setName: vi.fn(),
-		email: "",
-		setEmail: vi.fn(),
-		phone: "",
-		setPhone: vi.fn(),
-		nif: "",
-		setNif: vi.fn(),
-		cc: "",
-		setCc: vi.fn(),
-		ccValidity: "",
-		setCcValidity: vi.fn(),
-		idDocumentType: "CITIZEN_CARD" as const,
-		setIdDocumentType: vi.fn(),
-		relation: "",
-		setRelation: vi.fn(),
-		whatsApp: null,
-		setWhatsApp: vi.fn(),
-		athleteName: "João",
-		athleteGender: "M",
-		onBack: vi.fn(),
-		onNext: vi.fn(),
-	};
-	return render(<StepParent {...defaults} {...overrides} />);
+function renderStepParent(answers: Partial<ParentAnswers> = {}) {
+	const actions = { onChange: vi.fn(), onBack: vi.fn(), onNext: vi.fn() };
+	render(
+		<StepParent
+			value={{ ...EMPTY_ANSWERS.parent, ...answers }}
+			documentOnFile={null}
+			{...actions}
+		/>,
+	);
+	return actions;
 }
 
 describe("StepParent", () => {
@@ -61,7 +46,7 @@ describe("StepParent", () => {
 			name: "Maria Silva",
 			email: "maria@test.com",
 			phone: "912345678",
-			relation: "mae",
+			relation: "MAE",
 			whatsApp: true,
 		});
 
@@ -78,7 +63,7 @@ describe("StepParent", () => {
 			name: "Maria Silva",
 			email: "invalid-email",
 			phone: "912345678",
-			relation: "mae",
+			relation: "MAE",
 			whatsApp: true,
 		});
 
@@ -95,7 +80,7 @@ describe("StepParent", () => {
 			name: "Maria Silva",
 			email: "maria@test.com",
 			phone: "123",
-			relation: "mae",
+			relation: "MAE",
 			whatsApp: true,
 		});
 
@@ -159,27 +144,31 @@ describe("StepParent", () => {
 		expect(screen.queryByText("N.º CC inválido")).not.toBeInTheDocument();
 	});
 
-	it("should call setWhatsApp when toggling WhatsApp consent", async () => {
+	it("should record the WhatsApp consent", async () => {
 		// Given
-		const setWhatsApp = vi.fn();
-		const user = userEvent.setup();
-		renderStepParent({ setWhatsApp });
+		const { onChange } = renderStepParent();
 
 		// When
-		await user.click(screen.getByText("Sim"));
+		await userEvent.click(screen.getByText("Sim"));
 
 		// Then
-		expect(setWhatsApp).toHaveBeenCalledWith(true);
+		expect(onChange).toHaveBeenCalledWith({ whatsApp: true });
+	});
+
+	it("should record the relation by the club's own keys", async () => {
+		const { onChange } = renderStepParent();
+
+		await userEvent.selectOptions(screen.getByLabelText("Grau de parentesco"), "Tutor/a legal");
+
+		expect(onChange).toHaveBeenCalledWith({ relation: "TUTOR" });
 	});
 
 	it("should call onBack when back button is clicked", async () => {
 		// Given
-		const onBack = vi.fn();
-		const user = userEvent.setup();
-		renderStepParent({ onBack });
+		const { onBack } = renderStepParent();
 
 		// When
-		await user.click(screen.getByRole("button", { name: "Voltar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Voltar" }));
 
 		// Then
 		expect(onBack).toHaveBeenCalledTimes(1);
@@ -187,19 +176,16 @@ describe("StepParent", () => {
 
 	it("should call onNext when continue is clicked and form is valid", async () => {
 		// Given
-		const onNext = vi.fn();
-		const user = userEvent.setup();
-		renderStepParent({
+		const { onNext } = renderStepParent({
 			name: "Maria Silva",
 			email: "maria@test.com",
 			phone: "912345678",
-			relation: "mae",
+			relation: "MAE",
 			whatsApp: true,
-			onNext,
 		});
 
 		// When
-		await user.click(screen.getByRole("button", { name: "Continuar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
 
 		// Then
 		expect(onNext).toHaveBeenCalledTimes(1);
@@ -211,7 +197,7 @@ describe("StepParent", () => {
 			name: "Maria Silva",
 			email: "maria@test.com",
 			phone: "912345678",
-			relation: "mae",
+			relation: "MAE",
 			whatsApp: null,
 		});
 

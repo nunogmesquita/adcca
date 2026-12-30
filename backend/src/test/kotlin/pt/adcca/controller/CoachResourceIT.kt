@@ -13,17 +13,12 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Coach
 import pt.adcca.model.CoachResource
@@ -41,29 +36,18 @@ import pt.adcca.service.StorageService
 /** Documentação over HTTP: who adds, who removes, links and PDFs. */
 class CoachResourceIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var documentRepository: DocumentRepository
     @Autowired private lateinit var resourceRepository: CoachResourceRepository
     @MockitoSpyBean private lateinit var storageService: StorageService
 
-    private lateinit var mvc: MockMvc
     private lateinit var me: Coach
     private lateinit var other: Coach
 
     private val link = """{"title":"Manual","category":"GOALKEEPER","kind":"LINK","url":"https://fifa.example/gr.pdf"}"""
 
-    // Without Cognito every request is the one coach holding a sub: "me" below.
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-    private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
-
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
         me = coachRepository.save(Coach(name = "Marta Lopes").apply { cognitoSub = "resource-sub" })
         other = coachRepository.save(Coach(name = "Rui Silva"))
     }

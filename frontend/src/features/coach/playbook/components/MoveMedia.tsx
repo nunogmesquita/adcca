@@ -39,8 +39,7 @@ export function MoveMedia({
 		setBusy(true);
 		try {
 			const { blob, extension } = await make();
-			const plain = title.normalize("NFD").replace(/\p{M}/gu, "");
-			downloadBlob(blob, `${safeName(plain) || "jogada"}.${extension}`);
+			downloadBlob(blob, `${safeName(title) || "jogada"}.${extension}`);
 		} catch {
 			onError(t("coach.moves.animation.error"));
 		} finally {

@@ -118,3 +118,16 @@ export const validationMessages = {
 		return t("admin.coaches.validationErrors");
 	},
 } as const;
+
+/**
+ * What a form says when a required text is empty or a filled one is not valid, else null. Each check
+ * is a value and its rule, e.g. `[form.nif, validateNif]`; an empty value passes it.
+ */
+export function formProblem(
+	required: readonly string[],
+	checks: readonly [value: string | null | undefined, isValid: (value: string) => boolean][] = [],
+): string | null {
+	const complete = required.every((value) => value.trim() !== "");
+	const valid = checks.every(([value, isValid]) => !value || isValid(value));
+	return complete && valid ? null : validationMessages.formHasErrors;
+}

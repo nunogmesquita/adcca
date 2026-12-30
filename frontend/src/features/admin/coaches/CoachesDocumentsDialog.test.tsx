@@ -21,16 +21,12 @@ vi.mock("@/utils/documentDownload", () => ({
 	downloadDocumentsZip: (...args: unknown[]) => mockDownloadDocumentsZip(...args),
 }));
 
-vi.mock("@/api/admin", () => ({
+vi.mock("@/api/coaches", () => ({
 	deleteCoach: vi.fn(),
 	fetchCoaches: (...args: unknown[]) => mockFetchCoaches(...args),
 	fetchCoachById: (...args: unknown[]) => mockFetchCoachById(...args),
 	createCoach: vi.fn(),
 }));
-
-vi.mock("@/api/coaches", async () => {
-	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
-});
 
 const COACH_A = {
 	id: "c1",

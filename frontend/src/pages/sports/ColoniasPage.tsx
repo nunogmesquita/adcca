@@ -43,7 +43,6 @@ export function ColoniasPage() {
 				title={t("pages.colonias.galleryTitle")}
 				subtitle={t("pages.colonias.gallerySubtitle")}
 				images={galleryImages}
-				columns={3}
 			/>
 		</div>
 	);

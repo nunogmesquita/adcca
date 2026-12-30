@@ -25,16 +25,24 @@ afterEach(() => {
 	vi.clearAllMocks();
 });
 
+const result = {
+	submissionId: "s1",
+	athleteId: "ath-1",
+	parentId: "par-1",
+	enrollmentCount: 1,
+	athleteName: "Tomás Silva",
+	enrollments: [],
+	whatsappLinks: [],
+	calendarLinks: [],
+	uploadToken: "grant",
+};
+
 function show(existingDocuments = []) {
 	render(
 		<MemoryRouter>
 			<StepUploads
-				athleteId="ath-1"
-				parentId="par-1"
-				uploadToken="grant"
-				athleteName="Tomás Silva"
-				athleteGender="M"
-				whatsappLinks={[]}
+				athlete={{ name: "Tomás Silva", gender: "M" }}
+				result={result}
 				onConclude={vi.fn()}
 				existingDocuments={existingDocuments}
 			/>

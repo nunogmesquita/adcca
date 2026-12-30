@@ -2,7 +2,9 @@ package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -13,6 +15,7 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
+import pt.adcca.error.Messages
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
@@ -65,23 +68,18 @@ class AthleteControllerIT : IntegrationTestBase() {
 
     @BeforeEach
     fun setupSeason() {
-        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
-        val season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }
-        season.isActive = true
-        seasonRepository.saveAndFlush(season)
-        if (activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES").isEmpty()) {
-            activityRepository.save(
-                Activity(
-                    sport = "Futsal",
-                    level = "PETIZES",
-                    season = "2026/2027",
-                    price = BigDecimal("30.00"),
-                    location = "Pavilhão",
-                    birthYears = (2005..2020).toList(),
-                    program = "Regular",
-                ),
-            )
-        }
+        seasonRepository.saveAndFlush(Season(name = "2026/2027", isActive = true))
+        activityRepository.save(
+            Activity(
+                sport = "Futsal",
+                level = "PETIZES",
+                season = "2026/2027",
+                price = BigDecimal("30.00"),
+                location = "Pavilhão",
+                birthYears = (2005..2020).toList(),
+                program = "Regular",
+            ),
+        )
         if (activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Xadrez", "INICIACAO").isEmpty()) {
             activityRepository.save(
                 Activity(
@@ -320,6 +318,27 @@ class AthleteControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             jsonPath("$.imageConsent") { value(true) }
+        }
+    }
+
+    @Test
+    fun `a new athlete's guardian whose email is on file is refused by name`() {
+        val email = "it-known-guardian-${System.nanoTime()}@example.com"
+        val body = mapOf(
+            "name" to "IT Known Guardian",
+            "birthDate" to "2016-03-15",
+            "gender" to "F",
+            "parent" to mapOf("name" to "IT Known Guardian Parent", "email" to email, "relation" to "MAE"),
+        )
+        fun create() = mockMvc.post("/api/v1/admin/athletes") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }
+
+        create().andExpect { status { isCreated() } }
+        create().andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value(Messages.PARENT_EMAIL_EXISTS.format(email)) }
         }
     }
 
@@ -950,6 +969,65 @@ class AthleteControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should keep the athlete's card validity when an enrollment is saved as it was read`() {
+        val validity = LocalDate.of(2027, 1, 20)
+        val renewalRequestedAt = Instant.parse("2026-12-01T10:00:00Z")
+        val parent = parentRepository.save(Parent(
+            name = "IT Validity Parent",
+            email = "it-validity-${System.nanoTime()}@example.com",
+            phone = "916000007",
+            relation = ParentRelation.MAE,
+        ))
+        val athlete = athleteRepository.save(
+            Athlete(
+                name = "IT Validity Atleta",
+                birthDate = LocalDate.of(2017, 4, 10),
+                gender = Gender.F,
+                parent = parent,
+            ).apply {
+                ccValidity = validity
+                ccRenewalRequestedAt = renewalRequestedAt
+            },
+        )
+        val submission = enrollmentSubmissionRepository.save(EnrollmentSubmission(
+            athlete = athlete,
+            parent = parent,
+            season = "2026/2027",
+            consentCancel = true,
+            consentData = true,
+        ))
+
+        // As the edit page does: every section saved sends back the whole athlete the list returned.
+        val enrollments = mockMvc.get("/api/v1/admin/enrollments").andReturn().response.contentAsString
+        val athleteAsRead = objectMapper.readTree(enrollments)
+            .first { it["id"].asText() == submission.id.toString() }["athlete"]
+        val updateBody = mapOf(
+            "athlete" to athleteAsRead,
+            "parent" to mapOf(
+                "name" to "IT Validity Parent Renamed",
+                "email" to parent.email,
+                "phone" to parent.phone,
+                "relation" to "MAE",
+                "whatsAppConsent" to false,
+            ),
+            "selections" to listOf(mapOf("sport" to "Futsal", "level" to "PETIZES")),
+            "isCoachChild" to false,
+        )
+
+        mockMvc.put("/api/v1/admin/enrollments/${submission.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(updateBody)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.parentName") { value("IT Validity Parent Renamed") }
+        }
+
+        val saved = athleteRepository.findById(athlete.id!!).orElseThrow()
+        assertEquals(validity, saved.ccValidity)
+        assertEquals(renewalRequestedAt, saved.ccRenewalRequestedAt)
+    }
+
+    @Test
     fun `Should return 404 when updating non-existent enrollment`() {
         val updateBody = mapOf(
             "athlete" to mapOf(
@@ -1079,5 +1157,29 @@ class AthleteControllerIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$.length()") { value(0) }
             }
+    }
+
+    @Test
+    fun `admin athlete search finds a guardian's athletes too, after those of that name`() {
+        fun athlete(name: String, guardian: String) = athleteRepository.save(
+            Athlete(
+                name = name,
+                birthDate = LocalDate.of(2015, 1, 2),
+                gender = Gender.F,
+                parent = parentRepository.save(
+                    Parent(name = guardian, email = "search-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+                ),
+            ),
+        )
+        athlete("Alice Procura", guardian = "Zulmira Procura")
+        athlete("Zulmira Procura", guardian = "Bento Procura")
+
+        mockMvc.get("/api/v1/admin/athletes/search") { param("name", "zulmira proc") }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(2) }
+            jsonPath("$[0].name") { value("Zulmira Procura") }
+            jsonPath("$[1].name") { value("Alice Procura") }
+            jsonPath("$[1].parentName") { value("Zulmira Procura") }
+        }
     }
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, apiErrorMessage } from "@/api/http";
+import { ApiError } from "@/api/http";
 import {
 	fetchPayment,
 	MBWAY_WAITING,
@@ -10,6 +10,7 @@ import {
 } from "@/api/paymentPage";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { checkEvery, type PayerChoices, type PaymentMethod, paymentView } from "./paymentView";
 
 const NOTHING_CHOSEN: PayerChoices = { showing: null, watched: false };
@@ -103,7 +104,7 @@ export function usePayment(token: string) {
 		} catch (e) {
 			paying.current = false;
 			const code = e instanceof ApiError ? e.code : undefined;
-			if (code !== MBWAY_WAITING) setError(apiErrorMessage(e, t("payment.failedToAsk")));
+			if (code !== MBWAY_WAITING) setError(errorMessage(e, t("payment.failedToAsk")));
 			setChoices((c) => ({ ...c, showing: "choices" }));
 			// The page showed something old, or the reply got lost after the request went out.
 			if (code === MBWAY_WAITING || code === PAYMENT_CHANGED || !(e instanceof ApiError)) {

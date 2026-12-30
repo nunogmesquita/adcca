@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TeamEvent } from "@/api/coachCalendar";
+import { gameEvent } from "../calendar/gameFixtures";
 import { UtContextPanel } from "./UtContextPanel";
 
 const api = vi.hoisted(() => ({ fetchPhysicalOverview: vi.fn() }));
@@ -9,16 +9,10 @@ vi.mock("@/api/coachPhysical", () => api);
 afterEach(cleanup);
 
 const game = (startsAt: string, opponent: string, goalsFor: number | null) =>
-	({
-		id: startsAt,
-		type: "GAME",
-		startsAt,
-		game: {
-			homeAway: "HOME",
-			opponent,
-			result: { goalsFor, goalsAgainst: goalsFor == null ? null : 2 },
-		},
-	}) as unknown as TeamEvent;
+	gameEvent(
+		{ opponent, result: { goalsFor, goalsAgainst: goalsFor == null ? null : 2 } },
+		{ id: startsAt, startsAt },
+	);
 
 describe("UtContextPanel", () => {
 	it("shows the games around the session and who can't train", async () => {

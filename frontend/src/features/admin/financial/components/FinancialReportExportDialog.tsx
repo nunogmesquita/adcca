@@ -7,6 +7,7 @@ import {
 import { type ExportColumn, ExportDialog } from "@/components/table/ExportDialog";
 import { Alert, Button } from "@/components/ui";
 import { Dialog } from "@/components/ui/Dialog";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 
 interface FinancialReportExportDialogProps {
@@ -38,14 +39,11 @@ export function FinancialReportExportDialog({
 	season,
 }: Readonly<FinancialReportExportDialogProps>) {
 	const [reportType, setReportType] = useState<ReportType>("ALL");
-	const [loading, setLoading] = useState(false);
 	const [exportData, setExportData] = useState<Record<string, string>[] | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const report = useAction(t("common.errorGeneric", { action: t("common.errorActions.export") }));
 
-	async function handleFetch() {
-		setLoading(true);
-		setError(null);
-		try {
+	const handleFetch = () =>
+		report.run(async () => {
 			const typeFilter = reportType === "ALL" ? undefined : reportType;
 			const from = period === "CUSTOM" ? customFrom : undefined;
 			const to = period === "CUSTOM" ? customTo : undefined;
@@ -53,20 +51,11 @@ export function FinancialReportExportDialog({
 			const rows = await fetchFinancialExport(period, from, to, typeFilter, seasonArg);
 			const mapped = rows.map(mapRowToExport);
 			setExportData(mapped);
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.export") }),
-			);
-		} finally {
-			setLoading(false);
-		}
-	}
+		});
 
 	function handleClose() {
 		setExportData(null);
-		setError(null);
+		report.setError(null);
 		onClose();
 	}
 
@@ -105,14 +94,14 @@ export function FinancialReportExportDialog({
 					</select>
 				</div>
 
-				{error && <Alert>{error}</Alert>}
+				{report.error && <Alert>{report.error}</Alert>}
 
 				<div className="flex justify-end gap-3 pt-2">
 					<Button variant="outline" onClick={handleClose}>
 						{t("common.cancel")}
 					</Button>
-					<Button onClick={handleFetch} disabled={loading}>
-						{loading ? t("admin.financial.export.generating") : t("common.continue")}
+					<Button onClick={handleFetch} disabled={report.busy}>
+						{report.busy ? t("admin.financial.export.generating") : t("common.continue")}
 					</Button>
 				</div>
 			</div>

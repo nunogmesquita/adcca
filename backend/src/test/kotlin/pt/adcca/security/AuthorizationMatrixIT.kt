@@ -1,7 +1,6 @@
 package pt.adcca.security
 
 import java.util.UUID
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.fail
@@ -10,16 +9,9 @@ import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpServletResponse
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request
 import org.springframework.test.web.servlet.request.RequestPostProcessor
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 import pt.adcca.IntegrationTestBase
 import pt.adcca.error.Messages
@@ -38,21 +30,8 @@ import pt.adcca.error.Messages
 class AuthorizationMatrixIT : IntegrationTestBase() {
 
     @Autowired
-    private lateinit var context: WebApplicationContext
-
-    @Autowired
     @Qualifier("requestMappingHandlerMapping")
     private lateinit var handlerMapping: RequestMappingHandlerMapping
-
-    private lateinit var mvc: MockMvc
-
-    private val admin = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
-    private val coach = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-
-    @BeforeEach
-    fun buildMockMvc() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-    }
 
     @TestFactory
     fun `every endpoint has the expected access level`(): List<DynamicTest> {
@@ -73,22 +52,22 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             pattern.startsWith("/api/v1/admin") -> {
                 assertStatus(endpoint, call(method, path, null), unauthenticated = true)
                 if (endpoint in COACH_ENDPOINTS || COACH_PREFIXES.any { pattern.startsWith(it) }) {
-                    assertNotRefusedBySecurity(endpoint, call(method, path, coach))
+                    assertNotRefusedBySecurity(endpoint, call(method, path, coachJwt))
                 } else {
-                    assertRefusedBySecurity(endpoint, call(method, path, coach))
+                    assertRefusedBySecurity(endpoint, call(method, path, coachJwt))
                 }
-                assertNotRefusedBySecurity(endpoint, call(method, path, admin))
+                assertNotRefusedBySecurity(endpoint, call(method, path, adminJwt))
             }
             pattern.startsWith("/api/v1/coach/") -> {
                 // The coach's own routes: any signed-in coach or admin; the controller then
                 // answers 403 NOT_A_COACH for an admin without a coach record.
                 assertStatus(endpoint, call(method, path, null), unauthenticated = true)
                 if (endpoint in ADMIN_ONLY_COACH_ENDPOINTS) {
-                    assertRefusedBySecurity(endpoint, call(method, path, coach))
+                    assertRefusedBySecurity(endpoint, call(method, path, coachJwt))
                 } else {
-                    assertNotRefusedBySecurity(endpoint, call(method, path, coach))
+                    assertNotRefusedBySecurity(endpoint, call(method, path, coachJwt))
                 }
-                assertNotRefusedBySecurity(endpoint, call(method, path, admin))
+                assertNotRefusedBySecurity(endpoint, call(method, path, adminJwt))
             }
             endpoint in PUBLIC_ENDPOINTS -> {
                 val response = call(method, path, null)
@@ -163,7 +142,6 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             "GET /api/v1/enrollments/athletes/{id}/renewal",
             "GET /api/v1/enrollments/my-athletes",
             // Parent portal: the emailed-code token is checked by ParentPortalAuth, not Spring Security.
-            "GET /api/v1/parent/athletes",
             "GET /api/v1/parent/athletes/{id}",
             "GET /api/v1/parent/athletes/{id}/attendance",
             "GET /api/v1/parent/calendar",

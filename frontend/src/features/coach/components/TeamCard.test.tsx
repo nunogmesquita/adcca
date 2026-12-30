@@ -47,6 +47,12 @@ describe("TeamCard", () => {
 		expect(screen.getByText("Liga · Fase de Campeão · 2º lugar")).toBeInTheDocument();
 	});
 
+	it("names a weekend training day too", () => {
+		show({ ...team, schedule: [{ weekday: "SATURDAY", startTime: "10:00", endTime: "11:30" }] });
+
+		expect(screen.getByText("Sáb 10:00–11:30")).toBeInTheDocument();
+	});
+
 	it("says '1 atleta' for a single athlete", () => {
 		show({ ...team, athleteCount: 1 });
 

@@ -70,6 +70,23 @@ describe("ClubsManager", () => {
 		await waitFor(() => expect(api.deleteClub).toHaveBeenCalledWith("c"));
 	});
 
+	it("keeps a club open and says why when it can't be saved or deleted", async () => {
+		api.fetchClubs.mockResolvedValue([club("c", "AA Gualtar")]);
+		api.updateClub.mockRejectedValue(new Error("Já existe um clube com este nome."));
+		api.deleteClub.mockRejectedValue(new Error("O clube já tem jogos."));
+		render(<ClubsManager canMergeAndDelete />);
+		await userEvent.click(await screen.findByRole("button", { name: "Editar AA Gualtar" }));
+		const dialog = within(screen.getByRole("dialog", { name: "Editar clube" }));
+		await userEvent.click(dialog.getByRole("button", { name: "Guardar" }));
+		expect(await dialog.findByText("Já existe um clube com este nome.")).toBeInTheDocument();
+
+		await userEvent.click(dialog.getByRole("button", { name: "Apagar clube" }));
+		const question = within(screen.getByRole("dialog", { name: "Apagar “AA Gualtar”?" }));
+		await userEvent.click(question.getByRole("button", { name: "Apagar clube" }));
+		expect(await dialog.findByText("O clube já tem jogos.")).toBeInTheDocument();
+		expect(screen.queryByRole("dialog", { name: "Apagar “AA Gualtar”?" })).toBeNull();
+	});
+
 	it("creates a club with its crest in one go", async () => {
 		api.fetchClubs.mockResolvedValue([]);
 		api.createClub.mockResolvedValue(club("n", "AD Esposende"));

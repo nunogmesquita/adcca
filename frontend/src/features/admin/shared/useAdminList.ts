@@ -5,16 +5,17 @@ import type { ColumnDef } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { currentListKey, readListState, storeListState } from "./rememberedListState";
 
 // --- Types ---
 
-export interface FilterDef {
+export interface FilterDef<T = unknown> {
 	key: string;
 	label: string;
 	placeholder: string;
 	/** Compute available options from current items */
-	getOptions?: (items: unknown[]) => { value: string; label: string }[];
+	getOptions?: (items: T[]) => { value: string; label: string }[];
 	/** Static options (e.g. gender) */
 	options?: { value: string; label: string }[];
 	/** Optional HTML id for the select */
@@ -37,7 +38,7 @@ export interface AdminListConfig<T, SortField extends string> {
 	/** What the export offers, when it is more than the table's columns. */
 	exportColumns?: ExportColumn[];
 	/** Filter definitions */
-	filters?: FilterDef[];
+	filters?: FilterDef<T>[];
 	/** Custom search match function. Default: name-based search. */
 	matchesSearch?: (item: T, query: string) => boolean;
 	/** Custom filter match function for each filter key */
@@ -53,6 +54,9 @@ export interface AdminListConfig<T, SortField extends string> {
 }
 
 export interface AdminListResult<T, SortField extends string> {
+	/** The list's own description, for the bar and the table that draw it. */
+	config: AdminListConfig<T, SortField>;
+
 	// Data
 	items: T[];
 	loading: boolean;
@@ -81,8 +85,6 @@ export interface AdminListResult<T, SortField extends string> {
 	sortField: SortField;
 	sortDir: "asc" | "desc";
 	handleSort: (field: SortField) => void;
-
-	// Bulk
 
 	// Seasons (optional)
 	selectedSeason: string;
@@ -158,7 +160,7 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 				.catch((err: unknown) => {
 					if (!isLatest()) return;
 					setItems([]);
-					setError(err instanceof Error ? err.message : t("common.loadError"));
+					setError(errorMessage(err, t("common.loadError")));
 				})
 				.finally(() => {
 					if (isLatest()) setLoading(false);
@@ -252,8 +254,8 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 		setFilterValues((prev) => ({ ...prev, [key]: value }));
 	}, []);
 
-	// Bulk delete (optimistic local removal)
 	return {
+		config,
 		items,
 		loading,
 		error,

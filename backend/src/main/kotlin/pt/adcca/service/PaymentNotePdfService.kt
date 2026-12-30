@@ -11,6 +11,7 @@ import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.service.PdfTemplateSupport.esc
 import pt.adcca.service.PdfTemplateSupport.moneyPt as money
+import pt.adcca.service.PdfTemplateSupport.withParties
 
 /**
  * Renders the Nota de Pagamento: the receipt's layout with the Vencimento instead of the payment
@@ -30,14 +31,11 @@ class PaymentNotePdfService(
 
     private val template: String by lazy { PdfTemplateSupport.loadTemplate(TEMPLATE_PATH) }
 
-    private val logoDataUri: String by lazy { PdfTemplateSupport.logoDataUri(LOGO_PATH) }
-
     /** [invoice] must have a payment note number (see [PaymentNoteNumberService]). */
     fun generate(invoice: Invoice, instruments: PaymentInstruments): ByteArray =
         PdfTemplateSupport.renderPdf(fillTemplate(invoice, instruments))
 
     private fun fillTemplate(invoice: Invoice, instruments: PaymentInstruments): String {
-        val parent = invoice.parent
         val items = invoice.lineItems
         val lineSum = PdfTemplateSupport.sumAmount(items) { it.amount }
         val discountSum = PdfTemplateSupport.sumAmount(items) { it.discount }
@@ -46,14 +44,7 @@ class PaymentNotePdfService(
         return template
             .replace("{{note_number}}", esc(invoice.paymentNoteNumber ?: ""))
             .replace("{{overdue_mark}}", if (invoice.status == InvoiceStatus.OVERDUE) OVERDUE_MARK else "")
-            .replace("{{logo_src}}", logoDataUri)
-            .replace("{{assoc_address}}", esc(association.address))
-            .replace("{{assoc_nif}}", esc(association.nif))
-            .replace("{{assoc_email}}", esc(association.email))
-            .replace("{{assoc_phone}}", esc(association.phone))
-            .replace("{{assoc_website}}", esc(association.website))
-            .replace("{{payer_name}}", esc(parent.name))
-            .replace("{{payer_nif}}", esc(parent.nif ?: "—"))
+            .withParties(association, invoice.parent)
             .replace("{{issue_date}}", esc(dateFormatter.format(invoice.sentAt ?: Instant.now())))
             .replace("{{due_date}}", esc(invoice.dueDate?.let { DATE.format(it) } ?: "—"))
             .replace(
@@ -122,7 +113,6 @@ class PaymentNotePdfService(
 
     private companion object {
         const val TEMPLATE_PATH = "receipt/payment-note-template.html"
-        const val LOGO_PATH = "receipt/logo-adcca.png"
         const val OBSERVATIONS = "Este documento não serve de recibo. O recibo é enviado após o pagamento."
         const val OVERDUE_MARK = "<span class=\"overdue\">EM ATRASO</span>"
         val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")

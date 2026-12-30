@@ -1,5 +1,5 @@
 import type { EquipmentItem, KitGroupResponse } from "@/api/equipment";
-import { QuantityStepper } from "@/components/form/QuantityStepper";
+import { QuantityStepper, SizeSelect } from "@/components/form";
 import { t } from "@/i18n";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
@@ -43,7 +43,7 @@ export function KitLinesEditor({ kits, catalog, lines, onChange }: Readonly<KitL
 						{line.quantity > 0 && sizedItems.length > 0 && (
 							<div className="grid gap-2 sm:grid-cols-2">
 								{sizedItems.map((item) => (
-									<label
+									<div
 										key={item.id}
 										className="grid grid-cols-[1fr_7rem] items-center gap-2 text-xs text-text-light"
 									>
@@ -51,28 +51,21 @@ export function KitLinesEditor({ kits, catalog, lines, onChange }: Readonly<KitL
 											{(kit.itemQuantities[item.id] ?? 1) > 1 && `${kit.itemQuantities[item.id]}× `}
 											{item.name}
 										</span>
-										<select
-											value={line.sizes[item.id] ?? ""}
-											onChange={(e) => {
-												const sizes = { ...line.sizes };
-												if (e.target.value) sizes[item.id] = e.target.value;
-												else delete sizes[item.id];
-												update(kit.name, { sizes });
-											}}
-											className="form-input"
-											aria-label={t("admin.equipment.kitSizeAriaLabel", {
+										<SizeSelect
+											label={t("admin.equipment.kitSizeAriaLabel", {
 												item: item.name,
 												name: kit.name,
 											})}
-										>
-											<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
-											{item.availableSizes?.map((s) => (
-												<option key={s} value={s}>
-													{s}
-												</option>
-											))}
-										</select>
-									</label>
+											sizes={item.availableSizes ?? []}
+											value={line.sizes[item.id] ?? ""}
+											onChange={(size) => {
+												const { [item.id]: _, ...others } = line.sizes;
+												update(kit.name, {
+													sizes: size ? { ...others, [item.id]: size } : others,
+												});
+											}}
+										/>
+									</div>
 								))}
 							</div>
 						)}

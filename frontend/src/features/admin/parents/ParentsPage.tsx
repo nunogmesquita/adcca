@@ -1,26 +1,22 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { fetchGuardianCoaches } from "@/api/coachFamily";
 import type { ParentListItem } from "@/api/parents";
 import { deleteParent, fetchParentById, fetchParents } from "@/api/parents";
-import { DataTable } from "@/components/table/DataTable";
-import { Button, EmptyState, LoadingState, type MenuAction } from "@/components/ui";
+import { Button, type MenuAction } from "@/components/ui";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
-import {
-	BulkDocumentDownloadDialog,
-	type DocumentUrlResult,
-} from "@/features/admin/shared/BulkDocumentDownloadDialog";
+import { AdminListState } from "@/features/admin/shared/AdminListState";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
+import { BulkDocumentDownloadDialog } from "@/features/admin/shared/BulkDocumentDownloadDialog";
 import { DocumentsDropdown, documentMenuActions } from "@/features/admin/shared/DocumentsDropdown";
-import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
-import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
+import { useSeasonalAdminList } from "@/features/admin/shared/useSeasonalAdminList";
 import { useAsync } from "@/hooks/useAsync";
-import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
-import { safeName } from "@/utils/pdfUtils";
+import { byName } from "@/utils/portugueseOrder";
 import { CreateParentForm } from "./CreateParentForm";
 import {
 	COACH_HIDDEN_PARENT_FIELDS,
@@ -28,17 +24,6 @@ import {
 	parentsConfig,
 	renderParentCell,
 } from "./parents.config";
-
-async function fetchParentCcUrl(id: string): Promise<DocumentUrlResult> {
-	const detail = await fetchParentById(id);
-	const doc = detail.documents?.find((d) => d.docType === "CITIZEN_CARD");
-	return { url: doc?.downloadUrl ?? null, fileName: doc?.fileName ?? null };
-}
-
-function buildCcFilename(entity: { name: string }, doc: DocumentUrlResult): string {
-	const extension = doc.fileName?.includes(".") ? doc.fileName.split(".").pop() : "pdf";
-	return `cc_${safeName(entity.name)}.${extension}`;
-}
 
 export function ParentsPage() {
 	const navigate = useNavigate();
@@ -75,7 +60,7 @@ export function ParentsPage() {
 	let listConfig = parentsConfig;
 	if (showArchived) listConfig = archivedConfig;
 	else if (showCampOnly) listConfig = campOnlyConfig;
-	const list = useAdminList<ParentListItem, ParentSortField>(listConfig);
+	const list = useSeasonalAdminList<ParentListItem, ParentSortField>(listConfig, "encarregados");
 
 	function toggleArchived() {
 		setShowCampOnly(false);
@@ -95,18 +80,8 @@ export function ParentsPage() {
 		},
 		refresh: list.refresh,
 	});
-	const { seasons, selectedSeason, setSelectedSeason } =
-		useRememberedSeasonSelection("encarregados");
 
-	// Drive the list's season (and its re-fetch) from the shared selector.
-	useEffect(() => {
-		if (selectedSeason) list.setSelectedSeason(selectedSeason);
-	}, [selectedSeason, list.setSelectedSeason]);
-
-	const alphabeticalParents = useMemo(
-		() => [...list.filtered].sort((a, b) => a.name.localeCompare(b.name, "pt")),
-		[list.filtered],
-	);
+	const alphabeticalParents = useMemo(() => [...list.filtered].sort(byName), [list.filtered]);
 
 	if (showCreateForm) {
 		return (
@@ -117,71 +92,6 @@ export function ParentsPage() {
 				}}
 				onCancel={() => setShowCreateForm(false)}
 			/>
-		);
-	}
-
-	// Shown while the list loads too, so the page does not jump when the rows arrive.
-	const filterBar = (
-		<AdminFilterBar
-			search={list.search}
-			onSearchChange={list.setSearch}
-			searchPlaceholder={parentsConfig.searchPlaceholder}
-			hasActiveFilters={list.hasActiveFilters}
-			onClearFilters={list.clearFilters}
-			filters={parentsConfig.filters ?? []}
-			filterValues={list.filterValues}
-			onFilterChange={list.setFilterValue}
-			filterOptions={list.filterOptions}
-			resultCount={list.loading ? undefined : list.filtered.length}
-		/>
-	);
-
-	let content: ReactNode;
-	if (list.noActiveSeason) {
-		content = <NoActiveSeasonState />;
-	} else if (list.loading) {
-		content = (
-			<>
-				{filterBar}
-				<LoadingState />
-			</>
-		);
-	} else if (list.error) {
-		content = <EmptyState message={list.error} variant="card" />;
-	} else if (list.items.length === 0) {
-		content = <EmptyState message={t("admin.parents.emptyState")} />;
-	} else {
-		content = (
-			<>
-				{filterBar}
-
-				<DataTable
-					columns={
-						readOnly
-							? parentsConfig.columns.filter((c) => !COACH_HIDDEN_PARENT_FIELDS.has(c.key))
-							: parentsConfig.columns
-					}
-					rows={list.sorted}
-					renderCell={(row, key) => renderParentCell(row, key, coachParentGenders)}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
-					rowHref={(row) => `${panelBase}/encarregados-educacao/${row.id}`}
-					exportTitle={t("admin.parents.title")}
-					exportColumns={
-						readOnly
-							? list.exportColumns.filter((c) => !COACH_HIDDEN_PARENT_FIELDS.has(c.key))
-							: list.exportColumns
-					}
-					exportData={list.exportData}
-					entityLabel={t("admin.parents.countLabel")}
-					totalCount={list.items.length}
-					readOnly={readOnly}
-					onBulkDelete={showArchived ? undefined : bulk.onBulkDelete}
-					bulkRemoveKind="archive"
-				/>
-				{bulk.resultDialog}
-			</>
 		);
 	}
 
@@ -229,22 +139,45 @@ export function ParentsPage() {
 			actions={actions}
 			menuActions={menuActions}
 			readOnly={readOnly}
-			seasonSelector={
-				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
-			}
+			seasonSelector={<SeasonSelector season={list.season} />}
 		>
-			{content}
+			<AdminListState
+				list={list}
+				emptyMessage={t("admin.parents.emptyState")}
+				above={<AdminFilterBar list={list} />}
+			>
+				<AdminListTable
+					list={list}
+					columns={
+						readOnly
+							? parentsConfig.columns.filter((c) => !COACH_HIDDEN_PARENT_FIELDS.has(c.key))
+							: parentsConfig.columns
+					}
+					renderCell={(row, key) => renderParentCell(row, key, coachParentGenders)}
+					rowHref={(row) => `${panelBase}/encarregados-educacao/${row.id}`}
+					exportTitle={t("admin.parents.title")}
+					exportColumns={
+						readOnly
+							? list.exportColumns.filter((c) => !COACH_HIDDEN_PARENT_FIELDS.has(c.key))
+							: list.exportColumns
+					}
+					entityLabel={t("admin.parents.countLabel")}
+					readOnly={readOnly}
+					onBulkDelete={showArchived ? undefined : bulk.onBulkDelete}
+					bulkRemoveKind="archive"
+				/>
+				{bulk.resultDialog}
+			</AdminListState>
 
 			{showCcDialog && (
 				<BulkDocumentDownloadDialog
-					title={t("admin.documentsDropdown.identityDocumentTitle", {
-						entity: t("admin.parents.title"),
-					})}
-					subtitle={t("admin.documentsDropdown.selectSubtitle")}
-					entities={alphabeticalParents}
-					fetchDocumentUrl={fetchParentCcUrl}
-					buildFilename={buildCcFilename}
-					defaultZipName={t("common.downloads.ccEncarregados")}
+					document={t("admin.documentsDropdown.identityDocument")}
+					entity={t("admin.parents.title")}
+					people={alphabeticalParents}
+					docType="CITIZEN_CARD"
+					fetchById={fetchParentById}
+					filePrefix={t("common.downloads.docPrefixCc")}
+					zipName={t("common.downloads.ccEncarregados")}
 					onClose={() => setShowCcDialog(false)}
 				/>
 			)}

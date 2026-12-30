@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
 	type Certification,
 	deleteCertificationFile,
@@ -7,6 +6,7 @@ import {
 import { FileField } from "@/components/form/FileField";
 import { Alert, Badge, Panel } from "@/components/ui";
 import { showSuccess } from "@/components/ui/SuccessToast";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { weekMapPdf } from "../print/certificationPdfs";
 import { weekWarnings } from "../volume";
@@ -21,23 +21,15 @@ interface WeekMapPanelProps {
 /** The weekly map: what the app fills in, what FPF would find wrong, and the version completed by hand. */
 export function WeekMapPanel({ certification, onChange }: WeekMapPanelProps) {
 	const { season, map, weekMap, completedWeekMap, weekMapFinished } = certification;
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("admin.certification.file.errorSave"));
 	const warnings = weekWarnings(map);
 
-	const change = async (action: () => Promise<void>, done: string) => {
-		setBusy(true);
-		setError(null);
-		try {
+	const change = (action: () => Promise<void>, done: string) =>
+		saving.run(async () => {
 			await action();
 			showSuccess(done);
 			onChange();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.certification.file.errorSave"));
-		} finally {
-			setBusy(false);
-		}
-	};
+		});
 
 	if (map.every((team) => team.slots.length === 0)) {
 		return (
@@ -83,8 +75,8 @@ export function WeekMapPanel({ certification, onChange }: WeekMapPanelProps) {
 					current={
 						completedWeekMap && { name: completedWeekMap.fileName, url: completedWeekMap.url }
 					}
-					busy={busy}
-					error={error}
+					busy={saving.busy}
+					error={saving.error}
 					compact
 					onPick={(file) =>
 						change(

@@ -1,24 +1,14 @@
-server:
-  port: 8080
-
 spring:
   flyway:
-    enabled: true
     baseline-on-migrate: true
-    schemas: public
     locations: classpath:db/migration, classpath:db/migration-local
     # Databases created before the seed became a callback still record it as V1000; this lets the
     # real migrations that come after it apply anyway. Harmless on a fresh database.
     out-of-order: true
   datasource:
-    driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://127.0.0.1:5432/adcca
     username: adcca
     password: adcca
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: none
   thymeleaf:
     # Pick up email template edits without restarting.
     cache: false
@@ -36,7 +26,6 @@ logging:
 cognito:
   enabled: false
   user-pool-id: local-mock
-  region: eu-west-1
 
 web:
   cors:
@@ -45,13 +34,8 @@ web:
 
 app:
   storage:
-    bucket-name: adcca-documents
-    region: eu-west-1
     endpoint: http://localhost:4566
-  # ifthenpay — disabled locally by default.
-  # To test locally with WireMock:
-  #   1. docker run -d -p 8089:8080 -v $(pwd)/backend/src/test/resources/wiremock:/home/wiremock wiremock/wiremock
-  #   2. Set enabled: true and api-base-url: http://localhost:8089
+  # Off locally; IfthenpayProperties says how to try payments against the fake ifthenpay.
   ifthenpay:
     enabled: false
     mb-key: test-mb-key
@@ -59,12 +43,3 @@ app:
     backoffice-key: test-backoffice-key
     gateway-key: test-gateway-key
     anti-phishing-key: test-apk
-    success-url: http://localhost:5173/pagamento/sucesso
-    error-url: http://localhost:5173/pagamento/erro
-    cancel-url: http://localhost:5173/pagamento/cancelado
-    api-base-url: https://api.ifthenpay.com
-  email:
-    enabled: false
-    sender: noreply@adcca.pt
-    contact-recipient: info@adcca.pt
-    asset-base-url: http://localhost:5173

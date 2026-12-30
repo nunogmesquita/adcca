@@ -13,6 +13,7 @@ import {
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { useReferencial } from "../referencial/useReferencial";
 import { MoveTile } from "./components/MoveTile";
 
@@ -45,10 +46,7 @@ export function MovesLibraryPage() {
 				setItems(found);
 				setError(null);
 			})
-			.catch(
-				(err) =>
-					!cancelled && setError(err instanceof Error ? err.message : t("coach.moves.errorLoad")),
-			)
+			.catch((err) => !cancelled && setError(errorMessage(err, t("coach.moves.errorLoad"))))
 			.finally(() => !cancelled && setLoading(false));
 		return () => {
 			cancelled = true;

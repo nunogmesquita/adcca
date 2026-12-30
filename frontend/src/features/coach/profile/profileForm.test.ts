@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CoachProfile } from "@/api/coachProfile";
+import { coachProfile } from "./profileFixtures";
 import {
 	type CoachProfileFormValue,
 	missingForWelcome,
@@ -8,26 +8,11 @@ import {
 	toUpdateRequest,
 } from "./profileForm";
 
-const profile: CoachProfile = {
-	id: "c1",
-	fullName: "Rita Costa",
-	email: "rita@adcca.pt",
-	birthDate: "1990-05-01",
-	gender: "F",
-	phone: "912345678",
-	nif: "123456789",
+const profile = coachProfile({
 	cc: "12345678 9ZZ4",
 	ccValidity: "2030-01-01",
-	sports: ["Futsal"],
-	availableSports: ["Futsal", "Xadrez"],
-	tptdNumber: "TPTD-1",
-	tptdGrade: "GRAU_III",
-	uefaGrade: "B",
-	photoUrl: null,
-	documents: [],
 	profileComplete: false,
-	missingFields: [],
-};
+});
 
 const empty: CoachProfileFormValue = {
 	fullName: "",

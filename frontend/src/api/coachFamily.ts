@@ -41,8 +41,6 @@ export interface FamilyCoach {
 
 export interface AthleteCoachFamily {
 	coaches: FamilyCoach[];
-	/** Whether the athlete's guardian already gets the coach-child discount. */
-	discountApplies: boolean;
 }
 
 export interface GuardianCoaches {
@@ -70,7 +68,6 @@ export async function fetchGuardianCoaches(): Promise<GuardianCoaches[]> {
 export async function linkCoachChild(coachId: string, athleteId: string): Promise<void> {
 	await authFetch(`${BASE}/${coachId}/children`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ athleteId }),
 	});
 }

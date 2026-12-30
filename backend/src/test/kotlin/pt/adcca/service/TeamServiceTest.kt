@@ -510,13 +510,10 @@ class TeamServiceTest {
         val result = teamService.addAthletes(
             teamId = team.id!!,
             athleteIds = listOf(athlete1.id!!, athlete2.id!!),
-            jerseyNumbers = mapOf(athlete1.id!! to 7, athlete2.id!! to 10),
         )
 
         // Then
-        assertEquals(2, result.teamAthletes.size)
-        assertEquals(7, result.teamAthletes[0].jerseyNumber)
-        assertEquals(10, result.teamAthletes[1].jerseyNumber)
+        assertEquals(listOf(athlete1, athlete2), result.teamAthletes.map { it.athlete })
     }
 
     @Test
@@ -770,19 +767,6 @@ class TeamServiceTest {
     }
 
     @Test
-    fun `Should refuse jersey numbers when adding athletes to a sport without numbered shirts`() {
-        // Given
-        val team = createTeam(activity = createActivity(sport = "Xadrez"))
-        val athlete = createAthlete()
-        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
-
-        // When / Then
-        assertThrows(BadRequestException::class.java) {
-            teamService.addAthletes(team.id!!, listOf(athlete.id!!), mapOf(athlete.id!! to 4))
-        }
-    }
-
-    @Test
     fun `Should refuse a jersey number already used on the team`() {
         // Given
         val team = createTeam()
@@ -834,23 +818,6 @@ class TeamServiceTest {
     }
 
     @Test
-    fun `Should assign coaches to team`() {
-        // Given
-        val team = createTeam()
-        val coach = createCoach()
-        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
-        whenever(coachRepository.findById(coach.id!!)).thenReturn(Optional.of(coach))
-        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
-
-        // When
-        val result = teamService.assignCoaches(teamId = team.id!!, coachIds = listOf(coach.id!!))
-
-        // Then
-        assertEquals(1, result.coaches.size)
-        assertEquals(coach, result.coaches.first())
-    }
-
-    @Test
     fun `Should clear coaches from team`() {
         // Given
         val coach = createCoach()
@@ -859,7 +826,7 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = teamService.assignCoaches(teamId = team.id!!, coachIds = emptyList())
+        val result = teamService.updateTeam(team.id!!, team.name, coachIds = emptyList())
 
         // Then
         assertEquals(0, result.coaches.size)
@@ -875,7 +842,7 @@ class TeamServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            teamService.assignCoaches(teamId = team.id!!, coachIds = listOf(unknownCoachId))
+            teamService.updateTeam(team.id!!, team.name, coachIds = listOf(unknownCoachId))
         }
     }
 

@@ -3,6 +3,7 @@ import { fetchMyTeams, type MyTeam } from "@/api/coachTeams";
 import { ApiError } from "@/api/http";
 import { fetchSeasons } from "@/api/seasons";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 const NOT_A_COACH = "NOT_A_COACH";
 
@@ -12,7 +13,7 @@ export function isNotACoach(err: unknown): boolean {
 }
 
 function messageOf(err: unknown): string {
-	return err instanceof Error && err.message ? err.message : t("coach.myTeams.errorLoad");
+	return errorMessage(err, t("coach.myTeams.errorLoad"));
 }
 
 interface ActiveSeasonTeams {

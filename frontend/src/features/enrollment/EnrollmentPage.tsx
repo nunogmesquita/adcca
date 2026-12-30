@@ -1,49 +1,35 @@
 import { useNavigate } from "react-router";
-import { FormPageHeader } from "@/components/form";
 import { VerifyEmailDialog } from "@/features/shared/components/VerifyEmailDialog";
-import { useActiveSeason } from "@/hooks/useActiveSeason";
-import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
-import { usePageMeta } from "@/hooks/usePageMeta";
+import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
-import { t } from "@/i18n";
 import { useForwardPreselection } from "./activityPreselection";
-import { buildEnrollmentStepsProps } from "./buildEnrollmentStepsProps";
+import { EnrollmentPageFrame } from "./components/EnrollmentPageFrame";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
+import { useEnrollment } from "./useEnrollment";
 
 export function EnrollmentPage() {
-	usePageMeta({ title: t("enrollment.pageTitle") });
 	const navigate = useNavigate();
 	const forward = useForwardPreselection();
-	const { season } = useActiveSeason();
-	const { nav, athleteForm, formState } = useEnrollmentPageState({
-		storageKey: "enrollment:new",
-	});
-
-	const stepsProps = buildEnrollmentStepsProps({
-		nav,
-		athleteForm,
-		formState,
-		onAthleteBack: () => navigate(forward("/inscricoes")),
-		onConclude: () => navigate("/"),
-		// Duplicate failsafe: a confident match sends the parent to the renewal flow, which verifies
-		// their email before showing (and prefilling from) the existing record. Athletes already
-		// enrolled this season only see an informational dialog, so they never reach this callback.
-		onConfirmedMatch: () => navigate("/inscricoes/renovacao"),
-	});
+	const { activities, loading } = useActivityGroups();
+	const enrollment = useEnrollment();
 	// The parent confirms the form's email with a code right before the sign-up is sent.
-	const verified = useVerifiedSubmit(formState.parentEmail, stepsProps.onSubmit);
+	const verified = useVerifiedSubmit(enrollment.answers.parent.email, enrollment.submit);
 
 	return (
-		<div>
-			<FormPageHeader
-				title={t("enrollment.pageTitle")}
-				subtitle={season ? t("enrollment.season", { season }) : null}
+		<EnrollmentPageFrame>
+			<EnrollmentSteps
+				enrollment={enrollment}
+				activities={activities}
+				activitiesLoading={loading}
+				onLeave={() => navigate(forward("/inscricoes"))}
+				onSubmit={verified.requestSubmit}
+				onConclude={() => navigate("/")}
+				// Duplicate failsafe: a confident match sends the parent to the renewal flow, which verifies
+				// their email before showing (and prefilling from) the existing record. Athletes already
+				// enrolled this season only see an informational dialog, so they never reach this callback.
+				onConfirmedMatch={() => navigate("/inscricoes/renovacao")}
 			/>
-
-			<div className="container max-w-2xl py-10">
-				<EnrollmentSteps {...stepsProps} onSubmit={verified.requestSubmit} />
-				<VerifyEmailDialog {...verified.dialog} />
-			</div>
-		</div>
+			<VerifyEmailDialog {...verified.dialog} />
+		</EnrollmentPageFrame>
 	);
 }

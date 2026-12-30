@@ -61,7 +61,7 @@ describe("PalmaresPage", () => {
 
 	it("opens a row in place", () => {
 		renderAt("/modalidades/palmares");
-		const row = screen.getAllByRole("button", { expanded: false })[0];
+		const row = screen.getAllByRole("button", { expanded: false })[0]!;
 
 		fireEvent.click(row);
 

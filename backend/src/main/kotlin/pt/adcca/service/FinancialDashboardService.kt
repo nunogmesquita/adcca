@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.DebtorResponse
 import pt.adcca.controller.dto.FinancialDashboardResponse
-import pt.adcca.controller.dto.MonthlyRevenueResponse
 import pt.adcca.controller.dto.PaymentRateResponse
 import pt.adcca.controller.dto.SportRevenueResponse
 import pt.adcca.model.InvoiceStatus
@@ -37,7 +36,6 @@ class FinancialDashboardService(
             paymentRate = getPaymentRate(),
             suspendedAthleteCount = getSuspendedAthleteCount(),
             creditBalanceOutstanding = getCreditBalanceOutstanding(),
-            revenuePerMonth = getRevenuePerMonth(),
             revenuePerSport = getRevenuePerSport(),
             topDebtors = getTopDebtors(),
         )
@@ -68,17 +66,6 @@ class FinancialDashboardService(
     private fun getCreditBalanceOutstanding(): BigDecimal =
         parentCreditRepository.getTotalOutstandingBalance()
 
-    private fun getRevenuePerMonth(): List<MonthlyRevenueResponse> {
-        return invoiceRepository.getRevenuePerMonth()
-            .take(MONTHS_LIMIT)
-            .map { row ->
-                MonthlyRevenueResponse(
-                    month = row[0] as String,
-                    revenue = row[1] as BigDecimal,
-                )
-            }
-    }
-
     private fun getRevenuePerSport(): List<SportRevenueResponse> {
         return invoiceLineItemRepository.getRevenuePerSport()
             .map { row ->
@@ -102,7 +89,6 @@ class FinancialDashboardService(
     }
 
     companion object {
-        private const val MONTHS_LIMIT = 12
         private const val DEBTORS_LIMIT = 10
     }
 }

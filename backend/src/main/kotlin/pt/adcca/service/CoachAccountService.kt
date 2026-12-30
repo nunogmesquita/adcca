@@ -86,7 +86,7 @@ class CoachAccountService(
     fun onEmailChanged(coach: Coach, newEmail: String?) {
         val old = coach.email
         if (coach.cognitoSub == null || old == null) return
-        val replacement = newEmail?.trim()?.ifBlank { null } ?: throw BadRequestException(Messages.COACH_EMAIL_LOCKED)
+        val replacement = newEmail.trimToNull() ?: throw BadRequestException(Messages.COACH_EMAIL_LOCKED)
         if (replacement.equals(old, ignoreCase = true)) return
         cognitoService.updateUserEmail(old, replacement)
     }
@@ -129,12 +129,12 @@ class CoachAccountService(
         coachRepository.findById(id).orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
 
     private fun requireEmail(coach: Coach): String =
-        coach.email?.trim()?.ifBlank { null } ?: throw BadRequestException(Messages.COACH_EMAIL_REQUIRED)
+        coach.email.trimToNull() ?: throw BadRequestException(Messages.COACH_EMAIL_REQUIRED)
 
     /** Cognito needs both names; a single-word name can't be invited until a family name is added. */
     private fun requireNames(coach: Coach): Pair<String, String> {
-        val given = coach.givenName?.trim()?.ifBlank { null }
-        val family = coach.familyName?.trim()?.ifBlank { null }
+        val given = coach.givenName.trimToNull()
+        val family = coach.familyName.trimToNull()
         if (given == null || family == null) throw BadRequestException(Messages.COACH_FAMILY_NAME_REQUIRED)
         return given to family
     }

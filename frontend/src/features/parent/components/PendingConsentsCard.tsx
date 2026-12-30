@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { type PortalChildSummary, updatePortalConsents } from "@/api/parentPortal";
 import { Alert, Button } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 
 interface PendingConsentsCardProps {
@@ -16,20 +17,13 @@ export function PendingConsentsCard({ child, onAnswered }: Readonly<PendingConse
 	const [cancel, setCancel] = useState(false);
 	const [data, setData] = useState(false);
 	const [image, setImage] = useState(false);
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("parent.consents.pendingError"));
 
-	async function save() {
-		setSaving(true);
-		setError(null);
-		try {
+	const save = () =>
+		saving.run(async () => {
 			await updatePortalConsents(child.id, { cancel, data, image });
 			onAnswered();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("parent.consents.pendingError"));
-			setSaving(false);
-		}
-	}
+		});
 
 	const box = (
 		checked: boolean,
@@ -63,8 +57,8 @@ export function PendingConsentsCard({ child, onAnswered }: Readonly<PendingConse
 			{box(cancel, setCancel, t("enrollment.stepSummary.consentCancel"), true)}
 			{box(data, setData, t("enrollment.stepSummary.consentData"), true)}
 			{box(image, setImage, t("enrollment.stepSummary.consentImage"), false)}
-			{error && <Alert>{error}</Alert>}
-			<Button onClick={save} disabled={!cancel || !data} loading={saving}>
+			{saving.error && <Alert>{saving.error}</Alert>}
+			<Button onClick={save} disabled={!cancel || !data} loading={saving.busy}>
 				{t("parent.consents.pendingSave")}
 			</Button>
 		</section>

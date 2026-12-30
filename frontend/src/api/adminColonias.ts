@@ -4,22 +4,11 @@ import type {
 	ColoniasEnrollmentResponse,
 	CreateColoniasEnrollmentRequest,
 } from "./colonias";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 // --- Edition request types ---
 
-export interface CreateColoniasEditionRequest {
-	name: string;
-	startDate: string;
-	endDate: string;
-	season: string;
-	price: number;
-	maxCapacity?: number;
-	waitlistEnabled?: boolean;
-	observations?: string;
-}
-
-export interface UpdateColoniasEditionRequest {
+export interface ColoniasEditionRequest {
 	name: string;
 	startDate: string;
 	endDate: string;
@@ -42,10 +31,9 @@ export interface UpdateColoniasEnrollmentRequest {
 // --- Edition API ---
 
 export async function fetchAdminColoniasEditions(season?: string): Promise<ColoniasEdition[]> {
-	const params = new URLSearchParams();
-	if (season) params.set("season", season);
-	const query = params.toString() ? `?${params.toString()}` : "";
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/editions${query}`);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/colonias/editions`, { season }),
+	);
 	return response.json();
 }
 
@@ -55,7 +43,7 @@ export async function fetchAdminColoniasEdition(id: string): Promise<ColoniasEdi
 }
 
 export async function createColoniasEdition(
-	request: CreateColoniasEditionRequest,
+	request: ColoniasEditionRequest,
 ): Promise<ColoniasEdition> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/editions`, {
 		method: "POST",
@@ -66,7 +54,7 @@ export async function createColoniasEdition(
 
 export async function updateColoniasEdition(
 	id: string,
-	request: UpdateColoniasEditionRequest,
+	request: ColoniasEditionRequest,
 ): Promise<ColoniasEdition> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/editions/${id}`, {
 		method: "PUT",

@@ -20,6 +20,7 @@ import pt.adcca.controller.dto.ActivityResponse
 import pt.adcca.controller.dto.CreateActivityRequest
 import pt.adcca.controller.dto.DeleteActivityResponse
 import pt.adcca.controller.dto.DeletionImpactResponse
+import pt.adcca.controller.dto.toSlot
 import pt.adcca.controller.dto.UpdateActivityRequest
 import pt.adcca.controller.dto.toAdminResponse
 import pt.adcca.error.BadRequestException
@@ -29,9 +30,7 @@ import pt.adcca.model.Activity
 import pt.adcca.model.Enrollment
 import pt.adcca.model.LocationEntity
 import pt.adcca.model.ProgramEntity
-import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.SportEntity
-import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.LocationRepository
@@ -44,6 +43,7 @@ import pt.adcca.service.CoachScopeService
 import pt.adcca.service.DeleteActivityResult
 import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.SeasonService
+import pt.adcca.service.trimToNull
 
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -93,14 +93,7 @@ class AdminActivityController(
             season = request.season,
             sport = request.sport,
             level = request.level,
-            schedule = request.schedule.map {
-                ScheduleSlot(
-                    weekday = Weekday.valueOf(it.weekday),
-                    startTime = it.startTime,
-                    endTime = it.endTime,
-                    courtShare = it.courtShare,
-                )
-            },
+            schedule = request.schedule.map { it.toSlot() },
             coachId = request.coachId?.let { UUID.fromString(it) },
             price = request.price,
             location = request.location,
@@ -108,12 +101,12 @@ class AdminActivityController(
             birthYears = request.birthYears,
             schoolYears = request.schoolYears,
             startDate = request.startDate,
-            note = request.note?.trim()?.ifBlank { null },
+            note = request.note.trimToNull(),
             insuranceFee = request.insuranceFee,
             annualEnrollmentFee = request.annualEnrollmentFee,
             extras = pt.adcca.service.ActivityExtras(
-                whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
-                googleCalendarLink = request.googleCalendarLink?.trim()?.ifBlank { null },
+                whatsappGroupLink = request.whatsappGroupLink.trimToNull(),
+                googleCalendarLink = request.googleCalendarLink.trimToNull(),
                 maxAthletes = request.maxAthletes,
                 waitlistEnabled = request.waitlistEnabled,
                 kitName = request.kitName,
@@ -131,14 +124,7 @@ class AdminActivityController(
         val activity = activityService.updateActivity(
             id = id,
             level = request.level,
-            schedule = request.schedule.map {
-                ScheduleSlot(
-                    weekday = Weekday.valueOf(it.weekday),
-                    startTime = it.startTime,
-                    endTime = it.endTime,
-                    courtShare = it.courtShare,
-                )
-            },
+            schedule = request.schedule.map { it.toSlot() },
             coachId = request.coachId?.let { UUID.fromString(it) },
             price = request.price,
             location = request.location,
@@ -146,12 +132,12 @@ class AdminActivityController(
             birthYears = request.birthYears,
             schoolYears = request.schoolYears,
             startDate = request.startDate,
-            note = request.note?.trim()?.ifBlank { null },
+            note = request.note.trimToNull(),
             insuranceFee = request.insuranceFee,
             annualEnrollmentFee = request.annualEnrollmentFee,
             extras = pt.adcca.service.ActivityExtras(
-                whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
-                googleCalendarLink = request.googleCalendarLink?.trim()?.ifBlank { null },
+                whatsappGroupLink = request.whatsappGroupLink.trimToNull(),
+                googleCalendarLink = request.googleCalendarLink.trimToNull(),
                 maxAthletes = request.maxAthletes,
                 waitlistEnabled = request.waitlistEnabled,
                 kitName = request.kitName,

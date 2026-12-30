@@ -1,49 +1,29 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { archiveAthlete, cancelSeason } from "@/api/athleteLifecycle";
-import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
-import { fetchAthleteById, fetchAthletes } from "@/api/athletes";
-import { DataTable } from "@/components/table/DataTable";
+import { type AthleteListItem, fetchAthleteById, fetchAthletes } from "@/api/athletes";
 import { resultCountLabel } from "@/components/table/resultCountLabel";
-import {
-	Alert,
-	Button,
-	EmptyState,
-	LoadingState,
-	type MenuAction,
-	PersonGrid,
-} from "@/components/ui";
+import { Alert, Button, type MenuAction, PersonGrid } from "@/components/ui";
 import { ListViewToggle } from "@/components/ui/ListViewToggle";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { AdminListState } from "@/features/admin/shared/AdminListState";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { BulkDocumentDownloadDialog } from "@/features/admin/shared/BulkDocumentDownloadDialog";
-import {
-	BulkPdfDialog,
-	type BulkPdfEntry,
-	type BulkPdfGroup,
-} from "@/features/admin/shared/BulkPdfDialog";
+import { BulkPdfDialog } from "@/features/admin/shared/BulkPdfDialog";
+import type { SelectionGroup } from "@/features/admin/shared/BulkSelectionList";
 import { DocumentsDropdown, documentMenuActions } from "@/features/admin/shared/DocumentsDropdown";
-import {
-	buildDocumentFilename,
-	fetchEntityDocumentUrl,
-} from "@/features/admin/shared/documentUrlHelpers";
-import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { peopleExportSubsets } from "@/features/admin/shared/peopleExportSubsets";
-import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
+import { useSeasonalAdminList } from "@/features/admin/shared/useSeasonalAdminList";
 import { useListView } from "@/hooks/useListView";
-import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
-import type { ExameMedicoData } from "@/utils/fillExameMedico";
-import {
-	downloadExameMedicoZip,
-	isEligibleForExameMedico,
-	printExameMedicoBulk,
-} from "@/utils/fillExameMedico";
-import type { Modelo2Data } from "@/utils/fillModelo2";
-import { downloadModelo2Zip, printModelo2Bulk } from "@/utils/fillModelo2";
+import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
+import { exameMedicoForm, isEligibleForExameMedico } from "@/utils/fillExameMedico";
+import { modelo2Form } from "@/utils/fillModelo2";
+import { byName } from "@/utils/portugueseOrder";
 import { shortName } from "@/utils/shortName";
 import { needsEmd } from "@/utils/sportRules";
 import { groupAthletesBySport } from "./athleteGrouping";
@@ -68,19 +48,12 @@ const LEVEL_ORDER = [
 	"Juniores",
 ];
 
-function formatLevel(key: string | null | undefined) {
-	return key ?? "";
-}
-
 function byLevel(a: AthleteListItem, b: AthleteListItem) {
 	return (
 		LEVEL_ORDER.indexOf(a.futsalLevel ?? "") - LEVEL_ORDER.indexOf(b.futsalLevel ?? "") ||
-		a.name.localeCompare(b.name, "pt")
+		byName(a, b)
 	);
 }
-
-const fetchAthleteDocumentUrl = (docType: "PHOTO" | "CITIZEN_CARD", id: string) =>
-	fetchEntityDocumentUrl(fetchAthleteById, docType, id);
 
 export function AthletesPage() {
 	const navigate = useNavigate();
@@ -105,8 +78,9 @@ export function AthletesPage() {
 		[],
 	);
 
-	const list = useAdminList<AthleteListItem, AthleteSortField>(
+	const list = useSeasonalAdminList<AthleteListItem, AthleteSortField>(
 		showArchived ? archivedConfig : athletesConfig,
+		"atletas",
 	);
 	// The same "by sport" and "by athlete" choices as the staff export.
 	const exportSubsets = useMemo(
@@ -119,7 +93,7 @@ export function AthletesPage() {
 		[list.items],
 	);
 
-	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("atletas");
+	const { seasons, selectedSeason } = list.season;
 	const activeSeasonName = seasons.find((s) => s.active)?.name;
 	// Another season than the active one: removing leaves only that season (its enrollments are
 	// cancelled, the athlete stays). Before the active season, it is history: nothing to archive.
@@ -144,11 +118,6 @@ export function AthletesPage() {
 		if (ccParam === CC_ALERT_FILTER) list.setFilterValue("cc", CC_ALERT_FILTER);
 	}, [ccParam, list.setFilterValue]);
 
-	// Drive the list's season (and its re-fetch) from the shared selector.
-	useEffect(() => {
-		if (selectedSeason) list.setSelectedSeason(selectedSeason);
-	}, [selectedSeason, list.setSelectedSeason]);
-
 	// --- Domain-specific computed data for bulk PDFs ---
 	const futsalAthletes = useMemo(
 		() => list.filtered.filter((a) => a.activeSports.includes("Futsal")),
@@ -166,94 +135,31 @@ export function AthletesPage() {
 	// The photo view has no column to sort by: always by name.
 	const photoPeople = useMemo(
 		() =>
-			[...list.filtered]
-				.sort((a, b) => a.name.localeCompare(b.name, "pt"))
-				.map((a) => ({
-					id: a.id,
-					name: shortName(a.name),
-					photoUrl: a.photoUrl,
-					subtitle: athletePhotoSubtitle(a),
-					dimmed: a.deletedAt != null,
-				})),
+			[...list.filtered].sort(byName).map((a) => ({
+				id: a.id,
+				name: shortName(a.name),
+				photoUrl: a.photoUrl,
+				subtitle: athletePhotoSubtitle(a),
+				dimmed: a.deletedAt != null,
+			})),
 		[list.filtered],
 	);
 
-	const modelo2Groups: BulkPdfGroup[] = useMemo(() => {
-		const sortedForGroups = [...futsalAthletes].sort(byLevel);
-		const map = new Map<string, string[]>();
-		for (const a of sortedForGroups) {
-			const key = a.futsalLevel ?? "";
-			if (!map.has(key)) map.set(key, []);
-			map.get(key)?.push(a.id);
+	const modelo2Groups = useMemo(() => {
+		const byName = new Map<string, AthleteListItem[]>();
+		for (const a of [...futsalAthletes].sort(byLevel)) {
+			const level = a.futsalLevel ?? "";
+			byName.set(level, [...(byName.get(level) ?? []), a]);
 		}
-		return [...map.entries()].map(([key, ids]) => ({
-			key,
-			label: `${formatLevel(key) || t("admin.athletes.noEscalao")} (${ids.length})`,
-			athleteIds: ids,
-			zipName: `modelo2_${(formatLevel(key) || t("common.downloads.escalaoFallback")).toLowerCase()}.zip`,
-		}));
+		return [...byName].map(
+			([level, items]): SelectionGroup<AthleteListItem> => ({
+				key: level,
+				label: `${level || t("admin.athletes.noEscalao")} (${items.length})`,
+				items,
+				zipName: `modelo2_${(level || t("common.downloads.escalaoFallback")).toLowerCase()}.zip`,
+			}),
+		);
 	}, [futsalAthletes]);
-
-	const exameMedicoGroups = useMemo(() => {
-		const groups = groupAthletesBySport(athletesForExameMedico, "exame_medico");
-		return groups.length > 0 ? groups : undefined;
-	}, [athletesForExameMedico]);
-
-	const fotosGroups = useMemo(() => {
-		const groups = groupAthletesBySport(list.filtered, "fotos");
-		return groups.length > 0 ? groups : undefined;
-	}, [list.filtered]);
-
-	const ccGroups = useMemo(() => {
-		const groups = groupAthletesBySport(list.filtered, "cc");
-		return groups.length > 0 ? groups : undefined;
-	}, [list.filtered]);
-
-	// --- Entry builders ---
-	const buildModelo2Entry = (
-		listItem: AthleteListItem,
-		full: AthleteDetail,
-	): BulkPdfEntry<Modelo2Data> => ({
-		filename: `modelo2_${full.name.replace(/\s+/g, "_")}.pdf`,
-		data: {
-			athleteName: full.name,
-			birthDate: full.birthDate,
-			gender: full.gender,
-			nif: full.nif,
-			cc: full.cc,
-			idDocumentType: full.idDocumentType,
-			address: full.address,
-			zipCode: full.zipCode,
-			city: full.city,
-			phone: full.phone,
-			parentName: full.parent.name,
-			parentPhone: full.parent.phone,
-			parentEmail: full.parent.email,
-			parentRelation: full.parent.relation,
-			parentCc: full.parent.cc,
-			parentCcValidity: full.parent.ccValidity,
-			level: formatLevel(listItem.futsalLevel),
-		},
-	});
-
-	const buildExameMedicoEntry = (
-		listItem: AthleteListItem,
-		full: AthleteDetail,
-	): BulkPdfEntry<ExameMedicoData> => ({
-		filename: `exame_medico_${full.name.replace(/\s+/g, "_")}.pdf`,
-		data: {
-			athleteName: full.name,
-			birthDate: full.birthDate,
-			cc: full.cc,
-			address: full.address,
-			zipCode: full.zipCode,
-			city: full.city,
-			phone: full.phone,
-			parentPhone: full.parent.phone,
-			sport: listItem.activeSports.join(" / "),
-			level: listItem.activeSports.includes("Futsal") ? formatLevel(listItem.futsalLevel) : null,
-		},
-	});
 
 	// --- Render ---
 	const athleteHref = (id: string) =>
@@ -336,83 +242,6 @@ export function AthletesPage() {
 	// An educator's child gets a discount, which coaches are not shown.
 	const filters = (athletesConfig.filters ?? []).filter((f) => !readOnly || f.key !== "educator");
 
-	// Shown while the list loads too, so the page does not jump when the rows arrive.
-	const filterBar = (
-		<AdminFilterBar
-			search={list.search}
-			onSearchChange={list.setSearch}
-			searchPlaceholder={athletesConfig.searchPlaceholder}
-			hasActiveFilters={list.hasActiveFilters}
-			onClearFilters={list.clearFilters}
-			filters={filters}
-			filterValues={list.filterValues}
-			onFilterChange={list.setFilterValue}
-			filterOptions={list.filterOptions}
-			resultCount={list.loading ? undefined : list.filtered.length}
-			trailing={<ListViewToggle name="athletes-view" value={view} onChange={setView} />}
-		/>
-	);
-
-	let tableContent: ReactNode;
-	if (list.noActiveSeason) {
-		tableContent = <NoActiveSeasonState />;
-	} else if (list.loading) {
-		tableContent = (
-			<>
-				{filterBar}
-				<LoadingState />
-			</>
-		);
-	} else if (list.error) {
-		tableContent = <EmptyState message={list.error} variant="card" />;
-	} else if (list.items.length === 0) {
-		tableContent = <EmptyState message={t("admin.athletes.emptyState")} />;
-	} else {
-		tableContent = (
-			<>
-				{filterBar}
-
-				{view === "photos" ? (
-					<PersonGrid
-						people={photoPeople}
-						hrefOf={athleteHref}
-						summary={resultCountLabel(
-							photoPeople.length,
-							list.items.length,
-							t("admin.athletes.countLabel"),
-						)}
-						emptyMessage={t("table.noResults")}
-					/>
-				) : (
-					<DataTable
-						// Coaches are not shown what families pay.
-						columns={
-							readOnly
-								? athletesConfig.columns.filter((c) => c.key !== "totalMonthlyFee")
-								: athletesConfig.columns
-						}
-						rows={list.sorted}
-						renderCell={renderAthleteCell}
-						sortField={list.sortField}
-						sortDir={list.sortDir}
-						onSort={list.handleSort}
-						rowHref={(a) => athleteHref(a.id)}
-						exportTitle={t("admin.athletes.title")}
-						exportColumns={list.exportColumns}
-						exportData={list.exportData}
-						exportSubsets={exportSubsets}
-						entityLabel={t("admin.athletes.countLabel")}
-						totalCount={list.items.length}
-						readOnly={readOnly}
-						onBulkDelete={showArchived ? undefined : bulk.onBulkDelete}
-						bulkRemoveKind={otherSeason ? "cancelSeason" : "archive"}
-					/>
-				)}
-				{bulk.resultDialog}
-			</>
-		);
-	}
-
 	return (
 		<AdminListPage
 			title={t("admin.athletes.title")}
@@ -422,16 +251,55 @@ export function AthletesPage() {
 			actions={actions}
 			menuActions={menuActions}
 			readOnly={readOnly}
-			seasonSelector={
-				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
-			}
+			seasonSelector={<SeasonSelector season={list.season} />}
 		>
 			{archivedNotice && (
 				<Alert tone="success" className="mb-4">
 					{archivedNotice}
 				</Alert>
 			)}
-			{tableContent}
+			<AdminListState
+				list={list}
+				emptyMessage={t("admin.athletes.emptyState")}
+				above={
+					<AdminFilterBar
+						list={list}
+						filters={filters}
+						trailing={<ListViewToggle name="athletes-view" value={view} onChange={setView} />}
+					/>
+				}
+			>
+				{view === "photos" ? (
+					<PersonGrid
+						people={photoPeople}
+						hrefOf={athleteHref}
+						summary={resultCountLabel(
+							photoPeople.length,
+							list.items.length,
+							t("admin.athletes.countLabel"),
+						)}
+					/>
+				) : (
+					<AdminListTable
+						list={list}
+						// Coaches are not shown what families pay.
+						columns={
+							readOnly
+								? athletesConfig.columns.filter((c) => c.key !== "totalMonthlyFee")
+								: athletesConfig.columns
+						}
+						renderCell={renderAthleteCell}
+						rowHref={(a) => athleteHref(a.id)}
+						exportTitle={t("admin.athletes.title")}
+						exportSubsets={exportSubsets}
+						entityLabel={t("admin.athletes.countLabel")}
+						readOnly={readOnly}
+						onBulkDelete={showArchived ? undefined : bulk.onBulkDelete}
+						bulkRemoveKind={otherSeason ? "cancelSeason" : "archive"}
+					/>
+				)}
+				{bulk.resultDialog}
+			</AdminListState>
 
 			{showInactiveDialog && (
 				<InactiveAthletesDialog
@@ -446,58 +314,56 @@ export function AthletesPage() {
 			)}
 
 			{showModelo2Dialog && (
-				<BulkPdfDialog<Modelo2Data>
+				<BulkPdfDialog
 					title={t("admin.athletes.modelo2FutsalTitle")}
 					subtitle={t("admin.athletes.modelo2FutsalSubtitle")}
 					athletes={futsalAthletes}
-					onBuildEntry={buildModelo2Entry}
-					onPrint={(entries) => printModelo2Bulk(entries.map((e) => e.data))}
-					onDownload={(entries, zipName) => downloadModelo2Zip(entries, zipName)}
-					defaultZipName={t("common.downloads.modelo2Futsal")}
+					form={modelo2Form}
+					dataOf={(row, athlete) => ({ ...modelo2Fields(athlete), level: row.futsalLevel })}
+					zipName={t("common.downloads.modelo2Futsal")}
 					groups={modelo2Groups}
 					onClose={() => setShowModelo2Dialog(false)}
 				/>
 			)}
 			{showExameMedicoDialog && (
-				<BulkPdfDialog<ExameMedicoData>
+				<BulkPdfDialog
 					title={t("admin.athletes.exameMedicoTitle")}
 					subtitle={t("admin.athletes.exameMedicoSubtitle")}
 					athletes={athletesForExameMedico}
-					onBuildEntry={buildExameMedicoEntry}
-					onPrint={(entries) => printExameMedicoBulk(entries.map((e) => e.data))}
-					onDownload={(entries, zipName) => downloadExameMedicoZip(entries, zipName)}
-					defaultZipName={t("common.downloads.exameMedico")}
-					groups={exameMedicoGroups}
+					form={exameMedicoForm}
+					dataOf={(row, athlete) => ({
+						...exameMedicoFields(athlete),
+						sport: row.activeSports.join(" / "),
+						level: row.activeSports.includes("Futsal") ? row.futsalLevel : null,
+					})}
+					zipName={t("common.downloads.exameMedico")}
+					groups={groupAthletesBySport(athletesForExameMedico, "exame_medico")}
 					onClose={() => setShowExameMedicoDialog(false)}
 				/>
 			)}
 			{showFotosDialog && (
 				<BulkDocumentDownloadDialog
-					title={t("admin.documentsDropdown.fotosTitle", { entity: t("admin.athletes.title") })}
-					subtitle={t("admin.documentsDropdown.selectSubtitle")}
-					entities={list.filtered}
-					fetchDocumentUrl={(id) => fetchAthleteDocumentUrl("PHOTO", id)}
-					buildFilename={(entity, doc) =>
-						buildDocumentFilename(t("common.downloads.docPrefixFoto"), entity, doc)
-					}
-					defaultZipName={t("common.downloads.fotosAtletas")}
-					groups={fotosGroups}
+					document={t("admin.documentsDropdown.fotos")}
+					entity={t("admin.athletes.title")}
+					people={list.filtered}
+					docType="PHOTO"
+					fetchById={fetchAthleteById}
+					filePrefix={t("common.downloads.docPrefixFoto")}
+					zipName={t("common.downloads.fotosAtletas")}
+					groups={groupAthletesBySport(list.filtered, "fotos")}
 					onClose={() => setShowFotosDialog(false)}
 				/>
 			)}
 			{showCcDialog && (
 				<BulkDocumentDownloadDialog
-					title={t("admin.documentsDropdown.identityDocumentTitle", {
-						entity: t("admin.athletes.title"),
-					})}
-					subtitle={t("admin.documentsDropdown.selectSubtitle")}
-					entities={list.filtered}
-					fetchDocumentUrl={(id) => fetchAthleteDocumentUrl("CITIZEN_CARD", id)}
-					buildFilename={(entity, doc) =>
-						buildDocumentFilename(t("common.downloads.docPrefixCc"), entity, doc)
-					}
-					defaultZipName={t("common.downloads.ccAtletas")}
-					groups={ccGroups}
+					document={t("admin.documentsDropdown.identityDocument")}
+					entity={t("admin.athletes.title")}
+					people={list.filtered}
+					docType="CITIZEN_CARD"
+					fetchById={fetchAthleteById}
+					filePrefix={t("common.downloads.docPrefixCc")}
+					zipName={t("common.downloads.ccAtletas")}
+					groups={groupAthletesBySport(list.filtered, "cc")}
 					onClose={() => setShowCcDialog(false)}
 				/>
 			)}

@@ -25,7 +25,6 @@ export function CompetitionDialog({ entry, onSave, onClose }: CompetitionDialogP
 	const [kind, setKind] = useState<CompetitionKind>(entry?.kind ?? "LEAGUE");
 	const [resultsUrl, setResultsUrl] = useState(entry?.resultsUrl ?? "");
 	const [position, setPosition] = useState(entry?.position?.toString() ?? "");
-	const [error, setError] = useState<string | null>(null);
 
 	const input: CompetitionInput = {
 		name: name.trim(),
@@ -41,37 +40,20 @@ export function CompetitionDialog({ entry, onSave, onClose }: CompetitionDialogP
 		input.resultsUrl !== (entry?.resultsUrl ?? null) ||
 		input.position !== (entry?.position ?? null);
 
-	const save = async () => {
-		if (input.name === "") {
-			setError(t("coach.competition.nameRequired"));
-			return false;
-		}
-		if (!isHttps(resultsUrl)) {
-			setError(t("coach.competition.resultsUrlInvalid"));
-			return false;
-		}
-		if (kind === "LEAGUE" && !isPosition(position)) {
-			setError(t("coach.competition.positionInvalid"));
-			return false;
-		}
-		setError(null);
-		try {
-			await onSave(input);
-			return true;
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.competition.errorSave"));
-			return false;
-		}
-	};
+	function problem() {
+		if (input.name === "") return t("coach.competition.nameRequired");
+		if (!isHttps(resultsUrl)) return t("coach.competition.resultsUrlInvalid");
+		if (kind === "LEAGUE" && !isPosition(position)) return t("coach.competition.positionInvalid");
+		return null;
+	}
 
 	return (
 		<EditDialog
-			open
 			title={t(entry ? "coach.competition.editTitle" : "coach.competition.createTitle")}
 			dirty={dirty}
-			onSave={save}
+			check={problem}
+			onSave={() => onSave(input)}
 			onClose={onClose}
-			error={error}
 		>
 			<div className="space-y-3">
 				<SelectField

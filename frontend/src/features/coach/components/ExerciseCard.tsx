@@ -43,11 +43,7 @@ export function ExerciseCard({
 			{exercise.diagramUrl ? (
 				// Above the button's stretched area, so the picture opens large and the rest does the action.
 				<span className="relative z-10 shrink-0 self-start">
-					<ZoomableImage
-						src={exercise.diagramUrl}
-						alt={exercise.name}
-						className="h-20 w-20 rounded-lg border border-border bg-white object-contain"
-					/>
+					<ZoomableImage src={exercise.diagramUrl} alt={exercise.name} />
 				</span>
 			) : (
 				<span

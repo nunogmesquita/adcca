@@ -93,7 +93,7 @@ describe("DataRowList", () => {
 		renderList();
 
 		// Then
-		const row = screen.getAllByRole("listitem")[0];
+		const row = screen.getAllByRole("listitem")[0]!;
 		for (const value of ["Ana", "25 €", "Rita", "Futsal", "02/10", "PENDING"]) {
 			expect(within(row).getByText(value)).toBeInTheDocument();
 		}
@@ -118,7 +118,7 @@ describe("DataRowList", () => {
 		// Given
 		vi.useFakeTimers();
 		const props = renderList();
-		const row = screen.getAllByRole("listitem")[1];
+		const row = screen.getAllByRole("listitem")[1]!;
 
 		// When
 		fireEvent.pointerDown(row, { clientX: 5, clientY: 5 });

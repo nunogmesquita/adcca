@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 
 /**
  * Which seasons of an athlete's history a coach may see, and whether they may add to it: only a coach
@@ -47,7 +48,7 @@ class AthleteHistoryAccess(
         if (shared.isEmpty()) return null
         val own = teamRepository.findAccessibleIdsByCoachId(coachId).toSet()
         val teams = teamRepository.findAllById(shared)
-        val active = seasonRepository.findByIsActiveTrue().orElse(null)?.name
+        val active = seasonRepository.findActiveName()
         val currentTeamIds = teams.filter { it.activity.season == active }.mapNotNull { it.id }
         val currentSquads = if (currentTeamIds.isEmpty()) {
             emptyList()

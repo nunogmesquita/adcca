@@ -5,8 +5,6 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
@@ -32,8 +30,6 @@ class CoGuardianAdminIT : IntegrationTestBase() {
     @Autowired private lateinit var archivingService: AthleteArchivingService
     @Autowired private lateinit var deletionService: PermanentDeletionService
 
-    private val admin = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
-
     @Test
     fun `adds a new person as co-guardian and lists them`() {
         val athlete = athlete(parent("Ana Ferreira"))
@@ -45,7 +41,7 @@ class CoGuardianAdminIT : IntegrationTestBase() {
                 jsonPath("$.name") { value("Rui Costa") }
                 jsonPath("$.email") { value(email.lowercase()) }
             }
-        mockMvc.get("/api/v1/admin/athletes/${athlete.id}/co-guardians") { with(admin) }.andExpect {
+        mockMvc.get("/api/v1/admin/athletes/${athlete.id}/co-guardians") { with(adminJwt) }.andExpect {
             jsonPath("$.length()") { value(1) }
             jsonPath("$[0].relation") { value("PAI") }
         }
@@ -58,7 +54,7 @@ class CoGuardianAdminIT : IntegrationTestBase() {
         val co = parent("Rui Costa")
         add(athlete, """{"parentId":"${co.id}"}""").andExpect { status { isCreated() } }
 
-        mockMvc.get("/api/v1/admin/parents/${co.id}") { with(admin) }.andExpect {
+        mockMvc.get("/api/v1/admin/parents/${co.id}") { with(adminJwt) }.andExpect {
             status { isOk() }
             jsonPath("$.athletes.length()") { value(0) }
             jsonPath("$.coGuardedAthletes.length()") { value(1) }
@@ -99,7 +95,7 @@ class CoGuardianAdminIT : IntegrationTestBase() {
         val co = parent("Rui Costa")
         add(athlete, """{"parentId":"${co.id}"}""")
 
-        mockMvc.post("/api/v1/admin/athletes/${athlete.id}/co-guardians/${co.id}/promote") { with(admin) }
+        mockMvc.post("/api/v1/admin/athletes/${athlete.id}/co-guardians/${co.id}/promote") { with(adminJwt) }
             .andExpect { status { isNoContent() } }
 
         assertThat(athleteRepository.findById(athlete.id!!).get().parent.id).isEqualTo(co.id)
@@ -113,7 +109,7 @@ class CoGuardianAdminIT : IntegrationTestBase() {
         val co = parent("Rui Costa")
         add(athlete, """{"parentId":"${co.id}"}""")
 
-        mockMvc.delete("/api/v1/admin/athletes/${athlete.id}/co-guardians/${co.id}") { with(admin) }
+        mockMvc.delete("/api/v1/admin/athletes/${athlete.id}/co-guardians/${co.id}") { with(adminJwt) }
             .andExpect { status { isNoContent() } }
 
         assertThat(coGuardianRepository.findByAthleteId(athlete.id!!)).isEmpty()
@@ -139,7 +135,7 @@ class CoGuardianAdminIT : IntegrationTestBase() {
         val athlete = athlete(main)
         val co = parent("Rui Costa")
         add(athlete, """{"parentId":"${co.id}"}""")
-        mockMvc.delete("/api/v1/admin/athletes/${athlete.id}/co-guardians/${co.id}") { with(admin) }
+        mockMvc.delete("/api/v1/admin/athletes/${athlete.id}/co-guardians/${co.id}") { with(adminJwt) }
 
         add(athlete, """{"parentId":"${co.id}"}""")
         archivingService.archive(athlete.id!!)
@@ -151,7 +147,7 @@ class CoGuardianAdminIT : IntegrationTestBase() {
 
     private fun add(athlete: Athlete, body: String) =
         mockMvc.post("/api/v1/admin/athletes/${athlete.id}/co-guardians") {
-            with(admin)
+            with(adminJwt)
             contentType = MediaType.APPLICATION_JSON
             content = body
         }

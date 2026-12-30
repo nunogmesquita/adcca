@@ -1,0 +1,30 @@
+import type { CoachProfile } from "@/api/coachProfile";
+
+/** Test data: a coach who already filled in their profile. */
+export const coachProfile = (over: Partial<CoachProfile> = {}): CoachProfile => ({
+	id: "c1",
+	fullName: "Rita Costa",
+	email: "rita@adcca.pt",
+	birthDate: "1990-05-01",
+	gender: "F",
+	phone: "912345678",
+	nif: "123456789",
+	cc: null,
+	ccValidity: null,
+	iban: null,
+	address: null,
+	postalCode: null,
+	city: null,
+	profession: null,
+	sports: ["Futsal"],
+	availableSports: ["Futsal", "Xadrez"],
+	tptdNumber: "TPTD-1",
+	tptdGrade: "GRAU_III",
+	tptdValidity: null,
+	uefaGrade: "B",
+	securityManager: false,
+	photoUrl: null,
+	documents: [],
+	profileComplete: true,
+	...over,
+});

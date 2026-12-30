@@ -1,12 +1,13 @@
 import { useDraggable } from "@dnd-kit/core";
 import { useState } from "react";
-import { fetchAthleteById } from "@/api/admin.ts";
-import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams.ts";
+import { fetchAthleteById } from "@/api/athletes";
+import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams";
 import { ArchivedBadge, EntityLink, ICONS, Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
-import { downloadExameMedico, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
-import { downloadModelo2 } from "@/utils/fillModelo2.ts";
+import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
+import { exameMedicoForm, isEligibleForExameMedico } from "@/utils/fillExameMedico";
+import { modelo2Form } from "@/utils/fillModelo2";
 import { genderKey } from "@/utils/genderKey";
 import { hasJerseyNumbers } from "@/utils/sportRules";
 import { RosterEntryDialog } from "./RosterEntryDialog";
@@ -17,7 +18,12 @@ interface AthleteChipProps {
 	teamId: string;
 	teammates: TeamAthlete[];
 	onRemove: (teamId: string, athleteId: string) => void;
-	onUpdateRosterEntry: (teamId: string, athleteId: string, entry: RosterEntryUpdate) => void;
+	/** A rejection is shown in the dialog. */
+	onUpdateRosterEntry: (
+		teamId: string,
+		athleteId: string,
+		entry: RosterEntryUpdate,
+	) => Promise<void>;
 	showModelo2?: boolean;
 	season?: string;
 	level?: string;
@@ -49,25 +55,14 @@ export function AthleteChip({
 		setDownloadingPdf(true);
 		try {
 			const full = await fetchAthleteById(athlete.id);
-			await downloadModelo2({
-				athleteName: full.name,
-				birthDate: full.birthDate,
-				gender: full.gender,
-				nif: full.nif,
-				cc: full.cc,
-				idDocumentType: full.idDocumentType,
-				address: full.address,
-				zipCode: full.zipCode,
-				city: full.city,
-				phone: full.phone,
-				parentName: full.parent.name,
-				parentPhone: full.parent.phone,
-				parentEmail: full.parent.email,
-				parentRelation: full.parent.relation,
-				jerseyNumber: athlete.jerseyNumber,
-				season,
-				level,
-			});
+			await modelo2Form.download([
+				{
+					...modelo2Fields(full),
+					jerseyNumber: athlete.jerseyNumber,
+					season,
+					level,
+				},
+			]);
 		} finally {
 			setDownloadingPdf(false);
 		}
@@ -77,26 +72,16 @@ export function AthleteChip({
 		setDownloadingExameMedico(true);
 		try {
 			const full = await fetchAthleteById(athlete.id);
-			await downloadExameMedico({
-				athleteName: full.name,
-				birthDate: full.birthDate,
-				cc: full.cc,
-				address: full.address,
-				zipCode: full.zipCode,
-				city: full.city,
-				phone: full.phone,
-				parentPhone: full.parent.phone,
-				sport,
-				level,
-			});
+			await exameMedicoForm.download([
+				{
+					...exameMedicoFields(full),
+					sport,
+					level,
+				},
+			]);
 		} finally {
 			setDownloadingExameMedico(false);
 		}
-	};
-
-	const handleRosterEntryConfirm = (entry: RosterEntryUpdate) => {
-		onUpdateRosterEntry(teamId, athlete.id, entry);
-		setEditingJersey(false);
 	};
 
 	return (
@@ -137,8 +122,11 @@ export function AthleteChip({
 					sport={sport}
 					athlete={athlete}
 					teammates={teammates}
-					onConfirm={handleRosterEntryConfirm}
-					onCancel={() => setEditingJersey(false)}
+					onSave={async (entry) => {
+						await onUpdateRosterEntry(teamId, athlete.id, entry);
+						setEditingJersey(false);
+					}}
+					onClose={() => setEditingJersey(false)}
 				/>
 			)}
 

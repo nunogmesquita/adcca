@@ -12,34 +12,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import pt.adcca.error.Messages
 
-data class CreateColoniasEditionRequest(
-    @field:NotBlank(message = Messages.NAME_REQUIRED)
-    val name: String,
-
-    @field:NotNull(message = Messages.START_DATE_REQUIRED)
-    val startDate: LocalDate,
-
-    @field:NotNull(message = Messages.END_DATE_REQUIRED)
-    val endDate: LocalDate,
-
-    @field:NotBlank(message = Messages.SEASON_REQUIRED)
-    @field:Size(max = 20)
-    val season: String,
-
-    @field:NotNull(message = Messages.PRICE_REQUIRED)
-    @field:DecimalMin(value = "0.01", message = Messages.PRICE_POSITIVE)
-    val price: BigDecimal,
-
-    @field:Min(value = 1, message = Messages.CAPACITY_MIN)
-    val maxCapacity: Int? = null,
-
-    val waitlistEnabled: Boolean? = null,
-
-    @field:Size(max = 2000)
-    val observations: String? = null,
-)
-
-data class UpdateColoniasEditionRequest(
+data class SaveColoniasEditionRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     val name: String,
 
@@ -87,8 +60,8 @@ data class CreateColoniasEnrollmentRequest(
     @field:NotBlank(message = Messages.EDITION_ID_REQUIRED)
     val editionId: String,
 
-    @field:NotBlank(message = Messages.PARENT_ID_REQUIRED)
-    val parentId: String,
+    /** Whose child it is. Left out for an athlete, whose place is billed to their own guardian. */
+    val parentId: String? = null,
 
     val athleteId: String? = null,
 

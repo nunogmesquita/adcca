@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	fetchMergePreview,
 	MERGE_FIELDS,
 	type MergeAthleteView,
 	type MergeField,
-	type MergePreview,
 	mergeDuplicateReview,
 } from "@/api/duplicateReviews";
-import { Alert, Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
+import { FormDialog, LoadError, LoadingState } from "@/components/ui";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 
 interface MergeAthletesDialogProps {
@@ -36,19 +36,11 @@ export function MergeAthletesDialog({
 	onClose,
 	onMerged,
 }: Readonly<MergeAthletesDialogProps>) {
-	const [preview, setPreview] = useState<MergePreview | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const { data: preview, status, reload } = useAsync(() => fetchMergePreview(reviewId), [reviewId]);
 	const [keep, setKeep] = useState<Side>("second");
 	// Which record each conflicting field is taken from.
 	const [picks, setPicks] = useState<Partial<Record<MergeField, Side>>>({});
 	const [parentSide, setParentSide] = useState<Side | null>(null);
-	const [merging, setMerging] = useState(false);
-
-	useEffect(() => {
-		fetchMergePreview(reviewId)
-			.then(setPreview)
-			.catch(() => setError(t("admin.notifications.mergeDialog.loadError")));
-	}, [reviewId]);
 
 	const kept = preview?.[keep];
 	const other = preview?.[keep === "first" ? "second" : "first"];
@@ -63,39 +55,35 @@ export function MergeAthletesDialog({
 		return displayValue(kept, field) === EMPTY ? other : kept;
 	}
 
-	async function confirm() {
-		if (!preview || !kept || !other) return;
-		setMerging(true);
-		setError(null);
+	async function merge() {
+		if (!preview || !kept) return;
 		const fieldChoices: Partial<Record<MergeField, "KEEP" | "OTHER">> = {};
 		for (const field of preview.conflicts) {
 			fieldChoices[field] = (picks[field] ?? keep) === keep ? "KEEP" : "OTHER";
 		}
-		try {
-			await mergeDuplicateReview(reviewId, {
-				keepAthleteId: kept.id,
-				fieldChoices,
-				parentId: preview[chosenParent].parent.id,
-			});
-			onMerged();
-		} catch (err) {
-			setError(
-				err instanceof Error ? err.message : t("admin.notifications.mergeDialog.mergeError"),
-			);
-			setMerging(false);
-		}
+		await mergeDuplicateReview(reviewId, {
+			keepAthleteId: kept.id,
+			fieldChoices,
+			parentId: preview[chosenParent].parent.id,
+		});
+		onMerged();
 	}
 
 	return (
-		<Dialog
-			open
-			onClose={onClose}
+		<FormDialog
 			title={t("admin.notifications.mergeDialog.title")}
 			maxWidth="max-w-2xl"
+			submitLabel={t("admin.notifications.mergeDialog.confirm")}
+			submittingLabel={t("admin.notifications.mergeDialog.merging")}
+			submitDisabled={!preview}
+			onSubmit={merge}
+			onClose={onClose}
 		>
-			{error && <Alert className="mb-3">{error}</Alert>}
-			{!preview && !error && <LoadingState />}
-			{preview && kept && other && (
+			{status === "loading" && <LoadingState />}
+			{status === "error" && (
+				<LoadError message={t("admin.notifications.mergeDialog.loadError")} onRetry={reload} />
+			)}
+			{preview && kept && (
 				<div className="space-y-4 text-sm">
 					<p className="text-text-light">{t("admin.notifications.mergeDialog.intro")}</p>
 
@@ -189,19 +177,8 @@ export function MergeAthletesDialog({
 							<dd>{preview[chosenParent].parent.name}</dd>
 						</dl>
 					</section>
-
-					<DialogFooter>
-						<Button variant="outline" onClick={onClose} disabled={merging}>
-							{t("common.cancel")}
-						</Button>
-						<Button onClick={confirm} disabled={merging}>
-							{merging
-								? t("admin.notifications.mergeDialog.merging")
-								: t("admin.notifications.mergeDialog.confirm")}
-						</Button>
-					</DialogFooter>
 				</div>
 			)}
-		</Dialog>
+		</FormDialog>
 	);
 }

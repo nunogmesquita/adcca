@@ -1,19 +1,8 @@
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
 import { EventChip } from "./EventChip";
-
-const dayFormat = new Intl.DateTimeFormat("pt-PT", {
-	weekday: "long",
-	day: "numeric",
-	month: "long",
-	timeZone: "UTC",
-});
-
-/** "terça-feira, 13 de outubro" for a "YYYY-MM-DD" day. */
-export function dayTitle(date: string): string {
-	return dayFormat.format(new Date(`${date}T00:00:00Z`));
-}
 
 /** The blackouts (holiday, break...) that cover [date]. */
 export function blackoutsOn(blackouts: readonly Blackout[], date: string): Blackout[] {
@@ -26,7 +15,6 @@ interface CalendarAgendaProps {
 	readonly onSelectEvent: (event: TeamEvent) => void;
 	/** Days to list even when they have nothing on, e.g. the day picked in the month grid. */
 	readonly alwaysShow?: readonly string[];
-	readonly emptyMessage?: string;
 }
 
 /** Events as a list grouped by day: the phone-friendly view, and the panel under the month grid. */
@@ -35,7 +23,6 @@ export function CalendarAgenda({
 	blackouts,
 	onSelectEvent,
 	alwaysShow = [],
-	emptyMessage = t("coach.calendar.emptyAgenda"),
 }: CalendarAgendaProps) {
 	const byDay = new Map<string, TeamEvent[]>();
 	for (const day of alwaysShow) byDay.set(day, []);
@@ -48,7 +35,7 @@ export function CalendarAgenda({
 	if (days.length === 0) {
 		return (
 			<p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-text-light">
-				{emptyMessage}
+				{t("coach.calendar.emptyAgenda")}
 			</p>
 		);
 	}
@@ -70,7 +57,7 @@ export function CalendarAgenda({
 					<ul className="mt-2 space-y-1.5">
 						{(byDay.get(day) ?? []).map((event) => (
 							<li key={event.id}>
-								<EventChip event={event} onSelect={onSelectEvent} detailed />
+								<EventChip event={event} onSelect={onSelectEvent} />
 							</li>
 						))}
 						{(byDay.get(day) ?? []).length === 0 && (

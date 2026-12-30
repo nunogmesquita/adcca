@@ -21,13 +21,12 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.TeamEventRepository
-import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.requireOfTeam
 
 /** Who is called up for a game, and where and when they meet. */
 @Service
 class CallUpService(
     private val coachTeamAccess: CoachTeamAccess,
-    private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val callUpRepository: CallUpRepository,
     private val athleteRepository: AthleteRepository,
@@ -59,9 +58,9 @@ class CallUpService(
         val callUp = existing ?: CallUp(event.id!!)
         callUp.maxPlayers = max
         callUp.meetingTime = request.meetingTime
-        callUp.meetingPlace = request.meetingPlace?.trim()?.ifEmpty { null }
-        callUp.kit = request.kit?.trim()?.ifEmpty { null }
-        callUp.notes = request.notes?.trim()?.ifEmpty { null }
+        callUp.meetingPlace = request.meetingPlace.trimToNull()
+        callUp.kit = request.kit.trimToNull()
+        callUp.notes = request.notes.trimToNull()
         callUp.updatedBy = coachId
         callUp.players.clear()
         callUp.players.addAll(players)
@@ -151,18 +150,13 @@ class CallUpService(
     }
 
     private fun gameOf(teamId: UUID, eventId: UUID): TeamEvent {
-        val event = eventRepository.findById(eventId).orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }
-        if (event.teamId != teamId) throw NotFoundException(Messages.EVENT_NOT_FOUND)
+        val event = eventRepository.requireOfTeam(teamId, eventId)
         if (event.type != TeamEventType.GAME) throw BadRequestException(Messages.CALL_UP_ONLY_GAME)
         return event
     }
 
-    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.requireFeature(team, coachId, Feature.GAMES, access)
-        return team
-    }
+    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team =
+        coachTeamAccess.open(teamId, coachId, access, Feature.GAMES)
 
     private companion object {
         const val MAX_ALLOWED = 30

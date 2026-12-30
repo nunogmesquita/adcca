@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
 import { type CoachSession, fetchMySessions } from "@/api/coachSessions";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { addDays } from "../calendar/calendarDates";
 
 const DAYS_AHEAD = 7;
@@ -13,25 +14,14 @@ export function useUpcomingSessions(enabled: boolean): {
 	today: string;
 } {
 	const today = todayIso();
-	const [sessions, setSessions] = useState<CoachSession[] | null>(null);
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		if (!enabled) return;
-		let cancelled = false;
-		setError(null);
-		fetchMySessions(today, addDays(today, DAYS_AHEAD))
-			.then((list) => {
-				if (!cancelled) setSessions(list);
-			})
-			.catch((err) => {
-				if (!cancelled)
-					setError(err instanceof Error ? err.message : t("coach.dashboard.sessionsError"));
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [enabled, today]);
-
-	return { sessions, error, today };
+	const { data, status, error } = useAsync(
+		() => fetchMySessions(today, addDays(today, DAYS_AHEAD)),
+		[today],
+		enabled,
+	);
+	return {
+		sessions: data,
+		error: status === "error" ? errorMessage(error, t("coach.dashboard.sessionsError")) : null,
+		today,
+	};
 }

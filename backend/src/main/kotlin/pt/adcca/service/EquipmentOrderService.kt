@@ -13,7 +13,6 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.EquipmentOrder
 import pt.adcca.model.EquipmentOrderStatus
-import pt.adcca.model.OrderItem
 import pt.adcca.model.PaymentStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -110,10 +109,6 @@ class EquipmentOrderService(
     fun listBillable(parentId: UUID, billingMonth: String): List<EquipmentOrder> =
         equipmentOrderRepository.findBillable(parentId, billingMonth)
 
-    @Transactional(readOnly = true)
-    fun listAll(): List<EquipmentOrder> =
-        equipmentOrderRepository.findAllByOrderByCreatedAtDesc()
-
     /**
      * Orders belonging to the given season. An order has no season column, so it is attributed by
      * its [EquipmentOrder.billingMonth] (yyyy-MM): the order belongs to the season whose financial
@@ -175,7 +170,7 @@ class EquipmentOrderService(
         val invoiced = order.paymentStatus != PaymentStatus.NOT_INVOICED
         if (invoiced) throw BadRequestException(Messages.EQUIPMENT_OVERRIDE_INVOICED)
         order.overrideAmount = amount
-        order.overrideReason = reason?.trim()?.ifBlank { null }
+        order.overrideReason = reason.trimToNull()
         return equipmentOrderRepository.save(order)
     }
 
@@ -221,7 +216,7 @@ class EquipmentOrderService(
 
         for (order in orders) {
             val recipient = resolveRecipient(order)
-            val lines = pickupLines(order, lineIndexes)
+            val lines = EquipmentDelivery.stillToHandOver(order, lineIndexes)
             if (recipient == null || lines.isEmpty()) {
                 skipped++
                 continue
@@ -249,15 +244,6 @@ class EquipmentOrderService(
         }
 
         return PickupEmailResult(sent = sent, skipped = skipped, failed = failed)
-    }
-
-    private fun pickupLines(order: EquipmentOrder, lineIndexes: List<Int>?): List<OrderItem> {
-        if (lineIndexes != null && lineIndexes.any { it !in order.items.indices }) {
-            throw BadRequestException(Messages.EQUIPMENT_DELIVERY_LINE_INVALID)
-        }
-        return order.items.filterIndexed { i, line ->
-            !line.delivered && (lineIndexes == null || i in lineIndexes)
-        }
     }
 
     private fun resolveRecipient(order: EquipmentOrder): PickupRecipient? {

@@ -346,7 +346,7 @@ internal data class ListedPaymentRow(
 ) {
     /** Null for a row we cannot use (no id or no readable amount). */
     fun toListedPayment(): ListedPayment? {
-        val orderId = id?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val orderId = id.trimToNull() ?: return null
         val value = parseAmount(amount) ?: return null
         return ListedPayment(
             entity = entity.orEmpty().trim().uppercase(),

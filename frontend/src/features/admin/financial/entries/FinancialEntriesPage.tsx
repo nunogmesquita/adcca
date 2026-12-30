@@ -1,5 +1,6 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+	type CreateEntryRequest,
 	createEntry,
 	deleteEntry,
 	type FinancialCategory,
@@ -7,19 +8,19 @@ import {
 	generateRecurring,
 	updateEntry,
 } from "@/api/financial";
-import { apiErrorMessage } from "@/api/http";
 import { runInvoiceBatch } from "@/api/invoices";
 import { uploadAttachment } from "@/api/paymentAttachments";
-import { DataTable } from "@/components/table/DataTable";
-import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
-import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { AdminListState } from "@/features/admin/shared/AdminListState";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
-import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
+import { useSeasonalAdminList } from "@/features/admin/shared/useSeasonalAdminList";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { EntryFormDialog } from "./EntryFormDialog";
 import {
 	buildEntriesConfig,
@@ -43,14 +44,9 @@ export function FinancialEntriesPage() {
 
 	const config = useMemo(() => buildEntriesConfig(categories), [categories]);
 
-	const list = useAdminList<RegistryRow, EntrySortField>(config);
-	const season = useRememberedSeasonSelection("registos");
-	const seasons = season.seasons;
-	useEffect(() => {
-		if (season.selectedSeason) list.setSelectedSeason(season.selectedSeason);
-	}, [season.selectedSeason, list.setSelectedSeason]);
+	const list = useSeasonalAdminList<RegistryRow, EntrySortField>(config, "registos");
 
-	const [showCreateDialog, setShowCreateDialog] = useState(false);
+	const [creating, setCreating] = useState(false);
 	const [editingEntry, setEditingEntry] = useState<RegistryRow | null>(null);
 
 	const [viewingInvoice, setViewingInvoice] = useState<RegistryRow | null>(null);
@@ -71,25 +67,8 @@ export function FinancialEntriesPage() {
 		);
 	}
 
-	async function handleCreate(
-		data: {
-			categoryId: string;
-			description: string;
-			amount: number;
-			date: string;
-			isRecurring: boolean;
-			recurrenceEnd: string | null;
-		},
-		files: File[],
-	) {
-		const created = await createEntry({
-			categoryId: data.categoryId,
-			description: data.description,
-			amount: data.amount,
-			date: data.date,
-			isRecurring: data.isRecurring,
-			recurrenceEnd: data.recurrenceEnd,
-		});
+	async function handleCreate(entry: CreateEntryRequest, files: File[]) {
+		const created = await createEntry(entry);
 		// The entry exists now, so a file that fails to send must not make the dialog save it again.
 		const failed: string[] = [];
 		for (const file of files) {
@@ -110,21 +89,8 @@ export function FinancialEntriesPage() {
 		]);
 	}
 
-	async function handleUpdate(data: {
-		categoryId: string;
-		description: string;
-		amount: number;
-		date: string;
-		recurrenceEnd: string | null;
-	}) {
-		if (!editingEntry) return;
-		const updated = await updateEntry(editingEntry.id, {
-			categoryId: data.categoryId,
-			description: data.description,
-			amount: data.amount,
-			date: data.date,
-			recurrenceEnd: data.recurrenceEnd,
-		});
+	async function handleUpdate(id: string, { isRecurring: _, ...changes }: CreateEntryRequest) {
+		const updated = await updateEntry(id, changes);
 		list.setItems((prev) =>
 			prev.map((e) =>
 				e.id === updated.id ? { ...updated, attachmentCount: e.attachmentCount } : e,
@@ -132,10 +98,9 @@ export function FinancialEntriesPage() {
 		);
 	}
 
-	async function handleDelete() {
-		if (!editingEntry) return;
-		await deleteEntry(editingEntry.id);
-		list.setItems((prev) => prev.filter((e) => e.id !== editingEntry.id));
+	async function handleDelete(id: string) {
+		await deleteEntry(id);
+		list.setItems((prev) => prev.filter((e) => e.id !== id));
 		setEditingEntry(null);
 	}
 
@@ -150,10 +115,7 @@ export function FinancialEntriesPage() {
 			list.refresh();
 		} catch (err) {
 			setRecurringMessage(
-				apiErrorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.generate") }),
-				),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.generate") })),
 			);
 		} finally {
 			setGeneratingRecurring(false);
@@ -178,62 +140,11 @@ export function FinancialEntriesPage() {
 			list.refresh();
 		} catch (err) {
 			setRecurringMessage(
-				apiErrorMessage(
-					err,
-					t("common.errorGeneric", { action: t("common.errorActions.generate") }),
-				),
+				errorMessage(err, t("common.errorGeneric", { action: t("common.errorActions.generate") })),
 			);
 		} finally {
 			setRunningBatch(false);
 		}
-	}
-
-	const isLoading = categoriesLoading || list.loading;
-
-	let content: ReactNode;
-	if (isLoading) {
-		content = <LoadingState />;
-	} else if (list.error) {
-		content = <EmptyState message={list.error} variant="card" />;
-	} else if (list.items.length === 0) {
-		content = <EmptyState message={t("common.noResults")} />;
-	} else {
-		content = (
-			<>
-				<AdminFilterBar
-					search={list.search}
-					onSearchChange={list.setSearch}
-					searchPlaceholder={config.searchPlaceholder}
-					hasActiveFilters={list.hasActiveFilters}
-					onClearFilters={list.clearFilters}
-					filters={config.filters ?? []}
-					filterValues={list.filterValues}
-					onFilterChange={list.setFilterValue}
-					filterOptions={list.filterOptions}
-					resultCount={list.filtered.length}
-				/>
-
-				<DataTable
-					columns={config.columns}
-					rows={list.sorted}
-					renderCell={renderEntryCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
-					onRowClick={(e) => (e.invoice ? setViewingInvoice(e) : setEditingEntry(e))}
-					exportTitle={t("admin.financial.entries.title")}
-					exportColumns={list.exportColumns}
-					exportData={list.exportData}
-					entityLabel={t("common.entityRecords")}
-					totalCount={list.items.length}
-					onBulkDelete={(ids) =>
-						// Monthly fees are not deleted here, only the manual entries.
-						bulk.onBulkDelete(new Set([...ids].filter((id) => !id.startsWith(INVOICE_ROW_PREFIX))))
-					}
-				/>
-				{bulk.resultDialog}
-			</>
-		);
 	}
 
 	const generateButton = (
@@ -263,15 +174,9 @@ export function FinancialEntriesPage() {
 		<AdminListPage
 			title={t("admin.financial.entries.title")}
 			subtitle=""
-			seasonSelector={
-				<SeasonSelector
-					seasons={seasons}
-					selected={list.selectedSeason}
-					onSelect={season.setSelectedSeason}
-				/>
-			}
+			seasonSelector={<SeasonSelector season={list.season} />}
 			createLabel={t("admin.financial.entries.create")}
-			onCreate={() => setShowCreateDialog(true)}
+			onCreate={() => setCreating(true)}
 			actions={generateButton}
 			menuActions={[
 				{
@@ -296,24 +201,40 @@ export function FinancialEntriesPage() {
 				<p className="mb-4 text-sm text-status-success-text">{recurringMessage}</p>
 			)}
 			{attachFailure && <Alert className="mb-4">{attachFailure}</Alert>}
-			{content}
+			<AdminListState list={list} emptyMessage={t("common.noResults")} waiting={categoriesLoading}>
+				<AdminFilterBar list={list} />
 
-			<EntryFormDialog
-				open={showCreateDialog}
-				onClose={() => setShowCreateDialog(false)}
-				onSave={handleCreate}
-				categories={categories}
-			/>
+				<AdminListTable
+					list={list}
+					renderCell={renderEntryCell}
+					onRowClick={(e) => (e.invoice ? setViewingInvoice(e) : setEditingEntry(e))}
+					exportTitle={t("admin.financial.entries.title")}
+					entityLabel={t("common.entityRecords")}
+					onBulkDelete={(ids) =>
+						// Monthly fees are not deleted here, only the manual entries.
+						bulk.onBulkDelete(new Set([...ids].filter((id) => !id.startsWith(INVOICE_ROW_PREFIX))))
+					}
+				/>
+				{bulk.resultDialog}
+			</AdminListState>
 
-			<EntryFormDialog
-				open={!!editingEntry}
-				onClose={() => setEditingEntry(null)}
-				onSave={(data) => handleUpdate(data)}
-				categories={categories}
-				entry={editingEntry}
-				onDelete={handleDelete}
-				onAttachmentCount={setAttachmentCount}
-			/>
+			{creating && (
+				<EntryFormDialog
+					onClose={() => setCreating(false)}
+					onSave={handleCreate}
+					categories={categories}
+				/>
+			)}
+			{editingEntry && (
+				<EntryFormDialog
+					onClose={() => setEditingEntry(null)}
+					onSave={(entry) => handleUpdate(editingEntry.id, entry)}
+					categories={categories}
+					entry={editingEntry}
+					onDelete={() => handleDelete(editingEntry.id)}
+					onAttachmentCount={setAttachmentCount}
+				/>
+			)}
 
 			{viewingInvoice?.invoice && (
 				<RegistryInvoiceDialog

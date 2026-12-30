@@ -10,7 +10,6 @@ interface ClubComboboxProps {
 	readonly value: string;
 	readonly onChange: (name: string) => void;
 	readonly label: string;
-	readonly className?: string;
 }
 
 /**
@@ -18,7 +17,7 @@ interface ClubComboboxProps {
  * crests, and a name nobody has yet ends the list as a new club. Free text, so a row can be filled
  * before the club exists.
  */
-export function ClubCombobox({ clubs, value, onChange, label, className = "" }: ClubComboboxProps) {
+export function ClubCombobox({ clubs, value, onChange, label }: ClubComboboxProps) {
 	const listId = useId();
 	const [open, setOpen] = useState(false);
 	const [active, setActive] = useState(-1);
@@ -71,7 +70,7 @@ export function ClubCombobox({ clubs, value, onChange, label, className = "" }: 
 				placeholder={t("games.club.search")}
 				autoComplete="off"
 				maxLength={120}
-				className={`form-input w-full ${className}`}
+				className="form-input w-full"
 			/>
 			{shown && (
 				// In the flow, not floating: the grid scrolls sideways and would clip a floating list.

@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { AthleteDetail } from "@/api/athletes";
 import type { Team } from "@/api/teams";
+import { teamRecord } from "../../teams/teamFixtures";
 import { TeamsSection } from "./TeamsSection";
 
 vi.mock("@/api/teams", () => ({
@@ -9,18 +10,8 @@ vi.mock("@/api/teams", () => ({
 	removeAthleteFromTeam: vi.fn(),
 }));
 
-function team(id: string, name: string, level: string): Team {
-	return {
-		id,
-		name,
-		activityId: `act-${id}`,
-		sport: "Futsal",
-		level,
-		coaches: [],
-		athletes: [],
-		schedule: [],
-	};
-}
+const team = (id: string, name: string, level: string) =>
+	teamRecord({ id, name, activityId: `act-${id}`, level });
 
 const athlete = {
 	enrollmentHistory: [

@@ -20,12 +20,15 @@ import {
 	LoadingState,
 } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { Dialog } from "@/components/ui/Dialog";
+import { FormDialog } from "@/components/ui/FormDialog";
 import { ListViewToggle } from "@/components/ui/ListViewToggle";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";
-import { clubKey, duplicatePairs, matchClubs } from "../clubSearch";
+import { normalizeName } from "@/utils/foldText";
+import { duplicatePairs, matchClubs } from "../clubSearch";
 import { createClubWithCrest } from "../createClubWithCrest";
 import { ClubCrest } from "./ClubCrest";
 import { ClubForm } from "./ClubForm";
@@ -48,22 +51,11 @@ export function ClubsManager({ canMergeAndDelete = false }: ClubsManagerProps = 
 	const [viewing, setViewing] = useState<OpponentClub | null>(null);
 	const [view, setView] = useListView("clubs");
 	const [merging, setMerging] = useState<{ club: OpponentClub; intoId: string } | null>(null);
+	/** Why a new club was kept without its crest. */
 	const [error, setError] = useState<string | null>(null);
 	const all = clubs.data ?? [];
 	const shown = useMemo(() => matchClubs(all, query, all.length), [all, query]);
 	const duplicates = useMemo(() => duplicatePairs(all), [all]);
-
-	const run = async (action: () => Promise<unknown>) => {
-		setError(null);
-		try {
-			await action();
-			clubs.reload();
-			return true;
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
-			return false;
-		}
-	};
 
 	if (clubs.status === "loading") return <LoadingState />;
 	if (clubs.status === "error") return <Alert>{t("games.club.loadError")}</Alert>;
@@ -185,7 +177,11 @@ export function ClubsManager({ canMergeAndDelete = false }: ClubsManagerProps = 
 				<ClubDialog
 					club={editing}
 					onClose={() => setEditing(null)}
-					onSave={(input) => run(() => updateClub(editing.id, input))}
+					onSave={async (input) => {
+						await updateClub(editing.id, input);
+						setEditing(null);
+						clubs.reload();
+					}}
 					onCrest={async (file) => {
 						const saved = await uploadCrest(editing.id, file);
 						setEditing(saved);
@@ -200,49 +196,42 @@ export function ClubsManager({ canMergeAndDelete = false }: ClubsManagerProps = 
 						setMerging({ club: editing, intoId: "" });
 						setEditing(null);
 					}}
-					onDelete={() => run(() => deleteClub(editing.id))}
+					onDelete={async () => {
+						await deleteClub(editing.id);
+						setEditing(null);
+						clubs.reload();
+					}}
 					canMergeAndDelete={canMergeAndDelete}
 				/>
 			)}
 
 			{merging && (
-				<Dialog
-					open
-					onClose={() => setMerging(null)}
+				<FormDialog
 					title={t("games.clubs.mergeTitle", { name: merging.club.name })}
 					maxWidth="max-w-md"
+					submitLabel={t("games.clubs.mergeConfirm")}
+					submitDisabled={merging.intoId === ""}
+					onSubmit={async () => {
+						await mergeClub(merging.club.id, merging.intoId);
+						setMerging(null);
+						clubs.reload();
+					}}
+					onClose={() => setMerging(null)}
 				>
-					<div className="space-y-3">
-						<SelectField
-							label={t("games.clubs.mergeTarget")}
-							value={merging.intoId}
-							onChange={(intoId) => setMerging({ ...merging, intoId })}
-							options={[
-								{ value: "", label: "—" },
-								...all
-									.filter((c) => c.id !== merging.club.id)
-									.sort((a, b) => clubKey(a.name).localeCompare(clubKey(b.name)))
-									.map((c) => ({ value: c.id, label: c.name })),
-							]}
-						/>
-						<p className="text-sm text-text-light">
-							{t("games.clubs.mergeHelp", { name: merging.club.name })}
-						</p>
-						<DialogFooter>
-							<Button variant="outline" onClick={() => setMerging(null)}>
-								{t("common.cancel")}
-							</Button>
-							<Button
-								disabled={merging.intoId === ""}
-								onClick={async () => {
-									if (await run(() => mergeClub(merging.club.id, merging.intoId))) setMerging(null);
-								}}
-							>
-								{t("games.clubs.mergeConfirm")}
-							</Button>
-						</DialogFooter>
-					</div>
-				</Dialog>
+					<SelectField
+						label={t("games.clubs.mergeTarget")}
+						value={merging.intoId}
+						onChange={(intoId) => setMerging({ ...merging, intoId })}
+						options={all
+							.filter((c) => c.id !== merging.club.id)
+							.sort((a, b) => normalizeName(a.name).localeCompare(normalizeName(b.name)))
+							.map((c) => ({ value: c.id, label: c.name }))}
+						nullable
+					/>
+					<p className="text-sm text-text-light">
+						{t("games.clubs.mergeHelp", { name: merging.club.name })}
+					</p>
+				</FormDialog>
 			)}
 		</section>
 	);
@@ -251,11 +240,11 @@ export function ClubsManager({ canMergeAndDelete = false }: ClubsManagerProps = 
 interface ClubDialogProps {
 	readonly club: OpponentClub;
 	readonly onClose: () => void;
-	readonly onSave: (input: Parameters<typeof updateClub>[1]) => Promise<boolean>;
+	readonly onSave: (input: Parameters<typeof updateClub>[1]) => Promise<void>;
 	readonly onCrest: (file: File) => Promise<void>;
 	readonly onRemoveCrest: () => Promise<void>;
 	readonly onMerge: () => void;
-	readonly onDelete: () => Promise<boolean>;
+	readonly onDelete: () => Promise<void>;
 	readonly canMergeAndDelete: boolean;
 }
 
@@ -270,33 +259,21 @@ function ClubDialog({
 	onDelete,
 	canMergeAndDelete,
 }: ClubDialogProps) {
-	const [busy, setBusy] = useState(false);
-	const [crestError, setCrestError] = useState<string | null>(null);
+	const crest = useAction(t("coach.calendar.errorSave"));
+	const deletion = useAction(t("coach.calendar.errorSave"));
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-	const crest = async (action: () => Promise<void>) => {
-		setBusy(true);
-		setCrestError(null);
-		try {
-			await action();
-		} catch (err) {
-			setCrestError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
-		} finally {
-			setBusy(false);
-		}
-	};
-
 	return (
-		<Dialog open onClose={onClose} title={t("games.clubs.editTitle")} maxWidth="max-w-lg">
+		<Dialog open onClose={onClose} title={t("games.clubs.editTitle")}>
 			<div className="space-y-4">
 				<FileField
 					label={t("games.club.crest")}
 					kind="image"
 					current={club.crestUrl ? { name: club.name, url: club.crestUrl } : null}
-					onPick={(file) => void crest(() => onCrest(file))}
-					onRemove={club.crestUrl ? () => void crest(onRemoveCrest) : undefined}
-					busy={busy}
-					error={crestError}
+					onPick={(file) => void crest.run(() => onCrest(file))}
+					onRemove={club.crestUrl ? () => void crest.run(onRemoveCrest) : undefined}
+					busy={crest.busy}
+					error={crest.error}
 					previewAlt={t("games.club.crest")}
 				/>
 				<ClubForm
@@ -306,9 +283,7 @@ function ClubDialog({
 						pavilionMapsUrl: club.pavilionMapsUrl,
 					}}
 					submitLabel={t("common.save")}
-					onSubmit={async (input) => {
-						if (await onSave(input)) onClose();
-					}}
+					onSubmit={onSave}
 					onCancel={onClose}
 				/>
 				{club.updatedByName && (
@@ -316,6 +291,7 @@ function ClubDialog({
 						{t("games.editedBy", { name: club.updatedByName })}
 					</p>
 				)}
+				{deletion.error && <Alert>{deletion.error}</Alert>}
 				{canMergeAndDelete && (
 					<div className="flex flex-wrap gap-2 border-t border-border pt-3">
 						<Button variant="outline" onClick={onMerge}>
@@ -329,7 +305,6 @@ function ClubDialog({
 			</div>
 			<ConfirmDialog
 				open={confirmingDelete}
-				variant="danger"
 				title={t("games.clubs.deleteTitle", { name: club.name })}
 				message={
 					club.games > 0
@@ -337,13 +312,14 @@ function ClubDialog({
 						: t("games.clubs.deleteMessage")
 				}
 				confirmLabel={club.games > 0 ? t("games.clubs.merge") : t("games.clubs.delete")}
+				loading={deletion.busy}
 				onConfirm={async () => {
 					if (club.games > 0) {
-						setConfirmingDelete(false);
 						onMerge();
 						return;
 					}
-					if (await onDelete()) onClose();
+					await deletion.run(onDelete);
+					setConfirmingDelete(false);
 				}}
 				onCancel={() => setConfirmingDelete(false)}
 			/>

@@ -10,7 +10,8 @@ const api = vi.hoisted(() => ({
 	deleteSeason: vi.fn(),
 	fetchAdminActivities: vi.fn(),
 }));
-vi.mock("@/api/admin", () => api);
+vi.mock("@/api/activities", () => api);
+vi.mock("@/api/seasons", () => api);
 vi.mock("@/contexts/ActiveSeasonContext", () => ({
 	useActiveSeasonStatus: () => ({ refresh: vi.fn() }),
 }));

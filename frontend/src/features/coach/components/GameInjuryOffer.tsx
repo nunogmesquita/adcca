@@ -3,6 +3,7 @@ import type { InjuredInput } from "@/api/coachPhysical";
 import { Field } from "@/components/form/Field";
 import { Alert } from "@/components/ui/Alert";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { NOTE_MAX } from "../physical/injured";
 
@@ -30,33 +31,25 @@ interface GameInjuryOfferProps {
 export function GameInjuryOffer({ hurt, day, onSave, onDone }: GameInjuryOfferProps) {
 	const [index, setIndex] = useState(0);
 	const [note, setNote] = useState("");
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("coach.physical.injured.errorSave"));
 	const current = hurt[index];
 	if (!current) return null;
 
 	const next = () => {
 		setNote("");
-		setError(null);
+		saving.setError(null);
 		if (index + 1 >= hurt.length) onDone();
 		setIndex(index + 1);
 	};
-	const save = async () => {
-		setSaving(true);
-		setError(null);
-		try {
+	const save = () =>
+		saving.run(async () => {
 			await onSave(current.athleteId, {
 				injured: true,
 				note: note.trim() || null,
 				startedOn: day,
 			});
 			next();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.physical.injured.errorSave"));
-		} finally {
-			setSaving(false);
-		}
-	};
+		});
 
 	return (
 		<ConfirmDialog
@@ -69,7 +62,7 @@ export function GameInjuryOffer({ hurt, day, onSave, onDone }: GameInjuryOfferPr
 			})}
 			confirmLabel={t("coach.live.injuryRecordNow")}
 			cancelLabel={t("coach.live.injuryLater")}
-			loading={saving}
+			loading={saving.busy}
 			loadingText={t("common.saving")}
 			onConfirm={save}
 			onCancel={next}
@@ -81,7 +74,7 @@ export function GameInjuryOffer({ hurt, day, onSave, onDone }: GameInjuryOfferPr
 					onChange={setNote}
 					maxLength={NOTE_MAX}
 				/>
-				{error && <Alert>{error}</Alert>}
+				{saving.error && <Alert>{saving.error}</Alert>}
 			</div>
 		</ConfirmDialog>
 	);

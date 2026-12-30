@@ -13,17 +13,18 @@ import {
 } from "@/api/gallery";
 import {
 	ActionMenu,
+	Alert,
 	BackLink,
 	Badge,
 	Button,
 	ConfirmDialog,
-	Dialog,
-	DialogFooter,
 	Icon,
 	Panel,
 	showSuccess,
 } from "@/components/ui";
+import { FormDialog } from "@/components/ui/FormDialog";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -47,7 +48,7 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 	// Another coach's team or a past season: the album shows, nothing in it changes.
 	const readOnly = useReadOnly();
 	const [editing, setEditing] = useState<AlbumFieldsValue | null>(null);
-	const [saving, setSaving] = useState(false);
+	const removal = useAction();
 	const [deletingAlbum, setDeletingAlbum] = useState(false);
 	const [deletingItem, setDeletingItem] = useState<GalleryItem | null>(null);
 
@@ -66,37 +67,25 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 
 	async function saveEdit() {
 		if (!editing) return;
-		setSaving(true);
-		try {
-			await updateAlbum(teamId, albumId, editing);
-			setEditing(null);
-			detail.reload();
-		} finally {
-			setSaving(false);
-		}
+		await updateAlbum(teamId, albumId, editing);
+		setEditing(null);
+		detail.reload();
 	}
 
 	async function removeAlbum() {
-		setSaving(true);
-		try {
-			await deleteAlbum(teamId, albumId);
+		const removed = await removal.run(() => deleteAlbum(teamId, albumId));
+		if (removed) {
 			showSuccess(t("gallery.album.deleted"));
 			navigate("..", { relative: "path" });
-		} finally {
-			setSaving(false);
-		}
+		} else setDeletingAlbum(false);
 	}
 
 	async function removeItem() {
 		if (!deletingItem) return;
-		setSaving(true);
-		try {
-			await deleteGalleryItem(teamId, albumId, deletingItem.id);
-			setDeletingItem(null);
+		if (await removal.run(() => deleteGalleryItem(teamId, albumId, deletingItem.id))) {
 			detail.reload();
-		} finally {
-			setSaving(false);
 		}
+		setDeletingItem(null);
 	}
 
 	async function makeCover(item: GalleryItem) {
@@ -130,7 +119,7 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 				{!readOnly && (
 					<div className="flex items-center gap-2">
 						<Button onClick={() => setAdding(true)}>
-							<Icon name="add" size={20} />
+							<Icon name="add" />
 							{t("gallery.album.add")}
 						</Button>
 						<ActionMenu
@@ -158,6 +147,7 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 				)}
 			</div>
 
+			{removal.error && <Alert>{removal.error}</Alert>}
 			<AlbumMedia
 				title={album.title}
 				items={items}
@@ -186,7 +176,6 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 
 			{adding && (
 				<MediaUploadDialog
-					open
 					albumId={albumId}
 					onClose={() => setAdding(false)}
 					send={(id, prepared, onProgress, signal) =>
@@ -197,34 +186,24 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 				/>
 			)}
 
-			<Dialog
-				open={editing !== null}
-				onClose={() => setEditing(null)}
-				title={t("gallery.album.edit")}
-				maxWidth="max-w-xl"
-			>
-				{editing && (
-					<>
-						<AlbumFields value={editing} onChange={setEditing} teams={teams.data ?? album.teams} />
-						<DialogFooter>
-							<Button variant="outline" onClick={() => setEditing(null)}>
-								{t("common.cancel")}
-							</Button>
-							<Button onClick={saveEdit} loading={saving} disabled={!albumFieldsValid(editing)}>
-								{t("common.save")}
-							</Button>
-						</DialogFooter>
-					</>
-				)}
-			</Dialog>
+			{editing && (
+				<FormDialog
+					title={t("gallery.album.edit")}
+					maxWidth="max-w-xl"
+					submitDisabled={!albumFieldsValid(editing)}
+					onSubmit={saveEdit}
+					onClose={() => setEditing(null)}
+				>
+					<AlbumFields value={editing} onChange={setEditing} teams={teams.data ?? album.teams} />
+				</FormDialog>
+			)}
 
 			<ConfirmDialog
 				open={deletingAlbum}
 				title={t("gallery.album.deleteTitle")}
 				message={t("gallery.album.deleteMessage", { title: album.title })}
 				confirmLabel={t("gallery.album.delete")}
-				variant="danger"
-				loading={saving}
+				loading={removal.busy}
 				onConfirm={removeAlbum}
 				onCancel={() => setDeletingAlbum(false)}
 			/>
@@ -233,8 +212,7 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 				title={t("gallery.album.deleteItemTitle")}
 				message={t("gallery.album.deleteItemMessage")}
 				confirmLabel={t("gallery.album.deleteItem")}
-				variant="danger"
-				loading={saving}
+				loading={removal.busy}
 				onConfirm={removeItem}
 				onCancel={() => setDeletingItem(null)}
 			/>

@@ -1,43 +1,26 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Coach
 import pt.adcca.model.DiagramFrame
 import pt.adcca.model.TacticalMove
 import pt.adcca.model.Team
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.TacticalMoveRepository
-import pt.adcca.repository.TeamRepository
 
 /** A team's caderno over HTTP: the starting chapters, saving, copying another, and who may edit its moves. */
-class PlaybookIT : IntegrationTestBase() {
+class PlaybookIT : TeamTestSupport() {
 
-    @Autowired private lateinit var context: WebApplicationContext
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var moveRepository: TacticalMoveRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var team: Team
     private lateinit var lastSeason: Team
     private lateinit var notMine: Team
@@ -45,21 +28,14 @@ class PlaybookIT : IntegrationTestBase() {
     private lateinit var move: TacticalMove
     private lateinit var me: Coach
 
-    private val coachJwt = jwt().jwt { it.subject("playbook-sub") }.authorities(SimpleGrantedAuthority("ROLE_COACH"))
-
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
         me = coachRepository.save(Coach(name = "Caderno Me").apply { cognitoSub = "playbook-sub" })
         val other = coachRepository.save(Coach(name = "Caderno Other"))
-        team = teamOf("Iniciados A", "Futsal", "2026/2027", me)
-        lastSeason = teamOf("Iniciados A", "Futsal", "2025/2026", me)
-        notMine = teamOf("Juvenis A", "Futsal", "2026/2027", other)
-        volleyball = teamOf("Sub-14", "Voleibol", "2026/2027", me)
+        team = teamOf("Iniciados A", me, level = "INICIADOS")
+        lastSeason = teamOf("Iniciados A", me, level = "INICIADOS", season = "2025/2026")
+        notMine = teamOf("Juvenis A", other, level = "JUVENIS")
+        volleyball = teamOf("Sub-14", me, level = "INICIADOS", sport = "Voleibol")
         move = moveRepository.save(
             TacticalMove("Canto 1", "ESQUEMAS_TATICOS", frames = listOf(DiagramFrame()), createdBy = other.id),
         )
@@ -166,20 +142,4 @@ class PlaybookIT : IntegrationTestBase() {
         }
 
     private fun base(of: Team) = "/api/v1/admin/coaches/my-teams/${of.id}/playbook"
-
-    private fun teamOf(name: String, sport: String, season: String, coach: Coach): Team {
-        val activity = activityRepository.save(
-            Activity(
-                sport = sport,
-                level = "INICIADOS",
-                season = season,
-                price = BigDecimal("30.00"),
-                location = "Pavilhão",
-                program = "Regular",
-            ),
-        )
-        val newTeam = Team(name = name, activity = activity)
-        newTeam.coaches.add(coach)
-        return teamRepository.saveAndFlush(newTeam)
-    }
 }

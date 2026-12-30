@@ -84,7 +84,6 @@ layer(base);
 	--font-mono: "Hanken Grotesk", monospace;
 
 	/* === Spacing (8px base rhythm) === */
-	--spacing-base: 8px;
 	--spacing-margin-mobile: 16px;
 	--spacing-margin-desktop: 64px;
 

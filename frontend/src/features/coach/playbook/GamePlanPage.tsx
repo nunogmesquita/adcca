@@ -5,21 +5,16 @@ import { ApiError } from "@/api/http";
 import { Alert, Button, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
+import { slug } from "@/utils/pdfUtils";
 import { lisbonParts } from "../calendar/calendarDates";
 import { A4ExportDialog } from "../components/A4ExportDialog";
-import { dayTitle } from "../components/CalendarAgenda";
 import { benchChoices } from "../print/playbookChoices";
 import { useGame } from "../teams/GameContext";
 import { useTeamContext } from "../teams/TeamContext";
 import { CadernoMovePicker } from "./components/CadernoMovePicker";
-import { MoveThumb } from "./components/MoveThumb";
-
-const slug = (value: string) =>
-	value
-		.normalize("NFD")
-		.replace(/[̀-ͯ]/g, "")
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-");
+import { MoveLine } from "./components/MoveLine";
 
 /** A game's plan: what the opponent does, and the caderno's moves for this game with a note each. */
 export function GamePlanPage() {
@@ -47,11 +42,7 @@ export function GamePlanPage() {
 				setMoves(found.moves);
 				setPlaybook(caderno);
 			})
-			.catch(
-				(err) =>
-					!cancelled &&
-					setError(err instanceof Error ? err.message : t("coach.gamePlan.errorLoad")),
-			)
+			.catch((err) => !cancelled && setError(errorMessage(err, t("coach.gamePlan.errorLoad"))))
 			.finally(() => !cancelled && setLoading(false));
 		return () => {
 			cancelled = true;
@@ -79,9 +70,7 @@ export function GamePlanPage() {
 			setError(
 				err instanceof ApiError && err.status === 409
 					? t("coach.gamePlan.stale")
-					: err instanceof Error
-						? err.message
-						: t("coach.gamePlan.errorSave"),
+					: errorMessage(err, t("coach.gamePlan.errorSave")),
 			);
 		} finally {
 			setBusy(false);
@@ -127,15 +116,7 @@ export function GamePlanPage() {
 								className="rounded-xl border border-outline-variant bg-surface p-3"
 							>
 								<div className="flex items-center gap-3">
-									<span className="w-28 shrink-0">
-										<MoveThumb move={entry.move} />
-									</span>
-									<span className="min-w-0 flex-1">
-										{entry.chapter ? (
-											<span className="block text-sm text-on-surface-variant">{entry.chapter}</span>
-										) : null}
-										<span className="block text-base font-bold">{entry.move.title}</span>
-									</span>
+									<MoveLine entry={entry} />
 									{!readOnly && (
 										<button
 											type="button"

@@ -14,12 +14,11 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import pt.adcca.controller.dto.CreateParentRequest
 import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.ParentListResponse
 import pt.adcca.controller.dto.ParentSearchResponse
 import pt.adcca.controller.dto.PermanentDeletionResponse
-import pt.adcca.controller.dto.UpdateParentRequest
+import pt.adcca.controller.dto.SaveParentRequest
 import pt.adcca.service.CoachScopeService
 import pt.adcca.service.ParentService
 import pt.adcca.service.PermanentDeletionService
@@ -73,7 +72,7 @@ class ParentController(
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
-    fun createParent(@Valid @RequestBody request: CreateParentRequest): ParentDetailResponse {
+    fun createParent(@Valid @RequestBody request: SaveParentRequest): ParentDetailResponse {
         return parentService.createParent(request)
     }
 
@@ -81,7 +80,7 @@ class ParentController(
     @PreAuthorize("hasRole('ADMIN')")
     fun updateParent(
         @PathVariable id: UUID,
-        @Valid @RequestBody request: UpdateParentRequest,
+        @Valid @RequestBody request: SaveParentRequest,
     ): ParentDetailResponse {
         return parentService.updateParent(id, request)
     }

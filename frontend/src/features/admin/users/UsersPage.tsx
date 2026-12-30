@@ -1,10 +1,11 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import type { AppUser } from "@/api/users";
 import { useAuth } from "@/auth/AuthContext";
-import { DataTable } from "@/components/table/DataTable";
-import { Dialog, EmptyState, LoadingState } from "@/components/ui";
+import { Dialog } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { AdminListState } from "@/features/admin/shared/AdminListState";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import { AdminInviteForm } from "./AdminInviteForm";
@@ -29,48 +30,6 @@ export function UsersPage() {
 		});
 	}
 
-	let content: ReactNode;
-	if (list.loading) {
-		content = <LoadingState />;
-	} else if (list.error) {
-		content = <EmptyState message={list.error} variant="card" />;
-	} else if (list.items.length === 0) {
-		content = <EmptyState message={t("admin.users.emptyState")} />;
-	} else {
-		content = (
-			<>
-				<AdminFilterBar
-					search={list.search}
-					onSearchChange={list.setSearch}
-					searchPlaceholder={usersConfig.searchPlaceholder}
-					hasActiveFilters={list.hasActiveFilters}
-					onClearFilters={list.clearFilters}
-					filters={usersConfig.filters ?? []}
-					filterValues={list.filterValues}
-					onFilterChange={list.setFilterValue}
-					filterOptions={list.filterOptions}
-					resultCount={list.filtered.length}
-				/>
-
-				<DataTable
-					columns={usersConfig.columns}
-					grouping={usersConfig.grouping}
-					rows={list.sorted}
-					renderCell={renderUserCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
-					onRowClick={(u) => setSelectedEmail(u.email)}
-					exportTitle={t("admin.users.title")}
-					exportColumns={list.exportColumns}
-					exportData={list.exportData}
-					entityLabel={t("admin.users.countLabel")}
-					totalCount={list.items.length}
-				/>
-			</>
-		);
-	}
-
 	return (
 		<AdminListPage
 			title={t("admin.users.title")}
@@ -78,7 +37,17 @@ export function UsersPage() {
 			createLabel={t("admin.users.inviteLabel")}
 			onCreate={() => setShowInvite(true)}
 		>
-			{content}
+			<AdminListState list={list} emptyMessage={t("admin.users.emptyState")}>
+				<AdminFilterBar list={list} />
+
+				<AdminListTable
+					list={list}
+					renderCell={renderUserCell}
+					onRowClick={(u) => setSelectedEmail(u.email)}
+					exportTitle={t("admin.users.title")}
+					entityLabel={t("admin.users.countLabel")}
+				/>
+			</AdminListState>
 
 			{showInvite && (
 				<Dialog

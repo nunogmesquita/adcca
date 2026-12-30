@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
@@ -15,20 +14,13 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
-import pt.adcca.IntegrationTestBase
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
@@ -43,65 +35,36 @@ import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.gallery.GalleryAlbum
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.DocumentRepository
 import pt.adcca.repository.EnrollmentRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.GalleryAlbumRepository
 import pt.adcca.repository.GalleryItemRepository
-import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamRepository
 import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.FileSamples
 import pt.adcca.service.StorageService
 
 /** The team gallery: who may open and change it, uploads, and what parents see. */
-class GalleryIT : IntegrationTestBase() {
+class GalleryIT : TeamTestSupport() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var tokenService: ParentVerificationTokenService
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var parentRepository: ParentRepository
-    @Autowired private lateinit var athleteRepository: AthleteRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
     @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var albumRepository: GalleryAlbumRepository
     @Autowired private lateinit var itemRepository: GalleryItemRepository
     @Autowired private lateinit var documentRepository: DocumentRepository
     @MockitoBean private lateinit var storageService: StorageService
 
-    private lateinit var mvc: MockMvc
     private lateinit var me: Coach
     private lateinit var activity: Activity
     private lateinit var teamA: Team
     private lateinit var teamB: Team
 
-    private val season = "2026/2027"
-
-    // Without Cognito every request is the coach holding a sub: "me" below.
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-    private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
-
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        seasonRepository.saveAndFlush(Season(name = season, isActive = true))
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         me = coachRepository.save(Coach(name = "Marta Lopes").apply { cognitoSub = "gallery-sub" })
-        activity = activityRepository.saveAndFlush(
-            Activity(sport = "Futsal", level = "Sub-11", season = season, price = BigDecimal("30.00"), location = "Pavilhão"),
-        )
-        teamA = team("Sub-11 A", staff = me)
-        teamB = team("Sub-11 B", staff = coachRepository.save(Coach(name = "Rui Silva")))
+        activity = activity("Sub-11")
+        teamA = teamOf("Sub-11 A", activity, me)
+        teamB = teamOf("Sub-11 B", activity, coachRepository.save(Coach(name = "Rui Silva")))
 
         val signed = URI("https://s3.test/signed").toURL()
         whenever(storageService.generatePresignedUploadUrl(any(), any(), any(), any())).thenReturn(signed)
@@ -109,9 +72,6 @@ class GalleryIT : IntegrationTestBase() {
         whenever(storageService.generatePresignedDownloadUrl(any(), any())).thenReturn(signed)
         whenever(storageService.readStart(any(), any())).thenAnswer { FileSamples.headOf(it.getArgument(0)) }
     }
-
-    private fun team(name: String, staff: Coach): Team =
-        teamRepository.saveAndFlush(Team(name = name, activity = activity).apply { coaches.add(staff) })
 
     private fun album(vararg teams: Team, title: String = "Torneio de Natal"): GalleryAlbum =
         albumRepository.saveAndFlush(
@@ -168,9 +128,6 @@ class GalleryIT : IntegrationTestBase() {
     fun `a coach sees a sibling team's gallery, but neither changes it nor shares with it`() {
         createAlbum(teamA, listOf(teamA.id!!)).andExpect { status { isCreated() } }
         mvc.get("${base(teamB)}/albums") { with(coachJwt) }.andExpect { status { isOk() } }
-        mvc.get("${base(teamA)}/albums") { with(coachJwt) }.andExpect {
-            jsonPath("$[0].canManage") { value(true) }
-        }
         createAlbum(teamB, listOf(teamB.id!!)).andExpect { status { isForbidden() } }
         createAlbum(teamA, listOf(teamA.id!!, teamB.id!!)).andExpect { status { isBadRequest() } }
     }
@@ -295,7 +252,7 @@ class GalleryIT : IntegrationTestBase() {
             Athlete(name = name, birthDate = LocalDate.of(2016, 3, 3), gender = Gender.M, parent = parent),
         )
         val submission = submissionRepository.saveAndFlush(
-            EnrollmentSubmission(athlete = athlete, parent = parent, season = season, consentCancel = true, consentData = true),
+            EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true),
         )
         enrollmentRepository.saveAndFlush(
             Enrollment(submission = submission, athlete = athlete, activity = activity, status = status),
@@ -339,7 +296,6 @@ class GalleryIT : IntegrationTestBase() {
         mvc.get("/api/v1/parent/gallery/teams/${teamA.id}/albums/${album.id}") { header(HEADER, token) }.andExpect {
             status { isOk() }
             jsonPath("$.items.length()") { value(1) }
-            jsonPath("$.album.canManage") { value(false) }
         }
     }
 

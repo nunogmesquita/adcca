@@ -60,13 +60,6 @@ describe("PhotoAvatar", () => {
 		expect(screen.getByText("T")).toHaveClass("h-16", "sm:h-24");
 	});
 
-	it("shows no camera on a photo that can't be changed", () => {
-		const { container } = render(
-			<PhotoAvatar initial="T" entityType="ATHLETE" entityId="a1" disabled />,
-		);
-		expect(container.querySelector(".material-symbols-outlined")).toBeNull();
-	});
-
 	it("sends through another source and offers no delete when it can't", async () => {
 		const source = {
 			requestUploadUrl: vi.fn().mockResolvedValue({ documentId: "d1", uploadUrl: "https://s3/u" }),

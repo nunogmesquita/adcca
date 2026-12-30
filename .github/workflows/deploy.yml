@@ -80,7 +80,6 @@ jobs:
           echo "OK: the pull_request role cannot assume the CDK deploy role."
 
       - name: cdk diff
-        id: diff
         working-directory: infrastructure
         # cdk diff exits 0 when there are differences, so this only fails on a synth/lookup
         # error, which should fail the PR rather than post an empty "diff".

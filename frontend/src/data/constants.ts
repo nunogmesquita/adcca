@@ -24,12 +24,18 @@ export const SCHOOL_YEARS = [
 /** The school years as select options, in order. */
 export const SCHOOL_YEAR_OPTIONS = SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label }));
 
-export const RELATIONS = [
-	{ key: "PAI", label: pt.data.relations.PAI },
-	{ key: "MAE", label: pt.data.relations.MAE },
-	{ key: "TUTOR", label: pt.data.relations.TUTOR },
-	{ key: "OUTRO", label: pt.data.relations.OUTRO },
-] as const;
+export const GENDER_OPTIONS = [
+	{ value: "M", label: pt.data.genders.M },
+	{ value: "F", label: pt.data.genders.F },
+];
+
+/** What a guardian may be to the athlete. */
+export const RELATION_OPTIONS = [
+	{ value: "PAI", label: pt.data.relations.PAI },
+	{ value: "MAE", label: pt.data.relations.MAE },
+	{ value: "TUTOR", label: pt.data.relations.TUTOR },
+	{ value: "OUTRO", label: pt.data.relations.OUTRO },
+];
 
 export const WEEKDAYS = [
 	{ key: "MONDAY", label: pt.data.weekdays.MONDAY, shortLabel: pt.data.weekdaysShort.MONDAY },
@@ -52,6 +58,8 @@ export const WEEKDAYS = [
 export const weekdayLabel = (key: string) => WEEKDAYS.find((w) => w.key === key)?.label ?? key;
 /** "Seg", for tables where the full name would crowd the times out. */
 export const weekdayShortLabel = (key: string) =>
-	WEEKDAYS.find((w) => w.key === key)?.shortLabel.slice(0, 3) ?? key;
-export const schoolYearLabel = (key: string) =>
-	SCHOOL_YEARS.find((s) => s.key === key)?.label ?? key;
+	(pt.data.weekdaysAbbr as Record<string, string>)[key] ?? key;
+export const genderLabel = (key: string) =>
+	GENDER_OPTIONS.find((g) => g.value === key)?.label ?? key;
+export const relationLabel = (key: string) =>
+	RELATION_OPTIONS.find((r) => r.value === key)?.label ?? key;

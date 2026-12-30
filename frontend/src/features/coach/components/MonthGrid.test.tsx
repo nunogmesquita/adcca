@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TeamEvent } from "@/api/coachCalendar";
+import { closedDay } from "./calendarFixtures";
 import { MonthGrid } from "./MonthGrid";
 
 afterEach(cleanup);
@@ -35,30 +36,9 @@ function show(readOnly = false) {
 				seasonStart="2026-09-01"
 				events={events}
 				blackouts={[
-					{
-						id: "b",
-						kind: "TEAM",
-						name: "Natal",
-						startDate: "2026-11-20",
-						endDate: "2026-11-20",
-						teamId: null,
-					},
-					{
-						id: "h1",
-						kind: "HOLIDAY",
-						name: "Todos os Santos",
-						startDate: "2026-11-01",
-						endDate: "2026-11-01",
-						teamId: null,
-					},
-					{
-						id: "h2",
-						kind: "HOLIDAY",
-						name: "Feriado com treino",
-						startDate: "2026-11-03",
-						endDate: "2026-11-03",
-						teamId: null,
-					},
+					closedDay("2026-11-20", { id: "b", kind: "TEAM", name: "Natal" }),
+					closedDay("2026-11-01", { id: "h1", name: "Todos os Santos" }),
+					closedDay("2026-11-03", { id: "h2", name: "Feriado com treino" }),
 				]}
 				blocks={[
 					{

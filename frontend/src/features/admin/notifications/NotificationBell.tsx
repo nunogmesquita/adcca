@@ -1,12 +1,12 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import type {
+	AdminNotifications,
+	AlertItems,
+	AlertSections,
 	CcExpiryNotification,
-	ShopOrderNotification,
-	TeamCcExpiryNotification,
 } from "@/api/adminNotifications";
 import type { CcExpiryStatus } from "@/api/athletes";
-import { campEnrollmentPath } from "@/api/campRefunds";
 import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -18,71 +18,28 @@ import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { idDocumentLabel } from "@/utils/idDocuments";
-import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
-import { ResolvableItems } from "./ResolvableItems";
+import { ALERT_LINKS, type AlertLink, type LinkedKind } from "./alertLinks";
+import { ResolvableItems, type ResolvableKind } from "./ResolvableItems";
 
-/** A section a backend from before it existed does not send. */
-const NO_ITEMS = { total: 0, items: [] } as const;
+const GAME_DAY = new Intl.DateTimeFormat("pt-PT", {
+	day: "numeric",
+	month: "long",
+	timeZone: "Europe/Lisbon",
+});
 
 /** The bell dresses up for the season: a fir tree at Natal, an egg at Páscoa. Same meaning. */
 const BELL_ICON = { natal: "park", pascoa: "egg", none: "notifications" } as const;
 
 /**
  * Admin notification bell. Shows a badge with the number of items needing action and a panel with
- * one section per alert type: suspected duplicate athletes, coach-child discount claims and
- * expiring CCs.
+ * one section per kind of alert that has something in it.
  */
 export function NotificationBell() {
 	const { notifications, refresh } = useAdminNotifications();
+	const { badgeCount } = notifications;
 	const [open, setOpen] = useState(false);
 	const festivity = useFestivity();
-	const {
-		badgeCount,
-		duplicates,
-		ccExpiry,
-		teamCcExpiry = NO_ITEMS,
-		guardianCcExpiry = NO_ITEMS,
-		waitlist,
-		cancelledToSettle,
-		parentArchived,
-		parentReactivated = NO_ITEMS,
-		kitsAbovePrice,
-		parentChanges = NO_ITEMS,
-		emailChangeRequests = NO_ITEMS,
-		siblingClaims = NO_ITEMS,
-		coachChildClaims = NO_ITEMS,
-		educatorChildClaims = NO_ITEMS,
-		gamesMissingResult = NO_ITEMS,
-		campRefunds = NO_ITEMS,
-		campBillingGaps = NO_ITEMS,
-		feriasSiblingClaims = NO_ITEMS,
-		feriasEducatorClaims = NO_ITEMS,
-		shopOrders = NO_ITEMS,
-		shopRefunds = NO_ITEMS,
-	} = notifications;
-	const isEmpty =
-		duplicates.total === 0 &&
-		ccExpiry.total === 0 &&
-		teamCcExpiry.total === 0 &&
-		guardianCcExpiry.total === 0 &&
-		waitlist.total === 0 &&
-		cancelledToSettle.total === 0 &&
-		parentArchived.total === 0 &&
-		parentReactivated.total === 0 &&
-		kitsAbovePrice.total === 0 &&
-		parentChanges.total === 0 &&
-		emailChangeRequests.total === 0 &&
-		siblingClaims.total === 0 &&
-		coachChildClaims.total === 0 &&
-		educatorChildClaims.total === 0 &&
-		gamesMissingResult.total === 0 &&
-		campRefunds.total === 0 &&
-		campBillingGaps.total === 0 &&
-		feriasSiblingClaims.total === 0 &&
-		feriasEducatorClaims.total === 0 &&
-		shopOrders.total === 0 &&
-		shopRefunds.total === 0;
 	const close = () => setOpen(false);
 	useEscapeKey(open, close);
 
@@ -117,453 +74,7 @@ export function NotificationBell() {
 						onClick={() => setOpen(false)}
 					/>
 					<div className="fixed inset-x-4 top-14 z-40 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-xl border border-border bg-surface shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:max-h-[32rem] sm:w-80">
-						{isEmpty ? (
-							<p className="px-4 py-6 text-center text-xs text-text-light">
-								{t("admin.notifications.empty")}
-							</p>
-						) : (
-							<>
-								{duplicates.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.duplicatesTitle")}
-											total={duplicates.total}
-										/>
-										<ul className="divide-y divide-border">
-											<ResolvableItems
-												kind="duplicates"
-												notifications={notifications}
-												onNavigate={close}
-												onSettled={refresh}
-											/>
-										</ul>
-									</section>
-								)}
-								{shopOrders.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.shopOrdersTitle")}
-											total={shopOrders.total}
-										/>
-										<ul className="divide-y divide-border">
-											{shopOrders.items.map((order) => (
-												<ShopItem
-													key={order.orderId}
-													item={order}
-													line={t("admin.notifications.shopOrderLine", {
-														amount: money(order.amount),
-													})}
-													onNavigate={close}
-												/>
-											))}
-										</ul>
-									</section>
-								)}
-								{shopRefunds.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.shopRefundsTitle")}
-											total={shopRefunds.total}
-										/>
-										<ul className="divide-y divide-border">
-											{shopRefunds.items.map((refund) => (
-												<ShopItem
-													key={refund.refundId}
-													item={refund}
-													line={t("admin.notifications.shopRefundLine", {
-														amount: money(refund.amount),
-													})}
-													onNavigate={close}
-												/>
-											))}
-										</ul>
-									</section>
-								)}
-								{waitlist.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.waitlistTitle", { count: waitlist.total })}
-											total={waitlist.total}
-										/>
-										<ul className="divide-y divide-border">
-											{waitlist.items.map((item) => (
-												<li key={item.enrollmentId} className="px-4 py-3 text-sm">
-													<Link
-														to={`/admin/atletas/${item.athleteId}`}
-														className="font-medium text-primary hover:underline"
-														onClick={close}
-													>
-														{item.athleteName}
-													</Link>
-													<p className="text-xs text-text-light">
-														{t("admin.notifications.waitlistLine", {
-															activity: item.activity,
-															position: item.position,
-														})}
-													</p>
-												</li>
-											))}
-										</ul>
-									</section>
-								)}
-								{cancelledToSettle.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.settleTitle")}
-											total={cancelledToSettle.total}
-										/>
-										<ul className="divide-y divide-border">
-											<ResolvableItems
-												kind="cancelledToSettle"
-												notifications={notifications}
-												onNavigate={close}
-												onSettled={refresh}
-											/>
-										</ul>
-									</section>
-								)}
-								{emailChangeRequests.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.emailRequestsTitle")}
-											total={emailChangeRequests.total}
-										/>
-										<ul className="divide-y divide-border">
-											<ResolvableItems
-												kind="emailChangeRequests"
-												notifications={notifications}
-												onNavigate={close}
-												onSettled={refresh}
-											/>
-										</ul>
-									</section>
-								)}
-								{parentChanges.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.parentChangesTitle")}
-											total={parentChanges.total}
-										/>
-										<ul className="divide-y divide-border">
-											<ResolvableItems
-												kind="parentChanges"
-												notifications={notifications}
-												onNavigate={close}
-												onSettled={refresh}
-											/>
-										</ul>
-									</section>
-								)}
-								{kitsAbovePrice.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.kitsAbovePriceTitle")}
-											total={kitsAbovePrice.total}
-										/>
-										<ul className="divide-y divide-border">
-											{kitsAbovePrice.items.map((kit) => (
-												<li key={kit.name} className="px-4 py-3 text-sm">
-													<Link
-														to="/admin/equipamentos?config=kits"
-														className="font-medium text-primary hover:underline"
-														onClick={close}
-													>
-														{kitLabel(kit.name)}
-													</Link>
-													<p className="text-xs text-text-light">
-														{t("admin.notifications.kitsAbovePriceLine", {
-															price: money(kit.price),
-															total: money(kit.itemsTotal),
-														})}
-													</p>
-												</li>
-											))}
-										</ul>
-									</section>
-								)}
-								{(
-									[
-										["siblingClaims", siblingClaims, t("admin.notifications.siblingClaimsTitle")],
-										[
-											"coachChildClaims",
-											coachChildClaims,
-											t("admin.notifications.coachChildClaimsTitle"),
-										],
-										[
-											"educatorChildClaims",
-											educatorChildClaims,
-											t("admin.notifications.educatorChildClaimsTitle"),
-										],
-									] as const
-								).map(([kind, section, title]) =>
-									section.total > 0 ? (
-										<section key={kind}>
-											<SectionHeader title={title} total={section.total} />
-											<ul className="divide-y divide-border">
-												<ResolvableItems
-													kind={kind}
-													notifications={notifications}
-													onNavigate={close}
-													onSettled={refresh}
-												/>
-											</ul>
-										</section>
-									) : null,
-								)}
-								{gamesMissingResult.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.gamesMissingResultTitle")}
-											total={gamesMissingResult.total}
-										/>
-										<ul className="divide-y divide-border">
-											{gamesMissingResult.items.map((game) => (
-												<li key={game.eventId} className="px-4 py-3 text-sm">
-													<Link
-														to={`/admin/jogos?vista=epoca&team=${game.teamId}`}
-														className="font-medium text-primary hover:underline"
-														onClick={close}
-													>
-														{game.sport}, {game.teamName}
-													</Link>
-													<p className="text-xs text-text-light">
-														{t("admin.notifications.gamesMissingResultLine", {
-															opponent: game.opponent,
-															date: new Intl.DateTimeFormat("pt-PT", {
-																day: "numeric",
-																month: "long",
-																timeZone: "Europe/Lisbon",
-															}).format(new Date(game.startsAt)),
-														})}
-													</p>
-												</li>
-											))}
-										</ul>
-									</section>
-								)}
-								{feriasEducatorClaims.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.feriasEducatorClaimsTitle")}
-											total={feriasEducatorClaims.total}
-										/>
-										<ul className="divide-y divide-border">
-											{feriasEducatorClaims.items.map((claim) => (
-												<li key={claim.enrollmentId} className="px-4 py-3 text-sm">
-													<Link
-														to={`/admin/ferias-desportivas/${claim.enrollmentId}`}
-														className="font-medium text-primary hover:underline"
-														onClick={close}
-													>
-														{claim.childName}
-													</Link>
-													<p className="text-xs text-text-light">
-														{t("admin.notifications.feriasEducatorClaimLine", {
-															parent: claim.parentName,
-															edition: claim.editionName,
-														})}
-													</p>
-												</li>
-											))}
-										</ul>
-									</section>
-								)}
-								{feriasSiblingClaims.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.feriasSiblingClaimsTitle")}
-											total={feriasSiblingClaims.total}
-										/>
-										<ul className="divide-y divide-border">
-											{feriasSiblingClaims.items.map((claim) => (
-												<li key={claim.enrollmentId} className="px-4 py-3 text-sm">
-													<Link
-														to={`/admin/ferias-desportivas/${claim.enrollmentId}`}
-														className="font-medium text-primary hover:underline"
-														onClick={close}
-													>
-														{claim.childName}
-													</Link>
-													<p className="text-xs text-text-light">
-														{t("admin.notifications.feriasSiblingClaimLine", {
-															parent: claim.parentName,
-															edition: claim.editionName,
-														})}
-													</p>
-												</li>
-											))}
-										</ul>
-									</section>
-								)}
-								{campBillingGaps.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.campBillingGapsTitle")}
-											total={campBillingGaps.total}
-										/>
-										<ul className="divide-y divide-border">
-											{campBillingGaps.items.map((gap) => (
-												<li key={gap.enrollmentId} className="px-4 py-3 text-sm">
-													<Link
-														to={campEnrollmentPath(gap.kind, gap.enrollmentId)}
-														className="font-medium text-primary hover:underline"
-														onClick={close}
-													>
-														{gap.childName}
-													</Link>
-													<p className="text-xs text-text-light">
-														{t("admin.notifications.campBillingGapLine", {
-															parent: gap.parentName,
-															edition: gap.editionName,
-														})}
-													</p>
-												</li>
-											))}
-										</ul>
-									</section>
-								)}
-								{campRefunds.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.campRefundsTitle")}
-											total={campRefunds.total}
-										/>
-										<ul className="divide-y divide-border">
-											{campRefunds.items.map((refund) => (
-												<li key={refund.refundId} className="px-4 py-3 text-sm">
-													<Link
-														to={campEnrollmentPath(refund.kind, refund.enrollmentId)}
-														className="font-medium text-primary hover:underline"
-														onClick={close}
-													>
-														{refund.childName}
-													</Link>
-													<p className="text-xs text-text-light">
-														{t("admin.notifications.campRefundLine", {
-															amount: money(refund.amount),
-															edition: refund.editionName,
-														})}
-													</p>
-												</li>
-											))}
-										</ul>
-									</section>
-								)}
-								{parentArchived.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.parentArchivedTitle")}
-											total={parentArchived.total}
-										/>
-										<ul className="divide-y divide-border">
-											{parentArchived.items.map((item) => (
-												<li key={item.athleteId} className="px-4 py-3 text-sm">
-													<Link
-														to={`/admin/atletas/${item.athleteId}`}
-														className="font-medium text-primary hover:underline"
-														onClick={close}
-													>
-														{item.athleteName}
-													</Link>
-													<p className="text-xs text-text-light">
-														{t("admin.notifications.parentArchivedLine", {
-															date: formatDate(item.archivedAt),
-														})}
-													</p>
-												</li>
-											))}
-										</ul>
-									</section>
-								)}
-								{parentReactivated.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.parentReactivatedTitle")}
-											total={parentReactivated.total}
-										/>
-										<ul className="divide-y divide-border">
-											{parentReactivated.items.map((item) => (
-												<li key={item.parentId} className="px-4 py-3 text-sm">
-													<Link
-														to={`/admin/encarregados-educacao/${item.parentId}`}
-														className="font-medium text-primary hover:underline"
-														onClick={close}
-													>
-														{item.parentName}
-													</Link>
-													<p className="text-xs text-text-light">
-														{t("admin.notifications.parentReactivatedLine", {
-															date: formatDate(item.reactivatedAt),
-														})}
-													</p>
-												</li>
-											))}
-										</ul>
-									</section>
-								)}
-								{ccExpiry.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.ccExpiryTitle")}
-											total={ccExpiry.total}
-										/>
-										<ul className="divide-y divide-border">
-											{ccExpiry.items.map((item) => (
-												<CcExpiryItem
-													key={item.athleteId}
-													item={item}
-													onNavigate={close}
-													onRequested={refresh}
-												/>
-											))}
-										</ul>
-										{ccExpiry.total > ccExpiry.items.length && (
-											<Link
-												to={`/admin/atletas?cc=${CC_ALERT_FILTER}`}
-												onClick={close}
-												className="block border-t border-border px-4 py-3 text-center text-xs font-medium text-primary hover:underline"
-											>
-												{t("admin.notifications.viewAll", { count: ccExpiry.total })}
-											</Link>
-										)}
-									</section>
-								)}
-								{guardianCcExpiry.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.guardianCcExpiryTitle")}
-											total={guardianCcExpiry.total}
-										/>
-										<ul className="divide-y divide-border">
-											{guardianCcExpiry.items.map((item) => (
-												<CcExpiryPersonItem
-													key={item.parentId}
-													name={item.parentName}
-													to={`/admin/encarregados-educacao/${item.parentId}`}
-													ccValidity={item.ccValidity}
-													status={item.status}
-													document={idDocumentLabel(item.idDocumentType)}
-													onNavigate={close}
-												/>
-											))}
-										</ul>
-									</section>
-								)}
-								{teamCcExpiry.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.teamCcExpiryTitle")}
-											total={teamCcExpiry.total}
-										/>
-										<ul className="divide-y divide-border">
-											{teamCcExpiry.items.map((item) => (
-												<TeamCcExpiryItem key={item.coachId} item={item} onNavigate={close} />
-											))}
-										</ul>
-									</section>
-								)}
-							</>
-						)}
+						<BellSections notifications={notifications} onNavigate={close} onSettled={refresh} />
 					</div>
 				</>
 			)}
@@ -571,55 +82,207 @@ export function NotificationBell() {
 	);
 }
 
-function SectionHeader({ title, total }: { title: string; total: number }) {
+interface BellSectionsProps {
+	readonly notifications: AdminNotifications;
+	/** Called when a row's link is followed, so the panel closes. */
+	readonly onNavigate: () => void;
+	/** Called after an action settles a row, so the bell reloads. */
+	readonly onSettled: () => Promise<void>;
+}
+
+/** The alerts there are, one section per kind; a kind with none is left out. */
+function BellSections({ notifications: found, onNavigate, onSettled }: BellSectionsProps) {
+	/** A kind the admin settles from the row itself. */
+	const settled = (kind: ResolvableKind, title: string) => (
+		<BellSection key={kind} title={title} total={found[kind]?.total}>
+			<ResolvableItems
+				kind={kind}
+				notifications={found}
+				onNavigate={onNavigate}
+				onSettled={onSettled}
+			/>
+		</BellSection>
+	);
+
+	/** A kind whose rows open a page, each with a line that says what is to be done there. */
+	function linked<K extends LinkedKind>(
+		kind: K,
+		title: string,
+		line: (item: AlertItems[K]) => string,
+	) {
+		const bell: AlertSections = found;
+		const section = bell[kind];
+		return (
+			<BellSection key={kind} title={title} total={section?.total}>
+				{section?.items.map((item) => {
+					const { id, name, to } = ALERT_LINKS[kind](item);
+					return (
+						<li key={id} className="px-4 py-3 text-sm">
+							<Link
+								to={to}
+								className="font-medium text-primary hover:underline"
+								onClick={onNavigate}
+							>
+								{name}
+							</Link>
+							<p className="text-xs text-text-light">{line(item)}</p>
+						</li>
+					);
+				})}
+			</BellSection>
+		);
+	}
+
+	const { ccExpiry, guardianCcExpiry, teamCcExpiry, waitlist } = found;
+	const sections = [
+		settled("duplicates", t("admin.notifications.duplicatesTitle")),
+		linked("shopOrders", t("admin.notifications.shopOrdersTitle"), (order) =>
+			t("admin.notifications.shopOrderLine", { amount: money(order.amount) }),
+		),
+		linked("shopRefunds", t("admin.notifications.shopRefundsTitle"), (refund) =>
+			t("admin.notifications.shopRefundLine", { amount: money(refund.amount) }),
+		),
+		linked(
+			"waitlist",
+			t("admin.notifications.waitlistTitle", { count: waitlist?.total ?? 0 }),
+			({ activity, position }) => t("admin.notifications.waitlistLine", { activity, position }),
+		),
+		settled("cancelledToSettle", t("admin.notifications.settleTitle")),
+		settled("emailChangeRequests", t("admin.notifications.emailRequestsTitle")),
+		settled("parentChanges", t("admin.notifications.parentChangesTitle")),
+		linked("kitsAbovePrice", t("admin.notifications.kitsAbovePriceTitle"), (kit) =>
+			t("admin.notifications.kitsAbovePriceLine", {
+				price: money(kit.price),
+				total: money(kit.itemsTotal),
+			}),
+		),
+		settled("siblingClaims", t("admin.notifications.siblingClaimsTitle")),
+		settled("coachChildClaims", t("admin.notifications.coachChildClaimsTitle")),
+		settled("educatorChildClaims", t("admin.notifications.educatorChildClaimsTitle")),
+		linked("gamesMissingResult", t("admin.notifications.gamesMissingResultTitle"), (game) =>
+			t("admin.notifications.gamesMissingResultLine", {
+				opponent: game.opponent,
+				date: GAME_DAY.format(new Date(game.startsAt)),
+			}),
+		),
+		linked("feriasEducatorClaims", t("admin.notifications.feriasEducatorClaimsTitle"), (claim) =>
+			t("admin.notifications.feriasEducatorClaimLine", {
+				parent: claim.parentName,
+				edition: claim.editionName,
+			}),
+		),
+		linked("feriasSiblingClaims", t("admin.notifications.feriasSiblingClaimsTitle"), (claim) =>
+			t("admin.notifications.feriasSiblingClaimLine", {
+				parent: claim.parentName,
+				edition: claim.editionName,
+			}),
+		),
+		linked("campBillingGaps", t("admin.notifications.campBillingGapsTitle"), (gap) =>
+			t("admin.notifications.campBillingGapLine", {
+				parent: gap.parentName,
+				edition: gap.editionName,
+			}),
+		),
+		linked("campRefunds", t("admin.notifications.campRefundsTitle"), (refund) =>
+			t("admin.notifications.campRefundLine", {
+				amount: money(refund.amount),
+				edition: refund.editionName,
+			}),
+		),
+		linked("parentArchived", t("admin.notifications.parentArchivedTitle"), ({ archivedAt }) =>
+			t("admin.notifications.parentArchivedLine", { date: formatDate(archivedAt) }),
+		),
+		linked("parentReactivated", t("admin.notifications.parentReactivatedTitle"), (item) =>
+			t("admin.notifications.parentReactivatedLine", { date: formatDate(item.reactivatedAt) }),
+		),
+		<BellSection
+			key="ccExpiry"
+			title={t("admin.notifications.ccExpiryTitle")}
+			total={ccExpiry?.total}
+			footer={
+				ccExpiry &&
+				ccExpiry.total > ccExpiry.items.length && (
+					<Link
+						to={`/admin/atletas?cc=${CC_ALERT_FILTER}`}
+						onClick={onNavigate}
+						className="block border-t border-border px-4 py-3 text-center text-xs font-medium text-primary hover:underline"
+					>
+						{t("admin.notifications.viewAll", { count: ccExpiry.total })}
+					</Link>
+				)
+			}
+		>
+			{ccExpiry?.items.map((item) => (
+				<DocumentRow
+					key={item.athleteId}
+					link={ALERT_LINKS.ccExpiry(item)}
+					ccValidity={item.ccValidity}
+					status={item.status}
+					document={idDocumentLabel(item.idDocumentType)}
+					onNavigate={onNavigate}
+				>
+					<RenewalRequest item={item} onRequested={onSettled} />
+				</DocumentRow>
+			))}
+		</BellSection>,
+		<BellSection
+			key="guardianCcExpiry"
+			title={t("admin.notifications.guardianCcExpiryTitle")}
+			total={guardianCcExpiry?.total}
+		>
+			{guardianCcExpiry?.items.map((item) => (
+				<DocumentRow
+					key={item.parentId}
+					link={ALERT_LINKS.guardianCcExpiry(item)}
+					ccValidity={item.ccValidity}
+					status={item.status}
+					document={idDocumentLabel(item.idDocumentType)}
+					onNavigate={onNavigate}
+				/>
+			))}
+		</BellSection>,
+		<BellSection
+			key="teamCcExpiry"
+			title={t("admin.notifications.teamCcExpiryTitle")}
+			total={teamCcExpiry?.total}
+		>
+			{teamCcExpiry?.items.map((item) => (
+				<DocumentRow
+					key={item.coachId}
+					link={ALERT_LINKS.teamCcExpiry(item)}
+					tag={item.kind === "STAFF" ? t("admin.notifications.teamStaffTag") : undefined}
+					ccValidity={item.ccValidity}
+					status={item.status}
+					onNavigate={onNavigate}
+				/>
+			))}
+		</BellSection>,
+	].filter((section) => section.props.total);
+
+	if (sections.length > 0) return sections;
 	return (
-		<div className="sticky top-0 flex items-center justify-between border-b border-border bg-surface px-4 py-3">
-			<h3 className="text-sm font-semibold text-on-surface">{title}</h3>
-			<span className="text-xs text-text-light">{total}</span>
-		</div>
+		<p className="px-4 py-6 text-center text-xs text-text-light">
+			{t("admin.notifications.empty")}
+		</p>
 	);
 }
 
-/** A Loja order, by its number and buyer, opening the order. */
-function ShopItem({
-	item,
-	line,
-	onNavigate,
-}: {
-	item: ShopOrderNotification;
-	line: string;
-	onNavigate: () => void;
-}) {
+/** One kind of alert: its title, how many there are, and a row for each. */
+function BellSection({
+	title,
+	total,
+	children,
+	footer,
+}: Readonly<{ title: string; total?: number; children: ReactNode; footer?: ReactNode }>) {
 	return (
-		<li className="px-4 py-3 text-sm">
-			<Link
-				to={`/admin/equipamentos/loja/${item.orderId}`}
-				className="font-medium text-primary hover:underline"
-				onClick={onNavigate}
-			>
-				{item.buyerName ? `${item.orderNumber}, ${item.buyerName}` : item.orderNumber}
-			</Link>
-			<p className="text-xs text-text-light">{line}</p>
-		</li>
-	);
-}
-
-function TeamCcExpiryItem({
-	item,
-	onNavigate,
-}: {
-	item: TeamCcExpiryNotification;
-	onNavigate: () => void;
-}) {
-	return (
-		<CcExpiryPersonItem
-			name={item.coachName}
-			tag={item.kind === "STAFF" ? t("admin.notifications.teamStaffTag") : undefined}
-			to={`/admin/equipa-tecnica/${item.coachId}`}
-			ccValidity={item.ccValidity}
-			status={item.status}
-			onNavigate={onNavigate}
-		/>
+		<section>
+			<div className="sticky top-0 flex items-center justify-between border-b border-border bg-surface px-4 py-3">
+				<h3 className="text-sm font-semibold text-on-surface">{title}</h3>
+				<span className="text-xs text-text-light">{total}</span>
+			</div>
+			<ul className="divide-y divide-border">{children}</ul>
+			{footer}
+		</section>
 	);
 }
 
@@ -635,75 +298,55 @@ function expiryText(expired: boolean, date: string, document?: string): string {
 		: t("admin.notifications.ccExpiring", { date });
 }
 
-/** A person whose document expired or expires soon, opening their page: a coach or a guardian. */
-function CcExpiryPersonItem({
-	name,
+/** A person whose document expired or expires soon, opening their page. */
+function DocumentRow({
+	link,
 	tag,
-	to,
 	ccValidity,
 	status,
 	document,
 	onNavigate,
-}: {
-	name: string;
+	children,
+}: Readonly<{
+	link: AlertLink;
 	tag?: string;
-	to: string;
 	ccValidity: string;
 	status: CcExpiryStatus;
-	/** The document's name for an EE; a coach's is always the CC. */
+	/** The document's name; a coach's is always the CC. */
 	document?: string;
 	onNavigate: () => void;
-}) {
+	children?: ReactNode;
+}>) {
 	const expired = status === "EXPIRED";
-	const date = formatDate(ccValidity);
 	return (
 		<li className="px-4 py-3 space-y-1">
 			<div className="flex items-center justify-between gap-2">
 				<Link
-					to={to}
+					to={link.to}
 					className="text-sm font-medium text-primary hover:underline"
 					onClick={onNavigate}
 				>
-					{name}
+					{link.name}
 					{tag && <span className="ml-2 text-xs font-normal text-text-light">{tag}</span>}
 				</Link>
 				{expired && <Badge variant="red">{t("admin.notifications.ccExpiredTag")}</Badge>}
 			</div>
 			<p className={`text-xs ${expired ? "text-status-danger-text" : "text-text-light"}`}>
-				{expiryText(expired, date, document)}
+				{expiryText(expired, formatDate(ccValidity), document)}
 			</p>
+			{children}
 		</li>
 	);
 }
 
-function CcExpiryItem({
+/** Asks the athlete's guardian for the new document, by email; says when it was last asked for. */
+function RenewalRequest({
 	item,
-	onNavigate,
 	onRequested,
-}: {
-	item: CcExpiryNotification;
-	onNavigate: () => void;
-	onRequested: () => Promise<void>;
-}) {
+}: Readonly<{ item: CcExpiryNotification; onRequested: () => Promise<void> }>) {
 	const ccRequest = useCcRenewalRequest(onRequested);
-	const expired = item.status === "EXPIRED";
-	const date = formatDate(item.ccValidity);
-
 	return (
-		<li className="px-4 py-3 space-y-1">
-			<div className="flex items-center justify-between gap-2">
-				<Link
-					to={`/admin/atletas/${item.athleteId}`}
-					className="text-sm font-medium text-primary hover:underline"
-					onClick={onNavigate}
-				>
-					{item.athleteName}
-				</Link>
-				{expired && <Badge variant="red">{t("admin.notifications.ccExpiredTag")}</Badge>}
-			</div>
-			<p className={`text-xs ${expired ? "text-status-danger-text" : "text-text-light"}`}>
-				{expiryText(expired, date, idDocumentLabel(item.idDocumentType))}
-			</p>
+		<>
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
 				{item.renewalRequestedAt && (
 					<span className="text-xs text-text-light">
@@ -725,6 +368,6 @@ function CcExpiryItem({
 			</div>
 			{ccRequest.notice && <p className="text-xs text-text-light">{ccRequest.notice.message}</p>}
 			{ccRequest.dialog}
-		</li>
+		</>
 	);
 }

@@ -1,6 +1,9 @@
 import type { IdDocumentType } from "@/utils/idDocuments";
+import type { AthleteData } from "./athletes";
 import { authFetch } from "./authFetch";
-import { API_BASE_URL } from "./http";
+import { bulkDelete } from "./bulkDelete";
+import { API_BASE_URL, withQuery } from "./http";
+import type { SaveParentRequest } from "./parents";
 import type { AthletePaymentOverview } from "./payments";
 
 // --- Types ---
@@ -23,6 +26,7 @@ export interface AthleteAdmin {
 	nif: string | null;
 	cc: string | null;
 	idDocumentType?: IdDocumentType;
+	ccValidity: string | null;
 	address: string | null;
 	zipCode: string | null;
 	city: string | null;
@@ -57,34 +61,8 @@ export interface CreateAdminEnrollmentRequest {
 	athleteId?: string;
 	/** The coach this athlete is a son or daughter of. */
 	coachId?: string;
-	athlete: {
-		name: string;
-		birthDate: string;
-		gender: string;
-		schoolYear?: string;
-		nif?: string;
-		cc?: string;
-		idDocumentType?: IdDocumentType;
-		address?: string;
-		zipCode?: string;
-		city?: string;
-		phone?: string;
-		height?: number;
-		weight?: number;
-		isCaldinhasStudent: boolean;
-		isEducatorChild?: boolean;
-	};
-	parent: {
-		name: string;
-		email: string;
-		phone: string;
-		nif?: string;
-		cc?: string;
-		idDocumentType?: IdDocumentType;
-		ccValidity?: string;
-		relation: string;
-		whatsAppConsent: boolean;
-	};
+	athlete: AthleteData;
+	parent: SaveParentRequest & { phone: string };
 	selections: { sport: string; level: string }[];
 	isCoachChild: boolean;
 	observations?: string;
@@ -102,10 +80,9 @@ export interface DeleteEnrollmentResponse {
 // --- API functions ---
 
 export async function fetchAdminEnrollments(season?: string): Promise<EnrollmentSubmissionAdmin[]> {
-	const url = season
-		? `${API_BASE_URL}/api/v1/admin/enrollments?season=${encodeURIComponent(season)}`
-		: `${API_BASE_URL}/api/v1/admin/enrollments`;
-	const response = await authFetch(url);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/enrollments`, { season }),
+	);
 	return response.json();
 }
 
@@ -113,11 +90,10 @@ export async function createAdminEnrollment(
 	request: CreateAdminEnrollmentRequest,
 	season?: string,
 ): Promise<EnrollmentSubmissionAdmin> {
-	const params = season ? `?season=${encodeURIComponent(season)}` : "";
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/enrollments${params}`, {
-		method: "POST",
-		body: JSON.stringify(request),
-	});
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/enrollments`, { season }),
+		{ method: "POST", body: JSON.stringify(request) },
+	);
 	return response.json();
 }
 
@@ -139,22 +115,9 @@ export async function deleteAdminEnrollment(id: string): Promise<DeleteEnrollmen
 	return response.json();
 }
 
-/** What a bulk delete removed, and why each of the others was left. */
-export interface BulkDeleteResult {
-	succeeded: string[];
-	failed: { id: string; message: string }[];
-}
-
 /** Deletes several submissions in one request; each parent gets one email for what it cancelled. */
-export async function bulkDeleteAdminEnrollments(ids: string[]): Promise<BulkDeleteResult> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/enrollments/bulk-delete`, {
-		method: "POST",
-		body: JSON.stringify({ ids }),
-	});
-	const data: { deleted: string[]; failed: { id: string; message: string }[] } =
-		await response.json();
-	return { succeeded: data.deleted, failed: data.failed };
-}
+export const bulkDeleteAdminEnrollments = (ids: string[]) =>
+	bulkDelete(`${API_BASE_URL}/api/v1/admin/enrollments/bulk-delete`, ids);
 
 export async function setEnrollmentFeeOverride(
 	enrollmentId: string,

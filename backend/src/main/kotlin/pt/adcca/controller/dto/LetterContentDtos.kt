@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size
 import pt.adcca.model.LetterContent
 import pt.adcca.model.LetterField
 import pt.adcca.model.LetterFieldType
+import pt.adcca.service.trimToNull
 
 private const val MAX_SHORT = 300
 private const val MAX_NAME = 200
@@ -48,12 +49,12 @@ data class LetterContentDto(
 )
 
 fun LetterContentDto.toModel() = LetterContent(
-    subject = subject?.trim()?.ifEmpty { null },
-    recipient = recipient?.trim()?.ifEmpty { null },
+    subject = subject.trimToNull(),
+    recipient = recipient.trimToNull(),
     bodyHtml = bodyHtml.orEmpty(),
-    closing = closing?.trim()?.ifEmpty { null },
-    signerName = signerName?.trim()?.ifEmpty { null },
-    signerRole = signerRole?.trim()?.ifEmpty { null },
+    closing = closing.trimToNull(),
+    signerName = signerName.trimToNull(),
+    signerRole = signerRole.trimToNull(),
     showRecipient = showRecipient ?: true,
     showDate = showDate ?: true,
     showSubject = showSubject ?: true,

@@ -1,7 +1,6 @@
 package pt.adcca.service
 
 import java.time.DayOfWeek
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -27,6 +26,7 @@ import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamSeasonRepository
 import pt.adcca.repository.TeamWeekPlanRepository
 import pt.adcca.repository.TrainingBlockRepository
+import pt.adcca.repository.findActiveName
 
 /**
  * What a coach should look at today, worked out live from the data: nothing is stored or sent. It
@@ -54,7 +54,7 @@ class CoachTodoService(
     @Transactional(readOnly = true)
     fun todos(coachId: UUID, now: Instant = Instant.now()): List<CoachTodoResponse> {
         val coach = coachRepository.findById(coachId).orElseThrow()
-        val season = seasonRepository.findByIsActiveTrue().orElse(null)?.name
+        val season = seasonRepository.findActiveName()
         val teams = if (season == null) emptyList() else teamRepository.findByCoachIdAndSeason(coachId, season)
         return teams.sortedBy { it.name }.flatMap { team -> teamTodos(team, now) } +
             coachTodos(coach.profileCompletedAt != null)
@@ -85,7 +85,7 @@ class CoachTodoService(
             .map { gameTodo(TodoType.CALLUP_MISSING, team, it, details.getValue(it.id!!).opponent) }
 
         val stillLive = scheduled.filter {
-            details.getValue(it.id!!).liveState == LiveState.IN_PROGRESS && it.startsAt.plus(LIVE_FOR) < now
+            details.getValue(it.id!!).liveState == LiveState.IN_PROGRESS && it.startsAt.plus(GameRules.LIVE_FOR) < now
         }.map { gameTodo(TodoType.GAME_STILL_LIVE, team, it, details.getValue(it.id!!).opponent) }
 
         val hurt = if (!features.liveGame) {
@@ -201,6 +201,5 @@ class CoachTodoService(
     private companion object {
         const val RECENT_DAYS = 60L
         const val CALL_UP_DAYS = 7L
-        val LIVE_FOR: Duration = Duration.ofMinutes(150)
     }
 }

@@ -1,7 +1,6 @@
 import type { ExportSubset } from "@/components/table/ExportDialog";
 import { t } from "@/i18n";
-
-const byPt = (a: string, b: string) => a.localeCompare(b, "pt");
+import { optionsOf } from "@/utils/portugueseOrder";
 
 /**
  * The "by sport" and "by person" choices of a people export (staff, athletes). Rows are matched on
@@ -21,13 +20,11 @@ export function peopleExportSubsets<T>(
 		nameKey?: string;
 	},
 ): ExportSubset[] {
-	const sports = [...new Set(items.flatMap((i) => [...sportsOf(i)]))].sort(byPt);
-	const names = [...new Set(items.map(nameOf))].sort(byPt);
 	return [
 		{
 			key: "sport",
 			label: t("table.exportRowsBySport"),
-			options: sports.map((value) => ({ value, label: value })),
+			options: optionsOf(items.flatMap((i) => [...sportsOf(i)])),
 			matches: (row, sport) =>
 				(row[sportKey] ?? "")
 					.split(",")
@@ -37,7 +34,7 @@ export function peopleExportSubsets<T>(
 		{
 			key: "person",
 			label: t("table.exportRowsByPerson"),
-			options: names.map((value) => ({ value, label: value })),
+			options: optionsOf(items.map(nameOf)),
 			matches: (row, name) => row[nameKey] === name,
 		},
 	];

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { ApiError, apiErrorMessage } from "@/api/http";
+import { ApiError } from "@/api/http";
 import {
 	CART_CHANGED,
 	fetchShopArticles,
@@ -13,6 +13,7 @@ import type { PaymentLocationState } from "@/features/payment/PaymentPage";
 import { useAsync } from "@/hooks/useAsync";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
 import { type Cart, cartTotal, changedPrices, priceCart } from "./cart";
 import { type Buyer, BuyerForm } from "./components/BuyerForm";
@@ -85,7 +86,7 @@ function Checkout({ cart, loaded }: Readonly<{ cart: Cart; loaded: ShopArticle[]
 
 	/** What went wrong, after loading the articles again when they are what changed. */
 	async function explain(e: unknown): Promise<string> {
-		const message = apiErrorMessage(e, t("shop.cart.failed"));
+		const message = errorMessage(e, t("shop.cart.failed"));
 		if (!(e instanceof ApiError && e.code === CART_CHANGED)) return message;
 		const current = await fetchShopArticles().catch(() => null);
 		if (!current) return message;

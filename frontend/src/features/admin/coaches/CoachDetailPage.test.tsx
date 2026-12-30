@@ -2,14 +2,10 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchCoachById } from "@/api/admin";
+import { fetchCoachById } from "@/api/coaches";
 import { CoachDetailPage } from "./CoachDetailPage";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
-vi.mock("@/api/coaches", async (original) => ({
-	...(await original<typeof import("@/api/coaches")>()),
-	fetchCoachTeams: vi.fn().mockRejectedValue(new Error("not under test")),
-}));
 vi.mock("@/api/coachFamily", async (original) => ({
 	...(await original<typeof import("@/api/coachFamily")>()),
 	fetchCoachFamily: vi.fn().mockRejectedValue(new Error("not under test")),
@@ -61,7 +57,12 @@ vi.mock("@/api/coachPayments", () => ({
 const mockUpdateCoach = vi.fn();
 const mockDeleteCoach = vi.fn();
 
-vi.mock("@/api/admin", () => ({
+vi.mock("@/api/activities", () => ({
+	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez", "Dança"]),
+}));
+vi.mock("@/api/coaches", async (original) => ({
+	...(await original<typeof import("@/api/coaches")>()),
+	fetchCoachTeams: vi.fn().mockRejectedValue(new Error("not under test")),
 	fetchCoachById: vi.fn().mockResolvedValue({
 		id: "cc000001-0000-0000-0000-000000000005",
 		name: "Tiago Ferreira",
@@ -74,7 +75,6 @@ vi.mock("@/api/admin", () => ({
 		nif: "999888773",
 		cc: "11100005ZZ20",
 	}),
-	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez", "Dança"]),
 	fetchCoaches: vi.fn().mockResolvedValue([
 		{
 			id: "cc000001-0000-0000-0000-000000000001",
@@ -154,10 +154,10 @@ describe("CoachDetailPage", () => {
 		});
 
 		expect(screen.getAllByText("Cartão de Cidadão").length).toBeGreaterThanOrEqual(1);
-		expect(screen.getAllByText("Cédula de Treinador (TPTD)").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("Cédula de treinador (TPTD)").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("Licença UEFA").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("Fotografia").length).toBeGreaterThanOrEqual(1);
-		expect(screen.getAllByText("Registo Criminal").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("Registo criminal").length).toBeGreaterThanOrEqual(1);
 	});
 
 	it("should render sports as badges", async () => {
@@ -313,7 +313,7 @@ describe("CoachDetailPage", () => {
 			await user.click(screen.getAllByText("Guardar")[0] as HTMLElement);
 
 			await waitFor(() => expect(mockUpdateCoach).toHaveBeenCalled());
-			expect(mockUpdateCoach.mock.calls[0][1].staffRoles).toBeUndefined();
+			expect(mockUpdateCoach.mock.calls[0]![1].staffRoles).toBeUndefined();
 		});
 
 		it("lists a staff person's roles", async () => {
@@ -332,6 +332,7 @@ describe("CoachDetailPage", () => {
 			id: "cc000001-0000-0000-0000-000000000005",
 			name: "Tiago Ferreira",
 			fullName: "Tiago Ferreira",
+			kind: "COACH",
 			sports: ["Futsal", "Voleibol"],
 			documents: [],
 			...overrides,
@@ -341,14 +342,14 @@ describe("CoachDetailPage", () => {
 			vi.mocked(fetchCoachById).mockResolvedValueOnce(coachWith({}) as never);
 			render(<CoachDetailPage />);
 			expect(await screen.findByText("Licenças de treinador")).toBeInTheDocument();
-			expect(screen.getByText("Cédula de Treinador (TPTD)")).toBeInTheDocument();
+			expect(screen.getByText("Cédula de treinador (TPTD)")).toBeInTheDocument();
 			cleanup();
 
 			vi.mocked(fetchCoachById).mockResolvedValueOnce(coachWith({ sports: ["Voleibol"] }) as never);
 			render(<CoachDetailPage />);
 			await screen.findAllByText("Tiago Ferreira");
 			expect(screen.queryByText("Licenças de treinador")).toBeNull();
-			expect(screen.queryByText("Cédula de Treinador (TPTD)")).toBeNull();
+			expect(screen.queryByText("Cédula de treinador (TPTD)")).toBeNull();
 			expect(screen.queryByText("Licença UEFA")).toBeNull();
 		});
 

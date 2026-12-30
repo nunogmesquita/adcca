@@ -49,6 +49,7 @@ function show(p: AthleteArchivePreview = preview) {
 		<ArchiveAthleteDialog
 			athleteId="a-1"
 			athleteName="Rita"
+			athleteGender="F"
 			onClose={vi.fn()}
 			onArchived={onArchived}
 		/>,

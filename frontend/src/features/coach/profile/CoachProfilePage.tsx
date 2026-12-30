@@ -1,18 +1,23 @@
-import { useState } from "react";
 import { coachDocumentSource, updateMyProfile } from "@/api/coachProfile";
 import { ChangePasswordSection } from "@/components/account/ChangePasswordSection";
 import { PhotoAvatar } from "@/components/PhotoAvatar";
-import { Alert, DetailSection, EditDialog, PageHeader, useSectionEdit } from "@/components/ui";
+import {
+	Alert,
+	DetailSection,
+	editTitle,
+	PageHeader,
+	SectionEditDialog,
+	useSectionEdit,
+} from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { hasAnyOf, LICENCE_DOCUMENTS } from "@/utils/coachDocuments";
 import { initials } from "@/utils/initials";
-import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { useCoachProfile } from "./CoachProfileContext";
 import { CoachDocuments, PersonalFields, QualificationFields } from "./CoachProfileFields";
 import {
 	type CoachProfileFormValue,
-	hasLicenceDocuments,
 	profileErrors,
 	toFormValue,
 	toUpdateRequest,
@@ -27,38 +32,28 @@ export function CoachProfilePage() {
 	const saved = profile ? toFormValue(profile) : null;
 	const personal = useSectionEdit(saved);
 	const qualifications = useSectionEdit(saved);
-	const [problems, setProblems] = useState<string[]>([]);
 
 	if (status === "not-a-coach") return <NotACoachNotice />;
 	if (!profile || !saved) {
 		return <Alert>{error ?? t("coach.profile.errorLoad")}</Alert>;
 	}
 
-	async function save(draft: CoachProfileFormValue | null): Promise<boolean> {
-		if (!draft) return false;
-		const found = Object.values(profileErrors(draft)).filter(Boolean) as string[];
-		if (found.length > 0) {
-			setProblems(found);
-			return false;
-		}
-		setProblems([]);
-		try {
-			setProfile(await updateMyProfile(toUpdateRequest(draft)));
-			return true;
-		} catch (err) {
-			setProblems([err instanceof Error ? err.message : t("coach.profile.errorSave")]);
-			return false;
-		}
-	}
-
-	const problemList =
-		problems.length > 0 ? (
+	/** What is wrong with the draft, one line each. */
+	function problems(draft: CoachProfileFormValue) {
+		const found = Object.values(profileErrors(draft)).filter(Boolean);
+		if (found.length === 0) return null;
+		return (
 			<ul className="list-disc pl-4">
-				{problems.map((message) => (
+				{found.map((message) => (
 					<li key={message}>{message}</li>
 				))}
 			</ul>
-		) : null;
+		);
+	}
+
+	async function save(draft: CoachProfileFormValue) {
+		setProfile(await updateMyProfile(toUpdateRequest(draft)));
+	}
 
 	// The coach panel is read-only for the admin pages it reuses; this page is the coach's own.
 	return (
@@ -98,63 +93,38 @@ export function CoachProfilePage() {
 				</DetailSection>
 
 				<DetailSection title={t("coach.profile.sectionDocuments")}>
-					<CoachDocuments
-						coachId={profile.id}
-						documents={profile.documents}
-						licences={hasLicences("COACH", saved.sports)}
-						criminalRecord={needsCriminalRecord("COACH", saved.sports, profile.securityManager)}
-						securityManager={profile.securityManager}
-						onUploaded={() => reload()}
-					/>
+					<CoachDocuments profile={profile} sports={saved.sports} onUploaded={() => reload()} />
 				</DetailSection>
 
 				<ChangePasswordSection />
 
-				<EditDialog
-					open={personal.isOpen}
-					title={t("common.editSection", {
-						section: t("coach.profile.sectionPersonal").toLowerCase(),
-					})}
-					dirty={personal.dirty}
-					error={problemList}
+				<SectionEditDialog
+					edit={personal}
+					title={editTitle(t("coach.profile.sectionPersonal"))}
 					maxWidth="max-w-2xl"
-					onSave={() => save(personal.draft)}
-					onClose={() => {
-						personal.close();
-						setProblems([]);
-					}}
+					check={problems}
+					onSave={save}
 				>
-					{personal.draft && (
-						<PersonalFields
-							value={personal.draft}
-							onChange={personal.setDraft}
-							email={profile.email}
-						/>
+					{(draft, setDraft) => (
+						<PersonalFields value={draft} onChange={setDraft} email={profile.email} />
 					)}
-				</EditDialog>
-				<EditDialog
-					open={qualifications.isOpen}
-					title={t("common.editSection", {
-						section: t("coach.profile.sectionQualifications").toLowerCase(),
-					})}
-					dirty={qualifications.dirty}
-					error={problemList}
+				</SectionEditDialog>
+				<SectionEditDialog
+					edit={qualifications}
+					title={editTitle(t("coach.profile.sectionQualifications"))}
 					maxWidth="max-w-2xl"
-					onSave={() => save(qualifications.draft)}
-					onClose={() => {
-						qualifications.close();
-						setProblems([]);
-					}}
+					check={problems}
+					onSave={save}
 				>
-					{qualifications.draft && (
+					{(draft, setDraft) => (
 						<QualificationFields
-							value={qualifications.draft}
-							onChange={qualifications.setDraft}
+							value={draft}
+							onChange={setDraft}
 							availableSports={profile.availableSports}
-							licenceDocuments={hasLicenceDocuments(profile.documents)}
+							licenceDocuments={hasAnyOf(LICENCE_DOCUMENTS, profile.documents)}
 						/>
 					)}
-				</EditDialog>
+				</SectionEditDialog>
 			</div>
 		</ReadOnlyProvider>
 	);

@@ -24,7 +24,6 @@ export interface AssociationSettings {
 	invoicesOnPaymentPage: boolean;
 	birthdayEmailEnabled: boolean;
 	schedulesInfoItems: string[];
-	/** Who signs a new ofício unless its template or the document says otherwise. */
 }
 
 export async function fetchSettings(): Promise<AssociationSettings> {

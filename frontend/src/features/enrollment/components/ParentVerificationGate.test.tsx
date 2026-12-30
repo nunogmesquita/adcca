@@ -8,6 +8,7 @@ import {
 	getParentVerificationToken,
 	setParentVerificationToken,
 } from "@/api/parentVerification";
+import { foundAthlete } from "../enrollmentFixtures";
 import { ParentVerificationGate } from "./ParentVerificationGate";
 
 vi.mock("@/api/client", () => ({
@@ -33,7 +34,7 @@ const LOCKED =
 
 describe("ParentVerificationGate", () => {
 	it("skips the code for a parent who comes back with a valid token", async () => {
-		const athletes = [{ id: "a", name: "Ana", birthDate: "2014-01-01" }];
+		const athletes = [foundAthlete()];
 		vi.mocked(getParentVerificationToken).mockReturnValueOnce("tok");
 		vi.mocked(fetchMyAthletes).mockResolvedValue(athletes);
 		const onVerified = vi.fn();
@@ -41,7 +42,7 @@ describe("ParentVerificationGate", () => {
 		render(<ParentVerificationGate onVerified={onVerified} />);
 
 		expect(screen.queryByLabelText("Email")).toBeNull();
-		await waitFor(() => expect(onVerified).toHaveBeenCalledWith("tok", athletes));
+		await waitFor(() => expect(onVerified).toHaveBeenCalledWith(athletes));
 		expect(requestVerificationCode).not.toHaveBeenCalled();
 	});
 
@@ -67,9 +68,8 @@ describe("ParentVerificationGate", () => {
 	it("lets the parent type an email, then lists their athletes once verified", async () => {
 		vi.mocked(requestVerificationCode).mockResolvedValue(undefined);
 		vi.mocked(confirmVerificationCode).mockResolvedValue({ token: "tok", expiresInMinutes: 20 });
-		vi.mocked(fetchMyAthletes).mockResolvedValue([
-			{ id: "a1", name: "Ana", birthDate: "2016-01-01" },
-		]);
+		const athletes = [foundAthlete()];
+		vi.mocked(fetchMyAthletes).mockResolvedValue(athletes);
 		const onVerified = vi.fn();
 		const user = userEvent.setup();
 		render(<ParentVerificationGate onVerified={onVerified} />);
@@ -79,11 +79,7 @@ describe("ParentVerificationGate", () => {
 		await user.type(await screen.findByLabelText("Código de verificação"), "123456");
 		await user.click(screen.getByText("Confirmar"));
 
-		await waitFor(() =>
-			expect(onVerified).toHaveBeenCalledWith("tok", [
-				{ id: "a1", name: "Ana", birthDate: "2016-01-01" },
-			]),
-		);
+		await waitFor(() => expect(onVerified).toHaveBeenCalledWith(athletes));
 		expect(setParentVerificationToken).toHaveBeenCalledWith("tok", 20);
 	});
 
@@ -111,7 +107,7 @@ describe("ParentVerificationGate", () => {
 		await user.type(screen.getByLabelText("Código de verificação"), "123456");
 		await user.click(screen.getByText("Confirmar"));
 
-		await waitFor(() => expect(onVerified).toHaveBeenCalledWith("tok", []));
+		await waitFor(() => expect(onVerified).toHaveBeenCalledWith([]));
 		expect(confirmVerificationCode).toHaveBeenCalledWith("maria@test.com", "123456");
 		expect(fetchMyAthletes).not.toHaveBeenCalled();
 	});

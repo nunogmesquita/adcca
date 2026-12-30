@@ -33,12 +33,12 @@ describe("groupResources", () => {
 	it("narrows to one category", () => {
 		const groups = groupResources(items, "", "HEALTH");
 		expect(groups).toHaveLength(1);
-		expect(groups[0].items.map((r) => r.id)).toEqual(["a"]);
+		expect(groups[0]!.items.map((r) => r.id)).toEqual(["a"]);
 	});
 
 	it("searches title and source, ignoring accents and case", () => {
-		expect(groupResources(items, "saude", "ALL")[0].items[0].id).toBe("a");
-		expect(groupResources(items, " GOMES ", "ALL")[0].items[0].id).toBe("b");
+		expect(groupResources(items, "saude", "ALL")[0]!.items[0]!.id).toBe("a");
+		expect(groupResources(items, " GOMES ", "ALL")[0]!.items[0]!.id).toBe("b");
 		expect(groupResources(items, "nada", "ALL")).toEqual([]);
 	});
 });

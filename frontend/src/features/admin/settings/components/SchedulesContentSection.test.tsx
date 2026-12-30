@@ -1,27 +1,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { associationSettings } from "../settingsFixtures";
 
-import type { AssociationSettings } from "@/api/settings";
 import { SchedulesContentSection } from "./SchedulesContentSection";
-
-function baseForm(overrides: Partial<AssociationSettings> = {}): AssociationSettings {
-	return {
-		siblingDiscount: 20,
-		multiActivityDiscount: 20,
-		coachChildDiscount: 20,
-		siblingMultiActivityCumulative: false,
-		siblingCoachChildCumulative: false,
-		multiActivityCoachChildCumulative: false,
-		paymentDayOfMonth: 8,
-		paymentDueDays: 8,
-		paymentGraceDays: 30,
-		paymentReminderIntervalDays: 15,
-		birthdayEmailEnabled: false,
-		schedulesInfoItems: [],
-		...overrides,
-	};
-}
 
 type Props = Partial<React.ComponentProps<typeof SchedulesContentSection>>;
 
@@ -33,7 +15,7 @@ async function renderExpanded(props: Props = {}) {
 	const user = userEvent.setup();
 	render(
 		<SchedulesContentSection
-			form={props.form ?? baseForm()}
+			form={props.form ?? associationSettings()}
 			onChange={props.onChange ?? vi.fn()}
 			onSave={props.onSave ?? vi.fn()}
 			loading={props.loading ?? false}
@@ -61,7 +43,7 @@ describe("SchedulesContentSection", () => {
 	it("edits an existing item", async () => {
 		const onChange = vi.fn();
 		const user = await renderExpanded({
-			form: baseForm({ schedulesInfoItems: ["Nota original"] }),
+			form: associationSettings({ schedulesInfoItems: ["Nota original"] }),
 			onChange,
 		});
 
@@ -76,12 +58,12 @@ describe("SchedulesContentSection", () => {
 	it("removes an item", async () => {
 		const onChange = vi.fn();
 		const user = await renderExpanded({
-			form: baseForm({ schedulesInfoItems: ["Primeira", "Segunda"] }),
+			form: associationSettings({ schedulesInfoItems: ["Primeira", "Segunda"] }),
 			onChange,
 		});
 
 		const removeButtons = screen.getAllByLabelText("Eliminar");
-		await user.click(removeButtons[0]);
+		await user.click(removeButtons[0]!);
 
 		// Confirm in the dialog (its button has visible text; the row icons only have aria-labels)
 		await user.click(screen.getByText("Eliminar"));
@@ -94,12 +76,12 @@ describe("SchedulesContentSection", () => {
 	it("reorders items with move up/down", async () => {
 		const onChange = vi.fn();
 		const user = await renderExpanded({
-			form: baseForm({ schedulesInfoItems: ["Primeira", "Segunda"] }),
+			form: associationSettings({ schedulesInfoItems: ["Primeira", "Segunda"] }),
 			onChange,
 		});
 
 		const moveDownButtons = screen.getAllByLabelText("Mover para baixo");
-		await user.click(moveDownButtons[0]);
+		await user.click(moveDownButtons[0]!);
 
 		expect(onChange).toHaveBeenCalledWith(
 			expect.objectContaining({ schedulesInfoItems: ["Segunda", "Primeira"] }),
@@ -107,14 +89,14 @@ describe("SchedulesContentSection", () => {
 	});
 
 	it("disables move up for the first item and move down for the last item", async () => {
-		await renderExpanded({ form: baseForm({ schedulesInfoItems: ["Única"] }) });
+		await renderExpanded({ form: associationSettings({ schedulesInfoItems: ["Única"] }) });
 
 		expect(screen.getByLabelText("Mover para cima")).toBeDisabled();
 		expect(screen.getByLabelText("Mover para baixo")).toBeDisabled();
 	});
 
 	it("shows the empty state when there are no items", async () => {
-		await renderExpanded({ form: baseForm({ schedulesInfoItems: [] }) });
+		await renderExpanded({ form: associationSettings({ schedulesInfoItems: [] }) });
 
 		expect(screen.getByText("Nenhuma nota adicionada.")).toBeInTheDocument();
 	});

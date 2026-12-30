@@ -18,6 +18,8 @@ import pt.adcca.model.Activity
 import pt.adcca.model.enums.CourtShare
 import pt.adcca.model.enums.IdDocumentType
 import pt.adcca.model.enums.SchoolYear
+import pt.adcca.model.enums.Weekday
+import pt.adcca.model.ScheduleSlot
 
 data class CreateActivityRequest(
     @field:NotBlank(message = Messages.SEASON_REQUIRED)
@@ -131,6 +133,8 @@ data class ScheduleSlotRequest(
     val courtShare: CourtShare? = null,
 )
 
+fun ScheduleSlotRequest.toSlot() = ScheduleSlot(Weekday.valueOf(weekday), startTime, endTime, courtShare)
+
 private const val TIME_PATTERN = "^([01]\\d|2[0-3]):[0-5]\\d$"
 
 data class WhatsAppLinkResponse(
@@ -234,6 +238,7 @@ data class AthleteAdminResponse(
     val nif: String?,
     val cc: String?,
     val idDocumentType: IdDocumentType = IdDocumentType.CITIZEN_CARD,
+    val ccValidity: String?,
     val address: String?,
     val zipCode: String?,
     val city: String?,
@@ -352,34 +357,34 @@ data class AdminAthleteRequest(
 data class AdminParentRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
-    val name: String,
+    override val name: String,
 
     @field:NotBlank(message = Messages.PARENT_EMAIL_REQUIRED)
     @field:Email(message = Messages.PARENT_EMAIL_INVALID)
     @field:Size(max = 255)
-    val email: String,
+    override val email: String,
 
     @field:NotBlank(message = Messages.ENROLLMENT_CONTACT_REQUIRED)
-    val phone: String,
+    override val phone: String,
 
     @field:Size(max = 9)
-    val nif: String? = null,
+    override val nif: String? = null,
 
     @field:Size(max = 14)
-    val cc: String? = null,
-    val idDocumentType: IdDocumentType? = null,
+    override val cc: String? = null,
+    override val idDocumentType: IdDocumentType? = null,
 
-    val ccValidity: LocalDate? = null,
+    override val ccValidity: LocalDate? = null,
 
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(
         regexp = "^(PAI|MAE|TUTOR|OUTRO)$",
         message = Messages.PARENT_RELATION_INVALID,
     )
-    val relation: String,
+    override val relation: String,
 
-    val whatsAppConsent: Boolean = false,
-)
+    override val whatsAppConsent: Boolean = false,
+) : ParentFields
 
 data class AdminEnrollmentSelectionRequest(
     @field:NotBlank(message = Messages.SPORT_REQUIRED)

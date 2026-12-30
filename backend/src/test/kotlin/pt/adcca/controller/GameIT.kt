@@ -1,56 +1,34 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Coach
 import pt.adcca.model.OpponentClub
 import pt.adcca.model.Season
 import pt.adcca.model.Team
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.OpponentClubRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamRepository
 import pt.adcca.service.GameRules
 import pt.adcca.service.OpponentClubService
 
 /** Games on the calendar: their details and result, over HTTP, as a coach of the team. */
-class GameIT : IntegrationTestBase() {
+class GameIT : TeamTestSupport() {
 
-    @Autowired private lateinit var context: WebApplicationContext
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var clubRepository: OpponentClubRepository
     @Autowired private lateinit var competitionRepository: pt.adcca.repository.TeamCompetitionRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var team: Team
-
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        seasonRepository.saveAndFlush(Season(name = "2026/2027").apply { isActive = true })
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         val me = coachRepository.save(Coach(name = "Game Me").apply { cognitoSub = "game-sub" })
         team = teamOf("Iniciados A", me)
     }
@@ -310,21 +288,5 @@ class GameIT : IntegrationTestBase() {
         with(coachJwt)
         contentType = MediaType.APPLICATION_JSON
         content = body
-    }
-
-    private fun teamOf(name: String, vararg staff: Coach, sport: String = "Futsal"): Team {
-        val activity = activityRepository.save(
-            Activity(
-                sport = sport,
-                level = name.uppercase(),
-                season = "2026/2027",
-                price = BigDecimal("30.00"),
-                location = "Pavilhão",
-                program = "Regular",
-            ),
-        )
-        val newTeam = Team(name = name, activity = activity)
-        newTeam.coaches.addAll(staff)
-        return teamRepository.saveAndFlush(newTeam)
     }
 }

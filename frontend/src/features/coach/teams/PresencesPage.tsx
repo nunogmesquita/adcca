@@ -4,11 +4,10 @@ import { Alert, Button, EmptyState, Icon, LoadingState } from "@/components/ui";
 import { IconButton } from "@/components/ui/IconButton";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
-import { todayIso } from "@/utils/dateUtils";
+import { dayTitle, todayIso } from "@/utils/dateUtils";
 import { writeDraft } from "../attendance/attendanceDraft";
 import { trainingDay, trainingState, trainingsOf, trainingToOpen } from "../attendance/trainings";
 import { lisbonParts } from "../calendar/calendarDates";
-import { dayTitle } from "../components/CalendarAgenda";
 import { PresenceSheet } from "../components/PresenceSheet";
 import { SessionStrip } from "../components/SessionStrip";
 import { type TrainingEdit, TrainingEditor } from "../components/TrainingEditor";
@@ -72,7 +71,7 @@ export function PresencesPage() {
 					action={
 						readOnly ? undefined : (
 							<Button onClick={() => setEdit({ date: today })}>
-								<Icon name="add" size={20} />
+								<Icon name="add" />
 								{t("coach.trainings.add")}
 							</Button>
 						)

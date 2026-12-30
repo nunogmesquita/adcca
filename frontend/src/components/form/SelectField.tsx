@@ -47,6 +47,19 @@ export function SelectField({
 		);
 	}
 
+	const choices = (
+		<>
+			{(nullable || placeholder) && (
+				<option value="">{nullLabel ?? placeholder ?? "\u2014"}</option>
+			)}
+			{options.map((o) => (
+				<option key={o.value} value={o.value}>
+					{o.label}
+				</option>
+			))}
+		</>
+	);
+
 	// Inside a public form step: the shared field conventions ("(opcional)", errors after trying
 	// to continue). Elsewhere (admin, filters) the compact layout below.
 	if (formStep && !action) {
@@ -60,14 +73,7 @@ export function SelectField({
 						disabled={disabled}
 						className="form-input"
 					>
-						{(nullable || placeholder) && (
-							<option value="">{nullLabel ?? placeholder ?? "\u2014"}</option>
-						)}
-						{options.map((o) => (
-							<option key={o.value} value={o.value}>
-								{o.label}
-							</option>
-						))}
+						{choices}
 					</select>
 				)}
 			</FormField>
@@ -92,18 +98,10 @@ export function SelectField({
 							disabled={disabled}
 							className={`form-input appearance-none pr-10 in-[.public-site]:min-h-0 in-[.public-site]:px-3 in-[.public-site]:pr-10 in-[.public-site]:text-sm ${disabled ? "cursor-not-allowed bg-surface-variant" : ""}`}
 						>
-							{(nullable || placeholder) && (
-								<option value="">{nullLabel ?? placeholder ?? "\u2014"}</option>
-							)}
-							{options.map((o) => (
-								<option key={o.value} value={o.value}>
-									{o.label}
-								</option>
-							))}
+							{choices}
 						</select>
 						<Icon
 							name={ICONS.expand}
-							size={20}
 							className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant in-[.public-site]:hidden"
 						/>
 						<Icon

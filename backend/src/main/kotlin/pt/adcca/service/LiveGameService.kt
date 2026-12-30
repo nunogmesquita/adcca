@@ -30,6 +30,7 @@ import pt.adcca.repository.GameEventRepository
 import pt.adcca.repository.GameRecordingLockRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.requireOfTeam
 
 /** The live game: its log of events and who is recording it. */
 @Service
@@ -419,16 +420,13 @@ class LiveGameService(
         coachRepository.findById(lock.coachId).orElse(null)?.name ?: "Outro treinador"
 
     private fun gameOf(teamId: UUID, eventId: UUID): TeamEvent {
-        val event = eventRepository.findById(eventId).orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }
-        if (event.teamId != teamId) throw NotFoundException(Messages.EVENT_NOT_FOUND)
+        val event = eventRepository.requireOfTeam(teamId, eventId)
         if (event.type != TeamEventType.GAME) throw BadRequestException(Messages.LIVE_ONLY_GAME)
         return event
     }
 
     private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess) {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.requireFeature(team, coachId, Feature.LIVE_GAME, access)
+        coachTeamAccess.open(teamId, coachId, access, Feature.LIVE_GAME)
     }
 
     private fun GameEvent.toDto() = GameEventDto(

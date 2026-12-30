@@ -1,26 +1,16 @@
 import { useEffect, useRef } from "react";
-import { Alert, Button, Icon } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import type { GameForm } from "../calendar/gameForm";
 import { GameResultFields } from "./GameResultFields";
-import { ScoreBadge } from "./ScoreBadge";
 
 interface GameScoreEditorProps {
 	/** The two sides as the score reads them, home first. */
 	readonly homeName: string;
 	readonly awayName: string;
-	/** "2 – 4", home first; null while there is no result. */
-	readonly score: string | null;
-	readonly result: "win" | "draw" | "loss" | null;
-	/** Volleyball's points per set, shown under the score. */
-	readonly setsLine?: string | null;
 	/** Volleyball: the result is typed set by set. */
 	readonly sets?: boolean;
-	/** Without a connection the score is only shown. */
-	readonly readOnly?: boolean;
-	/** The game's form while the score is being edited; null shows the score. */
-	readonly value: GameForm | null;
-	readonly onOpen: () => void;
+	readonly value: GameForm;
 	readonly onChange: (value: GameForm) => void;
 	readonly onCancel: () => void;
 	readonly onSave: () => void;
@@ -35,19 +25,14 @@ interface GameScoreEditorProps {
 const digits = (raw: string) => raw.replace(/\D/g, "").slice(0, 3);
 
 /**
- * A game's score that is edited where it is shown: a click turns it into the two sides' goals
- * (home first, as it reads), with extra time and penalties below, or into the sets for volleyball.
+ * The form for a game's result: the two sides' goals (home first, as the score reads), with extra
+ * time and penalties below, or the sets for volleyball.
  */
 export function GameScoreEditor({
 	homeName,
 	awayName,
-	score,
-	result,
-	setsLine,
 	sets = false,
-	readOnly = false,
 	value,
-	onOpen,
 	onChange,
 	onCancel,
 	onSave,
@@ -57,41 +42,7 @@ export function GameScoreEditor({
 	error = null,
 }: GameScoreEditorProps) {
 	const first = useRef<HTMLInputElement>(null);
-	const editing = value !== null;
-	useEffect(() => {
-		if (editing) first.current?.focus();
-	}, [editing]);
-
-	if (!value) {
-		const shown = score && result && <ScoreBadge score={score} result={result} size="lg" />;
-		if (readOnly) return shown ? <div className="text-right">{shown}</div> : null;
-		return (
-			<div className="text-right">
-				{shown ? (
-					<button
-						type="button"
-						onClick={onOpen}
-						aria-label={t("coach.games.editResult")}
-						title={t("coach.games.editResult")}
-						className="group relative rounded-lg transition hover:ring-2 hover:ring-current hover:ring-offset-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none"
-					>
-						{shown}
-						<Icon
-							name="edit"
-							size={16}
-							className="absolute top-1.5 right-1.5 opacity-50 group-hover:opacity-100"
-						/>
-					</button>
-				) : (
-					<Button variant="outline" onClick={onOpen}>
-						<Icon name="scoreboard" size={18} />
-						{t("coach.games.addResult")}
-					</Button>
-				)}
-				{setsLine && <p className="mt-1 text-xs tabular-nums text-text-light">{setsLine}</p>}
-			</div>
-		);
-	}
+	useEffect(() => first.current?.focus(), []);
 
 	const homeKey = value.homeAway === "HOME" ? "goalsFor" : "goalsAgainst";
 	const awayKey = value.homeAway === "HOME" ? "goalsAgainst" : "goalsFor";

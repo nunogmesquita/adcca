@@ -21,8 +21,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.TestClock
-import pt.adcca.controller.dto.CreateParentRequest
-import pt.adcca.controller.dto.UpdateParentRequest
+import pt.adcca.controller.dto.SaveParentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
@@ -330,7 +329,7 @@ class ParentServiceTest {
     @Test
     fun `Should create parent successfully`() {
         // Given
-        val request = CreateParentRequest(
+        val request = SaveParentRequest(
             name = "Ana Costa",
             email = "ana@example.com",
             phone = "912345678",
@@ -366,7 +365,7 @@ class ParentServiceTest {
     fun `Should throw BadRequestException when creating parent with duplicate email`() {
         // Given
         val existingParent = createParent("Existing Parent", "ana@example.com")
-        val request = CreateParentRequest(
+        val request = SaveParentRequest(
             name = "Ana Costa",
             email = "ana@example.com",
             relation = "MAE",
@@ -385,7 +384,7 @@ class ParentServiceTest {
         // Given
         val parent = createParent("Maria Silva", "maria@example.com")
         val parentId = parent.id!!
-        val request = UpdateParentRequest(
+        val request = SaveParentRequest(
             name = "Maria Costa",
             email = "maria.costa@example.com",
             phone = "919876543",
@@ -420,7 +419,7 @@ class ParentServiceTest {
         val parent = createParent("Maria Silva", "maria@example.com")
         val otherParent = createParent("Ana Costa", "ana@example.com")
         val parentId = parent.id!!
-        val request = UpdateParentRequest(
+        val request = SaveParentRequest(
             name = "Maria Silva",
             email = "ana@example.com",
             relation = "MAE",
@@ -440,7 +439,7 @@ class ParentServiceTest {
         // Given
         val parent = createParent("Maria Silva", "maria@example.com")
         val parentId = parent.id!!
-        val request = UpdateParentRequest(
+        val request = SaveParentRequest(
             name = "Maria Silva Updated",
             email = "maria@example.com",
             relation = "MAE",
@@ -462,7 +461,7 @@ class ParentServiceTest {
     fun `Should throw NotFoundException when updating non-existent parent`() {
         // Given
         val unknownId = UUID.randomUUID()
-        val request = UpdateParentRequest(
+        val request = SaveParentRequest(
             name = "Test",
             email = "test@example.com",
             relation = "PAI",
@@ -479,7 +478,7 @@ class ParentServiceTest {
     @Test
     fun `Should create parent with ccValidity`() {
         // Given
-        val request = CreateParentRequest(
+        val request = SaveParentRequest(
             name = "Ana Costa",
             email = "ana@example.com",
             phone = "912345678",
@@ -513,7 +512,7 @@ class ParentServiceTest {
         // Given
         val parent = createParent("Maria Silva", "maria@example.com")
         val parentId = parent.id!!
-        val request = UpdateParentRequest(
+        val request = SaveParentRequest(
             name = "Maria Silva",
             email = "maria@example.com",
             cc = "12345678ZZ91",
@@ -666,14 +665,8 @@ class ParentServiceTest {
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
 
         val result = parentService.findOrCreateForVerifiedSubmission(
-            verifiedEmail = " Ana@Example.com ",
-            name = "Someone Else",
-            phone = "912345678",
-            nif = "987654321",
-            cc = null,
-            ccValidity = null,
-            relation = ParentRelation.PAI,
-            whatsAppConsent = false,
+            " Ana@Example.com ",
+            ParentDetails("Someone Else", phone = "912345678", nif = "987654321", relation = ParentRelation.PAI),
         )
 
         assertEquals("Ana Original", result.name)
@@ -693,14 +686,8 @@ class ParentServiceTest {
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
 
         val result = parentService.findOrCreateForVerifiedSubmission(
-            verifiedEmail = "ana@example.com",
-            name = "Someone Else",
-            phone = null,
-            nif = null,
-            cc = null,
-            ccValidity = null,
-            relation = ParentRelation.PAI,
-            whatsAppConsent = false,
+            "ana@example.com",
+            ParentDetails("Someone Else", phone = null, relation = ParentRelation.PAI),
         )
 
         assertEquals(null, result.deletedAt)

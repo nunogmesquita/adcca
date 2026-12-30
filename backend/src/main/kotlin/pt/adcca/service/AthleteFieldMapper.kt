@@ -18,9 +18,9 @@ fun Athlete.applyFieldsFrom(request: AthleteFieldsRequest) {
     // A new validity answers any pending "send us your new CC" request.
     if (request.ccValidity != ccValidity) ccRenewalRequestedAt = null
     ccValidity = request.ccValidity
-    address = request.address?.trim()?.ifBlank { null }
-    zipCode = request.zipCode?.trim()?.ifBlank { null }
-    city = request.city?.trim()?.ifBlank { null }
+    address = request.address.trimToNull()
+    zipCode = request.zipCode.trimToNull()
+    city = request.city.trimToNull()
     phone = request.phone?.ifBlank { null }
     height = request.height
     weight = request.weight

@@ -5,21 +5,15 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.GameDetails
@@ -37,21 +31,13 @@ import pt.adcca.repository.TeamRepository
 /** The opponent clubs list that admins and coaches keep together. */
 class OpponentClubIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var clubRepository: OpponentClubRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var gameRepository: GameDetailsRepository
 
-    private lateinit var mvc: MockMvc
-    private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
     private val parentJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_PARENT"))
-
-    @BeforeEach
-    fun setUp() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-    }
 
     private fun create(body: String) = mvc.post(PATH) {
         with(adminJwt)

@@ -12,7 +12,6 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.TeamSeasonPlan
 import pt.adcca.model.TrainingBlock
-import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamSeasonPlanRepository
 import pt.adcca.repository.TrainingBlockRepository
 
@@ -20,7 +19,6 @@ import pt.adcca.repository.TrainingBlockRepository
 @Service
 class SeasonPlanService(
     private val coachTeamAccess: CoachTeamAccess,
-    private val teamRepository: TeamRepository,
     private val planRepository: TeamSeasonPlanRepository,
     private val blockRepository: TrainingBlockRepository,
     private val referencialService: ReferencialService,
@@ -47,7 +45,7 @@ class SeasonPlanService(
         val plan = planRepository.findByTeamId(teamId) ?: TeamSeasonPlan(teamId)
         plan.competitiveStart = start
         plan.competitiveEnd = end
-        plan.objectives = request.objectives?.trim()?.ifEmpty { null }
+        plan.objectives = request.objectives.trimToNull()
         planRepository.save(plan)
         return response(teamId)
     }
@@ -111,9 +109,7 @@ class SeasonPlanService(
     }
 
     private fun requireAccess(teamId: UUID, coachId: UUID, access: TeamAccess) {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.requireFeature(team, coachId, Feature.PLANNING, access)
+        coachTeamAccess.open(teamId, coachId, access, Feature.PLANNING)
     }
 
     private fun invalid(): Nothing = throw BadRequestException(Messages.BLOCK_DATES_INVALID)

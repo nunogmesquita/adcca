@@ -13,6 +13,7 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { GoalCompletion } from "../components/GoalCompletion";
 import { GoalsEditor } from "../components/GoalsEditor";
 import { ResultChoiceDialog, typedDiffers } from "../components/ResultChoiceDialog";
@@ -33,7 +34,6 @@ import {
 } from "../live/liveQueue";
 import { playersOf, statsOf } from "../live/liveStats";
 import { goalsWithoutOrigin } from "../live/matchReport";
-import { handResultToLive } from "../live/resultChoice";
 import type { StatOverrides } from "../live/statOverrides";
 import { deviceId, liveSender } from "../live/useLiveGame";
 import { useGame } from "./GameContext";
@@ -58,7 +58,6 @@ export function GameStatsPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [queuedNote, setQueuedNote] = useState(false);
 	const [askResult, setAskResult] = useState(false);
-	const [choosing, setChoosing] = useState(false);
 	const [completing, setCompleting] = useState<LiveEvent[]>([]);
 	const readOnly = useReadOnly();
 
@@ -124,7 +123,7 @@ export function GameStatsPage() {
 				}),
 			fetchMedia(teamId, event.id).then(setMedia).catch(ignoreIfOffline),
 			fetchStatOverrides(teamId, event.id).then(setOverrides).catch(ignoreIfOffline),
-		]).catch((err) => setError(err instanceof Error ? err.message : t("coach.stats.errorLoad")));
+		]).catch((err) => setError(errorMessage(err, t("coach.stats.errorLoad"))));
 	}, [load, teamId, event.id]);
 
 	if (!game) return <Alert>{t("coach.team.notFound")}</Alert>;
@@ -171,23 +170,16 @@ export function GameStatsPage() {
 				competitive={features.competitiveStats}
 				onCompleteGoals={readOnly ? undefined : () => setCompleting(goalsWithoutOrigin(events))}
 			/>
-			<ResultChoiceDialog
-				open={askResult}
-				typed={{ us: game.result.goalsFor ?? 0, them: game.result.goalsAgainst ?? 0 }}
-				live={score}
-				saving={choosing}
-				onKeepTyped={() => setAskResult(false)}
-				onUseLive={async () => {
-					setChoosing(true);
-					try {
-						await handResultToLive(teamId, event.id);
-						await reload();
-					} finally {
-						setChoosing(false);
-						setAskResult(false);
-					}
-				}}
-			/>
+			{askResult && (
+				<ResultChoiceDialog
+					teamId={teamId}
+					eventId={event.id}
+					typed={game.result}
+					live={score}
+					onLiveUsed={reload}
+					onClose={() => setAskResult(false)}
+				/>
+			)}
 			<StatTotalsEditor
 				recorded={statsOf(events)}
 				overrides={overrides}

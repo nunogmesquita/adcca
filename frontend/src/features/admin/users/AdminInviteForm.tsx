@@ -4,6 +4,7 @@ import { type AppUser, inviteAdmin } from "@/api/users";
 import { Button } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 /** Email field that invites an admin; [onInvited] receives the created or promoted account. */
 export function AdminInviteForm({ onInvited }: Readonly<{ onInvited?: (user: AppUser) => void }>) {
@@ -26,10 +27,10 @@ export function AdminInviteForm({ onInvited }: Readonly<{ onInvited?: (user: App
 		} catch (err) {
 			setMsg({
 				ok: false,
-				text:
-					err instanceof Error
-						? err.message
-						: t("common.errorGeneric", { action: t("common.errorActions.sendInvite") }),
+				text: errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.sendInvite") }),
+				),
 			});
 		}
 		setLoading(false);

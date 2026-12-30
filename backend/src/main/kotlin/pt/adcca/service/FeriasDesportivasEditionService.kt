@@ -6,7 +6,6 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -47,7 +46,7 @@ class FeriasDesportivasEditionService(
         siblingDiscountPercent: BigDecimal? = null,
         educatorDiscountPercent: BigDecimal? = null,
     ): FeriasDesportivasEdition {
-        requireValidDates(startDate, endDate)
+        CampEditionRules.requireValidDates(startDate, endDate)
         if (editionRepository.findBySeasonAndType(season, type).isNotEmpty()) {
             throw ConflictException(Messages.FERIAS_EDITION_EXISTS)
         }
@@ -57,7 +56,7 @@ class FeriasDesportivasEditionService(
             startDate = startDate,
             endDate = endDate,
             season = season,
-            observations = observations?.trim()?.ifBlank { null },
+            observations = observations.trimToNull(),
             maxCapacity = maxCapacity,
             waitlistEnabled = waitlistEnabled,
             isOpen = true,
@@ -76,7 +75,7 @@ class FeriasDesportivasEditionService(
                 FeriasDesportivasDailyProgram(
                     edition = edition,
                     date = dp.date,
-                    programName = dp.programName?.trim()?.ifBlank { null },
+                    programName = dp.programName.trimToNull(),
                     closed = dp.closed,
                 ),
             )
@@ -94,7 +93,7 @@ class FeriasDesportivasEditionService(
         edition.dailyPrograms.removeIf { it.date !in byDate }
         val existing = edition.dailyPrograms.associateBy { it.date }
         byDate.values.forEach { dp ->
-            val name = dp.programName?.trim()?.ifBlank { null }
+            val name = dp.programName.trimToNull()
             val day = existing[dp.date]
             if (day != null) {
                 day.programName = name
@@ -133,18 +132,18 @@ class FeriasDesportivasEditionService(
         siblingDiscountPercent: BigDecimal? = null,
         educatorDiscountPercent: BigDecimal? = null,
     ): FeriasDesportivasEdition {
-        requireValidDates(startDate, endDate)
+        CampEditionRules.requireValidDates(startDate, endDate)
         val edition = findById(editionId)
         if (editionRepository.findBySeasonAndType(season, edition.type).any { it.id != editionId }) {
             throw ConflictException(Messages.FERIAS_EDITION_EXISTS)
         }
         refuseShuttingBookedDays(editionId, startDate, endDate, dailyPrograms)
-        val capacityIncreased = isCapacityIncreased(old = edition.maxCapacity, new = maxCapacity)
+        val capacityIncreased = CampEditionRules.isCapacityIncreased(old = edition.maxCapacity, new = maxCapacity)
         edition.name = name.trim()
         edition.startDate = startDate
         edition.endDate = endDate
         edition.season = season
-        edition.observations = observations?.trim()?.ifBlank { null }
+        edition.observations = observations.trimToNull()
         edition.maxCapacity = maxCapacity
         // Omitted means "unchanged", not "off".
         edition.waitlistEnabled = waitlistEnabled ?: edition.waitlistEnabled
@@ -188,17 +187,6 @@ class FeriasDesportivasEditionService(
             val days = shut.joinToString(", ") { it.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) }
             throw ConflictException(Messages.FERIAS_BOOKED_DAYS_SHUT.format(days))
         }
-    }
-
-    private fun requireValidDates(startDate: LocalDate, endDate: LocalDate) {
-        if (endDate.isBefore(startDate)) throw BadRequestException(Messages.EDITION_DATES_INVALID)
-    }
-
-    /** More room than before: higher finite cap, or the cap was removed (null = unlimited). */
-    private fun isCapacityIncreased(old: Int?, new: Int?): Boolean {
-        if (old == null) return false
-        if (new == null) return true
-        return new > old
     }
 
     @Transactional(readOnly = true)

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameDetails } from "@/api/coachCalendar";
+import { gameDetails } from "./gameFixtures";
 import {
 	emptyGameForm,
 	gameProblem,
@@ -11,39 +12,17 @@ import {
 	toGameForm,
 } from "./gameForm";
 
-const game = (
-	overrides: Partial<GameDetails> = {},
-	result: Partial<GameDetails["result"]> = {},
-): GameDetails => ({
-	homeAway: "HOME",
-	opponent: "Académico",
-	opponentClubId: "club-1",
-	opponentInitials: "AC",
-	opponentCrestUrl: null,
-	status: "SCHEDULED",
-	competition: "Distrital",
-	competitionId: "league",
-	official: true,
-	serie: null,
-	round: "3",
-	venue: "Pavilhão do Colégio das Caldinhas",
-	venueMapsUrl: null,
-	mapsLink: null,
-	halfMinutes: 30,
-	recordPlayers: true,
-	result: {
-		goalsFor: null,
-		goalsAgainst: null,
-		extraTimeFor: null,
-		extraTimeAgainst: null,
-		penaltiesFor: null,
-		penaltiesAgainst: null,
-		...result,
-	},
-	externalSource: null,
-	externalId: null,
-	...overrides,
-});
+const game = (overrides: Partial<GameDetails> = {}, result: Partial<GameDetails["result"]> = {}) =>
+	gameDetails({
+		opponentClubId: "club-1",
+		competition: "Distrital",
+		competitionId: "league",
+		round: "3",
+		venue: "Pavilhão do Colégio das Caldinhas",
+		halfMinutes: 30,
+		...overrides,
+		result,
+	});
 
 describe("gameForm", () => {
 	it("starts as an official home game of 25-minute halves, on the team's competition", () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
 import {
@@ -7,15 +7,22 @@ import {
 	submitEquipmentOrder,
 } from "@/api/equipment";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { EnrollmentSuccess, FormPageHeader, Stepper, type StepperStep } from "@/components/form";
-import { BackButton } from "@/components/ui";
+import {
+	EnrollmentSuccess,
+	FormPageHeader,
+	FormStep,
+	Stepper,
+	type StepperStep,
+} from "@/components/form";
+import { Alert, BackButton } from "@/components/ui";
 import { AthletePicker, activeAthletes } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { usePortalReturn } from "@/features/parent/usePortalReturn";
-import { useFormPersistence } from "@/hooks/useFormPersistence";
+import { useAction } from "@/hooks/useAction";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { emptySelection, type OrderSelection, toOrderLines } from "./orderSelection";
 import { StepInfo } from "./steps/StepInfo";
 import { StepItemSelect } from "./steps/StepItemSelect";
@@ -30,13 +37,6 @@ const ORDER_STEPS: StepperStep<Exclude<Step, "success">>[] = [
 	{ key: "items", label: t("equipment.steps.items") },
 	{ key: "summary", label: t("equipment.steps.summary") },
 ];
-
-interface EquipmentFormState {
-	step: Step;
-	athleteId: string;
-	athleteName: string;
-	selection: OrderSelection;
-}
 
 export function EquipmentOrderPage() {
 	usePageMeta({ title: t("equipment.pageTitle"), description: t("equipment.pageSubtitle") });
@@ -55,98 +55,44 @@ export function EquipmentOrderPage() {
 	});
 
 	const [athletes, setAthletes] = useState<AthleteSearchResult[] | null>(null);
-	const [athleteId, setAthleteId] = useState(urlAthleteId ?? "");
-	const [athleteName, setAthleteName] = useState("");
+	const [athlete, setAthlete] = useState<AthleteSearchResult | null>(null);
 	const [itemsData, setItemsData] = useState<AthleteEquipmentResponse | null>(null);
 	const [selection, setSelection] = useState<OrderSelection>(emptySelection([]));
 	const [loadError, setLoadError] = useState<string | null>(null);
-	const [submitting, setSubmitting] = useState(false);
-	const [submitError, setSubmitError] = useState<string | null>(null);
+	const submission = useAction(t("equipment.stepSummary.submitError"));
 
-	// Persistence (only once past the gated steps; never restore back into verify/pick)
-	const formState: EquipmentFormState = useMemo(
-		() => ({ step, athleteId, athleteName, selection }),
-		[step, athleteId, athleteName, selection],
-	);
-
-	const restoreState = useCallback((data: EquipmentFormState) => {
-		// Only restore the in-progress order steps; verification is session-scoped and not persisted.
-		const restorableSteps: Step[] = ["info", "items", "summary"];
-		if (data.step && restorableSteps.includes(data.step)) setStep(data.step);
-		if (data.athleteId) setAthleteId(data.athleteId);
-		if (data.athleteName) setAthleteName(data.athleteName);
-		if (data.selection) setSelection(data.selection);
-	}, []);
-
-	const { clearPersistedState } = useFormPersistence<EquipmentFormState>(
-		"enrollment:equipment:v2",
-		formState,
-		restoreState,
-		{ enabled: step === "info" || step === "items" || step === "summary" },
-	);
-
-	function loadItemsFor(id: string, name: string) {
+	function loadItemsFor(picked: AthleteSearchResult) {
 		setLoadError(null);
-		fetchEquipmentItemsForAthlete(id)
+		fetchEquipmentItemsForAthlete(picked.id)
 			.then((data) => {
 				setItemsData(data);
 				setSelection(emptySelection(data.extras));
-				setAthleteId(id);
-				setAthleteName(name);
+				setAthlete(picked);
 				setStep("info");
 			})
 			.catch((err) => {
-				setLoadError(err instanceof Error ? err.message : t("equipment.errorLoading"));
+				setLoadError(errorMessage(err, t("equipment.errorLoading")));
 			});
 	}
 
-	function handleVerified(_token: string, all: AthleteSearchResult[]) {
+	function handleVerified(all: AthleteSearchResult[]) {
 		const owned = activeAthletes(all);
 		setAthletes(owned);
 		// If the deep-link athleteId belongs to the verified parent, skip the picker.
 		const match = urlAthleteId ? owned.find((a) => a.id === urlAthleteId) : undefined;
-		if (match) {
-			loadItemsFor(match.id, match.name);
-		} else {
-			setStep("pick");
-		}
+		if (match) loadItemsFor(match);
+		else setStep("pick");
 	}
-
-	function handleAthleteSelect(id: string) {
-		const picked = athletes?.find((a) => a.id === id);
-		loadItemsFor(id, picked?.name ?? "");
-	}
-
-	// Re-load items after a persistence restore that put us past the gate without itemsData in memory.
-	useEffect(() => {
-		if (!itemsData && athleteId && (step === "info" || step === "items" || step === "summary")) {
-			fetchEquipmentItemsForAthlete(athleteId)
-				.then((data) => {
-					setItemsData(data);
-					if (selection.extras.length === 0) setSelection(emptySelection(data.extras));
-				})
-				.catch((err) => {
-					setLoadError(err instanceof Error ? err.message : t("equipment.errorLoading"));
-					setStep("verify");
-				});
-		}
-	}, [itemsData, athleteId, step, selection.extras.length]);
 
 	async function handleSubmit() {
-		setSubmitting(true);
-		setSubmitError(null);
-		try {
+		if (!athlete) return;
+		await submission.run(async () => {
 			await submitEquipmentOrder(
-				{ athleteId, ...toOrderLines(selection) },
+				{ athleteId: athlete.id, ...toOrderLines(selection) },
 				getParentVerificationToken(),
 			);
-			clearPersistedState();
 			setStep("success");
-		} catch (err) {
-			setSubmitError(err instanceof Error ? err.message : t("equipment.stepSummary.submitError"));
-		} finally {
-			setSubmitting(false);
-		}
+		});
 	}
 
 	return (
@@ -158,34 +104,32 @@ export function EquipmentOrderPage() {
 					<Stepper steps={ORDER_STEPS} current={step} label={t("equipment.stepperLabel")} />
 				)}
 				{step === "verify" && (
-					<div className="space-y-5">
-						<h2 className="text-headline-lg text-on-surface">{t("equipment.stepVerify.title")}</h2>
-						<p className="text-body-md text-on-surface-variant">
-							{t("equipment.stepVerify.subtitle")}
-						</p>
+					<FormStep
+						title={t("equipment.stepVerify.title")}
+						subtitle={t("equipment.stepVerify.subtitle")}
+					>
 						<ParentVerificationGate onVerified={handleVerified} />
-						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
+						{loadError && <Alert>{loadError}</Alert>}
 						<BackButton to={portal.done("/inscricoes")} />
-					</div>
+					</FormStep>
 				)}
 
 				{step === "pick" && athletes && (
-					<div className="space-y-5">
-						<h2 className="text-headline-lg text-on-surface">{t("equipment.stepPick.title")}</h2>
-						<p className="text-body-md text-on-surface-variant">
-							{t("equipment.stepPick.subtitle")}
-						</p>
+					<FormStep
+						title={t("equipment.stepPick.title")}
+						subtitle={t("equipment.stepPick.subtitle")}
+					>
 						<AthletePicker
 							athletes={athletes}
-							onSelect={handleAthleteSelect}
+							onSelect={loadItemsFor}
 							onChangeEmail={() => {
 								setAthletes(null);
 								setStep("verify");
 							}}
 						/>
-						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
+						{loadError && <Alert>{loadError}</Alert>}
 						<BackButton to={portal.done("/inscricoes")} />
-					</div>
+					</FormStep>
 				)}
 
 				{step === "info" && (
@@ -206,14 +150,14 @@ export function EquipmentOrderPage() {
 					/>
 				)}
 
-				{step === "summary" && itemsData && (
+				{step === "summary" && athlete && itemsData && (
 					<StepOrderSummary
-						athleteName={athleteName}
+						athleteName={athlete.name}
 						kits={itemsData.kits}
 						extras={itemsData.extras}
 						selection={selection}
-						submitting={submitting}
-						submitError={submitError}
+						submitting={submission.busy}
+						submitError={submission.error}
 						onBack={() => goBack("items")}
 						onSubmit={handleSubmit}
 					/>

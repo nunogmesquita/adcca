@@ -99,7 +99,7 @@ export async function requestPublicUploadUrl(
 		`${API_BASE_URL}/api/v1/documents/public-upload-url`,
 		{
 			method: "POST",
-			headers: { "Content-Type": "application/json", [UPLOAD_GRANT_HEADER]: grant },
+			headers: { [UPLOAD_GRANT_HEADER]: grant },
 			body: JSON.stringify(params),
 		},
 		t("components.documentUpload.errorUploadUrl"),
@@ -147,7 +147,7 @@ export async function confirmPublicUpload(
 		`${API_BASE_URL}/api/v1/documents/${documentId}/confirm`,
 		{
 			method: "POST",
-			headers: { "Content-Type": "application/json", [UPLOAD_GRANT_HEADER]: grant },
+			headers: { [UPLOAD_GRANT_HEADER]: grant },
 		},
 		t("components.documentUpload.errorConfirmUpload"),
 	);

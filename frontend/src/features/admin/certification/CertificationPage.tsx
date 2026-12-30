@@ -5,6 +5,7 @@ import { SelectField } from "@/components/form/SelectField";
 import { Alert, EmptyState, LoadingState, PageHeader } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { InjuryRegisterPanel } from "./components/InjuryRegisterPanel";
 import { TeamDossiers } from "./components/TeamDossiers";
 import { WeekMapPanel } from "./components/WeekMapPanel";
@@ -29,7 +30,7 @@ export function CertificationPage() {
 			})
 			.catch((err) => {
 				if (mine !== latest.current) return;
-				setError(err instanceof Error ? err.message : t("admin.certification.errorLoad"));
+				setError(errorMessage(err, t("admin.certification.errorLoad")));
 			});
 	}, [season]);
 

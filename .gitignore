@@ -19,6 +19,9 @@ dist/
 out/
 *.tsbuildinfo
 
+# Test reports
+coverage/
+
 # OS
 .DS_Store
 Thumbs.db

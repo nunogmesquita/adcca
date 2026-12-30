@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
 import type { DeletionImpact } from "@/api/activities";
-import { Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
+import { LoadError, LoadingState } from "@/components/ui";
+import { FormDialog } from "@/components/ui/FormDialog";
 import { TypedConfirmDialog } from "@/components/ui/TypedConfirmDialog";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 
 interface HistoryDeleteDialogProps {
@@ -34,35 +35,8 @@ export function HistoryDeleteDialog({
 	onDelete,
 	onCancel,
 }: Readonly<HistoryDeleteDialogProps>) {
-	const [impact, setImpact] = useState<DeletionImpact | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const [busy, setBusy] = useState(false);
-
-	// Loaded once per dialog: callers may pass a new function on every render.
-	const load = useRef(loadImpact);
-	useEffect(() => {
-		load
-			.current()
-			.then(setImpact)
-			.catch((err: unknown) =>
-				setError(err instanceof Error ? err.message : t("common.loadError")),
-			);
-	}, []);
-
-	async function remove(confirm: string | null) {
-		setBusy(true);
-		setError(null);
-		try {
-			await onDelete(confirm);
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
-			);
-			setBusy(false);
-		}
-	}
+	const load = useAsync(loadImpact, []);
+	const impact = load.data;
 
 	if (impact?.hasHistory) {
 		return (
@@ -70,9 +44,7 @@ export function HistoryDeleteDialog({
 				title={title}
 				confirmText={impact.confirmationName}
 				confirmLabel={t("admin.shared.historyDelete.confirm")}
-				loading={busy}
-				error={error}
-				onConfirm={() => remove(impact.confirmationName)}
+				onConfirm={() => onDelete(impact.confirmationName)}
 				onCancel={onCancel}
 			>
 				<p>{t("admin.shared.historyDelete.intro", { name: label })}</p>
@@ -87,32 +59,23 @@ export function HistoryDeleteDialog({
 	}
 
 	return (
-		<Dialog open onClose={onCancel} title={title} maxWidth="max-w-md">
-			{impact === null && !error ? (
-				<LoadingState />
-			) : (
+		<FormDialog
+			title={title}
+			maxWidth="max-w-md"
+			destructive
+			submitLabel={t("common.delete")}
+			submittingLabel={t("confirmDialog.processing")}
+			submitDisabled={impact === null}
+			onSubmit={() => onDelete(null)}
+			onClose={onCancel}
+		>
+			{load.status === "loading" && <LoadingState />}
+			{load.status === "error" && <LoadError onRetry={load.reload} />}
+			{load.status === "ready" && (
 				<p className="text-sm text-text-light">
 					{t("admin.shared.historyDelete.plain", { name: label })}
 				</p>
 			)}
-			{error && (
-				<p role="alert" className="mt-3 text-sm text-status-danger-text">
-					{error}
-				</p>
-			)}
-			<DialogFooter>
-				<Button variant="outline" onClick={onCancel} disabled={busy}>
-					{t("common.cancel")}
-				</Button>
-				<Button
-					variant="destructive"
-					onClick={() => remove(null)}
-					disabled={impact === null}
-					loading={busy}
-				>
-					{t("common.delete")}
-				</Button>
-			</DialogFooter>
-		</Dialog>
+		</FormDialog>
 	);
 }

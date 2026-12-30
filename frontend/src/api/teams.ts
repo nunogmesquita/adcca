@@ -1,6 +1,6 @@
 import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 // --- Types ---
 
@@ -29,22 +29,6 @@ export interface TeamScheduleSlot {
 
 export const NIVELS = ["BASICO", "ELEMENTAR", "INTERMEDIARIO", "ESPECIALIZACAO"] as const;
 export type Nivel = (typeof NIVELS)[number];
-
-/** What a futsal team's escalão records; the backend owns these rules. */
-export interface AgeRules {
-	ageBand: "U7" | "U9" | "U11" | "U13" | "U15" | "U17" | "U19";
-	tagging: boolean;
-	planning: "NONE" | "OPTIONAL" | "REQUIRED";
-	effortScale: "NONE" | "OMNI" | "CR10";
-	loadNumbers: boolean;
-	wellness: boolean;
-	positions: boolean;
-	tactics: boolean;
-	goalkeeperEvents: boolean;
-	competitiveStats: boolean;
-	/** The test battery of the escalão, by metric code. */
-	fitnessTests?: string[];
-}
 
 /** What the coach portal shows and records for a team, worked out by the backend from its sport and escalão. */
 export interface TeamFeatures {
@@ -82,7 +66,6 @@ export interface Team {
 	schedule: TeamScheduleSlot[];
 	nivel: Nivel | null;
 	/** Null for other sports. */
-	ageRules: AgeRules | null;
 	features: TeamFeatures;
 	tactics: string[];
 	/** The team's own WhatsApp group; null or missing when it follows the activity's. */
@@ -114,7 +97,6 @@ export interface UpdateTeamRequest {
 
 export interface AddAthletesRequest {
 	athleteIds: string[];
-	jerseyNumbers?: Record<string, number | null>;
 }
 
 /** What an admin can change on a roster entry; the position is the coach's. */
@@ -125,10 +107,9 @@ export interface RosterEntryUpdate {
 // --- API functions ---
 
 export async function fetchTeams(sport: string, season?: string, level?: string): Promise<Team[]> {
-	const params = new URLSearchParams({ sport });
-	if (season) params.set("season", season);
-	if (level) params.set("level", level);
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/teams?${params}`);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/teams`, { sport, season, level }),
+	);
 	return response.json();
 }
 
@@ -144,11 +125,8 @@ export async function fetchAvailableAthletes(
 	level?: string,
 	season?: string,
 ): Promise<AvailableAthlete[]> {
-	const params = new URLSearchParams({ sport });
-	if (level) params.set("level", level);
-	if (season) params.set("season", season);
 	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/teams/available-athletes?${params}`,
+		withQuery(`${API_BASE_URL}/api/v1/admin/teams/available-athletes`, { sport, level, season }),
 	);
 	return response.json();
 }

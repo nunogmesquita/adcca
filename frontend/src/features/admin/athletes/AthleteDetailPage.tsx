@@ -6,7 +6,6 @@ import {
 	type AthleteTeamMembership,
 	fetchAthleteById,
 	fetchAthleteTeams,
-	type UpdateAthleteRequest,
 	updateAthlete,
 } from "@/api/athletes";
 import type { DocumentInfo } from "@/api/documents";
@@ -18,10 +17,11 @@ import {
 	Avatar,
 	BackLink,
 	Button,
-	EditDialog,
 	EntityLink,
+	editTitle,
 	LoadingState,
 	type MenuAction,
+	SectionEditDialog,
 	showSuccess,
 	TypedConfirmDialog,
 	useSectionEdit,
@@ -30,32 +30,38 @@ import { DetailSection } from "@/components/ui/DetailSection";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
+import { genderLabel } from "@/data/constants";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { AthleteFields } from "@/features/admin/shared/AthleteFields";
+import { GuardianFields } from "@/features/admin/shared/GuardianFields";
+import {
+	type AthleteValues,
+	athleteProblem,
+	athleteRequest,
+	athleteValues,
+	guardianProblem,
+	guardianRequest,
+	guardianValues,
+} from "@/features/admin/shared/personValues";
 import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
 import { AvailabilityPanel } from "@/features/coach/components/AvailabilityPanel";
 import { SeasonPaperwork } from "@/features/coach/components/SeasonPaperwork";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
+import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
 import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { type ExameMedicoData, isEligibleForExameMedico } from "@/utils/fillExameMedico";
 import type { Modelo2Data } from "@/utils/fillModelo2";
 import { genderKey } from "@/utils/genderKey";
-import { validateIdDocument } from "@/utils/idDocuments";
+import { idDocumentOnFile } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
-import {
-	validationMessages as msg,
-	validateEmail,
-	validateNif,
-	validatePhone,
-	validateZipCode,
-} from "@/utils/validation";
 import { ArchiveAthleteDialog } from "./components/ArchiveAthleteDialog";
 import { AthleteCoachSection } from "./components/AthleteCoachSection";
 import { AthleteDocumentsDialog } from "./components/AthleteDocumentsDialog";
-import { AthleteGuardianFields, AthletePersonalFields } from "./components/AthleteForm";
 import { AthleteHistorySection } from "./components/AthleteHistorySection";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
 import { AttendanceSection } from "./components/AttendanceSection";
@@ -74,64 +80,9 @@ const ARCHIVED_BANNER = {
 	unknown: "archivedUnknown",
 } as const;
 
-function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
-	return {
-		name: a.name,
-		birthDate: a.birthDate,
-		gender: a.gender,
-		schoolYear: a.schoolYear,
-		nif: a.nif,
-		cc: a.cc,
-		idDocumentType: a.idDocumentType ?? "CITIZEN_CARD",
-		ccValidity: a.ccValidity,
-		address: a.address,
-		zipCode: a.zipCode,
-		city: a.city,
-		phone: a.phone,
-		height: a.height,
-		weight: a.weight,
-		isCaldinhasStudent: a.isCaldinhasStudent,
-		isEducatorChild: a.isEducatorChild ?? false,
-		imageConsent: a.imageConsent ?? null,
-		parent: {
-			name: a.parent.name,
-			email: a.parent.email,
-			phone: a.parent.phone ?? "",
-			nif: a.parent.nif,
-			cc: a.parent.cc,
-			idDocumentType: a.parent.idDocumentType ?? "CITIZEN_CARD",
-			ccValidity: a.parent.ccValidity,
-			relation: a.parent.relation,
-			whatsAppConsent: a.parent.whatsAppConsent,
-		},
-	};
-}
-
-function cleanFormForSubmission(form: UpdateAthleteRequest): UpdateAthleteRequest {
-	return {
-		...form,
-		schoolYear: form.schoolYear || null,
-		nif: form.nif || null,
-		cc: form.cc || null,
-		ccValidity: form.ccValidity || null,
-		address: form.address || null,
-		zipCode: form.zipCode || null,
-		city: form.city || null,
-		phone: form.phone || null,
-		height: form.height && form.height > 0 ? form.height : null,
-		weight: form.weight && form.weight > 0 ? form.weight : null,
-		// Unanswered stays unanswered until the admin ticks or unticks it.
-		imageConsent: form.imageConsent ?? undefined,
-		parent: form.parent
-			? {
-					...form.parent,
-					phone: form.parent.phone || null,
-					nif: form.parent.nif || null,
-					cc: form.parent.cc || null,
-					ccValidity: form.parent.ccValidity || null,
-				}
-			: undefined,
-	};
+/** The athlete's own data on this page, which also asks for the image consent. */
+function personalValues(athlete: AthleteDetail): AthleteValues {
+	return { ...athleteValues(athlete), imageConsent: athlete.imageConsent ?? null };
 }
 
 // --- Component ---
@@ -154,17 +105,13 @@ export function AthleteDetailPage() {
 		viewedSeason && activeSeason && viewedSeason !== activeSeason ? viewedSeason : undefined;
 	const [athlete, setAthlete] = useState<AthleteDetail | null>(null);
 	const [loading, setLoading] = useState(true);
-	const [editError, setEditError] = useState<string | null>(null);
 	const [restoring, setRestoring] = useState(false);
 	const [showArchiveDialog, setShowArchiveDialog] = useState(false);
 	const [showGuardianDialog, setShowGuardianDialog] = useState(false);
 	const [showEraseDialog, setShowEraseDialog] = useState(false);
-	const [erasing, setErasing] = useState(false);
-	const [eraseError, setEraseError] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const [form, setForm] = useState<UpdateAthleteRequest | null>(null);
-	const personal = useSectionEdit(form);
-	const guardian = useSectionEdit(form);
+	const personal = useSectionEdit(athlete && personalValues(athlete));
+	const guardian = useSectionEdit(athlete && guardianValues(athlete.parent));
 
 	// Teams state
 	const [athleteTeams, setAthleteTeams] = useState<AthleteTeamMembership[]>([]);
@@ -185,22 +132,14 @@ export function AthleteDetailPage() {
 		if (!id) return;
 		setLoading(true);
 		fetchAthleteById(id)
-			.then((data) => {
-				setAthlete(data);
-				setForm(buildFormFromAthlete(data));
-			})
+			.then(setAthlete)
 			.catch(() => setError(t("admin.athletes.notFound")))
 			.finally(() => setLoading(false));
 	}, [id]);
 
 	function refreshAthlete() {
 		if (!id) return;
-		fetchAthleteById(id)
-			.then((data) => {
-				setAthlete(data);
-				setForm(buildFormFromAthlete(data));
-			})
-			.catch(reportRequestFailure);
+		fetchAthleteById(id).then(setAthlete).catch(reportRequestFailure);
 	}
 
 	// --- Fetch teams ---
@@ -239,57 +178,6 @@ export function AthleteDetailPage() {
 	}, [athlete, seasonStatus]);
 
 	// --- Actions ---
-	const athleteDocument = athlete?.cc
-		? { type: athlete.idDocumentType ?? "CITIZEN_CARD", number: athlete.cc }
-		: null;
-	const parentDocument = athlete?.parent.cc
-		? { type: athlete.parent.idDocumentType ?? "CITIZEN_CARD", number: athlete.parent.cc }
-		: null;
-
-	function hasValidationErrors(draft: UpdateAthleteRequest): boolean {
-		const checks: [string | null | undefined, (v: string) => boolean][] = [
-			[draft.phone, validatePhone],
-			[draft.nif, validateNif],
-			[
-				draft.cc,
-				(v) => validateIdDocument(draft.idDocumentType ?? "CITIZEN_CARD", v, athleteDocument),
-			],
-			[
-				draft.parent?.cc,
-				(v) =>
-					validateIdDocument(draft.parent?.idDocumentType ?? "CITIZEN_CARD", v, parentDocument),
-			],
-			[draft.zipCode, validateZipCode],
-			[draft.parent?.email, validateEmail],
-			[draft.parent?.phone, validatePhone],
-			[draft.parent?.nif, validateNif],
-		];
-		return checks.some(([value, validate]) => value && !validate(value));
-	}
-
-	/** Saves one section's draft; the dialog closes when this resolves true. */
-	async function saveDraft(draft: UpdateAthleteRequest | null): Promise<boolean> {
-		if (!id || !draft) return false;
-		if (hasValidationErrors(draft)) {
-			setEditError(msg.formHasErrors);
-			return false;
-		}
-		setEditError(null);
-		try {
-			const updated = await updateAthlete(id, cleanFormForSubmission(draft));
-			setAthlete(updated);
-			setForm(buildFormFromAthlete(updated));
-			return true;
-		} catch (err) {
-			setEditError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
-			);
-			return false;
-		}
-	}
-
 	async function handleRestore() {
 		if (!id) return;
 		setRestoring(true);
@@ -298,7 +186,7 @@ export function AthleteDetailPage() {
 			await restoreAthlete(id);
 			refreshAthlete();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.requestError"));
+			setError(errorMessage(err, t("common.requestError")));
 		} finally {
 			setRestoring(false);
 		}
@@ -306,20 +194,12 @@ export function AthleteDetailPage() {
 
 	async function handleErase() {
 		if (!id) return;
-		setErasing(true);
-		setEraseError(null);
-		try {
-			const outcome = await deleteAthletePermanently(id);
-			if (outcome === "HARD_DELETED") {
-				navigate(`${panelBase}/atletas`);
-			} else {
-				setShowEraseDialog(false);
-				refreshAthlete();
-			}
-		} catch (err) {
-			setEraseError(err instanceof Error ? err.message : t("admin.athletes.permanentDelete.error"));
-		} finally {
-			setErasing(false);
+		const outcome = await deleteAthletePermanently(id);
+		if (outcome === "HARD_DELETED") {
+			navigate(`${panelBase}/atletas`);
+		} else {
+			setShowEraseDialog(false);
+			refreshAthlete();
 		}
 	}
 
@@ -335,22 +215,7 @@ export function AthleteDetailPage() {
 			e.selections.some((s) => s.sport === "Futsal"),
 		);
 		return {
-			athleteName: a.name,
-			birthDate: a.birthDate,
-			gender: a.gender,
-			nif: a.nif,
-			cc: a.cc,
-			idDocumentType: a.idDocumentType,
-			address: a.address,
-			zipCode: a.zipCode,
-			city: a.city,
-			phone: a.phone,
-			parentName: a.parent.name,
-			parentPhone: a.parent.phone,
-			parentEmail: a.parent.email,
-			parentRelation: a.parent.relation,
-			parentCc: a.parent.cc,
-			parentCcValidity: a.parent.ccValidity,
+			...modelo2Fields(a),
 			jerseyNumber: futsalTeam?.jerseyNumber,
 			season: futsalEnrollment?.season,
 			level: futsalTeam?.level,
@@ -360,14 +225,7 @@ export function AthleteDetailPage() {
 	function exameMedicoDataOf(a: AthleteDetail): ExameMedicoData {
 		const team = futsalTeam ?? athleteTeams[0];
 		return {
-			athleteName: a.name,
-			birthDate: a.birthDate,
-			cc: a.cc,
-			address: a.address,
-			zipCode: a.zipCode,
-			city: a.city,
-			phone: a.phone,
-			parentPhone: a.parent.phone,
+			...exameMedicoFields(a),
 			sport: team?.sport,
 			level: team?.level,
 		};
@@ -385,11 +243,15 @@ export function AthleteDetailPage() {
 			</div>
 		);
 	}
-	if (!athlete || !form) return null;
+	if (!athlete) return null;
 
 	const athleteId = id as string;
 	const isArchived = !!athlete.deletedAt;
 	const isErased = !!athlete.anonymizedAt;
+	const personalTitle = t("admin.athletes.form.personalData");
+	const guardianTitle = t("admin.athletes.form.parent");
+	const athleteDocument = idDocumentOnFile(athlete);
+	const guardianDocument = idDocumentOnFile(athlete.parent);
 
 	// The parent is asked for a new CC by email, only when the bell would: the CC is expired or expiring.
 	const canRequestCc = !isArchived && !!athlete.ccStatus;
@@ -501,7 +363,7 @@ export function AthleteDetailPage() {
 			backLabel={t("common.back")}
 			onBack={goBack}
 			title={shortName(athlete.name)}
-			subtitle={`${athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} · ${formatDate(athlete.birthDate)} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
+			subtitle={`${genderLabel(athlete.gender)} · ${formatDate(athlete.birthDate)} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
 			avatarInitial={initials(athlete.name)}
 			avatarContent={
 				readOnly ? (
@@ -569,73 +431,65 @@ export function AthleteDetailPage() {
 
 			{!isArchived && <AvailabilityPanel athleteId={athleteId} />}
 
-			<DetailSection
-				title={t("admin.athletes.form.personalData")}
-				onEdit={isArchived ? undefined : personal.open}
-			>
-				<AthletePersonalFields form={form} editing={false} onChange={setForm} forCoach={readOnly} />
+			<DetailSection title={personalTitle} onEdit={isArchived ? undefined : personal.open}>
+				<AthleteFields value={personalValues(athlete)} forCoach={readOnly} />
 			</DetailSection>
 
-			<DetailSection
-				title={t("admin.athletes.form.parent")}
-				onEdit={isArchived ? undefined : guardian.open}
-			>
+			<DetailSection title={guardianTitle} onEdit={isArchived ? undefined : guardian.open}>
 				<p className="mb-4 text-sm font-medium text-primary">
 					<EntityLink to={`${panelBase}/encarregados-educacao/${athlete.parent.id}`}>
 						{t("admin.athletes.form.openParent")}
 					</EntityLink>
 				</p>
-				<AthleteGuardianFields form={form} editing={false} onChange={setForm} forCoach={readOnly} />
+				<GuardianFields value={guardianValues(athlete.parent)} forCoach={readOnly} />
 			</DetailSection>
 
-			<EditDialog
-				open={personal.isOpen}
-				title={t("common.editSection", {
-					section: t("admin.athletes.form.personalData").toLowerCase(),
-				})}
-				dirty={personal.dirty}
-				error={editError}
+			<SectionEditDialog
+				edit={personal}
+				title={editTitle(personalTitle)}
 				maxWidth="max-w-2xl"
-				onSave={() => saveDraft(personal.draft)}
-				onClose={() => {
-					personal.close();
-					setEditError(null);
-				}}
+				check={(draft) => athleteProblem(draft, athleteDocument)}
+				onSave={async (draft) =>
+					setAthlete(
+						await updateAthlete(athleteId, {
+							...athleteRequest(draft),
+							imageConsent: draft.imageConsent ?? undefined,
+						}),
+					)
+				}
 			>
-				{personal.draft && (
-					<AthletePersonalFields
-						form={personal.draft}
-						editing
-						onChange={personal.setDraft}
-						inDialog
+				{(draft, setDraft) => (
+					<AthleteFields
+						value={draft}
+						onChange={setDraft}
 						documentOnFile={athleteDocument}
-					/>
-				)}
-			</EditDialog>
-			<EditDialog
-				open={guardian.isOpen}
-				title={t("common.editSection", {
-					section: t("admin.athletes.form.parent").toLowerCase(),
-				})}
-				dirty={guardian.dirty}
-				error={editError}
-				maxWidth="max-w-2xl"
-				onSave={() => saveDraft(guardian.draft)}
-				onClose={() => {
-					guardian.close();
-					setEditError(null);
-				}}
-			>
-				{guardian.draft && (
-					<AthleteGuardianFields
-						form={guardian.draft}
-						editing
-						onChange={guardian.setDraft}
 						inDialog
-						documentOnFile={parentDocument}
 					/>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
+			<SectionEditDialog
+				edit={guardian}
+				title={editTitle(guardianTitle)}
+				maxWidth="max-w-2xl"
+				check={(draft) => guardianProblem(draft, guardianDocument)}
+				onSave={async (draft) =>
+					setAthlete(
+						await updateAthlete(athleteId, {
+							...athleteRequest(personalValues(athlete)),
+							parent: guardianRequest(draft),
+						}),
+					)
+				}
+			>
+				{(draft, setDraft) => (
+					<GuardianFields
+						value={draft}
+						onChange={setDraft}
+						documentOnFile={guardianDocument}
+						inDialog
+					/>
+				)}
+			</SectionEditDialog>
 
 			{!readOnly && (
 				<DetailSection title={t("admin.athletes.coGuardians.title")}>
@@ -652,23 +506,14 @@ export function AthleteDetailPage() {
 
 			{!readOnly && (
 				<DetailSection title={t("admin.coachFamily.coachTitle")}>
-					<AthleteCoachSection
-						athleteId={athleteId}
-						athleteName={athlete.name}
-						athleteGender={athlete.gender}
-					/>
+					<AthleteCoachSection athlete={athlete} />
 				</DetailSection>
 			)}
 
 			{!readOnly && !isArchived && (
 				<>
 					<DetailSection title={t("admin.athletes.sections.siblings")}>
-						<SiblingsSection
-							athlete={athlete}
-							athleteId={athleteId}
-							onUpdate={setAthlete}
-							onError={(msg) => setError(msg)}
-						/>
+						<SiblingsSection athlete={athlete} onUpdate={setAthlete} />
 					</DetailSection>
 
 					<DetailSection title={t("admin.athletes.sections.teams")}>
@@ -772,8 +617,6 @@ export function AthleteDetailPage() {
 					title={t("admin.athletes.permanentDelete.title", { name: athlete.name })}
 					confirmText={athlete.name}
 					confirmLabel={t("admin.athletes.permanentDelete.confirm")}
-					loading={erasing}
-					error={eraseError}
 					onConfirm={handleErase}
 					onCancel={() => setShowEraseDialog(false)}
 				>

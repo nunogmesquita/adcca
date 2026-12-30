@@ -1,13 +1,8 @@
 import { savePeriodNote } from "@/api/coachCalendar";
 import { t } from "@/i18n";
-import {
-	addDays,
-	addMonths,
-	monthKey,
-	monthStart,
-	weekDays,
-	weekKey,
-} from "../calendar/calendarDates";
+import { formatDayMonth, monthTitle } from "@/utils/dateUtils";
+import { monthKey, weekDays, weekKey } from "../calendar/calendarDates";
+import { monthSteps, weekSteps } from "../calendar/periodSteps";
 import { CalendarMonth } from "../components/CalendarMonth";
 import { CalendarSeason } from "../components/CalendarSeason";
 import { CalendarWeek } from "../components/CalendarWeek";
@@ -17,24 +12,12 @@ import { WeekNoteField } from "../components/WeekNoteField";
 import { usePlansOutlet } from "./PlansLayout";
 import { useTeamContext } from "./TeamContext";
 
-const rangeFormat = new Intl.DateTimeFormat("pt-PT", {
-	day: "numeric",
-	month: "short",
-	timeZone: "UTC",
-});
-const monthFormat = new Intl.DateTimeFormat("pt-PT", {
-	month: "long",
-	year: "numeric",
-	timeZone: "UTC",
-});
-const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
-
 /** Microciclo of a team that does not plan: its week of events, with a note for the week. */
 export function CalendarWeekView() {
 	const { teamId } = useTeamContext();
 	const { calendar, today, focus, setFocus, selectEvent, addEvent } = usePlansOutlet();
 	const days = weekDays(focus);
-	const title = `${t("coach.calendar.weekNumber", { week: weekKey(focus).slice(-2) })} · ${rangeFormat.format(asDate(days[0] ?? focus))} – ${rangeFormat.format(asDate(days[6] ?? focus))}`;
+	const title = `${t("coach.calendar.weekNumber", { week: weekKey(focus).slice(-2) })} · ${formatDayMonth(days[0] ?? focus, "short")} – ${formatDayMonth(days[6] ?? focus, "short")}`;
 
 	return (
 		<div className="space-y-4">
@@ -42,9 +25,7 @@ export function CalendarWeekView() {
 				title={title}
 				previousLabel={t("coach.calendar.previous")}
 				nextLabel={t("coach.calendar.next")}
-				onPrevious={() => setFocus(addDays(focus, -7))}
-				onNext={() => setFocus(addDays(focus, 7))}
-				onToday={weekKey(focus) === weekKey(today) ? undefined : () => setFocus(today)}
+				{...weekSteps({ focus, today, setFocus })}
 			/>
 			<WeekNoteField
 				teamId={teamId}
@@ -68,7 +49,7 @@ export function CalendarMonthView() {
 	const { teamId } = useTeamContext();
 	const { calendar, today, focus, setFocus, selectEvent, addEvent, reload } = usePlansOutlet();
 	const month = monthKey(focus);
-	const title = monthFormat.format(asDate(monthStart(month)));
+	const title = monthTitle(month);
 
 	return (
 		<div className="space-y-4">
@@ -76,9 +57,7 @@ export function CalendarMonthView() {
 				title={title}
 				previousLabel={t("coach.calendar.previous")}
 				nextLabel={t("coach.calendar.next")}
-				onPrevious={() => setFocus(monthStart(addMonths(month, -1)))}
-				onNext={() => setFocus(monthStart(addMonths(month, 1)))}
-				onToday={month === monthKey(today) ? undefined : () => setFocus(today)}
+				{...monthSteps({ focus, today, setFocus })}
 			/>
 			<PeriodNoteField
 				period={title}

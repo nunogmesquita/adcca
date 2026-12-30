@@ -8,63 +8,33 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.Coach
-import pt.adcca.model.Enrollment
-import pt.adcca.model.EnrollmentStatus
-import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
-import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.MeasurementKind
-import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AssessmentRepository
 import pt.adcca.repository.AthleteInjuryRepository
 import pt.adcca.repository.AthleteMeasurementRepository
-import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.CoachRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.MetricDefinitionRepository
-import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamRepository
 
 /** A team's testing sessions, the club's list of tests, and the squad's physical overview. */
-class AssessmentIT : IntegrationTestBase() {
+class AssessmentIT : TeamTestSupport() {
 
-    @Autowired private lateinit var context: WebApplicationContext
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var parentRepository: ParentRepository
-    @Autowired private lateinit var athleteRepository: AthleteRepository
-    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var metricRepository: MetricDefinitionRepository
     @Autowired private lateinit var assessmentRepository: AssessmentRepository
     @Autowired private lateinit var measurementRepository: AthleteMeasurementRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var team: Team
     private lateinit var foreign: Team
     private lateinit var ana: Athlete
@@ -72,26 +42,15 @@ class AssessmentIT : IntegrationTestBase() {
     private lateinit var cmj: UUID
     private lateinit var weight: UUID
 
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
-        seasonRepository.findAll().forEach {
-            it.isActive = false
-            seasonRepository.save(it)
-        }
-        seasonRepository.saveAndFlush(seasonRepository.findByName(SEASON).orElseGet { Season(name = SEASON) }.apply { isActive = true })
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         val me = coachRepository.save(Coach(name = "Assess Me").apply { cognitoSub = "assess-sub" })
-        val activity = activityRepository.save(activity("INICIADOS"))
+        val activity = activity("INICIADOS")
         ana = enrol("Ana", activity)
         rui = enrol("Rui", activity)
         team = teamOf("Iniciados A", activity, me, ana, rui)
-        foreign = teamOf("Juvenis", activityRepository.save(activity("JUVENIS")), coachRepository.save(Coach(name = "Other")))
+        foreign = teamOf("Juvenis", activity("JUVENIS"), coachRepository.save(Coach(name = "Other")))
         cmj = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "CMJ" }.id!!
         weight = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "PESO" }.id!!
     }
@@ -153,7 +112,7 @@ class AssessmentIT : IntegrationTestBase() {
 
     @Test
     fun `results are refused outside the squad, repeated or malformed`() {
-        val outsider = enrol("Fora", activityRepository.save(activity("INFANTIS")))
+        val outsider = enrol("Fora", activity("INFANTIS"))
         save("""{"assessedOn":"2026-10-10","values":${values(Triple(outsider, cmj, "30"))}}""")
             .andExpect { status { isBadRequest() } }
         save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, cmj, "30"), Triple(ana, cmj, "31"))}}""")
@@ -208,7 +167,7 @@ class AssessmentIT : IntegrationTestBase() {
         }
         save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, cmj, "30"))},"notApplicable":[${cell(ana, cmj)}]}""")
             .andExpect { status { isBadRequest() } }
-        val outsider = enrol("Fora", activityRepository.save(activity("INFANTIS")))
+        val outsider = enrol("Fora", activity("INFANTIS"))
         save("""{"assessedOn":"2026-10-10","notApplicable":[${cell(outsider, cmj)}]}""")
             .andExpect { status { isBadRequest() } }
     }
@@ -280,7 +239,7 @@ class AssessmentIT : IntegrationTestBase() {
 
     @Test
     fun `load numbers wait for U15`() {
-        val infantis = activityRepository.save(activity("Infantis"))
+        val infantis = activity("Infantis")
         val young = teamOf("Infantis", infantis, team.coaches.first(), enrol("Rita", infantis))
         mvc.get("${base(young)}/physical") { with(coachJwt) }.andExpect {
             status { isOk() }
@@ -333,7 +292,7 @@ class AssessmentIT : IntegrationTestBase() {
 
     @Test
     fun `a season follows each player against the noise, and a retest tightens it`() {
-        val activity = team.activity
+        val activity = activityRepository.findById(team.activity.id!!).orElseThrow()
         val squad = listOf(ana) + listOf("Bia", "Caio", "Dani").map { enrol(it, activity) }
         squad.drop(1).forEach { team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, it.id!!), team, it)) }
         teamRepository.saveAndFlush(team)
@@ -404,47 +363,7 @@ class AssessmentIT : IntegrationTestBase() {
         val height = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "ALTURA" }.id!!
         save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, height, "158.4"))}}""")
         assertEquals(158, athleteRepository.findById(ana.id!!).orElseThrow().height)
-        val kept = measurementRepository.findByAthleteIdIn(listOf(ana.id!!)).single()
+        val kept = measurementRepository.findAll().single { it.athleteId == ana.id }
         assertEquals(0, BigDecimal("158.4").compareTo(kept.value))
-    }
-
-    private fun activity(level: String) = Activity(
-        sport = "Futsal",
-        level = level,
-        season = SEASON,
-        price = BigDecimal("30.00"),
-        location = "Pavilhão",
-        program = "Regular",
-    )
-
-    private fun teamOf(name: String, activity: Activity, staff: Coach, vararg athletes: Athlete): Team {
-        val newTeam = Team(name = name, activity = activity)
-        newTeam.coaches.add(staff)
-        teamRepository.saveAndFlush(newTeam)
-        athletes.forEach { newTeam.teamAthletes.add(TeamAthlete(TeamAthleteId(newTeam.id!!, it.id!!), newTeam, it)) }
-        return teamRepository.saveAndFlush(newTeam)
-    }
-
-    private fun enrol(name: String, activity: Activity): Athlete {
-        val parent = parentRepository.save(
-            Parent(name = "$name Parent", email = "ass-${System.nanoTime()}@test.com", relation = ParentRelation.MAE, nif = "999999990"),
-        )
-        val athlete = athleteRepository.save(
-            Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),
-        )
-        val created = EnrollmentSubmission(
-            athlete = athlete,
-            parent = parent,
-            season = SEASON,
-            consentCancel = true,
-            consentData = true,
-        )
-        created.enrollments.add(Enrollment(submission = created, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE))
-        submissionRepository.save(created)
-        return athlete
-    }
-
-    private companion object {
-        const val SEASON = "2026/2027"
     }
 }

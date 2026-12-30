@@ -39,7 +39,7 @@ describe("NextStep", () => {
 
 describe("CheckList", () => {
 	it("lists each item", () => {
-		render(<CheckList items={["Balneários", "Campo de futsal"]} columns={2} />);
+		render(<CheckList items={["Balneários", "Campo de futsal"]} />);
 
 		const items = screen.getAllByRole("listitem");
 		expect(items).toHaveLength(2);

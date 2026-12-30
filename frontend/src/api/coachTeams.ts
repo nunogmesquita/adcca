@@ -1,7 +1,7 @@
 import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
 import type { EmdStatus, Modelo2Status, OpenInjury } from "./coachPhysical";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 // --- Types ---
 
@@ -24,8 +24,6 @@ export interface MyTeam {
 	sport: string;
 	level: string;
 	athleteCount: number;
-	/** Who the count is made of; an older server leaves it out. */
-	athleteIds?: string[];
 	schedule: TeamScheduleSlot[];
 	competitionSummary: CompetitionSummary | null;
 }
@@ -89,19 +87,17 @@ export interface CompetitionInput {
 // --- API functions ---
 
 export async function fetchMyTeams(season?: string): Promise<MyTeam[]> {
-	const params = new URLSearchParams();
-	if (season) params.set("season", season);
-	const query = params.toString();
-	const qs = query ? `?${query}` : "";
-	const url = `${API_BASE_URL}/api/v1/admin/coaches/my-teams${qs}`;
-	const response = await authFetch(url);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/coaches/my-teams`, { season }),
+	);
 	return response.json();
 }
 
 /** The season's teams of the coach's sports run by other coaches, which the coach reads only. */
 export async function fetchOtherTeams(season?: string): Promise<MyTeam[]> {
-	const qs = season ? `?${new URLSearchParams({ season })}` : "";
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/my-teams/others${qs}`);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/coaches/my-teams/others`, { season }),
+	);
 	return response.json();
 }
 
@@ -250,7 +246,7 @@ export async function fetchStaffCandidates(
 	teamId: string,
 	query: string,
 ): Promise<StaffCandidate[]> {
-	const response = await authFetch(`${staffUrl(teamId)}/candidates?q=${encodeURIComponent(query)}`);
+	const response = await authFetch(withQuery(`${staffUrl(teamId)}/candidates`, { q: query }));
 	return response.json();
 }
 
@@ -351,26 +347,24 @@ export interface ImportSource {
 const functionsUrl = (teamId: string, kind: FunctionDocKind) =>
 	`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/functions/${kind}`;
 
-const withEvent = (url: string, eventId?: string) => (eventId ? `${url}?eventId=${eventId}` : url);
-
 /** The team's document, or, with [eventId], that game's version (the team's until it has its own). */
 export async function fetchFunctionDoc(
 	teamId: string,
 	kind: FunctionDocKind,
 	eventId?: string,
 ): Promise<FunctionDoc> {
-	const response = await authFetch(withEvent(functionsUrl(teamId, kind), eventId));
+	const response = await authFetch(withQuery(functionsUrl(teamId, kind), { eventId }));
 	return response.json();
 }
 
-/** Drops a game's own version, so the game uses the team's document again. */
+/** Saves the team's document, or, with [eventId], that game's own version. */
 export async function saveFunctionDoc(
 	teamId: string,
 	kind: FunctionDocKind,
 	doc: FunctionDocSave,
 	eventId?: string,
 ): Promise<FunctionDoc> {
-	const response = await authFetch(withEvent(functionsUrl(teamId, kind), eventId), {
+	const response = await authFetch(withQuery(functionsUrl(teamId, kind), { eventId }), {
 		method: "PUT",
 		body: JSON.stringify(doc),
 	});

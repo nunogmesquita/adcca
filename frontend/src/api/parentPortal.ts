@@ -1,6 +1,14 @@
 import type { IdDocumentType } from "@/utils/idDocuments";
+import { downloadBlob } from "@/utils/pdfUtils";
 import type { GalleryAlbumDetail } from "./gallery";
-import { API_BASE_URL, ApiError, networkFetch, throwIfNotOk } from "./http";
+import {
+	API_BASE_URL,
+	ApiError,
+	networkFetch,
+	throwIfNotOk,
+	verifiedHeaders,
+	withQuery,
+} from "./http";
 import { getParentVerificationToken, setParentVerificationToken } from "./parentVerification";
 
 /**
@@ -11,7 +19,6 @@ import { getParentVerificationToken, setParentVerificationToken } from "./parent
 
 export const PORTAL_SESSION_EXPIRED = "PORTAL_SESSION_EXPIRED";
 export const NOT_A_PARENT = "NOT_A_PARENT";
-const HEADER = "X-Parent-Verification";
 
 export interface PortalActivityLabel {
 	name: string;
@@ -74,8 +81,6 @@ export interface PortalScheduleSlot {
 
 export interface PortalEnrollment {
 	id: string;
-	submissionId: string;
-	hasOriginal: boolean;
 	season: string;
 	activity: string;
 	status: string;
@@ -86,7 +91,6 @@ export interface PortalEnrollment {
 	location: string;
 	startDate: string;
 	cancelledAt: string | null;
-	submittedAt: string | null;
 }
 
 export type EmdStatus = "TODO" | "UNSIGNED" | "DONE";
@@ -194,7 +198,6 @@ export interface PortalInvoiceDetail {
 
 export interface PortalCredits {
 	available: number;
-	credits: { amount: number; remaining: number; reason: string; createdAt: string | null }[];
 }
 
 export interface PortalEquipmentOrder {
@@ -295,7 +298,7 @@ async function portalFetch(path: string, init?: RequestInit): Promise<Response> 
 		...init,
 		headers: {
 			"Content-Type": "application/json",
-			[HEADER]: token(),
+			...verifiedHeaders(token()),
 			...(init?.headers as Record<string, string>),
 		},
 	});
@@ -333,11 +336,9 @@ export async function refreshPortalSession(): Promise<void> {
 export const fetchPortalMe = () => get<PortalMe>("/me");
 export const fetchPortalAthlete = (id: string) => get<PortalAthlete>(`/athletes/${id}`);
 export const fetchPortalAttendance = (id: string, season?: string) =>
-	get<PortalAttendance>(
-		`/athletes/${id}/attendance${season ? `?season=${encodeURIComponent(season)}` : ""}`,
-	);
+	get<PortalAttendance>(withQuery(`/athletes/${id}/attendance`, { season }));
 export const fetchPortalInvoices = (season?: string) =>
-	get<PortalInvoiceSummary[]>(`/invoices${season ? `?season=${encodeURIComponent(season)}` : ""}`);
+	get<PortalInvoiceSummary[]>(withQuery("/invoices", { season }));
 export const fetchPortalInvoice = (id: string) => get<PortalInvoiceDetail>(`/invoices/${id}`);
 export const fetchPortalCredits = () => get<PortalCredits>("/credits");
 export const fetchPortalEquipmentOrders = () => get<PortalEquipmentOrder[]>("/equipment-orders");
@@ -366,15 +367,9 @@ export async function downloadPortalInvoicePdf(
 	const response = await portalFetch(`/invoices/${id}/${kind}.pdf`, {
 		headers: { Accept: "application/pdf" },
 	});
-	const blob = await response.blob();
 	const disposition = response.headers.get("Content-Disposition") ?? "";
 	const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? `${kind}.pdf`;
-	const url = URL.createObjectURL(blob);
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = name;
-	link.click();
-	URL.revokeObjectURL(url);
+	downloadBlob(await response.blob(), name);
 }
 
 /** The number of the last Novidades entry the parent read; 0 when they never read any. */
@@ -387,16 +382,18 @@ export async function savePortalLastRead(lastEntry: number): Promise<void> {
 
 // --- Edits (each save sends the version it loaded; a change the club made meanwhile answers 409) ---
 
-export const PORTAL_STALE = "PORTAL_STALE";
+/** The club changed the record since the parent loaded it: they must reload before saving again. */
+export const isPortalStale = (error: unknown) =>
+	error instanceof ApiError && error.code === "PORTAL_STALE";
 
 export interface PortalParentUpdate {
 	version: number;
 	name: string;
-	phone: string | null;
-	nif: string | null;
-	cc: string | null;
+	phone?: string;
+	nif?: string;
+	cc?: string;
 	idDocumentType: IdDocumentType;
-	ccValidity: string | null;
+	ccValidity?: string;
 	relation: string;
 	whatsAppConsent: boolean;
 }
@@ -406,15 +403,15 @@ export interface PortalAthleteUpdate {
 	name: string;
 	birthDate: string;
 	gender: string;
-	schoolYear: string | null;
-	nif: string | null;
-	cc: string | null;
+	schoolYear?: string;
+	nif?: string;
+	cc?: string;
 	idDocumentType: IdDocumentType;
-	ccValidity: string | null;
-	address: string | null;
-	zipCode: string | null;
-	city: string | null;
-	phone: string | null;
+	ccValidity?: string;
+	address?: string;
+	zipCode?: string;
+	city?: string;
+	phone?: string;
 }
 
 const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });

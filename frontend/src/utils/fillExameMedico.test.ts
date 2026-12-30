@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fillExameMedico } from "./fillExameMedico";
+import { exameMedicoForm } from "./fillExameMedico";
 
 const template = readFileSync(resolve(__dirname, "../../public/docs/exame_medico.pdf"));
 
-describe("fillExameMedico", () => {
+describe("exameMedicoForm", () => {
 	afterEach(() => vi.unstubAllGlobals());
 
 	it("fills the modalidade and escalão fields", async () => {
@@ -15,7 +15,7 @@ describe("fillExameMedico", () => {
 			vi.fn(async () => ({ arrayBuffer: async () => new Uint8Array(template) })),
 		);
 
-		const bytes = await fillExameMedico({
+		const bytes = await exameMedicoForm.fill({
 			athleteName: "Tomás Couto Cardoso",
 			birthDate: "2020-09-30",
 			sport: "Futsal",

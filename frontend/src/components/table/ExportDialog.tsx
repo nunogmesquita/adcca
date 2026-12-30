@@ -1,7 +1,10 @@
 import { useState } from "react";
-import { Button, Dialog } from "@/components/ui";
+import { Button } from "@/components/ui";
+import { FormDialog } from "@/components/ui/FormDialog";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { t } from "@/i18n";
 import { downloadCsv } from "./csv";
+import { type ExportFormat, FormatChoice } from "./FormatChoice";
 import { loadPdfTable } from "./pdfTable";
 
 export interface ExportColumn {
@@ -28,8 +31,7 @@ export interface ExportDialogProps {
 	onClose: () => void;
 }
 
-type ExportFormat = "csv" | "pdf";
-
+/** Exports a list as CSV or PDF, with the columns and the rows that are picked. */
 export function ExportDialog({
 	title,
 	columns,
@@ -39,328 +41,187 @@ export function ExportDialog({
 	subsets = [],
 	onClose,
 }: Readonly<ExportDialogProps>) {
-	const [selectedCols, setSelectedCols] = useState<Set<string>>(new Set(defaultSelected));
+	const [selectedCols, setSelectedCols] = useState<ReadonlySet<string>>(new Set(defaultSelected));
 	const [format, setFormat] = useState<ExportFormat>("csv");
 	// Which subset narrows the rows ("" = all of them) and the options picked within it.
 	const [subsetKey, setSubsetKey] = useState("");
-	const [pickedByKey, setPickedByKey] = useState<Record<string, Set<string>>>({});
+	const [pickedByKey, setPickedByKey] = useState<Record<string, ReadonlySet<string>>>({});
 	const subset = subsets.find((s) => s.key === subsetKey);
 	const picked = pickedByKey[subsetKey] ?? new Set<string>();
 	const data = subset
 		? allData.filter((row) => [...picked].some((value) => subset.matches(row, value)))
 		: allData;
 
-	function setPicked(next: Set<string>) {
-		setPickedByKey((prev) => ({ ...prev, [subsetKey]: next }));
-	}
+	async function exportRows() {
+		const exportCols = columns.filter((c) => selectedCols.has(c.key));
+		const headers = exportCols.map((c) => c.label);
+		const rows = data.map((row) => exportCols.map((col) => row[col.key] ?? ""));
 
-	function togglePicked(value: string) {
-		const next = new Set(picked);
-		if (next.has(value)) next.delete(value);
-		else next.add(value);
-		setPicked(next);
-	}
-
-	function toggleCol(key: string) {
-		if (pinnedColumns.includes(key)) return;
-		const next = new Set(selectedCols);
-		if (next.has(key)) {
-			if (next.size > 1) next.delete(key);
-		} else {
-			next.add(key);
-		}
-		setSelectedCols(next);
-	}
-
-	function selectAll() {
-		setSelectedCols(new Set(columns.map((c) => c.key)));
-	}
-
-	function clearSelection() {
-		// Keep pinned columns
-		setSelectedCols(new Set(pinnedColumns.length > 0 ? pinnedColumns : [columns[0]?.key ?? ""]));
-	}
-
-	function getExportColumns() {
-		return columns.filter((c) => selectedCols.has(c.key));
-	}
-
-	function getExportData() {
-		const exportCols = getExportColumns();
-		return data.map((row) => exportCols.map((col) => row[col.key] ?? ""));
-	}
-
-	function handleExport() {
-		if (format === "csv") {
-			exportCSV();
-		} else {
-			void exportPDF();
-		}
+		if (format === "csv") downloadCsv(`${title}.csv`, headers, rows);
+		else await downloadPdf(title, headers, rows);
 		onClose();
 	}
 
-	function exportCSV() {
-		const exportCols = getExportColumns();
-		const headers = exportCols.map((c) => c.label);
-		const rows = getExportData();
-
-		downloadCsv(`${title}.csv`, headers, rows);
-	}
-
-	async function exportPDF() {
-		const exportCols = getExportColumns();
-		const headers = exportCols.map((c) => c.label);
-		const rows = getExportData();
-
-		const orientation = exportCols.length > 5 ? "landscape" : "portrait";
-		const { jsPDF, autoTable } = await loadPdfTable();
-		const doc = new jsPDF({ orientation });
-		const pageWidth = doc.internal.pageSize.getWidth();
-
-		// Try to load logo (top-right corner)
-		let startY = 28;
-		try {
-			const logoData = await loadImageAsBase64("/images/logo-adcca.png");
-			const logoSize = 20;
-			doc.addImage(logoData, "PNG", pageWidth - logoSize - 14, 10, logoSize, logoSize);
-			doc.setFontSize(14);
-			doc.text(title, 14, 18);
-			doc.setFontSize(9);
-			doc.text(
-				t("table.exportExportedAt", { date: new Date().toLocaleDateString("pt-PT") }),
-				14,
-				25,
-			);
-			startY = 35;
-		} catch {
-			doc.setFontSize(14);
-			doc.text(title, 14, 15);
-			doc.setFontSize(9);
-			doc.text(
-				t("table.exportExportedAt", { date: new Date().toLocaleDateString("pt-PT") }),
-				14,
-				22,
-			);
-		}
-
-		autoTable(doc, {
-			head: [headers],
-			body: rows,
-			startY,
-			styles: { fontSize: 8, cellPadding: 2 },
-			headStyles: { fillColor: [79, 70, 119] },
-		});
-
-		doc.save(`${title}.pdf`);
-	}
-
 	return (
-		<Dialog
-			open={true}
-			onClose={onClose}
+		<FormDialog
 			title={t("table.exportTitle")}
 			description={title}
-			maxWidth="max-w-lg"
+			submitLabel={t("table.exportBtn", { format: format.toUpperCase() })}
+			submittingLabel={t("common.processing")}
+			submitDisabled={data.length === 0}
+			onSubmit={exportRows}
+			onClose={onClose}
 		>
-			{/* Format selection */}
-			<div className="flex gap-3">
-				<label className="flex items-center gap-2 text-sm font-medium text-on-surface cursor-pointer">
-					<input
-						type="radio"
-						name="format"
-						value="csv"
-						checked={format === "csv"}
-						onChange={() => setFormat("csv")}
-						className="h-4 w-4 text-primary"
-					/>
-					<span>CSV</span>
-				</label>
-				<label className="flex items-center gap-2 text-sm font-medium text-on-surface cursor-pointer">
-					<input
-						type="radio"
-						name="format"
-						value="pdf"
-						checked={format === "pdf"}
-						onChange={() => setFormat("pdf")}
-						className="h-4 w-4 text-primary"
-					/>
-					<span>PDF</span>
-				</label>
-			</div>
+			<FormatChoice value={format} onChange={setFormat} />
 
 			{subsets.length > 0 && (
-				<div className="mt-4">
-					<p className="text-xs font-medium text-text-light">{t("table.exportRowsLabel")}</p>
-					<div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-						{[{ key: "", label: t("table.exportRowsAll") }, ...subsets].map((s) => (
-							<label
-								key={s.key || "all"}
-								className="flex items-center gap-2 text-sm font-medium text-on-surface cursor-pointer"
-							>
-								<input
-									type="radio"
-									name="rows-subset"
-									checked={subsetKey === s.key}
-									onChange={() => setSubsetKey(s.key)}
-									className="h-4 w-4 text-primary"
-								/>
-								<span>{s.label}</span>
-							</label>
-						))}
-					</div>
+				<div>
+					<p className="mb-2 text-xs font-medium text-text-light">{t("table.exportRowsLabel")}</p>
+					<SegmentedControl
+						legend={t("table.exportRowsLabel")}
+						name="export-rows"
+						options={[
+							{ value: "", label: t("table.exportRowsAll") },
+							...subsets.map((s) => ({ value: s.key, label: s.label })),
+						]}
+						value={subsetKey}
+						onChange={setSubsetKey}
+					/>
 					{subset && (
-						<div className="mt-2">
-							<div className="flex justify-end gap-2">
-								<Button
-									variant="ghost"
-									size="sm"
-									onClick={() => setPicked(new Set(subset.options.map((o) => o.value)))}
-								>
-									{t("table.exportAll")}
-								</Button>
-								<Button variant="ghost" size="sm" onClick={() => setPicked(new Set())}>
-									{t("table.exportClear")}
-								</Button>
-							</div>
-							<div className="mt-1 grid grid-cols-2 gap-1 sm:grid-cols-3 max-h-[160px] overflow-y-auto rounded border border-border p-2">
-								{subset.options.map((option) => (
-									<label
-										key={option.value}
-										className="flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs hover:bg-bg-light"
-									>
-										<input
-											type="checkbox"
-											checked={picked.has(option.value)}
-											onChange={() => togglePicked(option.value)}
-											className="checkbox-primary"
-										/>
-										{option.label}
-									</label>
-								))}
-							</div>
-						</div>
+						<CheckGrid
+							options={subset.options}
+							picked={picked}
+							onChange={(next) => setPickedByKey((prev) => ({ ...prev, [subsetKey]: next }))}
+							className="mt-2 max-h-40"
+						/>
 					)}
 				</div>
 			)}
 
-			{/* Column selection */}
-			<div className="mt-4">
-				<div className="flex items-center justify-between">
-					<p className="text-xs font-medium text-text-light">{t("table.exportFieldsLabel")}</p>
-					<div className="flex gap-2">
-						<Button variant="ghost" size="sm" onClick={selectAll}>
-							{t("table.exportAll")}
-						</Button>
-						<Button variant="ghost" size="sm" onClick={clearSelection}>
-							{t("table.exportClear")}
-						</Button>
-					</div>
-				</div>
-				<div className="mt-2 grid grid-cols-2 gap-1 sm:grid-cols-3 max-h-[240px] overflow-y-auto rounded border border-border p-2">
-					{columns.map((col) => {
-						const isPinned = pinnedColumns.includes(col.key);
-						return (
-							<label
-								key={col.key}
-								className={`flex items-center gap-1.5 rounded px-2 py-1 text-xs ${isPinned ? "opacity-60" : "cursor-pointer hover:bg-bg-light"}`}
-							>
-								<input
-									type="checkbox"
-									checked={selectedCols.has(col.key)}
-									onChange={() => toggleCol(col.key)}
-									disabled={isPinned}
-									className="checkbox-primary"
-								/>
-								{col.label}
-							</label>
-						);
-					})}
-				</div>
-			</div>
+			<CheckGrid
+				label={t("table.exportFieldsLabel")}
+				options={columns.map((c) => ({ value: c.key, label: c.label }))}
+				picked={selectedCols}
+				// A file has at least one column.
+				onChange={(next) => next.size > 0 && setSelectedCols(next)}
+				pinned={pinnedColumns}
+				cleared={pinnedColumns.length > 0 ? pinnedColumns : columns.slice(0, 1).map((c) => c.key)}
+				className="max-h-60"
+			/>
 
-			{/* Info */}
-			<p className="mt-3 text-xs text-text-light">
+			<p className="text-xs text-text-light">
 				{t("table.exportRecordsInfo", {
 					count: String(data.length),
 					fields: String(selectedCols.size),
 				})}
 			</p>
+		</FormDialog>
+	);
+}
 
-			{/* Actions */}
-			<div className="mt-5 flex justify-end gap-3">
-				<Button variant="outline" onClick={onClose}>
-					{t("common.cancel")}
+interface CheckGridProps {
+	label?: string;
+	options: readonly { value: string; label: string }[];
+	picked: ReadonlySet<string>;
+	onChange: (picked: ReadonlySet<string>) => void;
+	/** Always ticked. */
+	pinned?: readonly string[];
+	/** What "Limpar" leaves ticked. */
+	cleared?: readonly string[];
+	className: string;
+}
+
+/** Boxes to tick one by one, all at once, or none. */
+function CheckGrid({
+	label,
+	options,
+	picked,
+	onChange,
+	pinned = [],
+	cleared = [],
+	className,
+}: Readonly<CheckGridProps>) {
+	function toggle(value: string) {
+		const next = new Set(picked);
+		if (!next.delete(value)) next.add(value);
+		onChange(next);
+	}
+
+	return (
+		<div>
+			<div className="flex items-center gap-2">
+				<p className="mr-auto text-xs font-medium text-text-light">{label}</p>
+				<Button
+					variant="ghost"
+					size="sm"
+					onClick={() => onChange(new Set(options.map((o) => o.value)))}
+				>
+					{t("table.exportAll")}
 				</Button>
-				<Button onClick={handleExport} disabled={data.length === 0}>
-					{t("table.exportBtn", { format: format.toUpperCase() })}
+				<Button variant="ghost" size="sm" onClick={() => onChange(new Set(cleared))}>
+					{t("table.exportClear")}
 				</Button>
 			</div>
-		</Dialog>
+			<div
+				className={`mt-2 grid grid-cols-2 gap-1 overflow-y-auto rounded border border-border p-2 sm:grid-cols-3 ${className}`}
+			>
+				{options.map((option) => {
+					const isPinned = pinned.includes(option.value);
+					return (
+						<label
+							key={option.value}
+							className={`flex items-center gap-1.5 rounded px-2 py-1 text-xs ${isPinned ? "opacity-60" : "cursor-pointer hover:bg-bg-light"}`}
+						>
+							<input
+								type="checkbox"
+								checked={picked.has(option.value)}
+								onChange={() => toggle(option.value)}
+								disabled={isPinned}
+								className="checkbox-primary"
+							/>
+							{option.label}
+						</label>
+					);
+				})}
+			</div>
+		</div>
 	);
+}
+
+/** One table under the title and the date, with the club's logo when it can be loaded. */
+async function downloadPdf(title: string, headers: string[], rows: string[][]) {
+	const { jsPDF, autoTable } = await loadPdfTable();
+	const doc = new jsPDF({ orientation: headers.length > 5 ? "landscape" : "portrait" });
+
+	const logo = await loadImageAsBase64("/images/logo-adcca.png").catch(() => null);
+	if (logo) {
+		const size = 20;
+		doc.addImage(logo, "PNG", doc.internal.pageSize.getWidth() - size - 14, 10, size, size);
+	}
+	const top = logo ? 18 : 15;
+	doc.setFontSize(14);
+	doc.text(title, 14, top);
+	doc.setFontSize(9);
+	doc.text(
+		t("table.exportExportedAt", { date: new Date().toLocaleDateString("pt-PT") }),
+		14,
+		top + 7,
+	);
+
+	autoTable(doc, {
+		head: [headers],
+		body: rows,
+		startY: logo ? 35 : 28,
+		styles: { fontSize: 8, cellPadding: 2 },
+		headStyles: { fillColor: [79, 70, 119] },
+	});
+	doc.save(`${title}.pdf`);
 }
 
 // --- Print utility (uses hidden iframe, no new tab) ---
 
-export function printTable(title: string, columns: ExportColumn[], data: Record<string, string>[]) {
-	const headerCells = columns.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("");
-	const bodyRows = data
-		.map((row) => {
-			const cells = columns.map((c) => `<td>${escapeHtml(row[c.key] ?? "")}</td>`).join("");
-			return `<tr>${cells}</tr>`;
-		})
-		.join("");
-	const printDate = new Date().toLocaleDateString("pt-PT");
-
-	const html = `
-		<!DOCTYPE html>
-		<html lang="pt">
-		<head>
-			<meta charset="UTF-8" />
-			<title>${escapeHtml(title)}</title>
-			<style>
-				body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 20px; }
-				.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
-				.header-left h1 { font-size: 18px; margin: 0 0 4px 0; }
-				.header-left .subtitle { font-size: 11px; color: #666; margin: 0; }
-				.header-logo { width: 50px; height: 50px; object-fit: contain; }
-				table { width: 100%; border-collapse: collapse; font-size: 11px; }
-				th { background: #f3f4f6; text-align: left; padding: 6px 8px; border: 1px solid #e5e7eb; font-weight: 600; }
-				td { padding: 5px 8px; border: 1px solid #e5e7eb; }
-				tr:nth-child(even) { background: #f9fafb; }
-				@media print {
-					body { padding: 0; }
-					@page { margin: 1cm; }
-				}
-			</style>
-		</head>
-		<body>
-			<div class="header">
-				<div class="header-left">
-					<h1>${escapeHtml(title)}</h1>
-					<p class="subtitle">${t("table.exportPrintedAt", { date: printDate, count: String(data.length) })}</p>
-				</div>
-				<img src="/images/logo-adcca.png" class="header-logo" alt="ADCCA" />
-			</div>
-			<table>
-				<thead>
-					<tr>${headerCells}</tr>
-				</thead>
-				<tbody>
-					${bodyRows}
-				</tbody>
-			</table>
-		</body>
-		</html>
-	`;
-
-	printViaIframe(html);
-}
-
-/**
- * Print utility with image support. Columns with keys listed in `imageColumns`
- * will be rendered as <img> thumbnails (40x40) instead of text.
- */
-export function printTableWithImages(
+/** Prints a table. The columns in [imageColumns] show their picture (40x40) instead of its address. */
+export function printTable(
 	title: string,
 	columns: ExportColumn[],
 	data: Record<string, string>[],

@@ -19,8 +19,6 @@ interface AthleteMeasurementRepository : JpaRepository<AthleteMeasurement, UUID>
         athleteId: UUID,
         kind: MeasurementKind,
     ): List<AthleteMeasurement>
-
-    fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<AthleteMeasurement>
 }
 
 interface AthleteEmdRepository : JpaRepository<AthleteEmd, UUID> {
@@ -56,8 +54,6 @@ interface AssessmentValueRepository : JpaRepository<AssessmentValue, AssessmentV
     fun findByIdAssessmentId(assessmentId: UUID): List<AssessmentValue>
 
     fun findByIdAssessmentIdIn(assessmentIds: Collection<UUID>): List<AssessmentValue>
-
-    fun findByIdAthleteId(athleteId: UUID): List<AssessmentValue>
 
     fun deleteByIdAssessmentId(assessmentId: UUID)
 }

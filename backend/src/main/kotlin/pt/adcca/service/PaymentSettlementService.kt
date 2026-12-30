@@ -120,7 +120,7 @@ class PaymentSettlementService(
         // Another callback may have settled this instrument while we waited for the lock.
         entityManager.refresh(instrument)
 
-        if (instrument.status == TransactionStatus.PAID || instrument.status == TransactionStatus.CREDITED) {
+        if (instrument.status in TransactionStatus.SETTLED) {
             log.info("Payment replay ignored for already-settled orderId={}", orderId)
             return SettlementResult(invoice, SettlementOutcome.IGNORED, shopOrder)
         }

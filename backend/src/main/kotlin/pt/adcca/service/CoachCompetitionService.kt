@@ -9,13 +9,13 @@ import pt.adcca.controller.dto.TeamCompetitionResponse
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.GameDetails
-import pt.adcca.model.Team
 import pt.adcca.model.TeamCompetition
 import pt.adcca.model.enums.CompetitionKind
 import pt.adcca.model.enums.GameStatus
 import pt.adcca.repository.GameDetailsRepository
 import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.requireWithDetails
 
 /**
  * A team's competitions of its season: a league's phases and its cups, in the order they were added.
@@ -32,21 +32,20 @@ class CoachCompetitionService(
 
     @Transactional(readOnly = true)
     fun list(teamId: UUID, coachId: UUID): List<TeamCompetitionResponse> {
-        val team = accessibleTeam(teamId, coachId, TeamAccess.READ)
+        val team = coachTeamAccess.open(teamId, coachId, TeamAccess.READ)
         return responses(repository.findByTeamIdAndSeasonOrderByCreatedAtAsc(teamId, team.activity.season))
     }
 
     /** A team's competitions, for the club's admin, who may open every team. */
     @Transactional(readOnly = true)
     fun listForAdmin(teamId: UUID): List<TeamCompetitionResponse> {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        val team = teamRepository.requireWithDetails(teamId)
         return responses(repository.findByTeamIdAndSeasonOrderByCreatedAtAsc(teamId, team.activity.season))
     }
 
     @Transactional
     fun create(teamId: UUID, coachId: UUID, request: CompetitionRequest): TeamCompetitionResponse {
-        val team = accessibleTeam(teamId, coachId, TeamAccess.WRITE)
+        val team = coachTeamAccess.open(teamId, coachId, TeamAccess.WRITE)
         val entry = TeamCompetition(team = team, season = team.activity.season, competitionName = "")
         entry.apply(request)
         return responses(listOf(repository.save(entry))).single()
@@ -96,22 +95,15 @@ class CoachCompetitionService(
 
     private fun TeamCompetition.apply(request: CompetitionRequest) {
         competitionName = request.name.trim()
-        phase = request.phase?.trim()?.ifEmpty { null }
+        phase = request.phase.trimToNull()
         kind = request.kind ?: CompetitionKind.LEAGUE
         resultsUrl = HttpsLinks.optional(request.resultsUrl)
         position = request.position.takeIf { kind == CompetitionKind.LEAGUE }
     }
 
     private fun entryOf(teamId: UUID, coachId: UUID, id: UUID, access: TeamAccess): TeamCompetition {
-        accessibleTeam(teamId, coachId, access)
+        coachTeamAccess.open(teamId, coachId, access)
         return entryOfTeam(teamId, id)
-    }
-
-    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.require(team, coachId, access)
-        return team
     }
 
     companion object {

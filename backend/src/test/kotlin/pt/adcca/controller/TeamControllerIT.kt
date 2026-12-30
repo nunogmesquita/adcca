@@ -33,7 +33,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
@@ -74,29 +73,13 @@ class TeamControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
 
-    @Autowired
-    private lateinit var invoiceRepository: InvoiceRepository
-
     private lateinit var season: Season
     private lateinit var activity: Activity
     private lateinit var coach: Coach
 
-    companion object {
-        private var testCounter = 0
-    }
-
     @BeforeEach
     fun setup() {
-        testCounter++
-        teamAthleteRepository.deleteAll()
-        teamRepository.deleteAll()
-        enrollmentRepository.deleteAll()
-        enrollmentSubmissionRepository.deleteAll()
-
-        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
-        season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }
-        season.isActive = true
-        seasonRepository.saveAndFlush(season)
+        season = seasonRepository.saveAndFlush(Season(name = "2026/2027", isActive = true))
 
         activity = activityRepository.save(
             Activity(
@@ -109,7 +92,7 @@ class TeamControllerIT : IntegrationTestBase() {
             ),
         )
 
-        coach = coachRepository.save(Coach(name = "IT Coach Teams $testCounter"))
+        coach = coachRepository.save(Coach(name = "IT Coach Teams"))
     }
 
     private fun createTestAthlete(name: String): Athlete {
@@ -202,9 +185,9 @@ class TeamControllerIT : IntegrationTestBase() {
     @Test
     fun `Should list each athlete once on a team with several coaches`() {
         // Given: two coaches and one athlete, which used to come back as one seat per coach
-        val second = coachRepository.save(Coach(name = "IT Second Coach $testCounter"))
+        val second = coachRepository.save(Coach(name = "IT Second Coach"))
         val team = teamRepository.save(Team(name = "Equipa Dupla", activity = activity, coaches = mutableSetOf(coach, second)))
-        val athlete = createTestAthlete("Seat Once $testCounter")
+        val athlete = createTestAthlete("Seat Once")
         teamAthleteRepository.save(
             TeamAthlete(id = TeamAthleteId(teamId = team.id!!, athleteId = athlete.id!!), team = team, athlete = athlete),
         )
@@ -329,13 +312,7 @@ class TeamControllerIT : IntegrationTestBase() {
         enroll(athlete1)
         enroll(athlete2)
 
-        val request = mapOf(
-            "athleteIds" to listOf(athlete1.id.toString(), athlete2.id.toString()),
-            "jerseyNumbers" to mapOf(
-                athlete1.id.toString() to 7,
-                athlete2.id.toString() to 10,
-            ),
-        )
+        val request = mapOf("athleteIds" to listOf(athlete1.id.toString(), athlete2.id.toString()))
 
         // When / Then
         mockMvc.post("/api/v1/admin/teams/${team.id}/athletes") {
@@ -344,8 +321,6 @@ class TeamControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isOk() }
             jsonPath("$.athletes.length()") { value(2) }
-            jsonPath("$.athletes[?(@.jerseyNumber == 7)]") { exists() }
-            jsonPath("$.athletes[?(@.jerseyNumber == 10)]") { exists() }
         }
     }
 
@@ -354,7 +329,7 @@ class TeamControllerIT : IntegrationTestBase() {
         // Given
         val from = teamRepository.save(Team(name = "Move From", activity = activity))
         val to = teamRepository.save(Team(name = "Move To", activity = activity))
-        val athlete = createTestAthlete("Mover $testCounter")
+        val athlete = createTestAthlete("Mover")
         enroll(athlete)
         seat(from, athlete)
 
@@ -384,7 +359,7 @@ class TeamControllerIT : IntegrationTestBase() {
         )
         val from = teamRepository.save(Team(name = "Stay From", activity = activity))
         val to = teamRepository.save(Team(name = "Stay To", activity = volleyball))
-        val athlete = createTestAthlete("Stayer $testCounter")
+        val athlete = createTestAthlete("Stayer")
         enroll(athlete)
         seat(from, athlete)
 
@@ -401,12 +376,12 @@ class TeamControllerIT : IntegrationTestBase() {
     @Test
     fun `Should name the athlete and the team when the athlete is no longer on it`() {
         val team = teamRepository.save(Team(name = "Petizes Nome", activity = activity))
-        val athlete = createTestAthlete("Tomás Nome $testCounter")
+        val athlete = createTestAthlete("Tomás Nome")
 
         mockMvc.delete("/api/v1/admin/teams/${team.id}/athletes/${athlete.id}")
             .andExpect {
                 status { isNotFound() }
-                jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Tomás Nome $testCounter")) }
+                jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Tomás Nome")) }
                 jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Petizes Nome")) }
             }
     }
@@ -521,38 +496,6 @@ class TeamControllerIT : IntegrationTestBase() {
             content = objectMapper.writeValueAsString(mapOf("jerseyNumber" to 8, "position" to "ALA"))
         }.andExpect {
             status { isBadRequest() }
-        }
-    }
-
-    @Test
-    fun `Should assign coaches to team`() {
-        // Given
-        val team = teamRepository.save(Team(name = "Team Coach", activity = activity))
-        val request = mapOf("coachIds" to listOf(coach.id.toString()))
-
-        // When / Then
-        mockMvc.put("/api/v1/admin/teams/${team.id}/coaches") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(request)
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.coaches[0].name") { value(coach.name) }
-        }
-    }
-
-    @Test
-    fun `Should clear coaches from team`() {
-        // Given
-        val team = teamRepository.save(Team(name = "Team Uncoach", activity = activity, coaches = mutableSetOf(coach)))
-        val request = mapOf("coachIds" to emptyList<String>())
-
-        // When / Then
-        mockMvc.put("/api/v1/admin/teams/${team.id}/coaches") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(request)
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.coaches.length()") { value(0) }
         }
     }
 

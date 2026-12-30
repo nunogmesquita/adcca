@@ -13,7 +13,7 @@ import pt.adcca.controller.dto.ExerciseRequest
 class LibrarySports {
 
     fun require(sport: String?): String {
-        val named = sport?.trim()?.ifEmpty { null } ?: return SportRules.FUTSAL
+        val named = sport.trimToNull() ?: return SportRules.FUTSAL
         if (!TeamFeatures.of(named, "").full) throw BadRequestException(Messages.LIBRARY_SPORT_INVALID.format(named))
         return named
     }

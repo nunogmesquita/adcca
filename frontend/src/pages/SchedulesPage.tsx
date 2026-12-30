@@ -11,8 +11,9 @@ import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { formatPercent } from "@/utils/formatPercent";
+import { distinct } from "@/utils/portugueseOrder";
+import { formatSchoolYear } from "@/utils/schoolYear";
 import type { ActivityResponse } from "../api/client";
-import { schoolYearLabel } from "../data/constants";
 import { usePublicActivities } from "../hooks/usePublicActivities";
 import { computeFeeRows } from "./schedulesFeeRows";
 
@@ -72,10 +73,7 @@ export function SchedulesPage() {
 		const years = [...new Set(activities.flatMap((a) => a.schoolYears))];
 		return years.sort((a, b) => SCHOOL_YEAR_ORDER.indexOf(a) - SCHOOL_YEAR_ORDER.indexOf(b));
 	}, [activities]);
-	const allSports = useMemo(
-		() => [...new Set(activities.map((a) => a.sport))].sort((a, b) => a.localeCompare(b, "pt")),
-		[activities],
-	);
+	const allSports = useMemo(() => distinct(activities.map((a) => a.sport)), [activities]);
 
 	const filtered = useMemo(() => {
 		return sortBySportThenAge(activities).filter((a) => {
@@ -143,7 +141,7 @@ export function SchedulesPage() {
 				onChange={(v) => setFilter("escolar", v)}
 				nullable
 				nullLabel={t("common.all")}
-				options={allSchoolYears.map((y) => ({ value: y, label: schoolYearLabel(y) }))}
+				options={allSchoolYears.map((y) => ({ value: y, label: formatSchoolYear(y) }))}
 			/>
 			<SelectField
 				label={t("pages.schedules.filterSport")}
@@ -169,7 +167,7 @@ export function SchedulesPage() {
 				title={t("pages.schedules.heroTitle")}
 				subtitle={t("pages.schedules.subtitle")}
 				aside={
-					<ButtonLink to="/inscricoes" variant="primary" size="lg">
+					<ButtonLink to="/inscricoes" size="lg">
 						{t("pages.schedules.heroCta")}
 						<Icon name="arrow_forward" />
 					</ButtonLink>

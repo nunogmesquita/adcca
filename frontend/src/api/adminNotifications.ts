@@ -85,46 +85,53 @@ export interface UnplacedAthleteNotification {
 	level: string;
 }
 
-/** Everything the admin notification bell shows; badgeCount counts only items needing action now. */
-export interface AdminNotifications {
-	badgeCount: number;
-	duplicates: NotificationSection<DuplicateReview>;
-	ccExpiry: NotificationSection<CcExpiryNotification>;
-	teamCcExpiry: NotificationSection<TeamCcExpiryNotification>;
+/** What each section of the notification bell lists. */
+export interface AlertItems {
+	duplicates: DuplicateReview;
+	ccExpiry: CcExpiryNotification;
+	teamCcExpiry: TeamCcExpiryNotification;
 	/** Main guardians of athletes not archived. */
-	guardianCcExpiry?: NotificationSection<GuardianCcExpiryNotification>;
-	waitlist: NotificationSection<WaitlistNotification>;
-	cancelledToSettle: NotificationSection<CancelledToSettleNotification>;
+	guardianCcExpiry: GuardianCcExpiryNotification;
+	waitlist: WaitlistNotification;
+	cancelledToSettle: CancelledToSettleNotification;
 	/** Informative only: not counted in the badge. */
-	parentArchived: NotificationSection<ParentArchivedNotification>;
+	parentArchived: ParentArchivedNotification;
 	/** Archived EEs brought back by a new sign-up. Informative only: not counted in the badge. */
-	parentReactivated?: NotificationSection<ParentReactivatedNotification>;
-	kitsAbovePrice: NotificationSection<KitAbovePriceNotification>;
-	parentChanges: NotificationSection<ParentChangeNotification>;
-	emailChangeRequests: NotificationSection<EmailChangeRequestNotification>;
-	/** Dashboard only: not counted in the badge. */
-	unplaced?: NotificationSection<UnplacedAthleteNotification>;
+	parentReactivated: ParentReactivatedNotification;
+	kitsAbovePrice: KitAbovePriceNotification;
+	parentChanges: ParentChangeNotification;
+	emailChangeRequests: EmailChangeRequestNotification;
+	/** Dashboard only: not in the bell nor counted in its badge. */
+	unplaced: UnplacedAthleteNotification;
 	/** "Tem irmãos" declared on the enrolment form with no sibling found. */
-	siblingClaims?: NotificationSection<DiscountClaimNotification>;
+	siblingClaims: DiscountClaimNotification;
 	/** "Filho(a) de treinador" declared on the enrolment form and not confirmed. */
-	coachChildClaims?: NotificationSection<DiscountClaimNotification>;
+	coachChildClaims: DiscountClaimNotification;
 	/** "Filho(a) de educador(a)" answered on a form: it already counts, to confirm or reject. */
-	educatorChildClaims?: NotificationSection<DiscountClaimNotification>;
+	educatorChildClaims: DiscountClaimNotification;
 	/** Games that ended more than three hours ago without a score. */
-	gamesMissingResult?: NotificationSection<GameResultMissingNotification>;
+	gamesMissingResult: GameResultMissingNotification;
 	/** Camp places whose billing failed, to bill again. */
-	campBillingGaps?: NotificationSection<CampBillingGapNotification>;
+	campBillingGaps: CampBillingGapNotification;
 	/** Camp money owed back by hand (Férias and Colónias). */
-	campRefunds?: NotificationSection<CampRefundNotification>;
+	campRefunds: CampRefundNotification;
 	/** Férias sibling discounts claimed on the form, to link or turn down. */
-	feriasSiblingClaims?: NotificationSection<FeriasSiblingClaimNotification>;
+	feriasSiblingClaims: FeriasSiblingClaimNotification;
 	/** Férias "child of an educator" answers from the form, to confirm or turn down. */
-	feriasEducatorClaims?: NotificationSection<FeriasSiblingClaimNotification>;
+	feriasEducatorClaims: FeriasSiblingClaimNotification;
 	/** Loja orders paid and not started on yet. */
-	shopOrders?: NotificationSection<ShopOrderNotification>;
+	shopOrders: ShopOrderNotification;
 	/** Money owed back to Loja buyers, to pay by hand. */
-	shopRefunds?: NotificationSection<ShopRefundNotification>;
+	shopRefunds: ShopRefundNotification;
 }
+
+export type AlertKind = keyof AlertItems;
+
+/** The bell's sections. A server from before one existed does not send it. */
+export type AlertSections = { [K in AlertKind]?: NotificationSection<AlertItems[K]> };
+
+/** Everything the admin notification bell shows; badgeCount counts only items needing action now. */
+export type AdminNotifications = AlertSections & { badgeCount: number };
 
 export interface ShopOrderNotification {
 	orderId: string;
@@ -224,7 +231,6 @@ export async function applyEmailChange(id: string): Promise<void> {
 export async function rejectEmailChange(id: string, reason: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/parent-changes/${id}/reject`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ reason }),
 	});
 }

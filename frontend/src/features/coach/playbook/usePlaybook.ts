@@ -9,6 +9,7 @@ import {
 } from "@/api/coachPlaybook";
 import { ApiError } from "@/api/http";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 /**
  * A team's caderno, saved whole after every change. The page shows the change at once; if another
@@ -25,11 +26,7 @@ export function usePlaybook(teamId: string) {
 		setLoading(true);
 		fetchPlaybook(teamId)
 			.then((found) => !cancelled && setPlaybook(found))
-			.catch(
-				(err) =>
-					!cancelled &&
-					setError(err instanceof Error ? err.message : t("coach.playbook.errorLoad")),
-			)
+			.catch((err) => !cancelled && setError(errorMessage(err, t("coach.playbook.errorLoad"))))
 			.finally(() => !cancelled && setLoading(false));
 		return () => {
 			cancelled = true;
@@ -50,9 +47,7 @@ export function usePlaybook(teamId: string) {
 				setError(
 					err instanceof ApiError && err.status === 409
 						? t("coach.playbook.stale")
-						: err instanceof Error
-							? err.message
-							: t("coach.playbook.errorSave"),
+						: errorMessage(err, t("coach.playbook.errorSave")),
 				);
 			} finally {
 				setSaving(false);

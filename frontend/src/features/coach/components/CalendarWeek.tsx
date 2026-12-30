@@ -2,8 +2,9 @@ import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import { Icon } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { lisbonParts, weekDays } from "../calendar/calendarDates";
-import { blackoutsOn, dayTitle } from "./CalendarAgenda";
+import { blackoutsOn } from "./CalendarAgenda";
 import { EventChip } from "./EventChip";
 
 const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
@@ -78,7 +79,7 @@ export function CalendarWeek({
 						<ul className="space-y-1.5">
 							{dayEvents.map((event) => (
 								<li key={event.id}>
-									<EventChip event={event} onSelect={onSelectEvent} detailed />
+									<EventChip event={event} onSelect={onSelectEvent} />
 								</li>
 							))}
 						</ul>

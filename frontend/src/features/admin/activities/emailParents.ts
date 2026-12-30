@@ -1,4 +1,4 @@
-import type { ActivityEnrolledAthlete } from "@/api/activities.ts";
+import type { ActivityEnrolledAthlete } from "@/api/activities";
 
 /**
  * Recipients for the "email all enrolled parents" action: parents of ACTIVE,

@@ -23,13 +23,14 @@ vi.mock("@/api/adminFeriasDesportivas", () => ({
 	createAdminFeriasEnrollment: (...a: unknown[]) => mockCreate(...a),
 }));
 
-vi.mock("@/api/athletes", () => ({
-	fetchAthletes: () => Promise.resolve([]),
-	filterAthletesBySearch: () => [],
-}));
+const rita = { id: "ath-1", name: "Rita Silva", birthDate: "2018-03-01", gender: "F" };
+vi.mock("@/api/athletes", () => ({ searchAthletesAdmin: () => Promise.resolve([rita]) }));
 
 describe("CreateFeriasEnrollmentForm", () => {
-	afterEach(() => cleanup());
+	afterEach(() => {
+		cleanup();
+		mockCreate.mockReset();
+	});
 
 	it("enrolls a child for the days picked, priced like the parents' form", async () => {
 		mockCreate.mockResolvedValue({});
@@ -61,6 +62,34 @@ describe("CreateFeriasEnrollmentForm", () => {
 				}),
 			),
 		);
+	});
+
+	it("books an athlete with nothing that was typed for another child", async () => {
+		mockCreate.mockResolvedValue({});
+		const user = userEvent.setup();
+		render(
+			<MemoryRouter initialEntries={["/admin/ferias-desportivas/new?edition=ed1"]}>
+				<CreateFeriasEnrollmentForm />
+			</MemoryRouter>,
+		);
+		await user.type(await screen.findByLabelText(/NIF da criança/), "501442600");
+
+		await user.click(screen.getByLabelText("Atleta ADCCA"));
+		await user.type(screen.getByRole("combobox"), "rita");
+		await user.click(await screen.findByText("Rita Silva"));
+		await user.click(
+			screen.getAllByRole("checkbox", { name: /^Escolher a Semana/ })[0] as HTMLElement,
+		);
+		await user.click(screen.getByRole("button", { name: "Criar inscrição" }));
+
+		await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+		expect(mockCreate.mock.calls[0]?.[0]).toMatchObject({
+			athleteId: "ath-1",
+			childName: "Rita Silva",
+			childBirthDate: "2018-03-01",
+			isAdccaAthlete: true,
+		});
+		expect(mockCreate.mock.calls[0]?.[0].childNif).toBeUndefined();
 	});
 
 	it("goes back to the list when opened without an edition, rather than loading forever", async () => {

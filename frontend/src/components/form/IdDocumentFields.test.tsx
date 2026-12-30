@@ -1,23 +1,24 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { IdDocumentType, IdDocumentValue } from "@/utils/idDocuments";
+import { type IdDocumentDraft, idDocumentOnFile, NO_ID_DOCUMENT } from "@/utils/idDocuments";
 import { IdDocumentFields } from "./IdDocumentFields";
+
+vi.mock("@/hooks/useActiveSeason", () => ({
+	useActiveSeason: () => ({ season: "2026/2027", endDate: "2099-07-31", loading: false }),
+}));
 
 afterEach(cleanup);
 
-function Harness({ original }: { original?: IdDocumentValue }) {
-	const [type, setType] = useState<IdDocumentType>(original?.type ?? "CITIZEN_CARD");
-	const [number, setNumber] = useState(original?.number ?? "");
+function Harness({ onFile = NO_ID_DOCUMENT }: { onFile?: IdDocumentDraft }) {
+	const [value, setValue] = useState(onFile);
 	return (
 		<IdDocumentFields
 			name="doc"
-			type={type}
-			number={number}
-			onTypeChange={setType}
-			onNumberChange={setNumber}
-			original={original}
+			value={value}
+			onChange={(change) => setValue((now) => ({ ...now, ...change }))}
+			original={idDocumentOnFile(onFile)}
 		/>
 	);
 }
@@ -47,22 +48,33 @@ describe("IdDocumentFields", () => {
 		await userEvent.type(screen.getByLabelText("N.º do Cartão de Cidadão"), "12345678 9ZZ2");
 		expect(screen.getByText("N.º do Cartão de Cidadão inválido")).toBeInTheDocument();
 		unmount();
-		render(<Harness original={{ type: "CITIZEN_CARD", number: "12345678 9ZZ2" }} />);
+		render(<Harness onFile={{ ...NO_ID_DOCUMENT, cc: "12345678 9ZZ2" }} />);
 		expect(screen.queryByText("N.º do Cartão de Cidadão inválido")).not.toBeInTheDocument();
 	});
 
-	it("reads as the document's name and number when not editing", () => {
+	it("keeps the validity, and says when the document is out of date", () => {
+		render(<Harness onFile={{ ...NO_ID_DOCUMENT, ccValidity: "2000-01-01" }} />);
+		expect(screen.getByRole("status")).toHaveTextContent("já expirou");
+
+		const validity = screen.getByLabelText("Validade do documento");
+		fireEvent.change(validity, { target: { value: "2100-05-20" } });
+
+		expect(validity).toHaveValue("2100-05-20");
+		expect(screen.queryByRole("status")).toBeNull();
+	});
+
+	it("reads as the document's name, number and validity when not editing", () => {
 		render(
 			<IdDocumentFields
 				name="doc"
-				type="RESIDENCE_PERMIT"
-				number="R0583921"
-				onTypeChange={vi.fn()}
-				onNumberChange={vi.fn()}
+				value={{ idDocumentType: "RESIDENCE_PERMIT", cc: "R0583921", ccValidity: "2000-01-01" }}
+				onChange={vi.fn()}
 				editing={false}
 			/>,
 		);
-		expect(screen.getByText("Título de Residência")).toBeInTheDocument();
-		expect(screen.getByText("R0583921")).toBeInTheDocument();
+		for (const text of ["Título de Residência", "R0583921", "01/01/2000"]) {
+			expect(screen.getByText(text)).toBeInTheDocument();
+		}
+		expect(screen.queryByRole("status")).toBeNull();
 	});
 });

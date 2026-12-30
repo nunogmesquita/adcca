@@ -71,7 +71,7 @@ describe("EquipmentOrderDetailPage delete", () => {
 		await userEvent.click(await screen.findByRole("button", { name: "Eliminar" }));
 		expect(screen.getByText(/Eliminar a encomenda de Tomás Ferreira/)).toBeInTheDocument();
 		const buttons = screen.getAllByRole("button", { name: "Eliminar" });
-		await userEvent.click(buttons[buttons.length - 1]);
+		await userEvent.click(buttons[buttons.length - 1]!);
 
 		expect(api.deleteEquipmentOrder).toHaveBeenCalledWith("ord-1");
 		expect(await screen.findByText("lista de encomendas")).toBeInTheDocument();
@@ -85,10 +85,30 @@ describe("EquipmentOrderDetailPage delete", () => {
 
 		await userEvent.click(await screen.findByRole("button", { name: "Eliminar" }));
 		const buttons = screen.getAllByRole("button", { name: "Eliminar" });
-		await userEvent.click(buttons[buttons.length - 1]);
+		await userEvent.click(buttons[buttons.length - 1]!);
 
 		expect(await screen.findByText(/Já paga — cancele a encomenda/)).toBeInTheDocument();
 		expect(screen.queryByText("lista de encomendas")).toBeNull();
+	});
+});
+
+describe("EquipmentOrderDetailPage status", () => {
+	it("keeps the order on the page and says why when the status can't change", async () => {
+		api.updateEquipmentOrderStatus.mockRejectedValue(new Error("Esta encomenda já foi entregue."));
+		show();
+
+		const status = await screen.findByRole("combobox", { name: "Encomenda:" });
+		await userEvent.selectOptions(status, "CANCELLED");
+
+		expect(await screen.findByRole("alert")).toHaveTextContent("Esta encomenda já foi entregue.");
+		expect(screen.getByRole("combobox", { name: "Encomenda:" })).toHaveValue("PENDING");
+	});
+
+	it("says in Portuguese that the order could not be loaded", async () => {
+		api.fetchEquipmentOrderById.mockRejectedValue(new TypeError("x is undefined"));
+		show();
+
+		expect(await screen.findByRole("alert")).toHaveTextContent("Encomenda não encontrada");
 	});
 });
 

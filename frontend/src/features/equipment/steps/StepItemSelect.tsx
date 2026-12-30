@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { AthleteKit, EquipmentItem, OrderItemDto } from "@/api/equipment";
-import { FormStep, NavButtons, QuantityStepper } from "@/components/form";
+import { FormStep, NavButtons, QuantityStepper, SizeSelect } from "@/components/form";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
@@ -13,6 +13,8 @@ import {
 	sizesComplete,
 	toggleKit,
 } from "../orderSelection";
+
+const GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2";
 
 interface StepItemSelectProps {
 	kits: AthleteKit[];
@@ -39,19 +41,14 @@ export function StepItemSelect({
 	// Total: each chosen kit at its own price + the loose items
 	const totalPrice = orderTotal(kits, extras, selection);
 
-	function setExtras(extraLines: OrderItemDto[]) {
-		setSelection({ ...selection, extras: extraLines });
+	function changeExtra(itemId: string, change: Partial<OrderItemDto>) {
+		setSelection({
+			...selection,
+			extras: selection.extras.map((s) => (s.itemId === itemId ? { ...s, ...change } : s)),
+		});
 	}
 
-	function handleQuantityChange(itemId: string, quantity: number) {
-		setExtras(selection.extras.map((s) => (s.itemId === itemId ? { ...s, quantity } : s)));
-	}
-
-	function handleExtraSizeChange(itemId: string, size: string) {
-		setExtras(
-			selection.extras.map((s) => (s.itemId === itemId ? { ...s, size: size || null } : s)),
-		);
-	}
+	const showImage = (src: string, alt: string) => setLightboxImage({ src, alt });
 
 	return (
 		<FormStep title={t("equipment.stepItems.title")} subtitle={t("equipment.stepItems.subtitle")}>
@@ -84,16 +81,33 @@ export function StepItemSelect({
 
 								{/* Kit items — size only, no price */}
 								{selected && (
-									<KitItemGrid
-										kitName={kit.name}
-										items={kit.items}
-										sizes={selection.kits[kit.name] ?? {}}
-										quantities={kit.itemQuantities ?? {}}
-										onSizeChange={(itemId, size) =>
-											setSelection(setKitSize(kit.name, itemId, size, selection))
-										}
-										onImageClick={(src, alt) => setLightboxImage({ src, alt })}
-									/>
+									<div className={GRID}>
+										{kit.items.map((item) => {
+											const count = kit.itemQuantities?.[item.id] ?? 1;
+											return (
+												<ItemCard
+													key={item.id}
+													item={item}
+													heading={
+														<span className="text-sm font-medium text-on-surface">
+															{count > 1 && `${count}× `}
+															{item.name}
+														</span>
+													}
+													ordered
+													size={selection.kits[kit.name]?.[item.id] ?? ""}
+													sizeLabel={t("equipment.stepItems.kitSizeAriaLabel", {
+														item: item.name,
+														kit: kit.name,
+													})}
+													onSizeChange={(size) =>
+														setSelection(setKitSize(kit.name, item.id, size, selection))
+													}
+													onImageClick={showImage}
+												/>
+											);
+										})}
+									</div>
 								)}
 							</div>
 						);
@@ -107,13 +121,38 @@ export function StepItemSelect({
 					<h3 className="text-sm font-semibold text-on-surface-variant">
 						{t("equipment.stepItems.extrasTitle")}
 					</h3>
-					<ExtraItemGrid
-						items={extras}
-						selections={selection.extras}
-						onQuantityChange={handleQuantityChange}
-						onSizeChange={handleExtraSizeChange}
-						onImageClick={(src, alt) => setLightboxImage({ src, alt })}
-					/>
+					<div className={GRID}>
+						{extras.map((item) => {
+							const line = selection.extras.find((s) => s.itemId === item.id);
+							const quantity = line?.quantity ?? 0;
+							return (
+								<ItemCard
+									key={item.id}
+									item={item}
+									heading={
+										<div>
+											<span className="text-sm font-medium text-on-surface">{item.name}</span>
+											<div className="text-xs font-medium text-secondary-ink">
+												{money(item.price)}
+											</div>
+										</div>
+									}
+									ordered={quantity > 0}
+									size={line?.size ?? ""}
+									sizeLabel={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
+									onSizeChange={(size) => changeExtra(item.id, { size: size || null })}
+									onImageClick={showImage}
+								>
+									<QuantityStepper
+										className="w-full sm:w-auto"
+										label={item.name}
+										value={quantity}
+										onChange={(next) => changeExtra(item.id, { quantity: next })}
+									/>
+								</ItemCard>
+							);
+						})}
+					</div>
 				</div>
 			)}
 
@@ -144,164 +183,69 @@ export function StepItemSelect({
 	);
 }
 
-/** Kit items: no qty input, no price, only size picker. Only shown when kit selected. */
-function KitItemGrid({
-	kitName,
-	items,
-	sizes,
-	quantities,
-	onSizeChange,
-	onImageClick,
-}: Readonly<{
-	kitName: string;
-	items: EquipmentItem[];
-	sizes: Record<string, string>;
-	/** How many of an item one kit holds, by item id; an item not listed counts once. */
-	quantities: Record<string, number>;
-	onSizeChange: (itemId: string, size: string) => void;
-	onImageClick: (src: string, alt: string) => void;
-}>) {
-	return (
-		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-			{items.map((item) => {
-				const size = sizes[item.id] ?? "";
-				const hasSizes = item.availableSizes && item.availableSizes.length > 0;
-				const needsSize = hasSizes && !size;
-
-				return (
-					<div
-						key={item.id}
-						className={`flex gap-3 border p-3 ${needsSize ? "border-status-warning-text/50" : "border-outline"}`}
-					>
-						{item.imageUrl && (
-							<button
-								type="button"
-								onClick={() => onImageClick(item.imageUrl as string, item.name)}
-								className="cursor-pointer flex-shrink-0"
-							>
-								<img
-									src={item.imageUrl}
-									alt={item.name}
-									className="h-20 w-20 object-cover hover:opacity-80 transition"
-								/>
-							</button>
-						)}
-						<div className="flex min-w-0 flex-1 flex-col justify-between">
-							<span className="text-sm font-medium text-on-surface">
-								{(quantities[item.id] ?? 1) > 1 && `${quantities[item.id]}× `}
-								{item.name}
-							</span>
-							<div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-								{hasSizes && (
-									<select
-										value={size}
-										onChange={(e) => onSizeChange(item.id, e.target.value)}
-										className={`w-full border bg-surface px-2 py-1 text-xs sm:w-auto ${
-											needsSize
-												? "border-status-warning-text bg-status-warning-bg"
-												: "border-outline"
-										}`}
-										aria-label={t("equipment.stepItems.kitSizeAriaLabel", {
-											item: item.name,
-											kit: kitName,
-										})}
-									>
-										<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
-										{item.availableSizes?.map((s) => (
-											<option key={s} value={s}>
-												{s}
-											</option>
-										))}
-									</select>
-								)}
-							</div>
-						</div>
-					</div>
-				);
-			})}
-		</div>
-	);
+interface ItemCardProps {
+	readonly item: EquipmentItem;
+	/** The article's name and what is said with it. */
+	readonly heading: ReactNode;
+	/** Whether it is being ordered: only then is a missing size pointed out. */
+	readonly ordered: boolean;
+	readonly size: string;
+	readonly sizeLabel: string;
+	readonly onSizeChange: (size: string) => void;
+	readonly onImageClick: (src: string, alt: string) => void;
+	/** Beside the size: how many, for an article sold on its own. */
+	readonly children?: ReactNode;
 }
 
-/** Extra items: qty input + size picker + price */
-function ExtraItemGrid({
-	items,
-	selections,
-	onQuantityChange,
+/** An article on offer: its photo, which opens larger, and its size when it comes in several. */
+function ItemCard({
+	item,
+	heading,
+	ordered,
+	size,
+	sizeLabel,
 	onSizeChange,
 	onImageClick,
-}: Readonly<{
-	items: EquipmentItem[];
-	selections: OrderItemDto[];
-	onQuantityChange: (itemId: string, qty: number) => void;
-	onSizeChange: (itemId: string, size: string) => void;
-	onImageClick: (src: string, alt: string) => void;
-}>) {
-	return (
-		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-			{items.map((item) => {
-				const sel = selections.find((s) => s.itemId === item.id);
-				const qty = sel?.quantity ?? 0;
-				const size = sel?.size ?? "";
-				const hasSizes = item.availableSizes && item.availableSizes.length > 0;
-				const needsSize = hasSizes && qty > 0 && !size;
+	children,
+}: ItemCardProps) {
+	const { imageUrl, name } = item;
+	const sizes = item.availableSizes ?? [];
+	const needsSize = ordered && sizes.length > 0 && !size;
 
-				return (
-					<div
-						key={item.id}
-						className={`flex gap-3 border p-3 ${
-							needsSize ? "border-status-warning-text/50" : "border-outline"
-						}`}
-					>
-						{item.imageUrl && (
-							<button
-								type="button"
-								onClick={() => onImageClick(item.imageUrl as string, item.name)}
-								className="cursor-pointer flex-shrink-0"
-							>
-								<img
-									src={item.imageUrl}
-									alt={item.name}
-									className="h-20 w-20 object-cover hover:opacity-80 transition"
-								/>
-							</button>
-						)}
-						<div className="flex min-w-0 flex-1 flex-col justify-between">
-							<div>
-								<span className="text-sm font-medium text-on-surface">{item.name}</span>
-								<div className="text-xs font-medium text-secondary-ink">{money(item.price)}</div>
-							</div>
-							<div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-								{hasSizes && (
-									<select
-										value={size}
-										onChange={(e) => onSizeChange(item.id, e.target.value)}
-										className={`w-full border bg-surface px-2 py-1 text-xs sm:w-auto ${
-											needsSize
-												? "border-status-warning-text bg-status-warning-bg"
-												: "border-outline"
-										}`}
-										aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
-									>
-										<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
-										{item.availableSizes?.map((s) => (
-											<option key={s} value={s}>
-												{s}
-											</option>
-										))}
-									</select>
-								)}
-								<QuantityStepper
-									className="w-full sm:w-auto"
-									label={item.name}
-									value={qty}
-									onChange={(quantity) => onQuantityChange(item.id, quantity)}
-								/>
-							</div>
-						</div>
-					</div>
-				);
-			})}
+	return (
+		<div
+			className={`flex gap-3 border p-3 ${needsSize ? "border-status-warning-text/50" : "border-outline"}`}
+		>
+			{imageUrl && (
+				<button
+					type="button"
+					onClick={() => onImageClick(imageUrl, name)}
+					className="cursor-pointer flex-shrink-0"
+				>
+					<img
+						src={imageUrl}
+						alt={name}
+						className="h-20 w-20 object-cover hover:opacity-80 transition"
+					/>
+				</button>
+			)}
+			<div className="flex min-w-0 flex-1 flex-col justify-between">
+				{heading}
+				<div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+					{sizes.length > 0 && (
+						<SizeSelect
+							label={sizeLabel}
+							sizes={sizes}
+							value={size}
+							onChange={onSizeChange}
+							className={`w-full border bg-surface px-2 py-1 text-xs sm:w-auto ${
+								needsSize ? "border-status-warning-text bg-status-warning-bg" : "border-outline"
+							}`}
+						/>
+					)}
+					{children}
+				</div>
+			</div>
 		</div>
 	);
 }

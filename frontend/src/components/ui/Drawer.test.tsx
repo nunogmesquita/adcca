@@ -8,7 +8,7 @@ afterEach(() => cleanup());
 describe("Drawer", () => {
 	it("is a dialog named by its title, with its content and footer", () => {
 		render(
-			<Drawer open onClose={vi.fn()} title="Plano" closeLabel="Fechar" footer="Só leitura">
+			<Drawer onClose={vi.fn()} title="Plano" closeLabel="Fechar" footer="Só leitura">
 				<p>Conteúdo</p>
 			</Drawer>,
 		);
@@ -23,7 +23,7 @@ describe("Drawer", () => {
 		render(
 			<>
 				<button type="button">Fora</button>
-				<Drawer open onClose={onClose} title="Plano" closeLabel="Fechar">
+				<Drawer onClose={onClose} title="Plano" closeLabel="Fechar">
 					<button type="button">Dentro</button>
 				</Drawer>
 			</>,

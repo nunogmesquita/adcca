@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import { Field } from "@/components/form";
+import { Field, NifField } from "@/components/form";
 import { YesNoField } from "@/components/form/YesNoField";
 import { Alert, Button } from "@/components/ui";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
 import { tomorrowIso } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { validateNif, yesterdayIso } from "@/utils/validation";
+import { yesterdayIso } from "@/utils/validation";
 import { isFeriasAge } from "../feriasAge";
 import { type FeriasSiblingDraft, newSiblingDraft, siblingPricing } from "../siblingDrafts";
 import { FeriasDayPicker } from "./FeriasDayPicker";
@@ -19,7 +19,7 @@ interface FeriasSiblingsEditorProps {
 	/** The first child's days, which a new sibling starts with. */
 	defaultDays: string[];
 	/** Siblings that repeat a child of the form (same NIF, or same name and birth date). */
-	repeated?: Set<string>;
+	repeated: Set<string>;
 }
 
 /**
@@ -41,7 +41,7 @@ export function FeriasSiblingsEditor({
 					edition={edition}
 					sibling={sibling}
 					number={index + 2}
-					repeated={repeated?.has(sibling.key) === true}
+					repeated={repeated.has(sibling.key)}
 					onChange={(change) =>
 						setSiblings(siblings.map((s) => (s.key === sibling.key ? { ...s, ...change } : s)))
 					}
@@ -109,14 +109,14 @@ function SiblingCard({
 			</div>
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field
-					label={t("ferias.stepChildInfo.fullName")}
+					label={t("shared.childForm.fullName")}
 					value={sibling.childName}
 					onChange={(childName) => onChange({ childName })}
 					required
 					colSpan={2}
 				/>
 				<Field
-					label={t("ferias.stepChildInfo.birthDate")}
+					label={t("shared.childForm.birthDate")}
 					value={sibling.childBirthDate}
 					type="date"
 					max={yesterdayIso()}
@@ -125,14 +125,10 @@ function SiblingCard({
 					errorMessage={t("ferias.stepChildInfo.ageOutOfRange")}
 					required
 				/>
-				<Field
+				<NifField
 					label={t("ferias.stepChildInfo.nif")}
 					value={sibling.childNif}
 					onChange={(childNif) => onChange({ childNif })}
-					digitsOnly
-					maxLength={9}
-					validate={validateNif}
-					errorMessage={t("enrollment.validation.invalidNif")}
 					required
 				/>
 			</div>

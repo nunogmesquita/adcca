@@ -2,12 +2,12 @@ import { Alert, ChoiceButton } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { Meter } from "@/components/ui/Meter";
 import { t } from "@/i18n";
+import { describeLine } from "../eventText";
 import { logSpan } from "../liveExport";
 import type { LiveEvent } from "../liveGame";
 import type { LivePlayer } from "../livePlayers";
 import type { ArchivedLog, RefusedLine } from "../liveQueue";
 import type { LogConflict } from "../useLiveGame";
-import { describeLine } from "./LiveSidePanels";
 
 /** How far a long send has got, once the connection is back. */
 export function SendProgress({ sent, total }: Readonly<{ sent: number; total: number }>) {
@@ -53,7 +53,7 @@ export function RefusedLines({
 					<li key={line.id} className="flex items-center justify-between gap-3 text-sm">
 						<span className="min-w-0">
 							<span className="block text-on-surface">
-								{describeLine(line, players, teamName, opponent)}
+								{describeLine(line, { players, teamName, opponent })}
 							</span>
 							<span className="block text-xs text-status-danger-text">{message}</span>
 						</span>

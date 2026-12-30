@@ -4,9 +4,10 @@ import { SelectField } from "@/components/form/SelectField";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
+import { downloadBlob, printPdf } from "@/utils/pdfUtils";
 import { a4Assets } from "../print/a4Assets";
-import { downloadPdf, printPdf } from "../print/a4Output";
 import type { A4Sheet, SheetOptions } from "../print/a4Sheet";
 import { pdfSheet } from "../print/pdfSheet";
 
@@ -58,8 +59,7 @@ export function A4ExportDialog({ sheets, initial, onClose }: A4ExportDialogProps
 		diagrams: true,
 	});
 	const [picked, setPicked] = useState<Record<string, string>>({});
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const pdf = useAction(t("coach.print.error"));
 	const sheet = sheets.find((s) => s.id === id) ?? sheets[0];
 	if (!sheet) return null;
 	const period = sheet.periods
@@ -68,24 +68,17 @@ export function A4ExportDialog({ sheets, initial, onClose }: A4ExportDialogProps
 			) ?? sheet.periods.choices[0])
 		: undefined;
 
-	const make = async (output: (blob: Blob, name: string) => void | Promise<void>) => {
-		setBusy(true);
-		setError(null);
-		try {
+	const make = (output: (blob: Blob, name: string) => void | Promise<void>) =>
+		pdf.run(async () => {
 			const page = await pdfSheet(sheet.landscape, await a4Assets());
 			await sheet.draw(page, options, period?.value);
 			await output(page.blob(), `${period?.fileName ?? sheet.fileName}.pdf`);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.print.error"));
-		} finally {
-			setBusy(false);
-		}
-	};
+		});
 
 	return (
 		<Dialog open onClose={onClose} title={t("coach.print.title")}>
 			<div className="space-y-4">
-				{error && <Alert>{error}</Alert>}
+				{pdf.error && <Alert>{pdf.error}</Alert>}
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_150px]">
 					<div className="space-y-3">
 						{sheets.length > 1 && (
@@ -147,13 +140,17 @@ export function A4ExportDialog({ sheets, initial, onClose }: A4ExportDialogProps
 					</div>
 				</div>
 				<DialogFooter>
-					<Button variant="outline" onClick={onClose} disabled={busy}>
+					<Button variant="outline" onClick={onClose} disabled={pdf.busy}>
 						{t("common.cancel")}
 					</Button>
-					<Button variant="outline" disabled={busy} onClick={() => make((blob) => printPdf(blob))}>
+					<Button
+						variant="outline"
+						disabled={pdf.busy}
+						onClick={() => make((blob) => printPdf(blob))}
+					>
 						{t("coach.print.print")}
 					</Button>
-					<Button disabled={busy} onClick={() => make(downloadPdf)}>
+					<Button disabled={pdf.busy} onClick={() => make(downloadBlob)}>
 						{t("coach.print.download")}
 					</Button>
 				</DialogFooter>

@@ -2,20 +2,12 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { updatePortalConsents } from "@/api/parentPortal";
+import { portalChild } from "../portalFixtures";
 import { PendingConsentsCard } from "./PendingConsentsCard";
 
 vi.mock("@/api/parentPortal", () => ({ updatePortalConsents: vi.fn() }));
 
-const child = {
-	id: "a-1",
-	name: "Rita",
-	photoUrl: null,
-	birthDate: "2016-01-01",
-	archived: false,
-	activities: [],
-	renewable: false,
-	consentsPending: true,
-};
+const child = portalChild({ id: "a-1", name: "Rita", consentsPending: true });
 
 describe("PendingConsentsCard", () => {
 	afterEach(cleanup);
@@ -29,9 +21,9 @@ describe("PendingConsentsCard", () => {
 		const save = screen.getByRole("button", { name: "Aceitar declarações" });
 		expect(save).toBeDisabled();
 		const [cancel, data] = screen.getAllByRole("checkbox");
-		await user.click(cancel);
+		await user.click(cancel!);
 		expect(save).toBeDisabled();
-		await user.click(data);
+		await user.click(data!);
 		await user.click(save);
 
 		await waitFor(() =>

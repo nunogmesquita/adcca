@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AttendanceRow } from "@/api/coachAttendance";
+import { attendanceRow } from "../attendance/attendanceFixtures";
 import { AttendanceRowCard } from "./AttendanceRowCard";
 
 afterEach(() => {
@@ -10,21 +11,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-const base: AttendanceRow = {
-	athleteId: "a1",
-	name: "Ana Reis",
-	jerseyNumber: 7,
-	birthYear: 2013,
-	guest: false,
-	trial: false,
-	status: "PRESENT",
-	saved: false,
-	injured: false,
-	note: null,
-	rpe: null,
-	loadAu: null,
-	wellness: null,
-};
+const base = attendanceRow({ jerseyNumber: 7 });
 
 function show(
 	row: Partial<AttendanceRow> = {},

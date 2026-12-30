@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { apiErrorMessage } from "@/api/http";
 import {
 	markShopRefundDone,
 	recordShopReturn,
@@ -12,8 +11,8 @@ import {
 	ConfirmDialog,
 	DetailField,
 	DetailSection,
-	EditDialog,
 	EmptyState,
+	SectionEditDialog,
 	useSectionEdit,
 } from "@/components/ui";
 import { PaymentInstrumentList } from "@/features/admin/shared/PaymentInstrumentList";
@@ -41,23 +40,10 @@ export function ShopPaymentSection({
 	const { order, payments, refunds, refundable } = detail;
 	const [marking, setMarking] = useState<ShopRefund | null>(null);
 	const back = useSectionEdit(EMPTY_RETURN);
-	const [error, setError] = useState<string | null>(null);
 	const { draft } = back;
 	const amount = Number(draft?.amount.replace(",", "."));
 	const valid = draft !== null && amount > 0 && amount <= refundable && draft.reason.trim() !== "";
 	const canReturn = order.paidAt !== null && order.status !== "CANCELLED" && refundable > 0;
-
-	async function saveReturn(): Promise<boolean> {
-		if (!draft || !valid) return false;
-		setError(null);
-		try {
-			onUpdate(await recordShopReturn(order.id, amount, draft.reason.trim()));
-			return true;
-		} catch (err) {
-			setError(apiErrorMessage(err, t("common.requestError")));
-			return false;
-		}
-	}
 
 	return (
 		<DetailSection
@@ -144,20 +130,16 @@ export function ShopPaymentSection({
 				}}
 				onCancel={() => setMarking(null)}
 			/>
-			<EditDialog
-				open={back.isOpen}
+			<SectionEditDialog
+				edit={back}
 				title={t("admin.equipment.shopOrders.recordReturn")}
 				description={t("admin.equipment.shopOrders.returnHint", { amount: money(refundable) })}
-				dirty={back.dirty}
-				error={error}
-				saveDisabled={!valid}
-				onSave={saveReturn}
-				onClose={() => {
-					back.close();
-					setError(null);
-				}}
+				submitDisabled={!valid}
+				onSave={async ({ reason }) =>
+					onUpdate(await recordShopReturn(order.id, amount, reason.trim()))
+				}
 			>
-				{draft && (
+				{(draft, setDraft) => (
 					<div className="grid gap-4">
 						<Field
 							label={t("admin.equipment.shopOrders.returnAmount")}
@@ -165,7 +147,7 @@ export function ShopPaymentSection({
 							required
 							inputMode="decimal"
 							placeholder="0,00"
-							onChange={(value) => back.setDraft({ ...draft, amount: value })}
+							onChange={(value) => setDraft({ ...draft, amount: value })}
 						/>
 						<Field
 							label={t("admin.equipment.shopOrders.returnReason")}
@@ -173,11 +155,11 @@ export function ShopPaymentSection({
 							required
 							maxLength={500}
 							placeholder={t("admin.equipment.shopOrders.returnReasonPlaceholder")}
-							onChange={(reason) => back.setDraft({ ...draft, reason })}
+							onChange={(reason) => setDraft({ ...draft, reason })}
 						/>
 					</div>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 		</DetailSection>
 	);
 }

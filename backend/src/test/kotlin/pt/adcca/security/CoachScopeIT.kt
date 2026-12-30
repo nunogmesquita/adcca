@@ -1,87 +1,47 @@
 package pt.adcca.security
 
-import java.math.BigDecimal
-import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
-import pt.adcca.IntegrationTestBase
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
-import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
-import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
-import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamRepository
 
 /**
  * The read routes the coach panel shares with admins return only the activities of the teams the
  * coach is on the staff of this season, those teams' athletes and their parents, without government
  * ids or documents.
  */
-class CoachScopeIT : IntegrationTestBase() {
-
-    @Autowired private lateinit var context: WebApplicationContext
-
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-
-    @Autowired private lateinit var coachRepository: CoachRepository
-
-    @Autowired private lateinit var activityRepository: ActivityRepository
-
-    @Autowired private lateinit var parentRepository: ParentRepository
-
-    @Autowired private lateinit var athleteRepository: AthleteRepository
-
-    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
-
-    @Autowired private lateinit var teamRepository: TeamRepository
+class CoachScopeIT : TeamTestSupport() {
 
     @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var ownActivity: Activity
     private lateinit var otherActivity: Activity
     private lateinit var ownAthlete: Athlete
     private lateinit var otherAthlete: Athlete
     private lateinit var coach: Coach
 
-    // With Cognito disabled in tests, the coach is resolved as the first coach with a cognito sub.
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         coach = coachRepository.save(Coach(name = "Scoped Coach").apply { cognitoSub = "scoped-coach-sub" })
-        ownActivity = activityRepository.save(activity("Futsal", coach))
-        otherActivity = activityRepository.save(activity("Xadrez", null))
-        ownAthlete = enrol("Own Athlete", ownActivity)
-        otherAthlete = enrol("Other Athlete", otherActivity)
+        ownActivity = activityRepository.save(activity("PETIZES").also { it.coach = coach })
+        otherActivity = activity("PETIZES", sport = "Xadrez")
+        ownAthlete = withNif(enrol("Own Athlete", ownActivity))
+        otherAthlete = withNif(enrol("Other Athlete", otherActivity))
         teamOf("Own Team", ownActivity, coach, ownAthlete)
     }
+
+    private fun withNif(athlete: Athlete): Athlete = athleteRepository.save(athlete.apply { nif = "111111111" })
 
     @Test
     fun `athlete list only contains the coach's athletes`() {
@@ -96,7 +56,7 @@ class CoachScopeIT : IntegrationTestBase() {
     @Test
     fun `an admin who is also a coach sees only their teams in the coach panel`() {
         mvc.get("/api/v1/admin/athletes") {
-            with(jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN")))
+            with(adminJwt)
             header("X-Panel", "coach")
         }.andExpect {
             status { isOk() }
@@ -107,7 +67,7 @@ class CoachScopeIT : IntegrationTestBase() {
 
     @Test
     fun `the same admin still sees everyone in the admin panel`() {
-        mvc.get("/api/v1/admin/athletes") { with(jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))) }
+        mvc.get("/api/v1/admin/athletes") { with(adminJwt) }
             .andExpect {
                 status { isOk() }
                 jsonPath("$.length()") { value(2) }
@@ -161,12 +121,12 @@ class CoachScopeIT : IntegrationTestBase() {
     @Test
     fun `a coach reads every team of their sport, but lists only their own team's athletes`() {
         val staffCoach = coachRepository.save(Coach(name = "Staff Coach").apply { cognitoSub = "staff-coach-sub" })
-        val shared = activityRepository.save(activity("Futsal", null).apply { level = "INICIADOS" })
+        val shared = activity("INICIADOS")
         val sibling = enrol("Sibling Athlete", shared)
         val mine = enrol("Teammate", shared)
         val teamA = teamOf("Iniciados A", shared, staffCoach, mine)
         val teamB = teamOf("Iniciados B", shared, null, sibling)
-        val volley = activityRepository.save(activity("Voleibol", null).apply { level = "SUB14" })
+        val volley = activity("SUB14", sport = "Voleibol")
         val volleyAthlete = enrol("Volley Athlete", volley)
         val volleyTeam = teamOf("Sub-14", volley, null, volleyAthlete)
 
@@ -196,7 +156,7 @@ class CoachScopeIT : IntegrationTestBase() {
             it.cognitoSub = null
             coachRepository.save(it)
         }
-        val shared = activityRepository.save(activity("Futsal", null).apply { level = "JUVENIS" })
+        val shared = activity("JUVENIS")
         val stays = enrol("Stays", shared)
         val leaves = enrol("Leaves", shared)
         teamOf("Juvenis A", shared, staffCoach, stays).also { team ->
@@ -233,7 +193,7 @@ class CoachScopeIT : IntegrationTestBase() {
 
     @Test
     fun `last season's team counts only when the coach has none this season`() {
-        val old = activityRepository.save(activity("Futsal", null).apply { season = "2025/2026" })
+        val old = activity("PETIZES", season = "2025/2026")
         val former = enrol("Former Player", old)
         val oldTeam = teamOf("Old Team", old, coach, former)
         mvc.get("/api/v1/admin/athletes/${former.id}") { with(coachJwt) }
@@ -250,64 +210,13 @@ class CoachScopeIT : IntegrationTestBase() {
 
     @Test
     fun `admins still see everything`() {
-        val admin = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
-        mvc.get("/api/v1/admin/athletes") { with(admin) }.andExpect {
+        mvc.get("/api/v1/admin/athletes") { with(adminJwt) }.andExpect {
             status { isOk() }
             jsonPath("$.length()") { value(2) }
         }
-        mvc.get("/api/v1/admin/athletes/${otherAthlete.id}") { with(admin) }.andExpect {
+        mvc.get("/api/v1/admin/athletes/${otherAthlete.id}") { with(adminJwt) }.andExpect {
             status { isOk() }
             jsonPath("$.nif") { value("111111111") }
         }
-    }
-
-    private fun activity(sport: String, coach: Coach?) = Activity(
-        sport = sport,
-        level = "PETIZES",
-        season = SEASON,
-        price = BigDecimal("30.00"),
-        location = "Pavilhão",
-        program = "Regular",
-    ).apply { this.coach = coach }
-
-    private fun teamOf(name: String, activity: Activity, staff: Coach?, athlete: Athlete): Team {
-        val team = Team(name = name, activity = activity)
-        if (staff != null) team.coaches.add(staff)
-        teamRepository.saveAndFlush(team)
-        team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, athlete.id!!), team, athlete))
-        return teamRepository.saveAndFlush(team)
-    }
-
-    private fun enrol(name: String, activity: Activity): Athlete {
-        val parent = parentRepository.save(
-            Parent(
-                name = "$name Parent",
-                email = "scope-${System.nanoTime()}@test.com",
-                relation = ParentRelation.MAE,
-                nif = "999999990",
-            ),
-        )
-        val athlete = athleteRepository.save(
-            Athlete(
-                name = name,
-                birthDate = LocalDate.of(2016, 3, 1),
-                gender = Gender.M,
-                parent = parent,
-            ).apply { nif = "111111111" },
-        )
-        val submission = EnrollmentSubmission(
-            athlete = athlete,
-            parent = parent,
-            season = SEASON,
-            consentCancel = true,
-            consentData = true,
-        )
-        submission.enrollments.add(Enrollment(submission = submission, athlete = athlete, activity = activity))
-        submissionRepository.save(submission)
-        return athlete
-    }
-
-    private companion object {
-        const val SEASON = "2026/2027"
     }
 }

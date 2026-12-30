@@ -3,6 +3,7 @@ import { fetchAdminActivities } from "@/api/activities";
 import { weekdayLabel, weekdayShortLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
+import { optionsOf } from "@/utils/portugueseOrder";
 import { AthleteCountBadge } from "../shared/AthleteCountBadge";
 import type { AdminListConfig } from "../shared/useAdminList";
 
@@ -38,43 +39,28 @@ export const activitiesConfig: AdminListConfig<AdminActivity, ActivitySortField>
 			key: "sport",
 			label: t("admin.activities.config.colSport"),
 			placeholder: t("admin.activities.config.filterSportAll"),
-			getOptions: (items) =>
-				[...new Set((items as AdminActivity[]).map((a) => a.sport))]
-					.sort((a, b) => a.localeCompare(b, "pt"))
-					.map((v) => ({ value: v, label: v })),
+			getOptions: (activities) => optionsOf(activities.map((a) => a.sport)),
 		},
 		{
 			key: "coach",
 			label: t("admin.activities.config.colCoach"),
 			placeholder: t("admin.activities.config.filterCoachAll"),
-			getOptions: (items) => {
-				const coaches = new Set<string>();
-				for (const a of items as AdminActivity[]) if (a.coach) coaches.add(a.coach);
-				return [
-					{ value: "__none__", label: t("common.noCoach") },
-					...[...coaches]
-						.sort((a, b) => a.localeCompare(b, "pt"))
-						.map((c) => ({ value: c, label: c })),
-				];
-			},
+			getOptions: (activities) => [
+				{ value: "__none__", label: t("common.noCoach") },
+				...optionsOf(activities.flatMap((a) => a.coach ?? [])),
+			],
 		},
 		{
 			key: "program",
 			label: t("admin.activities.config.colProgram"),
 			placeholder: t("admin.activities.config.filterProgramAll"),
-			getOptions: (items) =>
-				[...new Set((items as AdminActivity[]).map((a) => a.program))]
-					.sort((a, b) => a.localeCompare(b))
-					.map((v) => ({ value: v, label: v })),
+			getOptions: (activities) => optionsOf(activities.map((a) => a.program)),
 		},
 		{
 			key: "location",
 			label: t("admin.activities.config.colLocation"),
 			placeholder: t("admin.activities.config.filterLocationAll"),
-			getOptions: (items) =>
-				[...new Set((items as AdminActivity[]).map((a) => a.location))]
-					.sort((a, b) => a.localeCompare(b, "pt"))
-					.map((v) => ({ value: v, label: v })),
+			getOptions: (activities) => optionsOf(activities.map((a) => a.location)),
 		},
 	],
 	matchesSearch: (a, q) => a.sport.toLowerCase().includes(q) || a.level.toLowerCase().includes(q),

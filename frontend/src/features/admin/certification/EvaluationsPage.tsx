@@ -5,7 +5,6 @@ import {
 	fetchEvaluations,
 	type PlayerEvaluation,
 	saveEvaluations,
-	type TeamEvaluations,
 } from "@/api/certification";
 import {
 	Alert,
@@ -17,7 +16,10 @@ import {
 	SegmentedControl,
 } from "@/components/ui";
 import { showSuccess } from "@/components/ui/SuccessToast";
+import { useAction } from "@/hooks/useAction";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { PlayerEvaluationRow } from "./components/PlayerEvaluationRow";
 import { NOT_EVALUATED, TRAITS } from "./traits";
 
@@ -29,26 +31,15 @@ const ROUNDS: readonly EvaluationRound[] = [1, 2];
 /** The behaviour evaluation of a team, twice a season. Only the direction fills it in and sees it. */
 export function EvaluationsPage() {
 	const { teamId = "" } = useParams();
-	const [team, setTeam] = useState<TeamEvaluations | null>(null);
+	const {
+		data: team,
+		status,
+		error: loadError,
+		setData: setTeam,
+	} = useAsync(() => fetchEvaluations(teamId), [teamId]);
 	const [round, setRound] = useState<EvaluationRound>(1);
 	const [changes, setChanges] = useState<Changes>(NO_CHANGES);
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		let current = true;
-		fetchEvaluations(teamId)
-			.then((loaded) => current && setTeam(loaded))
-			.catch((err) => {
-				if (!current) return;
-				setError(
-					err instanceof Error ? err.message : t("admin.certification.evaluation.errorLoad"),
-				);
-			});
-		return () => {
-			current = false;
-		};
-	}, [teamId]);
+	const saving = useAction(t("admin.certification.evaluation.errorSave"));
 
 	const dirty = ROUNDS.some((r) => Object.keys(changes[r]).length > 0);
 	// Closing the tab with a squad half rated would lose it all.
@@ -59,10 +50,8 @@ export function EvaluationsPage() {
 		return () => window.removeEventListener("beforeunload", warn);
 	}, [dirty]);
 
-	const save = async () => {
-		setSaving(true);
-		setError(null);
-		try {
+	const save = () =>
+		saving.run(async () => {
 			for (const r of ROUNDS) {
 				const players = Object.entries(changes[r]).map(([athleteId, evaluation]) => ({
 					athleteId,
@@ -73,12 +62,7 @@ export function EvaluationsPage() {
 				setChanges((before) => ({ ...before, [r]: {} }));
 			}
 			showSuccess();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.certification.evaluation.errorSave"));
-		} finally {
-			setSaving(false);
-		}
-	};
+		});
 
 	const traits = TRAITS.filter((trait) => trait !== "performance" || team?.withPerformance);
 	return (
@@ -94,8 +78,11 @@ export function EvaluationsPage() {
 					})
 				}
 			/>
-			{error && <Alert>{error}</Alert>}
-			{!team && !error && <LoadingState />}
+			{status === "error" && (
+				<Alert>{errorMessage(loadError, t("admin.certification.evaluation.errorLoad"))}</Alert>
+			)}
+			{saving.error && <Alert>{saving.error}</Alert>}
+			{status === "loading" && <LoadingState />}
 			{team?.players.length === 0 && (
 				<EmptyState message={t("admin.certification.evaluation.empty")} />
 			)}
@@ -120,7 +107,7 @@ export function EvaluationsPage() {
 								player={player}
 								traits={traits}
 								value={changes[round][player.athleteId] ?? player.rounds[round] ?? NOT_EVALUATED}
-								disabled={saving}
+								disabled={saving.busy}
 								onChange={(value) =>
 									setChanges((before) => ({
 										...before,
@@ -141,7 +128,7 @@ export function EvaluationsPage() {
 						)}
 						<Button
 							disabled={!dirty}
-							loading={saving}
+							loading={saving.busy}
 							loadingText={t("admin.certification.evaluation.saving")}
 							onClick={save}
 						>

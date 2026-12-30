@@ -47,16 +47,10 @@ class PublicSubmitterResolver(
             throw BadRequestException(Messages.PARENT_DATA_REQUIRED)
         }
         val verifiedEmail = parentEnrollmentGuard.requireVerifiedFormEmail(verificationToken, parentEmail)
+        // The summer forms don't ask for the relation; OUTRO is neutral and admins can correct it.
         val parent = parentService.findOrCreateForVerifiedSubmission(
-            verifiedEmail = verifiedEmail,
-            name = parentName,
-            phone = parentPhone,
-            nif = null,
-            cc = null,
-            ccValidity = null,
-            // The summer forms don't ask for the relation; OUTRO is neutral and admins can correct it.
-            relation = ParentRelation.OUTRO,
-            whatsAppConsent = false,
+            verifiedEmail,
+            ParentDetails(parentName, parentPhone, relation = ParentRelation.OUTRO),
         )
         return PublicSubmitter(parentId = parent.id!!, athleteId = null)
     }

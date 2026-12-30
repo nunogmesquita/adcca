@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 /** Which summer camp a refund is for. */
 export type CampKind = "FERIAS" | "COLONIAS";
@@ -21,12 +21,8 @@ export interface CampRefund {
 
 /** Refunds still to make by hand: all, one camp's, or one edition's. */
 export async function fetchCampRefunds(kind?: CampKind, editionId?: string): Promise<CampRefund[]> {
-	const params = new URLSearchParams();
-	if (kind) params.set("kind", kind);
-	if (editionId) params.set("editionId", editionId);
-	const qs = params.toString();
 	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/camp-refunds${qs ? `?${qs}` : ""}`,
+		withQuery(`${API_BASE_URL}/api/v1/admin/camp-refunds`, { kind, editionId }),
 	);
 	return response.json();
 }

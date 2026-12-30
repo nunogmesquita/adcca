@@ -1,14 +1,8 @@
 import type { TeamCalendar } from "@/api/coachCalendar";
 import { fetchWeekPlan, type SeasonPlan } from "@/api/coachPlan";
 import { t } from "@/i18n";
-import { formatMonth } from "@/utils/dateUtils";
-
-const dayMonth = new Intl.DateTimeFormat("pt-PT", {
-	day: "numeric",
-	month: "short",
-	timeZone: "UTC",
-});
-const formatDayMonth = (day: string) => dayMonth.format(new Date(`${day}T00:00:00Z`));
+import { formatDayMonth, formatMonth } from "@/utils/dateUtils";
+import { slug } from "@/utils/pdfUtils";
 
 import {
 	addDays,
@@ -39,8 +33,6 @@ interface PlanSheetsInput {
 	readonly suggest: boolean;
 }
 
-const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-
 /** The week's sheet needs what happened before it: the last result. */
 function lastResult(events: TeamCalendar["events"], monday: string): string | null {
 	const last = events
@@ -67,7 +59,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 	const { settings, events, blackouts } = calendar;
 	const week = (monday: string) => weekNumber(settings.trainingStart, monday);
 	const weekLabel = (monday: string) =>
-		`${t("coach.yearPlan.weekTitle", { number: String(week(monday)) })}, ${formatDayMonth(monday)} a ${formatDayMonth(addDays(monday, 6))}`;
+		`${t("coach.yearPlan.weekTitle", { number: String(week(monday)) })}, ${formatDayMonth(monday, "short")} a ${formatDayMonth(addDays(monday, 6), "short")}`;
 	const months = monthsBetween(settings.trainingStart, settings.trainingEnd);
 	const focusMonday = startOfWeek(focus);
 	const focusMonth = monthKey(focus);

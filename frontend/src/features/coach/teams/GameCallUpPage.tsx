@@ -15,13 +15,14 @@ import {
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { useOnline } from "@/hooks/useOnline";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
+import { printPdf } from "@/utils/pdfUtils";
 import { shortName } from "@/utils/shortName";
 import { type CallUpDraft, copyFrom, isDirty, toDraft, toInput } from "../attendance/callUpDraft";
 import { callUpMessage, canSendCallUp } from "../attendance/callUpMessage";
 import { canSharePdf, saveCallUpAndOpen, shareCallUp } from "../attendance/shareCallUp";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
 import { CallUpEditor } from "../components/CallUpEditor";
-import { printPdf } from "../print/a4Output";
 import { callUpPdf } from "../print/callUpSheet";
 import { useGame } from "./GameContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -64,7 +65,7 @@ export function GameCallUpPage() {
 				setDraft(initial);
 			})
 			.catch((err) => {
-				if (!cancelled) setError(err instanceof Error ? err.message : t("coach.callUp.errorLoad"));
+				if (!cancelled) setError(errorMessage(err, t("coach.callUp.errorLoad")));
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);
@@ -100,7 +101,7 @@ export function GameCallUpPage() {
 			setDraft(nextDraft);
 			setJustSaved(true);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.callUp.errorSave"));
+			setError(errorMessage(err, t("coach.callUp.errorSave")));
 		} finally {
 			setSaving(false);
 		}
@@ -172,7 +173,7 @@ export function GameCallUpPage() {
 									setDraft(copyFrom(draft, await fetchCallUp(teamId, other.id)));
 									setJustSaved(false);
 								} catch (err) {
-									setError(err instanceof Error ? err.message : t("coach.callUp.errorLoad"));
+									setError(errorMessage(err, t("coach.callUp.errorLoad")));
 								} finally {
 									setCopying(false);
 								}
@@ -267,7 +268,7 @@ export function GameCallUpPage() {
 					/>
 					{(pdf || !sendError) && (
 						<p className="flex items-center gap-2 border border-border px-3 py-2.5 text-sm text-on-surface">
-							<Icon name={ICONS.document} size={20} className="text-primary" />
+							<Icon name={ICONS.document} className="text-primary" />
 							<span className="min-w-0 break-words">{pdf?.name ?? t("coach.print.making")}</span>
 						</p>
 					)}

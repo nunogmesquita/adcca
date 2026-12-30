@@ -1,18 +1,30 @@
-import { useState } from "react";
 import { type PortalAthlete, updatePortalAthlete } from "@/api/parentPortal";
-import { CcValidityWarning, Field, IdDocumentFields, SelectField } from "@/components/form";
-import { EditDialog } from "@/components/ui";
-import { SCHOOL_YEARS } from "@/data/constants";
-import { t } from "@/i18n";
-import { type IdDocumentType, validateIdDocument } from "@/utils/idDocuments";
 import {
-	validationMessages as msg,
+	Field,
+	GenderField,
+	IdDocumentFields,
+	NifField,
+	PhoneField,
+	SelectField,
+	ZipCodeField,
+} from "@/components/form";
+import { EditDialog } from "@/components/ui";
+import { SCHOOL_YEAR_OPTIONS } from "@/data/constants";
+import { t } from "@/i18n";
+import {
+	idDocumentCheck,
+	idDocumentDraft,
+	idDocumentOnFile,
+	idDocumentRequest,
+} from "@/utils/idDocuments";
+import {
+	formProblem,
 	validateNif,
 	validatePhone,
 	validateZipCode,
 	yesterdayIso,
 } from "@/utils/validation";
-import { useSaveState } from "./useSaveState";
+import { usePortalForm } from "./usePortalForm";
 
 interface ChildEditDialogProps {
 	child: PortalAthlete;
@@ -22,156 +34,109 @@ interface ChildEditDialogProps {
 
 /** A child's personal data, as the parent may change it. */
 export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditDialogProps>) {
-	const [initial] = useState(() => ({
+	const { form, change, saving, dialog } = usePortalForm(() => ({
 		name: child.name,
 		birthDate: child.birthDate,
 		gender: child.gender,
 		schoolYear: child.schoolYear ?? "",
 		nif: child.nif ?? "",
-		cc: child.cc ?? "",
-		idDocumentType: child.idDocumentType ?? ("CITIZEN_CARD" as IdDocumentType),
-		ccValidity: child.ccValidity ?? "",
+		...idDocumentDraft(child),
 		address: child.address ?? "",
 		zipCode: child.zipCode ?? "",
 		city: child.city ?? "",
 		phone: child.phone ?? "",
 	}));
-	const [form, setForm] = useState(initial);
-	const [invalid, setInvalid] = useState(false);
-	const save = useSaveState();
-	const documentOnFile = child.cc
-		? { type: child.idDocumentType ?? "CITIZEN_CARD", number: child.cc }
-		: null;
-	const set = (field: keyof typeof form) => (value: string) =>
-		setForm((f) => ({ ...f, [field]: value }));
+	const documentOnFile = idDocumentOnFile(child);
 
-	async function submit(): Promise<boolean> {
-		const checks: [string, (v: string) => boolean][] = [
-			[form.phone, validatePhone],
-			[form.nif, validateNif],
-			[form.cc, (v) => validateIdDocument(form.idDocumentType, v, documentOnFile)],
-			[form.zipCode, validateZipCode],
-		];
-		const hasErrors = !form.name.trim() || checks.some(([v, ok]) => v && !ok(v));
-		setInvalid(hasErrors);
-		if (hasErrors) return false;
-		const blank = (v: string) => v.trim() || null;
-		const ok = await save.run(() =>
+	const problem = () =>
+		formProblem(
+			[form.name, form.birthDate],
+			[
+				[form.phone, validatePhone],
+				[form.nif, validateNif],
+				idDocumentCheck(form, documentOnFile),
+				[form.zipCode, validateZipCode],
+			],
+		);
+
+	async function save() {
+		const filled = (text: string) => text.trim() || undefined;
+		await saving(
 			updatePortalAthlete(child.id, {
 				version: child.version,
 				name: form.name,
 				birthDate: form.birthDate,
 				gender: form.gender,
-				schoolYear: blank(form.schoolYear),
-				nif: blank(form.nif),
-				cc: blank(form.cc),
-				idDocumentType: form.idDocumentType,
-				ccValidity: blank(form.ccValidity),
-				address: blank(form.address),
-				zipCode: blank(form.zipCode),
-				city: blank(form.city),
-				phone: blank(form.phone),
+				schoolYear: filled(form.schoolYear),
+				nif: filled(form.nif),
+				...idDocumentRequest(form),
+				address: filled(form.address),
+				zipCode: filled(form.zipCode),
+				city: filled(form.city),
+				phone: filled(form.phone),
 			}),
 		);
-		if (ok) onSaved();
-		return ok;
+		onSaved();
 	}
 
 	return (
 		<EditDialog
-			open
 			title={t("parent.edit.editChild", { name: child.name.split(" ")[0] ?? child.name })}
-			dirty={JSON.stringify(form) !== JSON.stringify(initial)}
-			error={invalid ? msg.formHasErrors : save.error}
-			saveDisabled={save.stale}
-			onSave={submit}
+			check={problem}
+			onSave={save}
 			onClose={onClose}
+			{...dialog}
 		>
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field
 					label={t("parent.fields.name")}
 					value={form.name}
-					onChange={set("name")}
+					onChange={(name) => change({ name })}
 					required
 					colSpan={2}
 				/>
 				<Field
 					label={t("parent.fields.birthDate")}
 					value={form.birthDate}
-					onChange={set("birthDate")}
+					onChange={(birthDate) => change({ birthDate })}
 					type="date"
 					required
 					max={yesterdayIso()}
 					hint={t("parent.edit.birthDateHint")}
 				/>
-				<SelectField
-					label={t("parent.fields.gender")}
-					value={form.gender}
-					onChange={set("gender")}
-					options={[
-						{ value: "M", label: t("data.genders.M") },
-						{ value: "F", label: t("data.genders.F") },
-					]}
-				/>
+				<GenderField value={form.gender} onChange={(gender) => change({ gender })} />
 				<SelectField
 					label={t("parent.fields.schoolYear")}
 					value={form.schoolYear}
-					onChange={set("schoolYear")}
+					onChange={(schoolYear) => change({ schoolYear })}
 					nullable
-					options={SCHOOL_YEARS.map((y) => ({ value: y.key, label: y.label }))}
+					options={SCHOOL_YEAR_OPTIONS}
 				/>
-				<Field
-					label={t("parent.fields.phone")}
+				<PhoneField
 					value={form.phone}
-					onChange={set("phone")}
-					digitsOnly
-					maxLength={9}
-					validate={validatePhone}
-					errorMessage={msg.invalidPhone}
+					onChange={(phone) => change({ phone })}
 					autoComplete="tel-national"
 				/>
-				<Field
-					label={t("parent.fields.nif")}
-					value={form.nif}
-					onChange={set("nif")}
-					digitsOnly
-					maxLength={9}
-					validate={validateNif}
-					errorMessage={msg.invalidNif}
-				/>
+				<NifField value={form.nif} onChange={(nif) => change({ nif })} />
 				<IdDocumentFields
 					name="child-document"
-					type={form.idDocumentType}
-					number={form.cc}
-					onTypeChange={(idDocumentType) => setForm((f) => ({ ...f, idDocumentType }))}
-					onNumberChange={set("cc")}
+					value={form}
+					onChange={change}
 					original={documentOnFile}
 					typeClassName="sm:col-span-2"
 				/>
-				<div>
-					<Field
-						label={t("components.idDocument.validityLabel")}
-						value={form.ccValidity}
-						onChange={set("ccValidity")}
-						type="date"
-					/>
-					<CcValidityWarning ccValidity={form.ccValidity || null} />
-				</div>
 				<Field
 					label={t("parent.fields.address")}
 					value={form.address}
-					onChange={set("address")}
+					onChange={(address) => change({ address })}
 					colSpan={2}
 				/>
+				<ZipCodeField value={form.zipCode} onChange={(zipCode) => change({ zipCode })} />
 				<Field
-					label={t("parent.fields.zipCode")}
-					value={form.zipCode}
-					onChange={set("zipCode")}
-					zipCode
-					validate={validateZipCode}
-					errorMessage={msg.invalidZipCode}
+					label={t("parent.fields.city")}
+					value={form.city}
+					onChange={(city) => change({ city })}
 				/>
-				<Field label={t("parent.fields.city")} value={form.city} onChange={set("city")} />
 			</div>
 		</EditDialog>
 	);

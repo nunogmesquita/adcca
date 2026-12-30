@@ -1,10 +1,5 @@
-import { useEffect, useState } from "react";
-import {
-	fetchInvoicesToSettle,
-	type InvoiceToSettle,
-	settleCancelledEnrollment,
-} from "@/api/adminNotifications";
-import { apiErrorMessage } from "@/api/http";
+import { useState } from "react";
+import { fetchInvoicesToSettle, settleCancelledEnrollment } from "@/api/adminNotifications";
 import {
 	type InvoiceChoices,
 	InvoiceDecisionFields,
@@ -12,8 +7,8 @@ import {
 	invoiceChoicesValid,
 	toInvoiceAdjustments,
 } from "@/components/form";
-import { Button, LoadingState } from "@/components/ui";
-import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { FormDialog, LoadError, LoadingState } from "@/components/ui";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 
 interface SettleInvoicesDialogProps {
@@ -35,72 +30,40 @@ export function SettleInvoicesDialog({
 	onClose,
 	onSettled,
 }: Readonly<SettleInvoicesDialogProps>) {
-	const [invoices, setInvoices] = useState<InvoiceToSettle[] | null>(null);
-	const [choices, setChoices] = useState<InvoiceChoices>({});
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		fetchInvoicesToSettle(enrollmentId)
-			.then((pending) => {
-				setInvoices(pending);
-				setChoices(initialInvoiceChoices(pending));
-			})
-			.catch(() => setError(t("admin.notifications.settle.error")));
-	}, [enrollmentId]);
-
-	const amountsValid = invoiceChoicesValid(choices);
-
-	async function handleConfirm() {
-		if (!invoices) return;
-		setSaving(true);
-		setError(null);
-		try {
-			await settleCancelledEnrollment(enrollmentId, toInvoiceAdjustments(invoices, choices));
-			onSettled();
-		} catch (err) {
-			setError(apiErrorMessage(err, t("admin.notifications.settle.error")));
-			setSaving(false);
-		}
-	}
+	const {
+		data: invoices,
+		status,
+		reload,
+	} = useAsync(() => fetchInvoicesToSettle(enrollmentId), [enrollmentId]);
+	const [changed, setChanged] = useState<InvoiceChoices | null>(null);
+	const choices = changed ?? initialInvoiceChoices(invoices ?? []);
 
 	return (
-		<Dialog
-			open
-			onClose={onClose}
+		<FormDialog
 			title={t("admin.notifications.settle.title", { name: athleteName })}
-			maxWidth="max-w-lg"
+			submitLabel={t("admin.notifications.settle.confirm")}
+			submittingLabel={t("common.processing")}
+			submitDisabled={!invoices?.length || !invoiceChoicesValid(choices)}
+			onSubmit={async () => {
+				await settleCancelledEnrollment(
+					enrollmentId,
+					toInvoiceAdjustments(invoices ?? [], choices),
+				);
+				onSettled();
+			}}
+			onClose={onClose}
 		>
-			<div className="space-y-4">
-				<p className="text-sm text-text-light">
-					{t("admin.notifications.settle.intro", { activity })}
-				</p>
-				{invoices === null && !error && <LoadingState />}
-				{invoices?.length === 0 && (
-					<p className="text-sm text-text-light">{t("admin.notifications.settle.none")}</p>
-				)}
-				{invoices && invoices.length > 0 && (
-					<InvoiceDecisionFields invoices={invoices} choices={choices} onChange={setChoices} />
-				)}
-				{error && (
-					<p role="alert" className="text-sm text-status-danger-text">
-						{error}
-					</p>
-				)}
-			</div>
-			<DialogFooter>
-				<Button variant="outline" onClick={onClose} disabled={saving}>
-					{t("common.cancel")}
-				</Button>
-				<Button
-					onClick={handleConfirm}
-					loading={saving}
-					loadingText={t("common.processing")}
-					disabled={!invoices || invoices.length === 0 || !amountsValid}
-				>
-					{t("admin.notifications.settle.confirm")}
-				</Button>
-			</DialogFooter>
-		</Dialog>
+			<p className="text-sm text-text-light">
+				{t("admin.notifications.settle.intro", { activity })}
+			</p>
+			{status === "loading" && <LoadingState />}
+			{status === "error" && <LoadError message={t("common.loadError")} onRetry={reload} />}
+			{invoices?.length === 0 && (
+				<p className="text-sm text-text-light">{t("admin.notifications.settle.none")}</p>
+			)}
+			{invoices && invoices.length > 0 && (
+				<InvoiceDecisionFields invoices={invoices} choices={choices} onChange={setChanged} />
+			)}
+		</FormDialog>
 	);
 }

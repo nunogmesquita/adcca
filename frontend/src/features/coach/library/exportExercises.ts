@@ -16,10 +16,7 @@ export async function exportExercises(ids: readonly string[]) {
 	const sheet = await pdfSheet(false, await a4Assets());
 	exerciseSheet(sheet, { exercises, pictures });
 	const [only] = exercises;
-	const name =
-		exercises.length === 1 && only
-			? safeName(only.name.normalize("NFD").replace(/\p{M}/gu, ""))
-			: "";
+	const name = exercises.length === 1 && only ? safeName(only.name) : "";
 	downloadBlob(sheet.blob(), `${name || t("coach.library.pdf.file")}.pdf`);
 }
 

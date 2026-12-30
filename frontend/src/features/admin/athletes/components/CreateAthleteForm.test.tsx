@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CreateAthleteForm } from "./CreateAthleteForm";
@@ -9,11 +9,9 @@ vi.mock("@/api/coaches", () => ({
 	]),
 }));
 
-const api = vi.hoisted(() => ({ createAthlete: vi.fn() }));
+const api = vi.hoisted(() => ({ createAthlete: vi.fn(), searchAthletesAdmin: vi.fn() }));
 const upload = vi.hoisted(() => ({ uploadStagedDocuments: vi.fn() }));
-vi.mock("@/api/admin.ts", () => api);
-const athletes = vi.hoisted(() => ({ searchAthletesAdmin: vi.fn() }));
-vi.mock("@/api/athletes", () => athletes);
+vi.mock("@/api/athletes", () => api);
 vi.mock("@/features/admin/shared/uploadStagedDocuments", () => upload);
 
 const cc = new File(["x"], "cc.pdf", { type: "application/pdf" });
@@ -29,10 +27,18 @@ afterEach(() => {
 	cleanup();
 });
 
-/** Skips the browser's required-field check, which is not what these tests are about. */
+/** Fills in what the form requires, then sends it. */
 async function submit() {
-	const form = document.querySelector("form") as HTMLFormElement;
-	form.noValidate = true;
+	const [athlete, guardian] = ["Atleta", "Encarregado de educação"].map((title) =>
+		within(screen.getByRole("heading", { name: title }).parentElement as HTMLElement),
+	) as [ReturnType<typeof within>, ReturnType<typeof within>];
+	const fill = (field: HTMLElement, value: string) =>
+		fireEvent.change(field, { target: { value } });
+	fill(athlete.getByLabelText(/^Nome/), "Ana Costa");
+	fill(athlete.getByLabelText(/^Data de nascimento/), "2016-03-04");
+	fill(athlete.getByLabelText(/^Género/), "F");
+	fill(guardian.getByLabelText(/^Nome/), "Rui Costa");
+	fill(guardian.getByLabelText(/^Email/), "rui@example.pt");
 	return userEvent.click(screen.getByRole("button", { name: "Criar atleta" }));
 }
 
@@ -64,7 +70,7 @@ describe("CreateAthleteForm", () => {
 	});
 
 	it("shows the photo of a sibling picked from the search", async () => {
-		athletes.searchAthletesAdmin.mockResolvedValue([
+		api.searchAthletesAdmin.mockResolvedValue([
 			{
 				id: "s1",
 				name: "Vicente Ramos",
@@ -74,7 +80,7 @@ describe("CreateAthleteForm", () => {
 		]);
 		render(<CreateAthleteForm onSave={vi.fn()} onCancel={vi.fn()} />);
 
-		await userEvent.type(screen.getByPlaceholderText("Pesquisar por nome do atleta"), "vice");
+		await userEvent.type(screen.getByPlaceholderText("Pesquisar por nome do atleta ou EE"), "vice");
 		await userEvent.click(await screen.findByText("Vicente Ramos"));
 
 		const chip = screen.getByText("Vicente Ramos").closest("div")?.parentElement as HTMLElement;
@@ -106,7 +112,7 @@ describe("CreateAthleteForm", () => {
 		await submit();
 
 		await waitFor(() => expect(api.createAthlete).toHaveBeenCalledTimes(1));
-		expect(api.createAthlete.mock.calls[0][0].coachId).toBe("c1");
+		expect(api.createAthlete.mock.calls[0]![0].coachId).toBe("c1");
 	});
 
 	it("sends no coach when none was chosen", async () => {
@@ -115,7 +121,7 @@ describe("CreateAthleteForm", () => {
 		await submit();
 
 		await waitFor(() => expect(api.createAthlete).toHaveBeenCalledTimes(1));
-		expect(api.createAthlete.mock.calls[0][0].coachId).toBeUndefined();
+		expect(api.createAthlete.mock.calls[0]![0].coachId).toBeUndefined();
 	});
 
 	it("uploads nothing when no file was chosen", async () => {

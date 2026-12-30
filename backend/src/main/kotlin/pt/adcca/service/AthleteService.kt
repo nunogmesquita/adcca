@@ -27,7 +27,6 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
@@ -42,6 +41,7 @@ class AthleteService(
     private val enrollmentRepository: EnrollmentRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val parentRepository: ParentRepository,
+    private val parentService: ParentService,
     private val monthlyFeeService: MonthlyFeeService,
     private val coachChildRule: CoachChildRule,
     private val settingsService: SettingsService,
@@ -54,16 +54,19 @@ class AthleteService(
     private val coachFamilyService: CoachFamilyService,
 ) {
 
-    /** Admin typeahead: active athletes whose name holds every word of [query], in any order. */
+    /**
+     * Admin typeahead: active athletes whose name, or whose guardian's, holds every word of [query],
+     * in any order. The ones found by their own name come first.
+     */
     @Transactional(readOnly = true)
     fun searchByName(query: String): List<AthleteSearchResult> {
         val trimmed = query.trim()
         if (trimmed.length < MIN_SEARCH_LENGTH) return emptyList()
         val words = NameSearch.words(trimmed)
-        val found = athleteRepository.findAllActive()
-            .filter { NameSearch.matches(words, it.name) }
-            .sortedBy { it.name }
-            .take(MAX_SEARCH_RESULTS)
+        val (byName, others) = athleteRepository.findAllActive().sortedBy { it.name }
+            .partition { NameSearch.matches(words, it.name) }
+        val byGuardian = others.asSequence().filter { NameSearch.matches(words, it.parent.name) }
+        val found = (byName.asSequence() + byGuardian).take(MAX_SEARCH_RESULTS).toList()
         val photos = documentService.getPhotoUrls(EntityType.ATHLETE, found.map { it.id!! })
         return found.map {
             AthleteSearchResult(
@@ -72,6 +75,7 @@ class AthleteService(
                 birthDate = it.birthDate,
                 gender = it.gender,
                 photoUrl = photos[it.id],
+                parentName = it.parent.name,
             )
         }
     }
@@ -383,7 +387,7 @@ class AthleteService(
 
         if (request.parent != null) {
             val parentBefore = FamilyFields.of(athlete.parent)
-            ParentFieldUpdater.apply(athlete.parent, request.parent!!)
+            request.parent!!.applyTo(athlete.parent)
             parentRepository.save(athlete.parent)
             familyChangeLog.recordEdit(
                 athlete.parent.id!!,
@@ -405,13 +409,7 @@ class AthleteService(
         } else {
             val parentData = request.parent
                 ?: throw BadRequestException(Messages.PARENT_DATA_REQUIRED)
-            val parent = Parent(
-                name = parentData.name.trim(),
-                email = parentData.email.trim().lowercase(),
-                relation = ParentRelation.valueOf(parentData.relation),
-            )
-            ParentFieldUpdater.apply(parent, parentData)
-            parentRepository.save(parent)
+            parentService.createParentEntity(parentData)
         }
 
         val athlete = Athlete(

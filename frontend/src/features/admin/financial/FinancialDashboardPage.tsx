@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchSeasons } from "@/api/admin";
 import {
 	type FinancialDashboard,
 	type FinancialPeriod,
 	fetchFinancialDashboard,
 	fetchFinancialReportPdf,
 } from "@/api/dashboard";
-import { apiErrorMessage } from "@/api/http";
+import { fetchSeasons } from "@/api/seasons";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
 import { Button, LoadError, LoadingState, PageHeader } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { pt, t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { money } from "@/utils/money";
-import { downloadBlob, printPdfBlob } from "@/utils/pdfUtils";
+import { downloadBlob, printPdf } from "@/utils/pdfUtils";
 import { DashboardCards } from "./components/DashboardCards";
 import { FinancialReportExportDialog } from "./components/FinancialReportExportDialog";
+import { MetricCard } from "./components/MetricCard";
 import { PeriodFilter } from "./components/PeriodFilter";
 import { SportBreakdown } from "./components/SportBreakdown";
 import { TopDebtors } from "./components/TopDebtors";
@@ -52,7 +53,7 @@ export function FinancialDashboardPage() {
 		const seasonArg = period === "BY_SEASON" ? season : undefined;
 		fetchFinancialDashboard(period, from, to, seasonArg)
 			.then(setData)
-			.catch((err) => setError(err.message))
+			.catch((err) => setError(errorMessage(err, t("common.loadError"))))
 			.finally(() => setLoading(false));
 	}, [period, customFrom, customTo, season]);
 
@@ -80,10 +81,10 @@ export function FinancialDashboardPage() {
 			if (mode === "download") {
 				downloadBlob(blob, "relatorio-financeiro.pdf");
 			} else {
-				printPdfBlob(blob);
+				printPdf(blob);
 			}
 		} catch (err) {
-			setError(apiErrorMessage(err, t("admin.financial.report.error")));
+			setError(errorMessage(err, t("admin.financial.report.error")));
 		} finally {
 			setReportBusy(null);
 		}
@@ -260,27 +261,6 @@ export function FinancialDashboardPage() {
 				customTo={customTo}
 				season={season}
 			/>
-		</div>
-	);
-}
-
-// --- Helper components ---
-
-function MetricCard({
-	label,
-	value,
-	accent,
-}: Readonly<{ label: string; value: string; accent?: "red" | "green" }>) {
-	const colors: Record<string, string> = {
-		red: "text-primary",
-		green: "text-status-success-text",
-	};
-	const accentColor = accent ? colors[accent] : "text-on-surface";
-
-	return (
-		<div className="rounded-lg border border-border bg-surface p-4">
-			<p className="text-xs font-medium text-text-light">{label}</p>
-			<p className={`mt-1 text-lg font-semibold ${accentColor}`}>{value}</p>
 		</div>
 	);
 }

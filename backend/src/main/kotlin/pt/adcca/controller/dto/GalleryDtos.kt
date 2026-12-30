@@ -30,7 +30,6 @@ data class GalleryAlbumResponse(
     val coverUrl: String?,
     val createdByName: String?,
     val createdAt: Instant,
-    val canManage: Boolean,
 )
 
 data class GalleryItemResponse(

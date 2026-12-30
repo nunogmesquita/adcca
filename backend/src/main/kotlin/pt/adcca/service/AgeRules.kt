@@ -7,25 +7,20 @@ import pt.adcca.model.enums.Nivel
 /** How much of the planning a team must fill in: from U13 it counts, at U11 it is optional. */
 enum class PlanningNeed { NONE, OPTIONAL, REQUIRED }
 
-/** The effort scale a team asks of its players: pictures at U11, numbers from U13. */
-enum class EffortScale { NONE, OMNI, CR10 }
-
 /**
- * What a futsal team of an escalão records and shows, the one place these age rules live. The frontend
- * reads them from the team, so the two can't disagree.
+ * What a futsal team of an escalão records and shows, the one place these age rules live. The rest of
+ * the app, and the frontend, read them through [TeamFeatures].
  */
 data class AgeRules(
     val ageBand: AgeBand,
     /** Exercises and sessions tagged with princípios. Below U11, attendance and minutes only. */
     val tagging: Boolean,
     val planning: PlanningNeed,
-    val effortScale: EffortScale,
     /** Weekly load and week change. */
     val loadNumbers: Boolean,
     val wellness: Boolean,
     val positions: Boolean,
     val tactics: Boolean,
-    val goalkeeperEvents: Boolean,
     /** Leaderboards, top scorers and win percentage, hidden from the youngest. */
     val competitiveStats: Boolean,
     /** The test battery of the escalão, by metric code; other tests stay available. */
@@ -40,16 +35,10 @@ data class AgeRules(
                 band == AgeBand.U11 -> PlanningNeed.OPTIONAL
                 else -> PlanningNeed.NONE
             },
-            effortScale = when {
-                band >= AgeBand.U13 -> EffortScale.CR10
-                band == AgeBand.U11 -> EffortScale.OMNI
-                else -> EffortScale.NONE
-            },
             loadNumbers = band >= AgeBand.U15,
             wellness = band >= AgeBand.U15,
             positions = band >= AgeBand.U15,
             tactics = band >= AgeBand.U13,
-            goalkeeperEvents = band >= AgeBand.U13,
             competitiveStats = band >= AgeBand.U13,
             fitnessTests = FitnessBattery.of(band),
         )

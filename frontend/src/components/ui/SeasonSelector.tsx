@@ -1,17 +1,13 @@
-import type { Season } from "@/api/admin.ts";
+import type { SeasonSelection } from "@/hooks/useSeasonSelection";
 import { t } from "@/i18n";
 
-interface SeasonSelectorProps {
-	seasons: Season[];
-	selected: string;
-	onSelect: (season: string) => void;
-}
-
-export function SeasonSelector({ seasons, selected, onSelect }: Readonly<SeasonSelectorProps>) {
+/** The choice of season on a page that shows one at a time. */
+export function SeasonSelector({ season }: Readonly<{ season: SeasonSelection }>) {
+	const { seasons, selectedSeason: selected, setSelectedSeason } = season;
 	return (
 		<select
 			value={selected}
-			onChange={(e) => onSelect(e.target.value)}
+			onChange={(e) => setSelectedSeason(e.target.value)}
 			className="form-input w-auto"
 			aria-label={t("admin.shared.seasonSelector")}
 		>

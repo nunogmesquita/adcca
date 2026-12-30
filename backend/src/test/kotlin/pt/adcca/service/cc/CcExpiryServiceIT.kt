@@ -48,8 +48,7 @@ class CcExpiryServiceIT : IntegrationTestBase() {
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var parentRepository: pt.adcca.repository.ParentRepository
 
-    // Payment day 31 keeps the after-commit catch-up billing from generating invoices (see
-    // DuplicateReviewRecordingIT).
+    // Payment day 31: a sign-up is billed at once only when the tests run on a 31st.
     @MockitoBean private lateinit var settingsService: SettingsService
 
     /** Mid-season: the cutoff is today + 60 days (13 December 2026). */
@@ -58,24 +57,19 @@ class CcExpiryServiceIT : IntegrationTestBase() {
     @BeforeEach
     fun setup() {
         whenever(settingsService.getSettings()).thenReturn(AssociationSettings(paymentDayOfMonth = 31))
-        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
-        val season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }
-        season.isActive = true
-        seasonRepository.saveAndFlush(season)
-        if (activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES").isEmpty()) {
-            activityRepository.save(
-                Activity(
-                    sport = "Futsal",
-                    level = "PETIZES",
-                    season = "2026/2027",
-                    price = BigDecimal("30.00"),
-                    location = "Pavilhão",
-                    program = "Regular",
-                    birthYears = listOf(2016, 2017),
-                    schoolYears = listOf("ANO_4", "ANO_5"),
-                ),
-            )
-        }
+        seasonRepository.saveAndFlush(Season(name = "2026/2027", isActive = true))
+        activityRepository.save(
+            Activity(
+                sport = "Futsal",
+                level = "PETIZES",
+                season = "2026/2027",
+                price = BigDecimal("30.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = listOf(2016, 2017),
+                schoolYears = listOf("ANO_4", "ANO_5"),
+            ),
+        )
     }
 
     private fun enroll(ccValidity: LocalDate?): UUID = UUID.fromString(

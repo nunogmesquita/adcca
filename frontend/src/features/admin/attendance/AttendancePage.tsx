@@ -12,6 +12,7 @@ import { PeriodStepper } from "@/features/coach/components/PeriodStepper";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { TrainingDays } from "./components/TrainingDays";
 
 const VIEWS = ["semana", "por-marcar"] as const;
@@ -105,9 +106,7 @@ export function AttendancePage() {
 				)}
 				{shown.status === "loading" && <LoadingState />}
 				{shown.status === "error" && (
-					<Alert>
-						{shown.error instanceof Error ? shown.error.message : t("coach.attendance.errorLoad")}
-					</Alert>
+					<Alert>{errorMessage(shown.error, t("coach.attendance.errorLoad"))}</Alert>
 				)}
 				{shown.status === "ready" && trainings.length === 0 && (
 					<EmptyState variant="card" message={t(emptyMessage(view, sport))} />

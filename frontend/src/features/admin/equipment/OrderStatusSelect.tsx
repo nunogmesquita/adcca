@@ -1,8 +1,6 @@
 import { StatusBadge } from "@/components/ui";
-import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
-
-const STATUSES = ["PENDING", "AWAITING", "PARTIALLY_DELIVERED", "COMPLETED", "CANCELLED"] as const;
+import { orderStatusOptions } from "./orderLists";
 
 interface OrderStatusSelectProps {
 	status: string;
@@ -29,13 +27,13 @@ export function OrderStatusSelect({
 				className="form-input min-w-0 flex-1 sm:w-auto sm:flex-none"
 				aria-label={t("admin.equipment.orderLabel")}
 			>
-				{STATUSES.map((value) => (
+				{orderStatusOptions.map(({ value, label }) => (
 					<option
 						key={value}
 						value={value}
 						disabled={value === "PARTIALLY_DELIVERED" || (hasDeliveries && value !== "COMPLETED")}
 					>
-						{statusLabel("equipmentOrder", value)}
+						{label}
 					</option>
 				))}
 			</select>

@@ -16,6 +16,10 @@ const member: TeamStaffMember = {
 		{ function: "FISIOTERAPEUTA", label: null },
 		{ function: "OUTRO", label: "Scout" },
 	],
+	roles: [
+		{ function: "FISIOTERAPEUTA", label: null },
+		{ function: "OUTRO", label: "Scout" },
+	],
 };
 
 function show(overrides: { isSelf?: boolean; member?: TeamStaffMember } = {}) {

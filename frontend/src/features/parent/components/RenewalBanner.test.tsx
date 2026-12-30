@@ -1,19 +1,12 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
-import type { PortalChildSummary } from "@/api/parentPortal";
+import { portalChild } from "../portalFixtures";
 import { RenewalBanner } from "./RenewalBanner";
 
 afterEach(cleanup);
 
-const child = (id: string, name: string): PortalChildSummary => ({
-	id,
-	name,
-	birthDate: "2016-03-03",
-	archived: false,
-	activities: [],
-	renewable: true,
-});
+const child = (id: string, name: string) => portalChild({ id, name, renewable: true });
 
 describe("RenewalBanner", () => {
 	it("offers to renew each child without an enrolment, from the portal", () => {

@@ -1,3 +1,4 @@
+import { slug } from "@/utils/pdfUtils";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
 
@@ -142,14 +143,8 @@ export async function deleteLetterTemplate(id: string): Promise<void> {
 
 /** `assunto-AAAA-MM-DD.pdf`, ASCII only, like the server's name for it. */
 export function letterFileName(subject: string | null, date: string): string {
-	const slug =
-		(subject ?? "")
-			.normalize("NFD")
-			.replace(/\p{M}+/gu, "")
-			.toLowerCase()
-			.replace(/[^a-z0-9]+/g, "-")
-			.replace(/^-+|-+$/g, "")
-			.slice(0, 80)
-			.replace(/-+$/, "") || "oficio";
-	return `${slug}-${date}.pdf`;
+	const name = slug(subject ?? "")
+		.slice(0, 80)
+		.replace(/-$/, "");
+	return `${name || "oficio"}-${date}.pdf`;
 }

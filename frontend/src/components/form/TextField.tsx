@@ -5,8 +5,6 @@ interface TextFieldProps
 	readonly label: string;
 	readonly value: string;
 	readonly onChange: (value: string) => void;
-	/** Classes for the wrapper. */
-	readonly className?: string;
 	/** Extra classes for the input, e.g. a wide-tracked code. */
 	readonly inputClassName?: string;
 }
@@ -19,7 +17,6 @@ export function TextField({
 	label,
 	value,
 	onChange,
-	className,
 	inputClassName,
 	id,
 	...input
@@ -27,7 +24,7 @@ export function TextField({
 	const generated = useId();
 	const inputId = id ?? generated;
 	return (
-		<div className={className}>
+		<div>
 			<label className="text-label mb-1 block text-on-surface-variant" htmlFor={inputId}>
 				{label}
 			</label>

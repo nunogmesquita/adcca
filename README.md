@@ -36,7 +36,7 @@ cd frontend && npm install && npm run dev
 ## Tests
 
 ```bash
-cd frontend && npm run lint && npm test
+cd frontend && npm run lint && npm run typecheck && npm test
 cd backend && mvn clean verify    # needs Docker
 ```
 

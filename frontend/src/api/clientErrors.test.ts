@@ -10,7 +10,7 @@ describe("sendClientError", () => {
 
 		await sendClientError({ message: "boom", source: "boundary", path: "/inscricoes" });
 
-		const [url, init] = fetchMock.mock.calls[0];
+		const [url, init] = fetchMock.mock.calls[0]!;
 		expect(url).toMatch(/\/api\/v1\/client-errors$/);
 		expect(init.method).toBe("POST");
 		expect(init.keepalive).toBe(true);

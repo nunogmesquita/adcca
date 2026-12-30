@@ -57,12 +57,14 @@ import pt.adcca.controller.dto.FeriasPaymentPreviewResponse
 import pt.adcca.service.FeriasCalendar
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
+import pt.adcca.service.ParentDetails
 import pt.adcca.service.ParentService
 import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.PublicSubmitterResolver
 import pt.adcca.service.identity.AthleteMatchService
 import pt.adcca.service.identity.MatchTier
 import pt.adcca.service.SeasonService
+import pt.adcca.service.trimToNull
 
 @RestController
 @RequestMapping("/api/v1")
@@ -425,7 +427,7 @@ class FeriasDesportivasController(
     private fun refuseRepeatedChildren(request: PublicFeriasDesportivasEnrollmentRequest, athleteNif: String?) {
         val siblings = request.siblings.orEmpty()
         if (siblings.isEmpty()) return
-        val nifs = listOfNotNull(request.childNif?.trim()?.ifBlank { null } ?: athleteNif) +
+        val nifs = listOfNotNull(request.childNif.trimToNull() ?: athleteNif) +
             siblings.map { it.childNif.trim() }
         val children = listOf(request.childName to request.childBirthDate) +
             siblings.map { it.childName to it.childBirthDate }
@@ -549,14 +551,8 @@ class FeriasDesportivasController(
             ?: throw BadRequestException(Messages.PARENT_DATA_REQUIRED)
         // An EE who already exists is reused as they are: the admin form never overwrites their data.
         return parentService.findOrCreateForVerifiedSubmission(
-            verifiedEmail = email,
-            name = name,
-            phone = parentPhone,
-            nif = null,
-            cc = null,
-            ccValidity = null,
-            relation = ParentRelation.OUTRO,
-            whatsAppConsent = false,
+            email,
+            ParentDetails(name, parentPhone, relation = ParentRelation.OUTRO),
         ).id!!
     }
 

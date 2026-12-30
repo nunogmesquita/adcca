@@ -1,49 +1,17 @@
-import { useEffect, useState } from "react";
-import {
-	fetchSchedulesContent,
-	SCHEDULES_CONTENT_FALLBACK,
-	type SchedulesContentResponse,
-} from "../api/client";
+import { fetchSchedulesContent, type SchedulesContentResponse } from "@/api/client";
+import { sharedRequest, useSharedRequest } from "./useSharedRequest";
 
-let cachedContent: SchedulesContentResponse | null = null;
-let fetchPromise: Promise<SchedulesContentResponse> | null = null;
+/** Shown until the club's own arrives, and if it can't be read. */
+const FALLBACK: SchedulesContentResponse = {
+	siblingDiscount: 20,
+	multiActivityDiscount: 20,
+	infoItems: ["Adapt. Meio Aquático — Bebés: Obrigatória a presença de um adulto na piscina."],
+};
 
-/**
- * Returns the admin-managed schedules page content (discount percentages and
- * free-text info items). Falls back to static defaults if the request fails
- * (fetchSchedulesContent already handles that), and caches the result
- * globally so only one request is made per session. The fallback is shown but never cached, so
- * a failed request does not pin the default discounts for the rest of the session.
- */
-export function useSchedulesContent(): { content: SchedulesContentResponse; loading: boolean } {
-	const [content, setContent] = useState<SchedulesContentResponse>(
-		cachedContent ?? SCHEDULES_CONTENT_FALLBACK,
-	);
-	const [loading, setLoading] = useState(cachedContent === null);
+const schedulesContent = sharedRequest(() => fetchSchedulesContent());
 
-	useEffect(() => {
-		if (cachedContent) {
-			setContent(cachedContent);
-			setLoading(false);
-			return;
-		}
-
-		let cancelled = false;
-		fetchPromise ??= fetchSchedulesContent().then((data) => {
-			if (data === SCHEDULES_CONTENT_FALLBACK) fetchPromise = null;
-			else cachedContent = data;
-			return data;
-		});
-
-		fetchPromise.then((data) => {
-			if (cancelled) return;
-			setContent(data);
-			setLoading(false);
-		});
-		return () => {
-			cancelled = true;
-		};
-	}, []);
-
-	return { content, loading };
+/** What the club writes on the schedules page: the discount percentages and the notes. */
+export function useSchedulesContent() {
+	const { data, loading } = useSharedRequest(schedulesContent);
+	return { content: data ?? FALLBACK, loading };
 }

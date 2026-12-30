@@ -55,7 +55,7 @@ export function ParentGalleryPage() {
 									</span>
 								</span>
 								{team.newCount > 0 && (
-									<Badge variant="primary" className="shrink-0">
+									<Badge className="shrink-0">
 										{t("gallery.parent.new", { count: team.newCount })}
 									</Badge>
 								)}

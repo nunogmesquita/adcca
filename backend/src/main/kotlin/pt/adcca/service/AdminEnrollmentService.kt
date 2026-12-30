@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.AdminParentRequest
 import pt.adcca.controller.dto.AthleteAdminResponse
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSelectionAdmin
@@ -21,7 +22,6 @@ import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.ParentChangeActor
-import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
@@ -30,7 +30,6 @@ import pt.adcca.repository.SportRepository
 import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
 import pt.adcca.service.familychanges.SubmissionSnapshot
-import pt.adcca.service.identity.setIdDocument
 import pt.adcca.service.identity.toIdentity
 
 @Service
@@ -78,7 +77,7 @@ class AdminEnrollmentService(
         athlete = athlete,
         parent = parent,
         season = season,
-        observations = request.observations?.trim()?.ifBlank { null },
+        observations = request.observations.trimToNull(),
     ).also { submission ->
         // The club enrols only with the cancellation and data consents in hand, so they are recorded as
         // given (PAPER: taken by the club, not on a form). Image use is the admin's tick: a refusal
@@ -100,17 +99,7 @@ class AdminEnrollmentService(
         val existing = request.athleteId?.let { id ->
             athleteRepository.findById(id).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
         }
-        val parent = existing?.parent ?: parentService.findOrCreate(
-            email = request.parent.email,
-            name = request.parent.name,
-            phone = request.parent.phone,
-            nif = request.parent.nif,
-            cc = request.parent.cc,
-            ccValidity = request.parent.ccValidity,
-            relation = ParentRelation.valueOf(request.parent.relation),
-            whatsAppConsent = request.parent.whatsAppConsent,
-            idDocumentType = request.parent.idDocumentType,
-        )
+        val parent = existing?.parent ?: guardianOf(request.parent)
         val athlete = if (existing != null) {
             // An existing athlete gets the new activities only: no second record, nothing to dedupe.
             requireNotAlreadyEnrolled(existing, season, request.selections)
@@ -159,6 +148,19 @@ class AdminEnrollmentService(
         return mapToAdminResponse(saved)
     }
 
+    /**
+     * The guardian of a new athlete. One already on file (same email) takes what was typed and keeps the
+     * rest: a field left blank or a consent left unticked changes nothing.
+     */
+    private fun guardianOf(typed: AdminParentRequest): Parent {
+        val onFile = parentRepository.findByEmailIncludingDeleted(typed.email.trim().lowercase()).orElse(null)
+            ?: return parentService.findOrCreate(typed.email, typed.toDetails())
+        val before = FamilyFields.of(onFile)
+        val parent = parentService.findOrCreate(typed.email, typed.toDetails().keeping(onFile))
+        familyChangeLog.recordEdit(parent.id!!, null, ParentChangeActor.ADMIN, before, FamilyFields.of(parent))
+        return parent
+    }
+
     private fun requireNotAlreadyEnrolled(
         athlete: Athlete,
         season: String,
@@ -200,21 +202,14 @@ class AdminEnrollmentService(
         // Update parent
         val parent = submission.parent
         val parentBefore = FamilyFields.of(parent)
-        parent.name = request.parent.name.trim()
-        parent.email = request.parent.email.trim().lowercase()
-        parent.phone = request.parent.phone
-        parent.nif = request.parent.nif?.ifBlank { null }
-        parent.setIdDocument(request.parent.idDocumentType, request.parent.cc)
-        parent.ccValidity = request.parent.ccValidity
-        parent.relation = ParentRelation.valueOf(request.parent.relation)
-        parent.whatsAppConsent = request.parent.whatsAppConsent
+        request.parent.applyTo(parent)
         parentRepository.save(parent)
         familyChangeLog.recordEdit(parent.id!!, null, ParentChangeActor.ADMIN, parentBefore, FamilyFields.of(parent))
 
         // Update submission fields
-        submission.observations = request.observations?.trim()?.ifBlank { null }
+        submission.observations = request.observations.trimToNull()
 
-        val diff = replaceEnrollments(submission, athlete, request.selections)
+        val diff = applySelections(submission, athlete, request.selections)
 
         val saved = enrollmentSubmissionRepository.save(submission)
 
@@ -245,35 +240,27 @@ class AdminEnrollmentService(
     }
 
     /**
-     * Replaces the submission's enrollments with [selections], preserving the status of selections
-     * the athlete already had (so an edit never re-runs a capacity check against the athlete's own
-     * existing seat). Returns the (addedLabels, removedLabels) diff for change notification.
+     * Makes the submission's enrollments the ones in [selections]. Those the athlete keeps are left as
+     * they are, with their seat, start date, fee and invoices; the others go, and the new ones are added.
      */
-    private fun replaceEnrollments(
+    private fun applySelections(
         submission: EnrollmentSubmission,
         athlete: Athlete,
         selections: List<pt.adcca.controller.dto.AdminEnrollmentSelectionRequest>,
     ): EnrollmentDiff {
-        val priorStatusBySelection = submission.enrollments.associate {
-            (it.activity.sport to it.activity.level) to it.status
-        }
         val oldKeys = submission.enrollments.map { it.activity.sport to it.activity.level }.toSet()
         val newKeys = selections.map { it.sport to it.level }.toSet()
         val addedKeys = newKeys - oldKeys
-        val addedLabels = addedKeys.map { "${it.first} - ${it.second}" }
-        val removedLabels = (oldKeys - newKeys).map { "${it.first} - ${it.second}" }
 
-        submission.enrollments.clear()
-        val newEnrollments = selections.map { sel ->
-            val priorStatus = priorStatusBySelection[sel.sport to sel.level]
-            if (priorStatus != null) {
-                buildEnrollmentWithStatus(submission, athlete, sel.sport, sel.level, submission.season, priorStatus)
-            } else {
-                buildEnrollment(submission, athlete, sel.sport, sel.level, submission.season)
-            }
-        }
-        submission.enrollments.addAll(newEnrollments)
-        return EnrollmentDiff(addedLabels = addedLabels, removedLabels = removedLabels, addedKeys = addedKeys)
+        submission.enrollments.removeIf { (it.activity.sport to it.activity.level) !in newKeys }
+        submission.enrollments.addAll(
+            addedKeys.map { (sport, level) -> buildEnrollment(submission, athlete, sport, level, submission.season) },
+        )
+        return EnrollmentDiff(
+            addedLabels = addedKeys.map { "${it.first} - ${it.second}" },
+            removedLabels = (oldKeys - newKeys).map { "${it.first} - ${it.second}" },
+            addedKeys = addedKeys,
+        )
     }
 
     private data class EnrollmentDiff(
@@ -342,30 +329,6 @@ class AdminEnrollmentService(
         )
     }
 
-    /** Rebuilds an enrollment for an existing selection, keeping its previously resolved [status]. */
-    private fun buildEnrollmentWithStatus(
-        submission: EnrollmentSubmission,
-        athlete: Athlete,
-        sport: String,
-        level: String,
-        season: String,
-        status: EnrollmentStatus,
-    ): Enrollment {
-        val activity = activityRepository.findBySeasonAndSportAndLevel(
-            season = season,
-            sport = sport,
-            level = level,
-        ).firstOrNull()
-            ?: throw BadRequestException(Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sport, level, season))
-        return Enrollment(
-            submission = submission,
-            athlete = athlete,
-            activity = activity,
-            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now(clock)),
-            status = status,
-        )
-    }
-
     private fun mapToAdminResponse(submission: EnrollmentSubmission): EnrollmentSubmissionAdminResponse {
         val athlete = submission.athlete
         return EnrollmentSubmissionAdminResponse(
@@ -380,6 +343,7 @@ class AdminEnrollmentService(
                 nif = athlete.nif,
                 cc = athlete.cc,
                 idDocumentType = athlete.idDocumentType,
+                ccValidity = athlete.ccValidity?.toString(),
                 address = athlete.address,
                 zipCode = athlete.zipCode,
                 city = athlete.city,

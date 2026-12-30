@@ -30,11 +30,6 @@ if (!frontendUrl) {
 	throw new Error("frontendUrl context is required (see cdk.json)");
 }
 
-// Optional overrides (cdk.json or -c): extra CORS origins and the SES sender/recipient.
-const corsAllowedOrigins = (app.node.tryGetContext("corsAllowedOrigins") as string | undefined) ?? frontendUrl;
-const emailSender = app.node.tryGetContext("emailSender") as string | undefined;
-const emailContactRecipient = app.node.tryGetContext("emailContactRecipient") as string | undefined;
-
 const auth = new AuthStack(app, "AdccaAuth", { env, frontendUrl });
 
 const database = new DatabaseStack(app, "AdccaDatabase", {
@@ -53,9 +48,7 @@ new BackendStack(app, "AdccaBackend", {
 	userPool: auth.userPool,
 	userPoolClient: auth.userPoolClient,
 	documentsBucket: storage.documentsBucket,
-	corsAllowedOrigins,
-	emailSender,
-	emailContactRecipient,
+	frontendUrl,
 });
 
 // The API origin the SPA calls; the frontend's CSP allows it.
@@ -69,7 +62,4 @@ new BudgetStack(app, "AdccaBudget", { env });
 
 new SecurityStack(app, "AdccaSecurity", { env });
 
-// CI/CD: GitHub OIDC provider + deploy role. Override the OIDC subject prefix via:
-// cdk deploy AdccaCicd -c githubSubjectPrefix=repo:owner@<id>/name@<id>
-const githubSubjectPrefix = app.node.tryGetContext("githubSubjectPrefix") as string | undefined;
-new CicdStack(app, "AdccaCicd", { env, githubSubjectPrefix, distribution: frontend.distribution });
+new CicdStack(app, "AdccaCicd", { env, distribution: frontend.distribution });

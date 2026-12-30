@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
-import { type Exercise, fetchExercise } from "@/api/coachLibrary";
+import { fetchExercise } from "@/api/coachLibrary";
 import { Alert, LoadingState } from "@/components/ui";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { FUTSAL } from "@/utils/sportRules";
 import { LibraryExerciseEditor } from "./LibraryExerciseEditor";
 
@@ -16,26 +17,14 @@ export function ExercisePage() {
 	const copyOf = params.get("copia");
 	const isNew = exerciseId === "novo";
 	const source = isNew ? copyOf : (exerciseId ?? null);
-	const [loaded, setLoaded] = useState<{ id: string; exercise: Exercise } | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const { data, status, error } = useAsync(
+		() => fetchExercise(source as string),
+		[source],
+		source !== null,
+	);
 
-	useEffect(() => {
-		if (!source) return;
-		let cancelled = false;
-		setError(null);
-		fetchExercise(source)
-			.then((exercise) => !cancelled && setLoaded({ id: source, exercise }))
-			.catch(
-				(err) =>
-					!cancelled && setError(err instanceof Error ? err.message : t("coach.library.errorLoad")),
-			);
-		return () => {
-			cancelled = true;
-		};
-	}, [source]);
-
-	if (error) return <Alert>{error}</Alert>;
-	const found = source && loaded?.id === source ? loaded.exercise : null;
+	if (status === "error") return <Alert>{errorMessage(error, t("coach.library.errorLoad"))}</Alert>;
+	const found = data?.id === source ? data : null;
 	if (source && !found) return <LoadingState />;
 	return (
 		<LibraryExerciseEditor

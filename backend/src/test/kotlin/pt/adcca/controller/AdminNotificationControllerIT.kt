@@ -48,7 +48,6 @@ class AdminNotificationControllerIT : IntegrationTestBase() {
 
     @Test
     fun `lists strong-ID duplicates before near misses and counts them in the badge`() {
-        duplicateReviewRepository.deleteAll()
         val nearMiss = review(DuplicateMatchType.NEAR_MISS)
         val confident = review(DuplicateMatchType.CONFIDENT)
 
@@ -69,18 +68,13 @@ class AdminNotificationControllerIT : IntegrationTestBase() {
 
     @Test
     fun `lists waitlisted enrollments of the active season with their place in the queue`() {
-        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
-        val season = seasonRepository.findByName("2026/2027")
-            .orElseGet { seasonRepository.saveAndFlush(pt.adcca.model.Season(name = "2026/2027")) }
-        season.isActive = true
-        seasonRepository.saveAndFlush(season)
+        activeSeason()
         val activity = activityRepository.saveAndFlush(
             pt.adcca.model.Activity(
                 sport = "Futsal", level = "Lotado", season = "2026/2027",
                 price = java.math.BigDecimal("30.00"), location = "Pav",
             ),
         )
-        duplicateReviewRepository.deleteAll()
         listOf("First", "Second").forEach { name ->
             val a = athlete(name)
             val submission = submissionRepository.saveAndFlush(
@@ -143,17 +137,12 @@ class AdminNotificationControllerIT : IntegrationTestBase() {
     @Autowired private lateinit var itemRepository: pt.adcca.repository.EquipmentItemRepository
 
     private fun activeSeason() {
-        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
-        val season = seasonRepository.findByName("2026/2027")
-            .orElseGet { seasonRepository.saveAndFlush(pt.adcca.model.Season(name = "2026/2027")) }
-        season.isActive = true
-        seasonRepository.saveAndFlush(season)
+        seasonRepository.saveAndFlush(pt.adcca.model.Season(name = "2026/2027", isActive = true))
     }
 
     @Test
     fun `flags a cancelled enrollment that still carries issued charges until it is settled`() {
         activeSeason()
-        duplicateReviewRepository.deleteAll()
         val a = athlete("Removida")
         val activity = activityRepository.saveAndFlush(
             pt.adcca.model.Activity(
@@ -251,7 +240,6 @@ class AdminNotificationControllerIT : IntegrationTestBase() {
 
     @Test
     fun `lists athletes a parent archived, recent ones only, without counting them in the badge`() {
-        duplicateReviewRepository.deleteAll()
         val recent = athlete("Arquivada").apply {
             deletedAt = java.time.Instant.now().minus(java.time.Duration.ofDays(3))
             archivedReason = pt.adcca.model.ArchivedReason.PARENT_REMOVED_ACTIVITIES
@@ -271,7 +259,6 @@ class AdminNotificationControllerIT : IntegrationTestBase() {
 
     @Test
     fun `flags a kit priced above the sum of its items`() {
-        duplicateReviewRepository.deleteAll()
         val item = itemRepository.saveAndFlush(
             pt.adcca.model.EquipmentItem(name = "Camisola", category = "Kit", price = java.math.BigDecimal("25.00")),
         )

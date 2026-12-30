@@ -1,4 +1,4 @@
-import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
 
 /**
@@ -40,6 +40,7 @@ interface BulkDeleteDialogProps {
 	onCancel: () => void;
 }
 
+/** Asks before the selected rows are deleted, archived or have their enrolments cancelled. */
 export function BulkDeleteDialog({
 	count,
 	entityLabel,
@@ -47,24 +48,15 @@ export function BulkDeleteDialog({
 	onConfirm,
 	onCancel,
 }: Readonly<BulkDeleteDialogProps>) {
+	const texts = BULK_REMOVE_TEXTS[kind];
 	return (
-		<Dialog
+		<ConfirmDialog
 			open
-			onClose={onCancel}
-			title={t(BULK_REMOVE_TEXTS[kind].title, { entity: entityLabel })}
-			maxWidth="max-w-md"
-		>
-			<p className="text-sm text-text-light">
-				{t(BULK_REMOVE_TEXTS[kind].message, { count: String(count), entity: entityLabel })}
-			</p>
-			<DialogFooter>
-				<Button variant="outline" onClick={onCancel}>
-					{t("common.cancel")}
-				</Button>
-				<Button variant="destructive" onClick={onConfirm}>
-					{t(BULK_REMOVE_TEXTS[kind].confirm)}
-				</Button>
-			</DialogFooter>
-		</Dialog>
+			title={t(texts.title, { entity: entityLabel })}
+			message={t(texts.message, { count: String(count), entity: entityLabel })}
+			confirmLabel={t(texts.confirm)}
+			onConfirm={onConfirm}
+			onCancel={onCancel}
+		/>
 	);
 }

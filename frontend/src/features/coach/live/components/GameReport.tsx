@@ -147,7 +147,7 @@ export function GameReport({
 								</p>
 								<div className="flex flex-wrap gap-1.5">
 									{failed.map(({ code, count }) => (
-										<Badge key={code} variant="primary">
+										<Badge key={code}>
 											{principle(code)}, {count}
 										</Badge>
 									))}

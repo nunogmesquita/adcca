@@ -85,7 +85,7 @@ export function AttendanceStatusPicker({
 								}`}
 							>
 								{t(`coach.attendance.status.${status}`)}
-								{status === value && <Icon name="check" size={20} />}
+								{status === value && <Icon name="check" />}
 							</button>
 						</li>
 					))}

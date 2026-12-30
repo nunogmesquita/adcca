@@ -4,18 +4,11 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Coach
 import pt.adcca.model.DiagramFrame
@@ -26,14 +19,10 @@ import pt.adcca.repository.TacticalMoveRepository
 /** The library of tactical moves over HTTP: drawings checked, overwrite rights, copies and versions. */
 class TacticalMoveIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var moveRepository: TacticalMoveRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var other: Coach
-
-    private val coachJwt = jwt().jwt { it.subject("moves-sub") }.authorities(SimpleGrantedAuthority("ROLE_COACH"))
 
     private val step = """
         {"view":"FULL","note":"Passe longo","items":[
@@ -50,11 +39,6 @@ class TacticalMoveIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
         coachRepository.save(Coach(name = "Moves Me").apply { cognitoSub = "moves-sub" })
         other = coachRepository.save(Coach(name = "Moves Other"))
     }

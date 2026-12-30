@@ -6,7 +6,7 @@ import { LinkCoachChildDialog } from "./LinkCoachChildDialog";
 const api = vi.hoisted(() => ({ linkCoachChild: vi.fn() }));
 vi.mock("@/api/coachFamily", () => api);
 
-const athlete = { id: "a1", name: "Tiago" };
+const athlete = { id: "a1", name: "Tiago", gender: "M" };
 const coach = { id: "c1", name: "Rui Sá", kind: "COACH" as const };
 
 beforeEach(() => {

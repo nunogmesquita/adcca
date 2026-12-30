@@ -57,19 +57,8 @@ describe("ErrorBoundary", () => {
 		);
 
 		expect(onError).toHaveBeenCalledTimes(1);
-		expect(onError.mock.calls[0][0]).toEqual(new Error("relatado"));
-		expect(onError.mock.calls[0][1]).toHaveProperty("componentStack");
-	});
-
-	it("shows a custom fallback instead of the default", () => {
-		renderBoundary(
-			<ErrorBoundary fallback={<p>plano B</p>}>
-				<Boom />
-			</ErrorBoundary>,
-		);
-
-		expect(screen.getByText("plano B")).toBeInTheDocument();
-		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(onError.mock.calls[0]![0]).toEqual(new Error("relatado"));
+		expect(onError.mock.calls[0]![1]).toHaveProperty("componentStack");
 	});
 
 	it("tries its children again when the reset key changes", () => {

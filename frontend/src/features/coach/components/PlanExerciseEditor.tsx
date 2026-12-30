@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createExercise, type ExerciseInput, updateExercise } from "@/api/coachLibrary";
 import { Icon } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { ExerciseEditor } from "../library/ExerciseEditor";
 import {
@@ -53,8 +54,7 @@ export function PlanExerciseEditor({
 }: PlanExerciseEditorProps) {
 	const readOnly = useReadOnly();
 	const [pending, setPending] = useState<{ input: ExerciseInput; url: string | null } | null>(null);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("coach.library.errorSave"));
 	const source = exercise?.sourceExerciseId ?? null;
 
 	// It takes the place of the plan, which was scrolled to the exercise.
@@ -83,7 +83,7 @@ export function PlanExerciseEditor({
 		const before = toExerciseInput(toExerciseForm(exercise.content));
 		if (sameExercise(input, before)) return onSave(exercise);
 		if (source && !sameExercise(toTemplate(input), toTemplate(before))) {
-			setError(null);
+			saving.setError(null);
 			return setPending({ input, url });
 		}
 		keep(input, url, null);
@@ -93,18 +93,13 @@ export function PlanExerciseEditor({
 		if (!pending) return;
 		const { input, url } = pending;
 		if (choice === "THIS_ONLY" || !source) return keep(input, url, null);
-		setBusy(true);
-		setError(null);
-		try {
+		await saving.run(async () => {
 			const saved =
 				choice === "UPDATE_LIBRARY"
 					? await updateExercise(source, toTemplate(input))
 					: await inLibrary(input);
 			keep(input, url, saved);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.library.errorSave"));
-			setBusy(false);
-		}
+		});
 	};
 
 	const purpose = adding ? "addTitle" : exercise ? "editTitle" : "newTitle";
@@ -135,8 +130,8 @@ export function PlanExerciseEditor({
 			/>
 			{pending && (
 				<SaveChoiceDialog
-					busy={busy}
-					error={error}
+					busy={saving.busy}
+					error={saving.error}
 					onChoose={(choice) => void choose(choice)}
 					onCancel={() => setPending(null)}
 				/>

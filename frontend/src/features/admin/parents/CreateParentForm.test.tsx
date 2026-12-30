@@ -1,12 +1,12 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ParentDetail } from "@/api/admin.ts";
+import type { ParentDetail } from "@/api/parents";
 import { CreateParentForm } from "./CreateParentForm";
 
-const api = vi.hoisted(() => ({ createParent: vi.fn(), updateParent: vi.fn() }));
+const api = vi.hoisted(() => ({ createParent: vi.fn() }));
 const upload = vi.hoisted(() => ({ uploadStagedDocuments: vi.fn() }));
-vi.mock("@/api/admin.ts", () => api);
+vi.mock("@/api/parents", () => api);
 vi.mock("@/features/admin/shared/uploadStagedDocuments", () => upload);
 
 const saved = { id: "p1", name: "Ana" } as ParentDetail;
@@ -15,7 +15,6 @@ const LABEL = "Documento de identificação do encarregado de educação";
 
 beforeEach(() => {
 	api.createParent.mockReset().mockResolvedValue(saved);
-	api.updateParent.mockReset().mockResolvedValue(saved);
 	upload.uploadStagedDocuments.mockReset().mockResolvedValue([]);
 });
 
@@ -72,11 +71,5 @@ describe("CreateParentForm", () => {
 
 		expect(onSave).toHaveBeenCalledWith(saved);
 		expect(api.createParent).toHaveBeenCalledTimes(1);
-	});
-
-	it("offers no CC when editing", () => {
-		render(<CreateParentForm initial={saved} onSave={vi.fn()} onCancel={vi.fn()} />);
-
-		expect(screen.queryByLabelText(LABEL)).toBeNull();
 	});
 });

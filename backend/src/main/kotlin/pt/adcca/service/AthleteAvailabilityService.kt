@@ -10,6 +10,7 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 
 /** Whether an athlete is injured, and how much of this season's training they attended. */
 @Service
@@ -36,7 +37,7 @@ class AthleteAvailabilityService(
 
     /** This season's recorded trainings, in every team of the athlete; those as a guest don't count. */
     private fun attendance(athleteId: UUID, scope: HistoryScope): AttendanceStatsResponse {
-        val season = seasonRepository.findByIsActiveTrue().map { it.name }.orElse(null)
+        val season = seasonRepository.findActiveName()
         val rows = attendanceRepository.findByAthleteId(athleteId).filter { !it.guest }
         val teamOf = eventRepository.findAllById(rows.map { it.eventId }).associate { it.id!! to it.teamId }
         val seasonOf = teamRepository.findAllById(teamOf.values.toSet()).associate { it.id!! to it.activity.season }

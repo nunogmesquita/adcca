@@ -12,6 +12,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.findActiveName
 
 /**
  * Finds athletes whose CC (Cartão de Cidadão) has expired or will expire soon, so an admin can ask
@@ -43,9 +44,9 @@ class CcExpiryService(
     /** Same rule and order as [findExpiring], for the technical team. */
     @Transactional(readOnly = true)
     fun findExpiringTeam(today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID)): List<TeamCcExpiry> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
-        val cutoff = minOf(seasonEndDate(season.name, SEASON_END, today), today.plusDays(WARNING_DAYS))
-        return coachRepository.findOnSeasonWithCcValidityBefore(cutoff, season.name)
+        val season = seasonRepository.findActiveName() ?: return emptyList()
+        val cutoff = minOf(seasonEndDate(season, SEASON_END, today), today.plusDays(WARNING_DAYS))
+        return coachRepository.findOnSeasonWithCcValidityBefore(cutoff, season)
             .map { TeamCcExpiry(it, statusOf(it.ccValidity!!, today)) }
             .sortedWith(compareBy<TeamCcExpiry> { it.status.ordinal }.thenBy { it.coach.ccValidity })
     }
@@ -67,8 +68,8 @@ class CcExpiryService(
 
     /** The active season's end, or the next 31 July without one, capped at [WARNING_DAYS] from [today]. */
     private fun cutoff(today: LocalDate): LocalDate {
-        val seasonEnd = seasonRepository.findByIsActiveTrue().orElse(null)
-            ?.let { seasonEndDate(it.name, SEASON_END, today) }
+        val seasonEnd = seasonRepository.findActiveName()
+            ?.let { seasonEndDate(it, SEASON_END, today) }
             ?: nextSeasonEnd(today, SEASON_END)
         return minOf(seasonEnd, today.plusDays(WARNING_DAYS))
     }

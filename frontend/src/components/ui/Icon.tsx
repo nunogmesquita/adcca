@@ -62,8 +62,6 @@ export const ICONS = {
 	favourite: "star",
 } as const;
 
-export type IconConcept = keyof typeof ICONS;
-
 interface IconProps {
 	/** A Material Symbols name; prefer `ICONS.<concept>`. */
 	name: string;

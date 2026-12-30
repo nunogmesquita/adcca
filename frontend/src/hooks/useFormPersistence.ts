@@ -2,90 +2,52 @@ import { useCallback, useEffect, useRef } from "react";
 
 const DEBOUNCE_MS = 500;
 
-// Drafts hold the family's NIF, citizen card and social security numbers, so they live in
-// sessionStorage: they survive a reload or a step back, but not the tab. localStorage kept them on
-// the device indefinitely (a shared family computer); any copy left there is deleted on mount.
-export function purgeLegacyDraft(key: string) {
-	try {
-		localStorage.removeItem(key);
-	} catch {
-		// Storage blocked: nothing to purge.
-	}
-}
-
 /**
- * Persists form state to sessionStorage with debounced writes.
- * Hydrates state on mount and clears on completion.
+ * Keeps what is typed in a form while its browser tab is open, so a failed save, a reload or a step
+ * back doesn't cost it: [state] is saved after a pause in typing and handed to [setState] when the
+ * form opens again. Only for forms without personal data, since the draft sits in the browser.
  *
- * @param key - storage key for this form
- * @param state - current form state to persist
- * @param setState - setter to hydrate restored state
- * @param options
- * @param options.enabled - only start persisting once enabled is true (default: true)
- * @returns { clearPersistedState }
+ * @param options.enabled false where there is nothing to keep, such as editing a saved record
+ * @returns clearPersistedState, to call once the form is sent
  */
 export function useFormPersistence<T>(
 	key: string,
 	state: T,
 	setState: (value: T) => void,
-	options?: { enabled?: boolean },
+	{ enabled = true }: { enabled?: boolean } = {},
 ): { clearPersistedState: () => void } {
-	const enabled = options?.enabled ?? true;
 	const hydratedRef = useRef(false);
-	const initialEnabledRef = useRef(enabled);
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	// Hydrate from sessionStorage on mount (once)
-	// Only restore if enabled was true initially (meaning the form already had progress)
-	// or if enabled is not specified (backwards-compatible default)
 	useEffect(() => {
-		if (hydratedRef.current) return;
+		if (hydratedRef.current || !enabled) return;
 		hydratedRef.current = true;
-		purgeLegacyDraft(key);
-
-		// If enabled starts as false, it means we're on the first step — don't restore
-		if (!initialEnabledRef.current && options?.enabled !== undefined) return;
-
 		try {
 			const stored = sessionStorage.getItem(key);
-			if (stored) {
-				const parsed = JSON.parse(stored) as T;
-				setState(parsed);
-			}
+			if (stored) setState(JSON.parse(stored) as T);
 		} catch {
 			// Corrupted data — clear it
 			sessionStorage.removeItem(key);
 		}
-	}, [key, setState, options?.enabled]);
+	}, [key, setState, enabled]);
 
-	// Debounced write on state change — only when enabled
+	// Debounced write on state change
 	useEffect(() => {
-		if (!hydratedRef.current || !enabled) return;
-
-		if (timerRef.current !== null) {
-			clearTimeout(timerRef.current);
-		}
-
-		timerRef.current = setTimeout(() => {
+		if (!enabled) return;
+		const timer = setTimeout(() => {
 			try {
 				sessionStorage.setItem(key, JSON.stringify(state));
 			} catch {
 				// Storage full or unavailable — silently ignore
 			}
 		}, DEBOUNCE_MS);
-
-		return () => {
-			if (timerRef.current !== null) {
-				clearTimeout(timerRef.current);
-			}
-		};
+		timerRef.current = timer;
+		return () => clearTimeout(timer);
 	}, [key, state, enabled]);
 
 	const clearPersistedState = useCallback(() => {
-		if (timerRef.current !== null) {
-			clearTimeout(timerRef.current);
-			timerRef.current = null;
-		}
+		if (timerRef.current !== null) clearTimeout(timerRef.current);
 		sessionStorage.removeItem(key);
 	}, [key]);
 

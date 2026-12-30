@@ -5,7 +5,6 @@ import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import pt.adcca.model.Activity
@@ -21,7 +20,6 @@ import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.FeeSuspensionService
@@ -42,21 +40,8 @@ class BillingFlowIT : IntegrationTestBase() {
     @Autowired private lateinit var invoiceRepository: InvoiceRepository
     @Autowired private lateinit var invoiceGenerationService: InvoiceGenerationService
     @Autowired private lateinit var feeSuspensionService: FeeSuspensionService
-    @Autowired private lateinit var feeSuspensionRepository: FeeSuspensionRepository
 
     private val season = "2026/2027"
-
-    @BeforeEach
-    @org.junit.jupiter.api.AfterEach
-    fun clean() {
-        // Also runs AFTER each test: this IT generates invoices with line items; leaving them in the
-        // shared Testcontainers DB would break other ITs whose setup does enrollmentRepository.deleteAll()
-        // (invoice_line_items still reference those enrollments). invoiceRepository.deleteAll cascades line items.
-        invoiceRepository.deleteAll()
-        feeSuspensionRepository.deleteAll()
-        enrollmentRepository.deleteAll()
-        enrollmentSubmissionRepository.deleteAll()
-    }
 
     private fun activity(startDate: LocalDate?, level: String = "PETIZES"): Activity = activityRepository.save(
         Activity(

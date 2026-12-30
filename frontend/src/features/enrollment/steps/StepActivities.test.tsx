@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,13 +7,10 @@ import { SCHOOL_YEARS } from "@/data/constants";
 import { StepActivities } from "./StepActivities";
 
 // The schedule notes are not what these tests are about: the built-in ones, as when the API is down.
-vi.mock("@/api/client", async (original) => {
-	const actual = await original<typeof import("@/api/client")>();
-	return {
-		...actual,
-		fetchSchedulesContent: vi.fn().mockResolvedValue(actual.SCHEDULES_CONTENT_FALLBACK),
-	};
-});
+vi.mock("@/api/client", async (original) => ({
+	...(await original<typeof import("@/api/client")>()),
+	fetchSchedulesContent: vi.fn().mockRejectedValue(new Error("offline")),
+}));
 
 afterEach(() => {
 	cleanup();
@@ -31,6 +28,8 @@ const futsal: ActivityGroupResponse = {
 	note: null,
 };
 
+const child = { name: "", gender: "", birthDate: "2016-05-10", schoolYear: "ANO_4" };
+
 function Harness({
 	initialBirthDate = "",
 	initialSelections = [],
@@ -42,23 +41,22 @@ function Harness({
 	onNext?: () => void;
 	preselect?: { sport: string; level: string } | null;
 }) {
-	const [birthDate, setBirthDate] = useState(initialBirthDate);
-	const [schoolYear, setSchoolYear] = useState(initialBirthDate ? "ANO_4" : "");
+	const [age, setAge] = useState({
+		birthDate: initialBirthDate,
+		schoolYear: initialBirthDate ? "ANO_4" : "",
+	});
 	const [selections, setSelections] = useState(initialSelections);
 	return (
 		<>
 			<StepActivities
 				activities={[futsal]}
 				loading={false}
-				birthYear={birthDate ? Number(birthDate.slice(0, 4)) : null}
-				schoolYear={schoolYear}
+				athlete={{ name: "", gender: "", ...age }}
+				onAgeChange={(change) => setAge((a) => ({ ...a, ...change }))}
 				selections={selections}
 				setSelections={setSelections}
-				athleteName=""
-				athleteGender=""
 				onBack={vi.fn()}
 				onNext={onNext}
-				ageQuestion={{ birthDate, setBirthDate, schoolYear, setSchoolYear }}
 				preselect={preselect}
 			/>
 			<output>{selections.map((s) => s.sport).join(",") || "none"}</output>
@@ -66,18 +64,66 @@ function Harness({
 	);
 }
 
+describe("StepActivities at the same time", () => {
+	const chess: ActivityGroupResponse = {
+		...futsal,
+		sport: "Xadrez",
+		level: "",
+		scheduleOptions: [{ slots: [{ weekday: "MONDAY", startTime: "18:30", endTime: "19:30" }] }],
+	};
+
+	function show() {
+		const setSelections = vi.fn();
+		const chosen = { sport: "Futsal", level: "BENJAMINS" };
+		render(
+			<StepActivities
+				activities={[futsal, chess]}
+				loading={false}
+				athlete={child}
+				selections={[chosen]}
+				setSelections={setSelections}
+				onBack={vi.fn()}
+				onNext={vi.fn()}
+			/>,
+		);
+		return { setSelections, chosen };
+	}
+
+	it("asks before adding an activity that clashes with one already chosen", async () => {
+		const { setSelections, chosen } = show();
+
+		await userEvent.click(screen.getByRole("button", { name: /Xadrez/ }));
+		const dialog = await screen.findByRole("dialog");
+		expect(dialog).toHaveTextContent(/Xadrez.*Futsal \(BENJAMINS\).*18:30-19:30/);
+		expect(setSelections).not.toHaveBeenCalled();
+		await userEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));
+
+		expect(setSelections).toHaveBeenCalledWith([chosen, { sport: "Xadrez", level: "" }]);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("leaves it out when the parent cancels", async () => {
+		const { setSelections } = show();
+
+		await userEvent.click(screen.getByRole("button", { name: /Xadrez/ }));
+		await userEvent.click(
+			within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancelar" }),
+		);
+
+		expect(setSelections).not.toHaveBeenCalled();
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+});
+
 describe("StepActivities full activities", () => {
 	function showFull(over: Partial<ActivityGroupResponse>) {
 		render(
 			<StepActivities
 				activities={[{ ...futsal, ...over }]}
 				loading={false}
-				birthYear={2016}
-				schoolYear="ANO_4"
+				athlete={child}
 				selections={[]}
 				setSelections={vi.fn()}
-				athleteName=""
-				athleteGender=""
 				onBack={vi.fn()}
 				onNext={vi.fn()}
 			/>,
@@ -219,12 +265,9 @@ describe("StepActivities activity cards", () => {
 					{ ...futsal, level: "Infantis", birthYears: [2016] },
 				]}
 				loading={false}
-				birthYear={2016}
-				schoolYear="ANO_4"
+				athlete={child}
 				selections={[]}
 				setSelections={vi.fn()}
-				athleteName=""
-				athleteGender=""
 				onBack={vi.fn()}
 				onNext={vi.fn()}
 			/>,

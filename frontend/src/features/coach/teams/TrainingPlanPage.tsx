@@ -16,11 +16,13 @@ import { Alert, Button, ConfirmDialog, Icon, LoadingState, ToggleSwitch } from "
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { useAutosave } from "@/hooks/useAutosave";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { minutesText } from "@/utils/duration";
+import { errorMessage } from "@/utils/errorMessage";
+import { downloadBlob } from "@/utils/pdfUtils";
 import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
 import { AutosaveBar } from "../components/AutosaveBar";
-import { dayTitle } from "../components/CalendarAgenda";
 import { EventDialog } from "../components/EventDialog";
 import { HistoryBackLink } from "../components/HistoryBackLink";
 import { LibraryPicker } from "../components/LibraryPicker";
@@ -35,6 +37,7 @@ import { UtContextPanel } from "../components/UtContextPanel";
 import { UtGoalsField } from "../components/UtGoalsField";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { matchDayLabel } from "../plan/matchDay";
+import { gameDaysOf } from "../plan/planDays";
 import { planSavesSettled, trackPlanSave } from "../plan/planSaves";
 import { seasonLabel } from "../plan/seasonPlan";
 import {
@@ -63,7 +66,6 @@ import {
 	volumes,
 } from "../plan/utPlan";
 import { a4Assets, imageAsPng } from "../print/a4Assets";
-import { downloadPdf } from "../print/a4Output";
 import { pdfSheet } from "../print/pdfSheet";
 import { sessionSheet } from "../print/sessionSheet";
 import { useReferencial } from "../referencial/useReferencial";
@@ -166,8 +168,7 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 				setExists(plan.exists);
 				reset(next);
 			} catch (err) {
-				if (isCurrent())
-					setLoadError(err instanceof Error ? err.message : t("coach.plan.errorLoad"));
+				if (isCurrent()) setLoadError(errorMessage(err, t("coach.plan.errorLoad")));
 			}
 		},
 		[teamId, eventId, reset],
@@ -232,7 +233,7 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 			reset(blank);
 		} catch (err) {
 			void autosave.resume();
-			setError(err instanceof Error ? err.message : t("coach.plan.errorDelete"));
+			setError(errorMessage(err, t("coach.plan.errorDelete")));
 		}
 	};
 
@@ -244,7 +245,7 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 			const exercise = { ...copy, content: { ...copy.content, part } };
 			openExercise({ exercise, part, lane, adding: true });
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.plan.picker.errorLoad"));
+			setError(errorMessage(err, t("coach.plan.picker.errorLoad")));
 		}
 	};
 
@@ -267,9 +268,7 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 			const diagrams = new Map(
 				pictures.flatMap(([id, picture]) => (id && picture ? [[id, picture] as const] : [])),
 			);
-			const gameDays = new Set(
-				calendar.events.filter((e) => e.type === "GAME").map((e) => lisbonParts(e.startsAt).date),
-			);
+			const gameDays = gameDaysOf(calendar.events);
 			sessionSheet(
 				sheet,
 				{
@@ -285,9 +284,9 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 				},
 				{ diagrams: true },
 			);
-			downloadPdf(sheet.blob(), `ut-${event.utNumber ?? start.date}.pdf`);
+			downloadBlob(sheet.blob(), `ut-${event.utNumber ?? start.date}.pdf`);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.print.error"));
+			setError(errorMessage(err, t("coach.print.error")));
 		} finally {
 			setDownloading(false);
 		}
@@ -476,7 +475,7 @@ function TrainingPlan({ eventId }: { readonly eventId: string }) {
 				<AutosaveBar
 					status={autosave.status}
 					stored={exists}
-					reason={autosave.error instanceof Error ? autosave.error.message : null}
+					reason={errorMessage(autosave.error, null)}
 					onRetry={() => void autosave.flush()}
 					onReload={() => void load(() => true)}
 				/>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { DocumentInfo, DocumentSource, DocumentType, EntityType } from "@/api/documents";
 import { adminDocumentSource, uploadDocument } from "@/api/uploadDocument";
 import { Button, ConfirmDialog, Dialog, DialogFooter, DocumentRow } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { downloadDocument } from "@/utils/documentDownload";
@@ -45,8 +46,7 @@ export function DocumentUpload({
 	extraDetail,
 	cardValidity = "optional",
 }: Readonly<DocumentUploadProps>) {
-	const [error, setError] = useState<string | null>(null);
-	const [deleting, setDeleting] = useState(false);
+	const deletion = useAction(t("components.documentUpload.deleteError"));
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [showImagePreview, setShowImagePreview] = useState(false);
 	const [showUpload, setShowUpload] = useState(false);
@@ -59,23 +59,19 @@ export function DocumentUpload({
 			file,
 			cardValidity,
 		);
-		setError(null);
+		deletion.setError(null);
 		onUploadComplete?.(confirmed);
 	}
 
 	async function handleDelete() {
-		if (!currentDocument || !source.deleteDocument) return;
-		setDeleting(true);
-		try {
-			await source.deleteDocument(currentDocument.id);
+		const { deleteDocument } = source;
+		if (!currentDocument || !deleteDocument) return;
+		await deletion.run(async () => {
+			await deleteDocument(currentDocument.id);
 			setShowDeleteDialog(false);
 			setShowImagePreview(false);
 			onDelete?.();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("components.documentUpload.deleteError"));
-		} finally {
-			setDeleting(false);
-		}
+		});
 	}
 
 	const canDelete = source.deleteDocument !== undefined;
@@ -121,9 +117,9 @@ export function DocumentUpload({
 				as="div"
 			/>
 
-			{error && (
+			{deletion.error && (
 				<p role="alert" className="mt-1 text-xs text-status-danger-text">
-					{error}
+					{deletion.error}
 				</p>
 			)}
 
@@ -143,12 +139,7 @@ export function DocumentUpload({
 
 			{/* Image preview dialog */}
 			{showImagePreview && currentDocument?.downloadUrl && (
-				<Dialog
-					open={showImagePreview}
-					onClose={() => setShowImagePreview(false)}
-					title={label}
-					maxWidth="max-w-lg"
-				>
+				<Dialog open={showImagePreview} onClose={() => setShowImagePreview(false)} title={label}>
 					<div className="flex justify-center">
 						<img
 							src={currentDocument.downloadUrl}
@@ -202,7 +193,7 @@ export function DocumentUpload({
 				message={t("components.documentUpload.deleteConfirm", {
 					name: currentDocument?.fileName ?? label,
 				})}
-				loading={deleting}
+				loading={deletion.busy}
 				loadingText={t("common.deleting")}
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}

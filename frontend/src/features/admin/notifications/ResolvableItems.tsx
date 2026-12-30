@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import {
-	type AdminNotifications,
+	type AlertKind,
+	type AlertSections,
 	applyEmailChange,
 	type CancelledToSettleNotification,
 	type DiscountClaimKind,
@@ -27,18 +28,24 @@ const CLAIM_KINDS = {
 } as const satisfies Record<string, DiscountClaimKind>;
 
 /** The notification kinds an admin settles from the row itself, in the bell and on the dashboard. */
-export type ResolvableKind =
-	| "duplicates"
-	| "cancelledToSettle"
-	| "emailChangeRequests"
-	| "parentChanges"
-	| "siblingClaims"
-	| "coachChildClaims"
-	| "educatorChildClaims";
+const RESOLVABLE_KINDS = [
+	"duplicates",
+	"cancelledToSettle",
+	"emailChangeRequests",
+	"parentChanges",
+	"siblingClaims",
+	"coachChildClaims",
+	"educatorChildClaims",
+] as const satisfies readonly AlertKind[];
+
+export type ResolvableKind = (typeof RESOLVABLE_KINDS)[number];
+
+export const isResolvable = (kind: AlertKind): kind is ResolvableKind =>
+	(RESOLVABLE_KINDS as readonly AlertKind[]).includes(kind);
 
 interface ResolvableItemsProps {
 	kind: ResolvableKind;
-	notifications: AdminNotifications;
+	notifications: AlertSections;
 	/** Called when a row's link is followed, so a floating panel can close. */
 	onNavigate?: () => void;
 	/** Called after an action settles a row, so its source reloads. */

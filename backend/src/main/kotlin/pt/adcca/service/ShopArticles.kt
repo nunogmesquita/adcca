@@ -33,7 +33,7 @@ class ShopArticles(private val itemRepository: EquipmentItemRepository) {
         val item = itemRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.EQUIPMENT_ITEM_NOT_FOUND.format(id)) }
         item.inShop = settings.inShop
-        item.description = settings.description?.trim()?.ifEmpty { null }
+        item.description = settings.description.trimToNull()
         item.shopSoldOut = settings.soldOut
         item.shopSoldOutSizes = settings.soldOutSizes.filter { it in item.availableSizes.orEmpty() }.distinct()
         if (item.inShop) requirePrice(item)

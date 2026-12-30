@@ -4,7 +4,7 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.ChangeGuardianRequest
-import pt.adcca.controller.dto.CreateParentRequest
+import pt.adcca.controller.dto.SaveParentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -73,17 +73,17 @@ class GuardianChangeService(
     private fun parentForCoach(coachId: UUID, relation: String?): Parent {
         val coach = coachRepository.findById(coachId)
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(coachId)) }
-        val email = coach.email?.trim()?.ifBlank { null }
+        val email = coach.email.trimToNull()
             ?: throw BadRequestException(Messages.COACH_GUARDIAN_NO_EMAIL)
         parentRepository.findByEmailIncludingDeleted(email).orElse(null)?.let { return it }
 
-        val nif = coach.nif?.trim()?.ifBlank { null }
+        val nif = coach.nif.trimToNull()
         val sameNif = nif?.let { parentRepository.findActiveByNif(it) }.orEmpty()
         if (sameNif.size > 1) throw BadRequestException(Messages.COACH_GUARDIAN_AMBIGUOUS)
         sameNif.firstOrNull()?.let { return it }
 
         return parentService.createParentEntity(
-            CreateParentRequest(
+            SaveParentRequest(
                 name = coach.fullName,
                 email = email,
                 phone = coach.phone,

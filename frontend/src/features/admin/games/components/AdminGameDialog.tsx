@@ -1,19 +1,20 @@
 import { useEffect, useState } from "react";
 import {
 	type AdminGame,
+	createGame,
 	deleteGame,
 	fetchGameAtStake,
 	fetchTeamCompetitions,
 	fetchTeamGames,
 	type GameTeam,
+	updateGame,
 } from "@/api/adminGames";
 import type { TeamEventInput } from "@/api/coachCalendar";
 import type { TeamCompetition } from "@/api/coachTeams";
 import { CheckboxField } from "@/components/form/CheckboxField";
 import { Field } from "@/components/form/Field";
-import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { FormDialog } from "@/components/ui/FormDialog";
 import { lisbonInstant, lisbonParts } from "@/features/coach/calendar/calendarDates";
 import {
 	emptyGameForm,
@@ -26,7 +27,9 @@ import { defaultCompetitionId } from "@/features/coach/competitions";
 import { GameFields } from "@/features/coach/components/GameFields";
 import { GameResultFields } from "@/features/coach/components/GameResultFields";
 import { DeleteGameConfirm } from "@/features/games/components/DeleteGameConfirm";
+import { useQuestion } from "@/hooks/useQuestion";
 import { t } from "@/i18n";
+import { validationMessages } from "@/utils/validation";
 
 const TBD_TIME = "12:00";
 
@@ -34,26 +37,17 @@ interface AdminGameDialogProps {
 	readonly team: Pick<GameTeam, "id" | "name" | "sport">;
 	/** The game being edited, or null for a new one. */
 	readonly game: AdminGame | null;
-	/** A new game's day. */
-	readonly date?: string;
-	readonly onSave: (input: TeamEventInput) => Promise<void>;
-	readonly onDeleted: () => void;
+	/** Called once the game is saved or deleted, after the dialog closes. */
+	readonly onChanged: () => void;
 	readonly onClose: () => void;
 }
 
 /** One game, as the admin sets it: when, against whom, where, its status and its score. */
-export function AdminGameDialog({
-	team,
-	game,
-	date: newDate = "",
-	onSave,
-	onDeleted,
-	onClose,
-}: AdminGameDialogProps) {
+export function AdminGameDialog({ team, game, onChanged, onClose }: AdminGameDialogProps) {
 	const event = game?.event ?? null;
 	const when = event ? lisbonParts(event.startsAt) : null;
 	const volleyball = team.sport === "Voleibol";
-	const [date, setDate] = useState(when?.date ?? newDate);
+	const [date, setDate] = useState(when?.date ?? "");
 	const [time, setTime] = useState(event?.timeTbd ? "" : (when?.time ?? ""));
 	const [timeTbd, setTimeTbd] = useState(event?.timeTbd ?? false);
 	const [form, setForm] = useState<GameForm>(() =>
@@ -61,9 +55,7 @@ export function AdminGameDialog({
 	);
 	const [competitions, setCompetitions] = useState<TeamCompetition[]>([]);
 	const [tried, setTried] = useState(false);
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const [deleting, setDeleting] = useState(false);
+	const { asked: deleting, ...deletion } = useQuestion<AdminGame["event"]>();
 	// The team's competitions, for the picker; a new game starts on the one of its latest game.
 	useEffect(() => {
 		let cancelled = false;
@@ -87,116 +79,102 @@ export function AdminGameDialog({
 	const problem = gameProblem(form, volleyball);
 	const incomplete = date === "" || (!timeTbd && time === "") || problem !== null;
 
+	const done = () => {
+		onClose();
+		onChanged();
+	};
+
 	const save = async () => {
-		setTried(true);
-		if (incomplete) return;
-		setSaving(true);
-		setError(null);
 		const startsAt = lisbonInstant(date, timeTbd ? TBD_TIME : time);
-		try {
-			await onSave({
-				type: "GAME",
-				title: null,
-				startsAt,
-				endsAt: startsAt,
-				location: null,
-				notes: event?.notes ?? null,
-				version: event?.version,
-				timeTbd,
-				game: toGameDetails(form, volleyball),
-			});
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
-		} finally {
-			setSaving(false);
-		}
+		const input: TeamEventInput = {
+			type: "GAME",
+			title: null,
+			startsAt,
+			endsAt: startsAt,
+			location: null,
+			notes: event?.notes ?? null,
+			version: event?.version,
+			timeTbd,
+			game: toGameDetails(form, volleyball),
+		};
+		if (event) await updateGame(team.id, event.id, input);
+		else await createGame(team.id, input);
+		done();
+	};
+
+	const remove = async (existing: AdminGame["event"]) => {
+		if (!(await deletion.ask(existing))) return;
+		await deleteGame(team.id, existing.id);
+		done();
 	};
 
 	return (
-		<Dialog
-			open
-			onClose={onClose}
-			title={event ? t("games.admin.dialogEdit") : t("games.admin.dialogNew")}
-			maxWidth="max-w-lg"
-		>
-			<div className="space-y-3">
-				{error && <Alert>{error}</Alert>}
-				<p className="text-sm font-semibold text-on-surface">
-					{team.sport}, {team.name}
-				</p>
-				{event?.updatedByName && (
-					<p className="text-xs text-text-light">
-						{t("games.editedBy", { name: event.updatedByName })}
-					</p>
-				)}
-				<GameFields
-					value={form}
-					onChange={setForm}
-					live={false}
-					showStatus={Boolean(event?.game)}
-					competitions={competitions}
-					showProblems={tried}
-				>
-					<div className="grid grid-cols-2 gap-3">
-						<Field
-							label={t("coach.calendar.eventDate")}
-							type="date"
-							value={date}
-							onChange={setDate}
-							required
-						/>
-						{!timeTbd && (
-							<Field
-								label={t("coach.calendar.eventStart")}
-								type="time"
-								value={time}
-								onChange={setTime}
-								required
-							/>
-						)}
-					</div>
-					<CheckboxField label={t("games.timeTbd")} checked={timeTbd} onChange={setTimeTbd} />
-				</GameFields>
-				<GameResultFields value={form} onChange={setForm} sets={volleyball} />
-				<DialogFooter>
-					{event && (
-						<Button
-							type="button"
-							variant="danger"
-							onClick={() => setDeleting(true)}
-							className="sm:mr-auto"
-						>
+		<>
+			<FormDialog
+				title={event ? t("games.admin.dialogEdit") : t("games.admin.dialogNew")}
+				noValidate
+				check={() => {
+					setTried(true);
+					return incomplete ? validationMessages.formHasErrors : null;
+				}}
+				onSubmit={save}
+				onClose={onClose}
+				footerStart={
+					event &&
+					((run) => (
+						<Button variant="danger" onClick={() => run(() => remove(event))}>
 							{t("games.atStake.confirm")}
 						</Button>
+					))
+				}
+			>
+				<div className="space-y-3">
+					<p className="text-sm font-semibold text-on-surface">
+						{team.sport}, {team.name}
+					</p>
+					{event?.updatedByName && (
+						<p className="text-xs text-text-light">
+							{t("games.editedBy", { name: event.updatedByName })}
+						</p>
 					)}
-					<Button type="button" variant="outline" onClick={onClose}>
-						{t("common.cancel")}
-					</Button>
-					<Button
-						type="button"
-						loading={saving}
-						loadingText={t("common.saving")}
-						onClick={() => void save()}
+					<GameFields
+						value={form}
+						onChange={setForm}
+						live={false}
+						showStatus={Boolean(event?.game)}
+						competitions={competitions}
+						showProblems={tried}
 					>
-						{t("common.save")}
-					</Button>
-				</DialogFooter>
-			</div>
-			{deleting && event && (
+						<div className="grid grid-cols-2 gap-3">
+							<Field
+								label={t("coach.calendar.eventDate")}
+								type="date"
+								value={date}
+								onChange={setDate}
+								required
+							/>
+							{!timeTbd && (
+								<Field
+									label={t("coach.calendar.eventStart")}
+									type="time"
+									value={time}
+									onChange={setTime}
+									required
+								/>
+							)}
+						</div>
+						<CheckboxField label={t("games.timeTbd")} checked={timeTbd} onChange={setTimeTbd} />
+					</GameFields>
+					<GameResultFields value={form} onChange={setForm} sets={volleyball} />
+				</div>
+			</FormDialog>
+			{deleting && (
 				<DeleteGameConfirm
-					loadAtStake={() => fetchGameAtStake(team.id, event.id)}
-					onConfirm={async () => {
-						try {
-							await deleteGame(team.id, event.id);
-							onDeleted();
-						} catch (err) {
-							setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
-							setDeleting(false);
-						}
-					}}
-					onCancel={() => setDeleting(false)}
+					loadAtStake={() => fetchGameAtStake(team.id, deleting.id)}
+					onConfirm={() => deletion.answer(true)}
+					onCancel={() => deletion.answer(false)}
 				/>
 			)}
-		</Dialog>
+		</>
 	);
 }

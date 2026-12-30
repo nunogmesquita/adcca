@@ -26,7 +26,6 @@ const album: GalleryAlbum = {
 	coverUrl: "https://cdn.test/cover.jpg",
 	createdByName: "Marta",
 	createdAt: "2026-12-14T18:00:00Z",
-	canManage: true,
 };
 
 beforeEach(() => {

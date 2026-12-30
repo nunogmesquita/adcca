@@ -38,7 +38,7 @@ export function StaffMemberCard({
 				<div className="min-w-0">
 					<p className="flex flex-wrap items-center gap-x-2 gap-y-1">
 						<span className="truncate text-sm font-semibold text-on-surface">{member.name}</span>
-						{isSelf && <Badge variant="primary">{t("coach.staff.you")}</Badge>}
+						{isSelf && <Badge>{t("coach.staff.you")}</Badge>}
 						{member.kind === "STAFF" && <Badge variant="gray">{t("coach.staff.noLogin")}</Badge>}
 					</p>
 					<ul className="mt-1.5 flex flex-wrap gap-1.5">

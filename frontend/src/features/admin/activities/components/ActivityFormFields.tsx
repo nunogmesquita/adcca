@@ -1,114 +1,29 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { createCoach, createSport } from "@/api/admin";
-import type { Coach, Gender } from "@/api/coaches";
-import type { KitGroupResponse } from "@/api/equipment";
+import type { Gender } from "@/api/coaches";
 import { CheckboxField, Field, SelectField } from "@/components/form";
 import { GenderField } from "@/components/form/GenderField";
 import { AddButton, Button, InfoTip } from "@/components/ui";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
+import { byName } from "@/utils/portugueseOrder";
+import { formatSchoolYear } from "@/utils/schoolYear";
 import { FUTSAL } from "@/utils/sportRules";
 import { parseBirthYears } from "../birthYears";
 import { eligibleCoaches } from "../eligibleCoaches";
-import type { ScheduleEntry } from "../scheduleEntries";
+import type { ActivityForm } from "../useActivityForm";
 import { ScheduleSlotEditor } from "./ScheduleSlotEditor";
 
 interface ActivityFormFieldsProps {
+	form: ActivityForm;
+	/** An activity keeps the sport it was created with. */
 	isEdit: boolean;
-	sport: string;
-	setSport: (v: string) => void;
-	level: string;
-	setLevel: (v: string) => void;
-	schedule: ScheduleEntry[];
-	setSchedule: (v: ScheduleEntry[]) => void;
-	coachId: string;
-	setCoachId: (v: string) => void;
-	kitName: string;
-	setKitName: (v: string) => void;
-	price: string;
-	setPrice: (v: string) => void;
-	location: string;
-	setLocation: (v: string) => void;
-	program: string;
-	setProgram: (v: string) => void;
-	birthYears: string;
-	setBirthYears: (v: string) => void;
-	selectedSchoolYears: Set<string>;
-	setSelectedSchoolYears: (v: Set<string>) => void;
-	startDate: string;
-	setStartDate: (v: string) => void;
-	note: string;
-	setNote: (v: string) => void;
-	insuranceFee: string;
-	setInsuranceFee: (v: string) => void;
-	annualEnrollmentFee: string;
-	setAnnualEnrollmentFee: (v: string) => void;
-	whatsappGroupLink: string;
-	setWhatsappGroupLink: (v: string) => void;
-	googleCalendarLink: string;
-	setGoogleCalendarLink: (v: string) => void;
-	maxAthletes: string;
-	setMaxAthletes: (v: string) => void;
-	waitlistEnabled: boolean;
-	setWaitlistEnabled: (v: boolean) => void;
-	sports: string[];
-	setSports: (v: string[]) => void;
-	locations: string[];
-	programs: string[];
-	coaches: Coach[];
-	setCoaches: (v: Coach[]) => void;
-	kits: KitGroupResponse[];
 }
 
-export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
-	const {
-		isEdit,
-		sport,
-		setSport,
-		level,
-		setLevel,
-		schedule,
-		setSchedule,
-		coachId,
-		setCoachId,
-		kitName,
-		setKitName,
-		price,
-		setPrice,
-		location,
-		setLocation,
-		program,
-		setProgram,
-		birthYears,
-		setBirthYears,
-		selectedSchoolYears,
-		setSelectedSchoolYears,
-		startDate,
-		setStartDate,
-		note,
-		setNote,
-		insuranceFee,
-		setInsuranceFee,
-		annualEnrollmentFee,
-		setAnnualEnrollmentFee,
-		whatsappGroupLink,
-		setWhatsappGroupLink,
-		googleCalendarLink,
-		setGoogleCalendarLink,
-		maxAthletes,
-		setMaxAthletes,
-		waitlistEnabled,
-		setWaitlistEnabled,
-		sports,
-		setSports,
-		locations,
-		programs,
-		coaches,
-		setCoaches,
-		kits,
-	} = props;
+export function ActivityFormFields({ form, isEdit }: Readonly<ActivityFormFieldsProps>) {
+	const { values, change, lists } = form;
+	const { sport, coachId } = values;
 
 	const [showCreateSport, setShowCreateSport] = useState(false);
 	const [newSportLabel, setNewSportLabel] = useState("");
@@ -118,23 +33,14 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 
 	async function handleCreateSport() {
 		if (!newSportLabel) return;
-		const name = await createSport(newSportLabel);
-		setSports([...sports, name]);
-		setSport(name);
-		setLevel("");
+		await form.addSport(newSportLabel);
 		setShowCreateSport(false);
 		setNewSportLabel("");
 	}
 
 	async function handleCreateCoach() {
 		if (!newCoachName || !newCoachGender) return;
-		const coach = await createCoach({
-			fullName: newCoachName,
-			gender: newCoachGender,
-			sports: [sport],
-		});
-		setCoaches([...coaches, coach]);
-		setCoachId(coach.id);
+		await form.addCoach(newCoachName, newCoachGender);
 		setShowCreateCoach(false);
 		setNewCoachName("");
 		setNewCoachGender("");
@@ -148,11 +54,8 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 					<SelectField
 						label={t("admin.activities.form.sportLabel")}
 						value={sport}
-						options={sports.map((s) => ({ value: s, label: s }))}
-						onChange={(v) => {
-							setSport(v);
-							setLevel("");
-						}}
+						options={lists.sports.map((s) => ({ value: s, label: s }))}
+						onChange={(v) => change({ sport: v, level: "" })}
 						placeholder={t("common.select")}
 						required
 						disabled={isEdit}
@@ -188,8 +91,8 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 				</div>
 				<Field
 					label={t("admin.activities.form.levelLabel")}
-					value={level}
-					onChange={setLevel}
+					value={values.level}
+					onChange={(level) => change({ level })}
 					placeholder={t("admin.activities.form.levelPlaceholder")}
 					required
 				/>
@@ -199,26 +102,26 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 				<Field
 					label={t("admin.activities.form.priceLabel")}
-					value={price}
+					value={values.price}
 					type="number"
 					step="0.01"
 					min="0.01"
-					onChange={setPrice}
+					onChange={(price) => change({ price })}
 					required
 				/>
 				<SelectField
 					label={t("admin.activities.form.locationLabel")}
-					value={location}
-					options={locations.map((l) => ({ value: l, label: l }))}
-					onChange={setLocation}
+					value={values.location}
+					options={lists.locations.map((l) => ({ value: l, label: l }))}
+					onChange={(location) => change({ location })}
 					placeholder={t("common.select")}
 					required
 				/>
 				<SelectField
 					label={t("admin.activities.form.programLabel")}
-					value={program}
-					options={programs.map((p) => ({ value: p, label: p }))}
-					onChange={setProgram}
+					value={values.program}
+					options={lists.programs.map((p) => ({ value: p, label: p }))}
+					onChange={(program) => change({ program })}
 					required
 				/>
 			</div>
@@ -228,10 +131,10 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 				<SelectField
 					label={t("admin.activities.form.coachLabel")}
 					value={coachId}
-					options={eligibleCoaches(coaches, sport, coachId)
-						.toSorted((a, b) => a.name.localeCompare(b.name, "pt"))
+					options={eligibleCoaches(lists.coaches, sport, coachId)
+						.toSorted(byName)
 						.map((c) => ({ value: c.id, label: c.name }))}
-					onChange={setCoachId}
+					onChange={(id) => change({ coachId: id })}
 					nullable
 					nullLabel={t("admin.activities.form.noCoach")}
 					action={
@@ -272,9 +175,9 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			{/* Kit */}
 			<SelectField
 				label={t("admin.activities.form.kitLabel")}
-				value={kitName}
-				options={kits.map((k) => ({ value: k.name, label: k.name }))}
-				onChange={setKitName}
+				value={values.kitName}
+				options={lists.kits.map((k) => ({ value: k.name, label: k.name }))}
+				onChange={(kitName) => change({ kitName })}
 				nullable
 				nullLabel={t("admin.activities.form.noKit")}
 				action={
@@ -294,8 +197,8 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 
 			{/* Schedule */}
 			<ScheduleSlotEditor
-				schedule={schedule}
-				onChange={setSchedule}
+				schedule={values.schedule}
+				onChange={(schedule) => change({ schedule })}
 				withCourtShare={sport === FUTSAL}
 			/>
 
@@ -303,12 +206,12 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			<div>
 				<Field
 					label={t("admin.activities.form.birthYearsLabel")}
-					value={birthYears}
-					onChange={setBirthYears}
+					value={values.birthYears}
+					onChange={(birthYears) => change({ birthYears })}
 					placeholder={t("admin.activities.form.birthYearsPlaceholder")}
 					inputFilter={(v) => v.replace(/[^\d, -]/g, "")}
 					validate={(v) => parseBirthYears(v).error === null}
-					errorMessage={parseBirthYears(birthYears).error ?? undefined}
+					errorMessage={parseBirthYears(values.birthYears).error ?? undefined}
 				/>
 				<p className="mt-1 text-xs text-text-light">{t("admin.activities.form.birthYearsHint")}</p>
 			</div>
@@ -317,23 +220,23 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			<MultiSelectChips
 				label={t("admin.activities.form.schoolYearsLabel")}
 				options={SCHOOL_YEARS.map((sy) => sy.key)}
-				labelOf={(key) => SCHOOL_YEARS.find((sy) => sy.key === key)?.label ?? key}
-				selected={[...selectedSchoolYears]}
-				onChange={(keys) => setSelectedSchoolYears(new Set(keys))}
+				labelOf={formatSchoolYear}
+				selected={values.schoolYears}
+				onChange={(schoolYears) => change({ schoolYears })}
 			/>
 
 			{/* Start date + Note */}
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field
 					label={t("admin.activities.form.startDateLabel")}
-					value={startDate}
+					value={values.startDate}
 					type="date"
-					onChange={setStartDate}
+					onChange={(startDate) => change({ startDate })}
 				/>
 				<Field
 					label={t("admin.activities.form.noteLabel")}
-					value={note}
-					onChange={setNote}
+					value={values.note}
+					onChange={(note) => change({ note })}
 					placeholder={t("admin.activities.form.notePlaceholder")}
 				/>
 			</div>
@@ -342,20 +245,20 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field
 					label={t("admin.activities.form.insuranceLabel")}
-					value={insuranceFee}
+					value={values.insuranceFee}
 					type="number"
 					step="0.01"
 					min="0"
-					onChange={setInsuranceFee}
+					onChange={(insuranceFee) => change({ insuranceFee })}
 					placeholder={t("admin.activities.form.insurancePlaceholder")}
 				/>
 				<Field
 					label={t("admin.activities.form.annualFeeLabel")}
-					value={annualEnrollmentFee}
+					value={values.annualEnrollmentFee}
 					type="number"
 					step="0.01"
 					min="0"
-					onChange={setAnnualEnrollmentFee}
+					onChange={(annualEnrollmentFee) => change({ annualEnrollmentFee })}
 					placeholder={t("admin.activities.form.annualFeePlaceholder")}
 				/>
 			</div>
@@ -363,16 +266,16 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			{/* WhatsApp Group Link */}
 			<Field
 				label={t("admin.activities.form.whatsappLabel")}
-				value={whatsappGroupLink}
-				onChange={setWhatsappGroupLink}
+				value={values.whatsappGroupLink}
+				onChange={(whatsappGroupLink) => change({ whatsappGroupLink })}
 				placeholder={t("admin.activities.form.whatsappPlaceholder")}
 			/>
 
 			{/* Google Calendar link, shared with the parents after enrolment */}
 			<Field
 				label={t("admin.activities.form.calendarLabel")}
-				value={googleCalendarLink}
-				onChange={setGoogleCalendarLink}
+				value={values.googleCalendarLink}
+				onChange={(googleCalendarLink) => change({ googleCalendarLink })}
 				placeholder={t("admin.activities.form.calendarPlaceholder")}
 			/>
 
@@ -380,18 +283,18 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field
 					label={t("admin.activities.form.maxAthletesLabel")}
-					value={maxAthletes}
+					value={values.maxAthletes}
 					type="number"
 					step="1"
 					min="1"
-					onChange={setMaxAthletes}
+					onChange={(maxAthletes) => change({ maxAthletes })}
 					placeholder={t("admin.activities.form.maxAthletesPlaceholder")}
 				/>
 				<div className="flex items-end pb-2">
 					<CheckboxField
 						label={t("admin.activities.form.waitlistLabel")}
-						checked={waitlistEnabled}
-						onChange={setWaitlistEnabled}
+						checked={values.waitlistEnabled}
+						onChange={(waitlistEnabled) => change({ waitlistEnabled })}
 					/>
 				</div>
 			</div>

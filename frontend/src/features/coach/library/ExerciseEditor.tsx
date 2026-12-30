@@ -3,6 +3,7 @@ import { type ExerciseInput, uploadDiagram } from "@/api/coachLibrary";
 import type { DiagramFrame } from "@/api/coachMoves";
 import { Alert, Button } from "@/components/ui";
 import { ChipGroup } from "@/components/ui/ChipGroup";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
 import { DiagramField } from "../components/DiagramField";
@@ -62,8 +63,7 @@ export function ExerciseEditor({
 	const [mode, setMode] = useState<DiagramMode>(
 		futsal && !readOnly && (initial.drawing || !initial.diagramDocumentId) ? "draw" : "image",
 	);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("coach.library.errorSave"));
 
 	const editor = useDiagramEditor([form.drawing ?? emptyFrame()], ([drawing = null]) =>
 		setForm((now) => ({
@@ -101,18 +101,11 @@ export function ExerciseEditor({
 		return { diagramDocumentId: uploaded.documentId, diagramUrl: uploaded.url };
 	};
 
-	const save = async () => {
-		setBusy(true);
-		setError(null);
-		try {
+	const save = () =>
+		saving.run(async () => {
 			const saved = await diagram();
 			await onSave(toExerciseInput({ ...form, ...saved }), saved.diagramUrl);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.library.errorSave"));
-		} finally {
-			setBusy(false);
-		}
-	};
+		});
 
 	return (
 		<div className="space-y-5">
@@ -124,9 +117,9 @@ export function ExerciseEditor({
 				{!readOnly && (
 					<Button
 						onClick={() => void save()}
-						loading={busy}
+						loading={saving.busy}
 						loadingText={t("coach.library.saving")}
-						disabled={busy || message != null}
+						disabled={saving.busy || message != null}
 					>
 						{t("coach.library.save")}
 					</Button>
@@ -134,7 +127,7 @@ export function ExerciseEditor({
 			</div>
 			{hint}
 			{message && !readOnly && <p className="text-sm text-status-danger-text">{message}</p>}
-			{error && <Alert>{error}</Alert>}
+			{saving.error && <Alert>{saving.error}</Alert>}
 
 			<fieldset
 				disabled={readOnly}
@@ -162,7 +155,12 @@ export function ExerciseEditor({
 										{t("coach.library.diagram.imageStays")}
 									</p>
 								)}
-								<CourtBoardEditor editor={editor} title={form.name} onError={setError} exercise />
+								<CourtBoardEditor
+									editor={editor}
+									title={form.name}
+									onError={saving.setError}
+									exercise
+								/>
 							</>
 						) : (
 							<DiagramField
@@ -173,7 +171,7 @@ export function ExerciseEditor({
 								}
 								exerciseName={form.name}
 								onUpload={uploadDiagram}
-								disabled={busy || readOnly}
+								disabled={saving.busy || readOnly}
 								onChange={(image) =>
 									setForm((now) => ({
 										...now,
@@ -189,7 +187,7 @@ export function ExerciseEditor({
 				<ExerciseFields
 					form={form}
 					onChange={setForm}
-					disabled={busy || readOnly}
+					disabled={saving.busy || readOnly}
 					futsal={futsal}
 					inTraining={inTraining}
 				/>

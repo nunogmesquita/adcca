@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NetworkError } from "@/api/http";
 import { liveStore } from "../live/liveQueue";
 import type { GameSnapshot } from "../live/liveSnapshot";
 import { TeamDetailLayout } from "./TeamDetailLayout";
@@ -77,7 +78,6 @@ describe("TeamDetailLayout", () => {
 			coaches: [],
 			schedule: [],
 			nivel: "INTERMEDIARIO",
-			ageRules: null,
 		});
 		show();
 		const header = await screen.findByRole("banner");
@@ -98,7 +98,6 @@ describe("TeamDetailLayout", () => {
 			coaches: [],
 			schedule: [],
 			nivel: null,
-			ageRules: null,
 			features: featuresOfSport("Voleibol"),
 		});
 		show();
@@ -125,9 +124,9 @@ describe("TeamDetailLayout", () => {
 	});
 
 	it("shows the failure when nothing is saved for the team", async () => {
-		api.fetchTeamById.mockRejectedValue(new TypeError("Failed to fetch"));
+		api.fetchTeamById.mockRejectedValue(new NetworkError());
 		show();
-		expect(await screen.findByText("Failed to fetch")).toBeInTheDocument();
+		expect(await screen.findByText(/^Sem ligação/)).toBeInTheDocument();
 	});
 
 	it("shows the team header, the built tabs and the page under them", async () => {

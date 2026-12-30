@@ -33,17 +33,15 @@ class AgeRulesTest {
         val petizes = rules("Petizes")
         assertFalse(petizes.tagging)
         assertEquals(PlanningNeed.NONE, petizes.planning)
-        assertEquals(EffortScale.NONE, petizes.effortScale)
         assertFalse(petizes.competitiveStats)
         assertNull(petizes.ageBand.defaultNivel)
     }
 
     @Test
-    fun `U11 tags, plans if it wants, and uses the picture scale, with no competitive numbers`() {
+    fun `U11 tags and plans if it wants, with no competitive numbers`() {
         val benjamins = rules("Benjamins")
         assertTrue(benjamins.tagging)
         assertEquals(PlanningNeed.OPTIONAL, benjamins.planning)
-        assertEquals(EffortScale.OMNI, benjamins.effortScale)
         assertFalse(benjamins.competitiveStats)
     }
 
@@ -51,7 +49,6 @@ class AgeRulesTest {
     fun `U13 must plan and gets tactics, but positions and load numbers wait for U15`() {
         val infantis = rules("Infantis")
         assertEquals(PlanningNeed.REQUIRED, infantis.planning)
-        assertEquals(EffortScale.CR10, infantis.effortScale)
         assertTrue(infantis.tactics)
         assertFalse(infantis.positions)
         assertFalse(infantis.loadNumbers)

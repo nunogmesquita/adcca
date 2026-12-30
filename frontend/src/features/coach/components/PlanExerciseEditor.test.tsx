@@ -1,8 +1,8 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NO_DETAILS } from "@/api/coachLibrary";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
+import { exerciseContent } from "../library/exerciseFixtures";
 import type { DraftExercise } from "../plan/utPlan";
 import { PlanExerciseEditor } from "./PlanExerciseEditor";
 
@@ -29,23 +29,7 @@ const fromLibrary: DraftExercise = {
 	key: "k1",
 	sourceExerciseId: "e1",
 	sourceVersion: 2,
-	content: {
-		name: "Rondo",
-		part: "INITIAL",
-		form: null,
-		space: null,
-		players: 6,
-		playersMax: null,
-		constraints: null,
-		objectives: null,
-		description: "Como se joga",
-		durationSeconds: 600,
-		repetitions: 2,
-		restSeconds: null,
-		diagramDocumentId: null,
-		diagramUrl: null,
-		details: NO_DETAILS,
-	},
+	content: exerciseContent({ name: "Rondo", description: "Como se joga" }),
 };
 
 function show(exercise: DraftExercise | null, goalkeeper = false) {

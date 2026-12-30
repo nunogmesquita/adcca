@@ -8,7 +8,6 @@ interface ToggleSwitchProps {
 	size?: ToggleSwitchSize;
 	"aria-label": string;
 	disabled?: boolean;
-	className?: string;
 }
 
 const trackSize: Record<ToggleSwitchSize, string> = {
@@ -32,7 +31,6 @@ export function ToggleSwitch({
 	size = "sm",
 	"aria-label": ariaLabel,
 	disabled = false,
-	className = "",
 }: Readonly<ToggleSwitchProps>) {
 	function handleKeyDown(e: KeyboardEvent) {
 		if (disabled) return;
@@ -53,7 +51,7 @@ export function ToggleSwitch({
 			onKeyDown={handleKeyDown}
 			className={`relative inline-flex shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${trackSize[size]} ${
 				checked ? "bg-navy-fill in-[.public-site]:bg-primary" : "bg-surface-container-high"
-			} ${disabled ? "opacity-50 cursor-not-allowed" : ""} ${className}`}
+			} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
 		>
 			<span
 				className={`inline-block rounded-full bg-surface shadow-sm transition-transform duration-200 ${knobSize[size]} ${

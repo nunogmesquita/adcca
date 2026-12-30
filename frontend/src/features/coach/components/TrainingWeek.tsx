@@ -2,9 +2,10 @@ import type { ReactNode } from "react";
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { trainingDay } from "../attendance/trainings";
 import { weekDays } from "../calendar/calendarDates";
-import { blackoutsOn, dayTitle } from "./CalendarAgenda";
+import { blackoutsOn } from "./CalendarAgenda";
 import { DayNumber } from "./DayNumber";
 
 interface TrainingWeekProps {

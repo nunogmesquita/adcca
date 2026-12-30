@@ -9,7 +9,6 @@ import { WhatsNewCard } from "@/features/whats-new/WhatsNewCard";
 import { WhatsNewProvider } from "@/features/whats-new/WhatsNewContext";
 import { PORTAL_HOME } from "@/features/whats-new/whatsNew";
 import { t } from "@/i18n";
-import { shortName } from "@/utils/shortName";
 import { buysForFamily } from "../guardianRole";
 import { usePortalData } from "../hooks/usePortalData";
 import { ParentPortalProvider, useParentPortal } from "./ParentPortalContext";
@@ -92,23 +91,20 @@ function ParentShell() {
 			}}
 		>
 			<PanelShell
-				orgName={t("common.panel.orgName")}
 				roleLabel={t("parent.layout.roleLabel")}
-				userName={shortName(me.name)}
+				userName={me.name}
 				nav={
 					showCamps
 						? [home, children, payments, agenda, gallery, equipment, camps]
 						: [home, children, payments, agenda, gallery, equipment]
 				}
-				tabs={[home, children, payments, agenda]}
 				// Gallery, equipment, camps and the family's data sit behind Mais on a phone.
-				moreTab={{ label: t("common.panel.more") }}
+				tabs={[home, children, payments, agenda]}
 				footerLinks={[{ to: `${PARENT_BASE}/dados`, label: t("common.panel.profile") }]}
 				onLogout={() => {
 					clearParentVerificationToken();
 					navigate(PARENT_LOGIN, { replace: true });
 				}}
-				logoutLabel={t("common.panel.logout")}
 				topBarActions={<WhatsNewButton />}
 			>
 				<ParentSessionGuard />

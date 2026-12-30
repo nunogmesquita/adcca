@@ -53,18 +53,13 @@ describe("Dialog", () => {
 		expect(onClose).toHaveBeenCalled();
 	});
 
-	it.each(["default", "branded"] as const)(
-		"dims a dialog open behind it: %s overlay shares the content's layer",
-		(variant) => {
-			render(
-				<Dialog open onClose={vi.fn()} title="Confirmar" variant={variant}>
-					Texto
-				</Dialog>,
-			);
+	it("dims a dialog open behind it: the overlay shares the content's layer", () => {
+		render(
+			<Dialog open onClose={vi.fn()} title="Confirmar">
+				Texto
+			</Dialog>,
+		);
 
-			const overlay = document.querySelector(".fixed.inset-0");
-
-			expect(overlay).toHaveClass("z-50");
-		},
-	);
+		expect(document.querySelector(".fixed.inset-0")).toHaveClass("z-50");
+	});
 });

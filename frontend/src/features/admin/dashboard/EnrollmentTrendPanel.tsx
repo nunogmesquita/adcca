@@ -4,7 +4,7 @@ import { tooltipStyle } from "@/components/charts";
 import { EmptyState, Panel, type PanelStatus } from "@/components/ui";
 import { useChartTheme } from "@/hooks/useChartTheme";
 import { t } from "@/i18n";
-import { parseLocalDate } from "@/utils/dateUtils";
+import { formatDayMonth } from "@/utils/dateUtils";
 import type { TrendPoint } from "./dashboardData";
 
 interface EnrollmentTrendPanelProps {
@@ -13,9 +13,6 @@ interface EnrollmentTrendPanelProps {
 	onRetry: () => void;
 	className?: string;
 }
-
-const shortDay = (iso: string) =>
-	parseLocalDate(iso).toLocaleDateString("pt-PT", { day: "numeric", month: "short" });
 
 /** Running total of the season's enrollments, week by week. */
 export function EnrollmentTrendPanel({
@@ -55,7 +52,7 @@ export function EnrollmentTrendPanel({
 								</defs>
 								<XAxis
 									dataKey="week"
-									tickFormatter={shortDay}
+									tickFormatter={(week: string) => formatDayMonth(week, "short")}
 									tick={{ fontSize: 11, fill: ct.tickFill }}
 									tickLine={false}
 									axisLine={{ stroke: ct.axisLineStroke }}
@@ -69,7 +66,7 @@ export function EnrollmentTrendPanel({
 								/>
 								<Tooltip
 									labelFormatter={(week) =>
-										t("admin.dashboard.trend.week", { date: shortDay(String(week)) })
+										t("admin.dashboard.trend.week", { date: formatDayMonth(String(week), "short") })
 									}
 									formatter={(value) => [String(value), ""]}
 									separator=""

@@ -14,6 +14,7 @@ import pt.adcca.repository.AthleteModelo2Repository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 
 /**
  * The Modelo 2 of Futsal players ([SportRules.needsModelo2]), one state a season: still to hand in
@@ -29,7 +30,7 @@ class Modelo2Service(
 
     @Transactional(readOnly = true)
     fun statuses(athleteIds: Collection<UUID>): Map<UUID, Modelo2Status> {
-        val season = activeSeason() ?: return athleteIds.associateWith { Modelo2Status.PENDING }
+        val season = seasonRepository.findActiveName() ?: return athleteIds.associateWith { Modelo2Status.PENDING }
         val known = modelo2Repository.findByAthleteIdInAndSeason(athleteIds, season).associateBy { it.athleteId }
         return athleteIds.associateWith { known[it]?.status ?: Modelo2Status.PENDING }
     }
@@ -37,7 +38,7 @@ class Modelo2Service(
     @Transactional(readOnly = true)
     fun get(athleteId: UUID): Modelo2Response {
         requireAthlete(athleteId)
-        val season = activeSeason()
+        val season = seasonRepository.findActiveName()
         val status = season?.let { modelo2Repository.findByAthleteIdAndSeason(athleteId, it)?.status }
             ?: Modelo2Status.PENDING
         val applies = teamRepository.findByAthleteId(athleteId).any { SportRules.needsModelo2(it.activity.sport) }
@@ -48,7 +49,7 @@ class Modelo2Service(
     fun save(athleteId: UUID, coachId: UUID?, request: Modelo2Request): Modelo2Response {
         requireAthlete(athleteId)
         val status = request.status ?: throw BadRequestException(Messages.MODELO2_INVALID)
-        val season = activeSeason() ?: throw BadRequestException(Messages.MODELO2_NO_SEASON)
+        val season = seasonRepository.findActiveName() ?: throw BadRequestException(Messages.MODELO2_NO_SEASON)
         val row = modelo2Repository.findByAthleteIdAndSeason(athleteId, season)
             ?: AthleteModelo2(athleteId, season, status)
         row.status = status
@@ -56,8 +57,6 @@ class Modelo2Service(
         modelo2Repository.save(row)
         return get(athleteId)
     }
-
-    private fun activeSeason(): String? = seasonRepository.findByIsActiveTrue().map { it.name }.orElse(null)
 
     private fun requireAthlete(athleteId: UUID) {
         if (!athleteRepository.existsById(athleteId)) {

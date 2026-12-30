@@ -1,15 +1,8 @@
 import { useState } from "react";
 import type { DocumentInfo, DocumentSource, EntityType } from "@/api/documents";
 import { adminDocumentSource, uploadDocument } from "@/api/uploadDocument";
-import {
-	Avatar,
-	type AvatarSize,
-	Button,
-	ConfirmDialog,
-	Dialog,
-	DialogFooter,
-	Icon,
-} from "@/components/ui";
+import { Avatar, Button, ConfirmDialog, Dialog, DialogFooter, Icon } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { downloadDocument } from "@/utils/documentDownload";
 import { FileUploadDialog } from "./FileUploadDialog";
@@ -22,9 +15,6 @@ interface PhotoAvatarProps {
 	entityType: EntityType;
 	entityId: string;
 	onPhotoChange?: (doc: DocumentInfo | null) => void;
-	/** The same sizes as Avatar, so a photo looks the same whether it can be changed or not. */
-	size?: AvatarSize;
-	disabled?: boolean;
 	/** Where the photo is sent; the admin routes unless a page says otherwise. */
 	source?: DocumentSource;
 }
@@ -42,12 +32,9 @@ export function PhotoAvatar({
 	entityType,
 	entityId,
 	onPhotoChange,
-	size = "lg",
-	disabled = false,
 	source = adminDocumentSource,
 }: Readonly<PhotoAvatarProps>) {
-	const [deleting, setDeleting] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const deletion = useAction(t("components.photoAvatar.errorDelete"));
 	const [showPreview, setShowPreview] = useState(false);
 	const [showUpload, setShowUpload] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -58,23 +45,19 @@ export function PhotoAvatar({
 			{ entityType, entityId, docType: "PHOTO" },
 			file,
 		);
-		setError(null);
+		deletion.setError(null);
 		onPhotoChange?.(confirmed);
 	}
 
 	async function handleDelete() {
-		if (!photoDocumentId || !source.deleteDocument) return;
-		setDeleting(true);
-		try {
-			await source.deleteDocument(photoDocumentId);
+		const { deleteDocument } = source;
+		if (!photoDocumentId || !deleteDocument) return;
+		await deletion.run(async () => {
+			await deleteDocument(photoDocumentId);
 			setShowDeleteDialog(false);
 			setShowPreview(false);
 			onPhotoChange?.(null);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("components.photoAvatar.errorDelete"));
-		} finally {
-			setDeleting(false);
-		}
+		});
 	}
 
 	function handleAvatarClick() {
@@ -90,8 +73,7 @@ export function PhotoAvatar({
 			<button
 				type="button"
 				onClick={handleAvatarClick}
-				disabled={disabled}
-				className="group relative block cursor-pointer overflow-hidden rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-default"
+				className="group relative block cursor-pointer overflow-hidden rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
 				title={
 					photoUrl ? t("components.photoAvatar.viewPhoto") : t("components.photoAvatar.addPhoto")
 				}
@@ -99,23 +81,21 @@ export function PhotoAvatar({
 					photoUrl ? t("components.photoAvatar.viewPhoto") : t("components.photoAvatar.addPhoto")
 				}
 			>
-				<Avatar initial={initial} photoUrl={photoUrl} alt={initial} size={size} />
-				{!disabled && (
-					<span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 transition group-hover:bg-black/30 group-focus-visible:bg-black/30">
-						<Icon
-							name="photo_camera"
-							className="text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
-						/>
-					</span>
-				)}
+				<Avatar initial={initial} photoUrl={photoUrl} alt={initial} />
+				<span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 transition group-hover:bg-black/30 group-focus-visible:bg-black/30">
+					<Icon
+						name="photo_camera"
+						className="text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
+					/>
+				</span>
 			</button>
 
-			{error && (
+			{deletion.error && (
 				<p
 					role="alert"
 					className="absolute -bottom-5 left-0 text-xs text-status-danger-text whitespace-nowrap"
 				>
-					{error}
+					{deletion.error}
 				</p>
 			)}
 
@@ -183,7 +163,7 @@ export function PhotoAvatar({
 				open={showDeleteDialog}
 				title={t("components.photoAvatar.deleteTitle")}
 				message={t("components.photoAvatar.deleteMessage")}
-				loading={deleting}
+				loading={deletion.busy}
 				loadingText={t("common.deleting")}
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}

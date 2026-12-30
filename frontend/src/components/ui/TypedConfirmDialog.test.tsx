@@ -28,4 +28,24 @@ describe("TypedConfirmDialog", () => {
 		await userEvent.click(button);
 		expect(onConfirm).toHaveBeenCalled();
 	});
+
+	it("stays open and says why when it fails", async () => {
+		const onConfirm = vi.fn().mockRejectedValue(new Error("Tem faturas por pagar"));
+		render(
+			<TypedConfirmDialog
+				title="Eliminar"
+				confirmText="Rita"
+				confirmLabel="Eliminar definitivamente"
+				onConfirm={onConfirm}
+				onCancel={vi.fn()}
+			>
+				<p>Irreversível.</p>
+			</TypedConfirmDialog>,
+		);
+
+		await userEvent.type(screen.getByRole("textbox"), "Rita{Enter}");
+
+		expect(await screen.findByRole("alert")).toHaveTextContent("Tem faturas por pagar");
+		expect(onConfirm).toHaveBeenCalledOnce();
+	});
 });

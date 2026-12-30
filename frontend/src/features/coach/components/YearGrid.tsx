@@ -3,11 +3,12 @@ import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import type { SeasonPlan, TrainingBlock } from "@/api/coachPlan";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
+import { formatMonth } from "@/utils/dateUtils";
 import {
 	isWeekend,
-	monthEnd,
+	monthDays,
 	monthGrid,
-	startOfWeek,
+	monthWeeks,
 	weekdayIndex,
 } from "../calendar/calendarDates";
 import {
@@ -31,7 +32,6 @@ import {
 import { LegendItem, PlanLegend } from "./PlanLegend";
 
 const WEEKDAYS = ["S", "T", "Q", "Q", "S", "S", "D"];
-const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: "UTC" });
 
 const PERIOD_CLASSES: Record<SeasonPeriod, string> = {
 	PRE_COMPETITIVE: "bg-navy-fill",
@@ -103,7 +103,7 @@ export function YearGrid({
 					return (
 						<section key={month} className="rounded-lg border border-border bg-surface p-3">
 							<h3 className="mb-2 text-sm font-bold capitalize text-on-surface">
-								{monthFormat.format(new Date(`${month}-01T00:00:00Z`))}
+								{formatMonth(month, "long")}
 							</h3>
 							<div className="grid grid-cols-7 gap-0.5" aria-hidden="true">
 								{WEEKDAYS.map((d, i) => (
@@ -218,7 +218,7 @@ function MonthSheet({
 }) {
 	const days = monthDays(month);
 	const period = periodOf(plan, `${month}-15`);
-	const name = monthFormat.format(new Date(`${month}-01T00:00:00Z`));
+	const name = formatMonth(month, "long");
 	return (
 		<section
 			aria-label={name}
@@ -238,7 +238,7 @@ function MonthSheet({
 					return (
 						<span
 							key={monday}
-							style={{ gridColumn: `${from} / ${to + 1}`, gridRow: 1 }}
+							style={{ gridColumn: `${from + 1} / ${to + 2}`, gridRow: 1 }}
 							className="overflow-hidden whitespace-nowrap bg-navy-fill px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white"
 						>
 							{to - from >= 2
@@ -300,23 +300,6 @@ function MonthSheet({
 			</div>
 		</section>
 	);
-}
-
-/** The month's days, "2026-09-01" to its last. */
-function monthDays(month: string): string[] {
-	const last = Number(monthEnd(month).slice(8));
-	return Array.from({ length: last }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
-}
-
-/** The month's weeks, Monday to Sunday, cut at its edges, as day-number spans. */
-function monthWeeks(days: readonly string[]) {
-	const weeks: { from: number; to: number; monday: string }[] = [];
-	days.forEach((day, index) => {
-		const last = weeks.at(-1);
-		if (last && weekdayIndex(day) !== 0) last.to = index + 1;
-		else weeks.push({ from: index + 1, to: index + 1, monday: startOfWeek(day) });
-	});
-	return weeks;
 }
 
 /** The plan's legend, with what only the season sheet shows: today and the season's periods. */

@@ -4,8 +4,6 @@ import java.math.BigDecimal
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import org.springframework.transaction.support.TransactionSynchronization
-import org.springframework.transaction.support.TransactionSynchronizationManager
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
@@ -182,20 +180,8 @@ class EquipmentService(
         item.imageDocumentId = imageDocumentId
     }
 
-    private fun deleteDocumentAfterCommit(documentId: UUID) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            documentService.deleteDocumentAfterOwnerCommit(documentId)
-            return
-        }
-
-        TransactionSynchronizationManager.registerSynchronization(
-            object : TransactionSynchronization {
-                override fun afterCommit() {
-                    documentService.deleteDocumentAfterOwnerCommit(documentId)
-                }
-            },
-        )
-    }
+    private fun deleteDocumentAfterCommit(documentId: UUID) =
+        runAfterCommit { documentService.deleteDocumentAfterOwnerCommit(documentId) }
 
     /**
      * Deletes the item for good. Stored orders keep their own copy of its name and price, so they are

@@ -2,47 +2,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import type { GameDetails, TeamEvent } from "@/api/coachCalendar";
+import { gameEvent } from "../calendar/gameFixtures";
 import { GameCard } from "./GameCard";
 
 afterEach(cleanup);
 
-const game = (
-	overrides: Partial<GameDetails> = {},
-	result: Partial<GameDetails["result"]> = {},
-): TeamEvent => ({
-	id: "g1",
-	type: "GAME",
-	title: null,
-	startsAt: "2026-10-17T09:00:00Z",
-	endsAt: "2026-10-17T10:30:00Z",
-	location: null,
-	notes: null,
-	version: 0,
-	utNumber: null,
-	game: {
-		homeAway: "HOME",
-		opponent: "Académico",
-		competition: "Distrital",
-		official: true,
-		serie: null,
-		round: "3",
-		venue: null,
-		halfMinutes: 25,
-		recordPlayers: true,
-		result: {
-			goalsFor: null,
-			goalsAgainst: null,
-			extraTimeFor: null,
-			extraTimeAgainst: null,
-			penaltiesFor: null,
-			penaltiesAgainst: null,
-			...result,
-		},
-		externalSource: null,
-		externalId: null,
-		...overrides,
-	},
-});
+const game = (overrides: Partial<GameDetails> = {}, result: Partial<GameDetails["result"]> = {}) =>
+	gameEvent({ competition: "Distrital", round: "3", ...overrides, result });
 
 function show(event: TeamEvent) {
 	render(

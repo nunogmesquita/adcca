@@ -4,20 +4,19 @@ import * as iam from "aws-cdk-lib/aws-iam";
 import type { Construct } from "constructs";
 
 export interface CicdStackProps extends cdk.StackProps {
-	/**
-	 * Prefix of the GitHub OIDC `sub` claim for this repository, used to scope the
-	 * trust policy. The repository uses immutable subject claims, which embed the
-	 * numeric owner and repository IDs ("repo:<owner>@<id>/<repo>@<id>") so a
-	 * deleted-and-recreated repository with the same name cannot assume the role.
-	 * Check the current value with:
-	 *   gh api repos/<owner>/<repo>/actions/oidc/customization/sub
-	 * @default "repo:nunogmesquita@120526748/adcca@1478197267"
-	 */
-	githubSubjectPrefix?: string;
-
 	/** The SPA distribution the deploy invalidates. */
 	distribution: cloudfront.IDistribution;
 }
+
+/**
+ * Prefix of the GitHub OIDC `sub` claim for this repository, used to scope the
+ * trust policy. The repository uses immutable subject claims, which embed the
+ * numeric owner and repository IDs ("repo:<owner>@<id>/<repo>@<id>") so a
+ * deleted-and-recreated repository with the same name cannot assume the role.
+ * Check the current value with:
+ *   gh api repos/<owner>/<repo>/actions/oidc/customization/sub
+ */
+const SUBJECT_PREFIX = "repo:nunogmesquita@120526748/adcca@1478197267";
 
 /**
  * CI/CD stack: a GitHub Actions OIDC provider and two roles that GitHub workflows
@@ -34,13 +33,8 @@ export interface CicdStackProps extends cdk.StackProps {
  *   - sync the frontend bucket and invalidate CloudFront
  */
 export class CicdStack extends cdk.Stack {
-	public readonly deployRole: iam.Role;
-	public readonly diffRole: iam.Role;
-
 	constructor(scope: Construct, id: string, props: CicdStackProps) {
 		super(scope, id, props);
-
-		const subjectPrefix = props.githubSubjectPrefix ?? "repo:nunogmesquita@120526748/adcca@1478197267";
 
 		const provider = new iam.OpenIdConnectProvider(this, "GitHubOidcProvider", {
 			url: "https://token.actions.githubusercontent.com",
@@ -58,9 +52,9 @@ export class CicdStack extends cdk.Stack {
 
 		// Main only: push to main and workflow_dispatch run on main share this subject. A
 		// dispatch from another branch gets `ref:refs/heads/<branch>` and is refused.
-		this.deployRole = new iam.Role(this, "GitHubDeployRole", {
+		const deployRole = new iam.Role(this, "GitHubDeployRole", {
 			roleName: "adcca-github-deploy",
-			assumedBy: githubPrincipal(`${subjectPrefix}:ref:refs/heads/main`),
+			assumedBy: githubPrincipal(`${SUBJECT_PREFIX}:ref:refs/heads/main`),
 			maxSessionDuration: cdk.Duration.hours(1),
 			description: "Assumed by GitHub Actions to deploy ADCCA (CDK, ECR, S3, CloudFront, SSM)",
 		});
@@ -69,13 +63,13 @@ export class CicdStack extends cdk.Stack {
 		// deployed template through the CDK lookup role (ReadOnlyAccess, kms:Decrypt denied) and
 		// never needs the deploy, file-publishing or image-publishing roles; those only come into
 		// play for change-set diffs, which upload templates and create change sets.
-		this.diffRole = new iam.Role(this, "GitHubDiffRole", {
+		const diffRole = new iam.Role(this, "GitHubDiffRole", {
 			roleName: "adcca-github-diff",
-			assumedBy: githubPrincipal(`${subjectPrefix}:pull_request`),
+			assumedBy: githubPrincipal(`${SUBJECT_PREFIX}:pull_request`),
 			maxSessionDuration: cdk.Duration.hours(1),
 			description: "Assumed by GitHub Actions pull_request runs for a read-only cdk diff",
 		});
-		this.diffRole.addToPolicy(
+		diffRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "AssumeCdkLookupRole",
 				actions: ["sts:AssumeRole"],
@@ -84,7 +78,7 @@ export class CicdStack extends cdk.Stack {
 		);
 		// The CDK falls back to the caller's own credentials when the lookup role cannot be
 		// assumed, so the same template reads are granted here directly.
-		this.diffRole.addToPolicy(
+		diffRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "ReadStackTemplates",
 				actions: [
@@ -102,7 +96,7 @@ export class CicdStack extends cdk.Stack {
 		);
 
 		// Assume the CDK bootstrap roles to run `cdk deploy`.
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "AssumeCdkBootstrapRoles",
 				actions: ["sts:AssumeRole"],
@@ -113,7 +107,7 @@ export class CicdStack extends cdk.Stack {
 		// Read stack outputs (ECR URI, instance id, bucket, ...) after `cdk deploy`. The
 		// deploy itself runs through the CDK bootstrap roles, but the workflow's own
 		// `aws cloudformation describe-stacks` calls use this role directly.
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "ReadStackOutputs",
 				actions: ["cloudformation:DescribeStacks"],
@@ -124,7 +118,7 @@ export class CicdStack extends cdk.Stack {
 		// Re-apply the database stack policy (stack-policies/database.json) after every deploy,
 		// so the guard against replacing the RDS instance lives in the repo and is restored
 		// even if it was lifted by hand for a planned replacement.
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "ApplyDatabaseStackPolicy",
 				actions: ["cloudformation:SetStackPolicy"],
@@ -133,14 +127,14 @@ export class CicdStack extends cdk.Stack {
 		);
 
 		// Push/pull backend images to ECR (auth token is account-wide).
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "EcrAuth",
 				actions: ["ecr:GetAuthorizationToken"],
 				resources: ["*"],
 			}),
 		);
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "EcrPushPull",
 				actions: [
@@ -160,14 +154,14 @@ export class CicdStack extends cdk.Stack {
 		);
 
 		// Write the backend image tag and trigger the EC2 container refresh.
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "BackendImageTagParam",
 				actions: ["ssm:PutParameter", "ssm:GetParameter"],
 				resources: [`arn:aws:ssm:${this.region}:${this.account}:parameter/adcca/backend/image-tag`],
 			}),
 		);
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "SendCommandRefresh",
 				actions: ["ssm:SendCommand"],
@@ -177,7 +171,7 @@ export class CicdStack extends cdk.Stack {
 				conditions: { StringEquals: { "ssm:resourceTag/Name": "adcca-backend" } },
 			}),
 		);
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "SendCommandDocument",
 				actions: ["ssm:SendCommand"],
@@ -187,7 +181,7 @@ export class CicdStack extends cdk.Stack {
 		// Reading the command's status and output. These actions do not support
 		// resource-level permissions, so scoping them to the instance and document ARNs
 		// (as SendCommand is) denies them outright. They only read command results.
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "ReadCommandResults",
 				actions: ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"],
@@ -198,7 +192,7 @@ export class CicdStack extends cdk.Stack {
 		// Snapshot the database before the backend refresh (Flyway migrates on start),
 		// and prune old pre-deploy snapshots. Delete is limited to the workflow's own
 		// `adcca-predeploy-*` snapshots so manual restore points can never be removed.
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "PreDeploySnapshotCreate",
 				actions: ["rds:CreateDBSnapshot"],
@@ -209,14 +203,14 @@ export class CicdStack extends cdk.Stack {
 				],
 			}),
 		);
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "PreDeploySnapshotDelete",
 				actions: ["rds:DeleteDBSnapshot"],
 				resources: [`arn:aws:rds:${this.region}:${this.account}:snapshot:adcca-predeploy-*`],
 			}),
 		);
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "PreDeploySnapshotDescribe",
 				actions: ["rds:DescribeDBSnapshots"],
@@ -225,14 +219,14 @@ export class CicdStack extends cdk.Stack {
 		);
 
 		// Deploy the frontend: sync the bucket and invalidate CloudFront.
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "FrontendBucketSync",
 				actions: ["s3:ListBucket", "s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
 				resources: [`arn:aws:s3:::adcca-frontend-${this.account}`, `arn:aws:s3:::adcca-frontend-${this.account}/*`],
 			}),
 		);
-		this.deployRole.addToPolicy(
+		deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "CloudFrontInvalidate",
 				actions: ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
@@ -241,11 +235,11 @@ export class CicdStack extends cdk.Stack {
 		);
 
 		new cdk.CfnOutput(this, "DeployRoleArn", {
-			value: this.deployRole.roleArn,
+			value: deployRole.roleArn,
 			description: "IAM role ARN for GitHub Actions to assume via OIDC",
 		});
 		new cdk.CfnOutput(this, "DiffRoleArn", {
-			value: this.diffRole.roleArn,
+			value: diffRole.roleArn,
 			description: "IAM role ARN for GitHub Actions pull_request runs (read-only cdk diff)",
 		});
 	}

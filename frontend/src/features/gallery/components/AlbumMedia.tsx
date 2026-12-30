@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { GalleryItem } from "@/api/gallery";
 import { EmptyState, MediaGrid, MediaLightbox, type MenuAction } from "@/components/ui";
 import { t } from "@/i18n";
+import { slug } from "@/utils/pdfUtils";
 
 interface AlbumMediaProps {
 	readonly title: string;
@@ -13,12 +14,7 @@ interface AlbumMediaProps {
 function fileName(title: string, item: GalleryItem, index: number): string {
 	const extension =
 		item.kind === "VIDEO" ? (item.mediaUrl?.match(/\.(mp4|mov|webm)(\?|$)/i)?.[1] ?? "mp4") : "jpg";
-	const base = title
-		.normalize("NFD")
-		.replace(/[̀-ͯ]/g, "")
-		.replace(/[^\w-]+/g, "-")
-		.toLowerCase();
-	return `${base}-${index + 1}.${extension}`;
+	return `${slug(title)}-${index + 1}.${extension}`;
 }
 
 /** An album's photos and videos: the grid, and full screen one at a time with downloads. */

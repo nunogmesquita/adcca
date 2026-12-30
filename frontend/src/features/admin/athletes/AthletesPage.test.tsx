@@ -13,19 +13,7 @@ vi.mock("react-router", async (importOriginal) => ({
 	useSearchParams: () => [mockSearchParams],
 }));
 
-vi.mock("@/utils/fillModelo2", () => ({
-	printModelo2Bulk: vi.fn().mockResolvedValue(undefined),
-	downloadModelo2Zip: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("@/utils/fillExameMedico", () => ({
-	printExameMedicoBulk: vi.fn().mockResolvedValue(undefined),
-	downloadExameMedicoZip: vi.fn().mockResolvedValue(undefined),
-	isEligibleForExameMedico: () => true,
-}));
-
-vi.mock("@/api/admin", () => ({
-	deleteAthlete: vi.fn(),
+vi.mock("@/api/athletes", () => ({
 	fetchAthletes: vi.fn().mockResolvedValue([
 		{
 			id: "ath-1",
@@ -79,10 +67,6 @@ vi.mock("@/api/admin", () => ({
 	]),
 	createAthlete: vi.fn(),
 }));
-
-vi.mock("@/api/athletes", async () => {
-	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
-});
 
 vi.mock("@/api/seasons", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s-1", name: "2026/2027", active: true }]),

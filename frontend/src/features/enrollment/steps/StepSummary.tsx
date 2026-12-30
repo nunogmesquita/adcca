@@ -8,66 +8,65 @@ import {
 	ReviewPanel,
 	type ReviewSection,
 } from "@/components/form";
+import { Alert } from "@/components/ui";
 import { t } from "@/i18n";
-import type { NavigableStep } from "../enrollment.navigation";
+import { formatDate } from "@/utils/dateUtils";
+import { idDocumentSummary } from "@/utils/idDocuments";
+import { formatSchoolYear } from "@/utils/schoolYear";
+import type { EnrollmentAnswers } from "../enrollmentAnswers";
 import { toFieldErrorItems } from "../enrollmentFieldErrors";
+import type { EnrollmentStep } from "../enrollmentSteps";
+import type { SubmitFailure } from "../useEnrollment";
 
 interface StepSummaryProps {
-	consentCancel: boolean;
-	setConsentCancel: (v: boolean) => void;
-	consentData: boolean;
-	setConsentData: (v: boolean) => void;
-	consentImage: boolean;
-	setConsentImage: (v: boolean) => void;
-	observations: string;
-	setObservations: (v: string) => void;
+	answers: EnrollmentAnswers;
+	onChange: (change: Partial<EnrollmentAnswers>) => void;
 	submitting: boolean;
-	submitError: string | null;
-	/** What the server rejected, by field path; listed under the error with a way to fix each. */
-	fieldErrors?: Record<string, string> | null;
-	onFixStep?: (step: NavigableStep) => void;
-	onSubmit: () => void;
+	/** What the server refused, with a way to fix each field. */
+	failure: SubmitFailure | null;
+	/** Takes the parent to the step where an answer was given. */
+	onEditStep: (step: EnrollmentStep) => void;
 	onBack: () => void;
-	/** The answers to check before submitting, each with a way back to its step. */
-	review?: ReviewSection[];
+	onSubmit: () => void;
 }
 
 export function StepSummary({
-	consentCancel,
-	setConsentCancel,
-	consentData,
-	setConsentData,
-	consentImage,
-	setConsentImage,
-	observations,
-	setObservations,
+	answers,
+	onChange,
 	submitting,
-	submitError,
-	fieldErrors,
-	onFixStep,
-	onSubmit,
+	failure,
+	onEditStep,
 	onBack,
-	review,
+	onSubmit,
 }: Readonly<StepSummaryProps>) {
-	const allConsented = consentCancel && consentData;
-
 	return (
 		<FormStep
 			title={t("enrollment.stepSummary.title")}
 			subtitle={t("enrollment.stepSummary.subtitle")}
 		>
-			{review && review.length > 0 && (
-				<ReviewPanel sections={review} editLabel={t("components.formField.edit")} />
-			)}
+			<ReviewPanel
+				sections={reviewSections(answers, onEditStep)}
+				editLabel={t("components.formField.edit")}
+			/>
 
 			<FieldGroup legend={t("enrollment.stepSummary.declarations")}>
-				<ConsentCheckbox checked={consentCancel} onChange={setConsentCancel}>
+				<ConsentCheckbox
+					checked={answers.consentCancel}
+					onChange={(consentCancel) => onChange({ consentCancel })}
+				>
 					{t("enrollment.stepSummary.consentCancel")}
 				</ConsentCheckbox>
-				<ConsentCheckbox checked={consentData} onChange={setConsentData}>
+				<ConsentCheckbox
+					checked={answers.consentData}
+					onChange={(consentData) => onChange({ consentData })}
+				>
 					{t("enrollment.stepSummary.consentData")}
 				</ConsentCheckbox>
-				<ConsentCheckbox checked={consentImage} onChange={setConsentImage} optional>
+				<ConsentCheckbox
+					checked={answers.consentImage}
+					onChange={(consentImage) => onChange({ consentImage })}
+					optional
+				>
 					{t("enrollment.stepSummary.consentImage")}
 				</ConsentCheckbox>
 			</FieldGroup>
@@ -81,34 +80,80 @@ export function StepSummary({
 					<textarea
 						maxLength={2000}
 						{...control}
-						value={observations}
-						onChange={(e) => setObservations(e.target.value)}
+						value={answers.observations}
+						onChange={(e) => onChange({ observations: e.target.value })}
 						rows={3}
 						className="form-input resize-y"
 					/>
 				)}
 			</FormField>
 
-			{submitError && (
-				<div
-					role="alert"
-					className="text-body-sm border-l-4 border-status-danger-text bg-status-danger-bg p-4 text-status-danger-text"
-				>
-					{submitError}
-					{fieldErrors && (
-						<FieldErrorList items={toFieldErrorItems(fieldErrors, (step) => onFixStep?.(step))} />
-					)}
-				</div>
+			{failure && (
+				<Alert>
+					{failure.message}
+					<FieldErrorList items={toFieldErrorItems(failure.fieldErrors, onEditStep)} />
+				</Alert>
 			)}
 
 			<NavButtons
 				onBack={onBack}
 				onNext={onSubmit}
-				canProceed={allConsented}
+				canProceed={answers.consentCancel && answers.consentData}
 				nextLabel={t("enrollment.stepSummary.submitBtn")}
 				loading={submitting}
 				loadingText={t("enrollment.stepSummary.submitting")}
 			/>
 		</FormStep>
 	);
+}
+
+/** The answers to check before submitting, each group with a way back to its step. */
+function reviewSections(
+	{ athlete, parent, selections }: EnrollmentAnswers,
+	onEditStep: (step: EnrollmentStep) => void,
+): ReviewSection[] {
+	return [
+		{
+			title: t("enrollment.steps.activities"),
+			onEdit: () => onEditStep("activities"),
+			rows: [
+				{
+					label: t("enrollment.stepAthlete.birthDate"),
+					value: athlete.birthDate ? formatDate(athlete.birthDate) : null,
+				},
+				{
+					label: t("enrollment.stepAthlete.schoolYear"),
+					value: formatSchoolYear(athlete.schoolYear) || null,
+				},
+				...selections.map((s, i) => ({
+					label: t("enrollment.stepSummary.activityN", { n: i + 1 }),
+					value: `${s.sport} · ${s.level}`,
+				})),
+			],
+		},
+		{
+			title: t("enrollment.steps.athlete"),
+			onEdit: () => onEditStep("athlete"),
+			rows: [
+				{ label: t("enrollment.stepAthlete.fullName"), value: athlete.name },
+				{
+					label: t("components.idDocument.typeLabel"),
+					value: idDocumentSummary(athlete.idDocumentType, athlete.cc),
+				},
+			],
+		},
+		{
+			title: t("enrollment.steps.parent"),
+			onEdit: () => onEditStep("parent"),
+			rows: [
+				{ label: t("enrollment.stepParent.fullName"), value: parent.name },
+				{ label: t("enrollment.stepParent.email"), value: parent.email },
+				{ label: t("enrollment.stepParent.phone"), value: parent.phone },
+				{
+					label: t("components.idDocument.typeLabel"),
+					value: idDocumentSummary(parent.idDocumentType, parent.cc),
+				},
+			],
+		},
+	];
 }

@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchOpenColoniasEditions } from "@/api/colonias";
 import { ColoniasEnrollmentPage } from "./ColoniasEnrollmentPage";
 
@@ -18,66 +18,6 @@ async function renderPage() {
 	);
 	await act(async () => {});
 }
-
-describe("ColoniasEnrollmentPage - persistence", () => {
-	beforeEach(() => {
-		sessionStorage.clear();
-		vi.useFakeTimers();
-	});
-
-	afterEach(() => {
-		cleanup();
-		vi.useRealTimers();
-	});
-
-	it("renders at initial step when no persisted data", async () => {
-		await renderPage();
-
-		expect(screen.getByText("Tipo de inscrição")).toBeInTheDocument();
-	});
-
-	it("does not restore step from sessionStorage on fresh mount", async () => {
-		const stored = {
-			step: "parent",
-			isAdccaAthlete: false,
-			childName: "Maria",
-			childBirthDate: "2016-05-10",
-			schoolYear: "ANO_3",
-			parentName: "",
-			parentEmail: "",
-			parentPhone: "",
-			selectedEditionId: null,
-			observations: "",
-		};
-		sessionStorage.setItem("enrollment:colonias", JSON.stringify(stored));
-
-		await renderPage();
-
-		// Should show the first step, not the persisted parent step
-		expect(screen.getByText("Tipo de inscrição")).toBeInTheDocument();
-	});
-
-	it("does not restore success step from sessionStorage", async () => {
-		const stored = {
-			step: "success",
-			isAdccaAthlete: false,
-			childName: "Maria",
-			childBirthDate: "2016-05-10",
-			schoolYear: "",
-			parentName: "",
-			parentEmail: "",
-			parentPhone: "",
-			selectedEditionId: null,
-			observations: "",
-		};
-		sessionStorage.setItem("enrollment:colonias", JSON.stringify(stored));
-
-		await renderPage();
-
-		// Should fall back to childType (initial step)
-		expect(screen.getByText("Tipo de inscrição")).toBeInTheDocument();
-	});
-});
 
 describe("ColoniasEnrollmentPage - editions", () => {
 	afterEach(cleanup);

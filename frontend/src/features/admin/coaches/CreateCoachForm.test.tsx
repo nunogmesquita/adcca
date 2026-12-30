@@ -6,7 +6,8 @@ import { CreateCoachForm } from "./CreateCoachForm";
 const api = vi.hoisted(() => ({ createCoach: vi.fn(), fetchSports: vi.fn() }));
 const upload = vi.hoisted(() => ({ uploadStagedDocuments: vi.fn() }));
 
-vi.mock("@/api/admin.ts", () => api);
+vi.mock("@/api/activities", () => api);
+vi.mock("@/api/coaches", () => api);
 vi.mock("@/features/admin/shared/uploadStagedDocuments", () => upload);
 
 function show() {
@@ -96,7 +97,7 @@ describe("CreateCoachForm", () => {
 		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
-		expect(api.createCoach.mock.calls[0][0].staffRoles).toBeUndefined();
+		expect(api.createCoach.mock.calls[0]![0].staffRoles).toBeUndefined();
 	});
 
 	it("sends the IBAN without spaces, and does not send a malformed one", async () => {
@@ -130,7 +131,7 @@ describe("CreateCoachForm", () => {
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
 		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
-		expect(api.createCoach.mock.calls[0][0].tptdNumber).toBeUndefined();
+		expect(api.createCoach.mock.calls[0]![0].tptdNumber).toBeUndefined();
 	});
 
 	it("hides and forgets the licence for staff, even with Futsal chosen", async () => {
@@ -145,7 +146,7 @@ describe("CreateCoachForm", () => {
 		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.click(screen.getByLabelText("Delegado"));
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
-		expect(api.createCoach.mock.calls[0][0].tptdNumber).toBeUndefined();
+		expect(api.createCoach.mock.calls[0]![0].tptdNumber).toBeUndefined();
 	});
 
 	it("sends the licence when it is filled in, and nothing when it is not", async () => {
@@ -161,7 +162,7 @@ describe("CreateCoachForm", () => {
 		await userEvent.selectOptions(uefaGrade as HTMLElement, "B");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
-		const sent = api.createCoach.mock.calls[0][0];
+		const sent = api.createCoach.mock.calls[0]![0];
 		expect(sent).toMatchObject({ tptdNumber: "TPTD-9", tptdGrade: "GRAU_II", uefaGrade: "B" });
 	});
 
@@ -214,12 +215,12 @@ describe("CreateCoachForm", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
 		expect(await screen.findByRole("status")).toHaveTextContent(
-			"O treinador foi criado, mas não foi possível enviar: Fotografia",
+			"O registo foi criado, mas não foi possível enviar: Fotografia",
 		);
 		expect(onCreated).not.toHaveBeenCalled();
 		expect(onOpenCoach).not.toHaveBeenCalled();
 
-		await userEvent.click(screen.getByRole("button", { name: "Abrir treinador" }));
+		await userEvent.click(screen.getByRole("button", { name: "Abrir registo" }));
 
 		expect(onOpenCoach).toHaveBeenCalledWith("new-id");
 		expect(api.createCoach).toHaveBeenCalledTimes(1);

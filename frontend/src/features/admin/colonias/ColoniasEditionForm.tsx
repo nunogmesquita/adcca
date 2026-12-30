@@ -1,5 +1,4 @@
-import type React from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import {
 	createColoniasEdition,
@@ -7,182 +6,122 @@ import {
 	fetchAdminColoniasEdition,
 	updateColoniasEdition,
 } from "@/api/adminColonias";
-import { fetchSeasons } from "@/api/seasons";
+import type { ColoniasEdition } from "@/api/colonias";
 import { CheckboxField, Field, FormSection } from "@/components/form";
-import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
+import { Alert, Button, ConfirmDialog } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { AdminPageLoad } from "@/features/admin/shared/AdminPageLoad";
+import { useAction } from "@/hooks/useAction";
+import { useActiveSeason } from "@/hooks/useActiveSeason";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 
+/** The page that creates an edition, or edits the one in its address. */
 export function ColoniasEditionForm() {
-	const navigate = useNavigate();
 	const { id } = useParams<{ id: string }>();
+	const saved = useAsync(() => fetchAdminColoniasEdition(id as string), [id], Boolean(id));
+
+	if (id && saved.status !== "ready") {
+		return <AdminPageLoad load={saved} />;
+	}
+	return <EditionForm key={id} edition={saved.data} />;
+}
+
+function EditionForm({ edition }: Readonly<{ edition: ColoniasEdition | null }>) {
+	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
-	const isEdit = !!id;
+	const { season: activeSeason } = useActiveSeason();
+	const [values, setValues] = useState({
+		name: edition?.name ?? "",
+		startDate: edition?.startDate ?? "",
+		endDate: edition?.endDate ?? "",
+		price: edition?.price.toString() ?? "",
+		maxCapacity: edition?.maxCapacity?.toString() ?? "",
+		waitlistEnabled: edition?.waitlistEnabled ?? false,
+		observations: edition?.observations ?? "",
+	});
+	const change = (patch: Partial<typeof values>) => setValues((now) => ({ ...now, ...patch }));
+	const [confirmingDelete, setConfirmingDelete] = useState(false);
+	const removal = useAction(t("common.errorGeneric", { action: t("common.errorActions.delete") }));
 
-	// Form state
-	const [name, setName] = useState("");
-	const [season, setSeason] = useState(searchParams.get("season") ?? "");
-	const [startDate, setStartDate] = useState("");
-	const [endDate, setEndDate] = useState("");
-	const [price, setPrice] = useState("");
-	const [maxCapacity, setMaxCapacity] = useState("");
-	const [waitlistEnabled, setWaitlistEnabled] = useState(false);
-	const [observations, setObservations] = useState("");
-
-	const [loading, setLoading] = useState(false);
-	const [loadingData, setLoadingData] = useState(isEdit);
-	const [error, setError] = useState<string | null>(null);
-	const [showDelete, setShowDelete] = useState(false);
-
-	// Auto-resolve active season if not provided via query param
-	useEffect(() => {
-		if (season || isEdit) return;
-		fetchSeasons().then((seasons) => {
-			const active = seasons.find((s) => s.active);
-			if (active) setSeason(active.name);
-		});
-	}, [season, isEdit]);
-
-	// Load existing edition for edit mode
-	useEffect(() => {
-		if (!id) return;
-		setLoadingData(true);
-		fetchAdminColoniasEdition(id)
-			.then((edition) => {
-				setName(edition.name);
-				setSeason(edition.season);
-				setStartDate(edition.startDate);
-				setEndDate(edition.endDate);
-				setPrice(edition.price.toString());
-				setMaxCapacity(edition.maxCapacity?.toString() ?? "");
-				setWaitlistEnabled(edition.waitlistEnabled ?? false);
-				setObservations(edition.observations ?? "");
-			})
-			.catch((err) => setError(err.message))
-			.finally(() => setLoadingData(false));
-	}, [id]);
-
-	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
-		e.preventDefault();
-		setLoading(true);
-		setError(null);
-
-		try {
-			if (isEdit && id) {
-				await updateColoniasEdition(id, {
-					name: name.trim(),
-					startDate,
-					endDate,
-					season,
-					price: Number(price),
-					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
-					waitlistEnabled,
-					observations: observations || undefined,
-				});
-			} else {
-				await createColoniasEdition({
-					name: name.trim(),
-					startDate,
-					endDate,
-					season,
-					price: Number(price),
-					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
-					waitlistEnabled,
-					observations: observations || undefined,
-				});
-			}
-			navigate("/admin/colonias");
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", {
-							action: isEdit ? t("common.errorActions.save") : t("common.errorActions.create"),
-						}),
-			);
-		} finally {
-			setLoading(false);
-		}
+	async function save() {
+		const request = {
+			name: values.name.trim(),
+			startDate: values.startDate,
+			endDate: values.endDate,
+			season: edition?.season ?? searchParams.get("season") ?? activeSeason ?? "",
+			price: Number(values.price),
+			maxCapacity: values.maxCapacity ? Number(values.maxCapacity) : undefined,
+			waitlistEnabled: values.waitlistEnabled,
+			observations: values.observations || undefined,
+		};
+		await (edition ? updateColoniasEdition(edition.id, request) : createColoniasEdition(request));
+		navigate("/admin/colonias");
 	}
 
-	async function handleDelete() {
-		if (!id) return;
-		try {
-			await deleteColoniasEdition(id);
-			navigate("/admin/colonias");
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
-			);
-		}
-	}
-
-	if (loadingData) {
-		return (
-			<div className="max-w-4xl">
-				<LoadingState />
-			</div>
-		);
+	async function remove(id: string) {
+		const removed = await removal.run(() => deleteColoniasEdition(id));
+		if (removed) navigate("/admin/colonias");
+		else setConfirmingDelete(false);
 	}
 
 	return (
 		<>
 			<AdminEntityForm
 				title={
-					isEdit
+					edition
 						? t("admin.colonias.editionForm.editTitle")
 						: t("admin.colonias.editionForm.createTitle")
 				}
 				backLabel={t("admin.colonias.editionForm.backLabel")}
 				onBack={() => navigate("/admin/colonias")}
-				onSubmit={handleSubmit}
+				onSubmit={save}
 				submitLabel={
-					isEdit
+					edition
 						? t("admin.colonias.editionForm.submitEdit")
 						: t("admin.colonias.editionForm.submitCreate")
 				}
-				loading={loading}
-				error={error}
+				submitError={t("common.errorGeneric", {
+					action: t(edition ? "common.errorActions.save" : "common.errorActions.create"),
+				})}
 			>
 				<FormSection title={t("admin.colonias.editionForm.sectionDetails")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 						<Field
 							label={t("admin.colonias.editionForm.labelName")}
-							value={name}
-							onChange={setName}
+							value={values.name}
+							onChange={(name) => change({ name })}
 							required
 						/>
 						<Field
 							label={t("admin.colonias.editionForm.labelStartDate")}
-							value={startDate}
+							value={values.startDate}
 							type="date"
-							onChange={setStartDate}
+							onChange={(startDate) => change({ startDate })}
 							required
 						/>
 						<Field
 							label={t("admin.colonias.editionForm.labelEndDate")}
-							value={endDate}
+							value={values.endDate}
 							type="date"
-							onChange={setEndDate}
+							onChange={(endDate) => change({ endDate })}
 							required
 						/>
 						<Field
 							label={t("admin.colonias.editionForm.labelPrice")}
-							value={price}
+							value={values.price}
 							type="number"
 							step="0.01"
 							min="0"
-							onChange={setPrice}
+							onChange={(price) => change({ price })}
 							required
 						/>
 						<div>
 							<Field
 								label={t("admin.colonias.editionForm.labelMaxCapacity")}
-								value={maxCapacity}
+								value={values.maxCapacity}
 								type="number"
-								onChange={setMaxCapacity}
+								onChange={(maxCapacity) => change({ maxCapacity })}
 							/>
 							<p className="mt-1 text-xs text-text-light">
 								{t("admin.colonias.editionForm.labelMaxCapacityHint")}
@@ -191,39 +130,40 @@ export function ColoniasEditionForm() {
 						<div className="flex items-end pb-1">
 							<CheckboxField
 								label={t("admin.colonias.editionForm.labelWaitlist")}
-								checked={waitlistEnabled}
-								onChange={setWaitlistEnabled}
+								checked={values.waitlistEnabled}
+								onChange={(waitlistEnabled) => change({ waitlistEnabled })}
 							/>
 						</div>
 					</div>
 					<div className="mt-4">
 						<Field
 							label={t("admin.colonias.editionForm.labelObservations")}
-							value={observations}
-							onChange={setObservations}
+							value={values.observations}
+							onChange={(observations) => change({ observations })}
 						/>
 					</div>
 				</FormSection>
 
 				{/* Delete button in edit mode */}
-				{isEdit && (
-					<div className="border-t border-border pt-6">
-						<Button variant="danger" onClick={() => setShowDelete(true)}>
+				{edition && (
+					<div className="space-y-4 border-t border-border pt-6">
+						{removal.error && <Alert>{removal.error}</Alert>}
+						<Button variant="danger" onClick={() => setConfirmingDelete(true)}>
 							{t("admin.colonias.editionForm.deleteTitle")}
 						</Button>
 					</div>
 				)}
 			</AdminEntityForm>
 
-			{showDelete && (
+			{edition && confirmingDelete && (
 				<ConfirmDialog
-					open={showDelete}
+					open
 					title={t("admin.colonias.editionForm.deleteTitle")}
 					message={t("admin.colonias.editionForm.deleteMessage")}
 					confirmLabel={t("admin.colonias.editionForm.deleteConfirm")}
-					variant="danger"
-					onConfirm={handleDelete}
-					onCancel={() => setShowDelete(false)}
+					loading={removal.busy}
+					onConfirm={() => remove(edition.id)}
+					onCancel={() => setConfirmingDelete(false)}
 				/>
 			)}
 		</>

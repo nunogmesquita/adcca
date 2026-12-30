@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoachProfile } from "@/api/coachProfile";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { CoachProfilePage } from "./CoachProfilePage";
+import { coachProfile } from "./profileFixtures";
 
 const mocks = vi.hoisted(() => ({
 	updateMyProfile: vi.fn(),
@@ -28,25 +29,7 @@ vi.mock("./CoachProfileContext", () => ({
 	useCoachProfile: () => ({ ...mocks.state, setProfile: mocks.setProfile, reload: mocks.reload }),
 }));
 
-const profile: CoachProfile = {
-	id: "c1",
-	fullName: "Rita Costa",
-	email: "rita@adcca.pt",
-	birthDate: "1990-05-01",
-	phone: "912345678",
-	nif: "123456789",
-	cc: null,
-	ccValidity: null,
-	sports: ["Futsal"],
-	availableSports: ["Futsal", "Xadrez"],
-	tptdNumber: "TPTD-1",
-	tptdGrade: "GRAU_III",
-	uefaGrade: "B",
-	photoUrl: null,
-	documents: [],
-	profileComplete: true,
-	missingFields: [],
-};
+const profile = coachProfile();
 
 /** Inside the coach panel, which is read-only for the admin pages it reuses. */
 function show() {
@@ -96,8 +79,8 @@ describe("CoachProfilePage", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
 		await waitFor(() => expect(mocks.updateMyProfile).toHaveBeenCalledTimes(1));
-		expect(mocks.updateMyProfile.mock.calls[0][0]).toMatchObject({ fullName: "Rita da Costa" });
-		expect(mocks.updateMyProfile.mock.calls[0][0]).not.toHaveProperty("complete");
+		expect(mocks.updateMyProfile.mock.calls[0]![0]).toMatchObject({ fullName: "Rita da Costa" });
+		expect(mocks.updateMyProfile.mock.calls[0]![0]).not.toHaveProperty("complete");
 		expect(mocks.setProfile).toHaveBeenCalled();
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	});
@@ -110,7 +93,7 @@ describe("CoachProfilePage", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
 		await waitFor(() =>
-			expect(mocks.updateMyProfile.mock.calls[0][0]).toMatchObject({
+			expect(mocks.updateMyProfile.mock.calls[0]![0]).toMatchObject({
 				sports: ["Futsal", "Xadrez"],
 			}),
 		);
@@ -127,7 +110,7 @@ describe("CoachProfilePage", () => {
 
 		const alert = await screen.findByRole("alert");
 		expect(alert).toHaveTextContent("Indique o seu nome completo");
-		expect(alert).toHaveTextContent("Telemóvel inválido");
+		expect(alert).toHaveTextContent("Contacto inválido");
 		expect(mocks.updateMyProfile).not.toHaveBeenCalled();
 		expect(screen.getByRole("dialog")).toBeInTheDocument();
 	});

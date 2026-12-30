@@ -3,25 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DocumentInfo } from "@/api/documents";
 import { CoachDocuments, PersonalFields, QualificationFields } from "./CoachProfileFields";
-import type { CoachProfileFormValue } from "./profileForm";
+import { coachProfile } from "./profileFixtures";
+import { toFormValue } from "./profileForm";
 
 afterEach(() => {
 	cleanup();
 });
 
-const value: CoachProfileFormValue = {
-	fullName: "Rita Costa",
-	birthDate: "1990-05-01",
-	phone: "912345678",
-	nif: "123456789",
-	cc: "",
-	ccValidity: "",
-	iban: "",
-	sports: ["Futsal"],
-	tptdNumber: "",
-	tptdGrade: "",
-	uefaGrade: "",
-};
+const value = toFormValue(coachProfile({ tptdNumber: null, tptdGrade: null, uefaGrade: null }));
 
 describe("PersonalFields", () => {
 	it("shows the values, with the email as a fixed line the coach cannot edit", () => {
@@ -50,7 +39,7 @@ describe("PersonalFields", () => {
 			<PersonalFields value={{ ...value, phone: "12345" }} onChange={onChange} email={null} />,
 		);
 
-		expect(screen.getByText("Telemóvel inválido (9 dígitos, começando por 9)")).toBeInTheDocument();
+		expect(screen.getByText("Contacto inválido (9 dígitos, começando por 9)")).toBeInTheDocument();
 		fireEvent.change(screen.getByLabelText(/Telemóvel/), { target: { value: "91 234-5678" } });
 		expect(onChange).toHaveBeenCalledWith({ ...value, phone: "912345678" });
 	});
@@ -178,8 +167,10 @@ describe("CoachDocuments", () => {
 		uploadedAt: "2026-01-01T00:00:00Z",
 	};
 
-	it("has a slot for the photo and each document, filled where a file exists", () => {
-		render(<CoachDocuments coachId="c1" documents={[doc]} licences onUploaded={() => {}} />);
+	const profile = { id: "c1", documents: [doc], securityManager: false };
+
+	it("has a slot for each document the coach can have, filled where a file exists", () => {
+		render(<CoachDocuments profile={profile} sports={["Futsal"]} onUploaded={() => {}} />);
 
 		for (const label of [
 			"Fotografia",
@@ -193,29 +184,27 @@ describe("CoachDocuments", () => {
 		expect(screen.getByText(/registo\.pdf/)).toBeInTheDocument();
 	});
 
-	it("leaves out the TPTD and UEFA slots for a coach without licences", () => {
-		render(
-			<CoachDocuments coachId="c1" documents={[doc]} licences={false} onUploaded={() => {}} />,
-		);
+	it("leaves out the licence slots while Futsal is not chosen", () => {
+		render(<CoachDocuments profile={profile} sports={["Xadrez"]} onUploaded={() => {}} />);
 
 		expect(screen.getByText("Fotografia")).toBeInTheDocument();
 		expect(screen.queryByText("Cédula de treinador (TPTD)")).toBeNull();
-		expect(screen.queryByText("Licença UEFA")).toBeNull();
 	});
 
-	it("shows the security slots only to a Gestor de Segurança", () => {
-		const props = { coachId: "c1", documents: [], licences: false, onUploaded: () => {} };
-		render(<CoachDocuments {...props} />);
-		expect(screen.queryByText("Diploma SBV")).toBeNull();
-		cleanup();
+	it("shows the security slots to a Gestor de Segurança", () => {
+		render(
+			<CoachDocuments
+				profile={{ ...profile, securityManager: true }}
+				sports={["Xadrez"]}
+				onUploaded={() => {}}
+			/>,
+		);
 
-		render(<CoachDocuments {...props} securityManager />);
 		expect(screen.getByText("Diploma SBV")).toBeInTheDocument();
-		expect(screen.getByText("Curso de Gestor de Segurança")).toBeInTheDocument();
 	});
 
 	it("lets a file be replaced but never deleted", () => {
-		render(<CoachDocuments coachId="c1" documents={[doc]} licences onUploaded={() => {}} />);
+		render(<CoachDocuments profile={profile} sports={["Futsal"]} onUploaded={() => {}} />);
 
 		expect(screen.getByText("Substituir")).toBeInTheDocument();
 		expect(screen.queryByText("Eliminar")).toBeNull();

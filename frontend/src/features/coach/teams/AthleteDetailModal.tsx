@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DetailField } from "@/components/ui/DetailField";
 import { EditDialog } from "@/components/ui/EditDialog";
+import { genderLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
@@ -60,7 +61,6 @@ export function AthleteDetailModal({
 	const [height, setHeight] = useState(athlete.height?.toString() ?? "");
 	const [weight, setWeight] = useState(athlete.weight?.toString() ?? "");
 	const [injured, setInjured] = useState(injuredDraft(athlete.injury));
-	const [error, setError] = useState<string | null>(null);
 
 	const editsRoster = hasJerseyNumbers(sport) || positionsOf(sport, level).length > 0;
 	const number = parseJerseyNumber(jersey);
@@ -79,46 +79,36 @@ export function AthleteDetailModal({
 	const dirty = rosterDirty || bodyDirty || injuredDirty;
 
 	const save = async () => {
-		if (rosterDirty && number === undefined) return false;
-		setError(null);
-		try {
-			let updated = athlete;
-			if (rosterDirty && number !== undefined) {
-				updated = await updateRosterEntry(teamId, athlete.athleteId, {
-					jerseyNumber: number,
-					position,
-				});
-				// Shown at once: should the measures fail next, the squad still has the new number.
-				onRosterEntrySaved(updated);
-			}
-			if (bodyDirty) {
-				const body = await saveBodyMeasures(athlete.athleteId, {
-					height: newHeight,
-					weight: newWeight,
-				});
-				updated = { ...updated, height: body.height, weight: body.weight };
-				onRosterEntrySaved(updated);
-			}
-			if (injuredDirty) {
-				const { injury } = await saveInjured(athlete.athleteId, injuredInput(injured));
-				onRosterEntrySaved({ ...updated, injury });
-			}
-			return true;
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.athleteModal.saveError"));
-			return false;
+		let updated = athlete;
+		if (rosterDirty && number !== undefined) {
+			updated = await updateRosterEntry(teamId, athlete.athleteId, {
+				jerseyNumber: number,
+				position,
+			});
+			// Shown at once: should the measures fail next, the squad still has the new number.
+			onRosterEntrySaved(updated);
+		}
+		if (bodyDirty) {
+			const body = await saveBodyMeasures(athlete.athleteId, {
+				height: newHeight,
+				weight: newWeight,
+			});
+			updated = { ...updated, height: body.height, weight: body.weight };
+			onRosterEntrySaved(updated);
+		}
+		if (injuredDirty) {
+			const { injury } = await saveInjured(athlete.athleteId, injuredInput(injured));
+			onRosterEntrySaved({ ...updated, injury });
 		}
 	};
 
 	return (
 		<EditDialog
-			open
 			title={shortName(athlete.name)}
 			dirty={dirty}
 			onSave={save}
 			onClose={onClose}
-			error={error}
-			saveDisabled={!dirty || numberError !== null}
+			submitDisabled={!dirty || numberError !== null}
 			maxWidth="max-w-lg"
 			footerStart={
 				<ButtonLink to={`/treinador/atletas/${athlete.athleteId}`} variant="outline">
@@ -211,10 +201,4 @@ export function AthleteDetailModal({
 function changed(typed: string, current: number | null): number | undefined {
 	const value = Number.parseInt(typed, 10);
 	return value > 0 && value !== current ? value : undefined;
-}
-
-function genderLabel(gender: string): string {
-	if (gender === "M") return t("coach.athleteModal.male");
-	if (gender === "F") return t("coach.athleteModal.female");
-	return "—";
 }

@@ -40,14 +40,6 @@ describe("NumberInput", () => {
 		expect((input as HTMLInputElement).value).toBe("1");
 	});
 
-	it("steps in whole units by default", () => {
-		// When
-		render(<Controlled initial={10} />);
-
-		// Then
-		expect(screen.getByLabelText("Dias")).toHaveAttribute("step", "1");
-	});
-
 	it("allows emptying the field while editing, and restores the last value on blur", () => {
 		// Given
 		const onChange = vi.fn();

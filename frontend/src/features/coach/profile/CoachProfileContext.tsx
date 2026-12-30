@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { type CoachProfile, fetchMyProfile } from "@/api/coachProfile";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { isNotACoach } from "../hooks/useActiveSeasonTeams";
 
 type Status = "loading" | "ready" | "not-a-coach" | "error";
@@ -38,8 +39,7 @@ export function CoachProfileProvider({ children }: Readonly<{ children: ReactNod
 			if (isNotACoach(err)) {
 				setState({ status: "not-a-coach", profile: null, error: null });
 			} else {
-				const message =
-					err instanceof Error && err.message ? err.message : t("coach.profile.errorLoad");
+				const message = errorMessage(err, t("coach.profile.errorLoad"));
 				setState({ status: "error", profile: null, error: message });
 			}
 		}

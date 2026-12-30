@@ -17,15 +17,14 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CoachResponse
+import pt.adcca.controller.dto.SaveCoachRequest
 import pt.adcca.controller.dto.UpdateRosterEntryRequest
 import pt.adcca.controller.dto.CoachTeamResponse
-import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.MyTeamResponse
 import pt.adcca.controller.dto.MyTeamAccessResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
 import pt.adcca.controller.dto.CompetitionRequest
 import pt.adcca.controller.dto.TeamCompetitionResponse
-import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.service.CoachAccountService
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.CoachCompetitionService
@@ -35,9 +34,6 @@ import pt.adcca.service.CoachTeamsService
 import pt.adcca.service.TeamAccess
 import pt.adcca.service.CoachSquadService
 import pt.adcca.service.TeamService
-import pt.adcca.error.Messages
-import pt.adcca.error.NotFoundException
-import pt.adcca.repository.TeamRepository
 
 @RestController
 @RequestMapping("/api/v1/admin/coaches")
@@ -50,7 +46,6 @@ class CoachController(
     private val coachCompetitionService: CoachCompetitionService,
     private val coachTeamsService: CoachTeamsService,
     private val coachTeamAccess: CoachTeamAccess,
-    private val teamRepository: TeamRepository,
 ) {
 
     @GetMapping
@@ -95,9 +90,7 @@ class CoachController(
     @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
     fun getAccess(@AuthenticationPrincipal jwt: Jwt?, @PathVariable teamId: UUID): MyTeamAccessResponse {
         val coachId = coachAuthService.resolveCoach(jwt).id!!
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.require(team, coachId, TeamAccess.READ)
+        val team = coachTeamAccess.open(teamId, coachId, TeamAccess.READ)
         return MyTeamAccessResponse(editable = coachTeamAccess.canWrite(team, coachId))
     }
 
@@ -167,14 +160,14 @@ class CoachController(
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
-    fun createCoach(@Valid @RequestBody request: CreateCoachRequest): CoachResponse =
+    fun createCoach(@Valid @RequestBody request: SaveCoachRequest): CoachResponse =
         coachService.createCoach(request)
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     fun updateCoach(
         @PathVariable id: UUID,
-        @Valid @RequestBody request: UpdateCoachRequest,
+        @Valid @RequestBody request: SaveCoachRequest,
     ): CoachResponse = coachService.updateCoach(id, request)
 
     @DeleteMapping("/{id}")

@@ -37,7 +37,6 @@ class DashboardControllerIT : IntegrationTestBase() {
                 jsonPath("$.revenueThisMonth") { exists() }
                 jsonPath("$.outstandingDebt") { exists() }
                 jsonPath("$.paymentRate") { exists() }
-                jsonPath("$.revenuePerMonth") { isArray() }
                 jsonPath("$.revenuePerSport") { isArray() }
                 jsonPath("$.topDebtors") { isArray() }
             }

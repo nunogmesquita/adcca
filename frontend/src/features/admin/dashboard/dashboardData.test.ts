@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { AdminActivity, EnrollmentSubmissionAdmin } from "@/api/admin";
 import type { AdminNotifications } from "@/api/adminNotifications";
+import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
+import { activityRecord } from "../activities/activityFixtures";
 import {
 	athleteCounts,
 	attentionGroups,
@@ -11,36 +12,6 @@ import {
 	sessionsOn,
 	upcomingBirthdays,
 } from "./dashboardData";
-
-function activity(overrides: Partial<AdminActivity> = {}): AdminActivity {
-	return {
-		id: "a1",
-		sport: "Futsal",
-		level: "Benjamins",
-		season: "2026/2027",
-		schedule: [],
-		coach: "Ricardo Ferreira",
-		coachId: "c1",
-		kitName: null,
-		price: 25,
-		location: "Pavilhão",
-		program: "Regular",
-		birthYears: [],
-		schoolYears: [],
-		startDate: null,
-		note: null,
-		insuranceFee: null,
-		annualEnrollmentFee: null,
-		whatsappGroupLink: null,
-		googleCalendarLink: null,
-		enrolledAthleteCount: 0,
-		suspendedAthleteCount: 0,
-		maxAthletes: null,
-		waitlistEnabled: false,
-		waitlistedAthleteCount: 0,
-		...overrides,
-	};
-}
 
 function enrollment(
 	athleteId: string,
@@ -115,11 +86,11 @@ describe("sessionsOn", () => {
 	it("lists the day's sessions in time order", () => {
 		// Given
 		const activities = [
-			activity({
+			activityRecord({
 				id: "late",
 				schedule: [{ weekday: "THURSDAY", startTime: "19:15", endTime: "20:15" }],
 			}),
-			activity({
+			activityRecord({
 				id: "early",
 				coach: null,
 				schedule: [
@@ -143,7 +114,11 @@ describe("sessionsOn", () => {
 		const sunday = new Date(2026, 9, 25);
 		expect(
 			sessionsOn(
-				[activity({ schedule: [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }] })],
+				[
+					activityRecord({
+						schedule: [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }],
+					}),
+				],
 				sunday,
 			),
 		).toEqual([]);
@@ -178,10 +153,10 @@ describe("capacityRanking", () => {
 	it("ranks activities with a limit, fullest first, waitlist breaking ties", () => {
 		// Given
 		const activities = [
-			activity({ id: "open", maxAthletes: 20, enrolledAthleteCount: 7 }),
-			activity({ id: "unlimited", maxAthletes: null, enrolledAthleteCount: 40 }),
-			activity({ id: "full", maxAthletes: 12, enrolledAthleteCount: 12 }),
-			activity({
+			activityRecord({ id: "open", maxAthletes: 20, enrolledAthleteCount: 7 }),
+			activityRecord({ id: "unlimited", maxAthletes: null, enrolledAthleteCount: 40 }),
+			activityRecord({ id: "full", maxAthletes: 12, enrolledAthleteCount: 12 }),
+			activityRecord({
 				id: "full-queue",
 				maxAthletes: 10,
 				enrolledAthleteCount: 11,
@@ -270,8 +245,8 @@ describe("attentionGroups", () => {
 	it("puts activities without a coach first and leaves out empty groups", () => {
 		// When
 		const groups = attentionGroups(notifications, [
-			activity({ id: "x", coach: null }),
-			activity({ id: "y" }),
+			activityRecord({ id: "x", coach: null }),
+			activityRecord({ id: "y" }),
 		]);
 
 		// Then
@@ -284,72 +259,69 @@ describe("attentionGroups", () => {
 	});
 
 	it("covers every section of the bell, each linking where the bell does", () => {
+		const ferias = {
+			enrollmentId: "f1",
+			childName: "Tiago",
+			parentName: "Sara",
+			editionName: "Natal",
+			amount: 45,
+		};
+		const order = { orderId: "o1", orderNumber: "L-0001", buyerName: "Ana Costa", amount: 20 };
+		const person = { athleteId: "a1", athleteName: "Eva", archivedAt: "2026-11-10" };
+		const one = <T>(item: T) => ({ total: 1, items: [item] });
+
 		const groups = attentionGroups(
 			{
 				...notifications,
-				ccExpiry: empty,
-				emailChangeRequests: {
-					total: 1,
-					items: [
-						{
-							id: "r1",
-							parentId: "p1",
-							parentName: "Joana",
-							currentEmail: "a@x.pt",
-							requestedEmail: "b@x.pt",
-							note: null,
-							createdAt: null,
-						},
-					],
-				},
-				siblingClaims: {
-					total: 1,
-					items: [{ athleteId: "a2", athleteName: "Rui", parentId: "p2", parentName: "Rita" }],
-				},
-				coachChildClaims: empty,
-				parentChanges: {
-					total: 1,
-					items: [
-						{
-							id: "c1",
-							parentId: "p3",
-							parentName: "Luís",
-							athleteId: null,
-							athleteName: null,
-							kind: "EDIT",
-							fields: ["phone"],
-							outOfAgeGroup: false,
-							createdAt: null,
-						},
-					],
-				},
-				gamesMissingResult: {
-					total: 1,
-					items: [
-						{
-							eventId: "g1",
-							teamId: "t1",
-							teamName: "Iniciados",
-							sport: "Futsal",
-							opponent: "SC Braga",
-							startsAt: "2026-11-15T10:00:00Z",
-						},
-					],
-				},
-				parentArchived: {
-					total: 1,
-					items: [{ athleteId: "a3", athleteName: "Eva", archivedAt: "2026-11-10" }],
-				},
+				campBillingGaps: one({ ...ferias, kind: "FERIAS" }),
+				campRefunds: one({ ...ferias, kind: "COLONIAS", refundId: "r1" }),
+				feriasSiblingClaims: one(ferias),
+				feriasEducatorClaims: one(ferias),
+				shopOrders: one(order),
+				shopRefunds: one({ ...order, refundId: "r2" }),
+				kitsAbovePrice: one({ name: "Futsal", price: 45, itemsTotal: 40 }),
+				gamesMissingResult: one({
+					eventId: "g1",
+					teamId: "t1",
+					teamName: "Iniciados",
+					sport: "Futsal",
+					opponent: "SC Braga",
+					startsAt: "2026-11-15T10:00:00Z",
+				}),
+				parentArchived: one(person),
+				parentReactivated: one({ parentId: "p1", parentName: "Rosa", reactivatedAt: "2026-11-30" }),
 			},
 			[],
 		);
 
-		expect(groups.map((g) => [g.key, g.items[0]?.to, g.resolvable])).toEqual([
-			["emailChangeRequests", "/admin/encarregados-educacao/p1", "emailChangeRequests"],
-			["siblingClaims", "/admin/atletas/a2", "siblingClaims"],
-			["parentChanges", "/admin/encarregados-educacao/p3", "parentChanges"],
-			["gamesMissingResult", "/admin/jogos?vista=epoca&team=t1", undefined],
-			["parentArchived", "/admin/atletas/a3", undefined],
+		expect(groups.map((g) => [g.key, g.items[0]?.name, g.items[0]?.to])).toEqual([
+			["ccExpiry", "Ana", "/admin/atletas/ath"],
+			["campBillingGaps", "Tiago", "/admin/ferias-desportivas/f1"],
+			["campRefunds", "Tiago", "/admin/colonias/f1"],
+			["shopOrders", "L-0001, Ana Costa", "/admin/equipamentos/loja/o1"],
+			["shopRefunds", "L-0001, Ana Costa", "/admin/equipamentos/loja/o1"],
+			["feriasSiblingClaims", "Tiago", "/admin/ferias-desportivas/f1"],
+			["feriasEducatorClaims", "Tiago", "/admin/ferias-desportivas/f1"],
+			["gamesMissingResult", "Futsal, Iniciados", "/admin/jogos?vista=epoca&team=t1"],
+			["kitsAbovePrice", "Kit Futsal", "/admin/equipamentos?config=kits"],
+			["parentArchived", "Eva", "/admin/atletas/a1"],
+			["parentReactivated", "Rosa", "/admin/encarregados-educacao/p1"],
+		]);
+	});
+
+	it("leaves the ones the bell settles in place to be settled from their rows", () => {
+		const claim = {
+			athleteId: "a2",
+			athleteName: "Rui",
+			athleteGender: "M",
+			parentId: "p2",
+			parentName: "Rita",
+		};
+
+		const groups = attentionGroups({ siblingClaims: { total: 1, items: [claim] } }, []);
+
+		expect(groups).toEqual([
+			{ key: "siblingClaims", total: 1, items: [], resolvable: "siblingClaims" },
 		]);
 	});
 
@@ -377,14 +349,14 @@ describe("attentionGroups", () => {
 		expect(groups.map((g) => g.key)).toEqual(["unplaced"]);
 		expect(groups[0]?.items[0]).toEqual({
 			id: "e1",
-			label: "Rui",
+			name: "Rui",
 			detail: "Futsal · Infantis",
 			to: "/admin/equipas?modalidade=Futsal&escalao=Infantis",
 		});
 	});
 
 	it("still lists activities without a coach when notifications failed to load", () => {
-		expect(attentionGroups(null, [activity({ coach: null })]).map((g) => g.key)).toEqual([
+		expect(attentionGroups(null, [activityRecord({ coach: null })]).map((g) => g.key)).toEqual([
 			"noCoach",
 		]);
 	});

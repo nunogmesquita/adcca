@@ -1,34 +1,13 @@
-import type { DocumentType } from "@/api/documents";
 import { FileField } from "@/components/form";
 import type { StagedFiles } from "@/features/admin/shared/uploadStagedDocuments";
-import { t } from "@/i18n";
-import { LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
-
-/** The documents a coach can have, in the order the form shows them. */
-export const COACH_DOCUMENT_SLOTS: { docType: DocumentType; label: () => string }[] = [
-	{ docType: "PHOTO", label: () => t("admin.coaches.sections.photo") },
-	{ docType: "CITIZEN_CARD", label: () => t("admin.coaches.sections.citizenCard") },
-	{ docType: "CRIMINAL_RECORD", label: () => t("admin.coaches.sections.criminalRecord") },
-	{ docType: "TPTD_CERTIFICATE", label: () => t("admin.coaches.sections.tptdCertificate") },
-	{ docType: "UEFA_LICENSE", label: () => t("admin.coaches.sections.uefaLicense") },
-	{ docType: "LINK_DECLARATION", label: () => t("admin.coaches.sections.linkDeclaration") },
-	{ docType: "SBV_DIPLOMA", label: () => t("admin.coaches.sections.sbvDiploma") },
-	{ docType: "SECURITY_COURSE", label: () => t("admin.coaches.sections.securityCourse") },
-	{ docType: "PHYSIO_LICENCE", label: () => t("admin.coaches.sections.physioLicence") },
-];
+import { type CoachDocument, coachDocumentLabel } from "@/utils/coachDocuments";
 
 interface StagedDocumentsProps {
+	/** The documents the coach can have (see coachDocumentsOf). */
+	documents: readonly CoachDocument[];
 	files: StagedFiles;
 	onChange: (files: StagedFiles) => void;
 	disabled?: boolean;
-	/** The licence documents are offered only to coaches with licences (see sportRules). */
-	licences?: boolean;
-	/** The criminal record is offered to Futsal and Voleibol coaches and to a Gestor de Segurança. */
-	criminalRecord?: boolean;
-	/** The security documents are offered only to a Gestor de Segurança. */
-	securityManager?: boolean;
-	/** The Cédula Profissional is offered only to someone with the Fisioterapeuta role. */
-	physio?: boolean;
 }
 
 /**
@@ -36,27 +15,18 @@ interface StagedDocumentsProps {
  * the coach exists, because a document needs the coach's id.
  */
 export function StagedDocuments({
+	documents,
 	files,
 	onChange,
 	disabled = false,
-	licences = true,
-	criminalRecord = true,
-	securityManager = false,
-	physio = false,
 }: Readonly<StagedDocumentsProps>) {
 	return (
 		<div className="space-y-3">
 			<ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-				{COACH_DOCUMENT_SLOTS.filter(
-					({ docType }) =>
-						(licences || !LICENCE_DOCUMENTS.has(docType)) &&
-						(criminalRecord || docType !== "CRIMINAL_RECORD") &&
-						(physio || docType !== "PHYSIO_LICENCE") &&
-						(securityManager || !SECURITY_DOCUMENTS.has(docType)),
-				).map(({ docType, label }) => (
+				{documents.map((docType) => (
 					<li key={docType}>
 						<FileField
-							label={label()}
+							label={coachDocumentLabel(docType)}
 							kind={docType === "PHOTO" ? "photo" : "document"}
 							file={files[docType]}
 							disabled={disabled}

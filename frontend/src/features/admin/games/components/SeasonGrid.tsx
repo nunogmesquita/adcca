@@ -5,9 +5,10 @@ import { createClub, type OpponentClub } from "@/api/opponentClubs";
 import { Alert, Button } from "@/components/ui";
 import { lisbonInstant } from "@/features/coach/calendar/calendarDates";
 import { emptyGameForm, toGameDetails } from "@/features/coach/calendar/gameForm";
-import { clubKey } from "@/features/games/clubSearch";
 import { ClubCombobox } from "@/features/games/components/ClubCombobox";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
+import { normalizeName } from "@/utils/foldText";
 import { emptyRow, type GridRow, gridWarnings, incompleteRows, newClubNames } from "../seasonGrid";
 
 const TBD_TIME = "12:00";
@@ -25,8 +26,7 @@ interface SeasonGridProps {
 export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGridProps) {
 	const listId = useId();
 	const [rows, setRows] = useState<GridRow[]>(() => [emptyRow()]);
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("coach.calendar.errorSave"));
 	const warnings = gridWarnings(rows, takenDays, season);
 	const filled = rows.filter((r) => r.date !== "" || r.opponent.trim() !== "");
 
@@ -35,19 +35,17 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 
 	const save = async () => {
 		if (filled.length === 0 || incompleteRows(filled).length > 0) {
-			setError(t("games.admin.season.incomplete"));
+			saving.setError(t("games.admin.season.incomplete"));
 			return;
 		}
-		setSaving(true);
-		setError(null);
-		try {
+		await saving.run(async () => {
 			// Clubs typed for the first time are created first, so every game has its club.
 			const created = await Promise.all(
 				newClubNames(filled, clubs).map((name) =>
 					createClub({ name, pavilionName: null, pavilionMapsUrl: null }),
 				),
 			);
-			const byKey = new Map([...clubs, ...created].map((c) => [clubKey(c.name), c.id]));
+			const byKey = new Map([...clubs, ...created].map((c) => [normalizeName(c.name), c.id]));
 			const games: TeamEventInput[] = filled.map((row) => {
 				const startsAt = lisbonInstant(row.date, row.time || TBD_TIME);
 				return {
@@ -62,7 +60,7 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 						{
 							...emptyGameForm(),
 							homeAway: row.homeAway,
-							opponentClubId: byKey.get(clubKey(row.opponent)) ?? "",
+							opponentClubId: byKey.get(normalizeName(row.opponent)) ?? "",
 						},
 						team.sport === "Voleibol",
 					),
@@ -71,11 +69,7 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 			await createGames(team.id, games);
 			setRows([emptyRow()]);
 			onSaved(games.length);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
-		} finally {
-			setSaving(false);
-		}
+		});
 	};
 
 	const cell = "form-input min-w-0";
@@ -87,7 +81,7 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 				</h3>
 				<p className="text-sm text-text-light">{t("games.admin.season.gridIntro")}</p>
 			</div>
-			{error && <Alert>{error}</Alert>}
+			{saving.error && <Alert>{saving.error}</Alert>}
 			<div className="overflow-x-auto rounded-lg border border-border">
 				<table className="w-full min-w-[46rem] table-fixed border-collapse bg-surface text-sm">
 					<colgroup>
@@ -189,7 +183,7 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 					{t("games.admin.season.addRow")}
 				</Button>
 				<Button
-					loading={saving}
+					loading={saving.busy}
 					loadingText={t("common.saving")}
 					disabled={filled.length === 0}
 					onClick={() => void save()}

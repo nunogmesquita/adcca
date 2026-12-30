@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -28,29 +27,21 @@ class AdminActivityControllerIT : IntegrationTestBase() {
     private lateinit var activityRepository: ActivityRepository
 
     @Autowired
-    private lateinit var objectMapper: ObjectMapper
-
-    @Autowired
     private lateinit var teamRepository: pt.adcca.repository.TeamRepository
 
     @BeforeEach
     fun setupSeason() {
-        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
-        val season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }
-        season.isActive = true
-        seasonRepository.saveAndFlush(season)
-        if (activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES").isEmpty()) {
-            activityRepository.save(
-                Activity(
-                    sport = "Futsal",
-                    level = "PETIZES",
-                    season = "2026/2027",
-                    price = BigDecimal("30.00"),
-                    location = "Pavilhão",
-                    program = "Regular",
-                ),
-            )
-        }
+        seasonRepository.saveAndFlush(Season(name = "2026/2027", isActive = true))
+        activityRepository.save(
+            Activity(
+                sport = "Futsal",
+                level = "PETIZES",
+                season = "2026/2027",
+                price = BigDecimal("30.00"),
+                location = "Pavilhão",
+                program = "Regular",
+            ),
+        )
     }
 
     @Test

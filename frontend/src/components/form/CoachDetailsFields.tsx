@@ -1,5 +1,5 @@
 import { t } from "@/i18n";
-import { validateZipCode } from "@/utils/validation";
+import { ZipCodeField } from "./CheckedFields";
 import { Field } from "./Field";
 
 export interface CoachDetailsValue {
@@ -32,13 +32,9 @@ export function CoachDetailsFields({
 				autoComplete="street-address"
 				onChange={(address) => onChange({ ...value, address })}
 			/>
-			<Field
-				label={t("coach.details.postalCode")}
+			<ZipCodeField
 				value={value.postalCode}
 				editing={editing}
-				zipCode
-				validate={validateZipCode}
-				errorMessage={t("enrollment.validation.invalidZipCode")}
 				onChange={(postalCode) => onChange({ ...value, postalCode })}
 			/>
 			<Field

@@ -43,10 +43,10 @@ describe("coaches api", () => {
 		},
 	);
 
-	it("createCoach sends the name parts, kind and licence", async () => {
+	it("createCoach sends the name, gender, kind and licence", async () => {
 		const request = {
-			givenName: "Rita",
-			familyName: "Costa",
+			fullName: "Rita Costa",
+			gender: "F" as const,
 			kind: "STAFF" as const,
 			uefaGrade: "B" as const,
 		};
@@ -60,7 +60,7 @@ describe("coaches api", () => {
 	});
 
 	it("updateCoach PUTs the request", async () => {
-		const request = { givenName: "Rita", familyName: "Costa", tptdNumber: "TPTD-1" };
+		const request = { fullName: "Rita Costa", tptdNumber: "TPTD-1" };
 
 		await updateCoach("c1", request);
 

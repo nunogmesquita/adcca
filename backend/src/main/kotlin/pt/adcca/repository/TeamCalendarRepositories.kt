@@ -4,6 +4,8 @@ import java.time.Instant
 import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
+import pt.adcca.error.Messages
+import pt.adcca.error.NotFoundException
 import pt.adcca.model.PeriodNote
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.SkippedTraining
@@ -70,6 +72,10 @@ interface TeamEventRepository : JpaRepository<TeamEvent, UUID> {
     )
     fun findUntouchedTrainings(teamId: UUID, now: Instant): List<TeamEvent>
 }
+
+/** The event [id] of the team [teamId], or a 404, also when it is another team's. */
+fun TeamEventRepository.requireOfTeam(teamId: UUID, id: UUID): TeamEvent =
+    findById(id).orElse(null)?.takeIf { it.teamId == teamId } ?: throw NotFoundException(Messages.EVENT_NOT_FOUND)
 
 interface SkippedTrainingRepository : JpaRepository<SkippedTraining, UUID> {
     fun findByTeamId(teamId: UUID): List<SkippedTraining>

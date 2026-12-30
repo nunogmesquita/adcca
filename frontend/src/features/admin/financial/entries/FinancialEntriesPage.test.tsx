@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteEntry, fetchCategories, fetchEntries, generateRecurring } from "@/api/financial";
 import { fetchInvoiceDetail, fetchInvoices, runInvoiceBatch } from "@/api/invoices";
+import { todayIso } from "@/utils/dateUtils";
 import { FinancialEntriesPage } from "./FinancialEntriesPage";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
@@ -147,8 +148,8 @@ describe("FinancialEntriesPage", () => {
 		const [paid, sent] = screen
 			.getAllByText("Mensalidade Nov 2026 · Maria Silva")
 			.map((cell) => cell.closest("tr") as HTMLElement);
-		expect(within(paid).getByText("Paga")).toBeInTheDocument();
-		expect(within(sent).getByText("Por pagar")).toBeInTheDocument();
+		expect(within(paid!).getByText("Paga")).toBeInTheDocument();
+		expect(within(sent!).getByText("Por pagar")).toBeInTheDocument();
 	});
 
 	it("opens a monthly fee's details when it is clicked", async () => {
@@ -157,6 +158,7 @@ describe("FinancialEntriesPage", () => {
 			...invoice("i1", "PAID"),
 			lineItems: [{ id: "l1", description: "Futsal Sub-9", amount: 42.5, type: "ENROLLMENT" }],
 			payments: [],
+			paymentToken: null,
 		});
 		const user = userEvent.setup();
 		renderPage();
@@ -221,9 +223,10 @@ describe("FinancialEntriesPage", () => {
 
 		await user.click(screen.getByRole("button", { name: "Novo registo" }));
 
-		expect(screen.getByLabelText("Descrição")).toBeInTheDocument();
-		expect(document.getElementById("entry-amount")).toBeInTheDocument();
-		expect(document.getElementById("entry-date")).toBeInTheDocument();
+		const dialog = within(screen.getByRole("dialog", { name: "Novo registo" }));
+		expect(dialog.getByLabelText(/^Descrição/)).toHaveValue("");
+		expect(dialog.getByLabelText(/^Valor/)).toHaveValue(null);
+		expect(dialog.getByLabelText(/^Data/)).toHaveValue(todayIso());
 	});
 
 	it("should trigger generate recurring", async () => {

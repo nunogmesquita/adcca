@@ -1,5 +1,5 @@
 import type { GameStatus, HomeAway, SetScore } from "./coachCalendar";
-import { API_BASE_URL, publicFetch } from "./http";
+import { API_BASE_URL, publicFetch, withQuery } from "./http";
 
 export type GameState = "UPCOMING" | "LIVE" | "FINISHED";
 
@@ -51,9 +51,5 @@ export interface Agenda {
 }
 
 export async function fetchAgenda(week?: string, sport?: string): Promise<Agenda> {
-	const query = new URLSearchParams();
-	if (week) query.set("week", week);
-	if (sport) query.set("sport", sport);
-	const suffix = query.size > 0 ? `?${query}` : "";
-	return (await publicFetch(`${API_BASE_URL}/api/v1/agenda${suffix}`)).json();
+	return (await publicFetch(withQuery(`${API_BASE_URL}/api/v1/agenda`, { week, sport }))).json();
 }

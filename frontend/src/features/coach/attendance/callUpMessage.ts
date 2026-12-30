@@ -1,9 +1,9 @@
 import type { TeamEvent } from "@/api/coachCalendar";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
-import { dayTitle } from "../components/CalendarAgenda";
 import { gameVenue, meetingTime } from "./callUpDraft";
 
 /** What goes to the team's WhatsApp group with the call-up; the coach can still change it. */

@@ -67,32 +67,14 @@ class CognitoService(
         try {
             val existingUser = findUser(normalizedEmail)
             if (existingUser == null) {
-                cognitoClient.adminCreateUser(
-                    AdminCreateUserRequest.builder()
-                        .userPoolId(userPoolId)
-                        .username(normalizedEmail)
-                        .userAttributes(
-                            AttributeType.builder().name("email").value(normalizedEmail).build(),
-                            AttributeType.builder().name("email_verified").value("true").build(),
-                        )
-                        .desiredDeliveryMediums(DeliveryMediumType.EMAIL)
-                        .build(),
-                )
+                createUser(normalizedEmail)
                 log.info("Created Cognito account for admin invite: {}", maskEmail(normalizedEmail))
             } else {
                 log.info("Cognito user already exists for email: {}, adding to ADMIN group", maskEmail(normalizedEmail))
                 resendInvitationIfPending(normalizedEmail, existingUser.userStatus())
             }
 
-            cognitoClient.adminAddUserToGroup(
-                AdminAddUserToGroupRequest.builder()
-                    .userPoolId(userPoolId)
-                    .username(normalizedEmail)
-                    .groupName("ADMIN")
-                    .build(),
-            )
-
-            log.info("Added {} to ADMIN group in Cognito", maskEmail(normalizedEmail))
+            addToGroup(normalizedEmail, ADMIN_GROUP)
         } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
             log.error("Failed to invite admin {}: {}", maskEmail(normalizedEmail), e.message, e)
             throw e
@@ -117,30 +99,17 @@ class CognitoService(
         try {
             val existingUser = findUser(normalizedEmail)
             if (existingUser == null) {
-                cognitoClient.adminCreateUser(
-                    AdminCreateUserRequest.builder()
-                        .userPoolId(userPoolId)
-                        .username(normalizedEmail)
-                        .userAttributes(
-                            AttributeType.builder().name("email").value(normalizedEmail).build(),
-                            AttributeType.builder().name("email_verified").value("true").build(),
-                            AttributeType.builder().name("given_name").value(givenName).build(),
-                            AttributeType.builder().name("family_name").value(familyName).build(),
-                            AttributeType.builder().name("name").value("$givenName $familyName").build(),
-                        )
-                        .desiredDeliveryMediums(DeliveryMediumType.EMAIL)
-                        .build(),
+                createUser(
+                    normalizedEmail,
+                    attribute("given_name", givenName),
+                    attribute("family_name", familyName),
+                    attribute("name", "$givenName $familyName"),
                 )
                 log.info("Created Cognito account for coach: {}", maskEmail(normalizedEmail))
             } else {
                 // The account may have been disabled when the coach was deactivated; creating it
                 // "again" must let them sign in. Enabling an already-enabled user is a no-op.
-                cognitoClient.adminEnableUser(
-                    AdminEnableUserRequest.builder()
-                        .userPoolId(userPoolId)
-                        .username(normalizedEmail)
-                        .build(),
-                )
+                enableUser(normalizedEmail)
                 log.info(
                     "Cognito user already exists for email: {}, re-enabled and adding to COACH group",
                     maskEmail(normalizedEmail),
@@ -149,13 +118,7 @@ class CognitoService(
                 resendInvitationIfPending(normalizedEmail, existingUser.userStatus())
             }
 
-            cognitoClient.adminAddUserToGroup(
-                AdminAddUserToGroupRequest.builder()
-                    .userPoolId(userPoolId)
-                    .username(normalizedEmail)
-                    .groupName(COACH_GROUP)
-                    .build(),
-            )
+            addToGroup(normalizedEmail, COACH_GROUP)
 
             val sub = cognitoClient.adminGetUser(
                 AdminGetUserRequest.builder().userPoolId(userPoolId).username(normalizedEmail).build(),
@@ -196,8 +159,8 @@ class CognitoService(
                 .userPoolId(userPoolId)
                 .username(oldEmail.trim().lowercase())
                 .userAttributes(
-                    AttributeType.builder().name("email").value(normalizedNew).build(),
-                    AttributeType.builder().name("email_verified").value("true").build(),
+                    attribute("email", normalizedNew),
+                    attribute("email_verified", "true"),
                 )
                 .build(),
         )
@@ -224,7 +187,7 @@ class CognitoService(
         val present = user.userAttributes().associate { it.name() to it.value() }
         val missing = listOf("given_name" to givenName, "family_name" to familyName)
             .filter { (name, _) -> present[name].isNullOrBlank() }
-            .map { (name, value) -> AttributeType.builder().name(name).value(value).build() }
+            .map { (name, value) -> attribute(name, value) }
         if (missing.isEmpty()) return
 
         cognitoClient.adminUpdateUserAttributes(
@@ -392,6 +355,18 @@ class CognitoService(
         }
     }
 
+    /** Creates the account; Cognito emails the temporary password. */
+    private fun createUser(email: String, vararg names: AttributeType) {
+        cognitoClient.adminCreateUser(
+            AdminCreateUserRequest.builder()
+                .userPoolId(userPoolId)
+                .username(email)
+                .userAttributes(attribute("email", email), attribute("email_verified", "true"), *names)
+                .desiredDeliveryMediums(DeliveryMediumType.EMAIL)
+                .build(),
+        )
+    }
+
     private fun findUser(email: String): AdminGetUserResponse? {
         return try {
             cognitoClient.adminGetUser(
@@ -466,3 +441,6 @@ class CognitoService(
         )
     }
 }
+
+private fun attribute(name: String, value: String): AttributeType =
+    AttributeType.builder().name(name).value(value).build()

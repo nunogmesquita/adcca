@@ -9,10 +9,7 @@ type CreateButtonProps = Readonly<{
 	/** Creates something in one section of a page: outlined, and it keeps its label on a phone. */
 	inSection?: boolean;
 }> &
-	(
-		| Readonly<{ onClick: () => void; disabled?: boolean; to?: never }>
-		| Readonly<{ to: string; onClick?: never }>
-	);
+	(Readonly<{ onClick: () => void; to?: never }> | Readonly<{ to: string; onClick?: never }>);
 
 function Plus({ size }: Readonly<{ size: number }>) {
 	return <Icon name="add" size={size} />;
@@ -46,7 +43,7 @@ export function CreateButton(props: CreateButtonProps) {
 		);
 	}
 	return (
-		<Button onClick={props.onClick} disabled={props.disabled} variant={variant} {...phoneProps}>
+		<Button onClick={props.onClick} variant={variant} {...phoneProps}>
 			{content}
 		</Button>
 	);

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
 	deleteEquipmentOrder,
@@ -16,8 +16,7 @@ import {
 	updateEquipmentOrderItems,
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
-import { apiErrorMessage } from "@/api/http";
-import { Field, QuantityStepper } from "@/components/form";
+import { Field, QuantityStepper, SizeSelect } from "@/components/form";
 import {
 	Alert,
 	BackLink,
@@ -26,13 +25,18 @@ import {
 	DetailSection,
 	EditDialog,
 	EmptyState,
+	editTitle,
 	LoadingState,
+	SectionEditDialog,
 	useSectionEdit,
 } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { useAction } from "@/hooks/useAction";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { formatDateTime, formatMonth } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";
@@ -47,61 +51,32 @@ import {
 } from "./kitLines";
 import { LineDeliveryToggle } from "./LineDeliveryToggle";
 import { OrderStatusSelect } from "./OrderStatusSelect";
+import { recipientOf } from "./orderLists";
 import { PickupEmailControl } from "./PickupEmailControl";
 
 export function EquipmentOrderDetailPage() {
-	const { id } = useParams<{ id: string }>();
+	const { id = "" } = useParams<{ id: string }>();
 	const navigate = useNavigate();
-	const [order, setOrder] = useState<EquipmentOrderResponse | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
-	const [updating, setUpdating] = useState(false);
+	const loaded = useAsync(() => fetchEquipmentOrderById(id), [id]);
+	const { data: order, setData: setOrder } = loaded;
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
-	const [deleting, setDeleting] = useState(false);
-	const [deleteError, setDeleteError] = useState<string | null>(null);
-
-	useEffect(() => {
-		if (!id) return;
-		setLoading(true);
-		fetchEquipmentOrderById(id)
-			.then(setOrder)
-			.catch((err) => setError(err.message))
-			.finally(() => setLoading(false));
-	}, [id]);
+	/** A change of status, or the deletion. */
+	const change = useAction();
 
 	async function handleStatusChange(newStatus: string) {
-		if (!id || !order || newStatus === order.status) return;
-		setUpdating(true);
-		try {
-			const updated = await updateEquipmentOrderStatus(id, newStatus);
-			setOrder(updated);
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.updateStatus") }),
-			);
-		} finally {
-			setUpdating(false);
-		}
+		if (!order || newStatus === order.status) return;
+		await change.run(
+			async () => setOrder(await updateEquipmentOrderStatus(id, newStatus)),
+			t("common.errorGeneric", { action: t("common.errorActions.updateStatus") }),
+		);
 	}
 
 	async function handleDelete() {
-		if (!id) return;
-		setDeleting(true);
-		setDeleteError(null);
-		try {
-			await deleteEquipmentOrder(id);
-			navigate("/admin/equipamentos");
-		} catch (err) {
-			setDeleteError(err instanceof Error ? err.message : t("common.requestError"));
-			setConfirmingDelete(false);
-		} finally {
-			setDeleting(false);
-		}
+		if (await change.run(() => deleteEquipmentOrder(id))) navigate("/admin/equipamentos");
+		else setConfirmingDelete(false);
 	}
 
-	if (loading) {
+	if (loaded.status === "loading") {
 		return (
 			<div className="max-w-4xl">
 				<LoadingState />
@@ -109,13 +84,13 @@ export function EquipmentOrderDetailPage() {
 		);
 	}
 
-	if (error || !order) {
+	if (!order) {
 		return (
 			<div className="max-w-4xl">
 				<BackLink onClick={() => navigate("/admin/equipamentos")}>
 					{t("admin.equipment.backLabel")}
 				</BackLink>
-				<Alert className="mt-4">{error ?? t("admin.equipment.notFound")}</Alert>
+				<Alert className="mt-4">{errorMessage(loaded.error, t("admin.equipment.notFound"))}</Alert>
 			</div>
 		);
 	}
@@ -123,9 +98,7 @@ export function EquipmentOrderDetailPage() {
 	// Once something is handed over, the order can't go back, be cancelled or deleted.
 	const hasDeliveries = order.items.some((i) => i.delivered);
 
-	const recipientName = shortName(
-		order.athleteName ?? order.coachName ?? order.recipientName ?? "—",
-	);
+	const recipientName = shortName(recipientOf(order));
 
 	return (
 		<AdminDetailPage
@@ -134,13 +107,13 @@ export function EquipmentOrderDetailPage() {
 			title={t("admin.equipment.orderTitle", { name: recipientName })}
 			subtitle={t("admin.equipment.createdAt", { date: formatDateTime(order.createdAt, "—") })}
 			onDelete={hasDeliveries ? undefined : () => setConfirmingDelete(true)}
-			error={deleteError}
+			error={change.error}
 		>
 			<ConfirmDialog
 				open={confirmingDelete}
 				title={t("admin.equipment.deleteOrderTitle")}
 				message={t("admin.equipment.deleteOrderMessage", { name: recipientName })}
-				loading={deleting}
+				loading={change.busy}
 				onConfirm={handleDelete}
 				onCancel={() => setConfirmingDelete(false)}
 			/>
@@ -151,7 +124,7 @@ export function EquipmentOrderDetailPage() {
 					<OrderStatusSelect
 						status={order.status}
 						hasDeliveries={hasDeliveries}
-						disabled={updating}
+						disabled={change.busy}
 						onChange={handleStatusChange}
 					/>
 					<div className="flex items-center gap-2">
@@ -268,7 +241,6 @@ function ItemsSection({
 	const [catalog, setCatalog] = useState<EquipmentItem[]>([]);
 	const [kitGroups, setKitGroups] = useState<KitGroupResponse[]>([]);
 	const [addItemId, setAddItemId] = useState("");
-	const [error, setError] = useState<string | null>(null);
 
 	// The order's lines of a kit belong to the kit; the rest were bought on their own.
 	const orderKitNames = new Set(order.kits.map((k) => k.group));
@@ -308,13 +280,11 @@ function ItemsSection({
 		setDraft(opened);
 		setOpenedKey(JSON.stringify(opened));
 		setAddItemId("");
-		setError(null);
 	}
 
 	function closeEdit() {
 		setDraft(null);
 		setOpenedKey(null);
-		setError(null);
 	}
 
 	function getCatalogItem(itemId: string): EquipmentItem | undefined {
@@ -342,21 +312,9 @@ function ItemsSection({
 		(filteredItems.length > 0 || orderedKitLines(editKits).length > 0) &&
 		kitSizesComplete(editKits, kitGroups, catalog);
 
-	async function handleSave(): Promise<boolean> {
-		if (!canSave) return false;
-		setError(null);
-		try {
-			onUpdate(
-				await updateEquipmentOrderItems(order.id, {
-					kits: toKitDtos(editKits),
-					items: filteredItems,
-				}),
-			);
-			return true;
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.requestError"));
-			return false;
-		}
+	async function handleSave() {
+		const kits = toKitDtos(editKits);
+		onUpdate(await updateEquipmentOrderItems(order.id, { kits, items: filteredItems }));
 	}
 
 	// Available items not yet bought on their own in the order
@@ -370,23 +328,15 @@ function ItemsSection({
 	const extraItems = order.items.filter((i) => !isKitLine(i));
 	const sectionTitle = t("admin.equipment.sectionItems");
 	const invoiced = (order.paymentStatus ?? "NOT_INVOICED") !== "NOT_INVOICED";
-	const [ticking, setTicking] = useState(false);
-	const [tickError, setTickError] = useState<string | null>(null);
+	const tick = useAction();
 	const cancelled = order.status === "CANCELLED";
 
-	async function setDelivered(item: OrderItemResponseDto, delivered: boolean) {
-		setTicking(true);
-		setTickError(null);
-		try {
+	const setDelivered = (item: OrderItemResponseDto, delivered: boolean) =>
+		tick.run(async () => {
 			onUpdate(
 				await setEquipmentOrderLinesDelivered(order.id, [order.items.indexOf(item)], delivered),
 			);
-		} catch (err) {
-			setTickError(apiErrorMessage(err, t("common.requestError")));
-		} finally {
-			setTicking(false);
-		}
-	}
+		});
 
 	function deliveryCell(item: OrderItemResponseDto) {
 		return (
@@ -395,7 +345,7 @@ function ItemsSection({
 					name={item.name}
 					delivered={item.delivered}
 					deliveredOn={item.deliveredOn}
-					disabled={ticking || cancelled}
+					disabled={tick.busy || cancelled}
 					onChange={(on) => void setDelivered(item, on)}
 				/>
 			</td>
@@ -482,15 +432,14 @@ function ItemsSection({
 						</tfoot>
 					</table>
 				</div>
-				{tickError && <Alert className="mt-3">{tickError}</Alert>}
+				{tick.error && <Alert className="mt-3">{tick.error}</Alert>}
 			</DetailSection>
 
 			<EditDialog
 				open={draft !== null}
-				title={t("common.editSection", { section: sectionTitle.toLowerCase() })}
+				title={editTitle(sectionTitle)}
 				dirty={draft !== null && JSON.stringify(draft) !== openedKey}
-				error={error}
-				saveDisabled={!canSave}
+				submitDisabled={!canSave}
 				maxWidth="max-w-2xl"
 				onSave={handleSave}
 				onClose={closeEdit}
@@ -526,27 +475,19 @@ function ItemsSection({
 											<td className="py-2 pr-4 font-medium">{itemName}</td>
 											<td className="py-2 pr-4">
 												{sizes.length > 0 ? (
-													<select
+													<SizeSelect
+														label={t("admin.equipment.colSize")}
+														sizes={sizes}
 														value={item.size ?? ""}
-														onChange={(e) =>
+														onChange={(size) =>
 															updateItems((items) =>
 																items.map((i) =>
-																	i.itemId === item.itemId
-																		? { ...i, size: e.target.value || null }
-																		: i,
+																	i.itemId === item.itemId ? { ...i, size: size || null } : i,
 																),
 															)
 														}
-														aria-label={t("admin.equipment.colSize")}
 														className="form-input w-auto"
-													>
-														<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
-														{sizes.map((s) => (
-															<option key={s} value={s}>
-																{s}
-															</option>
-														))}
-													</select>
+													/>
 												) : (
 													<span className="text-xs text-text-light">—</span>
 												)}
@@ -620,26 +561,17 @@ function OverrideSection({
 		amount: order.overrideAmount != null ? String(order.overrideAmount) : "",
 		reason: order.overrideReason ?? "",
 	});
-	const [error, setError] = useState<string | null>(null);
 	const sectionTitle = t("admin.equipment.sectionOverride");
 
-	async function handleSave(): Promise<boolean> {
-		if (!override.draft) return false;
-		setError(null);
-		const amount = override.draft.amount.trim();
-		try {
-			onUpdate(
-				await overrideEquipmentOrderAmount(
-					order.id,
-					amount ? Number(amount) : null,
-					amount ? override.draft.reason.trim() || null : null,
-				),
-			);
-			return true;
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.requestError"));
-			return false;
-		}
+	async function handleSave(draft: { amount: string; reason: string }) {
+		const amount = draft.amount.trim();
+		onUpdate(
+			await overrideEquipmentOrderAmount(
+				order.id,
+				amount ? Number(amount) : null,
+				amount ? draft.reason.trim() || null : null,
+			),
+		);
 	}
 
 	return (
@@ -665,18 +597,8 @@ function OverrideSection({
 					<EmptyState variant="section" message={t("admin.equipment.noOverride")} />
 				)}
 			</DetailSection>
-			<EditDialog
-				open={override.isOpen}
-				title={t("common.editSection", { section: sectionTitle.toLowerCase() })}
-				dirty={override.dirty}
-				error={error}
-				onSave={handleSave}
-				onClose={() => {
-					override.close();
-					setError(null);
-				}}
-			>
-				{override.draft && (
+			<SectionEditDialog edit={override} title={editTitle(sectionTitle)} onSave={handleSave}>
+				{(draft, setDraft) => (
 					<div className="grid grid-cols-1 gap-4">
 						<div>
 							<Field
@@ -685,10 +607,8 @@ function OverrideSection({
 								step="0.01"
 								min="0"
 								placeholder="0.00"
-								value={override.draft.amount}
-								onChange={(amount) =>
-									override.draft && override.setDraft({ ...override.draft, amount })
-								}
+								value={draft.amount}
+								onChange={(amount) => setDraft({ ...draft, amount })}
 							/>
 							<p className="mt-1 text-xs text-text-light">
 								{t("admin.equipment.overrideClearHint")}
@@ -696,15 +616,13 @@ function OverrideSection({
 						</div>
 						<Field
 							label={t("admin.equipment.overrideReasonInput")}
-							value={override.draft.reason}
+							value={draft.reason}
 							placeholder={t("admin.equipment.overrideReasonPlaceholder")}
-							onChange={(reason) =>
-								override.draft && override.setDraft({ ...override.draft, reason })
-							}
+							onChange={(reason) => setDraft({ ...draft, reason })}
 						/>
 					</div>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 		</>
 	);
 }

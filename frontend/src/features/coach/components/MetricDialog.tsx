@@ -3,9 +3,7 @@ import type { Metric, MetricInput } from "@/api/coachPhysical";
 import { CheckboxField } from "@/components/form/CheckboxField";
 import { Field } from "@/components/form/Field";
 import { TextAreaField } from "@/components/form/TextAreaField";
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { FormDialog } from "@/components/ui/FormDialog";
 import { t } from "@/i18n";
 
 interface MetricDialogProps {
@@ -29,87 +27,56 @@ export function MetricDialog({ metric, onSave, onClose }: MetricDialogProps) {
 		material: metric?.material ?? "",
 		expected: metric?.expected ?? "",
 	});
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
 
-	const submit = async () => {
-		setBusy(true);
-		setError(null);
-		try {
-			await onSave({
-				name: name.trim(),
-				unit: unit.trim() || null,
-				higherIsBetter: higher,
-				purpose: words.purpose.trim() || null,
-				steps: words.steps.trim() || null,
-				material: words.material.trim() || null,
-				expected: words.expected.trim() || null,
-			});
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.physical.metric.error"));
-			setBusy(false);
-		}
-	};
+	const save = () =>
+		onSave({
+			name: name.trim(),
+			unit: unit.trim() || null,
+			higherIsBetter: higher,
+			purpose: words.purpose.trim() || null,
+			steps: words.steps.trim() || null,
+			material: words.material.trim() || null,
+			expected: words.expected.trim() || null,
+		});
 
 	return (
-		<Dialog
-			open
-			onClose={onClose}
-			maxWidth="max-w-lg"
+		<FormDialog
 			title={t(metric ? "coach.physical.metric.editTitle" : "coach.physical.metric.title")}
+			submitLabel={t(metric ? "coach.physical.metric.saveEdit" : "coach.physical.metric.save")}
+			submitDisabled={!name.trim()}
+			onSubmit={save}
+			onClose={onClose}
 		>
-			<form
-				onSubmit={(e) => {
-					e.preventDefault();
-					if (name.trim()) void submit();
-				}}
-				className="space-y-4"
-			>
-				<p className="text-sm text-text-light">{t("coach.physical.metric.hint")}</p>
-				{error && <Alert>{error}</Alert>}
-				<Field
-					label={t("coach.physical.metric.name")}
-					value={name}
-					required
-					maxLength={80}
-					onChange={setName}
+			<p className="text-sm text-text-light">{t("coach.physical.metric.hint")}</p>
+			<Field
+				label={t("coach.physical.metric.name")}
+				value={name}
+				required
+				maxLength={80}
+				onChange={setName}
+			/>
+			<Field
+				label={t("coach.physical.metric.unit")}
+				value={unit}
+				maxLength={20}
+				onChange={setUnit}
+			/>
+			<CheckboxField
+				label={t("coach.physical.metric.higher")}
+				checked={higher}
+				onChange={setHigher}
+			/>
+			{WORDS.map((word) => (
+				<TextAreaField
+					key={word}
+					label={t(`coach.physical.metric.${word}`)}
+					placeholder={word === "steps" ? t("coach.physical.metric.stepsHint") : undefined}
+					value={words[word]}
+					rows={word === "steps" ? 4 : 2}
+					maxLength={2000}
+					onChange={(text) => setWords((now) => ({ ...now, [word]: text }))}
 				/>
-				<Field
-					label={t("coach.physical.metric.unit")}
-					value={unit}
-					maxLength={20}
-					onChange={setUnit}
-				/>
-				<CheckboxField
-					label={t("coach.physical.metric.higher")}
-					checked={higher}
-					onChange={setHigher}
-				/>
-				{WORDS.map((word) => (
-					<TextAreaField
-						key={word}
-						label={t(`coach.physical.metric.${word}`)}
-						placeholder={word === "steps" ? t("coach.physical.metric.stepsHint") : undefined}
-						value={words[word]}
-						rows={word === "steps" ? 4 : 2}
-						maxLength={2000}
-						onChange={(text) => setWords((now) => ({ ...now, [word]: text }))}
-					/>
-				))}
-				<DialogFooter>
-					<Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-						{t("confirmDialog.cancel")}
-					</Button>
-					<Button
-						type="submit"
-						loading={busy}
-						loadingText={t("coach.library.saving")}
-						disabled={busy || !name.trim()}
-					>
-						{t(metric ? "coach.physical.metric.saveEdit" : "coach.physical.metric.save")}
-					</Button>
-				</DialogFooter>
-			</form>
-		</Dialog>
+			))}
+		</FormDialog>
 	);
 }

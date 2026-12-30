@@ -4,6 +4,7 @@ import { Field } from "@/components/form/Field";
 import { FileField } from "@/components/form/FileField";
 import { Button } from "@/components/ui/Button";
 import { isMapsUrl } from "@/features/coach/calendar/gameForm";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 
 interface ClubFormProps {
@@ -28,15 +29,12 @@ export function ClubForm({
 	const [pavilion, setPavilion] = useState(initial.pavilionName ?? "");
 	const [maps, setMaps] = useState(initial.pavilionMapsUrl ?? "");
 	const [crest, setCrest] = useState<File | null>(null);
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("coach.calendar.errorSave"));
 	const badLink = !isMapsUrl(maps);
 
 	const submit = async () => {
 		if (name.trim() === "" || badLink) return;
-		setSaving(true);
-		setError(null);
-		try {
+		await saving.run(async () => {
 			await onSubmit(
 				{
 					name: name.trim(),
@@ -45,18 +43,14 @@ export function ClubForm({
 				},
 				crest,
 			);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
-		} finally {
-			setSaving(false);
-		}
+		});
 	};
 
 	return (
 		<div className="space-y-3 rounded-lg border border-border p-3">
-			{error && (
+			{saving.error && (
 				<p role="alert" className="text-sm text-status-danger-text">
-					{error}
+					{saving.error}
 				</p>
 			)}
 			{withCrest && (
@@ -66,7 +60,7 @@ export function ClubForm({
 					file={crest}
 					onPick={setCrest}
 					onRemove={() => setCrest(null)}
-					disabled={saving}
+					disabled={saving.busy}
 					previewAlt={t("games.club.crest")}
 				/>
 			)}
@@ -99,9 +93,9 @@ export function ClubForm({
 				</Button>
 				<Button
 					type="button"
-					loading={saving}
+					loading={saving.busy}
 					loadingText={t("common.saving")}
-					disabled={saving || name.trim() === "" || badLink}
+					disabled={saving.busy || name.trim() === "" || badLink}
 					onClick={() => void submit()}
 				>
 					{submitLabel}

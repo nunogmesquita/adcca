@@ -13,10 +13,10 @@ import {
 } from "@/features/coach/calendar/calendarDates";
 import { gameResultLine } from "@/features/coach/calendar/eventStyle";
 import { matchDayLabel } from "@/features/coach/plan/matchDay";
+import { gameDaysOf } from "@/features/coach/plan/planDays";
 import { weekNumber } from "@/features/coach/plan/seasonPlan";
 import { draftFromPlan } from "@/features/coach/plan/utPlan";
 import { a4Assets, imageAsPng } from "@/features/coach/print/a4Assets";
-import { slug } from "@/features/coach/print/a4Output";
 import type { A4Sheet } from "@/features/coach/print/a4Sheet";
 import { monthSheet } from "@/features/coach/print/monthSheet";
 import { pdfSheet } from "@/features/coach/print/pdfSheet";
@@ -25,6 +25,7 @@ import { sessionSheet } from "@/features/coach/print/sessionSheet";
 import { weekSheet } from "@/features/coach/print/weekSheet";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { slug } from "@/utils/pdfUtils";
 import { injurySheet, weekMapSheet } from "./clubSheets";
 import {
 	attendanceSheet,
@@ -238,9 +239,7 @@ function drawSessions(
 	diagrams: ReadonlyMap<string, Picture>,
 ) {
 	const events = new Map(calendar.events.map((e) => [e.id, e]));
-	const gameDays = new Set(
-		calendar.events.filter((e) => e.type === "GAME").map((e) => lisbonParts(e.startsAt).date),
-	);
+	const gameDays = gameDaysOf(calendar.events);
 	for (const { eventId, plan } of sessions) {
 		const event = events.get(eventId);
 		if (!event) continue;

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { TeamEvent } from "@/api/coachCalendar";
 import { type ExerciseContent, NO_DETAILS } from "@/api/coachLibrary";
 import type { SeasonPlan } from "@/api/coachPlan";
+import { closedDay } from "../components/calendarFixtures";
+import { exerciseContent } from "../library/exerciseFixtures";
 import { emptyDraft } from "../plan/utPlan";
 import { monthSheet } from "./monthSheet";
 import { seasonSheet } from "./seasonSheet";
@@ -61,24 +63,17 @@ const exercise = (key: string, over: Partial<ExerciseContent> = {}) => ({
 	key,
 	sourceExerciseId: null,
 	sourceVersion: null,
-	content: {
+	content: exerciseContent({
 		name: "Rondo",
 		part: "MAIN",
-		form: null,
 		space: "20x15",
 		players: 8,
 		playersMax: 10,
-		constraints: null,
-		objectives: null,
-		description: null,
 		durationSeconds: 240,
 		repetitions: 3,
 		restSeconds: 90,
-		diagramDocumentId: null,
-		diagramUrl: null,
-		details: NO_DETAILS,
 		...over,
-	} as ExerciseContent,
+	}),
 });
 
 const session = (over = {}) => ({
@@ -203,17 +198,7 @@ describe("A4 sheets", () => {
 			number: 9,
 			monday: "2026-11-02",
 			events: [training],
-			blackouts: [
-				{
-					id: "h",
-					season: "2026/2027",
-					kind: "HOLIDAY",
-					name: "Feriado",
-					startDate: "2026-11-03",
-					endDate: "2026-11-03",
-					teamId: null,
-				},
-			],
+			blackouts: [closedDay("2026-11-03")],
 			week,
 			suggest: false,
 			lastGame: null,
@@ -278,7 +263,10 @@ describe("A4 sheets", () => {
 			...emptyDraft(),
 			exercises: [
 				exercise("f", { name: "Rondo de campo" }),
-				exercise("g", { name: "Saídas aos cruzamentos", details: { goalkeeper: true } }),
+				exercise("g", {
+					name: "Saídas aos cruzamentos",
+					details: { ...NO_DETAILS, goalkeeper: true },
+				}),
 			],
 		};
 		const sheet = testSheet();

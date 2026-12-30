@@ -1,7 +1,7 @@
 import type { InvoiceAdjustment, InvoiceToSettle } from "./adminNotifications";
 import { authFetch } from "./authFetch";
-import { API_BASE_URL } from "./http";
-import type { CreateParentRequest } from "./parents";
+import { API_BASE_URL, withQuery } from "./http";
+import type { SaveParentRequest } from "./parents";
 
 const BASE = `${API_BASE_URL}/api/v1/admin/athletes`;
 
@@ -65,7 +65,7 @@ export async function fetchSeasonCancelPreview(
 	season: string,
 ): Promise<AthleteArchivePreview> {
 	const response = await authFetch(
-		`${BASE}/${athleteId}/season-cancel-preview?${new URLSearchParams({ season })}`,
+		withQuery(`${BASE}/${athleteId}/season-cancel-preview`, { season }),
 	);
 	return response.json();
 }
@@ -76,7 +76,7 @@ export async function cancelSeason(
 	season: string,
 	enrollments: EnrollmentInvoiceAdjustments[] = [],
 ): Promise<void> {
-	await authFetch(`${BASE}/${athleteId}/cancel-season?${new URLSearchParams({ season })}`, {
+	await authFetch(withQuery(`${BASE}/${athleteId}/cancel-season`, { season }), {
 		method: "POST",
 		body: JSON.stringify({ enrollments }),
 	});
@@ -96,7 +96,7 @@ export async function archiveAthlete(
 /** The athlete's new guardian: an existing parent, or one created on the spot. */
 export type GuardianTarget =
 	| { parentId: string }
-	| { newParent: CreateParentRequest }
+	| { newParent: SaveParentRequest }
 	| { coachId: string; relation: string };
 
 export async function changeGuardian(athleteId: string, target: GuardianTarget): Promise<void> {
@@ -127,11 +127,9 @@ export async function fetchAthleteHistory(athleteId: string): Promise<AthleteEve
 	return response.json();
 }
 
-const seasonQuery = (season?: string) => (season ? `?${new URLSearchParams({ season })}` : "");
-
 /** Active athletes with nothing live in [season] (the active one when left out). */
 export async function fetchInactiveAthletes(season?: string): Promise<InactiveAthlete[]> {
-	const response = await authFetch(`${BASE}/inactive${seasonQuery(season)}`);
+	const response = await authFetch(withQuery(`${BASE}/inactive`, { season }));
 	return response.json();
 }
 
@@ -143,7 +141,7 @@ export async function archiveInactiveAthletes(
 	athleteIds: string[],
 	season?: string,
 ): Promise<number> {
-	const response = await authFetch(`${BASE}/archive-inactive${seasonQuery(season)}`, {
+	const response = await authFetch(withQuery(`${BASE}/archive-inactive`, { season }), {
 		method: "POST",
 		body: JSON.stringify({ athleteIds }),
 	});

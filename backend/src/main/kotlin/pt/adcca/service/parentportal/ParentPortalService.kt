@@ -22,7 +22,6 @@ import pt.adcca.model.FeriasOfferStatus
 import pt.adcca.controller.dto.PortalCampKind
 import pt.adcca.controller.dto.PortalChildSummary
 import pt.adcca.controller.dto.PortalConsents
-import pt.adcca.controller.dto.PortalCredit
 import pt.adcca.controller.dto.PortalCreditsResponse
 import pt.adcca.controller.dto.PortalDocument
 import pt.adcca.controller.dto.PortalEmd
@@ -63,10 +62,14 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamEventRepository
+import pt.adcca.repository.findActiveName
 import pt.adcca.service.EmdService
 import pt.adcca.service.DocumentService
 import pt.adcca.service.SportRules
 import pt.adcca.service.cc.CcExpiryService
+
+/** What a parent hands in for a child, and may see and take away in the portal. */
+internal val PARENT_DOCUMENTS = setOf(DocumentType.PHOTO, DocumentType.CITIZEN_CARD)
 
 /** The parent portal's read-only views of one family: the parent, the children, orders and camps. */
 @Service
@@ -199,7 +202,7 @@ class ParentPortalService(
                 .sortedWith(compareByDescending<Enrollment> { it.activity.season }.thenBy { it.activity.sport })
                 .map { e ->
                     val pending = e.activity.id in withTeams && e.activity.id !in placed
-                    e.toPortal(teamSchedules[e.activity.id], pending, fees[e.id], main)
+                    e.toPortal(teamSchedules[e.activity.id], pending, fees[e.id])
                 },
             teams = season?.let { s ->
                 teamAthleteRepository.findByAthleteIdAndSeason(id, s).map {
@@ -258,13 +261,7 @@ class ParentPortalService(
     }
 
     @Transactional(readOnly = true)
-    fun credits(parent: Parent): PortalCreditsResponse {
-        val credits = creditRepository.findByParentId(parent.id!!).sortedByDescending { it.createdAt }
-        return PortalCreditsResponse(
-            available = credits.fold(BigDecimal.ZERO) { sum, c -> sum + c.remaining },
-            credits = credits.map { PortalCredit(it.amount, it.remaining, it.reason, it.createdAt) },
-        )
-    }
+    fun credits(parent: Parent) = PortalCreditsResponse(creditRepository.getAvailableBalance(parent.id!!))
 
     @Transactional(readOnly = true)
     fun equipmentOrders(parent: Parent): List<PortalEquipmentOrder> {
@@ -352,7 +349,7 @@ class ParentPortalService(
     /** The children [parent] is the main guardian of: the only ones they can buy something for. */
     fun mainChildren(parent: Parent): List<Athlete> = children(parent).filter { auth.isMain(parent, it) }
 
-    fun activeSeason(): String? = seasonRepository.findByIsActiveTrue().map { it.name }.orElse(null)
+    fun activeSeason(): String? = seasonRepository.findActiveName()
 
     private fun alerts(children: List<Athlete>): List<PortalAlert> {
         val today = LocalDate.now(BusinessTime.ZONE_ID)
@@ -408,12 +405,8 @@ class ParentPortalService(
         teamSchedule: List<pt.adcca.model.ScheduleSlot>?,
         teamPending: Boolean,
         billedFee: java.math.BigDecimal?,
-        main: Boolean,
     ) = PortalEnrollment(
         id = id!!,
-        submissionId = submission.id!!,
-        // The original form holds the main guardian's own details: theirs to see only.
-        hasOriginal = main && submission.snapshot != null,
         season = activity.season,
         activity = label(),
         status = status.name,
@@ -429,7 +422,6 @@ class ParentPortalService(
         location = activity.location,
         startDate = effectiveStartDate,
         cancelledAt = cancelledAt,
-        submittedAt = submission.createdAt,
     )
 
     /** A kit counts as delivered once all its articles are, on the day the last one was. */
@@ -450,8 +442,6 @@ class ParentPortalService(
 
     private companion object {
         val LIVE = setOf(EnrollmentStatus.ACTIVE, EnrollmentStatus.WAITLISTED)
-
-        val PARENT_DOCUMENTS = setOf(DocumentType.PHOTO, DocumentType.CITIZEN_CARD)
         val LISBON: ZoneId = ZoneId.of("Europe/Lisbon")
         const val MONTH_KEY_LENGTH = 7
     }

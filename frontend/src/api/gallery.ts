@@ -20,7 +20,6 @@ export interface GalleryAlbum {
 	coverUrl: string | null;
 	createdByName: string | null;
 	createdAt: string;
-	canManage: boolean;
 }
 
 export type GalleryItemKind = "PHOTO" | "VIDEO";

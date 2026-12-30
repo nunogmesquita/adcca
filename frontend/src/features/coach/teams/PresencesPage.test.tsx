@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AttendanceRow } from "@/api/coachAttendance";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
+import { attendanceRow } from "../attendance/attendanceFixtures";
 import { trainingOn as training } from "../attendance/trainingFixture";
 import { PresencesPage } from "./PresencesPage";
 import { TeamProvider } from "./TeamContext";
@@ -40,23 +41,8 @@ const trainings = [
 	training("next", "2027-01-08"),
 ];
 
-const row = (name: string, more: Partial<AttendanceRow> = {}): AttendanceRow => ({
-	athleteId: name,
-	name,
-	jerseyNumber: null,
-	birthYear: 2018,
-	guest: false,
-	trial: false,
-	status: "PRESENT",
-	saved: false,
-	injured: false,
-	note: null,
-	rpe: null,
-	minutes: null,
-	loadAu: null,
-	wellness: null,
-	...more,
-});
+const row = (name: string, more: Partial<AttendanceRow> = {}) =>
+	attendanceRow({ athleteId: name, name, birthYear: 2018, ...more });
 const sheet = (rows: AttendanceRow[], recorded = false) => ({
 	eventId: "today",
 	startsAt: "2026-12-18T17:15:00Z",

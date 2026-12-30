@@ -2,15 +2,15 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fillModelo2 } from "./fillModelo2";
+import { type Modelo2Data, modelo2Form } from "./fillModelo2";
 
 const PDF = readFileSync(resolve(__dirname, "../../public/docs/modelo2.pdf"));
 
 afterEach(() => vi.unstubAllGlobals());
 
-async function filled(data: Parameters<typeof fillModelo2>[0]) {
+async function filled(data: Modelo2Data) {
 	vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ arrayBuffer: async () => PDF }));
-	const form = (await PDFDocument.load(await fillModelo2(data))).getForm();
+	const form = (await PDFDocument.load(await modelo2Form.fill(data))).getForm();
 	return (name: string) => form.getTextField(name).getText() ?? "";
 }
 
@@ -20,10 +20,9 @@ const base = {
 	gender: "M",
 	parentName: "Ana Ferreira",
 	parentEmail: "ana@example.com",
-	parentRelation: "MAE",
 };
 
-describe("fillModelo2", () => {
+describe("modelo2Form", () => {
 	it("writes the athlete's document code beside its number", async () => {
 		const field = await filled({ ...base, cc: "P4821937", idDocumentType: "PASSPORT" });
 		expect(field("Text Field 40126")).toBe("PAS");

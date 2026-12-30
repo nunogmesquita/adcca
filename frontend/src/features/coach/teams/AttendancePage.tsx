@@ -1,31 +1,30 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useParams } from "react-router";
 import {
 	ATTENDANCE_STATUSES,
 	type AttendanceRow,
 	type AttendanceSheet,
 	fetchAttendance,
-	fetchGuestCandidates,
-	saveAttendance,
 	setAttendanceWellness,
 } from "@/api/coachAttendance";
 import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGameExtras";
-import { Alert, Button, LoadingState, ToggleSwitch } from "@/components/ui";
+import { Alert, Button, LoadError, LoadingState, ToggleSwitch } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
-import { readDraft, writeDraft } from "../attendance/attendanceDraft";
+import { dayTitle } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import {
 	addVisitors,
-	isDirty,
+	isVisitor,
 	markAllPresent,
 	presentCount,
-	removeVisitor,
-	toInputs,
 	totalLoad,
 } from "../attendance/attendanceSheet";
+import { useAttendanceRows } from "../attendance/useAttendanceRows";
 import { lisbonParts } from "../calendar/calendarDates";
 import { AttendanceRowCard } from "../components/AttendanceRowCard";
-import { dayTitle } from "../components/CalendarAgenda";
 import { GuestDialog } from "../components/GuestDialog";
 import { HistoryBackLink } from "../components/HistoryBackLink";
 import { LoadInfoTip } from "../components/LoadInfoTip";
@@ -39,99 +38,58 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
  */
 export function AttendancePage() {
 	const { teamId } = useTeamContext();
-	const features = useTeamFeatures();
 	const { eventId = "" } = useParams<{ eventId: string }>();
-	const [sheet, setSheet] = useState<AttendanceSheet | null>(null);
-	const [rows, setRows] = useState<AttendanceRow[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
-	const [saving, setSaving] = useState(false);
+	const loaded = useAsync(
+		() => fetchAttendance(teamId, eventId),
+		[teamId, eventId],
+		eventId !== "",
+	);
+
+	if (!eventId) return <Navigate to="../planos" replace />;
+	if (loaded.status === "loading") return <LoadingState />;
+	if (loaded.status === "error") {
+		return (
+			<LoadError
+				message={errorMessage(loaded.error, t("coach.attendance.errorLoad"))}
+				onRetry={loaded.reload}
+			/>
+		);
+	}
+	return <LoadedAttendance loaded={loaded.data} />;
+}
+
+function LoadedAttendance({ loaded }: Readonly<{ loaded: AttendanceSheet }>) {
+	const { teamId } = useTeamContext();
+	const { eventId } = loaded;
+	const features = useTeamFeatures();
+	const attendance = useAttendanceRows(teamId, loaded);
+	const { sheet, rows, dirty, saving, error } = attendance;
 	const [justSaved, setJustSaved] = useState(false);
 	const [adding, setAdding] = useState(false);
 	const [media, setMedia] = useState<MediaLink[]>([]);
-	const [asking, setAsking] = useState(false);
+	const asking = useAction(t("coach.attendance.errorSave"));
 	const readOnly = useReadOnly();
 
 	useEffect(() => {
-		if (!eventId) return;
-		let cancelled = false;
-		setLoading(true);
-		setError(null);
-		fetchAttendance(teamId, eventId)
-			.then((loaded) => {
-				if (cancelled) return;
-				setSheet(loaded);
-				setRows(readDraft(eventId) ?? loaded.rows);
-			})
-			.catch((err) => {
-				if (!cancelled)
-					setError(err instanceof Error ? err.message : t("coach.attendance.errorLoad"));
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [teamId, eventId]);
-
-	useEffect(() => {
-		if (!eventId) return;
 		// Video links are an extra: the attendance sheet works without them.
 		fetchMedia(teamId, eventId)
 			.then(setMedia)
 			.catch(() => undefined);
 	}, [teamId, eventId]);
 
-	const search = useCallback((query: string) => fetchGuestCandidates(teamId, query), [teamId]);
-
-	const change = (next: AttendanceRow[]) => {
-		setRows(next);
-		setJustSaved(false);
-		writeDraft(eventId, sheet && isDirty(next, sheet.rows) ? next : null);
-	};
-
 	const save = async () => {
-		if (!sheet) return;
-		setSaving(true);
-		setError(null);
-		try {
-			const saved = await saveAttendance(teamId, eventId, toInputs(rows));
-			setSheet(saved);
-			setRows(saved.rows);
-			writeDraft(eventId, null);
-			setJustSaved(true);
-		} catch (err) {
-			// fetch throws a TypeError with no signal; the draft stays on this device, and saying so beats "Failed to fetch".
-			if (err instanceof TypeError) setError(t("coach.attendance.errorSaveOffline"));
-			else setError(err instanceof Error ? err.message : t("coach.attendance.errorSave"));
-		} finally {
-			setSaving(false);
-		}
+		if (await attendance.save()) setJustSaved(true);
 	};
 
 	/** Turns this training's effort and wellness questions on or off, keeping the rows being filled in. */
-	const askWellness = async (enabled: boolean) => {
-		if (!sheet) return;
-		setAsking(true);
-		setError(null);
-		try {
-			const updated = await setAttendanceWellness(teamId, eventId, enabled);
-			setSheet({ ...sheet, wellnessEnabled: updated.wellnessEnabled });
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.attendance.errorSave"));
-		} finally {
-			setAsking(false);
-		}
-	};
-
-	if (!eventId) return <Navigate to="../planos" replace />;
-	if (loading) return <LoadingState />;
-	if (!sheet) return <Alert>{error ?? t("coach.attendance.errorLoad")}</Alert>;
+	const askWellness = (enabled: boolean) =>
+		asking.run(async () => {
+			const { wellnessEnabled } = await setAttendanceWellness(teamId, eventId, enabled);
+			attendance.setSheet({ ...sheet, wellnessEnabled });
+		});
 
 	const start = lisbonParts(sheet.startsAt);
 	const end = lisbonParts(sheet.endsAt);
-	const dirty = isDirty(rows, sheet.rows);
 	const load = totalLoad(rows);
 	// One switch asks this training's effort and, where the escalão uses them, the wellness questions.
 	const askLabel = t(features.wellness ? "coach.attendance.ask" : "coach.attendance.askEffort");
@@ -174,8 +132,6 @@ export function AttendancePage() {
 
 			<TrainingTabs eventId={eventId} />
 
-			{error && <Alert>{error}</Alert>}
-
 			<div className="flex items-start justify-between gap-4 border border-border bg-surface p-3">
 				<div>
 					<p className="text-sm font-medium text-on-surface">{askLabel}</p>
@@ -187,17 +143,18 @@ export function AttendancePage() {
 					size="md"
 					aria-label={askLabel}
 					checked={sheet.wellnessEnabled}
-					disabled={asking || readOnly}
+					disabled={asking.busy || readOnly}
 					onChange={askWellness}
 				/>
 			</div>
+			{asking.error && <Alert>{asking.error}</Alert>}
 
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="text-sm text-text-light">{countsLine(rows)}</p>
 				{!readOnly && (
 					<Button
 						variant="outline"
-						onClick={() => change(markAllPresent(rows, sheet.durationMinutes))}
+						onClick={() => attendance.change(markAllPresent(rows, sheet.durationMinutes))}
 						disabled={rows.every((r) => r.status === "PRESENT")}
 					>
 						{t("coach.attendance.markAllPresent")}
@@ -216,12 +173,8 @@ export function AttendancePage() {
 							minutes={sheet.durationMinutes}
 							effortEnabled={sheet.wellnessEnabled}
 							wellnessEnabled={sheet.wellnessEnabled && features.wellness}
-							onChange={(next) => change(rows.map((r, i) => (i === index ? next : r)))}
-							onRemove={
-								!readOnly && (row.guest || row.trial)
-									? () => change(removeVisitor(rows, index))
-									: undefined
-							}
+							onChange={(next) => attendance.changeRow(index, next)}
+							onRemove={!readOnly && isVisitor(row) ? () => attendance.removeRow(index) : undefined}
 						/>
 					))}
 				</ul>
@@ -250,27 +203,31 @@ export function AttendancePage() {
 			{!readOnly && (
 				<div
 					data-bottom-bar
-					className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0"
+					className="sticky bottom-16 z-10 -mx-4 space-y-2 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0"
 				>
-					<p role="status" className="text-sm text-text-light">
-						{status}
-					</p>
-					<Button
-						onClick={save}
-						loading={saving}
-						loadingText={t("common.saving")}
-						// An unrecorded sheet saves as suggested: most days everyone came and nothing needs changing.
-						disabled={saving || (!dirty && sheet.recorded)}
-					>
-						{t("coach.attendance.save")}
-					</Button>
+					{/* Beside the button, so it is seen however far down the list the coach is. */}
+					{error && <Alert>{error}</Alert>}
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<p role="status" className="text-sm text-text-light">
+							{status}
+						</p>
+						<Button
+							onClick={save}
+							loading={saving}
+							loadingText={t("common.saving")}
+							// An unrecorded sheet saves as suggested: most days everyone came and nothing needs changing.
+							disabled={saving || (!dirty && sheet.recorded)}
+						>
+							{t("coach.attendance.save")}
+						</Button>
+					</div>
 				</div>
 			)}
 
 			{adding && (
 				<GuestDialog
-					search={search}
-					onAdd={(guests, trialNames) => change(addVisitors(rows, guests, trialNames))}
+					search={attendance.searchGuests}
+					onAdd={(guests, trialNames) => attendance.change(addVisitors(rows, guests, trialNames))}
 					onClose={() => setAdding(false)}
 				/>
 			)}

@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { AddButton, ConfirmDialog, ICONS } from "@/components/ui";
 import { IconButton } from "@/components/ui/IconButton";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 
 interface EditableListProps {
@@ -9,7 +10,6 @@ interface EditableListProps {
 	onAdd: (name: string) => Promise<void>;
 	onDelete: (name: string) => Promise<void>;
 	placeholder: string;
-	deleteWarning?: string;
 	/**
 	 * Replaces the plain delete confirmation, for items whose delete needs more (counts, a typed
 	 * name). It deletes by itself and calls [close] when done or cancelled.
@@ -23,38 +23,26 @@ export function EditableList({
 	onAdd,
 	onDelete,
 	placeholder,
-	deleteWarning,
 	renderDeleteDialog,
 }: Readonly<EditableListProps>) {
 	const [newItem, setNewItem] = useState("");
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const change = useAction(t("admin.settings.errorAdd"));
 	const [confirmAdd, setConfirmAdd] = useState(false);
 	const [confirmDeleteItem, setConfirmDeleteItem] = useState<string | null>(null);
 
 	async function handleAddConfirmed() {
 		setConfirmAdd(false);
-		setLoading(true);
-		setError(null);
-		try {
+		await change.run(async () => {
 			await onAdd(newItem.trim());
 			setNewItem("");
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.settings.errorAdd"));
-		}
-		setLoading(false);
+		});
 	}
 
 	async function handleDeleteConfirmed() {
 		if (!confirmDeleteItem) return;
 		const name = confirmDeleteItem;
 		setConfirmDeleteItem(null);
-		setError(null);
-		try {
-			await onDelete(name);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.settings.errorDelete"));
-		}
+		await change.run(() => onDelete(name), t("admin.settings.errorDelete"));
 	}
 
 	return (
@@ -95,11 +83,15 @@ export function EditableList({
 					placeholder={placeholder}
 					className="form-input flex-1 text-sm"
 				/>
-				<AddButton type="submit" label={t("common.add")} disabled={loading || !newItem.trim()} />
+				<AddButton
+					type="submit"
+					label={t("common.add")}
+					disabled={change.busy || !newItem.trim()}
+				/>
 			</form>
-			{error && (
+			{change.error && (
 				<p role="alert" className="mt-1 text-xs text-status-danger-text">
-					{error}
+					{change.error}
 				</p>
 			)}
 
@@ -111,7 +103,7 @@ export function EditableList({
 				message={t("admin.shared.editableList.addConfirmMsg", { name: newItem.trim() })}
 				confirmLabel={t("common.add")}
 				variant="primary"
-				loading={loading}
+				loading={change.busy}
 				onConfirm={handleAddConfirmed}
 				onCancel={() => setConfirmAdd(false)}
 			/>
@@ -123,13 +115,8 @@ export function EditableList({
 				title={t("admin.shared.editableList.deleteConfirmTitle", {
 					item: title.toLowerCase().slice(0, -1),
 				})}
-				message={
-					deleteWarning
-						? `${t("admin.shared.editableList.deleteConfirmMsg", { name: confirmDeleteItem ?? "" })} ${deleteWarning}`
-						: t("admin.shared.editableList.deleteConfirmMsg", { name: confirmDeleteItem ?? "" })
-				}
+				message={t("admin.shared.editableList.deleteConfirmMsg", { name: confirmDeleteItem ?? "" })}
 				confirmLabel={t("common.delete")}
-				variant="danger"
 				onConfirm={handleDeleteConfirmed}
 				onCancel={() => setConfirmDeleteItem(null)}
 			/>

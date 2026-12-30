@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import type { DocumentSummary, EnrollmentOutcome } from "@/api/client";
+import type { DocumentSummary, EnrollmentSubmissionResponse } from "@/api/client";
 import {
 	confirmPublicUpload,
 	type DocumentType,
@@ -12,27 +12,22 @@ import {
 	uploadFileToS3,
 } from "@/api/documents";
 import { FileUploadDialog } from "@/components/FileUploadDialog";
-import {
-	CalendarLinks,
-	EnrollmentOutcomeList,
-	EnrollmentSuccess,
-	WhatsAppGroupLinks,
-} from "@/components/form";
+import { EnrollmentSuccess } from "@/components/form";
 import { DocumentList, DocumentRow, ICONS } from "@/components/ui";
 import { t } from "@/i18n";
 import { fileHint } from "@/utils/documentFile";
+import { errorMessage } from "@/utils/errorMessage";
+import { shortName } from "@/utils/shortName";
+import { SubmissionOutcome } from "../components/SubmissionOutcome";
+import type { AthleteAnswers } from "../enrollmentAnswers";
 
 interface StepUploadsProps {
-	athleteId: string;
-	parentId: string;
-	uploadToken: string | null;
-	athleteName: string;
-	athleteGender: string;
-	whatsappLinks: { sport: string; level: string; link: string }[];
-	calendarLinks?: { sport: string; level: string; link: string }[];
-	enrollments?: EnrollmentOutcome[];
-	onConclude: () => void;
+	athlete: Pick<AthleteAnswers, "name" | "gender">;
+	/** What the server answered to the sign-up. */
+	result: EnrollmentSubmissionResponse;
+	/** The documents a renewed athlete and their guardian already have on file. */
 	existingDocuments?: DocumentSummary[];
+	onConclude: () => void;
 }
 
 interface UploadSlot {
@@ -46,65 +41,48 @@ interface UploadSlot {
 }
 
 export function StepUploads({
-	athleteId,
-	parentId,
-	uploadToken,
-	athleteName,
-	athleteGender,
-	whatsappLinks,
-	calendarLinks = [],
-	enrollments = [],
-	onConclude,
+	athlete,
+	result,
 	existingDocuments = [],
+	onConclude,
 }: Readonly<StepUploadsProps>) {
-	const article = athleteGender === "M" ? "do" : "da";
+	const { athleteId, parentId, uploadToken } = result;
+	const who = { article: athlete.gender === "M" ? "do" : "da", name: shortName(athlete.name) };
 
-	function findExisting(entityType: string, docType: string): DocumentSummary | undefined {
-		return existingDocuments.find((d) => d.entityType === entityType && d.docType === docType);
+	function slot(
+		entityType: EntityType,
+		entityId: string,
+		docType: DocumentType,
+		label: string,
+	): Omit<UploadSlot, "uploadToken"> {
+		const onFile = existingDocuments.find(
+			(d) => d.entityType === entityType && d.docType === docType,
+		);
+		return {
+			entityType,
+			entityId,
+			docType,
+			label,
+			existingFileName: onFile?.fileName,
+			existingDocumentId: onFile?.id,
+		};
 	}
 
-	const allSlots: Omit<UploadSlot, "uploadToken">[] = [
-		{
-			entityType: "ATHLETE",
-			entityId: athleteId,
-			docType: "PHOTO",
-			label: t("enrollment.stepUploads.photoDoc", { article, name: athleteName }),
-			existingFileName: findExisting("ATHLETE", "PHOTO")?.fileName,
-			existingDocumentId: findExisting("ATHLETE", "PHOTO")?.id,
-		},
-		{
-			entityType: "ATHLETE",
-			entityId: athleteId,
-			docType: "CITIZEN_CARD",
-			label: t("enrollment.stepUploads.athleteDoc", { article, name: athleteName }),
-			existingFileName: findExisting("ATHLETE", "CITIZEN_CARD")?.fileName,
-			existingDocumentId: findExisting("ATHLETE", "CITIZEN_CARD")?.id,
-		},
-		{
-			entityType: "PARENT",
-			entityId: parentId,
-			docType: "CITIZEN_CARD",
-			label: t("enrollment.stepUploads.parentDoc"),
-			existingFileName: findExisting("PARENT", "CITIZEN_CARD")?.fileName,
-			existingDocumentId: findExisting("PARENT", "CITIZEN_CARD")?.id,
-		},
+	const allSlots = [
+		slot("ATHLETE", athleteId, "PHOTO", t("enrollment.stepUploads.photoDoc", who)),
+		slot("ATHLETE", athleteId, "CITIZEN_CARD", t("enrollment.stepUploads.athleteDoc", who)),
+		slot("PARENT", parentId, "CITIZEN_CARD", t("enrollment.stepUploads.parentDoc")),
 	];
 	// Only offer uploads the server will accept: a new sign-up's grant covers the athlete only;
 	// a renewal's also covers the verified parent.
 	const granted = grantedEntityIds(uploadToken);
 	const slots: UploadSlot[] = uploadToken
-		? allSlots
-				.filter((slot) => granted.includes(slot.entityId))
-				.map((slot) => ({ ...slot, uploadToken }))
+		? allSlots.filter((s) => granted.includes(s.entityId)).map((s) => ({ ...s, uploadToken }))
 		: [];
 
 	return (
 		<EnrollmentSuccess title={t("enrollment.stepUploads.successTitle")} onConclude={onConclude}>
-			<EnrollmentOutcomeList outcomes={enrollments} />
-
-			<WhatsAppGroupLinks links={whatsappLinks} />
-
-			<CalendarLinks links={calendarLinks} />
+			<SubmissionOutcome result={result} />
 
 			<div className="border border-outline bg-surface p-6 space-y-4">
 				<h3 className="text-sm font-semibold text-on-surface">
@@ -112,8 +90,8 @@ export function StepUploads({
 				</h3>
 				<p className="text-xs text-text-muted">{t("enrollment.stepUploads.uploadNote")}</p>
 				<DocumentList>
-					{slots.map((slot) => (
-						<PublicUploadSlot key={`${slot.entityType}-${slot.docType}`} {...slot} />
+					{slots.map((s) => (
+						<PublicUploadSlot key={`${s.entityType}-${s.docType}`} {...s} />
 					))}
 				</DocumentList>
 			</div>
@@ -182,7 +160,7 @@ function PublicUploadSlot({
 			else window.location.assign(url);
 		} catch (err) {
 			tab?.close();
-			setError(err instanceof Error ? err.message : t("components.documentUpload.errorOpen"));
+			setError(errorMessage(err, t("components.documentUpload.errorOpen")));
 		}
 	}
 
@@ -195,7 +173,7 @@ function PublicUploadSlot({
 			setDocumentId(null);
 			setFileName(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("enrollment.stepUploads.uploadError"));
+			setError(errorMessage(err, t("enrollment.stepUploads.uploadError")));
 		} finally {
 			setBusy(false);
 		}

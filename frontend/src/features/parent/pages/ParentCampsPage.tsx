@@ -5,6 +5,7 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { foldText } from "@/utils/foldText";
 import { money } from "@/utils/money";
 import { FeriasOfferPanel } from "../components/FeriasOfferPanel";
 import { usePortalData } from "../hooks/usePortalData";
@@ -85,10 +86,5 @@ export function ParentCampsPage() {
  * ("Férias Desportivas - Natal 2026", not "Férias Desportivas, Férias Desportivas - Natal 2026").
  */
 export function campTitle(camp: string, edition: string): string {
-	const plain = (text: string) =>
-		text
-			.normalize("NFD")
-			.replace(/[\u0300-\u036f]/g, "")
-			.toLowerCase();
-	return plain(edition).includes(plain(camp)) ? edition : `${camp}, ${edition}`;
+	return foldText(edition).includes(foldText(camp)) ? edition : `${camp}, ${edition}`;
 }

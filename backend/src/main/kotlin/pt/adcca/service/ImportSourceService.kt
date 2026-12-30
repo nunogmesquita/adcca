@@ -5,9 +5,9 @@ import org.springframework.stereotype.Service
 import pt.adcca.controller.dto.ImportSourceResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
-import pt.adcca.error.NotFoundException
 import pt.adcca.model.Team
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.requireWithDetails
 
 /**
  * Where a team can import its Caderno tático or Funções from: any other team of the same
@@ -36,8 +36,7 @@ class ImportSourceService(private val teamRepository: TeamRepository) {
 
     /** The team to import from into [target]: another team of the same sport. */
     fun source(target: Team, sourceTeamId: UUID): Team {
-        val source = teamRepository.findByIdWithDetails(sourceTeamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(sourceTeamId))
+        val source = teamRepository.requireWithDetails(sourceTeamId)
         if (source.id == target.id || source.activity.sport != target.activity.sport) {
             throw BadRequestException(Messages.IMPORT_SOURCE_INVALID)
         }

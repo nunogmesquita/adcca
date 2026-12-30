@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { AthleteDetail } from "@/api/athletes";
 import { fetchParentById } from "@/api/parents";
 import { Alert, Button, Dialog, LoadingState } from "@/components/ui";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { downloadFilesZip, fetchDocumentBytes } from "@/utils/documentDownload";
-import { type ExameMedicoData, fillExameMedico, printExameMedico } from "@/utils/fillExameMedico";
-import { fillModelo2, type Modelo2Data, printModelo2 } from "@/utils/fillModelo2";
+import { type ExameMedicoData, exameMedicoForm } from "@/utils/fillExameMedico";
+import { type Modelo2Data, modelo2Form } from "@/utils/fillModelo2";
+import type { PdfForm } from "@/utils/pdfForms";
 import { safeName } from "@/utils/pdfUtils";
 
 interface AthleteDocumentsDialogProps {
@@ -31,6 +33,17 @@ function extensionOf(fileName: string | undefined): string {
 	return fileName?.includes(".") ? (fileName.split(".").pop() as string) : "pdf";
 }
 
+/** A form the club fills with the athlete's data. */
+function filled<T>(key: string, label: string, form: PdfForm<T>, data: T): DocumentOption {
+	return {
+		key,
+		label,
+		available: true,
+		build: async () => ({ filename: form.fileName(data), bytes: await form.fill(data) }),
+		print: () => form.print([data]),
+	};
+}
+
 /**
  * Everything the club holds for one athlete in a single ZIP: the generated Modelo 2 and exame
  * médico (when they apply), the photo, the athlete's CC and the guardian's CC. The admin ticks what
@@ -42,32 +55,14 @@ export function AthleteDocumentsDialog({
 	exameMedico,
 	onClose,
 }: AthleteDocumentsDialogProps) {
-	const [parentCc, setParentCc] = useState<{ url: string | null; fileName?: string } | null>(null);
-	const [loading, setLoading] = useState(true);
+	const parent = useAsync(() => fetchParentById(athlete.parent.id), [athlete.parent.id]);
+	const parentCc = parent.data?.documents?.find((d) => d.docType === "CITIZEN_CARD");
+	const loading = parent.status === "loading";
 	// Everything that exists is ticked until the admin unticks it.
 	const [unticked, setUnticked] = useState<Set<string>>(new Set());
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState<string | null>(null);
 	const [failed, setFailed] = useState(false);
-
-	useEffect(() => {
-		let cancelled = false;
-		fetchParentById(athlete.parent.id)
-			.then((parent) => {
-				if (cancelled) return;
-				const doc = parent.documents?.find((d) => d.docType === "CITIZEN_CARD");
-				setParentCc({ url: doc?.downloadUrl ?? null, fileName: doc?.fileName });
-			})
-			.catch(() => {
-				if (!cancelled) setParentCc({ url: null });
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [athlete.parent.id]);
 
 	const name = safeName(athlete.name);
 	const photo = athlete.documents.find((d) => d.docType === "PHOTO");
@@ -82,33 +77,9 @@ export function AthleteDocumentsDialog({
 	}
 
 	const options: DocumentOption[] = [
-		...(modelo2
-			? [
-					{
-						key: "modelo2",
-						label: t("admin.athletes.modelo2"),
-						available: true,
-						build: async () => ({
-							filename: `modelo2_${name}.pdf`,
-							bytes: await fillModelo2(modelo2),
-						}),
-						print: () => printModelo2(modelo2),
-					},
-				]
-			: []),
+		...(modelo2 ? [filled("modelo2", t("admin.athletes.modelo2"), modelo2Form, modelo2)] : []),
 		...(exameMedico
-			? [
-					{
-						key: "exameMedico",
-						label: t("admin.athletes.exameMedico"),
-						available: true,
-						build: async () => ({
-							filename: `exame_medico_${name}.pdf`,
-							bytes: await fillExameMedico(exameMedico),
-						}),
-						print: () => printExameMedico(exameMedico),
-					},
-				]
+			? [filled("exameMedico", t("admin.athletes.exameMedico"), exameMedicoForm, exameMedico)]
 			: []),
 		{
 			key: "photo",
@@ -130,9 +101,13 @@ export function AthleteDocumentsDialog({
 		{
 			key: "parentCc",
 			label: t("admin.athletes.documentsBundle.parentCc"),
-			available: parentCc?.url != null,
+			available: parentCc?.downloadUrl != null,
 			build: () =>
-				stored(parentCc?.url ?? null, t("common.downloads.docPrefixParentCc"), parentCc?.fileName),
+				stored(
+					parentCc?.downloadUrl ?? null,
+					t("common.downloads.docPrefixParentCc"),
+					parentCc?.fileName,
+				),
 		},
 	];
 

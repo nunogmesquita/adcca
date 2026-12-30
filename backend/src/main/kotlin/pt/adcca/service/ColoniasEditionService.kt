@@ -22,7 +22,7 @@ class ColoniasEditionService(
 
     @Transactional
     fun createEdition(edition: ColoniasEdition): ColoniasEdition {
-        requireValidDates(edition.startDate, edition.endDate)
+        CampEditionRules.requireValidDates(edition.startDate, edition.endDate)
         return editionRepository.save(edition)
     }
 
@@ -38,10 +38,10 @@ class ColoniasEditionService(
         observations: String?,
         waitlistEnabled: Boolean? = null,
     ): ColoniasEdition {
-        requireValidDates(startDate, endDate)
+        CampEditionRules.requireValidDates(startDate, endDate)
         val edition = findById(editionId)
         refuseBillingMonthChange(edition, startDate)
-        val capacityIncreased = isCapacityIncreased(old = edition.maxCapacity, new = maxCapacity)
+        val capacityIncreased = CampEditionRules.isCapacityIncreased(old = edition.maxCapacity, new = maxCapacity)
         edition.name = name.trim()
         edition.startDate = startDate
         edition.endDate = endDate
@@ -50,7 +50,7 @@ class ColoniasEditionService(
         edition.maxCapacity = maxCapacity
         // Omitted means "unchanged", not "off".
         edition.waitlistEnabled = waitlistEnabled ?: edition.waitlistEnabled
-        edition.observations = observations?.trim()?.ifBlank { null }
+        edition.observations = observations.trimToNull()
         val saved = editionRepository.save(edition)
 
         if (capacityIncreased) {
@@ -69,17 +69,6 @@ class ColoniasEditionService(
         val hasPlaces = enrollmentRepository.findByEditionId(edition.id!!)
             .any { it.status != pt.adcca.model.ColoniasEnrollmentStatus.CANCELLED }
         if (hasPlaces) throw BadRequestException(Messages.COLONIAS_EDITION_MONTH_LOCKED)
-    }
-
-    private fun requireValidDates(startDate: LocalDate, endDate: LocalDate) {
-        if (endDate.isBefore(startDate)) throw BadRequestException(Messages.EDITION_DATES_INVALID)
-    }
-
-    /** More room than before: higher finite cap, or the cap was removed (null = unlimited). */
-    private fun isCapacityIncreased(old: Int?, new: Int?): Boolean {
-        if (old == null) return false
-        if (new == null) return true
-        return new > old
     }
 
     @Transactional(readOnly = true)

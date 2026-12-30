@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamCalendar, TeamEvent } from "@/api/coachCalendar";
 import type { TeamCompetition } from "@/api/coachTeams";
+import { gameEvent } from "../calendar/gameFixtures";
 import { GamesPage } from "./GamesPage";
 import { TeamProvider } from "./TeamContext";
 
@@ -62,44 +63,16 @@ const competitions = [
 ];
 const reloadCompetitions = vi.fn().mockResolvedValue(undefined);
 
-const game = (
-	id: string,
-	startsAt: string,
-	opponent: string,
-	goals?: [number, number],
-): TeamEvent => ({
-	id,
-	type: "GAME",
-	title: null,
-	startsAt,
-	endsAt: startsAt.replace("T09", "T10"),
-	location: null,
-	notes: null,
-	version: 0,
-	utNumber: null,
-	game: {
-		homeAway: "HOME",
-		opponent,
-		competition: "Distrital",
-		competitionId: "final",
-		official: true,
-		serie: null,
-		round: null,
-		venue: null,
-		halfMinutes: 25,
-		recordPlayers: true,
-		result: {
-			goalsFor: goals?.[0] ?? null,
-			goalsAgainst: goals?.[1] ?? null,
-			extraTimeFor: null,
-			extraTimeAgainst: null,
-			penaltiesFor: null,
-			penaltiesAgainst: null,
+const game = (id: string, startsAt: string, opponent: string, goals?: [number, number]) =>
+	gameEvent(
+		{
+			opponent,
+			competition: "Distrital",
+			competitionId: "final",
+			result: { goalsFor: goals?.[0] ?? null, goalsAgainst: goals?.[1] ?? null },
 		},
-		externalSource: null,
-		externalId: null,
-	},
-});
+		{ id, startsAt, endsAt: startsAt.replace("T09", "T10") },
+	);
 
 const settings = {
 	trainingStart: "2026-09-01",

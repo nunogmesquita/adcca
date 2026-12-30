@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PanelBaseProvider, ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { trainingOn } from "../attendance/trainingFixture";
+import { closedDay } from "../components/calendarFixtures";
 import { TeamProvider } from "./TeamContext";
 import { PlansToTrainings, TrainingsLayout } from "./TrainingsLayout";
 import { TrainingsMonthPage, TrainingsWeekPage, TrainingsYearPage } from "./TrainingViews";
@@ -32,15 +33,7 @@ const events = [
 	trainingOn("meeting", "2026-12-16", { type: "MEETING_PARENTS", title: "Reunião de pais" }),
 	trainingOn("c", "2027-01-08"),
 ];
-const holiday = {
-	id: "h",
-	season: "2026/2027",
-	kind: "HOLIDAY",
-	name: "Natal",
-	startDate: "2026-12-25",
-	endDate: "2026-12-25",
-	teamId: null,
-};
+const holiday = closedDay("2026-12-25", { name: "Natal" });
 
 function show(path = "treinos/mes", options: { readOnly?: boolean; schedule?: [] } = {}) {
 	render(

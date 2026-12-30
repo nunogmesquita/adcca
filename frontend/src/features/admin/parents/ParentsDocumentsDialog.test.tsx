@@ -28,16 +28,12 @@ vi.mock("@/utils/documentDownload", () => ({
 	downloadDocumentsZip: (...args: unknown[]) => mockDownloadDocumentsZip(...args),
 }));
 
-vi.mock("@/api/admin", () => ({
+vi.mock("@/api/parents", () => ({
 	deleteParent: vi.fn(),
 	fetchParents: (...args: unknown[]) => mockFetchParents(...args),
 	fetchParentById: (...args: unknown[]) => mockFetchParentById(...args),
 	createParent: vi.fn(),
 }));
-
-vi.mock("@/api/parents", async () => {
-	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
-});
 
 vi.mock("@/api/seasons", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s-1", name: "2026/2027", active: true }]),

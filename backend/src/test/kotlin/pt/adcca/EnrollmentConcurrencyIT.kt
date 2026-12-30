@@ -43,9 +43,6 @@ class EnrollmentConcurrencyIT : IntegrationTestBase() {
 
     @BeforeEach
     fun setup() {
-        enrollmentRepository.deleteAll()
-        enrollmentSubmissionRepository.deleteAll()
-
         activity = activityRepository.save(
             Activity(
                 sport = "Futsal",

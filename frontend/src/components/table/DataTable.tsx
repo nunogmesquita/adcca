@@ -53,7 +53,7 @@ function startsNarrow(): boolean {
 		: false;
 }
 
-interface DataTableProps<K extends string, R extends { id: string }> {
+export interface DataTableProps<K extends string, R extends { id: string }> {
 	columns: ColumnDef<K>[];
 	rows: R[];
 	renderCell: (row: R, key: K) => React.ReactNode;

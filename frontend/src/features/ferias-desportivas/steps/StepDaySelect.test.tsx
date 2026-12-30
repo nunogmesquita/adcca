@@ -16,12 +16,10 @@ const edition = {
 function renderStep(observations: string | null) {
 	return render(
 		<StepDaySelect
-			editions={[{ ...edition, observations }]}
+			edition={{ ...edition, observations }}
 			isAdccaAthlete={false}
-			selectedEditionId={null}
-			setSelectedEditionId={() => {}}
 			selectedDays={[]}
-			setSelectedDays={() => {}}
+			onChange={() => {}}
 			onBack={() => {}}
 			onNext={() => {}}
 		/>,

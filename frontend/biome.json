@@ -1,18 +1,4 @@
 {
-	"assist": {
-		"enabled": true
-	},
-	"css": {
-		"parser": {
-			"cssModules": true
-		},
-		"linter": {
-			"enabled": false
-		},
-		"formatter": {
-			"enabled": false
-		}
-	},
 	"linter": {
 		"enabled": true,
 		"rules": {

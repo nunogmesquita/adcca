@@ -1,6 +1,6 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { CcValidityWarning, Field, FileField } from "@/components/form";
-import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
+import { FormDialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import type { FileKind } from "@/utils/documentFile";
@@ -37,66 +37,47 @@ export function FileUploadDialog({
 }: FileUploadDialogProps) {
 	const [file, setFile] = useState<File | null>(null);
 	const [validity, setValidity] = useState("");
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
 	// A date typed must not be in the past; leaving it empty is fine unless it is required.
 	const ready =
 		file !== null && (validity === "" ? cardValidity !== "required" : validity >= todayIso());
 
-	async function submit(event: FormEvent) {
-		event.preventDefault();
-		if (!file || !ready) return;
-		setBusy(true);
-		setError(null);
-		try {
-			await onSend(file, cardValidity && validity !== "" ? validity : undefined);
-			onSent();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("components.files.uploadError"));
-			setBusy(false);
-		}
+	async function send() {
+		if (!file) return;
+		await onSend(file, cardValidity && validity !== "" ? validity : undefined);
+		onSent();
 	}
 
 	return (
-		<Dialog open onClose={busy ? () => {} : onClose} title={title} description={description}>
-			<form onSubmit={submit} className="space-y-4">
-				<FileField
-					label={t("components.files.file")}
-					kind={kind}
-					file={file}
-					onPick={setFile}
-					onRemove={() => setFile(null)}
-					disabled={busy}
-					required
-				/>
-				{cardValidity && (
-					<div>
-						<Field
-							label={t("components.documentUpload.ccValidityLabel")}
-							type="date"
-							value={validity}
-							onChange={setValidity}
-							min={todayIso()}
-							required={cardValidity === "required"}
-						/>
-						<CcValidityWarning ccValidity={validity} />
-					</div>
-				)}
-				{error && <Alert>{error}</Alert>}
-				<DialogFooter>
-					<Button variant="outline" type="button" disabled={busy} onClick={onClose}>
-						{t("common.cancel")}
-					</Button>
-					<Button
-						type="submit"
-						disabled={!ready}
-						loading={busy}
-						loadingText={t("components.files.uploading")}
-					>
-						{t("components.files.send")}
-					</Button>
-				</DialogFooter>
-			</form>
-		</Dialog>
+		<FormDialog
+			title={title}
+			description={description}
+			submitLabel={t("components.files.send")}
+			submittingLabel={t("components.files.uploading")}
+			submitDisabled={!ready}
+			onSubmit={send}
+			onClose={onClose}
+		>
+			<FileField
+				label={t("components.files.file")}
+				kind={kind}
+				file={file}
+				onPick={setFile}
+				onRemove={() => setFile(null)}
+				required
+			/>
+			{cardValidity && (
+				<div>
+					<Field
+						label={t("components.documentUpload.ccValidityLabel")}
+						type="date"
+						value={validity}
+						onChange={setValidity}
+						min={todayIso()}
+						required={cardValidity === "required"}
+					/>
+					<CcValidityWarning ccValidity={validity} />
+				</div>
+			)}
+		</FormDialog>
 	);
 }

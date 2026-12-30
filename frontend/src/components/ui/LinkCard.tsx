@@ -10,30 +10,19 @@ interface LinkCardProps {
 	readonly title: string;
 	/** Material Symbols icon name. */
 	readonly icon: string;
-	/** Short category above the title, e.g. "Loja online". */
-	readonly eyebrow?: string;
 	readonly description?: ReactNode;
 	/** What happens on click, e.g. "Encomendar". */
 	readonly action: string;
-	readonly className?: string;
 }
 
 /**
  * A whole card that is one link (or, with onClick, one button): icon, title, a line of context and
  * the action it leads to.
  */
-export function LinkCard({
-	to,
-	onClick,
-	title,
-	icon,
-	eyebrow,
-	description,
-	action,
-	className = "",
-}: LinkCardProps) {
+export function LinkCard({ to, onClick, title, icon, description, action }: LinkCardProps) {
 	const external = Boolean(to && /^https?:/.test(to));
-	const classes = `group flex h-full gap-4 border border-outline bg-surface p-5 text-on-surface transition hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6 ${className}`;
+	const classes =
+		"group flex h-full gap-4 border border-outline bg-surface p-5 text-on-surface transition hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6";
 	const content = (
 		<>
 			<span
@@ -43,10 +32,7 @@ export function LinkCard({
 				<Icon name={icon} size={26} />
 			</span>
 			<span className="flex min-w-0 flex-1 flex-col">
-				<span className="flex flex-col">
-					{eyebrow && <span className="text-label text-on-surface-variant">{eyebrow}</span>}
-					<span className="text-headline-sm mt-0.5">{title}</span>
-				</span>
+				<span className="text-headline-sm mt-0.5">{title}</span>
 				{description && (
 					<span className="text-body-sm mt-1 text-on-surface-variant">{description}</span>
 				)}

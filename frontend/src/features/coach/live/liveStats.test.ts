@@ -148,7 +148,7 @@ describe("playersOf", () => {
 		expect(lines.a).toMatchObject({ secondsH1: 600, secondsH2: 1200, secondsTotal: 1800 });
 		expect(lines.b).toMatchObject({ secondsH1: 1500, secondsH2: 300 });
 		expect(lines.f).toMatchObject({ secondsH1: 900, secondsH2: 1500 });
-		expect(lines.c.secondsTotal).toBe(3000);
+		expect(lines.c!.secondsTotal).toBe(3000);
 	});
 
 	it("stops the clock for a player who is sent off", () => {
@@ -162,7 +162,7 @@ describe("playersOf", () => {
 			playersOf(log, 25, { 1: null, 2: null }).map((l) => [l.athleteId, l]),
 		);
 		expect(lines.c).toMatchObject({ secondsH1: 400, secondsH2: 0, reds: 1 });
-		expect(lines.a.secondsTotal).toBe(3000);
+		expect(lines.a!.secondsTotal).toBe(3000);
 	});
 
 	it("stops a player on his second yellow, even when the first was in the other half", () => {
@@ -207,7 +207,7 @@ describe("playersOf", () => {
 			playersOf(log, 25, { 1: null, 2: null }).map((l) => [l.athleteId, l]),
 		);
 		expect(lines.a).toMatchObject({ goals: 2, fouls: 1 });
-		expect(lines.b.yellows).toBe(1);
+		expect(lines.b!.yellows).toBe(1);
 		expect(lines.x).toBeUndefined();
 	});
 

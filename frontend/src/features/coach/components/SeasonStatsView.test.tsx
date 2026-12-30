@@ -17,8 +17,26 @@ const totals: SeasonTotals = {
 };
 
 const players: SeasonPlayer[] = [
-	{ athleteId: "a", games: 6, seconds: 7200, goals: 9, fouls: 5, yellows: 1, reds: 0 },
-	{ athleteId: "x", games: 1, seconds: 600, goals: 0, fouls: 0, yellows: 0, reds: 0 },
+	{
+		athleteId: "a",
+		games: 6,
+		seconds: 7200,
+		secondsInGoal: 0,
+		goals: 9,
+		fouls: 5,
+		yellows: 1,
+		reds: 0,
+	},
+	{
+		athleteId: "x",
+		games: 1,
+		seconds: 600,
+		secondsInGoal: 0,
+		goals: 0,
+		fouls: 0,
+		yellows: 0,
+		reds: 0,
+	},
 ];
 const names = new Map([["a", { name: "Ana Reis", jerseyNumber: 7 }]]);
 

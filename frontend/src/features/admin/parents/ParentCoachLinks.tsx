@@ -1,5 +1,6 @@
 import { fetchGuardianCoaches } from "@/api/coachFamily";
 import { DetailSection } from "@/components/ui/DetailSection";
+import { coachLink } from "@/features/admin/shared/CoachChildLinks";
 import { FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
@@ -14,14 +15,8 @@ export function ParentCoachLinks({ parentId }: Readonly<{ parentId: string }>) {
 		<DetailSection title={t("admin.coachFamily.coachTitle")}>
 			<FamilyLinkList
 				emptyText=""
-				links={coaches.map((coach) => ({
-					id: coach.coachId,
-					name: coach.name,
-					to: `/admin/equipa-tecnica/${coach.coachId}`,
-					tags: coach.active ? [] : [t("admin.coachFamily.inactiveTag")],
-					removable: false,
-					avatar: { photoUrl: coach.photoUrl ?? null },
-				}))}
+				// The coach is this very guardian: no "EE" beside the name, and nothing to undo here.
+				links={coaches.map((coach) => coachLink({ ...coach, guardian: false, linked: false }))}
 			/>
 		</DetailSection>
 	);

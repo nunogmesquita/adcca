@@ -8,7 +8,6 @@ data class FinancialDashboardResponse(
     val paymentRate: PaymentRateResponse,
     val suspendedAthleteCount: Long,
     val creditBalanceOutstanding: BigDecimal,
-    val revenuePerMonth: List<MonthlyRevenueResponse>,
     val revenuePerSport: List<SportRevenueResponse>,
     val topDebtors: List<DebtorResponse>,
     // Unified financial metrics (new)
@@ -20,11 +19,6 @@ data class PaymentRateResponse(
     val overdue: Int,
     val pending: Int,
     val total: Int,
-)
-
-data class MonthlyRevenueResponse(
-    val month: String,
-    val revenue: BigDecimal,
 )
 
 data class SportRevenueResponse(

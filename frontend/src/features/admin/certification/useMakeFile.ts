@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { type CertificationFileTarget, saveCertificationFile } from "@/api/certification";
 import { showSuccess } from "@/components/ui/SuccessToast";
-import { downloadPdf } from "@/features/coach/print/a4Output";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
+import { downloadBlob } from "@/utils/pdfUtils";
 
 /** Draws a certification file, to look at first or to keep as the final version. */
 export function useMakeFile(
@@ -19,14 +20,14 @@ export function useMakeFile(
 		try {
 			const file = await make();
 			if (what === "preview") {
-				downloadPdf(file, file.name);
+				downloadBlob(file, file.name);
 			} else {
 				await saveCertificationFile(target, file);
 				showSuccess(t("admin.certification.file.done"));
 				onSaved();
 			}
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.certification.errorMake"));
+			setError(errorMessage(err, t("admin.certification.errorMake")));
 		} finally {
 			setBusy(null);
 		}

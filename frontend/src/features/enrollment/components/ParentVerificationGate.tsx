@@ -11,14 +11,15 @@ import {
 	setParentVerificationToken,
 } from "@/api/parentVerification";
 import { FormField } from "@/components/form";
-import { Button } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 
 type Step = "email" | "code";
 
 interface ParentVerificationGateProps {
-	/** Called once the parent is verified, with the token and their owned athletes. */
-	onVerified: (token: string, athletes: AthleteSearchResult[]) => void;
+	/** Called once the parent is verified, with their own athletes; the token is kept meanwhile. */
+	onVerified: (athletes: AthleteSearchResult[]) => void;
 	/**
 	 * The email to verify, when the caller already has it (a sign-up form's parent email). It is
 	 * shown read-only, since the server only accepts the form's own email.
@@ -31,7 +32,7 @@ interface ParentVerificationGateProps {
 /**
  * Reusable email-OTP gate for parent self-service. The parent enters their email, receives a code,
  * and confirms it. On success the verification token is stored (session) and the caller receives
- * the token plus the list of athletes that email owns. Errors show the server's message, including
+ * the list of athletes that email owns. Errors show the server's message, including
  * the lock after too many wrong codes. A parent who comes back with a valid token skips the code.
  */
 export function ParentVerificationGate({
@@ -43,8 +44,7 @@ export function ParentVerificationGate({
 	const [typedEmail, setEmail] = useState("");
 	const email = fixedEmail ?? typedEmail;
 	const [code, setCode] = useState("");
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const check = useAction(t("common.loadError"));
 	const [storedToken] = useState(() =>
 		loadAthletes && fixedEmail === undefined ? getParentVerificationToken() : undefined,
 	);
@@ -55,7 +55,7 @@ export function ParentVerificationGate({
 		if (!storedToken) return;
 		let current = true;
 		fetchMyAthletes(storedToken).then(
-			(athletes) => current && onVerified(storedToken, athletes),
+			(athletes) => current && onVerified(athletes),
 			() => {
 				if (!current) return;
 				clearParentVerificationToken();
@@ -69,47 +69,24 @@ export function ParentVerificationGate({
 
 	async function handleRequest() {
 		if (!email.trim()) return;
-		setBusy(true);
-		setError(null);
-		try {
-			await requestVerificationCode(email.trim());
-			setStep("code");
-		} catch (e) {
-			// Unknown emails still succeed (no enumeration); only rate limits and network errors land here.
-			setError(e instanceof Error ? e.message : t("common.loadError"));
-		} finally {
-			setBusy(false);
-		}
+		// Unknown emails still succeed (no enumeration); only rate limits and network errors fail.
+		if (await check.run(() => requestVerificationCode(email.trim()))) setStep("code");
 	}
 
 	async function handleConfirm() {
 		if (!code.trim()) return;
-		setBusy(true);
-		setError(null);
-		try {
+		await check.run(async () => {
 			const { token, expiresInMinutes } = await confirmVerificationCode(email.trim(), code.trim());
 			setParentVerificationToken(token, expiresInMinutes);
-			const athletes = loadAthletes ? await fetchMyAthletes(token) : [];
-			onVerified(token, athletes);
-		} catch (e) {
-			setError(e instanceof Error ? e.message : t("enrollment.verification.invalidCode"));
-		} finally {
-			setBusy(false);
-		}
+			onVerified(loadAthletes ? await fetchMyAthletes(token) : []);
+		}, t("enrollment.verification.invalidCode"));
 	}
 
 	if (resuming) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 
 	return (
 		<div className="flex flex-col gap-4">
-			{error && (
-				<p
-					role="alert"
-					className="text-body-sm border-l-4 border-status-danger-text bg-status-danger-bg p-3 text-status-danger-text"
-				>
-					{error}
-				</p>
-			)}
+			{check.error && <Alert>{check.error}</Alert>}
 
 			{step === "email" ? (
 				<form
@@ -143,7 +120,7 @@ export function ParentVerificationGate({
 					<Button
 						type="submit"
 						size="lg"
-						loading={busy}
+						loading={check.busy}
 						disabled={!email.trim()}
 						className="sm:self-start"
 					>
@@ -176,15 +153,15 @@ export function ParentVerificationGate({
 						)}
 					</FormField>
 					<div className="flex flex-col gap-3 sm:flex-row">
-						<Button type="submit" size="lg" loading={busy} disabled={!code.trim()}>
+						<Button type="submit" size="lg" loading={check.busy} disabled={!code.trim()}>
 							{t("enrollment.verification.confirm")}
 						</Button>
 						{fixedEmail ? (
-							<Button variant="ghost" onClick={handleRequest} disabled={busy}>
+							<Button variant="ghost" onClick={handleRequest} disabled={check.busy}>
 								{t("enrollment.verification.resendCode")}
 							</Button>
 						) : (
-							<Button variant="ghost" onClick={() => setStep("email")} disabled={busy}>
+							<Button variant="ghost" onClick={() => setStep("email")} disabled={check.busy}>
 								{t("enrollment.verification.changeEmail")}
 							</Button>
 						)}

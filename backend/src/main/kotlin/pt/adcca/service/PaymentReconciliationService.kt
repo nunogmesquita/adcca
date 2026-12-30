@@ -80,7 +80,7 @@ class PaymentReconciliationService(
     /** Settled instruments paid from [from] up to the start of [to]'s day that the listing lacks. */
     private fun reportSettledButUnlisted(from: LocalDateTime, to: LocalDateTime, listed: Set<String>): Int {
         val unlisted = transactionRepository.findAllByStatusInAndPaidAtGreaterThanEqualAndPaidAtLessThan(
-            SETTLED,
+            TransactionStatus.SETTLED,
             from.atZone(clock.zone).toInstant(),
             to.toLocalDate().atStartOfDay(clock.zone).toInstant(),
         ).filter { it.orderId !in listed }
@@ -113,8 +113,7 @@ class PaymentReconciliationService(
                 )
                 Outcome.ANOMALY
             }
-            instrument.status == TransactionStatus.PAID || instrument.status == TransactionStatus.CREDITED ->
-                Outcome.ALREADY_SETTLED
+            instrument.status in TransactionStatus.SETTLED -> Outcome.ALREADY_SETTLED
             else -> settleSafely(payment, instrument)
         }
 
@@ -163,6 +162,5 @@ class PaymentReconciliationService(
     private companion object {
         const val MB = "MB"
         const val MBWAY = "MBWAY"
-        val SETTLED = setOf(TransactionStatus.PAID, TransactionStatus.CREDITED)
     }
 }

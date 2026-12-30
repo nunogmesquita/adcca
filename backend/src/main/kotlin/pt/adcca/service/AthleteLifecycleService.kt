@@ -19,6 +19,7 @@ import pt.adcca.model.EnrollmentStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.findActiveName
 
 /**
  * The admin's archive and restore of an athlete. Archiving ends the athlete's time at the club:
@@ -156,7 +157,7 @@ class AthleteLifecycleService(
         val name = if (season != null) {
             seasonRepository.findByName(season).orElseThrow { NotFoundException(Messages.SEASON_NOT_FOUND) }.name
         } else {
-            seasonRepository.findByIsActiveTrue().orElse(null)?.name ?: return emptyList()
+            seasonRepository.findActiveName() ?: return emptyList()
         }
         return athleteRepository.findActiveWithoutLiveEnrollmentIn(name)
     }

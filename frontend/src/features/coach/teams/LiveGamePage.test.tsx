@@ -2,10 +2,10 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TeamEvent } from "@/api/coachCalendar";
 import type { CallUp } from "@/api/coachGames";
 import { GAME_HOLD_KEY } from "@/auth/idleSession";
-import { ev, starters } from "../live/liveFixtures";
+import { gameEvent } from "../calendar/gameFixtures";
+import { ev, freeLock, ownLock, starters } from "../live/liveFixtures";
 import type { LiveEvent } from "../live/liveGame";
 import { MemoryPendingStore, type PendingStore } from "../live/liveQueue";
 import type { GameOutletContext } from "./GameContext";
@@ -31,38 +31,7 @@ vi.mock("../live/liveQueue", async (original) => {
 	return { ...actual, liveStore: () => queue.store };
 });
 
-const game: TeamEvent = {
-	id: "g1",
-	type: "GAME",
-	title: null,
-	startsAt: "2026-10-17T09:00:00Z",
-	endsAt: "2026-10-17T10:30:00Z",
-	location: null,
-	notes: null,
-	version: 0,
-	utNumber: null,
-	game: {
-		homeAway: "HOME",
-		opponent: "Académico",
-		competition: null,
-		official: true,
-		serie: null,
-		round: null,
-		venue: null,
-		halfMinutes: 25,
-		recordPlayers: true,
-		result: {
-			goalsFor: null,
-			goalsAgainst: null,
-			extraTimeFor: null,
-			extraTimeAgainst: null,
-			penaltiesFor: null,
-			penaltiesAgainst: null,
-		},
-		externalSource: null,
-		externalId: null,
-	},
-};
+const game = gameEvent();
 
 const names = ["Ana", "Rui", "Marta", "João", "Inês", "Pedro", "Sofia"];
 const callUp: CallUp = {
@@ -85,16 +54,8 @@ const callUp: CallUp = {
 	})),
 };
 
-const free = { heldByYou: false, holderName: null, takenAt: null, available: true };
-const mine = {
-	heldByYou: true,
-	holderName: null,
-	takenAt: "2026-10-17T09:00:00Z",
-	available: false,
-};
-
 let server: LiveEvent[] = [];
-let lock = free;
+let lock = freeLock;
 
 function show(context: Partial<GameOutletContext> = {}) {
 	render(
@@ -126,14 +87,14 @@ function OutletProvider({ context }: { context: GameOutletContext }) {
 
 beforeEach(() => {
 	server = [];
-	lock = free;
+	lock = freeLock;
 	queue.store = new MemoryPendingStore();
 	for (const group of [live, games]) for (const fn of Object.values(group)) fn.mockReset();
 	games.fetchCallUp.mockResolvedValue(callUp);
 	live.fetchLive.mockImplementation(() => Promise.resolve({ events: [...server], lock }));
 	live.takeLock.mockImplementation(() => {
-		lock = mine;
-		return Promise.resolve(mine);
+		lock = ownLock;
+		return Promise.resolve(ownLock);
 	});
 	live.heartbeat.mockImplementation(() => Promise.resolve(lock));
 	live.releaseLock.mockResolvedValue(undefined);
@@ -427,7 +388,7 @@ describe("LiveGamePage", () => {
 		};
 		await queue.store?.add("g1", mineLine);
 		server = [{ ...mineLine, id: "l2", recordedAt: "2026-10-17T09:06:00Z" }];
-		lock = { ...free, holderName: "Rui S." };
+		lock = { ...freeLock, holderName: "Rui S." };
 		show();
 		expect(await screen.findByText("Que registo fica como oficial?")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: /Aparelho de Rui S\./ }));
@@ -456,7 +417,7 @@ describe("LiveGamePage", () => {
 			ev({ type: "END_HALF", second: 1500 }),
 			ev({ type: "KICKOFF", half: 2 }),
 		];
-		lock = mine;
+		lock = ownLock;
 		show();
 		const dialog = await screen.findByRole("dialog", { name: "Terminar o jogo?" });
 		await waitFor(() =>
@@ -473,7 +434,7 @@ describe("LiveGamePage", () => {
 			ev({ type: "END_HALF", second: 1500 }),
 			ev({ type: "KICKOFF", half: 2 }),
 		];
-		lock = mine;
+		lock = ownLock;
 		show();
 		const dialog = await screen.findByRole("dialog", { name: "Terminar o jogo?" });
 		await userEvent.click(within(dialog).getByRole("button", { name: "Ainda não" }));

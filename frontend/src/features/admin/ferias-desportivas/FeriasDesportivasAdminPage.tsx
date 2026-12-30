@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import {
 	closeFeriasEdition,
@@ -14,24 +14,19 @@ import {
 	type FeriasDesportivasEnrollmentResponse,
 	type FeriasDesportivasType,
 } from "@/api/feriasDesportivas";
-import { DataTable } from "@/components/table/DataTable";
-import {
-	Button,
-	ConfirmDialog,
-	EmptyState,
-	ICONS,
-	Icon,
-	LoadingState,
-	type MenuAction,
-} from "@/components/ui";
+import { Button, ConfirmDialog, ICONS, Icon, type MenuAction } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { AdminListState } from "@/features/admin/shared/AdminListState";
+import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { CampRefundsPanel } from "@/features/admin/shared/CampRefundsPanel";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
+import { NoEdition } from "@/features/admin/shared/NoEdition";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
+import { useCampEditions } from "@/features/admin/shared/useCampEditions";
 import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
@@ -42,6 +37,12 @@ import {
 	type FeriasEnrollmentSortField,
 	renderFeriasEnrollmentCell,
 } from "./feriasEnrollments.config";
+
+const EDITIONS_API = {
+	fetch: fetchAdminFeriasEditions,
+	open: openFeriasEdition,
+	close: closeFeriasEdition,
+};
 
 /**
  * The tab to open on: the open edition (the earliest, if several), else the next one to start,
@@ -61,31 +62,18 @@ export function defaultTab(
 
 export function FeriasDesportivasAdminPage() {
 	const navigate = useNavigate();
-	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("ferias");
+	const season = useRememberedSeasonSelection("ferias");
+	const { selectedSeason } = season;
 	const [activeTab, setActiveTab] = useState<FeriasDesportivasType>("SEPTEMBER");
-	const [editions, setEditions] = useState<FeriasDesportivasEdition[]>([]);
-	const [loadingEditions, setLoadingEditions] = useState(false);
+	const openDefaultTab = useCallback(
+		(loaded: FeriasDesportivasEdition[]) => setActiveTab(defaultTab(loaded)),
+		[],
+	);
+	const editions = useCampEditions(selectedSeason, EDITIONS_API, openDefaultTab);
 	const [showAttendanceExport, setShowAttendanceExport] = useState(false);
 	const [deletingEdition, setDeletingEdition] = useState(false);
 
-	// Load all editions for the selected season
-	useEffect(() => {
-		if (!selectedSeason) return;
-		setLoadingEditions(true);
-		fetchAdminFeriasEditions(selectedSeason)
-			.then((loaded) => {
-				setEditions(loaded);
-				setActiveTab(defaultTab(loaded));
-			})
-			.catch(reportRequestFailure)
-			.finally(() => setLoadingEditions(false));
-	}, [selectedSeason]);
-
-	// Find edition for the active tab
-	const currentEdition = useMemo(
-		() => editions.find((e) => e.type === activeTab) ?? null,
-		[editions, activeTab],
-	);
+	const currentEdition = editions.all.find((e) => e.type === activeTab) ?? null;
 
 	// Create config for the enrollment list based on current edition
 	const config = useMemo(
@@ -95,94 +83,11 @@ export function FeriasDesportivasAdminPage() {
 
 	const list = useAdminList<FeriasDesportivasEnrollmentResponse, FeriasEnrollmentSortField>(config);
 
-	// Refresh enrollments when edition changes
-	// biome-ignore lint/correctness/useExhaustiveDependencies: intentionally trigger refresh only on edition change
-	useEffect(() => {
-		list.refresh();
-	}, [currentEdition?.id]);
-
-	const handleToggleOpen = useCallback(async () => {
-		if (!currentEdition) return;
-		try {
-			const updated = currentEdition.isOpen
-				? await closeFeriasEdition(currentEdition.id)
-				: await openFeriasEdition(currentEdition.id);
-			setEditions((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
-		} catch (err) {
-			reportRequestFailure(err);
-		}
-	}, [currentEdition]);
-
 	const bulk = useBulkDelete({
 		remove: deleteFeriasEnrollment,
 		labelOf: (id) => list.items.find((item) => item.id === id)?.childName ?? id,
 		refresh: list.refresh,
 	});
-
-	const filters = config.filters ?? [];
-
-	let content: ReactNode;
-	if (loadingEditions || list.loading) {
-		content = <LoadingState className="mt-6" />;
-	} else if (list.error) {
-		content = <EmptyState message={list.error} variant="card" className="mt-6" />;
-	} else if (!currentEdition) {
-		content = (
-			<div className="mt-6 rounded-xl border border-border bg-surface p-8 text-center">
-				<p className="text-sm text-text-light">
-					{t("admin.feriasDesportivas.noEdition", { type: FERIAS_TYPE_LABELS[activeTab] })}
-				</p>
-				<Button
-					className="mt-4"
-					onClick={() =>
-						navigate(
-							`/admin/ferias-desportivas/editions/new?type=${activeTab}&season=${selectedSeason}`,
-						)
-					}
-				>
-					<Icon name="add" size={20} />
-					{t("admin.feriasDesportivas.createEdition")}
-				</Button>
-			</div>
-		);
-	} else if (list.items.length === 0 && !list.hasActiveFilters) {
-		content = <EmptyState message={t("admin.feriasDesportivas.emptyState")} className="mt-6" />;
-	} else {
-		content = (
-			<div className="mt-4">
-				<AdminFilterBar
-					search={list.search}
-					onSearchChange={list.setSearch}
-					searchPlaceholder={config.searchPlaceholder}
-					hasActiveFilters={list.hasActiveFilters}
-					onClearFilters={list.clearFilters}
-					filters={filters}
-					filterValues={list.filterValues}
-					onFilterChange={list.setFilterValue}
-					filterOptions={list.filterOptions}
-					resultCount={list.filtered.length}
-				/>
-
-				<DataTable
-					columns={config.columns}
-					grouping={config.grouping}
-					rows={list.sorted}
-					renderCell={renderFeriasEnrollmentCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
-					rowHref={(e) => `/admin/ferias-desportivas/${e.id}`}
-					exportTitle={`${t("admin.feriasDesportivas.title")} - ${FERIAS_TYPE_LABELS[activeTab]} - ${selectedSeason}`}
-					exportColumns={list.exportColumns}
-					exportData={list.exportData}
-					entityLabel={t("admin.feriasDesportivas.entityLabel")}
-					totalCount={list.items.length}
-					onBulkDelete={bulk.onBulkDelete}
-				/>
-				{bulk.resultDialog}
-			</div>
-		);
-	}
 
 	const hasBookings = list.items.length > 0;
 
@@ -241,14 +146,12 @@ export function FeriasDesportivasAdminPage() {
 					? () => navigate(`/admin/ferias-desportivas/new?edition=${currentEdition.id}`)
 					: undefined
 			}
-			seasonSelector={
-				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
-			}
+			seasonSelector={<SeasonSelector season={season} />}
 		>
 			{/* Tab bar: one line that scrolls sideways on narrow phones rather than breaking words. */}
 			<div className="-mx-4 flex items-center gap-1 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
 				{FERIAS_TYPES.map((type) => {
-					const edition = editions.find((e) => e.type === type);
+					const edition = editions.all.find((e) => e.type === type);
 					const isActive = activeTab === type;
 					return (
 						<button
@@ -300,7 +203,7 @@ export function FeriasDesportivasAdminPage() {
 							: t("admin.feriasDesportivas.openEdition")
 					}
 					editLabel={t("admin.feriasDesportivas.editEdition")}
-					onToggleOpen={handleToggleOpen}
+					onToggleOpen={() => editions.toggleOpen(currentEdition)}
 					onEdit={() => navigate(`/admin/ferias-desportivas/editions/${currentEdition.id}/edit`)}
 					deleteLabel={t("common.delete")}
 					onDelete={() => setDeletingEdition(true)}
@@ -312,7 +215,36 @@ export function FeriasDesportivasAdminPage() {
 				<FeriasWaitlistPanel editionId={currentEdition.id} onChanged={list.refresh} />
 			)}
 
-			{content}
+			{editions.loading || currentEdition ? (
+				<AdminListState
+					list={list}
+					waiting={editions.loading}
+					emptyMessage={t("admin.feriasDesportivas.emptyState")}
+					className="mt-4"
+				>
+					<AdminFilterBar list={list} />
+
+					<AdminListTable
+						list={list}
+						renderCell={renderFeriasEnrollmentCell}
+						rowHref={(e) => `/admin/ferias-desportivas/${e.id}`}
+						exportTitle={`${t("admin.feriasDesportivas.title")} - ${FERIAS_TYPE_LABELS[activeTab]} - ${selectedSeason}`}
+						entityLabel={t("admin.feriasDesportivas.entityLabel")}
+						onBulkDelete={bulk.onBulkDelete}
+					/>
+					{bulk.resultDialog}
+				</AdminListState>
+			) : (
+				<NoEdition
+					message={t("admin.feriasDesportivas.noEdition", { type: FERIAS_TYPE_LABELS[activeTab] })}
+					createLabel={t("admin.feriasDesportivas.createEdition")}
+					onCreate={() =>
+						navigate(
+							`/admin/ferias-desportivas/editions/new?type=${activeTab}&season=${selectedSeason}`,
+						)
+					}
+				/>
+			)}
 
 			{deletingEdition && currentEdition && (
 				<ConfirmDialog
@@ -320,11 +252,10 @@ export function FeriasDesportivasAdminPage() {
 					title={t("admin.feriasDesportivas.editionForm.deleteTitle")}
 					message={t("admin.feriasDesportivas.editionForm.deleteMessage")}
 					confirmLabel={t("admin.feriasDesportivas.editionForm.deleteConfirm")}
-					variant="danger"
 					onConfirm={async () => {
 						try {
 							await deleteFeriasEdition(currentEdition.id);
-							setEditions((prev) => prev.filter((e) => e.id !== currentEdition.id));
+							editions.remove(currentEdition.id);
 						} catch (err) {
 							reportRequestFailure(err);
 						} finally {

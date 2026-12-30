@@ -93,7 +93,6 @@ class ParentPortalCoGuardianIT : IntegrationTestBase() {
             .andExpect {
                 jsonPath("$.role") { value("MAIN") }
                 jsonPath("$.coGuardians[0]") { value("Rui Costa") }
-                jsonPath("$.enrollments[0].hasOriginal") { value(false) }
             }
         mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, tokenService.issue(co.email)) }
             .andExpect {
@@ -117,8 +116,8 @@ class ParentPortalCoGuardianIT : IntegrationTestBase() {
         }.andExpect { status { isNoContent() } }
 
         assertThat(athleteRepository.findById(child.id!!).get().name).isEqualTo("Tomás Costa")
-        assertThat(changeLogRepository.findByParentIdOrderByCreatedAtDesc(co.id!!)).hasSize(1)
-        assertThat(changeLogRepository.findByParentIdOrderByCreatedAtDesc(main.id!!)).isEmpty()
+        assertThat(changeLogRepository.findAll().filter { it.parentId == co.id }).hasSize(1)
+        assertThat(changeLogRepository.findAll().filter { it.parentId == main.id }).isEmpty()
     }
 
     @Test
@@ -175,7 +174,7 @@ class ParentPortalCoGuardianIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/parent/invoices/${invoice.id}/receipt.pdf") { header(HEADER, token) }
             .andExpect { status { isNotFound() } }
         mockMvc.get("/api/v1/parent/credits") { header(HEADER, token) }
-            .andExpect { jsonPath("$.credits.length()") { value(0) } }
+            .andExpect { jsonPath("$.available") { value(0) } }
 
         mockMvc.get("/api/v1/parent/invoices/${invoice.id}") { header(HEADER, tokenService.issue(main.email)) }
             .andExpect {

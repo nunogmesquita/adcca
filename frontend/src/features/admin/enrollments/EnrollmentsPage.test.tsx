@@ -3,9 +3,12 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { EnrollmentsPage } from "./EnrollmentsPage";
 
-vi.mock("@/api/admin", () => ({
-	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", active: true }]),
-	activateSeason: vi.fn(),
+vi.mock("@/api/activities", () => ({
+	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
+	fetchLocations: vi.fn().mockResolvedValue(["Pavilhão", "Ginásio Pequeno"]),
+	fetchPrograms: vi.fn().mockResolvedValue(["Regular", "Hoopi"]),
+}));
+vi.mock("@/api/enrollments", () => ({
 	deleteAdminEnrollment: vi.fn(),
 	bulkDeleteAdminEnrollments: vi.fn(),
 	fetchAdminEnrollments: vi.fn().mockResolvedValue([
@@ -80,18 +83,11 @@ vi.mock("@/api/admin", () => ({
 			createdAt: "2026-07-02T14:30:00",
 		},
 	]),
-	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
-	fetchLocations: vi.fn().mockResolvedValue(["Pavilhão", "Ginásio Pequeno"]),
-	fetchPrograms: vi.fn().mockResolvedValue(["Regular", "Hoopi"]),
 }));
-
-vi.mock("@/api/enrollments", async () => {
-	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
-});
-
-vi.mock("@/api/seasons", async () => {
-	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
-});
+vi.mock("@/api/seasons", () => ({
+	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", active: true }]),
+	activateSeason: vi.fn(),
+}));
 
 describe("AdminEnrollments", () => {
 	it("should render enrollment list", async () => {

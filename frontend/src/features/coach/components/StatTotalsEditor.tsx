@@ -3,6 +3,7 @@ import { NumberInput } from "@/components/form/NumberInput";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import type { Team } from "../live/liveGame";
 import type { GameStats } from "../live/liveStats";
@@ -43,8 +44,7 @@ export function StatTotalsEditor({
 }: StatTotalsEditorProps) {
 	const readOnly = useReadOnly();
 	const [draft, setDraft] = useState<StatOverrides>(overrides);
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("coach.stats.correctionError"));
 	const [saved, setSaved] = useState(false);
 	// Saved or loaded from the server: start again from what it holds.
 	useEffect(() => setDraft(overrides), [overrides]);
@@ -67,18 +67,11 @@ export function StatTotalsEditor({
 	};
 	const changed = JSON.stringify(sorted(draft)) !== JSON.stringify(sorted(overrides));
 
-	const submit = async () => {
-		setSaving(true);
-		setError(null);
-		try {
+	const submit = () =>
+		saving.run(async () => {
 			await onSave(draft);
 			setSaved(true);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.stats.correctionError"));
-		} finally {
-			setSaving(false);
-		}
-	};
+		});
 
 	return (
 		<section aria-label={t("coach.stats.totals")} className="space-y-3">
@@ -140,7 +133,7 @@ export function StatTotalsEditor({
 					</tbody>
 				</table>
 			</div>
-			{error && <Alert>{error}</Alert>}
+			{saving.error && <Alert>{saving.error}</Alert>}
 			{!readOnly && (
 				<div className="flex items-center justify-end gap-3">
 					{saved && (
@@ -148,9 +141,9 @@ export function StatTotalsEditor({
 					)}
 					<Button
 						onClick={() => void submit()}
-						loading={saving}
+						loading={saving.busy}
 						loadingText={t("common.saving")}
-						disabled={!changed || saving}
+						disabled={!changed || saving.busy}
 					>
 						{t("coach.stats.saveTotals")}
 					</Button>

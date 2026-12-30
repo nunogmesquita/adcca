@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { confirmVerificationCode, fetchMyAthletes, requestVerificationCode } from "@/api/client";
+import { foundAthlete } from "./enrollmentFixtures";
 import { RenewalSearchPage } from "./RenewalSearchPage";
 
 const mockNavigate = vi.fn();
@@ -30,7 +31,12 @@ afterEach(() => {
 	vi.clearAllMocks();
 });
 
-const mockAthlete = { id: "abc-123", name: "João Silva", birthDate: "2017-05-15" };
+const mockAthlete = foundAthlete({
+	id: "abc-123",
+	name: "João Silva",
+	birthDate: "2017-05-15",
+	gender: "M",
+});
 
 function renderPage() {
 	return render(

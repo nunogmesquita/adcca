@@ -1,12 +1,13 @@
 import type { AthleteListItem } from "@/api/athletes";
 import { fetchAthletes } from "@/api/athletes";
 import { ArchivedBadge, Badge } from "@/components/ui";
-import { SCHOOL_YEARS } from "@/data/constants";
+import { GENDER_OPTIONS, genderLabel, SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { idDocumentLabel } from "@/utils/idDocuments";
 import { money } from "@/utils/money";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
+import { optionsOf } from "@/utils/portugueseOrder";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -99,29 +100,20 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 			key: "sport",
 			label: t("admin.athletes.filterSport"),
 			placeholder: t("admin.athletes.filterSportAll"),
-			getOptions: (items) => {
-				const sports = new Set<string>();
-				for (const a of items as AthleteListItem[]) for (const s of a.activeSports) sports.add(s);
-				return [...sports]
-					.sort((a, b) => a.localeCompare(b, "pt"))
-					.map((v) => ({ value: v, label: v }));
-			},
+			getOptions: (athletes) => optionsOf(athletes.flatMap((a) => a.activeSports)),
 		},
 		{
 			key: "gender",
 			label: t("admin.athletes.filterGender"),
 			placeholder: t("admin.athletes.filterGenderAll"),
 			id: "filter-gender",
-			options: [
-				{ value: "M", label: t("data.genders.M") },
-				{ value: "F", label: t("data.genders.F") },
-			],
+			options: GENDER_OPTIONS,
 		},
 		{
 			key: "schoolYear",
 			label: t("admin.athletes.filterSchoolYear"),
 			placeholder: t("admin.athletes.filterSchoolYearAll"),
-			options: SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label })),
+			options: SCHOOL_YEAR_OPTIONS,
 		},
 		{
 			key: "caldinhas",
@@ -199,7 +191,7 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 	exportMapper: (a) => ({
 		name: a.name,
 		birthDate: formatDate(a.birthDate),
-		gender: a.gender === "M" ? t("data.genders.M") : t("data.genders.F"),
+		gender: genderLabel(a.gender),
 		schoolYear: formatSchoolYear(a.schoolYear),
 		phone: a.phone ?? "",
 		isCaldinhasStudent: a.isCaldinhasStudent ? t("common.yes") : t("common.no"),
@@ -250,7 +242,7 @@ export function renderAthleteCell(a: AthleteListItem, field: AthleteSortField) {
 		case "birthDate":
 			return <span className="text-text-light">{formatDate(a.birthDate)}</span>;
 		case "gender":
-			return a.gender === "M" ? t("data.genders.M") : t("data.genders.F");
+			return genderLabel(a.gender);
 		case "schoolYear":
 			return a.schoolYear ? (
 				formatSchoolYear(a.schoolYear)

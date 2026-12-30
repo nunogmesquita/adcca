@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { t } from "@/i18n";
 import { initials } from "@/utils/initials";
 import { Avatar } from "./Avatar";
 
@@ -18,8 +19,6 @@ interface PersonGridProps {
 	readonly hrefOf: (id: string) => string;
 	/** Shown above the grid, e.g. "3 de 5 atletas". */
 	readonly summary?: string;
-	/** Shown in place of the grid when there is nobody to show. */
-	readonly emptyMessage: string;
 }
 
 /**
@@ -27,9 +26,9 @@ interface PersonGridProps {
  * Ctrl/⌘-click, middle click and right-click open them in a new tab, as table rows do. Three to
  * a row on phones, then as many as fit.
  */
-export function PersonGrid({ people, hrefOf, summary, emptyMessage }: PersonGridProps) {
+export function PersonGrid({ people, hrefOf, summary }: PersonGridProps) {
 	if (people.length === 0) {
-		return <p className="py-10 text-center text-sm text-text-light">{emptyMessage}</p>;
+		return <p className="py-10 text-center text-sm text-text-light">{t("table.noResults")}</p>;
 	}
 	return (
 		<div>

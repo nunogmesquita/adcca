@@ -3,9 +3,9 @@ import { Link } from "react-router";
 import { Panel } from "@/components/ui";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { lisbonParts } from "../../calendar/calendarDates";
 import { gameTitle } from "../../calendar/eventStyle";
-import { dayTitle } from "../../components/CalendarAgenda";
 import { liveStore } from "../liveQueue";
 import { type GameSnapshot, pruneSnapshots } from "../liveSnapshot";
 

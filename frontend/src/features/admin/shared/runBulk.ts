@@ -1,12 +1,6 @@
-export interface BulkFailure {
-	id: string;
-	message: string;
-}
-
-export interface BulkSummary {
-	succeeded: string[];
-	failed: BulkFailure[];
-}
+import type { BulkResult } from "@/api/bulkDelete";
+import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 
 /**
  * Runs [action] for every id, all at once, and reports which succeeded and which failed instead of
@@ -15,10 +9,10 @@ export interface BulkSummary {
 export async function runBulk(
 	ids: Iterable<string>,
 	action: (id: string) => Promise<unknown>,
-): Promise<BulkSummary> {
+): Promise<BulkResult> {
 	const list = [...ids];
 	const results = await Promise.allSettled(list.map((id) => action(id)));
-	const summary: BulkSummary = { succeeded: [], failed: [] };
+	const summary: BulkResult = { succeeded: [], failed: [] };
 	results.forEach((result, i) => {
 		const id = list[i] as string;
 		if (result.status === "fulfilled") {
@@ -27,7 +21,7 @@ export async function runBulk(
 			const reason = result.reason;
 			summary.failed.push({
 				id,
-				message: reason instanceof Error ? reason.message : String(reason),
+				message: errorMessage(reason, t("common.requestError")),
 			});
 		}
 	});

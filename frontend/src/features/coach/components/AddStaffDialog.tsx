@@ -7,20 +7,19 @@ import {
 	type StaffFunctionEntry,
 	teamStaffFunctions,
 } from "@/api/coachTeams";
+import { PhoneField } from "@/components/form";
 import { Field } from "@/components/form/Field";
 import { SearchField } from "@/components/form/SearchField";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { EmptyState } from "@/components/ui";
-import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { FormDialog } from "@/components/ui/FormDialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
+import { validatePhone } from "@/utils/validation";
 
 const NAME_MAX = 255;
-const PHONE_LENGTH = 9;
 
 type Mode = "existing" | "new";
 
@@ -49,8 +48,6 @@ export function AddStaffDialog({
 	const [fullName, setFullName] = useState("");
 	const [phone, setPhone] = useState("");
 	const [functions, setFunctions] = useState<StaffFunctionEntry[]>([]);
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
 
 	const debouncedQuery = useDebouncedValue(query);
 
@@ -83,135 +80,99 @@ export function AddStaffDialog({
 
 	const problem = staffFunctionsProblem(functions);
 	const missingPerson = mode === "existing" ? picked === null : fullName.trim() === "";
-	const phoneInvalid = mode === "new" && phone !== "" && !/^9\d{8}$/.test(phone);
+	const phoneInvalid = mode === "new" && phone !== "" && !validatePhone(phone);
 
-	const submit = async (e: React.SyntheticEvent) => {
-		e.preventDefault();
-		if (problem || missingPerson || phoneInvalid) return;
-		setSaving(true);
-		setError(null);
-		try {
-			if (mode === "existing" && picked) await onAddExisting(picked.coachId, functions);
-			else {
-				await onCreate({
-					fullName: fullName.trim(),
-					phone: phone || undefined,
-					functions,
-				});
-			}
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.staff.errorSave"));
-		} finally {
-			setSaving(false);
-		}
-	};
+	const add = () =>
+		mode === "existing" && picked
+			? onAddExisting(picked.coachId, functions)
+			: onCreate({ fullName: fullName.trim(), phone: phone || undefined, functions });
 
 	return (
-		<Dialog open onClose={onClose} title={t("coach.staff.addTitle")} maxWidth="max-w-xl">
-			<form onSubmit={submit} className="space-y-5">
-				<SegmentedControl
-					legend={t("coach.staff.addTitle")}
-					name="staff-mode"
-					options={[
-						{ value: "existing", label: t("coach.staff.existingTab") },
-						{ value: "new", label: t("coach.staff.newTab") },
-					]}
-					value={mode}
-					onChange={(m) => {
-						setMode(m);
-						keepOnly(m === "new" ? STAFF_ROLES : undefined);
-					}}
-				/>
+		<FormDialog
+			title={t("coach.staff.addTitle")}
+			maxWidth="max-w-xl"
+			submitLabel={t("coach.staff.addConfirm")}
+			submitDisabled={problem !== null || missingPerson || phoneInvalid}
+			onSubmit={add}
+			onClose={onClose}
+		>
+			<SegmentedControl
+				legend={t("coach.staff.addTitle")}
+				name="staff-mode"
+				options={[
+					{ value: "existing", label: t("coach.staff.existingTab") },
+					{ value: "new", label: t("coach.staff.newTab") },
+				]}
+				value={mode}
+				onChange={(m) => {
+					setMode(m);
+					keepOnly(m === "new" ? STAFF_ROLES : undefined);
+				}}
+			/>
 
-				{error && <Alert>{error}</Alert>}
-
-				{mode === "existing" ? (
-					<div>
-						<SearchField
-							label={t("coach.staff.search")}
-							showLabel
-							value={query}
-							onChange={(v) => {
-								setQuery(v);
-								setPicked(null);
-							}}
-							placeholder={t("coach.staff.searchPlaceholder")}
+			{mode === "existing" ? (
+				<div>
+					<SearchField
+						label={t("coach.staff.search")}
+						showLabel
+						value={query}
+						onChange={(v) => {
+							setQuery(v);
+							setPicked(null);
+						}}
+						placeholder={t("coach.staff.searchPlaceholder")}
+					/>
+					{candidates.length === 0 ? (
+						<EmptyState
+							variant="section"
+							message={t("coach.staff.noCandidates")}
+							className="mt-3"
 						/>
-						{candidates.length === 0 ? (
-							<EmptyState
-								variant="section"
-								message={t("coach.staff.noCandidates")}
-								className="mt-3"
-							/>
-						) : (
-							<ul className="mt-3 max-h-56 divide-y divide-border overflow-y-auto border border-outline">
-								{candidates.map((c) => (
-									<li key={c.coachId}>
-										<button
-											type="button"
-											aria-pressed={picked?.coachId === c.coachId}
-											onClick={() => {
-												setPicked(c);
-												keepOnly(c.kind === "STAFF" ? c.roles.map((r) => r.function) : undefined);
-											}}
-											className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-start text-sm transition ${
-												picked?.coachId === c.coachId
-													? "bg-navy-fill font-medium text-on-navy-fill"
-													: "text-on-surface hover:bg-surface-dim"
-											}`}
-										>
-											<span className="truncate">{c.name}</span>
-											{c.kind === "STAFF" && (
-												<Badge variant="gray">{t("coach.staff.noLogin")}</Badge>
-											)}
-										</button>
-									</li>
-								))}
-							</ul>
-						)}
-					</div>
-				) : (
-					<div className="space-y-3">
-						<p className="text-xs text-text-light">{t("coach.staff.newPersonHint")}</p>
-						<Field
-							label={t("coach.staff.fullName")}
-							value={fullName}
-							onChange={setFullName}
-							maxLength={NAME_MAX}
-							required
-						/>
-						<Field
-							label={t("coach.staff.phone")}
-							value={phone}
-							onChange={setPhone}
-							digitsOnly
-							maxLength={PHONE_LENGTH}
-							type="tel"
-						/>
-					</div>
-				)}
+					) : (
+						<ul className="mt-3 max-h-56 divide-y divide-border overflow-y-auto border border-outline">
+							{candidates.map((c) => (
+								<li key={c.coachId}>
+									<button
+										type="button"
+										aria-pressed={picked?.coachId === c.coachId}
+										onClick={() => {
+											setPicked(c);
+											keepOnly(c.kind === "STAFF" ? c.roles.map((r) => r.function) : undefined);
+										}}
+										className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-start text-sm transition ${
+											picked?.coachId === c.coachId
+												? "bg-navy-fill font-medium text-on-navy-fill"
+												: "text-on-surface hover:bg-surface-dim"
+										}`}
+									>
+										<span className="truncate">{c.name}</span>
+										{c.kind === "STAFF" && <Badge variant="gray">{t("coach.staff.noLogin")}</Badge>}
+									</button>
+								</li>
+							))}
+						</ul>
+					)}
+				</div>
+			) : (
+				<div className="space-y-3">
+					<p className="text-xs text-text-light">{t("coach.staff.newPersonHint")}</p>
+					<Field
+						label={t("coach.staff.fullName")}
+						value={fullName}
+						onChange={setFullName}
+						maxLength={NAME_MAX}
+						required
+					/>
+					<PhoneField value={phone} onChange={setPhone} />
+				</div>
+			)}
 
-				<StaffFunctionPicker
-					value={functions}
-					onChange={setFunctions}
-					options={options}
-					hint={mode === "new" ? t("coach.staff.newRolesHint") : undefined}
-				/>
-
-				<DialogFooter>
-					<Button type="button" variant="outline" onClick={onClose}>
-						{t("common.cancel")}
-					</Button>
-					<Button
-						type="submit"
-						loading={saving}
-						loadingText={t("common.saving")}
-						disabled={saving || problem !== null || missingPerson || phoneInvalid}
-					>
-						{t("coach.staff.addConfirm")}
-					</Button>
-				</DialogFooter>
-			</form>
-		</Dialog>
+			<StaffFunctionPicker
+				value={functions}
+				onChange={setFunctions}
+				options={options}
+				hint={mode === "new" ? t("coach.staff.newRolesHint") : undefined}
+			/>
+		</FormDialog>
 	);
 }

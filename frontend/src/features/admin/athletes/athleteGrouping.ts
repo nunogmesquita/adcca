@@ -1,6 +1,7 @@
 import type { AthleteListItem } from "@/api/athletes";
-import type { BulkPdfGroup } from "@/features/admin/shared/BulkPdfDialog";
+import type { SelectionGroup } from "@/features/admin/shared/BulkSelectionList";
 import { safeName } from "@/utils/pdfUtils";
+import { byName, byPt } from "@/utils/portugueseOrder";
 
 /**
  * Groups athletes by each of their active sports. Athletes enrolled in
@@ -8,9 +9,9 @@ import { safeName } from "@/utils/pdfUtils";
  * alphabetically; athletes within a group are sorted alphabetically by name.
  */
 export function groupAthletesBySport(
-	athletes: AthleteListItem[],
+	athletes: readonly AthleteListItem[],
 	zipPrefix: string,
-): BulkPdfGroup[] {
+): SelectionGroup<AthleteListItem>[] {
 	const bySport = new Map<string, AthleteListItem[]>();
 
 	for (const athlete of athletes) {
@@ -21,13 +22,13 @@ export function groupAthletesBySport(
 	}
 
 	return [...bySport.entries()]
-		.sort(([a], [b]) => a.localeCompare(b, "pt"))
+		.sort(([a], [b]) => byPt(a, b))
 		.map(([sport, group]) => {
-			const sorted = [...group].sort((a, b) => a.name.localeCompare(b.name, "pt"));
+			const sorted = [...group].sort(byName);
 			return {
 				key: sport,
 				label: `${sport} (${sorted.length})`,
-				athleteIds: sorted.map((a) => a.id),
+				items: sorted,
 				zipName: `${zipPrefix}_${safeName(sport).toLowerCase()}.zip`,
 			};
 		});

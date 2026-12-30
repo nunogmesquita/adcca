@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
+import { closedDay } from "./calendarFixtures";
 import { WeekGrid } from "./WeekGrid";
 
 afterEach(cleanup);
@@ -57,25 +58,15 @@ function show(
 	);
 }
 
-const holiday = (day: string): Blackout => ({
-	id: "h",
-	season: "2026/2027",
-	kind: "HOLIDAY",
-	name: "Feriado",
-	startDate: day,
-	endDate: day,
-	teamId: null,
-});
-
 describe("WeekGrid", () => {
 	it("keeps a training on a holiday, with Feriado over it", () => {
-		show(false, events, [holiday("2026-11-03")]);
+		show(false, events, [closedDay("2026-11-03")]);
 		const session = screen.getByRole("button", { name: /^(Feriado)?UT 14(?!,)/ });
 		expect(session).toHaveTextContent("Feriado");
 	});
 
 	it("fills a holiday with Feriado once its training is cancelled", () => {
-		show(false, events.slice(1), [holiday("2026-11-03")]);
+		show(false, events.slice(1), [closedDay("2026-11-03")]);
 		expect(screen.getByText("Feriado")).toBeTruthy();
 		expect(screen.queryByRole("button", { name: /^(Feriado)?UT 14(?!,)/ })).toBeNull();
 	});
@@ -154,7 +145,7 @@ describe("WeekGrid", () => {
 		show(true, events, [], add);
 		fireEvent.click(screen.getByRole("button", { name: /Novo evento em 4.ª feira, 4 nov/ }));
 		expect(add).toHaveBeenCalledWith("2026-11-04");
-		fireEvent.click(screen.getAllByRole("button", { name: /Novo evento em 2.ª feira, 2/ })[0]);
+		fireEvent.click(screen.getAllByRole("button", { name: /Novo evento em 2.ª feira, 2/ })[0]!);
 		expect(add).toHaveBeenCalledWith("2026-11-02");
 		fireEvent.click(screen.getByRole("button", { name: /UT 14, Parte fundamental, Rondo/ }));
 		expect(onSelectEvent).toHaveBeenLastCalledWith(events[0]);

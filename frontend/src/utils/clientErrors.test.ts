@@ -47,7 +47,7 @@ describe("createClientErrorReporter", () => {
 		reporter.report({ code: 1 }, "promise");
 
 		expect(send).toHaveBeenCalledTimes(1);
-		expect(send.mock.calls[0][0].message).toBe("something broke");
+		expect(send.mock.calls[0]![0].message).toBe("something broke");
 	});
 
 	it("truncates a huge message and stack to what the server accepts", () => {
@@ -57,7 +57,7 @@ describe("createClientErrorReporter", () => {
 
 		reporter.report(error, "window");
 
-		const report = send.mock.calls[0][0];
+		const report = send.mock.calls[0]![0];
 		expect(report.message).toHaveLength(500);
 		expect(report.stack).toHaveLength(4000);
 	});
@@ -105,7 +105,7 @@ describe("createClientErrorReporter", () => {
 
 		reporter.report(new RangeError(""), "window");
 
-		expect(send.mock.calls[0][0].message).toBe("RangeError");
+		expect(send.mock.calls[0]![0].message).toBe("RangeError");
 	});
 
 	it("never throws when sending fails, synchronously or not", () => {

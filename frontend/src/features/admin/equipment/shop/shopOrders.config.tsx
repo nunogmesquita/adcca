@@ -7,6 +7,13 @@ import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { shortName } from "@/utils/shortName";
+import {
+	orderColumns,
+	orderedText,
+	orderStatusGroups,
+	orderStatusOptions,
+	ordersTotal,
+} from "../orderLists";
 
 export type ShopOrderSortField =
 	| "orderNumber"
@@ -19,13 +26,6 @@ export type ShopOrderSortField =
 /** Orders nobody has paid for, kept apart from the ones to prepare. */
 const UNPAID_GROUP = "UNPAID";
 
-const ORDER_STATUSES = [
-	"PENDING",
-	"AWAITING",
-	"PARTIALLY_DELIVERED",
-	"COMPLETED",
-	"CANCELLED",
-] as const;
 const PAYMENT_STATUSES = ["PAID", "REFUND_DUE", "REFUNDED", "UNPAID", "LAPSED"] as const;
 
 /** The payment status as shown: an unpaid order that can no longer be paid says so. */
@@ -68,26 +68,13 @@ export const shopOrdersConfig: AdminListConfig<ShopOrder, ShopOrderSortField> = 
 			card: "subtitle",
 			label: t("admin.equipment.shopOrders.columns.buyer"),
 		},
-		{ key: "totalAmount", card: "amount", label: t("admin.equipment.ordersColumns.total") },
-		{ key: "status", card: "badge", label: t("admin.equipment.ordersColumns.status") },
-		{ key: "paymentStatus", card: "badge", label: t("admin.equipment.ordersColumns.payment") },
-		{ key: "createdAt", card: "hidden", label: t("admin.equipment.ordersColumns.date") },
+		...orderColumns,
 	],
 	grouping: {
 		of: groupOf,
 		column: "status",
 		groups: [
-			...ORDER_STATUSES.map((status) => ({
-				key: status,
-				label: statusLabel("equipmentOrder", status),
-				tone:
-					status === "COMPLETED"
-						? ("success" as const)
-						: status === "CANCELLED"
-							? ("neutral" as const)
-							: ("warning" as const),
-				collapsed: status === "COMPLETED" || status === "CANCELLED",
-			})),
+			...orderStatusGroups,
 			{
 				key: UNPAID_GROUP,
 				label: t("admin.equipment.shopOrders.unpaidGroup"),
@@ -95,7 +82,7 @@ export const shopOrdersConfig: AdminListConfig<ShopOrder, ShopOrderSortField> = 
 				collapsed: true,
 			},
 		],
-		summary: (orders) => money(orders.reduce((sum, o) => sum + o.totalAmount, 0)),
+		summary: ordersTotal,
 	},
 	defaultSortField: "createdAt",
 	defaultSortDir: "desc",
@@ -105,10 +92,7 @@ export const shopOrdersConfig: AdminListConfig<ShopOrder, ShopOrderSortField> = 
 			key: "status",
 			label: t("admin.equipment.ordersFilters.status"),
 			placeholder: t("admin.equipment.ordersFilters.statusAll"),
-			options: ORDER_STATUSES.map((value) => ({
-				value,
-				label: statusLabel("equipmentOrder", value),
-			})),
+			options: orderStatusOptions,
 		},
 		{
 			key: "paymentStatus",
@@ -144,9 +128,7 @@ export const shopOrdersConfig: AdminListConfig<ShopOrder, ShopOrderSortField> = 
 		buyerName: buyerName(order),
 		buyerEmail: order.buyerEmail ?? "",
 		buyerPhone: order.buyerPhone ?? "",
-		items: order.items
-			.map((i) => `${i.name}${i.size ? ` (${i.size})` : ""} x${i.quantity}`)
-			.join(", "),
+		items: orderedText(order.items),
 		totalAmount: money(order.totalAmount),
 		status: statusLabel("equipmentOrder", order.status),
 		paymentStatus: statusLabel("shopPayment", shopPaymentStatus(order)),

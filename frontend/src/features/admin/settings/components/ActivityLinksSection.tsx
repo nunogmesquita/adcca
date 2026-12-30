@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, EmptyState, LoadingState } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { CollapsibleSection } from "./CollapsibleSection";
 
@@ -35,8 +36,7 @@ export function ActivityLinksSection({
 	const [loading, setLoading] = useState(true);
 	const [editingId, setEditingId] = useState<string | null>(null);
 	const [editValue, setEditValue] = useState("");
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(t("admin.settings.activityLinks.saveError"));
 
 	useEffect(() => {
 		load()
@@ -48,29 +48,22 @@ export function ActivityLinksSection({
 	function edit(row: ActivityLinkRow) {
 		setEditingId(row.activityId);
 		setEditValue(row.link ?? "");
-		setError(null);
+		saving.setError(null);
 	}
 
 	function cancel() {
 		setEditingId(null);
 		setEditValue("");
-		setError(null);
+		saving.setError(null);
 	}
 
-	async function submit(activityId: string) {
-		setSaving(true);
-		setError(null);
-		try {
+	const submit = (activityId: string) =>
+		saving.run(async () => {
 			const updated = await save(activityId, editValue.trim() || null);
 			setRows((prev) => prev.map((row) => (row.activityId === activityId ? updated : row)));
 			setEditingId(null);
 			setEditValue("");
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.settings.activityLinks.saveError"));
-		} finally {
-			setSaving(false);
-		}
-	}
+		});
 
 	function linkCell(row: ActivityLinkRow) {
 		if (editingId === row.activityId) {
@@ -84,9 +77,9 @@ export function ActivityLinksSection({
 						aria-label={`${t("admin.settings.activityLinks.colLink")} ${row.sport} ${row.level}`}
 						className="form-input w-full text-xs"
 					/>
-					{error && (
+					{saving.error && (
 						<p role="alert" className="mt-1 text-xs text-status-danger-text">
-							{error}
+							{saving.error}
 						</p>
 					)}
 				</>
@@ -143,7 +136,7 @@ export function ActivityLinksSection({
 											<Button
 												size="sm"
 												onClick={() => submit(row.activityId)}
-												loading={saving}
+												loading={saving.busy}
 												loadingText={t("common.saving")}
 											>
 												{t("common.save")}

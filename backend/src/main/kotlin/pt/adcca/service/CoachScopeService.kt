@@ -12,6 +12,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 
 /**
  * What a coach sees through the read-only admin routes the coach panel uses (Atletas, Encarregados,
@@ -101,7 +102,7 @@ class CoachScopeService(
     private fun ownTeams(coachId: UUID): Set<UUID> {
         val staffed = teamRepository.findStaffedByCoachId(coachId)
         if (staffed.isEmpty()) return emptySet()
-        val active = seasonRepository.findByIsActiveTrue().orElse(null)?.name
+        val active = seasonRepository.findActiveName()
         val season = active?.takeIf { name -> staffed.any { it.activity.season == name } }
             ?: staffed.maxOf { it.activity.season }
         return staffed.filter { it.activity.season == season }.mapNotNull { it.id }.toSet()

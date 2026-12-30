@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 // --- Types ---
 
@@ -101,19 +101,17 @@ export async function deleteCategory(id: string): Promise<void> {
 
 // --- Entry API ---
 
-export async function fetchEntries(filters?: EntryFilters): Promise<FinancialEntry[]> {
-	const params = new URLSearchParams();
-	if (filters?.categoryId) params.set("categoryId", filters.categoryId);
-	if (filters?.type) params.set("type", filters.type);
-	if (filters?.from) params.set("from", filters.from);
-	if (filters?.to) params.set("to", filters.to);
-	if (filters?.recurring !== undefined) params.set("recurring", String(filters.recurring));
-
-	const qs = params.toString();
-	const url = qs
-		? `${API_BASE_URL}/api/v1/admin/financial/entries?${qs}`
-		: `${API_BASE_URL}/api/v1/admin/financial/entries`;
-	const response = await authFetch(url);
+export async function fetchEntries(filters: EntryFilters = {}): Promise<FinancialEntry[]> {
+	const { categoryId, type, from, to, recurring } = filters;
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/financial/entries`, {
+			categoryId,
+			type,
+			from,
+			to,
+			recurring,
+		}),
+	);
 	return response.json();
 }
 

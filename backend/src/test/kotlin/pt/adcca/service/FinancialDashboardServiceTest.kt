@@ -45,7 +45,6 @@ class FinancialDashboardServiceTest {
         whenever(invoiceRepository.findByStatusAndReferenceMonth(any(), any())).thenReturn(emptyList())
         whenever(invoiceRepository.findByStatus(InvoiceStatus.SENT)).thenReturn(emptyList())
         whenever(invoiceRepository.findByStatus(InvoiceStatus.OVERDUE)).thenReturn(emptyList())
-        whenever(invoiceRepository.getRevenuePerMonth()).thenReturn(emptyList())
         whenever(invoiceRepository.getDebtPerParent()).thenReturn(emptyList())
         whenever(invoiceLineItemRepository.getRevenuePerSport()).thenReturn(emptyList())
         whenever(feeSuspensionRepository.countSuspendedAthletes(any<LocalDate>())).thenReturn(0L)
@@ -60,29 +59,6 @@ class FinancialDashboardServiceTest {
     }
 
     @Test
-    fun `getDashboard returns revenue per month`() {
-        val revenueData = listOf(
-            arrayOf<Any>("2026-10", BigDecimal("500.00")),
-            arrayOf<Any>("2026-09", BigDecimal("450.00")),
-        )
-
-        whenever(invoiceRepository.countByStatus(any())).thenReturn(0L)
-        whenever(invoiceRepository.findByStatusAndReferenceMonth(any(), any())).thenReturn(emptyList())
-        whenever(invoiceRepository.findByStatus(any())).thenReturn(emptyList())
-        whenever(invoiceRepository.getRevenuePerMonth()).thenReturn(revenueData)
-        whenever(invoiceRepository.getDebtPerParent()).thenReturn(emptyList())
-        whenever(invoiceLineItemRepository.getRevenuePerSport()).thenReturn(emptyList())
-        whenever(feeSuspensionRepository.countSuspendedAthletes(any<LocalDate>())).thenReturn(0L)
-        whenever(parentCreditRepository.getTotalOutstandingBalance()).thenReturn(BigDecimal.ZERO)
-
-        val result = service.getDashboard()
-
-        assertEquals(2, result.revenuePerMonth.size)
-        assertEquals("2026-10", result.revenuePerMonth[0].month)
-        assertEquals(0, BigDecimal("500.00").compareTo(result.revenuePerMonth[0].revenue))
-    }
-
-    @Test
     fun `getDashboard returns revenue per sport`() {
         val sportData = listOf(
             arrayOf<Any>("Futsal", BigDecimal("300.00")),
@@ -92,7 +68,6 @@ class FinancialDashboardServiceTest {
         whenever(invoiceRepository.countByStatus(any())).thenReturn(0L)
         whenever(invoiceRepository.findByStatusAndReferenceMonth(any(), any())).thenReturn(emptyList())
         whenever(invoiceRepository.findByStatus(any())).thenReturn(emptyList())
-        whenever(invoiceRepository.getRevenuePerMonth()).thenReturn(emptyList())
         whenever(invoiceRepository.getDebtPerParent()).thenReturn(emptyList())
         whenever(invoiceLineItemRepository.getRevenuePerSport()).thenReturn(sportData)
         whenever(feeSuspensionRepository.countSuspendedAthletes(any<LocalDate>())).thenReturn(0L)

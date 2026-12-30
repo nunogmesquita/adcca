@@ -13,7 +13,6 @@ const mockData: FinancialDashboard = {
 	paymentRate: { paid: 80, overdue: 10, pending: 10, total: 100 },
 	suspendedAthleteCount: 2,
 	creditBalanceOutstanding: 45.0,
-	revenuePerMonth: [],
 	revenuePerSport: [],
 	topDebtors: [],
 	unifiedMetrics: null,

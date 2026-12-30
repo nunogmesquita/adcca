@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { type AdminGame, fetchGamesBetween, updateGame } from "@/api/adminGames";
-import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
+import { Button, EmptyState, LoadError, LoadingState } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { addDays, lisbonParts, startOfWeek } from "@/features/coach/calendar/calendarDates";
 import { scoreLine } from "@/features/coach/calendar/gameForm";
-import { dayTitle } from "@/features/coach/components/CalendarAgenda";
 import { ClubCrest } from "@/features/games/components/ClubCrest";
+import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
-import { todayIso } from "@/utils/dateUtils";
+import { dayTitle, todayIso } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { gameInput } from "../gameInput";
 import { clampWeek, defaultWeek, lacksResult, seasonWeeks } from "../weekGames";
 import { AdminGameDialog } from "./AdminGameDialog";
@@ -99,9 +100,10 @@ export function WeekGames({ season }: { readonly season: string }) {
 			</div>
 			{games.status === "loading" && <LoadingState />}
 			{games.status === "error" && (
-				<Alert>
-					{games.error instanceof Error ? games.error.message : t("coach.calendar.errorSave")}
-				</Alert>
+				<LoadError
+					message={errorMessage(games.error, t("common.loadError"))}
+					onRetry={games.reload}
+				/>
 			)}
 			{games.status === "ready" && list.length === 0 && (
 				<EmptyState message={t("games.admin.week.empty")} />
@@ -123,15 +125,7 @@ export function WeekGames({ season }: { readonly season: string }) {
 				<AdminGameDialog
 					team={{ id: editing.teamId, name: editing.teamName, sport: editing.sport }}
 					game={editing}
-					onSave={async (input) => {
-						await updateGame(editing.teamId, editing.event.id, input);
-						setEditing(null);
-						games.reload();
-					}}
-					onDeleted={() => {
-						setEditing(null);
-						games.reload();
-					}}
+					onChanged={games.reload}
 					onClose={() => setEditing(null)}
 				/>
 			)}
@@ -158,8 +152,7 @@ function WeekRow({ game, missing, onEdit, onSaved }: WeekRowProps) {
 	// The inputs follow the order the game is written in: home side first.
 	const [homeGoals, setHomeGoals] = useState(String((home ? ours : theirs) ?? ""));
 	const [awayGoals, setAwayGoals] = useState(String((home ? theirs : ours) ?? ""));
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const score = useAction(t("coach.calendar.errorSave"));
 	if (!details) return null;
 	const homeName = home ? "ADCCA" : details.opponent;
 	const awayName = home ? details.opponent : "ADCCA";
@@ -167,10 +160,8 @@ function WeekRow({ game, missing, onEdit, onSaved }: WeekRowProps) {
 		homeGoals !== String((home ? ours : theirs) ?? "") ||
 		awayGoals !== String((home ? theirs : ours) ?? "");
 
-	const saveScore = async () => {
-		setSaving(true);
-		setError(null);
-		try {
+	const saveScore = () =>
+		score.run(async () => {
 			await updateGame(
 				game.teamId,
 				event.id,
@@ -180,12 +171,7 @@ function WeekRow({ game, missing, onEdit, onSaved }: WeekRowProps) {
 				}),
 			);
 			onSaved();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
-		} finally {
-			setSaving(false);
-		}
-	};
+		});
 
 	const scoreInput = (label: string, value: string, set: (v: string) => void) => (
 		<input
@@ -234,7 +220,7 @@ function WeekRow({ game, missing, onEdit, onSaved }: WeekRowProps) {
 						{/* Always laid out, so the row does not jump when a score is typed. */}
 						<Button
 							size="sm"
-							loading={saving}
+							loading={score.busy}
 							disabled={!dirty}
 							aria-hidden={!dirty}
 							tabIndex={dirty ? undefined : -1}
@@ -249,9 +235,9 @@ function WeekRow({ game, missing, onEdit, onSaved }: WeekRowProps) {
 			<Button size="sm" variant="outline" aria-label={t("games.admin.week.edit")} onClick={onEdit}>
 				{t("common.edit")}
 			</Button>
-			{error && (
+			{score.error && (
 				<p role="alert" className="col-span-full text-xs text-status-danger-text">
-					{error}
+					{score.error}
 				</p>
 			)}
 		</li>

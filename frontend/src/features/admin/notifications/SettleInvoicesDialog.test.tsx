@@ -103,12 +103,10 @@ describe("SettleInvoicesDialog", () => {
 
 	it("says when the settlement fails and stays open", async () => {
 		show([unpaid]);
-		vi.mocked(settleCancelledEnrollment).mockRejectedValue(new Error("boom"));
+		vi.mocked(settleCancelledEnrollment).mockRejectedValue(new Error("A fatura já foi paga."));
 
 		await userEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
 
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"Não foi possível acertar as faturas.",
-		);
+		expect(await screen.findByRole("alert")).toHaveTextContent("A fatura já foi paga.");
 	});
 });

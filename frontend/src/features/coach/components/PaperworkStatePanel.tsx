@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { StatusKind } from "@/components/ui/status";
+import { useAction } from "@/hooks/useAction";
+import { useAsync } from "@/hooks/useAsync";
+import { errorMessage } from "@/utils/errorMessage";
 
 /** What a paperwork panel shows: whether it applies, and where it stands this season. */
 export interface PaperworkState<S extends string> {
@@ -42,36 +45,20 @@ export function PaperworkStatePanel<S extends string>({
 	savedText,
 	card = false,
 }: PaperworkStatePanelProps<S>) {
-	const [state, setState] = useState<PaperworkState<S> | null>(null);
+	const { data: state, status, error: loadError, setData: setState } = useAsync(load, []);
 	const [saved, setSaved] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const saving = useAction(errorSave);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: loads once per panel; load is a new function each render
-	useEffect(() => {
-		let current = true;
-		load()
-			.then((loaded) => current && setState(loaded))
-			.catch((err) => current && setError(err instanceof Error ? err.message : errorLoad));
-		return () => {
-			current = false;
-		};
-	}, []);
-
-	if (error && !state) return <Alert>{error}</Alert>;
+	if (status === "error") return <Alert>{errorMessage(loadError, errorLoad)}</Alert>;
 	if (!state?.applies) return null;
 
-	const pick = async (status: S) => {
+	const pick = async (picked: S) => {
 		const before = state;
-		setState({ ...state, status });
+		setState({ ...state, status: picked });
 		setSaved(false);
-		setError(null);
-		try {
-			setState(await save(status));
-			setSaved(true);
-		} catch (err) {
-			setState(before);
-			setError(err instanceof Error ? err.message : errorSave);
-		}
+		const done = await saving.run(async () => setState(await save(picked)));
+		setSaved(done);
+		if (!done) setState(before);
 	};
 
 	return (
@@ -83,7 +70,7 @@ export function PaperworkStatePanel<S extends string>({
 				<h2 className="text-base font-semibold text-on-surface">{title}</h2>
 				<StatusBadge kind={badge} status={state.status} />
 			</div>
-			{error && <Alert>{error}</Alert>}
+			{saving.error && <Alert>{saving.error}</Alert>}
 			{canEdit && (
 				<div className="flex flex-wrap items-center gap-3">
 					<ChipGroup<S>

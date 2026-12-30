@@ -86,7 +86,7 @@ describe("ParentsPage", () => {
 		render(<ParentsPage />, { wrapper: MemoryRouter });
 		await screen.findByText("Ana Ferreira");
 
-		await userEvent.click(screen.getAllByRole("button", { name: "Outras atividades" })[0]);
+		await userEvent.click(screen.getAllByRole("button", { name: "Outras atividades" })[0]!);
 
 		await waitFor(() => expect(mockedFetchParents).toHaveBeenCalledWith(false, "2026/2027", true));
 		expect(screen.getAllByRole("button", { name: "Mostrar EE do clube" }).length).toBeGreaterThan(

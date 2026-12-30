@@ -10,6 +10,7 @@ import pt.adcca.model.ParentChangeKind
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.findActiveName
 import pt.adcca.service.familychanges.FamilyChangeLogService
 
 /** An athlete whose guardian did not authorise images (refused, or never answered). */
@@ -64,7 +65,7 @@ class ImageConsentService(
     /** Every athlete enrolled this season whose images may not be published, with their activities. */
     @Transactional(readOnly = true)
     fun withoutInActiveSeason(): List<NoImageConsentAthlete> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null)?.name ?: return emptyList()
+        val season = seasonRepository.findActiveName() ?: return emptyList()
         val activities = enrollmentRepository.findLiveBySeason(season)
             .groupBy({ it.athlete.id!! }, { "${it.activity.sport} ${it.activity.level}" })
         return without(activities.keys).map { it.copy(activities = activities[it.id].orEmpty().distinct()) }

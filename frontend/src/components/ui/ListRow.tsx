@@ -4,17 +4,16 @@ import { Link } from "react-router";
 interface RowListProps {
 	/** card: its own bordered box (a page section); plain: rows inside a Panel or DetailSection. */
 	readonly variant?: "card" | "plain";
-	readonly className?: string;
 	readonly children: ReactNode;
 }
 
 /** A list of ListRows split by thin lines, the same in every portal. */
-export function RowList({ variant = "card", className = "", children }: RowListProps) {
+export function RowList({ variant = "card", children }: RowListProps) {
 	const frame =
 		variant === "card"
 			? "rounded-xl border border-border bg-surface [&>li]:px-4 [&>li]:py-3"
 			: "[&>li]:py-2.5";
-	return <ul className={`divide-y divide-border ${frame} ${className}`.trim()}>{children}</ul>;
+	return <ul className={`divide-y divide-border ${frame}`}>{children}</ul>;
 }
 
 interface ListRowProps {

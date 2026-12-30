@@ -18,13 +18,11 @@ import pt.adcca.model.Team
 import pt.adcca.model.TeamPlaybook
 import pt.adcca.repository.TacticalMoveRepository
 import pt.adcca.repository.TeamPlaybookRepository
-import pt.adcca.repository.TeamRepository
 
 /** A futsal team's Caderno Tático: its chapters and the library moves each one shows, read and saved whole. */
 @Service
 class PlaybookService(
     private val coachTeamAccess: CoachTeamAccess,
-    private val teamRepository: TeamRepository,
     private val repository: TeamPlaybookRepository,
     private val moveRepository: TacticalMoveRepository,
     private val moveService: TacticalMoveService,
@@ -109,7 +107,7 @@ class PlaybookService(
     }
 
     private fun checked(request: SavePlaybookRequest): PlaybookContent {
-        val title = text(request.title, MAX_TITLE, "título") ?: throw BadRequestException(invalid("título"))
+        val title = required(request.title, "título")
         val chapters = request.chapters.orEmpty()
         if (chapters.size > MAX_CHAPTERS) throw BadRequestException(invalid("capítulos"))
         val checked = chapters.map(::chapter)
@@ -120,7 +118,7 @@ class PlaybookService(
     }
 
     private fun chapter(chapter: PlaybookChapter): PlaybookChapter {
-        val principles = chapter.principles.mapNotNull { it.trim().ifEmpty { null } }
+        val principles = chapter.principles.mapNotNull { it.trimToNull() }
         if (principles.size > MAX_PRINCIPLES || principles.any { it.length > MAX_PRINCIPLE }) {
             throw BadRequestException(invalid("princípios"))
         }
@@ -128,32 +126,22 @@ class PlaybookService(
         if (moveIds.size > MAX_MOVES) throw BadRequestException(invalid("jogadas"))
         return PlaybookChapter(
             id = chapter.id.trim().ifEmpty { UUID.randomUUID().toString() }.take(MAX_ID),
-            title = text(chapter.title, MAX_TITLE, "capítulo") ?: throw BadRequestException(invalid("capítulo")),
-            subtitle = text(chapter.subtitle, MAX_SUBTITLE, "subtítulo"),
+            title = required(chapter.title, "capítulo"),
+            subtitle = limitedText(chapter.subtitle, MAX_SUBTITLE, invalid("subtítulo")),
             principles = principles,
-            body = text(chapter.body, MAX_BODY, "texto"),
+            body = limitedText(chapter.body, MAX_BODY, invalid("texto")),
             moveIds = moveIds,
         )
     }
 
-    private fun text(value: String?, max: Int, field: String): String? {
-        val trimmed = value?.trim()?.ifBlank { null }
-        if (trimmed != null && trimmed.length > max) throw BadRequestException(invalid(field))
-        return trimmed
-    }
+    private fun required(title: String?, field: String): String =
+        limitedText(title, MAX_TITLE, invalid(field)) ?: throw BadRequestException(invalid(field))
 
     private fun invalid(field: String) = Messages.PLAYBOOK_INVALID.format(field)
 
     private fun futsalTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
-        val team = accessibleTeam(teamId, coachId, access)
+        val team = coachTeamAccess.open(teamId, coachId, access)
         if (!TeamFeatures.of(team).playbook) throw BadRequestException(Messages.PLAYBOOK_FUTSAL_ONLY)
-        return team
-    }
-
-    private fun accessibleTeam(teamId: UUID, coachId: UUID, access: TeamAccess): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.require(team, coachId, access)
         return team
     }
 

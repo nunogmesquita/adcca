@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
@@ -15,35 +14,22 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
-import pt.adcca.IntegrationTestBase
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.CallUp
 import pt.adcca.model.CalledUpPlayer
 import pt.adcca.model.Coach
-import pt.adcca.model.Enrollment
-import pt.adcca.model.EnrollmentStatus
-import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.GameDetails
-import pt.adcca.model.Parent
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.Season
 import pt.adcca.model.SessionAttendance
 import pt.adcca.model.Team
-import pt.adcca.model.TeamAthlete
-import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.TeamSeasonPlan
 import pt.adcca.model.TeamWeekPlan
@@ -52,24 +38,14 @@ import pt.adcca.model.enums.AttendanceStatus
 import pt.adcca.model.enums.CourtShare
 import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.GameStatus
-import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.HomeAway
-import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.model.enums.Weekday
-import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteInjuryRepository
-import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CallUpRepository
-import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.DocumentRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.GameDetailsRepository
-import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
-import pt.adcca.repository.TeamEventRepository
-import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamSeasonPlanRepository
 import pt.adcca.repository.TeamWeekPlanRepository
 import pt.adcca.repository.UtPlanRepository
@@ -79,17 +55,8 @@ import pt.adcca.service.StorageService
 
 /** The Certificação page's data over HTTP: evaluations, dossiers, register, weekly map and frozen files. */
 @Suppress("LargeClass")
-class CertificationIT : IntegrationTestBase() {
+class CertificationIT : TeamTestSupport() {
 
-    @Autowired private lateinit var context: WebApplicationContext
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var parentRepository: ParentRepository
-    @Autowired private lateinit var athleteRepository: AthleteRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
-    @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
     @Autowired private lateinit var detailsRepository: GameDetailsRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
@@ -101,10 +68,6 @@ class CertificationIT : IntegrationTestBase() {
     @Autowired private lateinit var permanentDeletion: PermanentDeletionService
 
     @MockitoBean private lateinit var storageService: StorageService
-
-    private lateinit var mvc: MockMvc
-    private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
 
     private lateinit var iniciados: Activity
     private lateinit var team: Team
@@ -118,18 +81,11 @@ class CertificationIT : IntegrationTestBase() {
         whenever(storageService.generatePresignedDownloadUrl(any(), any()))
             .thenReturn(URI("https://s3.example.com/download").toURL())
         whenever(storageService.readStart(any(), any())).thenAnswer { FileSamples.headOf(it.getArgument(0)) }
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        seasonRepository.findAll().forEach {
-            it.isActive = false
-            seasonRepository.save(it)
-        }
-        seasonRepository.saveAndFlush(
-            seasonRepository.findByName(SEASON).orElseGet { Season(name = SEASON) }.apply { isActive = true },
-        )
-        iniciados = activityRepository.save(activity("Futsal", "Iniciados"))
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
+        iniciados = activity("Iniciados")
         ana = enrol("Ana Sousa", iniciados)
         rui = enrol("Rui Dias", iniciados)
-        team = teamOf("Iniciados A", iniciados, listOf(ana, rui))
+        team = teamOf("Iniciados A", iniciados, null, ana, rui)
     }
 
     private fun overview() = mvc.get(BASE) { with(adminJwt) }
@@ -171,11 +127,11 @@ class CertificationIT : IntegrationTestBase() {
     fun `an evaluation is refused out of range, in a third round, or for a player of another team`() {
         rate(team, 1, """{"athleteId":"${ana.id}","commitment":6}""").andExpect { status { isBadRequest() } }
         rate(team, 3, """{"athleteId":"${ana.id}","commitment":5}""").andExpect { status { isBadRequest() } }
-        val petizes = activityRepository.save(activity("Futsal", "Petizes"))
+        val petizes = activity("Petizes")
         val leo = enrol("Leo Pais", petizes)
         rate(team, 1, """{"athleteId":"${leo.id}","commitment":5}""").andExpect { status { isBadRequest() } }
 
-        val young = teamOf("Petizes A", petizes, listOf(leo))
+        val young = teamOf("Petizes A", petizes, null, leo)
         rate(young, 1, """{"athleteId":"${leo.id}","commitment":5,"performance":5}""").andExpect {
             jsonPath("$.withPerformance") { value(false) }
             jsonPath("$.players[0].rounds.1.commitment") { value(5) }
@@ -366,37 +322,7 @@ class CertificationIT : IntegrationTestBase() {
         return eventRepository.save(TeamEvent(team.id!!, type, startsAt = start, endsAt = start.plus(1, ChronoUnit.HOURS)))
     }
 
-    private fun activity(sport: String, level: String) = Activity(
-        sport = sport,
-        level = level,
-        season = SEASON,
-        price = BigDecimal("30.00"),
-        location = "Pavilhão",
-        program = "Regular",
-    )
-
-    private fun teamOf(name: String, activity: Activity, athletes: List<Athlete>): Team {
-        val newTeam = Team(name = name, activity = activity)
-        teamRepository.saveAndFlush(newTeam)
-        athletes.forEach { newTeam.teamAthletes.add(TeamAthlete(TeamAthleteId(newTeam.id!!, it.id!!), newTeam, it)) }
-        return teamRepository.saveAndFlush(newTeam)
-    }
-
-    private fun enrol(name: String, activity: Activity): Athlete {
-        val parent = parentRepository.save(
-            Parent(name = "$name Parent", email = "club-${System.nanoTime()}@test.com", relation = ParentRelation.MAE, nif = "999999990"),
-        )
-        val athlete = athleteRepository.save(
-            Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),
-        )
-        val submission = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true)
-        submission.enrollments.add(Enrollment(submission = submission, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE))
-        submissionRepository.save(submission)
-        return athlete
-    }
-
     private companion object {
-        const val SEASON = "2026/2027"
         const val BASE = "/api/v1/admin/certification"
     }
 }

@@ -1,8 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -10,66 +7,32 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.MockMvcResultMatchersDsl
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
-import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
+import pt.adcca.TeamTestSupport
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
-import pt.adcca.model.Enrollment
-import pt.adcca.model.EnrollmentStatus
-import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.GameDetails
-import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.Team
-import pt.adcca.model.TeamAthlete
-import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.TeamEvent
-import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.HomeAway
 import pt.adcca.model.enums.LiveState
-import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.ResultSource
 import pt.adcca.model.enums.TeamEventType
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.CoachRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.GameDetailsRepository
-import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamEventRepository
-import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamSeasonRepository
 
 /** The live game over HTTP: its log of events, and who is recording it. */
-class LiveGameIT : IntegrationTestBase() {
+class LiveGameIT : TeamTestSupport() {
 
-    @Autowired private lateinit var context: WebApplicationContext
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var parentRepository: ParentRepository
-    @Autowired private lateinit var athleteRepository: AthleteRepository
-    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
-    @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var teamSeasonRepository: TeamSeasonRepository
     @Autowired private lateinit var gameDetailsRepository: GameDetailsRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var team: Team
     private lateinit var foreign: Team
     private lateinit var ana: Athlete
@@ -78,19 +41,16 @@ class LiveGameIT : IntegrationTestBase() {
     private lateinit var game: TeamEvent
     private lateinit var training: TeamEvent
 
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
-
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         val me = coachRepository.save(Coach(name = "Live Me").apply { cognitoSub = "live-game-sub" })
-        val activity = activityRepository.save(activity("INICIADOS"))
+        val activity = activity("INICIADOS")
         ana = enrol("Ana", activity)
         rui = enrol("Rui", activity)
-        visitor = enrol("Visitante", activityRepository.save(activity("INFANTIS")))
-        team = teamOf("Iniciados A", activity, me, ana, rui)
-        foreign = teamOf("Juvenis", activityRepository.save(activity("JUVENIS")), coachRepository.save(Coach(name = "Live Other")))
+        visitor = enrol("Visitante", activity("INFANTIS"))
+        team = teamOf("Iniciados A", activity, me, ana, rui, numbered = true)
+        foreign = teamOf("Juvenis", activity("JUVENIS"), coachRepository.save(Coach(name = "Live Other")))
         training = event(team, TeamEventType.TRAINING, "2026-10-13T17:00:00Z", "2026-10-13T18:30:00Z")
         game = event(team, TeamEventType.GAME, "2026-10-17T09:00:00Z", "2026-10-17T10:30:00Z")
     }
@@ -500,43 +460,5 @@ class LiveGameIT : IntegrationTestBase() {
         with(coachJwt)
         contentType = MediaType.APPLICATION_JSON
         content = body
-    }
-
-    private fun event(of: Team, type: TeamEventType, start: String, end: String): TeamEvent =
-        eventRepository.saveAndFlush(TeamEvent(of.id!!, type, null, Instant.parse(start), Instant.parse(end)))
-
-    private fun activity(level: String) = Activity(
-        sport = "Futsal",
-        level = level,
-        season = SEASON,
-        price = BigDecimal("30.00"),
-        location = "Pavilhão",
-        program = "Regular",
-    )
-
-    private fun teamOf(name: String, activity: Activity, staff: Coach, vararg athletes: Athlete): Team {
-        val newTeam = Team(name = name, activity = activity)
-        newTeam.coaches.add(staff)
-        teamRepository.saveAndFlush(newTeam)
-        athletes.forEach { newTeam.teamAthletes.add(TeamAthlete(TeamAthleteId(newTeam.id!!, it.id!!), newTeam, it)) }
-        newTeam.teamAthletes.forEachIndexed { i, ta -> ta.jerseyNumber = i + 1 }
-        return teamRepository.saveAndFlush(newTeam)
-    }
-
-    private fun enrol(name: String, activity: Activity): Athlete {
-        val parent = parentRepository.save(
-            Parent(name = "$name Parent", email = "att-${System.nanoTime()}@test.com", relation = ParentRelation.MAE, nif = "999999990"),
-        )
-        val athlete = athleteRepository.save(
-            Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),
-        )
-        val submission = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true)
-        submission.enrollments.add(Enrollment(submission = submission, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE))
-        submissionRepository.save(submission)
-        return athlete
-    }
-
-    private companion object {
-        const val SEASON = "2026/2027"
     }
 }

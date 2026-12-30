@@ -11,7 +11,9 @@ import type { TeamFeatures } from "@/api/teams";
 import { Alert, Badge, Button, ButtonLink, Icon, LoadingState, NavTabs } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { CLUB_NAME } from "@/features/games/gameRules";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
 import {
@@ -24,7 +26,6 @@ import {
 	toGameForm,
 } from "../calendar/gameForm";
 import { competitionLabel, resultsLinkFor } from "../competitions";
-import { dayTitle } from "../components/CalendarAgenda";
 import { EventDialog } from "../components/EventDialog";
 import { GameScoreboard } from "../components/GameScoreboard";
 import { GameScoreEditor } from "../components/GameScoreEditor";
@@ -61,8 +62,7 @@ export function GameLayout() {
 	// With no connection the game comes from what this device saved. Undefined: still looking.
 	const [saved, setSaved] = useState<TeamEvent | null | undefined>(undefined);
 	const [form, setForm] = useState<ReturnType<typeof emptyGameForm> | null>(null);
-	const [saving, setSaving] = useState(false);
-	const [saveError, setSaveError] = useState<string | null>(null);
+	const saving = useAction(t("coach.calendar.errorSave"));
 	const [editingGame, setEditingGame] = useState(false);
 	const readOnly = useReadOnly();
 	const navigate = useNavigate();
@@ -98,9 +98,7 @@ export function GameLayout() {
 
 	const saveResult = async () => {
 		if (!form || problem) return;
-		setSaving(true);
-		setSaveError(null);
-		try {
+		await saving.run(async () => {
 			const input: TeamEventInput = {
 				type: event.type,
 				title: event.title,
@@ -116,11 +114,7 @@ export function GameLayout() {
 			void team.reloadCompetitions?.();
 			setForm(null);
 			await reload();
-		} catch (err) {
-			setSaveError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
-		} finally {
-			setSaving(false);
-		}
+		});
 	};
 
 	const sameDayGames = (calendar?.events ?? [])
@@ -183,19 +177,15 @@ export function GameLayout() {
 					<GameScoreEditor
 						homeName={game.homeAway === "HOME" ? CLUB_NAME : game.opponent}
 						awayName={game.homeAway === "HOME" ? game.opponent : CLUB_NAME}
-						score={score}
-						result={result}
-						setsLine={sets}
 						sets={features.setScores}
 						value={form}
-						onOpen={() => undefined}
 						onChange={setForm}
 						onCancel={() => setForm(null)}
 						onSave={() => void saveResult()}
-						saving={saving}
+						saving={saving.busy}
 						problem={problem === "sets" ? t("coach.games.setsProblem") : null}
 						canSave={!problem}
-						error={saveError}
+						error={saving.error}
 					/>
 				)}
 
@@ -211,7 +201,7 @@ export function GameLayout() {
 							variant="outline"
 							className="w-full justify-center"
 							onClick={() => {
-								setSaveError(null);
+								saving.setError(null);
 								setForm(toGameForm(game));
 							}}
 						>

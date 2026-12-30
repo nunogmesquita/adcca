@@ -15,6 +15,40 @@ export interface IdDocumentValue {
 	readonly number: string;
 }
 
+/** A document as a form holds it: a blank is an empty text. */
+export interface IdDocumentDraft {
+	idDocumentType: IdDocumentType;
+	cc: string;
+	/** An ISO date. */
+	ccValidity: string;
+}
+
+export const NO_ID_DOCUMENT: Readonly<IdDocumentDraft> = {
+	idDocumentType: "CITIZEN_CARD",
+	cc: "",
+	ccValidity: "",
+};
+
+/** What a person has on file, as a form holds it. */
+export function idDocumentDraft(
+	person: Readonly<{
+		idDocumentType?: IdDocumentType | null;
+		cc?: string | null;
+		ccValidity?: string | null;
+	}>,
+): IdDocumentDraft {
+	return {
+		idDocumentType: person.idDocumentType ?? NO_ID_DOCUMENT.idDocumentType,
+		cc: person.cc ?? "",
+		ccValidity: person.ccValidity ?? "",
+	};
+}
+
+/** The document as the API takes it. */
+export function idDocumentRequest({ idDocumentType, cc, ccValidity }: Readonly<IdDocumentDraft>) {
+	return { idDocumentType, cc: cc || undefined, ccValidity: ccValidity || undefined };
+}
+
 const CITIZEN_CARD = /^\d{8}\s?[A-Z0-9]\s?[A-Z0-9]{2}\s?[A-Z0-9]$/;
 const RESIDENCE_PERMIT = /^[A-Z0-9]{6,12}$/;
 const PASSPORT = /^[A-Z0-9]{6,9}$/;
@@ -74,6 +108,14 @@ export function validateIdDocument(
 	}
 }
 
+/** The number and its rule, for formProblem. */
+export function idDocumentCheck(
+	{ idDocumentType, cc }: Readonly<IdDocumentDraft>,
+	onFile?: IdDocumentValue | null,
+): [number: string, isValid: (number: string) => boolean] {
+	return [cc, (number) => validateIdDocument(idDocumentType, number, onFile)];
+}
+
 const KEY: Record<IdDocumentType, "citizenCard" | "residencePermit" | "passport"> = {
 	CITIZEN_CARD: "citizenCard",
 	RESIDENCE_PERMIT: "residencePermit",
@@ -83,6 +125,16 @@ const KEY: Record<IdDocumentType, "citizenCard" | "residencePermit" | "passport"
 /** The document's name: "Cartão de Cidadão", "Título de Residência", "Passaporte". */
 export function idDocumentLabel(type: IdDocumentType | null | undefined): string {
 	return t(`components.idDocument.types.${KEY[type ?? "CITIZEN_CARD"]}`);
+}
+
+/** The document a person already has on file, or null without a number. */
+export function idDocumentOnFile(
+	person:
+		| { readonly idDocumentType?: IdDocumentType | null; readonly cc?: string | null }
+		| null
+		| undefined,
+): IdDocumentValue | null {
+	return person?.cc ? { type: person.idDocumentType ?? "CITIZEN_CARD", number: person.cc } : null;
 }
 
 /** "Passaporte · P4821937", or null without a number: one line for summaries and lists. */

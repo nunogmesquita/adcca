@@ -8,12 +8,12 @@ afterEach(cleanup);
 
 describe("CoachChildField", () => {
 	it("shows its label where nothing above names the field", () => {
-		render(<CoachChildField coach={null} onChange={vi.fn()} />);
+		render(<CoachChildField coach={null} gender="" onChange={vi.fn()} />);
 		expect(screen.getByText("Filho/a de treinador/a")).not.toHaveClass("sr-only");
 	});
 
 	it("keeps the label for screen readers only under a section with the same title", () => {
-		render(<CoachChildField coach={null} onChange={vi.fn()} hideLabel />);
+		render(<CoachChildField coach={null} gender="" onChange={vi.fn()} hideLabel />);
 		expect(screen.getByText("Filho/a de treinador/a")).toHaveClass("sr-only");
 	});
 });

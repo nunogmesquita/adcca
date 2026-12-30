@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -11,15 +10,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
-import pt.adcca.IntegrationTestBase
+import pt.adcca.TeamTestSupport
 import pt.adcca.controller.dto.GameState
-import pt.adcca.model.Activity
 import pt.adcca.model.Coach
 import pt.adcca.model.GameDetails
 import pt.adcca.model.GameEvent
@@ -34,15 +27,10 @@ import pt.adcca.model.enums.HomeAway
 import pt.adcca.model.enums.LiveState
 import pt.adcca.model.enums.ResultSource
 import pt.adcca.model.enums.TeamEventType
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.GameDetailsRepository
 import pt.adcca.repository.GameEventRepository
 import pt.adcca.repository.GameRecordingLockRepository
 import pt.adcca.repository.OpponentClubRepository
-import pt.adcca.repository.SeasonRepository
-import pt.adcca.repository.TeamEventRepository
-import pt.adcca.repository.TeamRepository
 import pt.adcca.service.AdminGamesService
 import pt.adcca.service.AgendaService
 
@@ -50,22 +38,15 @@ import pt.adcca.service.AgendaService
  * The public agenda's weeks. Friday 13 November 2026 is "today"; Lisbon is on UTC in November, so
  * the instants below read as local times.
  */
-class AgendaIT : IntegrationTestBase() {
+class AgendaIT : TeamTestSupport() {
 
-    @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var agenda: AgendaService
     @Autowired private lateinit var adminGames: AdminGamesService
-    @Autowired private lateinit var seasonRepository: SeasonRepository
-    @Autowired private lateinit var coachRepository: CoachRepository
-    @Autowired private lateinit var activityRepository: ActivityRepository
-    @Autowired private lateinit var teamRepository: TeamRepository
-    @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var detailsRepository: GameDetailsRepository
     @Autowired private lateinit var clubRepository: OpponentClubRepository
     @Autowired private lateinit var lockRepository: GameRecordingLockRepository
     @Autowired private lateinit var logRepository: GameEventRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var futsal: Team
     private lateinit var volleyball: Team
     private lateinit var club: OpponentClub
@@ -74,11 +55,10 @@ class AgendaIT : IntegrationTestBase() {
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
+        seasonRepository.saveAndFlush(Season(name = SEASON, isActive = true))
         coach = coachRepository.save(Coach(name = "Agenda"))
-        futsal = team("Infantis A", "Futsal", coach)
-        volleyball = team("Iniciados", "Voleibol", coach)
+        futsal = teamOf("Infantis A", coach)
+        volleyball = teamOf("Iniciados", coach, sport = "Voleibol")
         club = clubRepository.save(OpponentClub(name = "GD Fontelo", nameKey = "gd fontelo"))
     }
 
@@ -269,25 +249,5 @@ class AgendaIT : IntegrationTestBase() {
                 recordedAt = friday,
             ),
         )
-    }
-
-    private fun team(name: String, sport: String, coach: Coach): Team {
-        val activity = activityRepository.save(
-            Activity(
-                sport = sport,
-                level = name,
-                season = SEASON,
-                price = BigDecimal("30.00"),
-                location = "Pavilhão",
-                program = "Regular",
-            ),
-        )
-        val team = Team(name = name, activity = activity)
-        team.coaches.add(coach)
-        return teamRepository.saveAndFlush(team)
-    }
-
-    private companion object {
-        const val SEASON = "2026/2027"
     }
 }

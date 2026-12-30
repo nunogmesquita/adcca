@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Coach } from "@/api/coaches";
+import { coachRecord } from "../coachFixtures";
 import { CoachFamilySection } from "./CoachFamilySection";
 
 const api = vi.hoisted(() => ({
@@ -13,10 +13,12 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/api/coachFamily", () => api);
 vi.mock("@/api/athletes", () => ({
-	fetchAthletes: vi.fn(async () => [{ id: "a3", name: "Marta Sá", parentName: "Ana Sá" }]),
+	searchAthletesAdmin: vi.fn(async () => [
+		{ id: "a3", name: "Marta Sá", birthDate: "2016-01-09", parentName: "Ana Sá" },
+	]),
 }));
 
-const coach = { id: "c1", name: "Rui Sá", kind: "COACH", active: true } as Coach;
+const coach = coachRecord();
 
 beforeEach(() => {
 	api.fetchCoachFamily.mockReset().mockResolvedValue({
@@ -42,7 +44,7 @@ beforeEach(() => {
 		],
 		guardianRecords: [{ parentId: "p1", name: "Rui Sá" }],
 	});
-	api.fetchAthleteCoachFamily.mockReset().mockResolvedValue({ coaches: [], discountApplies: true });
+	api.fetchAthleteCoachFamily.mockReset().mockResolvedValue({ coaches: [] });
 	api.linkCoachChild.mockReset().mockResolvedValue(undefined);
 	api.unlinkCoachChild.mockReset().mockResolvedValue(undefined);
 });

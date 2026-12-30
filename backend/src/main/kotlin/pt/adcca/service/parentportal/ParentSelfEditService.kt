@@ -22,6 +22,7 @@ import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
 import pt.adcca.service.identity.IdDocuments
 import pt.adcca.service.identity.setIdDocument
+import pt.adcca.service.trimToNull
 
 /**
  * A parent's own edits in the portal. Every field but the sign-in email is editable (that one goes
@@ -47,11 +48,11 @@ class ParentSelfEditService(
         checkChanged(parent.phone, request.phone, PHONE, Messages.PHONE_INVALID)
         checkChanged(parent.nif, request.nif, PtNifs::isValid, Messages.NIF_INVALID)
         val before = FamilyFields.of(parent)
-        parent.phone = request.phone.clean()
+        parent.phone = request.phone.trimToNull()
         parent.whatsAppConsent = request.whatsAppConsent
         if (parent.deletedAt == null) {
             parent.name = request.name.trim()
-            parent.nif = request.nif.clean()
+            parent.nif = request.nif.trimToNull()
             parent.setIdDocument(request.idDocumentType, request.cc)
             parent.ccValidity = request.ccValidity
             parent.relation = ParentRelation.valueOf(request.relation)
@@ -78,16 +79,16 @@ class ParentSelfEditService(
         athlete.name = request.name.trim()
         athlete.birthDate = request.birthDate
         athlete.gender = Gender.valueOf(request.gender)
-        athlete.schoolYear = request.schoolYear.clean()
-        athlete.nif = request.nif.clean()
+        athlete.schoolYear = request.schoolYear.trimToNull()
+        athlete.nif = request.nif.trimToNull()
         athlete.setIdDocument(request.idDocumentType, request.cc)
         // A new validity answers any pending "send us your new CC" request.
         if (request.ccValidity != athlete.ccValidity) athlete.ccRenewalRequestedAt = null
         athlete.ccValidity = request.ccValidity
-        athlete.address = request.address.clean()
-        athlete.zipCode = request.zipCode.clean()
-        athlete.city = request.city.clean()
-        athlete.phone = request.phone.clean()
+        athlete.address = request.address.trimToNull()
+        athlete.zipCode = request.zipCode.trimToNull()
+        athlete.city = request.city.trimToNull()
+        athlete.phone = request.phone.trimToNull()
         athleteRepository.saveAndFlush(athlete)
         changeLog.recordEdit(parent.id!!, athlete.id, ParentChangeActor.PARENT, before, FamilyFields.of(athlete), false)
     }
@@ -102,7 +103,7 @@ class ParentSelfEditService(
 
     private fun identityChanged(parent: Parent, request: PortalParentUpdate): Boolean =
         parent.name != request.name.trim() ||
-            parent.nif != request.nif.clean() ||
+            parent.nif != request.nif.trimToNull() ||
             (request.idDocumentType ?: parent.idDocumentType) != parent.idDocumentType ||
             parent.cc != IdDocuments.normalize(request.idDocumentType ?: parent.idDocumentType, request.cc) ||
             parent.ccValidity != request.ccValidity ||
@@ -113,14 +114,12 @@ class ParentSelfEditService(
         if (sent != current) throw ConflictException(Messages.PARENT_PORTAL_STALE, STALE)
     }
 
-    private fun String?.clean(): String? = this?.trim()?.ifBlank { null }
-
     /** A value the parent typed must have the right format; one left as it was is not re-checked. */
     private fun checkChanged(current: String?, sent: String?, format: Regex, message: String) =
         checkChanged(current, sent, { format.matches(it) }, message)
 
     private fun checkChanged(current: String?, sent: String?, valid: (String) -> Boolean, message: String) {
-        val value = sent.clean() ?: return
+        val value = sent.trimToNull() ?: return
         if (value != current && !valid(value)) throw BadRequestException(message)
     }
 

@@ -1,11 +1,12 @@
 import { useDroppable } from "@dnd-kit/core";
 import { Fragment, useState } from "react";
 import { Link } from "react-router";
-import type { RosterEntryUpdate, Team, TeamAthlete } from "@/api/teams.ts";
+import type { RosterEntryUpdate, Team, TeamAthlete } from "@/api/teams";
 import { EntityLink, ICONS, Icon } from "@/components/ui";
 import { IconButton, iconButtonClasses } from "@/components/ui/IconButton";
-import { pt, t } from "@/i18n";
-import { isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
+import { weekdayShortLabel } from "@/data/constants";
+import { t } from "@/i18n";
+import { isEligibleForExameMedico } from "@/utils/fillExameMedico";
 import { AthleteChip } from "./AthleteChip";
 import { ExameMedicoDialog } from "./ExameMedicoDialog";
 import { Modelo2Dialog } from "./Modelo2Dialog";
@@ -14,7 +15,11 @@ interface TeamCardProps {
 	team: Team;
 	season?: string;
 	onRemoveAthlete: (teamId: string, athleteId: string) => void;
-	onUpdateRosterEntry: (teamId: string, athleteId: string, entry: RosterEntryUpdate) => void;
+	onUpdateRosterEntry: (
+		teamId: string,
+		athleteId: string,
+		entry: RosterEntryUpdate,
+	) => Promise<void>;
 	onAddAthleteClick: (teamId: string) => void;
 	onEditTeam: (team: Team) => void;
 	onDeleteTeam: (team: Team) => void;
@@ -108,7 +113,7 @@ export function TeamCard({
 							key={`${slot.weekday}-${slot.startTime}`}
 							className="inline-flex items-center rounded bg-surface-container px-1.5 py-0.5 text-[10px] font-medium text-text-light"
 						>
-							{formatWeekday(slot.weekday)} {slot.startTime}–{slot.endTime}
+							{weekdayShortLabel(slot.weekday)} {slot.startTime}–{slot.endTime}
 						</span>
 					))}
 				</div>
@@ -196,9 +201,4 @@ export function TeamCard({
 			)}
 		</div>
 	);
-}
-
-function formatWeekday(weekday: string): string {
-	const abbr = pt.data.weekdaysAbbr as Record<string, string>;
-	return abbr[weekday] ?? weekday;
 }

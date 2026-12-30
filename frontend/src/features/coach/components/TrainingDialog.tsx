@@ -1,15 +1,15 @@
 import { useState } from "react";
 import type { TeamEvent, TeamEventInput } from "@/api/coachCalendar";
-import { CheckboxField } from "@/components/form/CheckboxField";
 import { Field } from "@/components/form/Field";
-import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { FormDialog } from "@/components/ui/FormDialog";
+import { useQuestion } from "@/hooks/useQuestion";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { trainingDay } from "../attendance/trainings";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
-import { dayTitle } from "./CalendarAgenda";
+import { type Repeat, RepeatWeekly, repeatProblem } from "./RepeatWeekly";
 
 const LOCATION_MAX = 255;
 
@@ -59,148 +59,94 @@ export function TrainingDialog({
 	const [location, setLocation] = useState(
 		training ? (training.location ?? "") : defaults.location,
 	);
-	const [repeat, setRepeat] = useState(false);
-	const [until, setUntil] = useState(defaults.repeatUntil);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const [confirming, setConfirming] = useState(false);
+	const [repeat, setRepeat] = useState<Repeat>({ on: false, until: defaults.repeatUntil });
+	const deletion = useQuestion<TeamEvent>();
 
 	const endsBeforeStart = start !== "" && end !== "" && end <= start;
-	const untilBeforeDate = repeat && until !== "" && date !== "" && until < date;
-	const incomplete = !date || !start || !end || (repeat && !until);
+	const incomplete = !date || !start || !end;
 
-	const run = async (action: () => Promise<void>) => {
-		setBusy(true);
-		setError(null);
-		try {
-			await action();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
-			setConfirming(false);
-			setBusy(false);
-		}
-	};
-
-	const submit = (e: React.SyntheticEvent) => {
-		e.preventDefault();
-		if (incomplete || endsBeforeStart || untilBeforeDate) return;
-		void run(() =>
-			onSave({
-				type: "TRAINING",
-				title: training?.title ?? null,
-				startsAt: lisbonInstant(date, start),
-				endsAt: lisbonInstant(date, end),
-				location: location.trim() || null,
-				notes: training?.notes ?? null,
-				version: training?.version,
-				...(training ? { scope: "ONE" as const } : {}),
-				...(repeat ? { repeatWeeklyUntil: until } : {}),
-			}),
-		);
-	};
+	const save = () =>
+		onSave({
+			type: "TRAINING",
+			title: training?.title ?? null,
+			startsAt: lisbonInstant(date, start),
+			endsAt: lisbonInstant(date, end),
+			location: location.trim() || null,
+			notes: training?.notes ?? null,
+			version: training?.version,
+			...(training ? { scope: "ONE" as const } : {}),
+			...(repeat.on ? { repeatWeeklyUntil: repeat.until } : {}),
+		});
 
 	return (
-		<Dialog
-			open
-			onClose={onClose}
-			title={t(training ? "coach.trainings.edit" : "coach.trainings.add")}
-			maxWidth="max-w-lg"
-		>
-			<form onSubmit={submit} className="space-y-3">
-				{error && <Alert>{error}</Alert>}
-				<Field
-					label={t("coach.trainings.day")}
-					type="date"
-					value={date}
-					onChange={setDate}
-					required
-				/>
-				<div className="grid grid-cols-2 gap-3">
-					<Field
-						label={t("coach.trainings.start")}
-						type="time"
-						value={start}
-						onChange={setStart}
-						required
-					/>
-					<Field
-						label={t("coach.trainings.end")}
-						type="time"
-						value={end}
-						onChange={setEnd}
-						required
-					/>
-				</div>
-				{endsBeforeStart && (
-					<p role="alert" className="text-xs text-status-danger-text">
-						{t("coach.calendar.eventEndBeforeStart")}
-					</p>
-				)}
-				<Field
-					label={t("coach.trainings.place")}
-					value={location}
-					onChange={setLocation}
-					maxLength={LOCATION_MAX}
-				/>
-				{!training && (
-					<CheckboxField
-						label={t("coach.calendar.repeatWeekly")}
-						checked={repeat}
-						onChange={setRepeat}
-					/>
-				)}
-				{repeat && (
-					<Field
-						label={t("coach.calendar.repeatUntil")}
-						type="date"
-						value={until}
-						min={date}
-						onChange={setUntil}
-						required
-					/>
-				)}
-				{untilBeforeDate && (
-					<p role="alert" className="text-xs text-status-danger-text">
-						{t("coach.calendar.repeatUntilBefore")}
-					</p>
-				)}
-				<DialogFooter>
-					{training && (
+		<>
+			<FormDialog
+				title={t(training ? "coach.trainings.edit" : "coach.trainings.add")}
+				submitLabel={t(training ? "coach.trainings.saveChanges" : "coach.trainings.create")}
+				submitDisabled={incomplete || endsBeforeStart || repeatProblem(repeat, date) !== null}
+				onSubmit={save}
+				onClose={onClose}
+				footerStart={
+					training &&
+					((run) => (
 						<Button
-							type="button"
 							variant="danger"
-							onClick={() => setConfirming(true)}
-							className="sm:mr-auto"
+							onClick={() => run(async () => (await deletion.ask(training)) && onDelete())}
 						>
 							{t("coach.trainings.delete")}
 						</Button>
+					))
+				}
+			>
+				<div className="space-y-3">
+					<Field
+						label={t("coach.trainings.day")}
+						type="date"
+						value={date}
+						onChange={setDate}
+						required
+					/>
+					<div className="grid grid-cols-2 gap-3">
+						<Field
+							label={t("coach.trainings.start")}
+							type="time"
+							value={start}
+							onChange={setStart}
+							required
+						/>
+						<Field
+							label={t("coach.trainings.end")}
+							type="time"
+							value={end}
+							onChange={setEnd}
+							required
+						/>
+					</div>
+					{endsBeforeStart && (
+						<p role="alert" className="text-xs text-status-danger-text">
+							{t("coach.calendar.eventEndBeforeStart")}
+						</p>
 					)}
-					<Button type="button" variant="outline" onClick={onClose}>
-						{t("common.cancel")}
-					</Button>
-					<Button
-						type="submit"
-						loading={busy}
-						loadingText={t("common.saving")}
-						disabled={busy || incomplete || endsBeforeStart || untilBeforeDate}
-					>
-						{t(training ? "coach.trainings.saveChanges" : "coach.trainings.create")}
-					</Button>
-				</DialogFooter>
-			</form>
-			{training && (
+					<Field
+						label={t("coach.trainings.place")}
+						value={location}
+						onChange={setLocation}
+						maxLength={LOCATION_MAX}
+					/>
+					{!training && <RepeatWeekly repeat={repeat} date={date} onChange={setRepeat} />}
+				</div>
+			</FormDialog>
+			{deletion.asked && (
 				<ConfirmDialog
-					open={confirming}
+					open
 					title={t("coach.trainings.deleteTitle")}
-					message={deleteMessage(training)}
+					message={deleteMessage(deletion.asked)}
 					confirmLabel={t("coach.trainings.delete")}
 					cancelLabel={t("coach.trainings.keep")}
-					loading={busy}
-					loadingText={t("common.saving")}
-					onConfirm={() => void run(onDelete)}
-					onCancel={() => setConfirming(false)}
+					onConfirm={() => deletion.answer(true)}
+					onCancel={() => deletion.answer(false)}
 				/>
 			)}
-		</Dialog>
+		</>
 	);
 }

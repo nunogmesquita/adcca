@@ -1,18 +1,14 @@
 import { useLocation, useSearchParams } from "react-router";
-
-export interface PreselectedActivity {
-	readonly sport: string;
-	readonly level: string;
-}
+import type { ActivitySelection } from "@/api/client";
 
 /** The enrolment link for one activity, as offered from Horários and the home finder. */
-export function enrollmentLink(activity: PreselectedActivity): string {
+export function enrollmentLink(activity: ActivitySelection): string {
 	const params = new URLSearchParams({ modalidade: activity.sport, escalao: activity.level });
 	return `/inscricoes?${params}`;
 }
 
 /** The activity the visitor chose before starting the form (?modalidade=&escalao=), if any. */
-export function usePreselectedActivity(): PreselectedActivity | null {
+export function usePreselectedActivity(): ActivitySelection | null {
 	const [params] = useSearchParams();
 	const sport = params.get("modalidade");
 	const level = params.get("escalao");

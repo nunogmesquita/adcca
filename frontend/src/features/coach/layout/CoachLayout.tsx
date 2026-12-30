@@ -83,20 +83,17 @@ function CoachShell() {
 		<ThemeProvider>
 			<WhatsNewProvider reader={reader}>
 				<PanelShell
-					orgName={t("common.panel.orgName")}
 					roleLabel={t("coach.layout.roleLabel")}
 					userName={user?.name}
 					nav={nav}
-					tabs={[home, teams, athletes, profile]}
 					// The library, documents, activities, schedules and guardians sit behind Mais on a phone.
-					moreTab={{ label: t("common.panel.more") }}
+					tabs={[home, teams, athletes, profile]}
 					footerLinks={[{ to: "/treinador/perfil", label: t("common.panel.profile") }]}
 					onLogout={() => {
 						// Signing out on a shared tablet leaves no names behind; lines still to send stay.
 						void pruneSnapshots(liveStore(), Date.now(), true);
 						logout();
 					}}
-					logoutLabel={t("common.panel.logout")}
 					topBarActions={<WhatsNewButton />}
 					switchPanel={
 						user?.isAdmin ? { to: "/admin", label: t("common.panel.switchToAdmin") } : undefined

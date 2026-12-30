@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.AddAthletesRequest
-import pt.adcca.controller.dto.AssignCoachesRequest
 import pt.adcca.controller.dto.AvailableAthleteResponse
 import pt.adcca.controller.dto.CreateTeamRequest
 import pt.adcca.controller.dto.MoveAthleteRequest
@@ -126,11 +125,7 @@ class TeamController(
         @PathVariable id: UUID,
         @Valid @RequestBody request: AddAthletesRequest,
     ): TeamResponse {
-        teamService.addAthletes(
-            teamId = id,
-            athleteIds = request.athleteIds,
-            jerseyNumbers = request.jerseyNumbers,
-        )
+        teamService.addAthletes(id, request.athleteIds)
         return teamService.getTeamById(id).toResponse(suspensionChecker())
     }
 
@@ -166,17 +161,6 @@ class TeamController(
     ): TeamResponse {
         if (request.position != null) throw BadRequestException(Messages.ROSTER_POSITION_COACH_ONLY)
         teamService.updateRosterEntry(id, athleteId, request.jerseyNumber, null, editPosition = false)
-        return teamService.getTeamById(id).toResponse(suspensionChecker())
-    }
-
-    @PutMapping("/{id}/coaches")
-    @Transactional
-    @PreAuthorize("hasRole('ADMIN')")
-    fun assignCoaches(
-        @PathVariable id: UUID,
-        @Valid @RequestBody request: AssignCoachesRequest,
-    ): TeamResponse {
-        teamService.assignCoaches(teamId = id, coachIds = request.coachIds)
         return teamService.getTeamById(id).toResponse(suspensionChecker())
     }
 }

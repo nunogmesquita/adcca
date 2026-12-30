@@ -1,11 +1,8 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-	fetchAllFeriasDesportivasEditions,
-	fetchOpenFeriasDesportivasEditions,
-} from "@/api/feriasDesportivas";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fetchAllFeriasDesportivasEditions } from "@/api/feriasDesportivas";
 import { FeriasDesportivasEnrollmentPage } from "./FeriasDesportivasEnrollmentPage";
 
 const openEdition = vi.hoisted(() => ({
@@ -17,7 +14,6 @@ const openEdition = vi.hoisted(() => ({
 }));
 
 vi.mock("@/api/feriasDesportivas", () => ({
-	fetchOpenFeriasDesportivasEditions: vi.fn().mockResolvedValue([openEdition]),
 	fetchAllFeriasDesportivasEditions: vi.fn().mockResolvedValue([openEdition]),
 	submitFeriasDesportivasEnrollment: vi.fn().mockResolvedValue({}),
 	FERIAS_TYPES: ["SEPTEMBER", "CHRISTMAS", "EASTER", "SUMMER"],
@@ -40,66 +36,6 @@ async function renderPage() {
 	await act(async () => {});
 }
 
-describe("FeriasDesportivasEnrollmentPage - persistence", () => {
-	beforeEach(() => {
-		sessionStorage.clear();
-		vi.useFakeTimers();
-	});
-
-	afterEach(() => {
-		cleanup();
-		vi.useRealTimers();
-	});
-
-	it("renders at initial step when no persisted data", async () => {
-		await renderPage();
-
-		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
-	});
-
-	it("does not restore step from sessionStorage on fresh mount", async () => {
-		const stored = {
-			step: "parent",
-			isAdccaAthlete: false,
-			childName: "Pedro",
-			childBirthDate: "2017-08-15",
-			parentName: "",
-			parentEmail: "",
-			parentPhone: "",
-			selectedEditionId: null,
-			tierSelections: [],
-			observations: "",
-		};
-		sessionStorage.setItem("enrollment:ferias", JSON.stringify(stored));
-
-		await renderPage();
-
-		// Should show the first step (edition cards), not the persisted parent step
-		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
-	});
-
-	it("does not restore success step from sessionStorage", async () => {
-		const stored = {
-			step: "success",
-			isAdccaAthlete: false,
-			childName: "Pedro",
-			childBirthDate: "2017-08-15",
-			parentName: "",
-			parentEmail: "",
-			parentPhone: "",
-			selectedEditionId: null,
-			tierSelections: [],
-			observations: "",
-		};
-		sessionStorage.setItem("enrollment:ferias", JSON.stringify(stored));
-
-		await renderPage();
-
-		// Should fall back to editionCards (initial step)
-		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
-	});
-});
-
 describe("FeriasDesportivasEnrollmentPage - editions", () => {
 	afterEach(cleanup);
 
@@ -117,8 +53,8 @@ describe("FeriasDesportivasEnrollmentPage - editions", () => {
 		expect(screen.queryByText("Inscrições fechadas")).toBeNull();
 	});
 
-	it("reports a failure when either request fails, and can retry", async () => {
-		vi.mocked(fetchOpenFeriasDesportivasEditions).mockRejectedValueOnce(new Error("offline"));
+	it("reports a failed request, and can retry", async () => {
+		vi.mocked(fetchAllFeriasDesportivasEditions).mockRejectedValueOnce(new Error("offline"));
 
 		await renderPage();
 
@@ -139,7 +75,6 @@ describe("FeriasDesportivasEnrollmentPage - editions", () => {
 	it("greys every edition under the banner, without steps, when none is open", async () => {
 		const closed = { ...openEdition, isOpen: false };
 		vi.mocked(fetchAllFeriasDesportivasEditions).mockResolvedValueOnce([closed] as never);
-		vi.mocked(fetchOpenFeriasDesportivasEditions).mockResolvedValueOnce([]);
 
 		await renderPage();
 
@@ -151,7 +86,6 @@ describe("FeriasDesportivasEnrollmentPage - editions", () => {
 
 	it("shows only the banner when the season has no editions", async () => {
 		vi.mocked(fetchAllFeriasDesportivasEditions).mockResolvedValueOnce([]);
-		vi.mocked(fetchOpenFeriasDesportivasEditions).mockResolvedValueOnce([]);
 
 		await renderPage();
 

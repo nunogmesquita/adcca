@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { apiErrorMessage } from "@/api/http";
 import {
 	deleteLetter,
 	duplicateLetter,
@@ -24,6 +23,7 @@ import {
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { downloadBlob } from "@/utils/pdfUtils";
 import { LetterContentForm } from "./LetterContentForm";
 import { PdfPreview } from "./PdfPreview";
@@ -66,7 +66,7 @@ function LetterEditor({ initial }: Readonly<{ initial: Letter }>) {
 		try {
 			return await action();
 		} catch (err) {
-			setError(apiErrorMessage(err, t("admin.letters.editor.errorSave")));
+			setError(errorMessage(err, t("admin.letters.editor.errorSave")));
 			return undefined;
 		} finally {
 			setBusy(null);

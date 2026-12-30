@@ -51,6 +51,18 @@ describe("useAsync", () => {
 		expect(result.current.data).toBe("new");
 	});
 
+	it("takes what a save answered in place of what was loaded", async () => {
+		// Given
+		const { result } = renderHook(() => useAsync(async () => ["a"], []));
+		await waitFor(() => expect(result.current.data).toEqual(["a"]));
+
+		// When / Then
+		act(() => result.current.setData((list) => [...list, "b"]));
+		expect(result.current.data).toEqual(["a", "b"]);
+		act(() => result.current.setData(["c"]));
+		expect(result.current.data).toEqual(["c"]);
+	});
+
 	it("waits while disabled", () => {
 		// Given
 		const load = vi.fn().mockResolvedValue(1);

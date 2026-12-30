@@ -11,12 +11,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties
  * [PLACEHOLDER_KEY] left in place.
  *
  * ## Local Testing
- * Use WireMock to simulate the ifthenpay API locally:
- * 1. Start WireMock: docker run -p 8089:8080 wiremock/wiremock
- * 2. Load stubs from backend/src/test/resources/wiremock/
- * 3. Set api-base-url: http://localhost:8089 and enabled: true
- * 4. Send an invoice → WireMock returns a fake Multibanco reference and MB WAY link
- * 5. Simulate webhook by calling GET /api/v1/webhooks/ifthenpay?val=X&oid=Y&tid=Z&apk=test-apk
+ * The e2e suite's fake answers for the ifthenpay API:
+ * 1. Start it: `node e2e/fake-ifthenpay.mjs` (port 8089)
+ * 2. In application-local.yaml set enabled: true, and api-base-url and payments-list-base-url to
+ *    http://localhost:8089
+ * 3. Send an invoice: it gets a fake Multibanco reference and MB WAY link
+ * 4. Pay it as ifthenpay would, with the order id and amount from the ifthenpay_transactions table:
+ *    GET /api/v1/webhooks/ifthenpay?key=test-apk&orderId=X&amount=45.00&requestId=Y&payment_method=MB
  *
  * ## Keys
  * Multibanco references use [mbKey] directly. MB WAY goes through Pay By Link: the dynamic
@@ -58,7 +59,7 @@ data class IfthenpayProperties(
     /** Public address of our site, whose /pagar page takes the payments. */
     val siteBaseUrl: String = "http://localhost:5173",
 
-    /** Base URL for the ifthenpay API. Use http://localhost:8089 for WireMock local testing */
+    /** Base URL for the ifthenpay API. */
     val apiBaseUrl: String = "https://api.ifthenpay.com",
 
     /** Base URL of the List of Payments service, which lives on a different host than the API. */

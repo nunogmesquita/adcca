@@ -3,6 +3,7 @@ package pt.adcca.config
 import jakarta.servlet.http.HttpServletRequest
 import net.logstash.logback.argument.StructuredArguments.kv
 import org.slf4j.LoggerFactory
+import pt.adcca.service.trimToNull
 
 /** Security-relevant events; the name is the value of the `security_event` log field. */
 enum class SecurityEvent {
@@ -36,7 +37,7 @@ object SecurityEventLog {
 
     /** The caller's IP: Cloudflare's CF-Connecting-IP behind the proxy, else the socket address. */
     fun clientIp(request: HttpServletRequest): String =
-        request.getHeader(CLIENT_IP_HEADER)?.trim()?.takeIf { it.isNotEmpty() } ?: request.remoteAddr
+        request.getHeader(CLIENT_IP_HEADER).trimToNull() ?: request.remoteAddr
 
     /** The request's path as it may be logged: the private token of a payment or order link is left out. */
     fun pathOf(request: HttpServletRequest): String = PRIVATE_LINK.replace(request.requestURI, "$1***")

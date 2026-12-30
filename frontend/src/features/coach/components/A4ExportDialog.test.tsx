@@ -4,10 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { A4ExportDialog, type A4SheetChoice } from "./A4ExportDialog";
 
 const output = vi.hoisted(() => ({
-	downloadPdf: vi.fn(),
+	downloadBlob: vi.fn(),
 	printPdf: vi.fn(),
 }));
-vi.mock("../print/a4Output", () => output);
+vi.mock("@/utils/pdfUtils", async (original) => ({
+	...(await original<typeof import("@/utils/pdfUtils")>()),
+	...output,
+}));
 vi.mock("../print/a4Assets", () => ({ a4Assets: vi.fn().mockResolvedValue({}) }));
 vi.mock("../print/pdfSheet", () => ({
 	pdfSheet: vi.fn().mockResolvedValue({ blob: () => "pdf" }),
@@ -34,7 +37,7 @@ describe("A4ExportDialog", () => {
 		render(<A4ExportDialog sheets={[choice("month"), week]} onClose={vi.fn()} />);
 		await userEvent.click(screen.getByRole("button", { name: "week" }));
 		await userEvent.click(screen.getByRole("button", { name: "Descarregar PDF" }));
-		await waitFor(() => expect(output.downloadPdf).toHaveBeenCalledWith("pdf", "week.pdf"));
+		await waitFor(() => expect(output.downloadBlob).toHaveBeenCalledWith("pdf", "week.pdf"));
 		expect(week.draw).toHaveBeenCalledWith(expect.anything(), { diagrams: true }, undefined);
 	});
 
@@ -67,7 +70,7 @@ describe("A4ExportDialog", () => {
 		expect(select).toHaveValue("2026-12-07");
 		await userEvent.selectOptions(select, "2026-11-30");
 		await userEvent.click(screen.getByRole("button", { name: "Descarregar PDF" }));
-		await waitFor(() => expect(output.downloadPdf).toHaveBeenCalledWith("pdf", "semana-14.pdf"));
+		await waitFor(() => expect(output.downloadBlob).toHaveBeenCalledWith("pdf", "semana-14.pdf"));
 		expect(week.draw).toHaveBeenCalledWith(expect.anything(), expect.anything(), "2026-11-30");
 	});
 

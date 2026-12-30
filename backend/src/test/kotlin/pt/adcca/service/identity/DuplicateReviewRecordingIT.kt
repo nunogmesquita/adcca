@@ -45,9 +45,7 @@ class DuplicateReviewRecordingIT : IntegrationTestBase() {
     @Autowired private lateinit var athleteService: AthleteService
     @Autowired private lateinit var athleteArchivingService: AthleteArchivingService
 
-    // Pin the payment day to 31 so the AFTER_COMMIT catch-up billing listener always short-circuits
-    // (today.dayOfMonth <= paymentDay), keeping this IT from generating invoices/ifthenpay rows that
-    // would pollute the shared container and break other ITs' deleteAll cleanup.
+    // Payment day 31: a sign-up is billed at once only when the tests run on a 31st.
     @MockitoBean private lateinit var settingsService: SettingsService
 
     private val birthDate = LocalDate.of(2016, 5, 20)
@@ -55,24 +53,19 @@ class DuplicateReviewRecordingIT : IntegrationTestBase() {
     @BeforeEach
     fun setup() {
         whenever(settingsService.getSettings()).thenReturn(AssociationSettings(paymentDayOfMonth = 31))
-        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
-        val season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }
-        season.isActive = true
-        seasonRepository.saveAndFlush(season)
-        if (activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES").isEmpty()) {
-            activityRepository.save(
-                Activity(
-                    sport = "Futsal",
-                    level = "PETIZES",
-                    season = "2026/2027",
-                    price = BigDecimal("30.00"),
-                    location = "Pavilhão",
-                    program = "Regular",
-                    birthYears = listOf(2016, 2017),
-                    schoolYears = listOf("ANO_4", "ANO_5"),
-                ),
-            )
-        }
+        seasonRepository.saveAndFlush(Season(name = "2026/2027", isActive = true))
+        activityRepository.save(
+            Activity(
+                sport = "Futsal",
+                level = "PETIZES",
+                season = "2026/2027",
+                price = BigDecimal("30.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = listOf(2016, 2017),
+                schoolYears = listOf("ANO_4", "ANO_5"),
+            ),
+        )
     }
 
     private fun seedExistingAthlete(name: String, cc: String? = null): Athlete {

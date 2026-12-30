@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
-import { fetchWeekPlan, saveWeekPlan, type WeekPlan } from "@/api/coachPlan";
+import { fetchWeekPlan, saveWeekPlan } from "@/api/coachPlan";
 import { Alert } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
+import { weekSteps } from "../calendar/periodSteps";
 import { PeriodArrows } from "../components/PeriodArrows";
 import { PeriodEvents } from "../components/PeriodEvents";
 import { PlanBand } from "../components/PlanBand";
@@ -21,24 +23,12 @@ export function PlanWeekPage() {
 	const { plan, calendar, today, focus, setFocus, selectEvent, addEvent } = usePlanOutlet();
 	const readOnly = useReadOnly();
 	const monday = startOfWeek(focus);
-	const [week, setWeek] = useState<WeekPlan | null>(null);
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		let cancelled = false;
-		setWeek(null);
-		setError(null);
-		fetchWeekPlan(teamId, monday)
-			.then((loaded) => !cancelled && setWeek(loaded))
-			.catch((err) => {
-				if (!cancelled) {
-					setError(err instanceof Error ? err.message : t("coach.yearPlan.errorLoad"));
-				}
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [teamId, monday]);
+	const {
+		data: week,
+		status,
+		error,
+		setData: setWeek,
+	} = useAsync(() => fetchWeekPlan(teamId, monday), [teamId, monday]);
 
 	const number = weekNumber(calendar.settings.trainingStart, monday);
 	const lastGame = calendar.events
@@ -60,11 +50,9 @@ export function PlanWeekPage() {
 			<PeriodArrows
 				previousLabel={t("coach.yearPlan.previousWeek")}
 				nextLabel={t("coach.yearPlan.nextWeek")}
-				onPrevious={() => setFocus(addDays(monday, -7))}
-				onNext={() => setFocus(addDays(monday, 7))}
-				onToday={monday === startOfWeek(today) ? undefined : () => setFocus(today)}
+				{...weekSteps({ focus: monday, today, setFocus })}
 			/>
-			{error && <Alert>{error}</Alert>}
+			{status === "error" && <Alert>{errorMessage(error, t("coach.yearPlan.errorLoad"))}</Alert>}
 			<section
 				className="border border-border bg-surface"
 				aria-label={t("coach.yearPlan.weekTitle", { number: String(number) })}

@@ -56,7 +56,7 @@ beforeEach(() => vi.clearAllMocks());
 describe("MergeAthletesDialog", () => {
 	it("keeps the older record by default and sends the chosen field values and parent", async () => {
 		const { onMerged } = show();
-		await screen.findByText("Juntar atletas");
+		await screen.findByRole("region", { name: "Resultado" });
 
 		await userEvent.click(screen.getByRole("radio", { name: "Telemóvel: 911111111" }));
 		await userEvent.click(screen.getByRole("radio", { name: /Parent a/ }));
@@ -72,7 +72,7 @@ describe("MergeAthletesDialog", () => {
 
 	it("previews the result, filling a blank from the other record", async () => {
 		show();
-		await screen.findByText("Juntar atletas");
+		await screen.findByRole("region", { name: "Resultado" });
 
 		const result = screen.getByRole("region", { name: "Resultado" });
 		expect(result).toHaveTextContent("922222222");
@@ -81,13 +81,13 @@ describe("MergeAthletesDialog", () => {
 
 	it("flips KEEP/OTHER when the other record is the one kept", async () => {
 		show();
-		await screen.findByText("Juntar atletas");
+		await screen.findByRole("region", { name: "Resultado" });
 
-		await userEvent.click(screen.getAllByRole("radio", { name: /Ana Silva/ })[0]);
+		await userEvent.click(screen.getAllByRole("radio", { name: /Ana Silva/ })[0]!);
 		await userEvent.click(screen.getByRole("button", { name: "Juntar atletas" }));
 
 		await waitFor(() => expect(api.mergeDuplicateReview).toHaveBeenCalled());
-		expect(api.mergeDuplicateReview.mock.calls[0][1]).toMatchObject({
+		expect(api.mergeDuplicateReview.mock.calls[0]![1]).toMatchObject({
 			keepAthleteId: "a",
 			fieldChoices: { phone: "KEEP" },
 		});
@@ -101,7 +101,7 @@ describe("MergeAthletesDialog", () => {
 				conflicts: [],
 			}),
 		);
-		await screen.findByText("Juntar atletas");
+		await screen.findByRole("region", { name: "Resultado" });
 
 		expect(screen.queryByRole("group", { name: "Encarregado de educação" })).toBeNull();
 		expect(screen.getByText("Os dois registos não têm dados em conflito.")).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("MergeAthletesDialog", () => {
 	it("shows the server's refusal and stays open", async () => {
 		show();
 		api.mergeDuplicateReview.mockRejectedValue(new Error("cancele uma das inscrições primeiro"));
-		await screen.findByText("Juntar atletas");
+		await screen.findByRole("region", { name: "Resultado" });
 
 		await userEvent.click(screen.getByRole("button", { name: "Juntar atletas" }));
 

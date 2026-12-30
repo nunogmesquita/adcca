@@ -1,14 +1,6 @@
+import type { ActivityLink } from "@/api/client";
 import { t } from "@/i18n";
-
-export interface WhatsAppGroupLink {
-	sport: string;
-	level: string;
-	link: string;
-}
-
-interface WhatsAppGroupLinksProps {
-	links: WhatsAppGroupLink[];
-}
+import { ActivityLinkButtons } from "./ActivityLinkButtons";
 
 /** WhatsApp's glyph (Simple Icons), drawn in the button's text colour. */
 export function WhatsAppIcon() {
@@ -20,33 +12,19 @@ export function WhatsAppIcon() {
 }
 
 /**
- * The WhatsApp groups of the activities a child was enrolled in: one full-width green button per
- * group, large enough to tap. Shown whether or not the parent consented to share their contact.
+ * The WhatsApp groups of the activities a child was enrolled in, shown whether or not the parent
+ * consented to share their contact.
  */
-export function WhatsAppGroupLinks({ links }: Readonly<WhatsAppGroupLinksProps>) {
-	if (links.length === 0) return null;
+export function WhatsAppGroupLinks({ links }: Readonly<{ links: ActivityLink[] }>) {
 	return (
-		<div className="space-y-3 border border-status-success-text/30 bg-status-success-bg p-6">
-			<h3 className="text-sm font-semibold text-on-surface">
-				{t("enrollment.stepUploads.whatsappTitle")}
-			</h3>
-			<p className="text-xs text-text-muted">{t("enrollment.stepUploads.whatsappDescription")}</p>
-			<div className="space-y-2">
-				{links.map((link) => (
-					<a
-						key={`${link.sport}-${link.level}`}
-						href={link.link}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="flex min-h-11 w-full items-center justify-center gap-2 bg-[#128C7E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0e7064] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#128C7E]"
-					>
-						<WhatsAppIcon />
-						<span>
-							{t("enrollment.stepUploads.whatsappJoinBtn")}: {link.sport} — {link.level}
-						</span>
-					</a>
-				))}
-			</div>
-		</div>
+		<ActivityLinkButtons
+			links={links}
+			title={t("enrollment.stepUploads.whatsappTitle")}
+			description={t("enrollment.stepUploads.whatsappDescription")}
+			action={t("enrollment.stepUploads.whatsappJoinBtn")}
+			icon={<WhatsAppIcon />}
+			className="border-status-success-text/30 bg-status-success-bg"
+			buttonClassName="bg-[#128C7E] hover:bg-[#0e7064] focus-visible:outline-[#128C7E]"
+		/>
 	);
 }

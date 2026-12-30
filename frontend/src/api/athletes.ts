@@ -2,7 +2,8 @@ import type { IdDocumentType } from "@/utils/idDocuments";
 import type { ArchivedReason } from "./athleteLifecycle";
 import { authFetch } from "./authFetch";
 import type { AthleteSearchResult } from "./client";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
+import type { SaveParentRequest } from "./parents";
 import type { AthletePaymentOverview } from "./payments";
 
 // --- List ---
@@ -138,37 +139,32 @@ export interface AthleteDetail {
 	imageConsent?: boolean | null;
 }
 
-export interface UpdateAthleteRequest {
+/** What a form says about an athlete; what is left out is blank. */
+export interface AthleteData {
 	name: string;
 	birthDate: string;
 	gender: string;
-	schoolYear?: string | null;
-	nif?: string | null;
-	cc?: string | null;
+	schoolYear?: string;
+	nif?: string;
+	cc?: string;
 	idDocumentType?: IdDocumentType;
-	ccValidity?: string | null;
-	address?: string | null;
-	zipCode?: string | null;
-	city?: string | null;
-	phone?: string | null;
-	height?: number | null;
-	weight?: number | null;
+	ccValidity?: string;
+	address?: string;
+	zipCode?: string;
+	city?: string;
+	phone?: string;
+	height?: number;
+	weight?: number;
 	isCaldinhasStudent: boolean;
+	/** Left out, the saved answer stays. */
 	isEducatorChild?: boolean;
-	/** The athlete's image consent. Null or absent leaves it unanswered, or as it was. */
-	imageConsent?: boolean | null;
+}
+
+export interface UpdateAthleteRequest extends AthleteData {
+	/** The athlete's image consent; left out, it stays as it was. */
+	imageConsent?: boolean;
 	parentId?: string;
-	parent?: {
-		name: string;
-		email: string;
-		phone?: string | null;
-		nif?: string | null;
-		cc?: string | null;
-		idDocumentType?: IdDocumentType;
-		ccValidity?: string | null;
-		relation: string;
-		whatsAppConsent: boolean;
-	};
+	parent?: SaveParentRequest;
 	siblingIds?: string[];
 	/** On creation only: the coach this athlete is a son or daughter of. */
 	coachId?: string;
@@ -180,18 +176,23 @@ export async function fetchAthletes(
 	season?: string,
 	includeArchived = false,
 ): Promise<AthleteListItem[]> {
-	const params = new URLSearchParams();
-	if (season) params.set("season", season);
-	if (includeArchived) params.set("includeArchived", "true");
-	const query = params.toString() ? `?${params}` : "";
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes${query}`);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/athletes`, {
+			season,
+			includeArchived: includeArchived || null,
+		}),
+	);
 	return response.json();
 }
 
-/** Admin typeahead over active athletes by name (min. 3 characters, max. 10 results). */
+/**
+ * Admin typeahead over active athletes by their name or their guardian's (min. 3 characters, max. 10
+ * results).
+ */
 export async function searchAthletesAdmin(name: string): Promise<AthleteSearchResult[]> {
-	const params = new URLSearchParams({ name });
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/search?${params}`);
+	const response = await authFetch(
+		withQuery(`${API_BASE_URL}/api/v1/admin/athletes/search`, { name }),
+	);
 	return response.json();
 }
 
@@ -284,25 +285,6 @@ export async function clearAthleteFeeOverride(athleteId: string): Promise<Athlet
 		{ method: "DELETE" },
 	);
 	return response.json();
-}
-
-// --- Utilities ---
-
-/**
- * Filters an athlete list by a search query (matches name or parentName).
- * Returns at most `limit` results (default 10).
- */
-export function filterAthletesBySearch(
-	athletes: AthleteListItem[],
-	search: string,
-	limit = 10,
-): AthleteListItem[] {
-	const trimmed = search.trim();
-	if (!trimmed) return athletes.slice(0, limit);
-	const q = trimmed.toLowerCase();
-	return athletes
-		.filter((a) => a.name.toLowerCase().includes(q) || a.parentName.toLowerCase().includes(q))
-		.slice(0, limit);
 }
 
 /** This season's athletes whose guardian did not authorise images, with their activities. */

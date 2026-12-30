@@ -1,17 +1,15 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { useStepHistory } from "./useStepHistory";
 
 describe("useStepHistory", () => {
-	let pushStateMock: ReturnType<typeof vi.fn>;
-	let replaceStateMock: ReturnType<typeof vi.fn>;
+	let pushStateMock: MockInstance<History["pushState"]>;
+	let replaceStateMock: MockInstance<History["replaceState"]>;
 
 	beforeEach(() => {
-		pushStateMock = vi.fn();
-		replaceStateMock = vi.fn();
-		window.history.pushState = pushStateMock;
-		window.history.replaceState = replaceStateMock;
+		pushStateMock = vi.spyOn(window.history, "pushState").mockImplementation(() => {});
+		replaceStateMock = vi.spyOn(window.history, "replaceState").mockImplementation(() => {});
 	});
 
 	afterEach(() => {

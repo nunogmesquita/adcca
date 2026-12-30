@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	type FitnessMetricEvolution,
 	type FitnessPlayerEvolution,
@@ -8,12 +8,15 @@ import {
 import { type SortableColumn, SortableTable } from "@/components/table/SortableTable";
 import { Alert, Badge, Button, ChipGroup, EmptyState, LoadingState } from "@/components/ui";
 import { Avatar } from "@/components/ui/Avatar";
+import { useAction } from "@/hooks/useAction";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { initials } from "@/utils/initials";
+import { downloadBlob } from "@/utils/pdfUtils";
 import { shortName } from "@/utils/shortName";
 import { changeText, decimalsIn, resultText, verdictLabel } from "../physical/fitness";
 import { a4Assets } from "../print/a4Assets";
-import { downloadPdf } from "../print/a4Output";
 import { evolutionSheet } from "../print/evolutionSheet";
 import { pdfSheet } from "../print/pdfSheet";
 import { PlayerTrendChart } from "./PlayerTrendChart";
@@ -32,27 +35,11 @@ const lastOf = (player: FitnessPlayerEvolution) => player.points.at(-1)?.value ?
  * first, with the chosen player's chart against the team's average beside it.
  */
 export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPanelProps) {
-	const [metrics, setMetrics] = useState<FitnessMetricEvolution[] | null>(null);
+	const evolution = useAsync(() => fetchFitnessEvolution(teamId), [teamId]);
+	const metrics = evolution.data;
 	const [metricId, setMetricId] = useState<string | null>(null);
 	const [playerId, setPlayerId] = useState<string | null>(null);
-	const [downloading, setDownloading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		let current = true;
-		setMetrics(null);
-		setError(null);
-		fetchFitnessEvolution(teamId)
-			.then((loaded) => current && setMetrics(loaded))
-			.catch((err) => {
-				if (!current) return;
-				setMetrics([]);
-				setError(err instanceof Error ? err.message : t("coach.physical.fitness.errorLoad"));
-			});
-		return () => {
-			current = false;
-		};
-	}, [teamId]);
+	const pdf = useAction(t("coach.print.error"));
 
 	const metric = metrics?.find((m) => m.metricId === metricId) ?? metrics?.[0] ?? null;
 	const player =
@@ -61,19 +48,12 @@ export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPane
 		metric?.players[0] ??
 		null;
 
-	const download = async (shown: FitnessMetricEvolution) => {
-		setDownloading(true);
-		setError(null);
-		try {
+	const download = (shown: FitnessMetricEvolution) =>
+		pdf.run(async () => {
 			const sheet = await pdfSheet(true, await a4Assets());
 			evolutionSheet(sheet, { team: teamName, metric: shown });
-			downloadPdf(sheet.blob(), `evolucao-${shown.code.toLowerCase()}.pdf`);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.print.error"));
-		} finally {
-			setDownloading(false);
-		}
-	};
+			downloadBlob(sheet.blob(), `evolucao-${shown.code.toLowerCase()}.pdf`);
+		});
 
 	return (
 		<section aria-label={t("coach.physical.fitness.title")} className="space-y-3">
@@ -85,19 +65,20 @@ export function FitnessEvolutionPanel({ teamId, teamName }: FitnessEvolutionPane
 					<Button
 						variant="outline"
 						onClick={() => void download(metric)}
-						loading={downloading}
+						loading={pdf.busy}
 						loadingText={t("coach.print.making")}
-						disabled={downloading}
+						disabled={pdf.busy}
 					>
 						{t("coach.print.download")}
 					</Button>
 				)}
 			</div>
-			{error && <Alert>{error}</Alert>}
-			{metrics === null && <LoadingState />}
-			{metrics?.length === 0 && !error && (
-				<EmptyState message={t("coach.physical.fitness.empty")} />
+			{evolution.status === "error" && (
+				<Alert>{errorMessage(evolution.error, t("coach.physical.fitness.errorLoad"))}</Alert>
 			)}
+			{pdf.error && <Alert>{pdf.error}</Alert>}
+			{evolution.status === "loading" && <LoadingState />}
+			{metrics?.length === 0 && <EmptyState message={t("coach.physical.fitness.empty")} />}
 			{metrics && metric && player && (
 				<>
 					<ChipGroup

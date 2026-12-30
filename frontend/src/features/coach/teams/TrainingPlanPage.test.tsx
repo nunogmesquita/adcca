@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExerciseContent } from "@/api/coachLibrary";
 import type { UtPlan } from "@/api/coachPlans";
 import { ApiError } from "@/api/http";
+import { exerciseContent } from "../library/exerciseFixtures";
 import { TeamProvider } from "./TeamContext";
 import { TrainingPlanPage } from "./TrainingPlanPage";
 
@@ -43,30 +44,19 @@ vi.mock("@/api/coachLibrary", async (original) => ({
 	...library,
 }));
 vi.mock("../hooks/useTeamCalendar", () => calendar);
-const pdf = vi.hoisted(() => ({ downloadPdf: vi.fn(), sessionSheet: vi.fn() }));
-vi.mock("../print/a4Output", () => ({ downloadPdf: pdf.downloadPdf, printPdf: vi.fn() }));
+const pdf = vi.hoisted(() => ({ downloadBlob: vi.fn(), sessionSheet: vi.fn() }));
+vi.mock("@/utils/pdfUtils", async (original) => ({
+	...(await original<typeof import("@/utils/pdfUtils")>()),
+	downloadBlob: pdf.downloadBlob,
+}));
 vi.mock("../print/a4Assets", () => ({ a4Assets: async () => ({}) }));
 vi.mock("../print/pdfSheet", () => ({
 	pdfSheet: async () => ({ blob: () => new Blob(["pdf"]) }),
 }));
 vi.mock("../print/sessionSheet", () => ({ sessionSheet: pdf.sessionSheet }));
 
-const content = (over: Partial<ExerciseContent> = {}): ExerciseContent => ({
-	name: "Rondo",
-	part: "INITIAL",
-	form: null,
-	space: null,
-	players: 6,
-	constraints: null,
-	objectives: null,
-	description: "Como se joga",
-	durationSeconds: 600,
-	repetitions: 2,
-	restSeconds: null,
-	diagramDocumentId: null,
-	diagramUrl: null,
-	...over,
-});
+const content = (over: Partial<ExerciseContent> = {}) =>
+	exerciseContent({ name: "Rondo", description: "Como se joga", ...over });
 
 const plan = (over: Partial<UtPlan> = {}): UtPlan => ({
 	exists: true,
@@ -193,8 +183,8 @@ describe("TrainingPlanPage", () => {
 		});
 		show();
 		await userEvent.click(await screen.findByRole("button", { name: "Descarregar" }));
-		await waitFor(() => expect(pdf.downloadPdf).toHaveBeenCalled());
-		expect(pdf.downloadPdf.mock.calls[0]?.[1]).toBe("ut-12.pdf");
+		await waitFor(() => expect(pdf.downloadBlob).toHaveBeenCalled());
+		expect(pdf.downloadBlob.mock.calls[0]?.[1]).toBe("ut-12.pdf");
 		expect(pdf.sessionSheet.mock.calls[0]?.[2]).toEqual({ diagrams: true });
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});

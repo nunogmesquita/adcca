@@ -224,10 +224,7 @@ class CancelledEnrollmentSettlementIT : IntegrationTestBase() {
 
     @Test
     fun `awaiting settlement lists only this season's unsettled cancellations with invoices to settle`() {
-        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
-        val season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }
-        season.isActive = true
-        seasonRepository.saveAndFlush(season)
+        seasonRepository.saveAndFlush(Season(name = "2026/2027", isActive = true))
         val open = cancelledEnrollment()
         val settled = cancelledEnrollment().also { it.enrollment.billingSettledAt = Instant.now(); enrollmentRepository.saveAndFlush(it.enrollment) }
 

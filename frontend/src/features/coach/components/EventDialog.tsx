@@ -12,11 +12,13 @@ import type { TeamCompetition } from "@/api/coachTeams";
 import { CheckboxField } from "@/components/form/CheckboxField";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
+import { TextAreaField } from "@/components/form/TextAreaField";
 import { Icon } from "@/components/ui";
-import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { FormDialog } from "@/components/ui/FormDialog";
+import { useQuestion } from "@/hooks/useQuestion";
 import { t } from "@/i18n";
+import { validationMessages } from "@/utils/validation";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
 import { eventTypeLabel } from "../calendar/eventStyle";
 import {
@@ -28,6 +30,7 @@ import {
 } from "../calendar/gameForm";
 import { DeleteEventConfirm } from "./DeleteEventConfirm";
 import { GameFields } from "./GameFields";
+import { type Repeat, RepeatWeekly, repeatProblem } from "./RepeatWeekly";
 import { SeriesScopeDialog } from "./SeriesScopeDialog";
 
 const TITLE_MAX = 120;
@@ -107,50 +110,29 @@ export function EventDialog({
 	const [game, setGame] = useState<GameForm>(() =>
 		event?.game ? toGameForm(event.game) : emptyGameForm(defaults.competitionId ?? ""),
 	);
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const [confirmingDelete, setConfirmingDelete] = useState(false);
-	const [repeat, setRepeat] = useState(false);
-	const [until, setUntil] = useState(defaults.repeatUntil ?? "");
-	/** A change to a weekly event, waiting for the coach to say which events it reaches. */
-	const [pending, setPending] = useState<TeamEventInput | null>(null);
+	const [repeat, setRepeat] = useState<Repeat>({ on: false, until: defaults.repeatUntil ?? "" });
+	/** Which events of its weekly series a change, or the deletion, reaches; null for neither. */
+	const change = useQuestion<TeamEvent, SeriesScope | null>();
+	const deletion = useQuestion<TeamEvent, SeriesScope | null>();
 
 	// A game only has a start time.
 	const isGame = type === "GAME";
 	// Only a new event other than a game can repeat; one already in a series is changed through it.
-	const repeating = !event && !isGame && repeat;
-	const inSeries = Boolean(event?.seriesId) && !isGame;
+	const canRepeat = !event && !isGame;
+	const cantRepeat = canRepeat ? repeatProblem(repeat, date) : null;
 	const endsBeforeStart = !isGame && start !== "" && end !== "" && end <= start;
-	const untilBeforeDate = repeating && until !== "" && date !== "" && until < date;
 	const incomplete =
 		date === "" ||
-		(repeating && until === "") ||
+		cantRepeat === "missing" ||
 		(start === "" && !(isGame && timeTbd)) ||
 		(!isGame && end === "") ||
 		(isGame && gameProblem(game, setScores) !== null);
-
-	const run = async (action: () => Promise<void>) => {
-		setSaving(true);
-		setError(null);
-		try {
-			await action();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
-			setConfirmingDelete(false);
-			setPending(null);
-		} finally {
-			setSaving(false);
-		}
-	};
 
 	/** A friendly belongs to no competition. */
 	const gameToSave = (): GameForm =>
 		game.official ? game : { ...game, competitionId: "", competition: "", serie: "", round: "" };
 
-	const submit = (e: React.SyntheticEvent) => {
-		e.preventDefault();
-		setTried(true);
-		if (incomplete || endsBeforeStart || untilBeforeDate) return;
+	const save = async () => {
 		// A game's end and place are worked out by the server from its sport and home or away.
 		const startsAt = lisbonInstant(date, isGame && timeTbd ? TBD_TIME : start);
 		const input: TeamEventInput = {
@@ -162,10 +144,16 @@ export function EventDialog({
 			notes: notes.trim() || null,
 			version: event?.version,
 			...(isGame ? { timeTbd, game: toGameDetails(gameToSave(), setScores) } : {}),
-			...(repeating ? { repeatWeeklyUntil: until } : {}),
+			...(canRepeat && repeat.on ? { repeatWeeklyUntil: repeat.until } : {}),
 		};
-		if (inSeries) setPending(input);
-		else void run(() => onSave(input));
+		if (!event?.seriesId || isGame) return onSave(input);
+		const scope = await change.ask(event);
+		if (scope) await onSave({ ...input, scope });
+	};
+
+	const remove = async (existing: TeamEvent) => {
+		const scope = await deletion.ask(existing);
+		if (scope) await onDelete?.(scope);
 	};
 
 	const whenAndWhere = (
@@ -202,30 +190,7 @@ export function EventDialog({
 					{t("coach.calendar.eventEndBeforeStart")}
 				</p>
 			)}
-			{!event && !isGame && (
-				<>
-					<CheckboxField
-						label={t("coach.calendar.repeatWeekly")}
-						checked={repeat}
-						onChange={setRepeat}
-					/>
-					{repeat && (
-						<Field
-							label={t("coach.calendar.repeatUntil")}
-							type="date"
-							value={until}
-							min={date}
-							onChange={setUntil}
-							required
-						/>
-					)}
-					{untilBeforeDate && (
-						<p role="alert" className="text-xs text-status-danger-text">
-							{t("coach.calendar.repeatUntilBefore")}
-						</p>
-					)}
-				</>
-			)}
+			{canRepeat && <RepeatWeekly repeat={repeat} date={date} onChange={setRepeat} />}
 			{isGame ? (
 				<CheckboxField label={t("games.timeTbd")} checked={timeTbd} onChange={setTimeTbd} />
 			) : (
@@ -240,145 +205,128 @@ export function EventDialog({
 	);
 
 	return (
-		<Dialog
-			open
-			onClose={onClose}
-			title={event ? t("coach.calendar.eventEdit") : (newTitle ?? t("coach.calendar.eventNew"))}
-			maxWidth="max-w-lg"
-		>
-			<form onSubmit={submit} className="space-y-3">
-				{error && <Alert>{error}</Alert>}
-				{event?.updatedByName && (
-					<p className="text-xs text-text-light">
-						{t("games.editedBy", { name: event.updatedByName })}
-					</p>
-				)}
-				{/* One kind on offer needs no choice. */}
-				{(eventTypes.length > 1 || !eventTypes.includes(type)) && (
-					<SelectField
-						label={t("coach.calendar.eventKind")}
-						value={type}
-						onChange={(v) => setType(v as TeamEventType)}
-						options={(eventTypes.includes(type) ? eventTypes : [type, ...eventTypes]).map(
-							(value) => ({
-								value,
-								label: eventTypeLabel(value),
-							}),
-						)}
-					/>
-				)}
-				{isGame ? (
-					<GameFields
-						value={game}
-						onChange={setGame}
-						live={liveGame}
-						showStatus={Boolean(event?.game)}
-						competitions={competitions}
-						showProblems={tried}
-					>
-						{whenAndWhere}
-					</GameFields>
-				) : (
-					<>
-						<Field
-							label={t("coach.calendar.eventTitle")}
-							value={title}
-							onChange={setTitle}
-							maxLength={TITLE_MAX}
-							placeholder={t("coach.calendar.eventTitlePlaceholder")}
-						/>
-						{whenAndWhere}
-					</>
-				)}
-				<label className="block">
-					<span className="text-label mb-1 block text-on-surface-variant">
-						{t("coach.calendar.eventNotes")}
-					</span>
-					<textarea
-						value={notes}
-						maxLength={NOTES_MAX}
-						rows={3}
-						onChange={(e) => setNotes(e.target.value)}
-						className="form-input resize-y"
-					/>
-				</label>
-				{event && event.type === "TRAINING" && (planHref || attendanceHref) && (
-					<div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-						{planHref && (
-							<Link
-								to={planHref}
-								onClick={onClose}
-								className="flex min-h-11 items-center justify-center gap-2 border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
-							>
-								<Icon name="edit_note" size={18} />
-								{t("coach.plan.open")}
-							</Link>
-						)}
-						{attendanceHref && (
-							<Link
-								to={attendanceHref}
-								onClick={onClose}
-								className="flex min-h-11 items-center justify-center gap-2 border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
-							>
-								<Icon name="fact_check" size={18} />
-								{t("coach.attendance.openSheet")}
-							</Link>
-						)}
-					</div>
-				)}
-				{event && event.type === "GAME" && liveHref && (
-					<Link
-						to={liveHref}
-						onClick={onClose}
-						className="flex min-h-11 items-center justify-center gap-2 border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
-					>
-						<Icon name="play_circle" size={18} />
-						{t("coach.games.openLive")}
-					</Link>
-				)}
-				<DialogFooter>
-					{event && onDelete && (
-						<Button
-							type="button"
-							variant="danger"
-							onClick={() => setConfirmingDelete(true)}
-							className="sm:mr-auto"
-						>
+		<>
+			<FormDialog
+				title={event ? t("coach.calendar.eventEdit") : (newTitle ?? t("coach.calendar.eventNew"))}
+				submitLabel={t("coach.calendar.eventSave")}
+				submitDisabled={endsBeforeStart || cantRepeat === "before" || (incomplete && !isGame)}
+				check={() => {
+					setTried(true);
+					return incomplete ? validationMessages.formHasErrors : null;
+				}}
+				onSubmit={save}
+				onClose={onClose}
+				footerStart={
+					event &&
+					onDelete &&
+					((run) => (
+						<Button variant="danger" onClick={() => run(() => remove(event))}>
 							{t("coach.calendar.eventDelete")}
 						</Button>
+					))
+				}
+			>
+				<div className="space-y-3">
+					{event?.updatedByName && (
+						<p className="text-xs text-text-light">
+							{t("games.editedBy", { name: event.updatedByName })}
+						</p>
 					)}
-					<Button type="button" variant="outline" onClick={onClose}>
-						{t("common.cancel")}
-					</Button>
-					<Button
-						type="submit"
-						loading={saving}
-						loadingText={t("common.saving")}
-						disabled={saving || endsBeforeStart || untilBeforeDate || (incomplete && !isGame)}
-					>
-						{t("coach.calendar.eventSave")}
-					</Button>
-				</DialogFooter>
-			</form>
-
-			{event && onDelete && confirmingDelete && (
+					{/* One kind on offer needs no choice. */}
+					{(eventTypes.length > 1 || !eventTypes.includes(type)) && (
+						<SelectField
+							label={t("coach.calendar.eventKind")}
+							value={type}
+							onChange={(v) => setType(v as TeamEventType)}
+							options={(eventTypes.includes(type) ? eventTypes : [type, ...eventTypes]).map(
+								(value) => ({
+									value,
+									label: eventTypeLabel(value),
+								}),
+							)}
+						/>
+					)}
+					{isGame ? (
+						<GameFields
+							value={game}
+							onChange={setGame}
+							live={liveGame}
+							showStatus={Boolean(event?.game)}
+							competitions={competitions}
+							showProblems={tried}
+						>
+							{whenAndWhere}
+						</GameFields>
+					) : (
+						<>
+							<Field
+								label={t("coach.calendar.eventTitle")}
+								value={title}
+								onChange={setTitle}
+								maxLength={TITLE_MAX}
+								placeholder={t("coach.calendar.eventTitlePlaceholder")}
+							/>
+							{whenAndWhere}
+						</>
+					)}
+					<TextAreaField
+						label={t("coach.calendar.eventNotes")}
+						value={notes}
+						maxLength={NOTES_MAX}
+						onChange={setNotes}
+					/>
+					{event && event.type === "TRAINING" && (planHref || attendanceHref) && (
+						<div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+							{planHref && (
+								<Link
+									to={planHref}
+									onClick={onClose}
+									className="flex min-h-11 items-center justify-center gap-2 border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
+								>
+									<Icon name="edit_note" size={18} />
+									{t("coach.plan.open")}
+								</Link>
+							)}
+							{attendanceHref && (
+								<Link
+									to={attendanceHref}
+									onClick={onClose}
+									className="flex min-h-11 items-center justify-center gap-2 border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
+								>
+									<Icon name="fact_check" size={18} />
+									{t("coach.attendance.openSheet")}
+								</Link>
+							)}
+						</div>
+					)}
+					{event && event.type === "GAME" && liveHref && (
+						<Link
+							to={liveHref}
+							onClick={onClose}
+							className="flex min-h-11 items-center justify-center gap-2 border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
+						>
+							<Icon name="play_circle" size={18} />
+							{t("coach.games.openLive")}
+						</Link>
+					)}
+				</div>
+			</FormDialog>
+			{deletion.asked && (
 				<DeleteEventConfirm
-					event={event}
+					event={deletion.asked}
 					loadAtStake={loadAtStake}
-					loading={saving}
-					onConfirm={(scope) => void run(() => onDelete(scope))}
-					onCancel={() => setConfirmingDelete(false)}
+					onConfirm={deletion.answer}
+					onCancel={() => deletion.answer(null)}
 				/>
 			)}
-			{pending && (
+			{change.asked && (
 				<SeriesScopeDialog
 					title={t("coach.calendar.seriesSaveTitle")}
 					message={t("coach.calendar.seriesSaveMessage")}
-					loading={saving}
-					onPick={(scope) => void run(() => onSave({ ...pending, scope }))}
-					onCancel={() => setPending(null)}
+					onPick={change.answer}
+					onCancel={() => change.answer(null)}
 				/>
 			)}
-		</Dialog>
+		</>
 	);
 }

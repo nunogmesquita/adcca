@@ -1,10 +1,10 @@
-import type React from "react";
 import { useState } from "react";
 import type { AssociationSettings } from "@/api/settings";
+import { CheckboxField } from "@/components/form/CheckboxField";
 import { NumberInput } from "@/components/form/NumberInput";
-import { Button, Dialog, DialogFooter, InfoTip } from "@/components/ui";
-import { Alert } from "@/components/ui/Alert";
+import { Button, FormDialog, InfoTip } from "@/components/ui";
 import { t } from "@/i18n";
+import { SettingsCard, type SettingsSectionProps } from "./SettingsCard";
 
 const PAIRS: { key: keyof AssociationSettings; label: string }[] = [
 	{ key: "siblingMultiActivityCumulative", label: t("admin.settings.discounts.pairSiblingMulti") },
@@ -24,21 +24,7 @@ const PAIRS: { key: keyof AssociationSettings; label: string }[] = [
 	},
 ];
 
-interface DiscountsSectionProps {
-	form: AssociationSettings;
-	onChange: (form: AssociationSettings) => void;
-	onSave: (e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) => void;
-	loading: boolean;
-	message: { ok: boolean; text: string } | null;
-}
-
-export function DiscountsSection({
-	form,
-	onChange,
-	onSave,
-	loading,
-	message,
-}: Readonly<DiscountsSectionProps>) {
+export function DiscountsSection({ form, onChange, ...save }: SettingsSectionProps) {
 	const [showCumulativeDialog, setShowCumulativeDialog] = useState(false);
 
 	function setField<K extends keyof AssociationSettings>(key: K, value: AssociationSettings[K]) {
@@ -58,11 +44,8 @@ export function DiscountsSection({
 	}
 
 	return (
-		<section className="flex h-full flex-col rounded-xl border border-border bg-surface p-6 shadow-sm">
-			<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
-				{t("admin.settings.discounts.title")}
-			</h2>
-			<form onSubmit={onSave} className="flex flex-1 flex-col">
+		<>
+			<SettingsCard title={t("admin.settings.discounts.title")} {...save}>
 				<div className="space-y-4">
 					<PercentField
 						id="sibling-discount"
@@ -120,27 +103,20 @@ export function DiscountsSection({
 							</Button>
 						)}
 					</div>
-
-					{message && <Alert tone={message.ok ? "success" : "danger"}>{message.text}</Alert>}
 				</div>
+			</SettingsCard>
 
-				<div className="mt-auto pt-4">
-					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
-						{t("common.save")}
-					</Button>
-				</div>
-			</form>
-
-			<CumulativeDialog
-				open={showCumulativeDialog}
-				form={form}
-				onConfirm={(updated) => {
-					onChange(updated);
-					setShowCumulativeDialog(false);
-				}}
-				onClose={() => setShowCumulativeDialog(false)}
-			/>
-		</section>
+			{showCumulativeDialog && (
+				<CumulativeDialog
+					form={form}
+					onConfirm={(updated) => {
+						onChange(updated);
+						setShowCumulativeDialog(false);
+					}}
+					onClose={() => setShowCumulativeDialog(false)}
+				/>
+			)}
+		</>
 	);
 }
 
@@ -169,47 +145,33 @@ function PercentField({
 
 function CumulativeDialog({
 	form,
-	open,
 	onConfirm,
 	onClose,
 }: Readonly<{
 	form: AssociationSettings;
-	open: boolean;
 	onConfirm: (updated: AssociationSettings) => void;
 	onClose: () => void;
 }>) {
-	const [local, setLocal] = useState({ ...form });
-	function toggle(key: keyof AssociationSettings) {
-		setLocal((prev) => ({ ...prev, [key]: !prev[key] }));
-	}
+	const [local, setLocal] = useState(form);
 
 	return (
-		<Dialog
-			open={open}
-			onClose={onClose}
+		<FormDialog
 			title={t("admin.settings.discounts.cumulativeDialogTitle")}
 			description={t("admin.settings.discounts.cumulativeDialogDesc")}
 			maxWidth="max-w-sm"
+			submitLabel={t("common.confirm")}
+			onSubmit={() => onConfirm(local)}
+			onClose={onClose}
 		>
-			<div className="space-y-3">
-				{PAIRS.map((p) => (
-					<label key={p.key} className="flex cursor-pointer items-center gap-3">
-						<input
-							type="checkbox"
-							checked={!!local[p.key]}
-							onChange={() => toggle(p.key)}
-							className="checkbox-primary"
-						/>
-						<span className="text-sm text-on-surface">{p.label}</span>
-					</label>
-				))}
-			</div>
-			<DialogFooter>
-				<Button variant="outline" onClick={onClose}>
-					{t("common.cancel")}
-				</Button>
-				<Button onClick={() => onConfirm(local)}>{t("common.confirm")}</Button>
-			</DialogFooter>
-		</Dialog>
+			{PAIRS.map(({ key, label }) => (
+				<CheckboxField
+					key={key}
+					label={label}
+					checked={Boolean(local[key])}
+					onChange={(on) => setLocal({ ...local, [key]: on })}
+					flush
+				/>
+			))}
+		</FormDialog>
 	);
 }

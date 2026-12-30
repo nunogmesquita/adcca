@@ -5,16 +5,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
-import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Coach
 import pt.adcca.model.Document
@@ -32,8 +25,6 @@ import pt.adcca.repository.TeamRepository
 /** The signed-in coach's own profile, over HTTP: first look, editing, finishing, documents. */
 class CoachProfileIT : IntegrationTestBase() {
 
-    @Autowired private lateinit var context: WebApplicationContext
-
     @Autowired private lateinit var coachRepository: CoachRepository
 
     @Autowired private lateinit var documentRepository: DocumentRepository
@@ -44,19 +35,10 @@ class CoachProfileIT : IntegrationTestBase() {
 
     @Autowired private lateinit var teamRepository: TeamRepository
 
-    private lateinit var mvc: MockMvc
     private lateinit var coach: Coach
-
-    // With Cognito off in tests, the coach is the first one with a cognito sub.
-    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
 
     @BeforeEach
     fun seed() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        coachRepository.findAll().forEach {
-            it.cognitoSub = null
-            coachRepository.save(it)
-        }
         coach = coachRepository.save(
             Coach(name = "Rita Costa", email = "rita-profile@adcca.pt").apply {
                 cognitoSub = "profile-coach-sub"
@@ -73,13 +55,12 @@ class CoachProfileIT : IntegrationTestBase() {
     """.trimIndent()
 
     @Test
-    fun `the first look shows a profile with what is missing and no pay or account fields`() {
+    fun `the first look shows an incomplete profile and no pay or account fields`() {
         mvc.get("/api/v1/coach/me") { with(coachJwt) }.andExpect {
             status { isOk() }
             jsonPath("$.fullName") { value("Rita Costa") }
             jsonPath("$.email") { value("rita-profile@adcca.pt") }
             jsonPath("$.profileComplete") { value(false) }
-            jsonPath("$.missingFields[0]") { value("phone") }
             jsonPath("$.monthlyPayment") { doesNotExist() }
             jsonPath("$.accountStatus") { doesNotExist() }
         }
@@ -123,7 +104,6 @@ class CoachProfileIT : IntegrationTestBase() {
             jsonPath("$.profession") { value("Professora") }
             jsonPath("$.uefaGrade") { value("B") }
             jsonPath("$.profileComplete") { value(false) }
-            jsonPath("$.missingFields.length()") { value(0) }
         }
         mvc.put("/api/v1/coach/me") {
             with(coachJwt)

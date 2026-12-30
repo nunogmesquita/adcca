@@ -87,7 +87,7 @@ describe("CoachLicenseFields", () => {
 		render(
 			<CoachLicenseFields
 				editing={false}
-				value={{ tptdNumber: "TPTD-9", tptdGrade: "GRAU_II", uefaGrade: "A" }}
+				value={{ tptdNumber: "TPTD-9", tptdGrade: "GRAU_II", tptdValidity: "", uefaGrade: "A" }}
 				onChange={() => {}}
 			/>,
 		);

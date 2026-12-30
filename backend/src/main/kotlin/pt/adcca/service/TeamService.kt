@@ -25,6 +25,8 @@ import pt.adcca.model.enums.StaffFunction
 import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.findActiveName
+import pt.adcca.repository.requireWithDetails
 import pt.adcca.service.gallery.GalleryService
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -103,8 +105,7 @@ class TeamService(
     }
 
     fun getTeamById(id: UUID): Team {
-        return teamRepository.findByIdWithDetails(id)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(id))
+        return teamRepository.requireWithDetails(id)
     }
 
     @Transactional
@@ -142,8 +143,7 @@ class TeamService(
         schedule: List<ScheduleSlotRequest>? = null,
         whatsappGroupLink: String? = null,
     ): Team {
-        val team = teamRepository.findByIdWithDetails(id)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(id))
+        val team = teamRepository.requireWithDetails(id)
 
         // Check for duplicate name within the same activity (excluding current team)
         if (name != team.name && teamRepository.existsByActivityIdAndName(
@@ -184,13 +184,9 @@ class TeamService(
     }
 
     @Transactional
-    fun addAthletes(teamId: UUID, athleteIds: List<UUID>, jerseyNumbers: Map<UUID, Int?>? = null): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+    fun addAthletes(teamId: UUID, athleteIds: List<UUID>): Team {
+        val team = teamRepository.requireWithDetails(teamId)
 
-        if (jerseyNumbers.orEmpty().values.any { it != null }) {
-            requireSportUses(team.activity.sport, jerseyNumbers = true)
-        }
         val newIds = athleteIds.filterNot {
             teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(teamId = teamId, athleteId = it)
         } // already assigned athletes are skipped
@@ -199,26 +195,13 @@ class TeamService(
         }
         requireEligible(enrollmentRepository, team, athletes)
 
-        for (athlete in athletes) {
-            val athleteId = athlete.id!!
-            val jerseyNumber = jerseyNumbers?.get(athleteId)
-
-            val teamAthlete = TeamAthlete(
-                id = TeamAthleteId(teamId = teamId, athleteId = athleteId),
-                team = team,
-                athlete = athlete,
-                jerseyNumber = jerseyNumber,
-            )
-            team.teamAthletes.add(teamAthlete)
-        }
-
+        athletes.mapTo(team.teamAthletes) { TeamAthlete(TeamAthleteId(teamId, it.id!!), team, it) }
         return teamRepository.save(team)
     }
 
     @Transactional
     fun removeAthlete(teamId: UUID, athleteId: UUID) {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        val team = teamRepository.requireWithDetails(teamId)
 
         val removed = team.teamAthletes.removeIf { it.id.athleteId == athleteId }
         if (!removed) throw notMember(athleteRepository, team, athleteId)
@@ -249,9 +232,8 @@ class TeamService(
         position: PlayerPosition?,
         editPosition: Boolean = true,
     ): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        requireSportUses(team.activity.sport, jerseyNumber != null)
+        val team = teamRepository.requireWithDetails(teamId)
+        if (jerseyNumber != null) requireJerseyNumbers(team.activity.sport)
         if (editPosition && position != null && position !in TeamFeatures.of(team).positions) {
             throw BadRequestException(
                 Messages.ROSTER_POSITION_NOT_USED.format(team.activity.sport, team.activity.level),
@@ -268,15 +250,6 @@ class TeamService(
         entry.jerseyNumber = jerseyNumber
         if (editPosition) entry.position = position
         return teamRepository.save(team)
-    }
-
-    @Transactional
-    fun assignCoaches(teamId: UUID, coachIds: List<UUID>): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-
-        syncCoaches(team, resolveCoaches(coachIds))
-        return giveNewStaffAFunction(teamRepository.save(team))
     }
 
     /**
@@ -413,16 +386,12 @@ class TeamService(
 
         return teams.map { team ->
             val active = activeAthletes[team.activity.sport].orEmpty()
-            val ids = team.teamAthletes.mapNotNull { it.athlete.id }.filter { it in active }
-            team.toMyTeamResponse(competition = competitions[team.id], athleteIds = ids)
+            team.toMyTeamResponse(competitions[team.id], team.teamAthletes.count { it.athlete.id in active })
         }
     }
 
-    private fun getActiveSeasonName(): String {
-        val activeSeason = seasonRepository.findByIsActiveTrue()
-            .orElseThrow { NotFoundException(Messages.SEASON_NO_ACTIVE) }
-        return activeSeason.name
-    }
+    private fun getActiveSeasonName(): String =
+        seasonRepository.findActiveName() ?: throw NotFoundException(Messages.SEASON_NO_ACTIVE)
 
     private fun resolveCoaches(coachIds: List<UUID>?): List<pt.adcca.model.Coach> {
         if (coachIds.isNullOrEmpty()) return emptyList()
@@ -475,8 +444,8 @@ private fun requireEligible(enrollmentRepository: EnrollmentRepository, team: Te
     }
 }
 
-private fun requireSportUses(sport: String, jerseyNumbers: Boolean) {
-    if (jerseyNumbers && !SportRules.hasJerseyNumbers(sport)) {
+private fun requireJerseyNumbers(sport: String) {
+    if (!SportRules.hasJerseyNumbers(sport)) {
         throw BadRequestException(Messages.ROSTER_SPORT_NO_JERSEY_NUMBERS.format(sport))
     }
 }

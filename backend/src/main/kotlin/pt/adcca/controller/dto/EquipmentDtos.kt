@@ -12,6 +12,8 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.error.Messages
+import pt.adcca.model.EquipmentItem
+import pt.adcca.model.EquipmentOrder
 import pt.adcca.service.EquipmentOrderLineBuilder
 import pt.adcca.model.Activity
 import pt.adcca.model.EquipmentKitGroup
@@ -273,4 +275,54 @@ fun EquipmentKitGroup.toResponse(activities: List<Activity>) = KitGroupResponse(
     itemQuantities = itemQuantities.mapKeys { it.key.toString() },
     itemsTotal = activeItemsTotal(),
     activities = activities.map { KitActivityRef(it.id.toString(), "${it.sport} ${it.level}") },
+)
+
+/** [imageUrl] is the link to its photo. */
+fun EquipmentItem.toResponse(imageUrl: String?) = EquipmentItemResponse(
+    id = id.toString(),
+    name = name,
+    category = category,
+    sport = sport,
+    level = level,
+    price = price,
+    sortOrder = sortOrder,
+    imageUrl = imageUrl,
+    imageDocumentId = imageDocumentId?.toString(),
+    availableSizes = availableSizes,
+    active = active,
+)
+
+/** [imageUrls] are the links to the articles' photos, by article id. */
+fun EquipmentOrder.toResponse(imageUrls: Map<String, String?> = emptyMap()) = EquipmentOrderResponse(
+    id = id.toString(),
+    athleteId = athlete?.id?.toString(),
+    athleteName = athlete?.name,
+    parentId = parent?.id?.toString(),
+    parentName = parent?.name,
+    coachId = coach?.id?.toString(),
+    coachName = coach?.name,
+    recipientName = recipientName,
+    items = items.map {
+        OrderItemResponseDto(
+            it.itemId,
+            it.name,
+            it.quantity,
+            it.price,
+            it.size,
+            it.isKitItem,
+            it.kitGroup,
+            imageUrls[it.itemId],
+            it.delivered,
+            it.deliveredOn,
+        )
+    },
+    totalAmount = totalAmount,
+    billingMonth = billingMonth,
+    status = status.name,
+    paymentStatus = paymentStatus.name,
+    overrideAmount = overrideAmount,
+    overrideReason = overrideReason,
+    createdAt = createdAt?.toString(),
+    pickupEmailSentAt = pickupEmailSentAt?.toString(),
+    kits = kits.map { OrderKitResponse(it.group, it.quantity, it.price) },
 )

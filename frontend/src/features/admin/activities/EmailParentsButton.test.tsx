@@ -1,36 +1,23 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ActivityEnrolledAthlete } from "@/api/activities.ts";
+import { enrolledAthlete } from "./activityFixtures";
 import { EmailParentsButton } from "./EmailParentsButton";
 
 afterEach(cleanup);
-
-function athlete(overrides: Partial<ActivityEnrolledAthlete>): ActivityEnrolledAthlete {
-	return {
-		athleteId: overrides.athleteId ?? "a1",
-		athleteName: "Atleta",
-		birthDate: "2015-01-01",
-		gender: "M",
-		schoolYear: "ANO_4",
-		parentName: "Encarregado",
-		parentEmail: "parent@example.com",
-		enrollmentId: "e1",
-		enrollmentStatus: "ACTIVE",
-		suspended: false,
-		archived: false,
-		...overrides,
-	};
-}
 
 describe("EmailParentsButton", () => {
 	it("renders a mailto link with deduped ACTIVE parents as BCC", () => {
 		render(
 			<EmailParentsButton
 				athletes={[
-					athlete({ athleteId: "1", parentEmail: "a@x.pt" }),
-					athlete({ athleteId: "2", parentEmail: "b@x.pt" }),
-					athlete({ athleteId: "3", parentEmail: "w@x.pt", enrollmentStatus: "WAITLISTED" }),
+					enrolledAthlete({ athleteId: "1", parentEmail: "a@x.pt" }),
+					enrolledAthlete({ athleteId: "2", parentEmail: "b@x.pt" }),
+					enrolledAthlete({
+						athleteId: "3",
+						parentEmail: "w@x.pt",
+						enrollmentStatus: "WAITLISTED",
+					}),
 				]}
 				sport="Futsal"
 				level="Iniciados"
@@ -49,7 +36,7 @@ describe("EmailParentsButton", () => {
 
 		render(
 			<EmailParentsButton
-				athletes={[athlete({ parentEmail: "a@x.pt" })]}
+				athletes={[enrolledAthlete({ parentEmail: "a@x.pt" })]}
 				sport="Futsal"
 				level="Iniciados"
 			/>,
@@ -62,7 +49,7 @@ describe("EmailParentsButton", () => {
 	it("shows an empty-state message when there are no eligible recipients", () => {
 		render(
 			<EmailParentsButton
-				athletes={[athlete({ suspended: true })]}
+				athletes={[enrolledAthlete({ suspended: true })]}
 				sport="Futsal"
 				level="Iniciados"
 			/>,

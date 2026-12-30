@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
+import { fetchAdminActivities } from "@/api/activities";
 import {
 	activateSeason,
 	type CreateSeasonRequest,
 	createSeason,
 	deleteSeason,
-	fetchAdminActivities,
 	fetchSeasons,
 	type Season,
-} from "@/api/admin";
+} from "@/api/seasons";
 import { Badge, Button, ConfirmDialog } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { nextSeason } from "../nextSeason";
 
 /** The two titles share a line on a wide card, so they share a style too. */
@@ -74,7 +75,7 @@ export function SeasonsSection() {
 		} catch (e) {
 			setMsg({
 				ok: false,
-				text: e instanceof Error ? e.message : t("admin.settings.errorCreateSeason"),
+				text: errorMessage(e, t("admin.settings.errorCreateSeason")),
 			});
 		}
 		setLoading(false);
@@ -100,7 +101,7 @@ export function SeasonsSection() {
 				text: t("admin.settings.seasons.deleteSuccess", { name: confirmDelete.name }),
 			});
 		} catch (e) {
-			setMsg({ ok: false, text: e instanceof Error ? e.message : t("admin.settings.errorDelete") });
+			setMsg({ ok: false, text: errorMessage(e, t("admin.settings.errorDelete")) });
 		}
 		setDeleteLoading(false);
 		setConfirmDelete(null);
@@ -119,7 +120,7 @@ export function SeasonsSection() {
 		} catch (e) {
 			setMsg({
 				ok: false,
-				text: e instanceof Error ? e.message : t("admin.settings.errorGeneric"),
+				text: errorMessage(e, t("admin.settings.errorGeneric")),
 			});
 		}
 	}
@@ -272,7 +273,6 @@ export function SeasonsSection() {
 						: t("admin.settings.seasons.deleteConfirmMsg", { name: confirmDelete?.name ?? "" })
 				}
 				confirmLabel={t("common.delete")}
-				variant="danger"
 				loading={deleteLoading || (confirmDelete !== null && deleteActivities === null)}
 				onConfirm={handleDelete}
 				onCancel={() => setConfirmDelete(null)}

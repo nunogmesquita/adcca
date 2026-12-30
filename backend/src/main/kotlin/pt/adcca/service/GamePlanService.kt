@@ -19,7 +19,7 @@ import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.GamePlanRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamPlaybookRepository
-import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.requireOfTeam
 
 /**
  * A futsal game's plan: a note on the opponent and moves from the caderno, each with a note. From the
@@ -29,7 +29,6 @@ import pt.adcca.repository.TeamRepository
 @Service
 class GamePlanService(
     private val coachTeamAccess: CoachTeamAccess,
-    private val teamRepository: TeamRepository,
     private val eventRepository: TeamEventRepository,
     private val repository: GamePlanRepository,
     private val playbookRepository: TeamPlaybookRepository,
@@ -51,7 +50,7 @@ class GamePlanService(
         if (existing != null && existing.version != request.version) throw ConflictException(Messages.GAME_PLAN_STALE)
         val plan = existing ?: GamePlan(eventId)
         val frozen = existing?.moves.orEmpty().associate { it.moveId to it.frozen }
-        plan.opponentNote = text(request.opponentNote, MAX_OPPONENT, "adversário")
+        plan.opponentNote = limitedText(request.opponentNote, MAX_OPPONENT, invalid("adversário"))
         plan.moves = checkedMoves(request).map { it.copy(frozen = frozen[it.moveId]) }
         plan.updatedBy = coachId
         freezeIfStarted(plan, event)
@@ -81,7 +80,7 @@ class GamePlanService(
         val ids = moves.map { it.moveId ?: throw BadRequestException(invalid("jogadas")) }
         if (ids.size > MAX_MOVES || ids.toSet().size != ids.size) throw BadRequestException(invalid("jogadas"))
         if (moveService.contents(ids).size != ids.size) throw BadRequestException(invalid("jogadas"))
-        return moves.map { GamePlanMove(it.moveId, text(it.note, MAX_NOTE, "nota")) }
+        return moves.map { GamePlanMove(it.moveId, limitedText(it.note, MAX_NOTE, invalid("nota"))) }
     }
 
     private fun response(teamId: UUID, plan: GamePlan?): GamePlanResponse {
@@ -105,20 +104,10 @@ class GamePlanService(
     }
 
     private fun futsalGame(teamId: UUID, eventId: UUID, coachId: UUID, access: TeamAccess): TeamEvent {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.requireFeature(team, coachId, Feature.PLAYBOOK, access)
-        val event = eventRepository.findById(eventId).orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }
-        if (event.teamId != teamId || event.type != TeamEventType.GAME) {
-            throw NotFoundException(Messages.EVENT_NOT_FOUND)
-        }
+        coachTeamAccess.open(teamId, coachId, access, Feature.PLAYBOOK)
+        val event = eventRepository.requireOfTeam(teamId, eventId)
+        if (event.type != TeamEventType.GAME) throw NotFoundException(Messages.EVENT_NOT_FOUND)
         return event
-    }
-
-    private fun text(value: String?, max: Int, field: String): String? {
-        val trimmed = value?.trim()?.ifBlank { null }
-        if (trimmed != null && trimmed.length > max) throw BadRequestException(invalid(field))
-        return trimmed
     }
 
     private fun invalid(field: String) = Messages.GAME_PLAN_INVALID.format(field)

@@ -1,9 +1,10 @@
 import { useMemo } from "react";
-import { fetchAdminActivities, fetchAdminEnrollments } from "@/api/admin.ts";
+import { fetchAdminActivities } from "@/api/activities";
 import { fetchAdminNotifications } from "@/api/adminNotifications";
 import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { fetchCoaches } from "@/api/coaches";
 import { fetchFinancialDashboard } from "@/api/dashboard";
+import { fetchAdminEnrollments } from "@/api/enrollments";
 import { useAuth } from "@/auth/AuthContext";
 import { FestiveGreeting } from "@/components/festive";
 import { PageHeader, type PanelStatus } from "@/components/ui";
@@ -25,13 +26,13 @@ import {
 	upcomingBirthdays,
 } from "@/features/admin/dashboard/dashboardData";
 import { EnrollmentTrendPanel } from "@/features/admin/dashboard/EnrollmentTrendPanel";
-import { longDate } from "@/features/admin/dashboard/format";
 import { KeyNumbers } from "@/features/admin/dashboard/KeyNumbers";
 import { TodayPanel } from "@/features/admin/dashboard/TodayPanel";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { useAsync } from "@/hooks/useAsync";
 import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
+import { dayHeading, toIsoDate } from "@/utils/dateUtils";
 import { shortName } from "@/utils/shortName";
 
 interface Roster {
@@ -120,7 +121,7 @@ export function AdminDashboard() {
 						? t("admin.dashboard.titleWithSeason", { season: activeSeason })
 						: t("admin.dashboard.title")
 				}
-				subtitle={longDate(today)}
+				subtitle={dayHeading(toIsoDate(today))}
 			/>
 			<FestiveGreeting festivity={festivity} name={user?.name} className="mt-3" />
 

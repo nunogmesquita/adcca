@@ -1,10 +1,11 @@
 import { Link } from "react-router";
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import { t } from "@/i18n";
+import { dayTitle } from "@/utils/dateUtils";
 import { STATE_CLASSES } from "../attendance/trainingStyle";
 import { trainingDay, trainingState } from "../attendance/trainings";
 import { monthGrid } from "../calendar/calendarDates";
-import { blackoutsOn, dayTitle } from "./CalendarAgenda";
+import { blackoutsOn } from "./CalendarAgenda";
 import { WEEKDAYS_SHORT } from "./DayNumber";
 
 interface TrainingMonthProps {

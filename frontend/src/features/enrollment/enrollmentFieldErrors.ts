@@ -1,9 +1,9 @@
 import type { FieldErrorItem } from "@/components/form";
 import { t } from "@/i18n";
-import type { NavigableStep } from "./enrollment.navigation";
+import type { EnrollmentStep } from "./enrollmentSteps";
 
 /** The label and owning step of each field the server validates, so "Corrigir" can take the parent there. */
-const FIELDS: Record<string, { label: () => string; step: NavigableStep }> = {
+const FIELDS: Record<string, { label: () => string; step: EnrollmentStep }> = {
 	"athlete.birthDate": {
 		label: () => t("enrollment.stepSummary.fields.athleteBirthDate"),
 		step: "activities",
@@ -63,7 +63,7 @@ const FIELDS: Record<string, { label: () => string; step: NavigableStep }> = {
 /** Turns the server's field errors into list items with friendly labels and links to their step. */
 export function toFieldErrorItems(
 	fieldErrors: Record<string, string>,
-	goToStep: (step: NavigableStep) => void,
+	goToStep: (step: EnrollmentStep) => void,
 ): FieldErrorItem[] {
 	return Object.entries(fieldErrors).map(([field, message]) => {
 		// Selection errors arrive indexed (selections[0].level); they all belong to the activities step.

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useRef } from "react";
 import { type Coach, fetchCoaches } from "@/api/coaches";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { t } from "@/i18n";
@@ -11,38 +11,32 @@ interface CoachTypeaheadProps {
 	onClear?: () => void;
 }
 
-function toItem(coach: Coach): TypeaheadItem {
+function toItem({ id, name, email, photoUrl }: Coach): TypeaheadItem {
 	return {
-		id: coach.id,
-		label: coach.name,
-		sublabel: coach.email ?? undefined,
-		avatar: { initial: initials(coach.name), photoUrl: coach.photoUrl },
-		data: coach,
+		id,
+		label: name,
+		sublabel: email ?? undefined,
+		avatar: { initial: initials(name), photoUrl },
 	};
 }
 
 /** Finds an active coach or staff member. The list is short, so it is filtered here. */
-export function CoachTypeahead({ onSelect, value, onClear }: Readonly<CoachTypeaheadProps>) {
-	const coaches = useRef<Promise<Coach[]> | null>(null);
+export function CoachTypeahead(field: Readonly<CoachTypeaheadProps>) {
+	const coaches = useRef<Coach[] | null>(null);
 
-	const handleSearch = useCallback(async (query: string): Promise<TypeaheadItem[]> => {
-		coaches.current ??= fetchCoaches();
-		return (await coaches.current)
-			.filter((c) => c.active && matchesSearch(query, c.fullName, c.name))
-			.map(toItem);
-	}, []);
+	async function search(query: string) {
+		coaches.current ??= await fetchCoaches();
+		return coaches.current.filter((c) => c.active && matchesSearch(query, c.fullName, c.name));
+	}
 
 	return (
 		<Typeahead
 			placeholder={t("coachSearch.placeholder")}
-			onSearch={handleSearch}
-			onSelect={(item) => onSelect(item.data as Coach)}
 			noResultsText={t("coachSearch.noResults")}
-			loadingText={t("coachSearch.loading")}
 			minChars={2}
-			value={value ? toItem(value) : null}
-			onClear={onClear}
-			clearLabel={t("coachSearch.clear")}
+			onSearch={search}
+			toItem={toItem}
+			{...field}
 		/>
 	);
 }

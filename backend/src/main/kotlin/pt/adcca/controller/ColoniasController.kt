@@ -17,11 +17,10 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.ColoniasEditionResponse
 import pt.adcca.controller.dto.ColoniasEnrollmentResponse
-import pt.adcca.controller.dto.CreateColoniasEditionRequest
 import pt.adcca.controller.dto.CreateColoniasEnrollmentRequest
 import pt.adcca.controller.dto.PublicColoniasEnrollmentRequest
 import pt.adcca.controller.dto.PublicEditionEnrollmentResponse
-import pt.adcca.controller.dto.UpdateColoniasEditionRequest
+import pt.adcca.controller.dto.SaveColoniasEditionRequest
 import pt.adcca.controller.dto.UpdateColoniasEnrollmentRequest
 import pt.adcca.model.ColoniasEdition
 import pt.adcca.model.ColoniasEnrollment
@@ -29,6 +28,7 @@ import pt.adcca.service.ColoniasEditionService
 import pt.adcca.service.ColoniasEnrollmentService
 import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.PublicSubmitterResolver
+import pt.adcca.service.trimToNull
 
 @RestController
 @RequestMapping("/api/v1")
@@ -59,7 +59,7 @@ class ColoniasController(
     @PostMapping("/admin/colonias/editions")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    fun createEdition(@Valid @RequestBody request: CreateColoniasEditionRequest): ColoniasEditionResponse {
+    fun createEdition(@Valid @RequestBody request: SaveColoniasEditionRequest): ColoniasEditionResponse {
         val edition = editionService.createEdition(
             ColoniasEdition(
                 name = request.name.trim(),
@@ -69,7 +69,7 @@ class ColoniasController(
                 price = request.price,
                 maxCapacity = request.maxCapacity,
                 waitlistEnabled = request.waitlistEnabled ?: false,
-                observations = request.observations?.trim()?.ifBlank { null },
+                observations = request.observations.trimToNull(),
                 isOpen = true,
             ),
         )
@@ -80,7 +80,7 @@ class ColoniasController(
     @Transactional
     fun updateEdition(
         @PathVariable id: UUID,
-        @Valid @RequestBody request: UpdateColoniasEditionRequest,
+        @Valid @RequestBody request: SaveColoniasEditionRequest,
     ): ColoniasEditionResponse {
         val edition = editionService.updateEdition(
             editionId = id,
@@ -197,7 +197,7 @@ class ColoniasController(
     private fun enrollFromRequest(request: CreateColoniasEnrollmentRequest): ColoniasEnrollmentResponse {
         val enrollment = enrollmentService.enroll(
             editionId = UUID.fromString(request.editionId),
-            parentId = UUID.fromString(request.parentId),
+            parentId = request.parentId?.let { UUID.fromString(it) },
             athleteId = request.athleteId?.let { UUID.fromString(it) },
             childName = request.childName,
             childBirthDate = request.childBirthDate,

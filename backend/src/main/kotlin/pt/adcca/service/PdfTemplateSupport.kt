@@ -7,31 +7,36 @@ import java.util.Base64
 import org.slf4j.LoggerFactory
 import org.springframework.core.io.ClassPathResource
 import org.xhtmlrenderer.pdf.ITextRenderer
+import pt.adcca.config.AssociationProperties
 import pt.adcca.model.InvoiceLineItem
+import pt.adcca.model.Parent
 
 /**
- * Helpers shared by the receipt and the payment note: both are the same document layout filled
- * from an XHTML template and rendered by Flying Saucer.
+ * What every PDF shares: an XHTML template from the classpath with the association's crest, rendered by
+ * Flying Saucer. The receipt and the payment note also share their layout.
  */
 internal object PdfTemplateSupport {
 
     private val log = LoggerFactory.getLogger(PdfTemplateSupport::class.java)
 
+    private const val CREST_PATH = "receipt/logo-adcca.png"
     private const val HUNDRED = 100
     private val ONE_HUNDRED = BigDecimal(HUNDRED)
 
+    /** The template at [path], with the association's crest in its header. */
     fun loadTemplate(path: String): String =
-        ClassPathResource(path).inputStream.use { it.readBytes().decodeToString() }
+        ClassPathResource(path).inputStream.use { it.readBytes().decodeToString() }.replace("{{logo_src}}", crest)
 
-    /** The association crest as a `data:` URI, so the renderer never does a file or network lookup. */
-    fun logoDataUri(path: String): String =
+    /** The crest as a `data:` URI, so the renderer never does a file or network lookup. */
+    private val crest: String by lazy {
         try {
-            val bytes = ClassPathResource(path).inputStream.use { it.readBytes() }
+            val bytes = ClassPathResource(CREST_PATH).inputStream.use { it.readBytes() }
             "data:image/png;base64,${Base64.getEncoder().encodeToString(bytes)}"
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            log.warn("Crest logo not found at {}: {}", path, e.message)
+            log.warn("Crest logo not found at {}: {}", CREST_PATH, e.message)
             ""
         }
+    }
 
     fun renderPdf(html: String): ByteArray {
         val renderer = ITextRenderer()
@@ -49,6 +54,16 @@ internal object PdfTemplateSupport {
         .replace("<", "&lt;")
         .replace(">", "&gt;")
         .replace("\"", "&quot;")
+
+    /** Fills in who issues a receipt or payment note and who pays it. */
+    fun String.withParties(association: AssociationProperties, payer: Parent): String = this
+        .replace("{{assoc_address}}", esc(association.address))
+        .replace("{{assoc_nif}}", esc(association.nif))
+        .replace("{{assoc_email}}", esc(association.email))
+        .replace("{{assoc_phone}}", esc(association.phone))
+        .replace("{{assoc_website}}", esc(association.website))
+        .replace("{{payer_name}}", esc(payer.name))
+        .replace("{{payer_nif}}", esc(payer.nif ?: "—"))
 
     fun money(value: BigDecimal): String = value.setScale(2, RoundingMode.HALF_UP).toPlainString()
 

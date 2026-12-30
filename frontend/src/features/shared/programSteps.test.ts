@@ -3,9 +3,9 @@ import { programSteps } from "./programSteps";
 
 describe("programSteps", () => {
 	it("shows the new-child path until the parent chooses", () => {
-		expect(programSteps({ existingAthlete: null, editionLabel: "Dias" }).map((s) => s.key)).toEqual(
-			["childType", "childInfo", "parent", "edition", "summary"],
-		);
+		expect(
+			programSteps({ existingAthlete: false, editionLabel: "Dias" }).map((s) => s.key),
+		).toEqual(["childType", "childInfo", "parent", "edition", "summary"]);
 	});
 
 	it("swaps the child and parent details for verification for existing athletes", () => {

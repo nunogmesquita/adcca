@@ -73,8 +73,8 @@ describe("HtmlContent", () => {
 		);
 
 		const [newTab, sameTab] = container.querySelectorAll("a");
-		expect(newTab.getAttribute("rel")).toBe("noopener noreferrer");
-		expect(sameTab.hasAttribute("rel")).toBe(false);
+		expect(newTab!.getAttribute("rel")).toBe("noopener noreferrer");
+		expect(sameTab!.hasAttribute("rel")).toBe(false);
 	});
 
 	it("still strips javascript: links", () => {
@@ -95,7 +95,7 @@ describe("HtmlContent", () => {
 		const { container } = render(<HtmlContent html={html} />);
 
 		const [first, second] = container.querySelectorAll("p");
-		expect(first.getAttribute("style")).toBe("text-align: justify;");
-		expect(second.hasAttribute("style")).toBe(false);
+		expect(first!.getAttribute("style")).toBe("text-align: justify;");
+		expect(second!.hasAttribute("style")).toBe(false);
 	});
 });

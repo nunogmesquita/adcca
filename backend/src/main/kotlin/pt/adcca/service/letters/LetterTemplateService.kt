@@ -8,6 +8,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.LetterContent
 import pt.adcca.model.LetterTemplate
 import pt.adcca.repository.LetterTemplateRepository
+import pt.adcca.service.trimToNull
 
 @Service
 class LetterTemplateService(private val templateRepository: LetterTemplateRepository) {
@@ -23,22 +24,20 @@ class LetterTemplateService(private val templateRepository: LetterTemplateReposi
     @Transactional
     fun create(name: String, description: String?, content: LetterContent): LetterTemplate =
         templateRepository.save(
-            LetterTemplate(name = name.trim(), description = description.clean(), content = normalise(content)),
+            LetterTemplate(name = name.trim(), description = description.trimToNull(), content = normalise(content)),
         )
 
     @Transactional
     fun update(id: UUID, name: String, description: String?, content: LetterContent): LetterTemplate {
         val template = findById(id)
         template.name = name.trim()
-        template.description = description.clean()
+        template.description = description.trimToNull()
         template.content = normalise(content)
         return templateRepository.save(template)
     }
 
     @Transactional
     fun delete(id: UUID) = templateRepository.delete(findById(id))
-
-    private fun String?.clean() = this?.trim()?.ifEmpty { null }
 
     companion object {
         /** Sanitises the body and keeps only the fields the text still uses. */

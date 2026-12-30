@@ -15,7 +15,6 @@ interface ViewToggleProps<T extends string> {
 	readonly options: readonly ViewOption<T>[];
 	readonly value: T;
 	readonly onChange: (value: T) => void;
-	readonly className?: string;
 }
 
 /**
@@ -28,10 +27,9 @@ export function ViewToggle<T extends string>({
 	options,
 	value,
 	onChange,
-	className = "",
 }: ViewToggleProps<T>) {
 	return (
-		<fieldset className={`shrink-0 ${className}`}>
+		<fieldset className="shrink-0">
 			<legend className="sr-only">{legend}</legend>
 			<div className="flex border border-outline bg-surface">
 				{options.map((option) => (

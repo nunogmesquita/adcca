@@ -3,16 +3,12 @@ import { useNavigate } from "react-router";
 import { deleteEvents, type TeamEvent } from "@/api/coachCalendar";
 import { Alert, Button, ConfirmDialog, EmptyState } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
+import { monthTitle } from "@/utils/dateUtils";
 import { trainingDay } from "../attendance/trainings";
-import {
-	addDays,
-	addMonths,
-	monthEnd,
-	monthKey,
-	monthStart,
-	weekKey,
-} from "../calendar/calendarDates";
+import { monthEnd, monthKey, monthStart } from "../calendar/calendarDates";
+import { monthSteps, weekSteps } from "../calendar/periodSteps";
 import { weekTitle } from "../calendar/weekTitle";
 import { PeriodStepper } from "../components/PeriodStepper";
 import { TrainingLegend } from "../components/TrainingLegend";
@@ -23,13 +19,6 @@ import { TrainingYear } from "../components/TrainingYear";
 import { useTeamContext } from "./TeamContext";
 import { useTrainingsOutlet } from "./TrainingsLayout";
 
-const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
-const monthYear = new Intl.DateTimeFormat("pt-PT", {
-	month: "long",
-	year: "numeric",
-	timeZone: "UTC",
-});
-
 export function TrainingsWeekPage() {
 	const { calendar, today, focus, setFocus, hrefOf, addTraining, openOther } = useTrainingsOutlet();
 	return (
@@ -38,9 +27,7 @@ export function TrainingsWeekPage() {
 				title={weekTitle(focus)}
 				previousLabel={t("coach.calendar.previous")}
 				nextLabel={t("coach.calendar.next")}
-				onPrevious={() => setFocus(addDays(focus, -7))}
-				onNext={() => setFocus(addDays(focus, 7))}
-				onToday={weekKey(focus) === weekKey(today) ? undefined : () => setFocus(today)}
+				{...weekSteps({ focus, today, setFocus })}
 			/>
 			<TrainingWeek
 				date={focus}
@@ -64,8 +51,7 @@ export function TrainingsMonthPage() {
 	// Null while not choosing; the choice stays from month to month, to delete a longer break.
 	const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
 	const [confirming, setConfirming] = useState(false);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const removal = useAction(t("coach.calendar.errorSave"));
 
 	const month = monthKey(focus);
 	const events = calendar.events
@@ -88,34 +74,26 @@ export function TrainingsMonthPage() {
 		setSelected(next);
 	};
 	const remove = async () => {
-		setBusy(true);
-		setError(null);
-		try {
+		await removal.run(async () => {
 			await deleteEvents(
 				teamId,
 				chosen.map((x) => x.id),
 			);
 			setSelected(null);
 			await reload();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
-		} finally {
-			setConfirming(false);
-			setBusy(false);
-		}
+		});
+		setConfirming(false);
 	};
 
 	return (
 		<div className="space-y-4">
 			<PeriodStepper
-				title={monthYear.format(asDate(monthStart(month)))}
+				title={monthTitle(month)}
 				previousLabel={t("coach.calendar.previous")}
 				nextLabel={t("coach.calendar.next")}
-				onPrevious={() => setFocus(monthStart(addMonths(month, -1)))}
-				onNext={() => setFocus(monthStart(addMonths(month, 1)))}
-				onToday={month === monthKey(today) ? undefined : () => setFocus(today)}
+				{...monthSteps({ focus, today, setFocus })}
 			/>
-			{error && <Alert>{error}</Alert>}
+			{removal.error && <Alert>{removal.error}</Alert>}
 			<div className="grid gap-5 lg:grid-cols-2 lg:items-start">
 				<div className="space-y-3">
 					<TrainingMonth
@@ -203,7 +181,7 @@ export function TrainingsMonthPage() {
 				}
 				message={manyMessage(recorded)}
 				confirmLabel={t("coach.trainings.deleteMany", { count: String(chosen.length) })}
-				loading={busy}
+				loading={removal.busy}
 				loadingText={t("common.saving")}
 				onConfirm={() => void remove()}
 				onCancel={() => setConfirming(false)}

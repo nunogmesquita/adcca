@@ -1,6 +1,6 @@
 import { authFetch } from "./authFetch";
 import type { MaterialItem } from "./coachLibrary";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 export type CourtView = "FULL" | "HALF_ATTACK" | "HALF_DEFENCE";
 /** Whose a player is, which is also its colour: ours red, theirs orange. Only exercises have the others. */
@@ -122,12 +122,7 @@ export interface MoveFilters {
 const BASE = `${API_BASE_URL}/api/v1/coach/moves`;
 
 export async function fetchMoves(filters: MoveFilters = {}): Promise<MoveSummary[]> {
-	const params = new URLSearchParams();
-	for (const [key, value] of Object.entries(filters)) {
-		if (value) params.set(key, value);
-	}
-	const query = params.toString();
-	const response = await authFetch(query ? `${BASE}?${query}` : BASE);
+	const response = await authFetch(withQuery(BASE, { ...filters }));
 	return response.json();
 }
 

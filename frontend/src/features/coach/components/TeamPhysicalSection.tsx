@@ -1,36 +1,22 @@
-import { useEffect, useState } from "react";
-import { type AssessmentSummary, fetchAssessments } from "@/api/coachPhysical";
+import { fetchAssessments } from "@/api/coachPhysical";
 import { Alert, LoadingState } from "@/components/ui";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { AssessmentList } from "./AssessmentList";
 import { FitnessEvolutionPanel } from "./FitnessEvolutionPanel";
 
-/**
- * The team's part of the physical report, under the squad: the season's results test by test, and
- * the testing sessions themselves. Each player's own report opens from their dialog.
- */
 interface TeamPhysicalSectionProps {
 	readonly teamId: string;
 	readonly teamName: string;
 }
 
+/**
+ * The team's part of the physical report, under the squad: the season's results test by test, and
+ * the testing sessions themselves. Each player's own report opens from their dialog.
+ */
 export function TeamPhysicalSection({ teamId, teamName }: TeamPhysicalSectionProps) {
-	const [assessments, setAssessments] = useState<AssessmentSummary[] | null>(null);
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		let current = true;
-		setAssessments(null);
-		setError(null);
-		fetchAssessments(teamId)
-			.then((sessions) => current && setAssessments(sessions))
-			.catch((err) => {
-				if (current) setError(err instanceof Error ? err.message : t("coach.physical.errorLoad"));
-			});
-		return () => {
-			current = false;
-		};
-	}, [teamId]);
+	const { data: assessments, status, error } = useAsync(() => fetchAssessments(teamId), [teamId]);
 
 	return (
 		<section aria-labelledby="team-physical" className="space-y-6">
@@ -40,8 +26,8 @@ export function TeamPhysicalSection({ teamId, teamName }: TeamPhysicalSectionPro
 				</h2>
 				<p className="mt-1 max-w-2xl text-sm text-text-light">{t("coach.physical.hint")}</p>
 			</header>
-			{error && <Alert>{error}</Alert>}
-			{!error && assessments === null && <LoadingState />}
+			{status === "error" && <Alert>{errorMessage(error, t("coach.physical.errorLoad"))}</Alert>}
+			{status === "loading" && <LoadingState />}
 			{assessments && (
 				<>
 					<FitnessEvolutionPanel teamId={teamId} teamName={teamName} />

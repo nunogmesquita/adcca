@@ -7,7 +7,7 @@ import type {
 	FeriasSiblingRef,
 	Holiday,
 } from "./feriasDesportivas";
-import { API_BASE_URL } from "./http";
+import { API_BASE_URL, withQuery } from "./http";
 
 // --- Edition types ---
 
@@ -37,24 +37,8 @@ export interface CreateFeriasEditionRequest {
 	dailyPrograms?: DailyProgramInput[];
 }
 
-export interface UpdateFeriasEditionRequest {
-	name: string;
-	startDate: string;
-	endDate: string;
-	season: string;
-	observations?: string;
-	maxCapacity?: number;
-	waitlistEnabled?: boolean;
-	pricePerDayAthlete?: number;
-	pricePerDayNonAthlete?: number;
-	pricePerWeekAthlete?: number;
-	pricePerWeekNonAthlete?: number;
-	pricePerEditionAthlete?: number;
-	pricePerEditionNonAthlete?: number;
-	siblingDiscountPercent?: number;
-	educatorDiscountPercent?: number;
-	dailyPrograms?: DailyProgramInput[];
-}
+/** An edition keeps the type it was created with. */
+export type UpdateFeriasEditionRequest = Omit<CreateFeriasEditionRequest, "type">;
 
 // --- Enrollment types ---
 
@@ -92,21 +76,16 @@ export async function fetchAdminFeriasEditions(
 	season?: string,
 	type?: string,
 ): Promise<FeriasDesportivasEdition[]> {
-	const params = new URLSearchParams();
-	if (season) params.set("season", season);
-	if (type) params.set("type", type);
-	const query = params.toString() ? `?${params.toString()}` : "";
 	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions${query}`,
+		withQuery(`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions`, { season, type }),
 	);
 	return response.json();
 }
 
 /** The national holidays on weekdays between [from] and [to] (ISO dates), for the edition form. */
 export async function fetchFeriasHolidays(from: string, to: string): Promise<Holiday[]> {
-	const params = new URLSearchParams({ from, to });
 	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/holidays?${params.toString()}`,
+		withQuery(`${API_BASE_URL}/api/v1/admin/ferias-desportivas/holidays`, { from, to }),
 	);
 	return response.json();
 }

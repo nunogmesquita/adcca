@@ -13,6 +13,7 @@ import { Alert } from "@/components/ui/Alert";
 import { DetailField } from "@/components/ui/DetailField";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 import { UserStatusBadge, UserTypeBadges } from "./users.config";
 
 type ConfirmAction = "grantAdmin" | "revokeAdmin" | "disable" | "enable";
@@ -76,7 +77,7 @@ export function UserDialog({
 		} catch (err) {
 			setMsg({
 				ok: false,
-				text: err instanceof Error ? err.message : t("common.loadError"),
+				text: errorMessage(err, t("common.loadError")),
 			});
 		} finally {
 			setBusy(false);

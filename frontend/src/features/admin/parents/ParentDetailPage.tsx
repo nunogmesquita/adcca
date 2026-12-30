@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { deleteParentPermanently } from "@/api/athleteLifecycle";
+import type { DocumentInfo } from "@/api/documents";
 import {
 	deleteParent,
 	fetchParentById,
 	type ParentDetail,
 	restoreParent,
-	type UpdateParentRequest,
 	updateParent,
-} from "@/api/admin.ts";
-import { deleteParentPermanently } from "@/api/athleteLifecycle";
-import type { DocumentInfo } from "@/api/documents";
+} from "@/api/parents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import {
 	Alert,
@@ -18,12 +17,13 @@ import {
 	Badge,
 	Button,
 	ConfirmDialog,
-	EditDialog,
 	EmptyState,
 	EntityLink,
+	editTitle,
 	ICONS,
 	Icon,
 	LoadingState,
+	SectionEditDialog,
 	showSuccess,
 	TypedConfirmDialog,
 	useSectionEdit,
@@ -33,39 +33,26 @@ import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { GuardianFields } from "@/features/admin/shared/GuardianFields";
+import {
+	guardianProblem,
+	guardianRequest,
+	guardianValues,
+} from "@/features/admin/shared/personValues";
+import { useAction } from "@/hooks/useAction";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
-import { validateIdDocument } from "@/utils/idDocuments";
+import { idDocumentOnFile } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";
-import {
-	validationMessages as msg,
-	validateEmail,
-	validateNif,
-	validatePhone,
-} from "@/utils/validation";
 import { ArchivedAthletesList } from "./components/ArchivedAthletesList";
+import { CoachChildDiscount } from "./components/CoachChildDiscount";
 import { CoGuardedAthletesList } from "./components/CoGuardedAthletesList";
 import { ParentCoachLinks } from "./ParentCoachLinks";
 import { ParentCreditSection } from "./ParentCreditSection";
-import { ParentFields } from "./ParentForm";
 import { ParentInvoiceSection } from "./ParentInvoiceSection";
 import { ParentSuspensionSection } from "./ParentSuspensionSection";
-
-function buildFormFromParent(p: ParentDetail): UpdateParentRequest {
-	return {
-		name: p.name,
-		email: p.email,
-		phone: p.phone ?? undefined,
-		nif: p.nif ?? undefined,
-		cc: p.cc ?? undefined,
-		idDocumentType: p.idDocumentType ?? "CITIZEN_CARD",
-		ccValidity: p.ccValidity ?? undefined,
-		relation: p.relation,
-		whatsAppConsent: p.whatsAppConsent,
-	};
-}
 
 export function ParentDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -74,17 +61,12 @@ export function ParentDetailPage() {
 	const readOnly = useReadOnly();
 	const [detail, setDetail] = useState<ParentDetail | null>(null);
 	const [loading, setLoading] = useState(true);
-	const [editError, setEditError] = useState<string | null>(null);
-	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const [form, setForm] = useState<UpdateParentRequest | null>(null);
-	const personal = useSectionEdit(form);
+	/** Archiving the record, or bringing it back. */
+	const change = useAction();
+	const personal = useSectionEdit(detail && guardianValues(detail));
 	const [expandedAthlete, setExpandedAthlete] = useState<string | null>(null);
-	const [restoring, setRestoring] = useState(false);
 	const [showEraseDialog, setShowEraseDialog] = useState(false);
-	const [erasing, setErasing] = useState(false);
-	const [eraseError, setEraseError] = useState<string | null>(null);
 	const ccRequest = useCcRenewalRequest((emailSent) => {
 		if (emailSent) showSuccess(t("admin.athletes.ccRequest.sent"));
 		refreshParent();
@@ -94,117 +76,45 @@ export function ParentDetailPage() {
 		if (!id) return;
 		setLoading(true);
 		fetchParentById(id, true)
-			.then((data) => {
-				setDetail(data);
-				setForm(buildFormFromParent(data));
-			})
+			.then(setDetail)
 			.catch(() => setDetail(null))
 			.finally(() => setLoading(false));
 	}, [id]);
 
 	function refreshParent() {
 		if (!id) return;
-		fetchParentById(id, true)
-			.then((data) => {
-				setDetail(data);
-				setForm(buildFormFromParent(data));
-			})
-			.catch(reportRequestFailure);
+		fetchParentById(id, true).then(setDetail).catch(reportRequestFailure);
 	}
 
-	const documentOnFile = detail?.cc
-		? { type: detail.idDocumentType ?? "CITIZEN_CARD", number: detail.cc }
-		: null;
-
-	function hasValidationErrors(draft: UpdateParentRequest): boolean {
-		const checks: [string | undefined, (v: string) => boolean][] = [
-			[draft.phone, validatePhone],
-			[draft.email, validateEmail],
-			[draft.nif, validateNif],
-			[
-				draft.cc,
-				(v) => validateIdDocument(draft.idDocumentType ?? "CITIZEN_CARD", v, documentOnFile),
-			],
-		];
-		return checks.some(([value, validate]) => value && !validate(value));
-	}
-
-	/** Saves the personal-data draft; the dialog closes when this resolves true. */
-	async function saveDraft(draft: UpdateParentRequest | null): Promise<boolean> {
-		if (!id || !draft) return false;
-		if (hasValidationErrors(draft)) {
-			setEditError(msg.formHasErrors);
-			return false;
-		}
-		setEditError(null);
-		try {
-			const updated = await updateParent(id, draft);
-			setDetail(updated);
-			setForm(buildFormFromParent(updated));
-			return true;
-		} catch (err) {
-			setEditError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
-			);
-			return false;
-		}
-	}
+	const documentOnFile = idDocumentOnFile(detail);
 
 	async function handleDelete() {
 		if (!id) return;
-		setDeleting(true);
-		try {
-			await deleteParent(id);
-			navigate(`${panelBase}/encarregados-educacao`);
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
-			);
-			setDeleting(false);
-			setShowDeleteDialog(false);
-		}
+		const done = await change.run(
+			() => deleteParent(id),
+			t("common.errorGeneric", { action: t("common.errorActions.delete") }),
+		);
+		if (done) navigate(`${panelBase}/encarregados-educacao`);
+		else setShowDeleteDialog(false);
 	}
 
 	async function handleErase() {
 		if (!id) return;
-		setErasing(true);
-		setEraseError(null);
-		try {
-			const outcome = await deleteParentPermanently(id);
-			if (outcome === "HARD_DELETED") {
-				navigate(`${panelBase}/encarregados-educacao`);
-			} else {
-				setShowEraseDialog(false);
-				refreshParent();
-			}
-		} catch (err) {
-			setEraseError(err instanceof Error ? err.message : t("admin.parents.permanentDelete.error"));
-		} finally {
-			setErasing(false);
+		const outcome = await deleteParentPermanently(id);
+		if (outcome === "HARD_DELETED") {
+			navigate(`${panelBase}/encarregados-educacao`);
+		} else {
+			setShowEraseDialog(false);
+			refreshParent();
 		}
 	}
 
 	async function handleRestore() {
 		if (!id) return;
-		setRestoring(true);
-		setError(null);
-		try {
-			const restored = await restoreParent(id);
-			setDetail(restored);
-			setForm(buildFormFromParent(restored));
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.restore") }),
-			);
-		} finally {
-			setRestoring(false);
-		}
+		await change.run(
+			async () => setDetail(await restoreParent(id)),
+			t("common.errorGeneric", { action: t("common.errorActions.restore") }),
+		);
 	}
 
 	if (loading) return <LoadingState />;
@@ -221,6 +131,9 @@ export function ParentDetailPage() {
 
 	const isArchived = !!detail.deletedAt;
 	const isErased = !!detail.anonymizedAt;
+	const personalTitle = t("admin.parents.sections.personalInfo");
+	// Coaches are not shown what families pay.
+	const coachChildDiscount = !readOnly && <CoachChildDiscount applies={detail.isCoachChild} />;
 
 	return (
 		<AdminDetailPage
@@ -232,7 +145,7 @@ export function ParentDetailPage() {
 			onDelete={isArchived ? undefined : () => setShowDeleteDialog(true)}
 			deleteLabel={t("common.archive")}
 			deleteIcon="archive"
-			error={error}
+			error={change.error}
 			menuActions={
 				isArchived && !isErased
 					? [
@@ -240,7 +153,7 @@ export function ParentDetailPage() {
 								key: "restore",
 								label: t("admin.parents.restore"),
 								icon: "unarchive",
-								disabled: restoring,
+								disabled: change.busy,
 								onSelect: handleRestore,
 							},
 							{
@@ -259,7 +172,7 @@ export function ParentDetailPage() {
 						<Button variant="danger" onClick={() => setShowEraseDialog(true)}>
 							{t("admin.parents.permanentDelete.open")}
 						</Button>
-						<Button onClick={handleRestore} loading={restoring} loadingText={t("common.saving")}>
+						<Button onClick={handleRestore} loading={change.busy} loadingText={t("common.saving")}>
 							{t("admin.parents.restore")}
 						</Button>
 					</>
@@ -276,8 +189,6 @@ export function ParentDetailPage() {
 					title={t("admin.parents.permanentDelete.title", { name: detail.name })}
 					confirmText={detail.name}
 					confirmLabel={t("admin.parents.permanentDelete.confirm")}
-					loading={erasing}
-					error={eraseError}
 					onConfirm={handleErase}
 					onCancel={() => setShowEraseDialog(false)}
 				>
@@ -288,45 +199,29 @@ export function ParentDetailPage() {
 				</TypedConfirmDialog>
 			)}
 
-			{form && (
-				<DetailSection
-					title={t("admin.parents.sections.personalInfo")}
-					onEdit={isArchived ? undefined : personal.open}
-				>
-					<ParentFields
-						form={form}
-						editing={false}
-						onChange={setForm}
-						coachChild={detail.isCoachChild}
-						forCoach={readOnly}
-					/>
-				</DetailSection>
-			)}
-			<EditDialog
-				open={personal.isOpen}
-				title={t("common.editSection", {
-					section: t("admin.parents.sections.personalInfo").toLowerCase(),
-				})}
-				dirty={personal.dirty}
-				error={editError}
+			<DetailSection title={personalTitle} onEdit={isArchived ? undefined : personal.open}>
+				<GuardianFields value={guardianValues(detail)} forCoach={readOnly}>
+					{coachChildDiscount}
+				</GuardianFields>
+			</DetailSection>
+			<SectionEditDialog
+				edit={personal}
+				title={editTitle(personalTitle)}
 				maxWidth="max-w-2xl"
-				onSave={() => saveDraft(personal.draft)}
-				onClose={() => {
-					personal.close();
-					setEditError(null);
-				}}
+				check={(draft) => guardianProblem(draft, documentOnFile)}
+				onSave={async (draft) => setDetail(await updateParent(detail.id, guardianRequest(draft)))}
 			>
-				{personal.draft && (
-					<ParentFields
-						form={personal.draft}
-						editing
-						onChange={personal.setDraft}
-						coachChild={detail.isCoachChild}
-						inDialog
+				{(draft, setDraft) => (
+					<GuardianFields
+						value={draft}
+						onChange={setDraft}
 						documentOnFile={documentOnFile}
-					/>
+						inDialog
+					>
+						{coachChildDiscount}
+					</GuardianFields>
 				)}
-			</EditDialog>
+			</SectionEditDialog>
 
 			{!readOnly && <ParentCoachLinks parentId={detail.id} />}
 			{ccRequest.dialog}
@@ -549,7 +444,7 @@ export function ParentDetailPage() {
 				title={t("admin.parents.deleteTitle")}
 				message={t("admin.parents.deleteMessage", { name: detail.name })}
 				confirmLabel={t("common.archive")}
-				loading={deleting}
+				loading={change.busy}
 				loadingText={t("common.archiving")}
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}

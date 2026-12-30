@@ -1,162 +1,88 @@
-import type React from "react";
-import { useCallback, useEffect, useState } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { useState } from "react";
+import { useNavigate } from "react-router";
 import { createAdminFeriasEnrollment, fetchAdminFeriasEdition } from "@/api/adminFeriasDesportivas";
-import { type AthleteListItem, fetchAthletes, filterAthletesBySearch } from "@/api/athletes";
+import type { AthleteSearchResult } from "@/api/client";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import { CheckboxField, Field, FormSection } from "@/components/form";
-import { LoadError, LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
+import {
+	AthleteTypeahead,
+	CheckboxField,
+	EmailField,
+	Field,
+	FormSection,
+	NifField,
+	PhoneField,
+	TextAreaField,
+} from "@/components/form";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { NewCampBooking } from "@/features/admin/shared/NewCampBooking";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
 import { isFeriasAge } from "@/features/ferias-desportivas/feriasAge";
 import { t } from "@/i18n";
 import { genderKey } from "@/utils/genderKey";
-import { validateNif, yesterdayIso } from "@/utils/validation";
+import { yesterdayIso } from "@/utils/validation";
+
+const LIST = "/admin/ferias-desportivas";
 
 export function CreateFeriasEnrollmentForm() {
-	const navigate = useNavigate();
-	const [searchParams] = useSearchParams();
-	const editionId = searchParams.get("edition");
-
-	const [edition, setEdition] = useState<FeriasDesportivasEdition | null>(null);
-	const [athletes, setAthletes] = useState<AthleteListItem[]>([]);
-
-	// Form state
-	const [childName, setChildName] = useState("");
-	const [childBirthDate, setChildBirthDate] = useState("");
-	const [childNif, setChildNif] = useState("");
-	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
-	const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
-
-	// Parent info (for non-athletes)
-	const [parentName, setParentName] = useState("");
-	const [parentEmail, setParentEmail] = useState("");
-	const [parentPhone, setParentPhone] = useState("");
-
-	const [selectedDays, setSelectedDays] = useState<string[]>([]);
-	const [observations, setObservations] = useState("");
-	const [siblingDiscount, setSiblingDiscount] = useState(false);
-	const [educatorChild, setEducatorChild] = useState(false);
-
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
-	const [loadFailed, setLoadFailed] = useState(false);
-	const [attempt, setAttempt] = useState(0);
-
-	// Load edition and athletes; a failure shows a retry instead of an endless spinner.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: attempt re-runs the load
-	useEffect(() => {
-		setLoadFailed(false);
-		if (editionId) {
-			fetchAdminFeriasEdition(editionId)
-				.then(setEdition)
-				.catch(() => setLoadFailed(true));
-		}
-		fetchAthletes()
-			.then(setAthletes)
-			.catch(() => setLoadFailed(true));
-	}, [editionId, attempt]);
-
-	const selectedAthlete = selectedAthleteId
-		? athletes.find((a) => a.id === selectedAthleteId)
-		: null;
-
-	const athleteTypeaheadValue: TypeaheadItem | null = selectedAthlete
-		? {
-				id: selectedAthlete.id,
-				label: selectedAthlete.name,
-				sublabel: `${selectedAthlete.birthDate} · EE: ${selectedAthlete.parentName}`,
-			}
-		: null;
-
-	const searchAthletes = useCallback(
-		async (query: string): Promise<TypeaheadItem[]> => {
-			return filterAthletesBySearch(athletes, query).map((a) => ({
-				id: a.id,
-				label: a.name,
-				sublabel: `${a.birthDate} · EE: ${a.parentName}`,
-			}));
-		},
-		[athletes],
+	return (
+		<NewCampBooking listPath={LIST} fetchEdition={(id) => fetchAdminFeriasEdition(id)}>
+			{(edition) => <BookingForm edition={edition} />}
+		</NewCampBooking>
 	);
+}
 
-	function handleAthleteSelect(item: TypeaheadItem) {
-		const athlete = athletes.find((a) => a.id === item.id);
-		if (!athlete) return;
-		setSelectedAthleteId(athlete.id);
-		setChildName(athlete.name);
-		setChildBirthDate(athlete.birthDate);
-	}
+/** A child who is not an athlete, and their EE, as typed. */
+const EMPTY_CHILD = {
+	childName: "",
+	childBirthDate: "",
+	childNif: "",
+	parentName: "",
+	parentEmail: "",
+	parentPhone: "",
+	educatorChild: false,
+};
 
-	function handleAthleteClear() {
-		setSelectedAthleteId(null);
-		setChildName("");
-		setChildBirthDate("");
-		setChildNif("");
-	}
+function BookingForm({ edition }: Readonly<{ edition: FeriasDesportivasEdition }>) {
+	const navigate = useNavigate();
+	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
+	const [athlete, setAthlete] = useState<AthleteSearchResult | null>(null);
+	const [child, setChild] = useState(EMPTY_CHILD);
+	const [selectedDays, setSelectedDays] = useState<string[]>([]);
+	const [siblingDiscount, setSiblingDiscount] = useState(false);
+	const [observations, setObservations] = useState("");
 
-	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
-		e.preventDefault();
-		if (!editionId) return;
-		if (isAdccaAthlete && !selectedAthleteId) {
-			setError(t("admin.feriasDesportivas.form.athleteRequired"));
-			return;
-		}
+	const change = (typed: Partial<typeof EMPTY_CHILD>) => setChild((now) => ({ ...now, ...typed }));
+
+	function problem(): string | null {
+		if (isAdccaAthlete && !athlete) return t("admin.feriasDesportivas.form.athleteRequired");
+		const birthDate = isAdccaAthlete ? athlete?.birthDate : child.childBirthDate;
 		// The camps take children from 6 to 13: told here rather than by the server.
-		if (edition && childBirthDate && !isFeriasAge(childBirthDate, edition.startDate)) {
-			setError(t("ferias.stepChildInfo.ageOutOfRange"));
-			return;
+		if (birthDate && !isFeriasAge(birthDate, edition.startDate)) {
+			return t("ferias.stepChildInfo.ageOutOfRange");
 		}
-		if (selectedDays.length === 0) {
-			setError(t("admin.feriasDesportivas.form.noDaysSelected"));
-			return;
-		}
-		setLoading(true);
-		setError(null);
-
-		try {
-			await createAdminFeriasEnrollment({
-				editionId,
-				// An athlete is billed to their own guardian, whom the backend takes from the record.
-				athleteId: selectedAthleteId ?? undefined,
-				childName,
-				childBirthDate,
-				// Left empty for an athlete, whose NIF is on their record.
-				childNif: childNif || undefined,
-				isAdccaAthlete,
-				selectedDays,
-				observations: observations || undefined,
-				siblingDiscount,
-				// An athlete's answer is on their record.
-				educatorChild:
-					isAdccaAthlete || edition?.educatorDiscountPercent == null ? undefined : educatorChild,
-				// Anyone else's EE is the one typed in; an existing EE is reused, never overwritten.
-				parentName: isAdccaAthlete ? undefined : parentName,
-				parentEmail: isAdccaAthlete ? undefined : parentEmail,
-				parentPhone: !isAdccaAthlete && parentPhone ? parentPhone : undefined,
-			});
-			navigate("/admin/ferias-desportivas");
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.createEnrollment") }),
-			);
-		} finally {
-			setLoading(false);
-		}
+		return selectedDays.length === 0 ? t("admin.feriasDesportivas.form.noDaysSelected") : null;
 	}
 
-	// Without an edition (a reload or a typed address) there is nothing to load: back to the list.
-	if (!editionId) return <Navigate to="/admin/ferias-desportivas" replace />;
-
-	if (!edition || loadFailed) {
-		return (
-			<div className="max-w-4xl">
-				{loadFailed ? <LoadError onRetry={() => setAttempt((n) => n + 1)} /> : <LoadingState />}
-			</div>
-		);
+	async function create() {
+		await createAdminFeriasEnrollment({
+			editionId: edition.id,
+			isAdccaAthlete,
+			// An athlete's NIF, guardian and educator answer are on their record.
+			...(isAdccaAthlete && athlete
+				? { athleteId: athlete.id, childName: athlete.name, childBirthDate: athlete.birthDate }
+				: {
+						// An EE already known by this email is reused, never overwritten.
+						...child,
+						childNif: child.childNif || undefined,
+						parentPhone: child.parentPhone || undefined,
+						educatorChild:
+							edition.educatorDiscountPercent == null ? undefined : child.educatorChild,
+					}),
+			selectedDays,
+			siblingDiscount,
+			observations: observations || undefined,
+		});
+		navigate(LIST);
 	}
 
 	return (
@@ -164,91 +90,78 @@ export function CreateFeriasEnrollmentForm() {
 			title={t("admin.feriasDesportivas.form.title")}
 			subtitle={edition.name}
 			backLabel={t("admin.feriasDesportivas.form.backLabel")}
-			onBack={() => navigate("/admin/ferias-desportivas")}
-			onSubmit={handleSubmit}
+			onBack={() => navigate(LIST)}
+			check={problem}
+			onSubmit={create}
 			submitLabel={t("admin.feriasDesportivas.form.submitLabel")}
-			loading={loading}
-			error={error}
+			submitError={t("common.errorGeneric", {
+				action: t("common.errorActions.createEnrollment"),
+			})}
 		>
-			{/* Child section */}
 			<FormSection title={t("admin.feriasDesportivas.form.sectionChild")}>
 				<div className="mb-4">
 					<CheckboxField
 						label={t("admin.feriasDesportivas.form.isAdccaAthlete")}
 						checked={isAdccaAthlete}
-						onChange={(v) => {
-							setIsAdccaAthlete(v);
-							if (!v) handleAthleteClear();
-						}}
+						onChange={setIsAdccaAthlete}
 					/>
 				</div>
-
-				{isAdccaAthlete && (
-					<Typeahead
-						placeholder={t("admin.feriasDesportivas.form.athleteSearch")}
-						onSearch={searchAthletes}
-						onSelect={handleAthleteSelect}
-						value={athleteTypeaheadValue}
-						onClear={handleAthleteClear}
-						minChars={1}
+				{isAdccaAthlete ? (
+					<AthleteTypeahead
+						value={athlete}
+						onSelect={setAthlete}
+						onClear={() => setAthlete(null)}
 					/>
-				)}
-				{!isAdccaAthlete && (
+				) : (
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<Field
 							label={t("admin.feriasDesportivas.form.childName")}
-							value={childName}
-							onChange={setChildName}
+							value={child.childName}
+							onChange={(childName) => change({ childName })}
 							required
 						/>
 						<Field
 							label={t("admin.feriasDesportivas.form.childBirthDate")}
-							value={childBirthDate}
+							value={child.childBirthDate}
 							type="date"
-							onChange={setChildBirthDate}
+							onChange={(childBirthDate) => change({ childBirthDate })}
 							max={yesterdayIso()}
 							required
 						/>
-						<Field
+						<NifField
 							label={t("admin.feriasDesportivas.form.childNif")}
-							value={childNif}
-							onChange={setChildNif}
-							digitsOnly
-							maxLength={9}
-							validate={validateNif}
-							errorMessage={t("enrollment.validation.invalidNif")}
+							value={child.childNif}
+							onChange={(childNif) => change({ childNif })}
 						/>
 					</div>
 				)}
 			</FormSection>
 
-			{/* Parent section - only for non-athletes */}
 			{!isAdccaAthlete && (
 				<FormSection title={t("admin.feriasDesportivas.form.sectionParent")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 						<Field
 							label={t("admin.feriasDesportivas.form.parentName")}
-							value={parentName}
-							onChange={setParentName}
+							value={child.parentName}
+							onChange={(parentName) => change({ parentName })}
 							required
 						/>
-						<Field
+						<EmailField
 							label={t("admin.feriasDesportivas.form.parentEmail")}
-							value={parentEmail}
-							type="email"
-							onChange={setParentEmail}
+							value={child.parentEmail}
+							onChange={(parentEmail) => change({ parentEmail })}
 							required
 						/>
-						<Field
+						<PhoneField
 							label={t("admin.feriasDesportivas.form.parentPhone")}
-							value={parentPhone}
-							onChange={setParentPhone}
+							value={child.parentPhone}
+							onChange={(parentPhone) => change({ parentPhone })}
 						/>
 					</div>
 				</FormSection>
 			)}
 
-			{/* Days section: the same picker and pricing parents use */}
+			{/* The same picker and pricing parents use. */}
 			<FormSection title={t("admin.feriasDesportivas.form.sectionDays")}>
 				<FeriasDayPicker
 					edition={edition}
@@ -262,8 +175,8 @@ export function CreateFeriasEnrollmentForm() {
 				<FormSection title={t("admin.feriasDesportivas.form.sectionEducator")}>
 					<CheckboxField
 						label={t(`gendered.${genderKey(null)}.educatorChild`)}
-						checked={educatorChild}
-						onChange={setEducatorChild}
+						checked={child.educatorChild}
+						onChange={(educatorChild) => change({ educatorChild })}
 					/>
 				</FormSection>
 			)}
@@ -280,16 +193,12 @@ export function CreateFeriasEnrollmentForm() {
 				</FormSection>
 			)}
 
-			{/* Observations */}
-			<FormSection title={t("admin.feriasDesportivas.form.observations")}>
-				<textarea
-					value={observations}
-					onChange={(e) => setObservations(e.target.value)}
-					className="form-input w-full"
-					rows={3}
-					placeholder={`${t("common.optional")}`}
-				/>
-			</FormSection>
+			<TextAreaField
+				label={t("common.observations")}
+				value={observations}
+				onChange={setObservations}
+				placeholder={t("common.optional")}
+			/>
 		</AdminEntityForm>
 	);
 }

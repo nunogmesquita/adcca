@@ -24,8 +24,7 @@ describe("CourtDiagram", () => {
 	});
 
 	it("stays out of the reading order without a label", () => {
-		const { container } = render(<CourtDiagram frame={frame} theme="print" />);
+		const { container } = render(<CourtDiagram frame={frame} />);
 		expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-		expect(container.querySelector("rect")?.getAttribute("fill")).toBe("#eef1f6");
 	});
 });

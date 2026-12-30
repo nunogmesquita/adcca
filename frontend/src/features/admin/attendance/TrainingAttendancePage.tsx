@@ -6,14 +6,15 @@ import {
 	saveAdminAttendance,
 } from "@/api/adminAttendance";
 import { Alert, BackLink, LoadingState, PageHeader } from "@/components/ui";
+import type { AttendanceApi } from "@/features/coach/attendance/useAttendanceRows";
 import { lisbonParts } from "@/features/coach/calendar/calendarDates";
-import { dayTitle } from "@/features/coach/components/CalendarAgenda";
-import { type PresenceApi, PresenceSheet } from "@/features/coach/components/PresenceSheet";
+import { PresenceSheet } from "@/features/coach/components/PresenceSheet";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
-import { todayIso } from "@/utils/dateUtils";
+import { dayTitle, todayIso } from "@/utils/dateUtils";
+import { errorMessage } from "@/utils/errorMessage";
 
-const ADMIN_API: PresenceApi = {
+const ADMIN_API: AttendanceApi = {
 	fetchAttendance: fetchAdminAttendance,
 	saveAttendance: saveAdminAttendance,
 	fetchGuestCandidates: fetchAdminGuestCandidates,
@@ -32,11 +33,7 @@ export function TrainingAttendancePage() {
 			<BackLink to={`/admin/presencas${state?.from ?? ""}`}>{t("admin.attendance.title")}</BackLink>
 			{training.status === "loading" && <LoadingState />}
 			{training.status === "error" && (
-				<Alert>
-					{training.error instanceof Error
-						? training.error.message
-						: t("coach.attendance.errorLoad")}
-				</Alert>
+				<Alert>{errorMessage(training.error, t("coach.attendance.errorLoad"))}</Alert>
 			)}
 			{training.data && (
 				<>

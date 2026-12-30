@@ -135,14 +135,20 @@ describe("useFormPersistence", () => {
 		vi.unstubAllGlobals();
 	});
 
-	it("deletes a draft an older version left in localStorage", () => {
-		const removeItem = vi.fn();
-		vi.stubGlobal("localStorage", { removeItem });
+	it("neither restores nor saves when there is nothing to keep", () => {
+		const stored = JSON.stringify({ name: "Ana" });
+		sessionStorage.setItem("test-form", stored);
+		const setState = vi.fn();
 
-		renderHook(() => useFormPersistence("test-form", { name: "" }, vi.fn()));
+		renderHook(() =>
+			useFormPersistence("test-form", { name: "Rui" }, setState, { enabled: false }),
+		);
+		act(() => {
+			vi.advanceTimersByTime(600);
+		});
 
-		expect(removeItem).toHaveBeenCalledWith("test-form");
-		vi.unstubAllGlobals();
+		expect(setState).not.toHaveBeenCalled();
+		expect(sessionStorage.getItem("test-form")).toBe(stored);
 	});
 
 	it("cleans up timeout on unmount", () => {

@@ -79,8 +79,8 @@ describe("WhatsNewButton", () => {
 
 		expect(api.saveLastRead).toHaveBeenCalledExactlyOnceWith("COACH", 3);
 		const [first, second] = screen.getAllByRole("listitem");
-		expect(within(first).getByRole("img", { name: "Nova" })).toBeInTheDocument();
-		expect(within(second).queryByRole("img")).toBeNull();
+		expect(within(first!).getByRole("img", { name: "Nova" })).toBeInTheDocument();
+		expect(within(second!).queryByRole("img")).toBeNull();
 		expect(screen.getByRole("region", { name: "Novidades" })).toHaveFocus();
 
 		fireEvent.click(screen.getByRole("button", { name: "Fechar novidades" }));

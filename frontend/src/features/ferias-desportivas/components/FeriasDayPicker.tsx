@@ -4,6 +4,7 @@ import { t } from "@/i18n";
 import { formatDayLabel, parseLocalDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { editionWeeks, feriasPricing, placesLeft, shutReason } from "../feriasPricing";
+import { FeriasPriceLines } from "./FeriasPriceLines";
 
 interface FeriasDayPickerProps {
 	edition: FeriasDesportivasEdition;
@@ -204,31 +205,8 @@ export function FeriasDayPicker({
 
 			{/* Pricing summary */}
 			{showPricing && pricing && pricing.total > 0 && (
-				<div className="border-t border-outline pt-3 space-y-1">
-					{pricing.fullEdition && (
-						<div className="flex justify-between text-sm text-on-surface-variant">
-							<span>{t("ferias.stepDaySelect.fullEdition")}</span>
-							<span>{money(pricing.total)}</span>
-						</div>
-					)}
-					{pricing.fullWeeks > 0 && (
-						<div className="flex justify-between text-sm text-on-surface-variant">
-							<span>
-								{t("ferias.stepDaySelect.fullWeeks", { count: String(pricing.fullWeeks) })}
-							</span>
-							<span>{money(pricing.fullWeeks * (pricing.weekPrice ?? 0))}</span>
-						</div>
-					)}
-					{pricing.individualDays > 0 && (
-						<div className="flex justify-between text-sm text-on-surface-variant">
-							<span>
-								{t("ferias.stepDaySelect.individualDays", {
-									count: String(pricing.individualDays),
-								})}
-							</span>
-							<span>{money(pricing.individualDays * pricing.dayPrice)}</span>
-						</div>
-					)}
+				<div className="border-t border-outline pt-3 space-y-1 text-on-surface-variant">
+					<FeriasPriceLines pricing={pricing} />
 					<div className="flex justify-between text-base font-semibold text-on-surface pt-1">
 						<span>{t("common.total")}</span>
 						<span>{money(pricing.total)}</span>

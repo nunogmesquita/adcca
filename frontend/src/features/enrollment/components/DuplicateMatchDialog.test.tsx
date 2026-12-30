@@ -23,12 +23,13 @@ describe("DuplicateMatchDialog", () => {
 
 	it("offers to continue with existing record and fires onContinue", async () => {
 		const onContinue = vi.fn();
-		const match = confident();
-		render(<DuplicateMatchDialog match={match} onContinue={onContinue} onDismiss={vi.fn()} />);
+		render(
+			<DuplicateMatchDialog match={confident()} onContinue={onContinue} onDismiss={vi.fn()} />,
+		);
 
 		await userEvent.click(screen.getByText("Continuar com o registo existente"));
 
-		expect(onContinue).toHaveBeenCalledWith(match);
+		expect(onContinue).toHaveBeenCalledOnce();
 	});
 
 	it("dismiss fires onDismiss", async () => {

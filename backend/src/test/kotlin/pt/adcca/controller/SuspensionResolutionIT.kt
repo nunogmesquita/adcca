@@ -27,8 +27,6 @@ import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.FeeSuspensionRepository
-import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
@@ -66,12 +64,6 @@ class SuspensionResolutionIT : IntegrationTestBase() {
     @Autowired
     private lateinit var teamAthleteRepository: TeamAthleteRepository
 
-    @Autowired
-    private lateinit var feeSuspensionRepository: FeeSuspensionRepository
-
-    @Autowired
-    private lateinit var invoiceRepository: InvoiceRepository
-
     private lateinit var season: Season
     private lateinit var activity: Activity
     private lateinit var parent: Parent
@@ -80,20 +72,7 @@ class SuspensionResolutionIT : IntegrationTestBase() {
 
     @BeforeEach
     fun setup() {
-        feeSuspensionRepository.deleteAll()
-        teamAthleteRepository.deleteAll()
-        teamRepository.deleteAll()
-        // Clear invoices first (cascades line items) so deleting enrollments can't hit the
-        // invoice_line_items FK from rows another IT left in the shared container.
-        invoiceRepository.deleteAll()
-        enrollmentRepository.deleteAll()
-        enrollmentSubmissionRepository.deleteAll()
-
-        season = seasonRepository.findByName("2026/2027").orElseGet {
-            seasonRepository.save(Season(name = "2026/2027", isActive = true))
-        }
-        seasonRepository.findAll().filter { it.isActive && it.id != season.id }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
-        if (!season.isActive) { season.isActive = true; seasonRepository.saveAndFlush(season) }
+        season = seasonRepository.saveAndFlush(Season(name = "2026/2027", isActive = true))
 
         activity = activityRepository.save(
             Activity(

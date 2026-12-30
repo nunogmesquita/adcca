@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiErrorMessage, publicFetch } from "./http";
+import { ApiError, publicFetch } from "./http";
 
 describe("publicFetch", () => {
 	afterEach(() => vi.unstubAllGlobals());
@@ -109,22 +109,10 @@ describe("publicFetch", () => {
 
 		await publicFetch("/x", { method: "POST", headers: { "X-Parent-Verification": "tok" } });
 
-		expect(fetchMock.mock.calls[0][1].headers).toEqual({
+		expect(fetchMock.mock.calls[0]![1].headers).toEqual({
 			"Content-Type": "application/json",
 			"X-Parent-Verification": "tok",
 		});
-	});
-});
-
-describe("apiErrorMessage", () => {
-	it("prefers the server's reason", () => {
-		expect(apiErrorMessage(new ApiError("Preço deve ser positivo", 400), "Falhou")).toBe(
-			"Preço deve ser positivo",
-		);
-	});
-
-	it("falls back for anything that did not come from the server", () => {
-		expect(apiErrorMessage(new TypeError("x is not a function"), "Falhou")).toBe("Falhou");
 	});
 });
 

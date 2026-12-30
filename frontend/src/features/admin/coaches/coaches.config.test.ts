@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { Coach } from "@/api/coaches";
 import { COACHES_COLUMNS, coachesConfig } from "./coaches.config";
+import { coachRecord } from "./coachFixtures";
 
-const coach = {
-	id: "c1",
+const coach = coachRecord({
 	name: "Carlos Fernandes",
 	fullName: "Carlos Duarte Fernandes",
 	kind: "STAFF",
-	accountStatus: "NO_ACCOUNT",
-	sports: ["Futsal"],
 	staffRoles: [{ function: "DELEGADO", label: null }],
 	securityManager: true,
 	iban: "PT50000201231234567890154",
@@ -16,7 +13,7 @@ const coach = {
 	tptdGrade: "GRAU_II",
 	tptdValidity: "2030-06-30",
 	documentTypes: ["SBV_DIPLOMA"],
-} as unknown as Coach;
+});
 
 describe("coachesConfig", () => {
 	it("offers every field, starting with the table's columns", () => {

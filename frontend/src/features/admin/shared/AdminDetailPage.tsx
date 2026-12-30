@@ -18,8 +18,6 @@ interface AdminDetailPageProps {
 	/** Menu icon for [onDelete]; "archive" for records that archive. */
 	deleteIcon?: string;
 	extraActions?: ReactNode;
-	/** What still shows for someone who may only look, e.g. a link to another read-only page. */
-	readOnlyActions?: ReactNode;
 	/**
 	 * The same extra actions as menu items. Below laptop width, or when the buttons do not fit on
 	 * one line beside the back link, they and delete fold into one "more" button.
@@ -46,7 +44,6 @@ export function AdminDetailPage({
 	deleteLabel = t("common.delete"),
 	deleteIcon = "delete",
 	extraActions,
-	readOnlyActions,
 	menuActions,
 	error,
 	wide = false,
@@ -97,9 +94,6 @@ export function AdminDetailPage({
 				<div ref={backRef}>
 					<BackLink onClick={onBack}>{backLabel}</BackLink>
 				</div>
-				{readOnly && readOnlyActions && (
-					<div className="flex flex-wrap gap-2">{readOnlyActions}</div>
-				)}
 				{!readOnly && folded && foldedActions.length > 0 && (
 					<ActionMenu label={t("table.moreActions")} actions={foldedActions} />
 				)}
@@ -115,7 +109,7 @@ export function AdminDetailPage({
 			{/* Header with avatar */}
 			{(avatarInitial || avatarContent || title) && (
 				<div className="mb-6 flex items-center gap-4 sm:mb-8 sm:gap-6">
-					{avatarContent ?? (avatarInitial && <Avatar initial={avatarInitial} size="lg" />)}
+					{avatarContent ?? (avatarInitial && <Avatar initial={avatarInitial} />)}
 					<div className="min-w-0">
 						<h1 className="font-display text-3xl font-extrabold uppercase leading-none tracking-wide break-words text-on-surface sm:text-4xl">
 							{title}

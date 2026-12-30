@@ -1,22 +1,17 @@
 import type { IdDocumentType } from "@/utils/idDocuments";
-import { mergeAndPrint, safeName, triggerDownload } from "./pdfUtils";
+import { openPdfForm, pdfForm } from "./pdfForms";
 
 export interface Modelo2Data {
 	athleteName: string;
 	birthDate: string; // ISO: YYYY-MM-DD
 	gender: string; // "M" | "F"
-	nif?: string | null;
 	cc?: string | null;
 	/** Which document [cc] is the number of; absent reads as a Cartão de Cidadão. */
 	idDocumentType?: IdDocumentType;
-	address?: string | null;
-	zipCode?: string | null;
-	city?: string | null;
 	phone?: string | null;
 	parentName: string;
 	parentPhone?: string | null;
 	parentEmail: string;
-	parentRelation: string;
 	parentCc?: string | null;
 	parentCcValidity?: string | null; // ISO: YYYY-MM-DD
 	jerseyNumber?: number | null;
@@ -25,37 +20,14 @@ export interface Modelo2Data {
 }
 
 /** The form's document codes: NIC (BI or CC), PAS (passport), TR (título de residência). */
-export const MODELO2_DOCUMENT_CODES: Record<IdDocumentType, string> = {
+const MODELO2_DOCUMENT_CODES: Record<IdDocumentType, string> = {
 	CITIZEN_CARD: "NIC",
 	RESIDENCE_PERMIT: "TR",
 	PASSPORT: "PAS",
 };
 
-export async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
-	const response = await fetch("/docs/modelo2.pdf");
-	const pdfBytes = await response.arrayBuffer();
-	const pdfDoc = await (await import("pdf-lib")).PDFDocument.load(pdfBytes);
-	const form = pdfDoc.getForm();
-
-	const setText = (name: string, value: string | null | undefined) => {
-		if (!value) return;
-		try {
-			const field = form.getTextField(name);
-			field.setText(value);
-		} catch {
-			// field not found — ignore
-		}
-	};
-
-	const setCheckBox = (name: string, checked: boolean) => {
-		try {
-			const cb = form.getCheckBox(name);
-			if (checked) cb.check();
-			else cb.uncheck();
-		} catch {
-			// ignore
-		}
-	};
+async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
+	const { setText, setCheckBox, save } = await openPdfForm("/docs/modelo2.pdf");
 
 	const [year, month, day] = data.birthDate.split("-");
 
@@ -135,31 +107,7 @@ export async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
 		if (checkboxName) setCheckBox(checkboxName, true);
 	}
 
-	return pdfDoc.save();
+	return save();
 }
 
-export async function downloadModelo2(data: Modelo2Data, filename?: string): Promise<void> {
-	const pdfBytes = await fillModelo2(data);
-	triggerDownload(pdfBytes, filename ?? `modelo2_${safeName(data.athleteName)}.pdf`);
-}
-
-export async function printModelo2(data: Modelo2Data): Promise<void> {
-	await printModelo2Bulk([data]);
-}
-
-export async function printModelo2Bulk(dataList: Modelo2Data[]): Promise<void> {
-	await mergeAndPrint(dataList, (data) => fillModelo2(data as Modelo2Data));
-}
-
-export async function downloadModelo2Zip(
-	entries: { data: Modelo2Data; filename: string }[],
-	zipName = "modelo2.zip",
-): Promise<void> {
-	const files: Record<string, Uint8Array> = {};
-	for (const entry of entries) {
-		files[entry.filename] = await fillModelo2(entry.data);
-	}
-	const { zipSync } = await import("fflate");
-	const zipped = zipSync(files);
-	triggerDownload(zipped, zipName);
-}
+export const modelo2Form = pdfForm("modelo2", fillModelo2);

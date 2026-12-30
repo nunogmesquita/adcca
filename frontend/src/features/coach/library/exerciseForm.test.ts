@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ExerciseContent } from "@/api/coachLibrary";
 import { NO_DETAILS } from "@/api/coachLibrary";
+import { exerciseContent } from "./exerciseFixtures";
 import {
 	emptyExerciseForm,
 	exerciseProblem,
@@ -12,22 +12,15 @@ import {
 	toExerciseInput,
 } from "./exerciseForm";
 
-const content: ExerciseContent = {
-	name: "Rondo 4x2",
-	part: "INITIAL",
+const content = exerciseContent({
 	form: "Jogo reduzido",
 	space: "20x20",
-	players: 6,
-	playersMax: null,
-	constraints: null,
 	objectives: "Circulação",
-	description: null,
-	durationSeconds: 600,
 	repetitions: 3,
 	restSeconds: 60,
 	diagramDocumentId: "d1",
 	diagramUrl: "https://s3/d1",
-};
+});
 
 describe("exercise form", () => {
 	it("round-trips an exercise, keeping the diagram and dropping the url when sending", () => {

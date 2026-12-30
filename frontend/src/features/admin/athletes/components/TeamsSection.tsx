@@ -2,6 +2,7 @@ import type { AthleteDetail, AthleteTeamMembership } from "@/api/athletes";
 import { addAthletesToTeam, removeAthleteFromTeam, type Team } from "@/api/teams";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { type PlayerPosition, positionLabel } from "@/utils/playerPosition";
 
 interface TeamsSectionProps {
@@ -51,9 +52,10 @@ export function TeamsSection({
 			onTeamsChanged();
 		} catch (err) {
 			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.assignTeam") }),
+				errorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.assignTeam") }),
+				),
 			);
 		} finally {
 			setAssigningTeam(null);

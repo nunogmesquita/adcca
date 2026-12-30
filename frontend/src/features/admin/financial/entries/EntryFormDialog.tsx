@@ -1,34 +1,23 @@
-import { type SubmitEvent, useCallback, useEffect, useMemo, useState } from "react";
-import type { FinancialCategory, FinancialEntry } from "@/api/financial";
+import { useCallback, useState } from "react";
+import type { CreateEntryRequest, FinancialCategory, FinancialEntry } from "@/api/financial";
 import { MAX_ATTACHMENTS } from "@/api/paymentAttachments";
-import { AttachmentList } from "@/components/form";
-import { DateInput } from "@/components/form/DateInput";
-import { Alert, Button, ConfirmDialog } from "@/components/ui";
-import { Dialog } from "@/components/ui/Dialog";
+import { AttachmentList, CheckboxField, Field, SelectField } from "@/components/form";
+import { Button, ConfirmDialog, FormDialog } from "@/components/ui";
 import { useAttachments } from "@/features/admin/shared/useAttachments";
+import { useQuestion } from "@/hooks/useQuestion";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { selectableEntryCategories } from "./selectableEntryCategories";
 
 interface EntryFormDialogProps {
-	open: boolean;
 	onClose: () => void;
 	/** [files] are the invoice files picked while creating; an existing entry manages its own. */
-	onSave: (
-		data: {
-			categoryId: string;
-			description: string;
-			amount: number;
-			date: string;
-			isRecurring: boolean;
-			recurrenceEnd: string | null;
-		},
-		files: File[],
-	) => Promise<void>;
+	onSave: (entry: CreateEntryRequest, files: File[]) => Promise<void>;
 	/** Called with the new file count whenever an existing entry's invoice files change. */
 	onAttachmentCount?: (entryId: string, count: number) => void;
 	categories: FinancialCategory[];
-	entry?: FinancialEntry | null;
+	/** The entry being changed; without it, a new one. */
+	entry?: FinancialEntry;
 	/** Offers a delete button; only makes sense for an entry that already exists. */
 	onDelete?: () => Promise<void>;
 }
@@ -45,7 +34,6 @@ function deleteMessage(entry: FinancialEntry): string {
 }
 
 export function EntryFormDialog({
-	open,
 	onClose,
 	onSave,
 	categories,
@@ -53,23 +41,16 @@ export function EntryFormDialog({
 	onDelete,
 	onAttachmentCount,
 }: Readonly<EntryFormDialogProps>) {
-	const isEditing = !!entry;
-
-	const [categoryId, setCategoryId] = useState("");
-	const selectable = useMemo(
-		() => selectableEntryCategories(categories, entry?.categoryId),
-		[categories, entry],
-	);
-	const [description, setDescription] = useState("");
-	const [amount, setAmount] = useState("");
-	const [date, setDate] = useState("");
-	const [isRecurring, setIsRecurring] = useState(false);
-	const [recurrenceEnd, setRecurrenceEnd] = useState("");
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const [confirmingDelete, setConfirmingDelete] = useState(false);
-	const [deleting, setDeleting] = useState(false);
+	const selectable = selectableEntryCategories(categories, entry?.categoryId);
+	const [pickedCategory, setPickedCategory] = useState(entry?.categoryId);
+	const categoryId = pickedCategory ?? selectable[0]?.id ?? "";
+	const [description, setDescription] = useState(entry?.description ?? "");
+	const [amount, setAmount] = useState(entry?.amount.toString() ?? "");
+	const [date, setDate] = useState(entry?.date ?? todayIso());
+	const [isRecurring, setIsRecurring] = useState(entry?.isRecurring ?? false);
+	const [recurrenceEnd, setRecurrenceEnd] = useState(entry?.recurrenceEnd ?? "");
 	const [stagedFiles, setStagedFiles] = useState<File[]>([]);
+	const deletion = useQuestion<FinancialEntry>();
 	const attachments = useAttachments(
 		"entry",
 		entry?.id ?? null,
@@ -79,194 +60,97 @@ export function EntryFormDialog({
 		),
 	);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: open triggers form reset on dialog open
-	useEffect(() => {
-		if (entry) {
-			setCategoryId(entry.categoryId);
-			setDescription(entry.description);
-			setAmount(String(entry.amount));
-			setDate(entry.date);
-			setIsRecurring(entry.isRecurring);
-			setRecurrenceEnd(entry.recurrenceEnd ?? "");
-		} else {
-			setCategoryId(selectable[0]?.id ?? "");
-			setDescription("");
-			setAmount("");
-			setDate(todayIso());
-			setIsRecurring(false);
-			setRecurrenceEnd("");
-		}
-		setStagedFiles([]);
-		setError(null);
-	}, [entry, open, selectable]);
-
-	async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
-		e.preventDefault();
-		if (!description.trim() || !amount || !date || !categoryId) return;
-		setSaving(true);
-		setError(null);
-		try {
-			await onSave(
-				{
-					categoryId,
-					description: description.trim(),
-					amount: Number.parseFloat(amount),
-					date,
-					isRecurring,
-					recurrenceEnd: recurrenceEnd || null,
-				},
-				stagedFiles,
-			);
-			onClose();
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
-			);
-		} finally {
-			setSaving(false);
-		}
-	}
-
-	async function handleDelete() {
-		if (!onDelete) return;
-		setDeleting(true);
-		setError(null);
-		try {
-			await onDelete();
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
-			);
-		} finally {
-			setDeleting(false);
-			setConfirmingDelete(false);
-		}
+	async function save() {
+		await onSave(
+			{
+				categoryId,
+				description: description.trim(),
+				amount: Number.parseFloat(amount),
+				date,
+				isRecurring,
+				recurrenceEnd: recurrenceEnd || null,
+			},
+			stagedFiles,
+		);
+		onClose();
 	}
 
 	return (
-		<Dialog
-			open={open}
-			onClose={onClose}
-			title={isEditing ? t("admin.financial.entries.edit") : t("admin.financial.entries.create")}
-		>
-			<form onSubmit={handleSubmit} className="space-y-4">
-				<div>
-					<label
-						htmlFor="entry-category"
-						className="block text-sm font-medium text-on-surface-variant"
-					>
-						{t("admin.financial.entries.category")}
-					</label>
-					<select
-						id="entry-category"
-						value={categoryId}
-						onChange={(e) => setCategoryId(e.target.value)}
-						className="form-input mt-1 w-full"
+		<>
+			<FormDialog
+				title={t(entry ? "admin.financial.entries.edit" : "admin.financial.entries.create")}
+				submitDisabled={!description.trim() || !categoryId}
+				onSubmit={save}
+				onClose={onClose}
+				footerStart={
+					entry &&
+					onDelete &&
+					((run) => (
+						<Button
+							variant="danger"
+							onClick={() => run(async () => (await deletion.ask(entry)) && onDelete())}
+						>
+							{t("common.delete")}
+						</Button>
+					))
+				}
+			>
+				<SelectField
+					label={t("admin.financial.entries.category")}
+					value={categoryId}
+					options={selectable.map((c) => ({
+						value: c.id,
+						label: `${c.name} (${t(
+							c.type === "REVENUE"
+								? "admin.financial.categories.revenue"
+								: "admin.financial.categories.cost",
+						)})`,
+					}))}
+					onChange={setPickedCategory}
+					required
+				/>
+				<Field
+					label={t("admin.financial.entries.description")}
+					value={description}
+					onChange={setDescription}
+					required
+				/>
+				<div className="grid grid-cols-2 gap-3">
+					<Field
+						label={`${t("admin.financial.entries.amount")} (€)`}
+						type="number"
+						step="0.01"
+						min="0.01"
+						value={amount}
+						onChange={setAmount}
 						required
-					>
-						{selectable.map((c) => (
-							<option key={c.id} value={c.id}>
-								{c.name} (
-								{c.type === "REVENUE"
-									? t("admin.financial.categories.revenue")
-									: t("admin.financial.categories.cost")}
-								)
-							</option>
-						))}
-					</select>
-				</div>
-
-				<div>
-					<label
-						htmlFor="entry-description"
-						className="block text-sm font-medium text-on-surface-variant"
-					>
-						{t("admin.financial.entries.description")}
-					</label>
-					<input
-						id="entry-description"
-						type="text"
-						value={description}
-						onChange={(e) => setDescription(e.target.value)}
-						className="form-input mt-1 w-full"
-						autoFocus
+					/>
+					<Field
+						label={t("admin.financial.entries.date")}
+						type="date"
+						value={date}
+						onChange={setDate}
 						required
 					/>
 				</div>
-
-				<div className="grid grid-cols-2 gap-3">
-					<div>
-						<label
-							htmlFor="entry-amount"
-							className="block text-sm font-medium text-on-surface-variant"
-						>
-							{t("admin.financial.entries.amount")} (€)
-						</label>
-						<input
-							id="entry-amount"
-							type="number"
-							step="0.01"
-							min="0.01"
-							value={amount}
-							onChange={(e) => setAmount(e.target.value)}
-							className="form-input mt-1 w-full"
-							required
-						/>
-					</div>
-					<div>
-						<label
-							htmlFor="entry-date"
-							className="block text-sm font-medium text-on-surface-variant"
-						>
-							{t("admin.financial.entries.date")}
-						</label>
-						<DateInput
-							id="entry-date"
-							value={date}
-							onChange={(e) => setDate(e.target.value)}
-							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
-							required
-						/>
-					</div>
-				</div>
-
-				{!isEditing && (
-					<div className="flex items-center gap-3">
-						<input
-							id="entry-recurring"
-							type="checkbox"
-							checked={isRecurring}
-							onChange={(e) => setIsRecurring(e.target.checked)}
-							className="checkbox-primary"
-						/>
-						<label htmlFor="entry-recurring" className="text-sm text-on-surface-variant">
-							{t("admin.financial.entries.recurring")}
-						</label>
-					</div>
+				{!entry && (
+					<CheckboxField
+						label={t("admin.financial.entries.recurring")}
+						checked={isRecurring}
+						onChange={setIsRecurring}
+						flush
+					/>
 				)}
-
 				{isRecurring && (
-					<div>
-						<label
-							htmlFor="entry-recurrence-end"
-							className="block text-sm font-medium text-on-surface-variant"
-						>
-							{t("admin.financial.entries.recurrenceEnd")} ({t("common.optional")})
-						</label>
-						<DateInput
-							id="entry-recurrence-end"
-							value={recurrenceEnd}
-							onChange={(e) => setRecurrenceEnd(e.target.value)}
-							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
-						/>
-					</div>
+					<Field
+						label={`${t("admin.financial.entries.recurrenceEnd")} (${t("common.optional")})`}
+						type="date"
+						value={recurrenceEnd}
+						onChange={setRecurrenceEnd}
+					/>
 				)}
 
-				{isEditing ? (
+				{entry ? (
 					<AttachmentList
 						items={attachments.files.map((f) => ({
 							id: f.id,
@@ -283,39 +167,21 @@ export function EntryFormDialog({
 					<AttachmentList
 						items={stagedFiles.map((f, index) => ({ id: String(index), name: f.name }))}
 						max={MAX_ATTACHMENTS}
-						busy={saving}
 						onAdd={(file) => setStagedFiles((prev) => [...prev, file])}
 						onRemove={(id) => setStagedFiles((prev) => prev.filter((_, i) => String(i) !== id))}
 					/>
 				)}
-
-				{error && <Alert>{error}</Alert>}
-
-				<div className="flex items-center gap-3 pt-2">
-					{onDelete && (
-						<Button variant="danger" type="button" onClick={() => setConfirmingDelete(true)}>
-							{t("common.delete")}
-						</Button>
-					)}
-					<Button variant="outline" type="button" onClick={onClose} className="ml-auto">
-						{t("common.cancel")}
-					</Button>
-					<Button type="submit" disabled={saving || !description.trim() || !amount || !date}>
-						{saving ? t("common.saving") : t("common.save")}
-					</Button>
-				</div>
-			</form>
-			{entry && (
+			</FormDialog>
+			{deletion.asked && (
 				<ConfirmDialog
-					open={confirmingDelete}
+					open
 					title={t("admin.financial.entries.deleteTitle")}
-					message={deleteMessage(entry)}
+					message={deleteMessage(deletion.asked)}
 					confirmLabel={t("common.delete")}
-					loading={deleting}
-					onConfirm={handleDelete}
-					onCancel={() => setConfirmingDelete(false)}
+					onConfirm={() => deletion.answer(true)}
+					onCancel={() => deletion.answer(false)}
 				/>
 			)}
-		</Dialog>
+		</>
 	);
 }

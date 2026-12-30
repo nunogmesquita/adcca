@@ -1,6 +1,5 @@
 import type { ColoniasEdition } from "@/api/colonias";
 import { FormStep, NavButtons } from "@/components/form";
-import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { spotsLeft } from "@/utils/capacity";
 import { formatDate } from "@/utils/dateUtils";
@@ -8,25 +7,22 @@ import { money } from "@/utils/money";
 
 interface StepEditionSelectProps {
 	editions: ColoniasEdition[];
-	selectedEditionId: string | null;
-	setSelectedEditionId: (v: string) => void;
+	/** The id of the one chosen; empty before that. */
+	selected: string;
+	onSelect: (editionId: string) => void;
 	onBack: () => void;
 	onNext: () => void;
 }
 
 export function StepEditionSelect({
 	editions,
-	selectedEditionId,
-	setSelectedEditionId,
+	selected,
+	onSelect,
 	onBack,
 	onNext,
 }: Readonly<StepEditionSelectProps>) {
 	return (
 		<FormStep title={t("colonias.stepEdition.title")} subtitle={t("colonias.stepEdition.subtitle")}>
-			{editions.length === 0 && (
-				<EmptyState variant="card" message={t("colonias.stepEdition.closed")} />
-			)}
-
 			<div className="space-y-3">
 				{editions.map((edition) => {
 					const remaining = spotsLeft(edition.maxCapacity, edition.enrollmentCount);
@@ -37,9 +33,9 @@ export function StepEditionSelect({
 							key={edition.id}
 							type="button"
 							disabled={unavailable}
-							onClick={() => setSelectedEditionId(edition.id)}
+							onClick={() => onSelect(edition.id)}
 							className={`w-full border-2 p-4 text-start transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
-								selectedEditionId === edition.id
+								selected === edition.id
 									? "border-primary bg-primary/5"
 									: "border-outline bg-surface hover:border-primary/50"
 							}`}
@@ -72,12 +68,7 @@ export function StepEditionSelect({
 				})}
 			</div>
 
-			<NavButtons
-				onBack={onBack}
-				onNext={onNext}
-				canProceed={selectedEditionId !== null}
-				hideNext={editions.length === 0}
-			/>
+			<NavButtons onBack={onBack} onNext={onNext} canProceed={selected !== ""} />
 		</FormStep>
 	);
 }

@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Coach } from "@/api/coaches";
+import { coachRecord } from "../coaches/coachFixtures";
 import { eligibleCoaches } from "./eligibleCoaches";
 
-function coach(id: string, overrides: Partial<Coach> = {}): Coach {
-	return { id, active: true, kind: "COACH", sports: ["Futsal"], ...overrides } as Coach;
-}
+const coach = (id: string, overrides: Partial<Coach> = {}) => coachRecord({ id, ...overrides });
 
 describe("eligibleCoaches", () => {
 	it("keeps active coaches of the sport and drops the rest", () => {

@@ -4,7 +4,7 @@ import type React from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Import after mocks
-import { fetchSports } from "@/api/admin";
+import { fetchSports } from "@/api/activities";
 import { ActiveSeasonProvider } from "@/contexts/ActiveSeasonContext";
 import { TeamsPage } from "./TeamsPage";
 
@@ -27,7 +27,7 @@ vi.mock("@dnd-kit/core", async (importOriginal) => {
 	};
 });
 
-vi.mock("@/api/admin", () => ({
+vi.mock("@/api/activities", () => ({
 	fetchAdminActivities: vi.fn().mockResolvedValue([
 		{
 			id: "act-1",
@@ -66,6 +66,11 @@ vi.mock("@/api/admin", () => ({
 			enrolledAthleteCount: 0,
 		},
 	]),
+	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
+	fetchLocations: vi.fn().mockResolvedValue(["Pavilhão", "Ginásio Pequeno"]),
+	fetchPrograms: vi.fn().mockResolvedValue(["Regular", "Hoopi"]),
+}));
+vi.mock("@/api/coaches", () => ({
 	fetchCoaches: vi.fn().mockResolvedValue([
 		{
 			id: "coach-1",
@@ -78,9 +83,6 @@ vi.mock("@/api/admin", () => ({
 			cc: null,
 		},
 	]),
-	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
-	fetchLocations: vi.fn().mockResolvedValue(["Pavilhão", "Ginásio Pequeno"]),
-	fetchPrograms: vi.fn().mockResolvedValue(["Regular", "Hoopi"]),
 }));
 
 vi.mock("@/api/teams", () => ({
@@ -337,7 +339,7 @@ describe("AdminTeams", () => {
 			expect(screen.getAllByRole("button", { name: "Eliminar equipa" }).length).toBeGreaterThan(0);
 		});
 
-		await user.click(screen.getAllByRole("button", { name: "Eliminar equipa" })[0]);
+		await user.click(screen.getAllByRole("button", { name: "Eliminar equipa" })[0]!);
 
 		expect(screen.getByText(/Tem a certeza/)).toBeInTheDocument();
 	});
@@ -350,7 +352,7 @@ describe("AdminTeams", () => {
 			expect(screen.getAllByLabelText("Modalidade").length).toBeGreaterThan(0);
 		});
 
-		const sportSelect = screen.getAllByLabelText("Modalidade")[0];
+		const sportSelect = screen.getAllByLabelText("Modalidade")[0]!;
 		await user.selectOptions(sportSelect, "Voleibol");
 
 		const { fetchTeams } = await import("@/api/teams");

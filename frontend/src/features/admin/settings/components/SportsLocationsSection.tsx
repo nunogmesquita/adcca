@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { fetchSportDeletionImpact } from "@/api/activities";
 import {
 	createLocation,
 	createProgram,
@@ -9,8 +8,9 @@ import {
 	deleteSport,
 	fetchLocations,
 	fetchPrograms,
+	fetchSportDeletionImpact,
 	fetchSports,
-} from "@/api/admin";
+} from "@/api/activities";
 import { HistoryDeleteDialog } from "@/features/admin/shared/HistoryDeleteDialog";
 import { t } from "@/i18n";
 import { CollapsibleSection } from "./CollapsibleSection";

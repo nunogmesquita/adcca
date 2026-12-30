@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { fetchSports } from "@/api/activities";
 import {
-	type CoachDetail,
+	type Coach,
+	type CoachKind,
 	deleteCoach,
 	fetchCoachById,
-	fetchSports,
-	type UpdateCoachRequest,
+	type SaveCoachRequest,
 	updateCoach,
-} from "@/api/admin.ts";
+} from "@/api/coaches";
 import { STAFF_ROLES } from "@/api/coachTeams";
-import type { DocumentInfo, DocumentType } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import {
 	CheckboxField,
@@ -17,7 +17,10 @@ import {
 	CoachKindField,
 	CoachLicenseFields,
 	DropLicencesDialog,
+	EmailField,
 	Field,
+	NifField,
+	PhoneField,
 } from "@/components/form";
 import { GenderField } from "@/components/form/GenderField";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
@@ -28,10 +31,10 @@ import {
 	ConfirmDialog,
 	EditDialog,
 	EmptyState,
+	editTitle,
 	ICONS,
 	Icon,
 	LoadingState,
-	showSuccess,
 } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
@@ -42,30 +45,36 @@ import { CoachTeamsSection } from "@/features/admin/coaches/components/CoachTeam
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
-import { t } from "@/i18n/t";
+import { useAction } from "@/hooks/useAction";
+import { useQuestion } from "@/hooks/useQuestion";
+import { t } from "@/i18n";
+import {
+	coachDocumentLabel,
+	coachDocumentsOf,
+	hasAnyOf,
+	LICENCE_DOCUMENTS,
+	SECURITY_DOCUMENTS,
+} from "@/utils/coachDocuments";
 import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
+import { byPt } from "@/utils/portugueseOrder";
+import { FUTSAL, hasLicences } from "@/utils/sportRules";
 import {
-	FUTSAL,
-	hasLicences,
-	isPhysio,
-	LICENCE_DOCUMENTS,
-	needsCriminalRecord,
-	SECURITY_DOCUMENTS,
-} from "@/utils/sportRules";
-import {
+	formProblem,
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
 	normalizeIban,
 	validateCc,
+	validateEmail,
 	validateNif,
+	validatePhone,
 	validateZipCode,
 	yesterdayIso,
-} from "@/utils/validation.ts";
+} from "@/utils/validation";
 
 type CoachSection = "personalData" | "license" | "monthlyPayment" | "sports";
 
-function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
+function buildFormFromCoach(c: Coach): SaveCoachRequest {
 	return {
 		fullName: c.fullName,
 		kind: c.kind,
@@ -95,24 +104,24 @@ function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 export function CoachDetailPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
-	const [coach, setCoach] = useState<CoachDetail | null>(null);
+	const [coach, setCoach] = useState<Coach | null>(null);
 	const [loading, setLoading] = useState(true);
 	/** The section whose dialog is open; `form` is its draft. */
 	const [section, setSection] = useState<CoachSection | null>(null);
-	const [editError, setEditError] = useState<string | null>(null);
-	const [deleting, setDeleting] = useState(false);
+	const deletion = useAction(t("common.errorGeneric", { action: t("common.errorActions.delete") }));
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [confirmingDropFutsal, setConfirmingDropFutsal] = useState(false);
-	const [confirmingKindChange, setConfirmingKindChange] = useState(false);
 	const [confirmingDropSecurity, setConfirmingDropSecurity] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [form, setForm] = useState<UpdateCoachRequest | null>(null);
+	const [form, setForm] = useState<SaveCoachRequest | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
 	const [showPayment, setShowPayment] = useState(false);
+	/** Asks before a person goes from coach to staff or back. */
+	const kindChange = useQuestion<CoachKind>();
 
 	useEffect(() => {
 		fetchSports()
-			.then((sports) => setAllSports(sports.toSorted((a, b) => a.localeCompare(b, "pt"))))
+			.then((sports) => setAllSports(sports.toSorted(byPt)))
 			.catch(reportRequestFailure);
 	}, []);
 
@@ -134,7 +143,7 @@ export function CoachDetailPage() {
 	}, [id]);
 
 	/** The server's coach after an account action: the form follows it unless it is being edited. */
-	function applyServerCoach(updated: CoachDetail) {
+	function applyServerCoach(updated: Coach) {
 		setCoach(updated);
 		if (!section) setForm(buildFormFromCoach(updated));
 	}
@@ -145,105 +154,63 @@ export function CoachDetailPage() {
 		fetchCoachById(id).then(setCoach).catch(reportRequestFailure);
 	}
 
-	function hasValidationErrors(): boolean {
-		if (!form) return true;
-		if (form.phone && !/^9\d{8}$/.test(form.phone)) return true;
-		if (form.nif && !validateNif(form.nif)) return true;
-		if (form.cc && !validateCc(form.cc)) return true;
-		if (form.iban && !isValidPtIban(form.iban)) return true;
-		if (form.postalCode && !validateZipCode(form.postalCode)) return true;
-		if (form.email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(form.email))
-			return true;
-		return false;
+	/** An invalid field, or a member of the staff without a function. */
+	function problem(draft: SaveCoachRequest): string | null {
+		const invalid = formProblem(
+			[],
+			[
+				[draft.phone, validatePhone],
+				[draft.email, validateEmail],
+				[draft.nif, validateNif],
+				[draft.cc, validateCc],
+				[draft.iban, isValidPtIban],
+				[draft.postalCode, validateZipCode],
+			],
+		);
+		if (invalid) return invalid;
+		return draft.kind === "STAFF" ? staffFunctionsProblem(draft.staffRoles ?? []) : null;
 	}
 
-	/** Checks the draft, asks about a coach/staff switch, then saves; true when it was saved. */
-	async function requestSave(): Promise<boolean> {
-		if (!form) return false;
-		if (hasValidationErrors()) {
-			setEditError(t("admin.coaches.validationErrors"));
-			return false;
-		}
-		const rolesProblem =
-			form.kind === "STAFF" ? staffFunctionsProblem(form.staffRoles ?? []) : null;
-		if (rolesProblem) {
-			setEditError(rolesProblem);
-			return false;
-		}
-		// Moving between coach and staff changes who can sign in, so it is confirmed first.
-		if (form.kind !== coach?.kind) {
-			setConfirmingKindChange(true);
-			return false;
-		}
-		return save();
+	/** Moving between coach and staff changes who can sign in, so it is confirmed first. */
+	async function keepsKind(kind: CoachKind = "COACH"): Promise<boolean> {
+		return kind === coach?.kind || kindChange.ask(kind);
 	}
 
-	async function save(): Promise<boolean> {
-		if (!id || !form) return false;
-		setConfirmingKindChange(false);
-		setEditError(null);
-		try {
-			const cleaned: UpdateCoachRequest = {
-				...form,
-				birthDate: form.birthDate || null,
-				phone: form.phone || null,
-				email: form.email || null,
-				nif: form.nif || null,
-				cc: form.cc || null,
-				ccValidity: form.ccValidity || null,
-				iban: form.iban ? normalizeIban(form.iban) : null,
-				address: form.address || null,
-				postalCode: form.postalCode || null,
-				city: form.city || null,
-				profession: form.profession || null,
-				tptdNumber: form.tptdNumber || null,
-				tptdGrade: form.tptdGrade || null,
-				tptdValidity: form.tptdValidity || null,
-				uefaGrade: form.uefaGrade || null,
-				monthlyPayment: form.monthlyPayment ?? null,
-				staffRoles: form.kind === "STAFF" ? form.staffRoles : undefined,
-			};
-			const updated = await updateCoach(id, cleaned);
-			setCoach(updated);
-			setForm(buildFormFromCoach(updated));
-			return true;
-		} catch (err) {
-			setEditError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
-			);
-			return false;
-		}
+	async function save(draft: SaveCoachRequest) {
+		if (!id) return;
+		const updated = await updateCoach(id, {
+			...draft,
+			birthDate: draft.birthDate || null,
+			phone: draft.phone || null,
+			email: draft.email || null,
+			nif: draft.nif || null,
+			cc: draft.cc || null,
+			ccValidity: draft.ccValidity || null,
+			iban: draft.iban ? normalizeIban(draft.iban) : null,
+			address: draft.address || null,
+			postalCode: draft.postalCode || null,
+			city: draft.city || null,
+			profession: draft.profession || null,
+			tptdNumber: draft.tptdNumber || null,
+			tptdGrade: draft.tptdGrade || null,
+			tptdValidity: draft.tptdValidity || null,
+			uefaGrade: draft.uefaGrade || null,
+			monthlyPayment: draft.monthlyPayment ?? null,
+			staffRoles: draft.kind === "STAFF" ? draft.staffRoles : undefined,
+		});
+		setCoach(updated);
+		setForm(buildFormFromCoach(updated));
 	}
 
 	function openSection(next: CoachSection) {
 		if (coach) setForm(buildFormFromCoach(coach));
-		setEditError(null);
 		setSection(next);
-	}
-
-	function closeSection() {
-		if (coach) setForm(buildFormFromCoach(coach));
-		setEditError(null);
-		setSection(null);
 	}
 
 	async function handleDelete() {
 		if (!id) return;
-		setDeleting(true);
-		try {
-			await deleteCoach(id);
-			navigate("/admin/equipa-tecnica");
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
-			);
-			setDeleting(false);
-			setShowDeleteDialog(false);
-		}
+		if (await deletion.run(() => deleteCoach(id))) navigate("/admin/equipa-tecnica");
+		else setShowDeleteDialog(false);
 	}
 
 	function addSport(s: string) {
@@ -264,20 +231,15 @@ export function CoachDetailPage() {
 
 	/** Whether taking Futsal off would delete something: licence fields or licence documents. */
 	function hasLicenceData(): boolean {
-		const documents = coach?.documents ?? [];
 		return (
 			Boolean(form?.tptdNumber || form?.tptdGrade || form?.tptdValidity || form?.uefaGrade) ||
-			documents.some((d) => LICENCE_DOCUMENTS.has(d.docType as DocumentType))
+			hasAnyOf(LICENCE_DOCUMENTS, coach?.documents ?? [])
 		);
 	}
 
 	function changeSecurityManager(securityManager: boolean) {
 		if (!form) return;
-		const documents = coach?.documents ?? [];
-		if (
-			!securityManager &&
-			documents.some((d) => SECURITY_DOCUMENTS.has(d.docType as DocumentType))
-		) {
+		if (!securityManager && hasAnyOf(SECURITY_DOCUMENTS, coach?.documents ?? [])) {
 			setConfirmingDropSecurity(true);
 			return;
 		}
@@ -312,7 +274,7 @@ export function CoachDetailPage() {
 
 	if (!coach || !form) return null;
 
-	function renderSportsReadOnly(f: UpdateCoachRequest) {
+	function renderSportsReadOnly(f: SaveCoachRequest) {
 		if ((f.sports ?? []).length === 0) {
 			return <EmptyState variant="section" message={t("admin.coaches.sports.noSports")} />;
 		}
@@ -332,7 +294,7 @@ export function CoachDetailPage() {
 
 	const saved = buildFormFromCoach(coach);
 
-	function renderPersonal(f: UpdateCoachRequest, editing: boolean) {
+	function renderPersonal(f: SaveCoachRequest, editing: boolean) {
 		return (
 			<>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -361,34 +323,20 @@ export function CoachDetailPage() {
 						editing={editing}
 						onChange={(gender) => setForm({ ...f, gender })}
 					/>
-					<Field
-						label={t("admin.coaches.form.labelPhone")}
+					<PhoneField
 						value={f.phone ?? ""}
-						digitsOnly
 						editing={editing}
 						onChange={(v) => setForm({ ...f, phone: v || null })}
-						maxLength={9}
-						validate={(v) => /^9\d{8}$/.test(v)}
-						errorMessage={t("admin.coaches.form.errorInvalidPhone")}
 					/>
-					<Field
-						label={t("admin.coaches.form.labelEmail")}
+					<EmailField
 						value={f.email ?? ""}
-						type="email"
 						editing={editing}
 						onChange={(v) => setForm({ ...f, email: v || null })}
-						validate={(v) => /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)}
-						errorMessage={t("admin.coaches.form.errorInvalidEmail")}
 					/>
-					<Field
-						label={t("admin.coaches.form.labelNif")}
+					<NifField
 						value={f.nif ?? ""}
-						digitsOnly
 						editing={editing}
 						onChange={(v) => setForm({ ...f, nif: v || null })}
-						maxLength={9}
-						validate={validateNif}
-						errorMessage={t("admin.coaches.form.errorInvalidNif")}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelCc")}
@@ -462,7 +410,7 @@ export function CoachDetailPage() {
 		);
 	}
 
-	function renderLicense(f: UpdateCoachRequest, editing: boolean) {
+	function renderLicense(f: SaveCoachRequest, editing: boolean) {
 		return (
 			<CoachLicenseFields
 				editing={editing}
@@ -485,7 +433,7 @@ export function CoachDetailPage() {
 		);
 	}
 
-	function renderPayment(f: UpdateCoachRequest, editing: boolean) {
+	function renderPayment(f: SaveCoachRequest, editing: boolean) {
 		return (
 			<>
 				{!editing ? (
@@ -531,7 +479,7 @@ export function CoachDetailPage() {
 		);
 	}
 
-	function renderSports(f: UpdateCoachRequest, editing: boolean) {
+	function renderSports(f: SaveCoachRequest, editing: boolean) {
 		return (
 			<>
 				{!editing ? (
@@ -636,18 +584,13 @@ export function CoachDetailPage() {
 
 			<EditDialog
 				open={section !== null}
-				title={
-					section
-						? t("common.editSection", {
-								section: t(`admin.coaches.sections.${section}`).toLowerCase(),
-							})
-						: ""
-				}
+				title={section ? editTitle(t(`admin.coaches.sections.${section}`)) : ""}
 				dirty={section !== null && JSON.stringify(form) !== JSON.stringify(saved)}
-				error={editError}
 				maxWidth="max-w-2xl"
-				onSave={requestSave}
-				onClose={closeSection}
+				check={() => problem(form)}
+				beforeSave={() => keepsKind(form.kind)}
+				onSave={() => save(form)}
+				onClose={() => setSection(null)}
 			>
 				{section === "personalData" && renderPersonal(form, true)}
 				{section === "license" && renderLicense(form, true)}
@@ -656,135 +599,20 @@ export function CoachDetailPage() {
 			</EditDialog>
 
 			<DetailSection title={t("admin.coaches.sections.documents")}>
+				{/* From the saved coach, so ticking a role, uploading and cancelling leaves no stray files. */}
 				<ul className="divide-y divide-border">
-					<DocumentUpload
-						entityType="COACH"
-						entityId={id as string}
-						docType="CITIZEN_CARD"
-						label={t("admin.coaches.sections.citizenCard")}
-						currentDocument={
-							coach.documents?.find((d) => d.docType === "CITIZEN_CARD") as DocumentInfo | undefined
-						}
-						onUploadComplete={() => refreshCoach()}
-						onDelete={() => refreshCoach()}
-					/>
-					{hasLicences(saved.kind ?? "COACH", saved.sports) && (
+					{coachDocumentsOf(coach).map((docType) => (
 						<DocumentUpload
+							key={docType}
 							entityType="COACH"
-							entityId={id as string}
-							docType="TPTD_CERTIFICATE"
-							label={t("admin.coaches.sections.tptdCertificate")}
-							currentDocument={
-								coach.documents?.find((d) => d.docType === "TPTD_CERTIFICATE") as
-									| DocumentInfo
-									| undefined
-							}
+							entityId={coach.id}
+							docType={docType}
+							label={coachDocumentLabel(docType)}
+							currentDocument={coach.documents?.find((d) => d.docType === docType)}
 							onUploadComplete={() => refreshCoach()}
 							onDelete={() => refreshCoach()}
 						/>
-					)}
-					{hasLicences(saved.kind ?? "COACH", saved.sports) && (
-						<DocumentUpload
-							entityType="COACH"
-							entityId={id as string}
-							docType="UEFA_LICENSE"
-							label={t("admin.coaches.sections.uefaLicense")}
-							currentDocument={
-								coach.documents?.find((d) => d.docType === "UEFA_LICENSE") as
-									| DocumentInfo
-									| undefined
-							}
-							onUploadComplete={() => refreshCoach()}
-							onDelete={() => refreshCoach()}
-						/>
-					)}
-					{hasLicences(saved.kind ?? "COACH", saved.sports) && (
-						<DocumentUpload
-							entityType="COACH"
-							entityId={id as string}
-							docType="LINK_DECLARATION"
-							label={t("admin.coaches.sections.linkDeclaration")}
-							currentDocument={
-								coach.documents?.find((d) => d.docType === "LINK_DECLARATION") as
-									| DocumentInfo
-									| undefined
-							}
-							onUploadComplete={() => refreshCoach()}
-							onDelete={() => refreshCoach()}
-						/>
-					)}
-					<DocumentUpload
-						entityType="COACH"
-						entityId={id as string}
-						docType="PHOTO"
-						label={t("admin.coaches.sections.photo")}
-						currentDocument={
-							coach.documents?.find((d) => d.docType === "PHOTO") as DocumentInfo | undefined
-						}
-						onUploadComplete={() => refreshCoach()}
-						onDelete={() => refreshCoach()}
-					/>
-					{needsCriminalRecord(coach.kind, coach.sports, coach.securityManager) && (
-						<DocumentUpload
-							entityType="COACH"
-							entityId={id as string}
-							docType="CRIMINAL_RECORD"
-							label={t("admin.coaches.sections.criminalRecord")}
-							currentDocument={
-								coach.documents?.find((d) => d.docType === "CRIMINAL_RECORD") as
-									| DocumentInfo
-									| undefined
-							}
-							onUploadComplete={() => refreshCoach()}
-							onDelete={() => refreshCoach()}
-						/>
-					)}
-					{coach.kind === "STAFF" && isPhysio(coach.staffRoles) && (
-						<DocumentUpload
-							entityType="COACH"
-							entityId={id as string}
-							docType="PHYSIO_LICENCE"
-							label={t("admin.coaches.sections.physioLicence")}
-							currentDocument={
-								coach.documents?.find((d) => d.docType === "PHYSIO_LICENCE") as
-									| DocumentInfo
-									| undefined
-							}
-							onUploadComplete={() => refreshCoach()}
-							onDelete={() => refreshCoach()}
-						/>
-					)}
-					{/* Follows the saved flag, so ticking, uploading and cancelling leaves no stray files. */}
-					{coach.securityManager && (
-						<>
-							<DocumentUpload
-								entityType="COACH"
-								entityId={id as string}
-								docType="SBV_DIPLOMA"
-								label={t("admin.coaches.sections.sbvDiploma")}
-								currentDocument={
-									coach.documents?.find((d) => d.docType === "SBV_DIPLOMA") as
-										| DocumentInfo
-										| undefined
-								}
-								onUploadComplete={() => refreshCoach()}
-								onDelete={() => refreshCoach()}
-							/>
-							<DocumentUpload
-								entityType="COACH"
-								entityId={id as string}
-								docType="SECURITY_COURSE"
-								label={t("admin.coaches.sections.securityCourse")}
-								currentDocument={
-									coach.documents?.find((d) => d.docType === "SECURITY_COURSE") as
-										| DocumentInfo
-										| undefined
-								}
-								onUploadComplete={() => refreshCoach()}
-								onDelete={() => refreshCoach()}
-							/>
-						</>
-					)}
+					))}
 				</ul>
 			</DetailSection>
 
@@ -810,26 +638,21 @@ export function CoachDetailPage() {
 			</DetailSection>
 
 			<ConfirmDialog
-				open={confirmingKindChange}
+				open={kindChange.asked !== null}
 				variant="primary"
 				title={t(
-					form.kind === "STAFF"
+					kindChange.asked === "STAFF"
 						? "admin.coaches.kindChange.toStaffTitle"
 						: "admin.coaches.kindChange.toCoachTitle",
 				)}
 				message={t(
-					form.kind === "STAFF"
+					kindChange.asked === "STAFF"
 						? "admin.coaches.kindChange.toStaffMessage"
 						: "admin.coaches.kindChange.toCoachMessage",
 				)}
 				confirmLabel={t("admin.coaches.kindChange.confirm")}
-				onConfirm={async () => {
-					if (await save()) {
-						setSection(null);
-						showSuccess();
-					}
-				}}
-				onCancel={() => setConfirmingKindChange(false)}
+				onConfirm={() => kindChange.answer(true)}
+				onCancel={() => kindChange.answer(false)}
 			/>
 			<ConfirmDialog
 				open={confirmingDropSecurity}
@@ -851,7 +674,7 @@ export function CoachDetailPage() {
 				open={showDeleteDialog}
 				title={t("admin.coaches.deleteTitle")}
 				message={t("admin.coaches.deleteMessage", { name: coach.name })}
-				loading={deleting}
+				loading={deletion.busy}
 				loadingText={t("common.deleting")}
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}

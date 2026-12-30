@@ -2,8 +2,8 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TeamEvent } from "@/api/coachCalendar";
-import { ev } from "../live/liveFixtures";
+import { gameEvent } from "../calendar/gameFixtures";
+import { ev, freeLock } from "../live/liveFixtures";
 import { liveStore } from "../live/liveQueue";
 import type { GameOutletContext } from "./GameContext";
 import { GameStatsPage } from "./GameStatsPage";
@@ -32,40 +32,8 @@ vi.mock("@/api/coachGameExtras", () => extras);
 vi.mock("@/api/coachLive", () => live);
 vi.mock("@/api/coachGames", () => games);
 
-const game: TeamEvent = {
-	id: "g1",
-	type: "GAME",
-	title: null,
-	startsAt: "2026-10-17T09:00:00Z",
-	endsAt: "2026-10-17T10:30:00Z",
-	location: null,
-	notes: null,
-	version: 0,
-	utNumber: null,
-	game: {
-		homeAway: "HOME",
-		opponent: "Académico",
-		competition: null,
-		official: true,
-		serie: null,
-		round: null,
-		venue: null,
-		halfMinutes: 25,
-		recordPlayers: true,
-		result: {
-			goalsFor: null,
-			goalsAgainst: null,
-			extraTimeFor: null,
-			extraTimeAgainst: null,
-			penaltiesFor: null,
-			penaltiesAgainst: null,
-		},
-		externalSource: null,
-		externalId: null,
-	},
-};
+const game = gameEvent();
 
-const lock = { heldByYou: false, holderName: null, takenAt: null, available: true };
 const callUp = {
 	eventId: "g1",
 	version: 0,
@@ -125,7 +93,7 @@ beforeEach(() => {
 	extras.fetchMedia.mockResolvedValue([]);
 	extras.fetchStatOverrides.mockResolvedValue({});
 	games.fetchCallUp.mockResolvedValue(callUp);
-	live.fetchLive.mockResolvedValue({ events: [kickoff, goal, end1], lock });
+	live.fetchLive.mockResolvedValue({ events: [kickoff, goal, end1], lock: freeLock });
 });
 afterEach(cleanup);
 
@@ -138,7 +106,7 @@ describe("GameStatsPage", () => {
 	});
 
 	it("says so when nothing was recorded", async () => {
-		live.fetchLive.mockResolvedValue({ events: [], lock });
+		live.fetchLive.mockResolvedValue({ events: [], lock: freeLock });
 		show();
 		expect(
 			await screen.findByText("Ainda não há eventos registados neste jogo."),
@@ -168,7 +136,7 @@ describe("GameStatsPage", () => {
 		live.correctEvent.mockResolvedValue(undefined);
 		live.fetchLive.mockResolvedValue({
 			events: [kickoff, { ...goal, outcome: null }, end1],
-			lock,
+			lock: freeLock,
 		});
 		show();
 		await userEvent.click(await screen.findByRole("button", { name: /^Por registar/ }));
@@ -192,8 +160,8 @@ describe("GameStatsPage", () => {
 	it("removes a line after confirming, and the statistics follow", async () => {
 		live.deleteEvent.mockResolvedValue(undefined);
 		live.fetchLive
-			.mockResolvedValueOnce({ events: [kickoff, goal, end1], lock })
-			.mockResolvedValue({ events: [kickoff, end1], lock });
+			.mockResolvedValueOnce({ events: [kickoff, goal, end1], lock: freeLock })
+			.mockResolvedValue({ events: [kickoff, end1], lock: freeLock });
 		show();
 		await userEvent.click(await screen.findByText("Editar eventos um a um"));
 		await userEvent.click(await screen.findByRole("button", { name: /Eliminar: 1.ª 1'40/ }));

@@ -19,6 +19,7 @@ import pt.adcca.repository.GameDetailsRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 
 /**
  * For the coach's Início: each of their teams that plays games, with its last result (or the game
@@ -35,7 +36,7 @@ class CoachGamesOverviewService(
 
     @Transactional(readOnly = true)
     fun overview(coachId: UUID, now: Instant = Instant.now()): List<TeamGamesOverviewResponse> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null)?.name ?: return emptyList()
+        val season = seasonRepository.findActiveName() ?: return emptyList()
         return teamRepository.findByCoachIdAndSeason(coachId, season)
             .filter { TeamFeatures.of(it).games }
             .sortedBy { it.name }
@@ -59,7 +60,7 @@ class CoachGamesOverviewService(
     }
 
     private fun lastOf(game: TeamEvent, d: GameDetails, now: Instant): LastGameDto {
-        val live = d.liveState == LiveState.IN_PROGRESS && Duration.between(game.startsAt, now) < LIVE_FOR
+        val live = d.liveState == LiveState.IN_PROGRESS && Duration.between(game.startsAt, now) < GameRules.LIVE_FOR
         return LastGameDto(
             eventId = game.id!!,
             startsAt = game.startsAt,
@@ -87,10 +88,5 @@ class CoachGamesOverviewService(
             venue = d.venue,
             calledUp = callUp?.players?.size ?: 0,
         )
-    }
-
-    private companion object {
-        /** How long after kickoff a game still being recorded counts as being played. */
-        val LIVE_FOR: Duration = Duration.ofMinutes(150)
     }
 }

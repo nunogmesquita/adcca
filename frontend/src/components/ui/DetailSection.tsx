@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { t } from "@/i18n";
 import { EditButton } from "./EditButton";
+import { editTitle } from "./editTitle";
 
 interface DetailSectionProps {
 	title: string;
@@ -33,12 +33,7 @@ export function DetailSection({
 				</h2>
 				{(onEdit || action) && (
 					<div className="flex shrink-0 items-center gap-1">
-						{onEdit && (
-							<EditButton
-								onClick={onEdit}
-								ariaLabel={t("common.editSection", { section: title.toLowerCase() })}
-							/>
-						)}
+						{onEdit && <EditButton onClick={onEdit} ariaLabel={editTitle(title)} />}
 						{action}
 					</div>
 				)}

@@ -61,6 +61,9 @@ class AthleteServiceTest {
     @Mock
     private lateinit var coachChildRule: CoachChildRule
 
+    @Mock
+    private lateinit var parentService: ParentService
+
     /** The guardians the coach-child rule says yes to (the rule itself is tested on its own). */
 
     private val coachChildParents = mutableListOf<Parent>()
@@ -1019,9 +1022,7 @@ class AthleteServiceTest {
             ),
         )
 
-        whenever(parentRepository.save(any<Parent>())).thenAnswer { invocation ->
-            (invocation.arguments[0] as Parent).also { it.id = parentId; it.createdAt = Instant.now(); it.updatedAt = Instant.now() }
-        }
+        whenever(parentService.createParentEntity(request.parent!!)).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer { invocation ->
             (invocation.arguments[0] as Athlete).also { it.id = athleteId; it.createdAt = Instant.now(); it.updatedAt = Instant.now() }
         }

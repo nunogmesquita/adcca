@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AttendanceRow } from "@/api/coachAttendance";
+import { attendanceRow } from "./attendanceFixtures";
 import {
 	addVisitors,
 	isDirty,
@@ -13,23 +14,8 @@ import {
 	withStatus,
 } from "./attendanceSheet";
 
-const row = (name: string, overrides: Partial<AttendanceRow> = {}): AttendanceRow => ({
-	athleteId: name,
-	name,
-	jerseyNumber: 1,
-	birthYear: 2013,
-	guest: false,
-	trial: false,
-	status: "PRESENT",
-	saved: true,
-	injured: false,
-	note: null,
-	rpe: null,
-	loadAu: null,
-	minutes: null,
-	wellness: null,
-	...overrides,
-});
+const row = (name: string, overrides: Partial<AttendanceRow> = {}) =>
+	attendanceRow({ athleteId: name, name, jerseyNumber: 1, saved: true, ...overrides });
 
 describe("attendanceSheet", () => {
 	it("clears effort and wellness when someone is marked as not having trained", () => {
@@ -64,8 +50,8 @@ describe("attendanceSheet", () => {
 			row("Ana", { status: "LATE", minutes: 30 }),
 			row("Rui", { status: "PRESENT", minutes: 30 }),
 		]);
-		expect(late.minutes).toBe(30);
-		expect(present.minutes).toBeNull();
+		expect(late!.minutes).toBe(30);
+		expect(present!.minutes).toBeNull();
 	});
 
 	it("works out the load as effort times minutes, and clears it with the score", () => {

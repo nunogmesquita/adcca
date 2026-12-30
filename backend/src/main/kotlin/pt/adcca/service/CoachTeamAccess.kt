@@ -9,6 +9,8 @@ import pt.adcca.error.Messages
 import pt.adcca.model.Team
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
+import pt.adcca.repository.requireWithDetails
 
 /** Whether a coach is opening a team to look at it or to change it. */
 enum class TeamAccess { READ, WRITE }
@@ -47,17 +49,22 @@ class CoachTeamAccess(
         }
     }
 
-    /** Opens a team for a part of the portal that only some teams have, as [TeamFeatures] says. */
-    fun requireFeature(team: Team, coachId: UUID, feature: Feature, access: TeamAccess) {
+    /**
+     * The team [teamId], opened by a coach. A [feature] is a part of the portal that only some teams have, as
+     * [TeamFeatures] says.
+     */
+    fun open(teamId: UUID, coachId: UUID, access: TeamAccess, feature: Feature? = null): Team {
+        val team = teamRepository.requireWithDetails(teamId)
         require(team, coachId, access)
-        if (!TeamFeatures.of(team).allows(feature)) {
+        if (feature != null && !TeamFeatures.of(team).allows(feature)) {
             throw BadRequestException(Messages.FEATURE_NOT_FOR_TEAM.format(team.activity.sport, team.activity.level))
         }
+        return team
     }
 
     /** A season that ended before the active one began. With no active season nothing is past. */
     fun isPast(season: String): Boolean {
-        val active = seasonRepository.findByIsActiveTrue().orElse(null)?.name ?: return false
+        val active = seasonRepository.findActiveName() ?: return false
         return CalendarRules.seasonStartYear(season) < CalendarRules.seasonStartYear(active)
     }
 

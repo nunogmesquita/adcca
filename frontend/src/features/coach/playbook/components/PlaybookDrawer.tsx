@@ -5,6 +5,7 @@ import { Drawer } from "@/components/ui";
 import { t } from "@/i18n";
 import { liveStore } from "../../live/liveQueue";
 import { CourtDiagram } from "./CourtDiagram";
+import { MoveLine } from "./MoveLine";
 import { MoveThumb } from "./MoveThumb";
 
 interface PlaybookDrawerProps {
@@ -43,7 +44,6 @@ export function PlaybookDrawer({ teamId, gameId, onClose }: PlaybookDrawerProps)
 
 	return (
 		<Drawer
-			open
 			onClose={onClose}
 			title={t("coach.gamePlan.drawerTitle")}
 			closeLabel={t("coach.gamePlan.drawerClose")}
@@ -117,20 +117,11 @@ export function PlaybookDrawer({ teamId, gameId, onClose }: PlaybookDrawerProps)
 										}}
 										className="flex min-h-16 w-full items-center gap-3 rounded-xl border border-outline-variant p-2 text-left"
 									>
-										<span className="w-28 shrink-0">
-											<MoveThumb move={entry.move} />
-										</span>
-										<span className="min-w-0 flex-1">
-											{entry.chapter ? (
-												<span className="block text-sm text-on-surface-variant">
-													{entry.chapter}
-												</span>
-											) : null}
-											<span className="block text-base font-bold">{entry.move.title}</span>
+										<MoveLine entry={entry}>
 											{entry.note ? (
 												<span className="block text-sm text-primary">{entry.note}</span>
 											) : null}
-										</span>
+										</MoveLine>
 									</button>
 								</li>
 							),

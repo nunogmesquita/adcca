@@ -1,11 +1,14 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchSeasons, fetchSettings, updateSettings } from "@/api/admin";
-import type { AssociationSettings } from "@/api/settings";
+import { fetchSeasons } from "@/api/seasons";
+import { fetchSettings, updateSettings } from "@/api/settings";
 import { SettingsPage } from "./SettingsPage";
+import { associationSettings } from "./settingsFixtures";
 
-vi.mock("@/api/admin", () => ({
+vi.mock("@/api/seasons", () => ({
 	fetchSeasons: vi.fn(),
+}));
+vi.mock("@/api/settings", () => ({
 	fetchSettings: vi.fn(),
 	updateSettings: vi.fn(),
 }));
@@ -15,20 +18,7 @@ vi.mock("./components/WhatsAppLinksSection", () => ({ WhatsAppLinksSection: () =
 vi.mock("./components/CalendarLinksSection", () => ({ CalendarLinksSection: () => null }));
 vi.mock("./components/NotificationsSection", () => ({ NotificationsSection: () => null }));
 
-const settings: AssociationSettings = {
-	siblingDiscount: 10,
-	multiActivityDiscount: 10,
-	coachChildDiscount: 10,
-	siblingMultiActivityCumulative: false,
-	siblingCoachChildCumulative: false,
-	multiActivityCoachChildCumulative: false,
-	paymentDayOfMonth: 1,
-	paymentDueDays: 8,
-	paymentGraceDays: 30,
-	paymentReminderIntervalDays: 15,
-	birthdayEmailEnabled: false,
-	schedulesInfoItems: [],
-};
+const settings = associationSettings();
 
 const field = (id: string) => document.getElementById(id) as HTMLInputElement;
 
@@ -66,6 +56,15 @@ describe("SettingsPage", () => {
 			...settings,
 			paymentDayOfMonth: 5,
 		});
+	});
+
+	it("saves paying invoices on the club's own page with the other payment settings", async () => {
+		await showPage();
+		fireEvent.click(screen.getByRole("switch", { name: "Pagar faturas na página do clube" }));
+
+		await savePayments();
+
+		expect(updateSettings).toHaveBeenCalledWith({ ...settings, invoicesOnPaymentPage: true });
 	});
 
 	it("keeps another section's unsaved draft on screen after saving", async () => {

@@ -28,6 +28,7 @@ import pt.adcca.repository.GameRecordingLockRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.findActiveName
 
 /**
  * The public agenda: the Futsal and Voleibol games of the active season, week by week, with the
@@ -180,9 +181,8 @@ class AgendaService(
         } else {
             event.endsAt
         }
-        // A game still being recorded live reads as under way, its score with it, for at most
-        // [LIVE_FOR] after kick-off: a coach who never ends it does not leave it running for good.
-        val recording = d.liveState == LiveState.IN_PROGRESS && now < event.startsAt.plus(LIVE_FOR)
+        // A game still being recorded live reads as under way, its score with it.
+        val recording = d.liveState == LiveState.IN_PROGRESS && now < event.startsAt.plus(GameRules.LIVE_FOR)
         return when {
             d.status != GameStatus.SCHEDULED -> if (now >= end) GameState.FINISHED else GameState.UPCOMING
             recording -> GameState.LIVE
@@ -204,11 +204,11 @@ class AgendaService(
     }
 
     private fun teams(sport: String?): Map<UUID, Team> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyMap()
+        val season = seasonRepository.findActiveName() ?: return emptyMap()
         val sports = AdminGamesService.GAME_SPORTS.filter {
             sport.isNullOrBlank() || it.equals(sport, ignoreCase = true)
         }
-        return sports.flatMap { teamRepository.findBySeasonAndSport(season.name, it) }.associateBy { it.id!! }
+        return sports.flatMap { teamRepository.findBySeasonAndSport(season, it) }.associateBy { it.id!! }
     }
 
     /**
@@ -248,9 +248,6 @@ class AgendaService(
         const val LAST_DAY_OF_JULY = 31
         const val LOOK_AHEAD_DAYS = 90L
         val LIVE_FRESHNESS: Duration = Duration.ofMinutes(2)
-
-        /** How long after kick-off a game still being recorded live reads as under way. */
-        val LIVE_FOR: Duration = Duration.ofMinutes(150)
         const val US = "US"
         const val THEM = "THEM"
     }

@@ -2,13 +2,14 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ClientErrorReporter } from "@/utils/clientErrors";
 import { RouteErrorBoundary } from "./RouteErrorBoundary";
 
 function Boom(): never {
 	throw new Error("page exploded");
 }
 
-function renderApp(reporter: { report: ReturnType<typeof vi.fn> }) {
+function renderApp(reporter: ClientErrorReporter) {
 	return render(
 		<MemoryRouter initialEntries={["/quebrada"]}>
 			<RouteErrorBoundary reporter={reporter}>

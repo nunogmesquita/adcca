@@ -19,13 +19,10 @@ interface ResponsiveTableProps<R> {
 	columns: ResponsiveColumn<R>[];
 	rows: R[];
 	rowKey: (row: R) => string;
-	onRowClick?: (row: R) => void;
 	/** The page a row opens; rows become real links (new tab with Ctrl/⌘, middle or right click). */
 	rowHref?: (row: R) => string;
 	/** Extra classes for a table row, e.g. dimming a suspended athlete. */
 	rowClassName?: (row: R) => string;
-	/** A totals line: a table footer row, or a line under the rows on phones. */
-	footer?: { label: ReactNode; value: ReactNode };
 }
 
 /**
@@ -37,36 +34,26 @@ export function ResponsiveTable<R>({
 	columns,
 	rows,
 	rowKey,
-	onRowClick: onClick,
 	rowHref,
 	rowClassName,
-	footer,
 }: Readonly<ResponsiveTableProps<R>>) {
 	const isPhone = useIsPhone();
 	const navigate = useNavigate();
-	const onRowClick = rowHref ? (row: R) => navigate(rowHref(row)) : onClick;
+	const openRow = rowHref && ((row: R) => navigate(rowHref(row)));
 
 	if (isPhone) {
 		const keyed = rows.map((row) => ({ id: rowKey(row), row }));
 		const byKey = new Map(columns.map((c) => [c.key, c]));
 		return (
-			<div>
-				<DataRowList
-					columns={columns.map(({ key, label, card }) => ({ key, label, card }))}
-					rows={keyed}
-					renderCell={(item, key) => byKey.get(key)?.render(item.row)}
-					onRowClick={onRowClick && ((item) => onRowClick(item.row))}
-					selectable={false}
-					selectedIds={new Set()}
-					onToggleSelect={() => {}}
-				/>
-				{footer && (
-					<div className="mt-3 flex items-baseline justify-between gap-3 px-4 text-sm font-semibold text-on-surface">
-						<span>{footer.label}</span>
-						<span className="tabular-nums">{footer.value}</span>
-					</div>
-				)}
-			</div>
+			<DataRowList
+				columns={columns.map(({ key, label, card }) => ({ key, label, card }))}
+				rows={keyed}
+				renderCell={(item, key) => byKey.get(key)?.render(item.row)}
+				onRowClick={openRow && ((item) => openRow(item.row))}
+				selectable={false}
+				selectedIds={new Set()}
+				onToggleSelect={() => {}}
+			/>
 		);
 	}
 
@@ -92,11 +79,10 @@ export function ResponsiveTable<R>({
 					{rows.map((row) => (
 						<tr
 							key={rowKey(row)}
-							onClick={!rowHref && onRowClick ? () => onRowClick(row) : undefined}
-							onKeyDown={onRowClick && ((e) => e.key === "Enter" && onRowClick(row))}
-							tabIndex={onRowClick ? 0 : undefined}
+							onKeyDown={openRow && ((e) => e.key === "Enter" && openRow(row))}
+							tabIndex={openRow ? 0 : undefined}
 							className={`border-b border-border/50 ${
-								onRowClick ? "cursor-pointer hover:bg-bg-light" : ""
+								openRow ? "cursor-pointer hover:bg-bg-light" : ""
 							} ${rowClassName?.(row) ?? ""}`}
 						>
 							{columns.map((col) => (
@@ -114,16 +100,6 @@ export function ResponsiveTable<R>({
 						</tr>
 					))}
 				</tbody>
-				{footer && (
-					<tfoot>
-						<tr className="font-semibold text-on-surface">
-							<td colSpan={columns.length - 1} className="pt-3 text-left">
-								{footer.label}
-							</td>
-							<td className="pt-3 text-right tabular-nums">{footer.value}</td>
-						</tr>
-					</tfoot>
-				)}
 			</table>
 		</div>
 	);

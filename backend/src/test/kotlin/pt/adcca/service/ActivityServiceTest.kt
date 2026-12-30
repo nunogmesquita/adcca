@@ -17,7 +17,6 @@ import org.mockito.Mockito.mock
 import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -1021,7 +1020,7 @@ class ActivityServiceTest {
 
         whenever(sportRepository.existsById(any<String>())).thenReturn(true)
         whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any())).thenReturn(listOf(activity))
-        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())).thenReturn(parent)
+        whenever(parentService.findOrCreate(any(), any())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
 
@@ -1067,7 +1066,7 @@ class ActivityServiceTest {
 
         whenever(sportRepository.existsById(any<String>())).thenReturn(true)
         whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any())).thenReturn(listOf(xadrezActivity))
-        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())).thenReturn(parent)
+        whenever(parentService.findOrCreate(any(), any())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
 
@@ -1092,7 +1091,7 @@ class ActivityServiceTest {
 
         whenever(sportRepository.existsById(any<String>())).thenReturn(true)
         whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any())).thenReturn(listOf(activity))
-        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())).thenReturn(existingParent)
+        whenever(parentService.findOrCreate(any(), any())).thenReturn(existingParent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
 
@@ -1104,7 +1103,7 @@ class ActivityServiceTest {
 
         // Then
         assertNotNull(result.id)
-        verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())
+        verify(parentService).findOrCreate(any(), any())
     }
 
     @Test
@@ -1119,7 +1118,7 @@ class ActivityServiceTest {
         val athlete = createAthlete(parent)
 
         whenever(sportRepository.existsById("INVALID_SPORT")).thenReturn(false)
-        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), anyOrNull())).thenReturn(parent)
+        whenever(parentService.findOrCreate(any(), any())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
 
         // When / Then

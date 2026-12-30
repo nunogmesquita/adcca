@@ -1,6 +1,6 @@
 import { t } from "@/i18n";
 import type { IdDocumentType } from "@/utils/idDocuments";
-import { API_BASE_URL, publicFetch } from "./http";
+import { API_BASE_URL, publicFetch, verifiedHeaders } from "./http";
 
 // --- Public: Active season ---
 
@@ -75,24 +75,9 @@ export interface SchedulesContentResponse {
 	infoItems: string[];
 }
 
-/**
- * Fallback used when the endpoint is unreachable, so the discount rows and
- * free-text info items still degrade gracefully instead of disappearing.
- */
-export const SCHEDULES_CONTENT_FALLBACK: SchedulesContentResponse = {
-	siblingDiscount: 20,
-	multiActivityDiscount: 20,
-	infoItems: ["Adapt. Meio Aquático — Bebés: Obrigatória a presença de um adulto na piscina."],
-};
-
 export async function fetchSchedulesContent(): Promise<SchedulesContentResponse> {
-	try {
-		const response = await publicFetch(`${API_BASE_URL}/api/v1/schedules-content`);
-		return await response.json();
-	} catch (err) {
-		console.error("Failed to fetch schedules content, using fallback:", err);
-		return SCHEDULES_CONTENT_FALLBACK;
-	}
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/schedules-content`);
+	return response.json();
 }
 
 // --- Enrollment API ---
@@ -141,15 +126,8 @@ export interface CreateEnrollmentRequest {
 	observations?: string;
 }
 
-export interface WhatsAppGroupLink {
-	sport: string;
-	level: string;
-	link: string;
-}
-
-export interface CalendarLink {
-	sport: string;
-	level: string;
+/** An activity's WhatsApp group or Google Calendar. */
+export interface ActivityLink extends ActivitySelection {
 	link: string;
 }
 
@@ -167,23 +145,14 @@ export interface EnrollmentSubmissionResponse {
 	parentId: string;
 	enrollmentCount: number;
 	athleteName: string;
-	whatsappLinks: WhatsAppGroupLink[];
-	calendarLinks?: CalendarLink[];
-	enrollments?: EnrollmentOutcome[];
+	whatsappLinks: ActivityLink[];
+	calendarLinks: ActivityLink[];
+	enrollments: EnrollmentOutcome[];
 	/** Grant for the follow-up document uploads; null when none apply. */
 	uploadToken: string | null;
 }
 
 // --- Parent email-OTP verification (gates sign-ups, renewal / add / cancel) ---
-
-const VERIFICATION_HEADER = "X-Parent-Verification";
-
-/** Builds request headers including the verification token when provided. */
-function verifiedHeaders(token?: string): Record<string, string> {
-	const headers: Record<string, string> = { "Content-Type": "application/json" };
-	if (token) headers[VERIFICATION_HEADER] = token;
-	return headers;
-}
 
 /**
  * A new athlete's sign-up; [token] must verify the request's parent email. [idempotencyKey] is one
@@ -214,7 +183,6 @@ export async function requestVerificationCode(email: string): Promise<void> {
 		`${API_BASE_URL}/api/v1/enrollments/verify/request`,
 		{
 			method: "POST",
-			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ email }),
 		},
 		t("common.loadError"),
@@ -233,7 +201,6 @@ export async function confirmVerificationCode(
 ): Promise<VerificationTokenResponse> {
 	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments/verify/confirm`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ email, code }),
 	});
 	return response.json();
@@ -281,6 +248,8 @@ export interface AthleteSearchResult {
 	archived?: boolean;
 	/** Signed link to the photo; only the admin search sets it. */
 	photoUrl?: string | null;
+	/** The guardian's name; only the admin search sets it. */
+	parentName?: string | null;
 	/** Son or daughter of an educator of the Colégio: the Férias educator discount applies. */
 	isEducatorChild?: boolean;
 }
@@ -323,7 +292,7 @@ export interface AthleteRenewalData {
 	height: number | null;
 	weight: number | null;
 	caldinhasStudent: boolean;
-	educatorChild?: boolean;
+	educatorChild: boolean;
 	parent: ParentRenewalData;
 	documents: DocumentSummary[];
 	alreadyEnrolledInActiveSeason: boolean;
@@ -366,7 +335,6 @@ export async function matchAthlete(
 ): Promise<AthleteMatchResponse> {
 	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments/athletes/match`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(request),
 		signal,
 	});

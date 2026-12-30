@@ -1,7 +1,7 @@
 import { useAuth } from "@/auth/AuthContext";
 import { Badge, Button, Icon } from "@/components/ui";
 import { t } from "@/i18n";
-import { lisbonParts } from "../../calendar/calendarDates";
+import { hourText, lisbonParts } from "../../calendar/calendarDates";
 import type { GameSnapshot } from "../liveSnapshot";
 import { shouldAddToHomeScreen } from "../offlineApp";
 
@@ -36,7 +36,7 @@ export function OfflineReadyPanel({
 }: OfflineReadyPanelProps) {
 	const { user } = useAuth();
 	const until = user?.sessionEndsAt
-		? lisbonParts(new Date(user.sessionEndsAt).toISOString()).time.replace(":", "h")
+		? hourText(lisbonParts(new Date(user.sessionEndsAt).toISOString()).time)
 		: null;
 	return (
 		<details className="rounded-xl border border-border bg-surface">

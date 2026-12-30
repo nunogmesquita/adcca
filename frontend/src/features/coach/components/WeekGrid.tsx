@@ -1,25 +1,25 @@
 import { type CSSProperties, type ReactNode, useState } from "react";
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
+import { UT_PARTS } from "@/api/coachLibrary";
 import type { WeekSession } from "@/api/coachPlan";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
-import { addDays, lisbonParts } from "../calendar/calendarDates";
 import {
 	EVENT_CLASSES,
 	eventClasses,
 	eventLabel,
+	eventTitle,
 	gameTitle,
 	HOLIDAY_CLASSES,
 	PAUSE_CLASSES,
+	startHour,
 } from "../calendar/eventStyle";
 import { daysToGame, matchDayLabel, suggestedEmphasis } from "../plan/matchDay";
-import { blackoutOn, eventsAround, eventsByDay, sessionEvent } from "../plan/seasonPlan";
+import { dayAndMonth, weekdayNames, weekOutline } from "../plan/planDays";
+import { blackoutOn, eventsAround, sessionEvent } from "../plan/seasonPlan";
 import { HolidayStrip } from "./HolidayStrip";
 
-const PARTS = ["INITIAL", "MAIN", "FINAL"] as const;
-const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
-const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "short", timeZone: "UTC" });
 const COLUMN_OFFSET = 2;
 const SESSION_ROWS = 4;
 const EVENT_BUTTON = "cursor-pointer transition hover:brightness-95";
@@ -50,16 +50,12 @@ export function WeekGrid({
 	onAddEvent,
 }: WeekGridProps) {
 	const isPhone = useIsPhone();
-	const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+	const { days, byDay, gameDays, trainings } = weekOutline(monday, events);
+	const weekdays = weekdayNames();
 	// On a phone one day shows at a time: today when it is in this week, else the Monday.
 	const [picked, setPicked] = useState<string | null>(null);
 	const shownDay =
 		picked && days.includes(picked) ? picked : days.includes(todayIso()) ? todayIso() : monday;
-	const byDay = eventsByDay(events);
-	const gameDays = new Set(
-		events.filter((e) => e.type === "GAME").map((e) => lisbonParts(e.startsAt).date),
-	);
-	const trainings = days.flatMap((d) => byDay.get(d) ?? []).filter((e) => e.type === "TRAINING");
 	const sessionOf = (eventId: string) => sessions.find((s) => s.eventId === eventId);
 
 	/** The event a day's main block shows: the day's first training, or else its main kind. */
@@ -82,8 +78,20 @@ export function WeekGrid({
 	const FIRST_ROW = hasBefore ? 3 : 2;
 	const AFTER_ROW = FIRST_ROW + SESSION_ROWS;
 
-	const dayName = (day: string) =>
-		`${t(`coach.yearPlan.weekday.${WEEKDAYS[days.indexOf(day)] as (typeof WEEKDAYS)[number]}`)}, ${Number(day.slice(8))} ${monthFormat.format(new Date(`${day}T00:00:00Z`)).replace(".", "")}`;
+	const dayName = (day: string) => `${weekdays[days.indexOf(day)]}, ${dayAndMonth(day)}`;
+	/** The physical emphasis suggested for a training on [day], from how far the game is. */
+	const suggestion = (day: string) => {
+		const emphasis = suggest
+			? suggestedEmphasis(trainings.length, daysToGame(day, gameDays))
+			: null;
+		return (
+			emphasis && (
+				<small className="mt-1 block text-xs">
+					{t("coach.yearPlan.suggested", { emphasis: t(`coach.yearPlan.emphasis.${emphasis}`) })}
+				</small>
+			)
+		);
+	};
 	/** A part of a day with no event on it: it opens a new event on that day when one can be added. */
 	const dayCell = (
 		key: string,
@@ -111,9 +119,6 @@ export function WeekGrid({
 
 	const session = (day: string, event: TeamEvent, column: number) => {
 		const plan = sessionOf(event.id);
-		const emphasis = suggest
-			? suggestedEmphasis(trainings.length, daysToGame(day, gameDays))
-			: null;
 		return [
 			<button
 				key={`${day}-session`}
@@ -128,16 +133,10 @@ export function WeekGrid({
 					</span>
 				)}
 				<b className="block text-[17px] font-extrabold tabular-nums">{eventLabel(event)}</b>
-				{lisbonParts(event.startsAt).time.replace(":", "h")}
-				{emphasis && (
-					<small className="mt-1 block text-xs">
-						{t("coach.yearPlan.suggested", {
-							emphasis: t(`coach.yearPlan.emphasis.${emphasis}`),
-						})}
-					</small>
-				)}
+				{startHour(event)}
+				{suggestion(day)}
 			</button>,
-			...PARTS.map((part, index) => (
+			...UT_PARTS.map((part, index) => (
 				<button
 					key={`${day}-${part}`}
 					type="button"
@@ -190,7 +189,7 @@ export function WeekGrid({
 					{t(`coach.calendar.type.${kind}`)}
 				</b>
 				{game ? gameTitle(game) : event.title}
-				<span>{lisbonParts(event.startsAt).time.replace(":", "h")}</span>
+				<span>{startHour(event)}</span>
 			</button>,
 		];
 	};
@@ -227,10 +226,8 @@ export function WeekGrid({
 							onClick={() => onSelectEvent(event)}
 							className={`${EVENT_BUTTON} block w-full p-2 text-center text-[13px] leading-tight ${eventClasses(event)}`}
 						>
-							<b className="block font-semibold">
-								{event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event)}
-							</b>
-							{lisbonParts(event.startsAt).time.replace(":", "h")}
+							<b className="block font-semibold">{eventTitle(event)}</b>
+							{startHour(event)}
 						</button>
 					</li>
 				))}
@@ -247,27 +244,18 @@ export function WeekGrid({
 							onClick={() => onSelectEvent(event)}
 							className={`${EVENT_BUTTON} flex min-h-11 w-full items-center justify-between gap-2 rounded px-3 py-2 text-sm ${eventClasses(event)}`}
 						>
-							<b className="font-semibold">
-								{event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event)}
-							</b>
-							{lisbonParts(event.startsAt).time.replace(":", "h")}
+							<b className="font-semibold">{eventTitle(event)}</b>
+							{startHour(event)}
 						</button>
 					</li>
 				))}
 			</ul>
 		);
 
-	const weekdayName = (index: number) =>
-		t(`coach.yearPlan.weekday.${WEEKDAYS[index] as (typeof WEEKDAYS)[number]}`);
-
 	if (isPhone) {
 		const index = days.indexOf(shownDay);
 		const main = mainEventOf(shownDay);
 		const plan = main?.type === "TRAINING" ? sessionOf(main.id) : undefined;
-		const emphasis =
-			main?.type === "TRAINING" && suggest
-				? suggestedEmphasis(trainings.length, daysToGame(shownDay, gameDays))
-				: null;
 		return (
 			<div className="space-y-3">
 				<div
@@ -292,7 +280,7 @@ export function WeekGrid({
 											: "bg-surface-container text-on-surface"
 								}`}
 							>
-								{weekdayName(i).slice(0, 3)}
+								{weekdays[i]?.slice(0, 3)}
 								<span className="text-sm tabular-nums">{Number(day.slice(8))}</span>
 								<span className="text-[10px] font-semibold">
 									{matchDayLabel(day, gameDays) ?? " "}
@@ -301,11 +289,8 @@ export function WeekGrid({
 						);
 					})}
 				</div>
-				<section role="tabpanel" aria-label={weekdayName(index)} className="space-y-2">
-					<h3 className="text-base font-semibold text-on-surface">
-						{weekdayName(index)}, {Number(shownDay.slice(8))}{" "}
-						{monthFormat.format(new Date(`${shownDay}T00:00:00Z`)).replace(".", "")}
-					</h3>
+				<section role="tabpanel" aria-label={weekdays[index]} className="space-y-2">
+					<h3 className="text-base font-semibold text-on-surface">{dayName(shownDay)}</h3>
 					{main && holidayOn(shownDay) && <HolidayStrip />}
 					{phoneList(aroundOf(shownDay).before)}
 					{main ? (
@@ -321,14 +306,8 @@ export function WeekGrid({
 										? eventLabel(main)
 										: t(`coach.calendar.type.${main.type}`)}
 							</b>
-							{lisbonParts(main.startsAt).time.replace(":", "h")}
-							{emphasis && (
-								<small className="mt-1 block text-xs">
-									{t("coach.yearPlan.suggested", {
-										emphasis: t(`coach.yearPlan.emphasis.${emphasis}`),
-									})}
-								</small>
-							)}
+							{startHour(main)}
+							{main.type === "TRAINING" && suggestion(shownDay)}
 						</button>
 					) : (
 						dayCell(
@@ -341,7 +320,7 @@ export function WeekGrid({
 					)}
 					{main?.type === "TRAINING" && (
 						<dl className="divide-y divide-border rounded-lg bg-surface-dim text-sm">
-							{PARTS.map((part) => (
+							{UT_PARTS.map((part) => (
 								<div key={part} className="flex gap-3 p-2.5">
 									<dt className="w-24 shrink-0 font-bold text-navy-ink">
 										{t(`coach.library.part.${part}`)}
@@ -370,18 +349,15 @@ export function WeekGrid({
 							gameDays.has(day) ? "bg-primary" : "bg-primary-dark"
 						}`}
 					>
-						{t(`coach.yearPlan.weekday.${WEEKDAYS[index] as (typeof WEEKDAYS)[number]}`)}
-						<small className="block text-xs font-medium">
-							{Number(day.slice(8))}{" "}
-							{monthFormat.format(new Date(`${day}T00:00:00Z`)).replace(".", "")}
-						</small>
+						{weekdays[index]}
+						<small className="block text-xs font-medium">{dayAndMonth(day)}</small>
 						<b className="block font-display text-[22px] font-extrabold leading-tight">
 							{matchDayLabel(day, gameDays) ?? " "}
 						</b>
 					</span>
 				))}
 				{rowLabel(t("coach.yearPlan.session"), FIRST_ROW)}
-				{PARTS.map((part, index) =>
+				{UT_PARTS.map((part, index) =>
 					rowLabel(t(`coach.library.part.${part}`), FIRST_ROW + 1 + index),
 				)}
 				{hasBefore && rowLabel(t("coach.yearPlan.eventsBefore"), BEFORE_ROW)}

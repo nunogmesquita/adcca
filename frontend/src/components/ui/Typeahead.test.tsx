@@ -1,8 +1,11 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Typeahead } from "./Typeahead";
+import { reportRequestFailure } from "./ErrorToast";
+import { Typeahead, type TypeaheadItem } from "./Typeahead";
+
+vi.mock("./ErrorToast", () => ({ reportRequestFailure: vi.fn() }));
 
 afterEach(() => {
 	cleanup();
@@ -16,25 +19,37 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
+/** Lets the pause before a search go by, and its answer arrive. */
+const searchTime = () => act(() => vi.advanceTimersByTimeAsync(300));
+
+const texts = { placeholder: "Pesquisar por nome", noResultsText: "Sem resultados" };
+/** The results here are already what the field shows. */
+const field = { ...texts, minChars: 3, toItem: (result: TypeaheadItem) => result };
+
 const mockResults = [
 	{ id: "1", label: "João Silva", sublabel: "15/05/2017" },
 	{ id: "2", label: "João Santos", sublabel: "10/03/2016" },
 ];
 
-function setup(props: Partial<React.ComponentProps<typeof Typeahead>> = {}) {
+function setup(props: Partial<React.ComponentProps<typeof Typeahead<TypeaheadItem>>> = {}) {
 	const onSearch = vi.fn().mockResolvedValue(mockResults);
 	const onSelect = vi.fn();
 	const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-	render(
-		<Typeahead onSearch={onSearch} onSelect={onSelect} minChars={3} debounceMs={300} {...props} />,
-	);
+	render(<Typeahead {...field} onSearch={onSearch} onSelect={onSelect} {...props} />);
 	return { onSearch, onSelect, user };
 }
 
 describe("Typeahead", () => {
 	it("should render input with placeholder", () => {
 		// Given / When
-		render(<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} placeholder="Pesquisar atleta..." />);
+		render(
+			<Typeahead
+				{...field}
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				placeholder="Pesquisar atleta..."
+			/>,
+		);
 
 		// Then
 		expect(screen.getByPlaceholderText("Pesquisar atleta...")).toBeInTheDocument();
@@ -69,6 +84,7 @@ describe("Typeahead", () => {
 		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		render(
 			<Typeahead
+				{...field}
 				onSearch={vi.fn().mockResolvedValue([
 					{
 						id: "1",
@@ -78,8 +94,6 @@ describe("Typeahead", () => {
 					{ id: "2", label: "Rui Pereira", avatar: { initial: "RP2", photoUrl: null } },
 				])}
 				onSelect={vi.fn()}
-				minChars={3}
-				debounceMs={300}
 			/>,
 		);
 
@@ -94,6 +108,7 @@ describe("Typeahead", () => {
 	it("keeps the photo on the card of the selected person", () => {
 		const { container } = render(
 			<Typeahead
+				{...field}
 				onSearch={vi.fn()}
 				onSelect={vi.fn()}
 				value={{
@@ -175,6 +190,27 @@ describe("Typeahead", () => {
 		expect(onSelect).toHaveBeenCalledWith(mockResults[0]);
 	});
 
+	it("keeps Enter from sending the form around it", async () => {
+		const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(
+			<form onSubmit={onSubmit}>
+				<Typeahead
+					{...field}
+					onSearch={vi.fn().mockResolvedValue(mockResults)}
+					onSelect={vi.fn()}
+				/>
+				<button type="submit">Guardar</button>
+			</form>,
+		);
+
+		await user.type(screen.getByRole("combobox"), "João{Enter}");
+		await searchTime();
+		await user.keyboard("{Enter}");
+
+		expect(onSubmit).not.toHaveBeenCalled();
+	});
+
 	it("should close dropdown on Escape", async () => {
 		// Given
 		const { user } = setup();
@@ -189,22 +225,61 @@ describe("Typeahead", () => {
 		expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 	});
 
-	it("should set input value to selected item label", async () => {
-		// Given
-		const { user } = setup();
-
-		// When
+	it("empties once someone is picked, and stays closed", async () => {
+		const { onSearch, user } = setup();
 		await user.type(screen.getByRole("combobox"), "João");
 		vi.advanceTimersByTime(300);
-		await user.click(await screen.findByText("João Silva"));
 
-		// Then
-		expect(screen.getByRole("combobox")).toHaveValue("João Silva");
+		await user.click(await screen.findByText("João Silva"));
+		await searchTime();
+
+		expect(screen.getByRole("combobox")).toHaveValue("");
+		expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+		expect(onSearch).toHaveBeenCalledTimes(1);
+	});
+
+	it("searches again only when the text changes, not when the page around it does", async () => {
+		const search = vi.fn().mockResolvedValue(mockResults);
+		const page = () => (
+			<Typeahead {...field} onSearch={(text) => search(text)} onSelect={vi.fn()} />
+		);
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		const { rerender } = render(page());
+		await user.type(screen.getByRole("combobox"), "João");
+		await searchTime();
+
+		rerender(page());
+		await searchTime();
+
+		expect(search).toHaveBeenCalledTimes(1);
+	});
+
+	it("stops saying it is searching once the text is deleted", async () => {
+		const { user } = setup({ onSearch: () => new Promise(() => {}) });
+		await user.type(screen.getByRole("combobox"), "João");
+		await searchTime();
+		expect(screen.getByText("A pesquisar...")).toBeInTheDocument();
+
+		await user.clear(screen.getByRole("combobox"));
+		await searchTime();
+
+		expect(screen.queryByText("A pesquisar...")).not.toBeInTheDocument();
+	});
+
+	it("says when a search fails", async () => {
+		const failure = new Error("HTTP 500");
+		const { user } = setup({ onSearch: () => Promise.reject(failure) });
+
+		await user.type(screen.getByRole("combobox"), "João");
+		await searchTime();
+
+		expect(reportRequestFailure).toHaveBeenCalledWith(failure);
+		expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 	});
 
 	it("should have proper aria attributes", () => {
 		// Given / When
-		render(<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} />);
+		render(<Typeahead {...field} onSearch={vi.fn()} onSelect={vi.fn()} />);
 
 		// Then
 		const input = screen.getByRole("combobox");
@@ -227,7 +302,7 @@ describe("Typeahead", () => {
 			)
 			.mockResolvedValueOnce(fresh);
 		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} debounceMs={300} />);
+		render(<Typeahead {...field} onSearch={onSearch} onSelect={vi.fn()} />);
 
 		// When: type "abc" (slow, in-flight), then "abcd" (fast, resolves first)
 		await user.type(screen.getByRole("combobox"), "abc");
@@ -250,7 +325,13 @@ describe("Typeahead - Entity Picker Mode", () => {
 	it("should render selected card when value is provided", () => {
 		// Given / When
 		render(
-			<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} value={selectedItem} onClear={vi.fn()} />,
+			<Typeahead
+				{...field}
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				value={selectedItem}
+				onClear={vi.fn()}
+			/>,
 		);
 
 		// Then
@@ -263,16 +344,16 @@ describe("Typeahead - Entity Picker Mode", () => {
 		// Given / When
 		render(
 			<Typeahead
+				{...field}
 				onSearch={vi.fn()}
 				onSelect={vi.fn()}
 				value={selectedItem}
 				onClear={vi.fn()}
-				clearLabel="Remover"
 			/>,
 		);
 
 		// Then
-		expect(screen.getByText("Remover")).toBeInTheDocument();
+		expect(screen.getByText("Alterar")).toBeInTheDocument();
 	});
 
 	it("should call onClear and show search input when clear button is clicked", async () => {
@@ -280,7 +361,13 @@ describe("Typeahead - Entity Picker Mode", () => {
 		const onClear = vi.fn();
 		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		const { rerender } = render(
-			<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} value={selectedItem} onClear={onClear} />,
+			<Typeahead
+				{...field}
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				value={selectedItem}
+				onClear={onClear}
+			/>,
 		);
 
 		// When
@@ -290,67 +377,22 @@ describe("Typeahead - Entity Picker Mode", () => {
 		expect(onClear).toHaveBeenCalledTimes(1);
 
 		// Simulate parent clearing the value
-		rerender(<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} value={null} onClear={onClear} />);
+		rerender(
+			<Typeahead {...field} onSearch={vi.fn()} onSelect={vi.fn()} value={null} onClear={onClear} />,
+		);
 		expect(screen.getByRole("combobox")).toBeInTheDocument();
-	});
-
-	it("should render custom selected card via renderSelected", () => {
-		// Given / When
-		render(
-			<Typeahead
-				onSearch={vi.fn()}
-				onSelect={vi.fn()}
-				value={selectedItem}
-				onClear={vi.fn()}
-				renderSelected={(item, clear) => (
-					<div data-testid="custom-card">
-						<span>{item.label}</span>
-						<button type="button" onClick={clear}>
-							X
-						</button>
-					</div>
-				)}
-			/>,
-		);
-
-		// Then
-		expect(screen.getByTestId("custom-card")).toBeInTheDocument();
-		expect(screen.getByText("João Silva")).toBeInTheDocument();
-		expect(screen.getByText("X")).toBeInTheDocument();
-	});
-
-	it("should call onClear via custom renderSelected clear callback", async () => {
-		// Given
-		const onClear = vi.fn();
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		render(
-			<Typeahead
-				onSearch={vi.fn()}
-				onSelect={vi.fn()}
-				value={selectedItem}
-				onClear={onClear}
-				renderSelected={(item, clear) => (
-					<div>
-						<span>{item.label}</span>
-						<button type="button" onClick={clear}>
-							X
-						</button>
-					</div>
-				)}
-			/>,
-		);
-
-		// When
-		await user.click(screen.getByText("X"));
-
-		// Then
-		expect(onClear).toHaveBeenCalledTimes(1);
 	});
 
 	it("should not render search input when value is provided", () => {
 		// Given / When
 		render(
-			<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} value={selectedItem} onClear={vi.fn()} />,
+			<Typeahead
+				{...field}
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				value={selectedItem}
+				onClear={vi.fn()}
+			/>,
 		);
 
 		// Then
@@ -363,7 +405,13 @@ describe("Typeahead - Entity Picker Mode", () => {
 
 		// When
 		render(
-			<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} value={itemNoSublabel} onClear={vi.fn()} />,
+			<Typeahead
+				{...field}
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				value={itemNoSublabel}
+				onClear={vi.fn()}
+			/>,
 		);
 
 		// Then

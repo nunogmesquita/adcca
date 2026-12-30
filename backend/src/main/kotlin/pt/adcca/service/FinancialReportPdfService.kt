@@ -1,51 +1,25 @@
 package pt.adcca.service
 
-import java.io.ByteArrayOutputStream
-import java.math.BigDecimal
-import java.math.RoundingMode
-import java.util.Base64
-import org.slf4j.LoggerFactory
-import org.springframework.core.io.ClassPathResource
 import org.springframework.stereotype.Service
-import org.xhtmlrenderer.pdf.ITextRenderer
 import pt.adcca.controller.dto.CategoryBreakdownResponse
 import pt.adcca.controller.dto.DebtorResponse
 import pt.adcca.controller.dto.FinancialExportRow
 import pt.adcca.controller.dto.FinancialReportData
 import pt.adcca.controller.dto.SportRevenueResponse
+import pt.adcca.service.PdfTemplateSupport.esc
+import pt.adcca.service.PdfTemplateSupport.money
 
-/**
- * Renders a [FinancialReportData] aggregate into a PDF via Flying Saucer, reusing the same
- * iText/OpenPDF rendering pipeline as [ReceiptPdfService]: a classpath XHTML template with
- * `{{placeholders}}`, the ADCCA crest embedded as a base64 data URI, and strict XHTML so the
- * renderer never does a network/relative lookup.
- */
+/** Renders a [FinancialReportData] aggregate into a PDF, the way every document is ([PdfTemplateSupport]). */
 @Service
 class FinancialReportPdfService {
 
-    private val log = LoggerFactory.getLogger(FinancialReportPdfService::class.java)
-
-    private val template: String by lazy {
-        ClassPathResource(TEMPLATE_PATH).inputStream.use { it.readBytes().decodeToString() }
-    }
-
-    private val logoDataUri: String by lazy { buildLogoDataUri() }
+    private val template: String by lazy { PdfTemplateSupport.loadTemplate(TEMPLATE_PATH) }
 
     /** Renders [data] into PDF bytes. */
-    fun generate(data: FinancialReportData): ByteArray {
-        val html = fillTemplate(data)
-        val renderer = ITextRenderer()
-        renderer.setDocumentFromString(html)
-        renderer.layout()
-        return ByteArrayOutputStream().use { out ->
-            renderer.createPDF(out)
-            out.toByteArray()
-        }
-    }
+    fun generate(data: FinancialReportData): ByteArray = PdfTemplateSupport.renderPdf(fillTemplate(data))
 
     private fun fillTemplate(data: FinancialReportData): String =
         template
-            .replace("{{logo_src}}", logoDataUri)
             .replace("{{period_label}}", esc(data.periodLabel))
             .replace("{{from_date}}", esc(data.fromDate))
             .replace("{{to_date}}", esc(data.toDate))
@@ -110,27 +84,8 @@ class FinancialReportPdfService {
     private fun emptyRow(span: Int): String =
         "<tr><td class=\"muted\" colspan=\"$span\">Sem dados</td></tr>"
 
-    private fun money(value: BigDecimal): String = value.setScale(2, RoundingMode.HALF_UP).toPlainString()
-
-    private fun buildLogoDataUri(): String =
-        try {
-            val bytes = ClassPathResource(LOGO_PATH).inputStream.use { it.readBytes() }
-            "data:image/png;base64,${Base64.getEncoder().encodeToString(bytes)}"
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            log.warn("Report crest logo not found at {}: {}", LOGO_PATH, e.message)
-            ""
-        }
-
-    /** Minimal XML/HTML escaping for values interpolated into the XHTML template. */
-    private fun esc(value: String): String = value
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-
-    companion object {
-        private const val TEMPLATE_PATH = "receipt/report-template.html"
-        private const val LOGO_PATH = "receipt/logo-adcca.png"
-        private const val MOVEMENT_COLS = 6
+    private companion object {
+        const val TEMPLATE_PATH = "receipt/report-template.html"
+        const val MOVEMENT_COLS = 6
     }
 }

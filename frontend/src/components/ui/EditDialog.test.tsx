@@ -93,15 +93,26 @@ describe("EditDialog", () => {
 		expect(onSave).toHaveBeenCalledOnce();
 	});
 
-	it("stays open and shows why when the save fails", async () => {
-		const onSave = vi.fn(async () => false);
-		const { onClose } = show({ dirty: true, onSave, error: "O NIF tem 9 dígitos." });
+	it("stays open and says why when the save fails", async () => {
+		const onSave = vi.fn().mockRejectedValue(new Error("Esse email já está em uso."));
+		const { onClose } = show({ dirty: true, onSave });
 
 		fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
-		await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+		expect(await screen.findByRole("alert")).toHaveTextContent("Esse email já está em uso.");
 		expect(onClose).not.toHaveBeenCalled();
-		expect(screen.getByRole("alert")).toHaveTextContent("O NIF tem 9 dígitos.");
+	});
+
+	it("goes back to the form when the question before the save is refused", async () => {
+		const beforeSave = vi.fn(async () => false);
+		const { onClose, onSave } = show({ dirty: true, beforeSave });
+
+		fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+		await waitFor(() => expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled());
+		expect(beforeSave).toHaveBeenCalledOnce();
+		expect(onSave).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
 	});
 });
 

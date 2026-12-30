@@ -1,10 +1,34 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExportDialog } from "./ExportDialog";
 
+const pdf = vi.hoisted(() => ({ loadPdfTable: vi.fn(), autoTable: vi.fn(), save: vi.fn() }));
+vi.mock("./pdfTable", () => ({ loadPdfTable: pdf.loadPdfTable }));
+
+class FakePdf {
+	internal = { pageSize: { getWidth: () => 210 } };
+	setFontSize = vi.fn();
+	text = vi.fn();
+	addImage = vi.fn();
+	save = pdf.save;
+}
+
+/** jsdom never loads an image: here the logo fails at once, as it may on a page. */
+class NoImage {
+	onerror: (() => void) | null = null;
+	set src(_: string) {
+		queueMicrotask(() => this.onerror?.());
+	}
+}
+
+beforeEach(() => {
+	vi.stubGlobal("Image", NoImage);
+	pdf.loadPdfTable.mockResolvedValue({ jsPDF: FakePdf, autoTable: pdf.autoTable });
+});
 afterEach(() => {
 	cleanup();
+	vi.unstubAllGlobals();
 });
 
 const columns = [
@@ -136,6 +160,44 @@ describe("ExportDialog", () => {
 
 		// Then
 		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("Should always keep one column", async () => {
+		const user = userEvent.setup();
+		renderDialog({ defaultSelected: ["email"] });
+
+		await user.click(screen.getByRole("checkbox", { name: "Email" }));
+		expect(screen.getByRole("checkbox", { name: "Email" })).toBeChecked();
+		await user.click(screen.getByRole("button", { name: "Limpar" }));
+
+		expect(screen.getByRole("checkbox", { name: "Nome" })).toBeChecked();
+		expect(screen.getByText("2 registos · 1 campos selecionados")).toBeInTheDocument();
+	});
+
+	it("Should close once the PDF is made, or say why it could not be", async () => {
+		const onClose = vi.fn();
+		pdf.loadPdfTable.mockRejectedValueOnce(new Error("sem espaço"));
+		const user = userEvent.setup();
+		renderDialog({ onClose, defaultSelected: ["name", "sport"] });
+		await user.click(screen.getByRole("radio", { name: "PDF" }));
+
+		await user.click(screen.getByRole("button", { name: "Exportar PDF" }));
+		expect(await screen.findByRole("alert")).toBeInTheDocument();
+		expect(onClose).not.toHaveBeenCalled();
+
+		await user.click(screen.getByRole("button", { name: "Exportar PDF" }));
+		await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+		expect(pdf.save).toHaveBeenCalledWith("Test Export.pdf");
+		expect(pdf.autoTable).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({
+				head: [["Nome", "Modalidade"]],
+				body: [
+					["João Silva", "Futsal"],
+					["Maria Costa", "Voleibol"],
+				],
+			}),
+		);
 	});
 
 	it("Should default to CSV format", () => {

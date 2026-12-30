@@ -53,7 +53,7 @@ class GameDetailsService(
         details.status = GameRules.statusAfter(request.status, existing?.status, dateMoved)
         details.official = request.official ?: details.official
         details.applyCompetition(teamId, request)
-        details.round = request.round.clean()
+        details.round = request.round.trimToNull()
         if (!details.official) {
             // A friendly belongs to no competition.
             details.competition = null
@@ -75,13 +75,13 @@ class GameDetailsService(
                 ?: throw NotFoundException(Messages.COMPETITION_NOT_FOUND)
         }
         competitionId = entry?.id
-        competition = entry?.competitionName ?: request.competition.clean()
-        serie = if (entry != null) entry.phase else request.serie.clean()
+        competition = entry?.competitionName ?: request.competition.trimToNull()
+        serie = if (entry != null) entry.phase else request.serie.trimToNull()
     }
 
     /** Home is the club's pavilion; away is what was typed, else the opponent's usual pavilion. */
     private fun GameDetails.applyVenue(request: GameDetailsRequest, club: OpponentClub) {
-        val awayVenue = request.venue.clean() ?: club.pavilionName
+        val awayVenue = request.venue.trimToNull() ?: club.pavilionName
         val awayMaps = OpponentClubService.mapsUrl(request.venueMapsUrl)
             ?: club.pavilionMapsUrl.takeIf { awayVenue != null && awayVenue == club.pavilionName }
         val (place, maps) = GameRules.venueOf(homeAway, awayVenue, awayMaps)
@@ -151,8 +151,6 @@ class GameDetailsService(
             r.penaltiesAgainst,
         )
             .any { it < 0 }
-
-    private fun String?.clean() = this?.trim()?.ifEmpty { null }
 
     companion object {
         const val DEFAULT_HALF = 25

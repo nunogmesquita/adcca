@@ -1,34 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
-import {
-	type AttendanceRow,
-	type AttendanceSheet,
-	fetchAttendance,
-	fetchGuestCandidates,
-	saveAttendance,
-	trained,
-} from "@/api/coachAttendance";
-import { Alert, Button, EmptyState, Icon, LoadingState } from "@/components/ui";
+import { useState } from "react";
+import { type AttendanceRow, type AttendanceSheet, trained } from "@/api/coachAttendance";
+import { Alert, Button, EmptyState, Icon, LoadError, LoadingState } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
-import { readDraft, writeDraft } from "../attendance/attendanceDraft";
+import { errorMessage } from "@/utils/errorMessage";
+import { addVisitors, isVisitor, presentCount } from "../attendance/attendanceSheet";
 import {
-	addVisitors,
-	isDirty,
-	presentCount,
-	removeVisitor,
-	toInputs,
-} from "../attendance/attendanceSheet";
+	type AttendanceApi,
+	COACH_ATTENDANCE,
+	useAttendanceRows,
+} from "../attendance/useAttendanceRows";
 import { GuestDialog } from "./GuestDialog";
 import { PresenceRow } from "./PresenceRow";
-
-/** Where the sheet reads from and saves to: a coach's own teams, or any team for the admin. */
-export interface PresenceApi {
-	readonly fetchAttendance: typeof fetchAttendance;
-	readonly saveAttendance: typeof saveAttendance;
-	readonly fetchGuestCandidates: typeof fetchGuestCandidates;
-}
-
-const COACH_API: PresenceApi = { fetchAttendance, saveAttendance, fetchGuestCandidates };
 
 interface PresenceSheetProps {
 	readonly teamId: string;
@@ -37,7 +21,7 @@ interface PresenceSheetProps {
 	/** Attendance was saved: the day's count changed. */
 	readonly onSaved: () => void;
 	/** The coach's own endpoints by default. Keep it the same object between renders. */
-	readonly api?: PresenceApi;
+	readonly api?: AttendanceApi;
 }
 
 const rowKey = (row: AttendanceRow, index: number) => row.athleteId ?? `trial-${row.name}-${index}`;
@@ -56,59 +40,57 @@ function countLine(rows: readonly AttendanceRow[]): string {
 	].join(", ");
 }
 
+/** Marks left unsaved are asked about again: who missed it with no reason given. */
+function unanswered(rows: readonly AttendanceRow[]): string[] {
+	return rows.flatMap((row, i) =>
+		trained(row.status) || row.absenceReason ? [] : [rowKey(row, i)],
+	);
+}
+
 /**
  * The simple attendance sheet: everyone starts present, the coach taps who missed it and why, and
  * saves once. Marks not saved yet stay on the device.
  */
-export function PresenceSheet({ teamId, eventId, onSaved, api = COACH_API }: PresenceSheetProps) {
+export function PresenceSheet({
+	teamId,
+	eventId,
+	onSaved,
+	api = COACH_ATTENDANCE,
+}: PresenceSheetProps) {
+	const loaded = useAsync(() => api.fetchAttendance(teamId, eventId), [api, teamId, eventId]);
+
+	if (loaded.status === "loading") return <LoadingState />;
+	if (loaded.status === "error") {
+		return (
+			<LoadError
+				message={errorMessage(loaded.error, t("coach.attendance.errorLoad"))}
+				onRetry={loaded.reload}
+			/>
+		);
+	}
+	return <LoadedSheet teamId={teamId} loaded={loaded.data} onSaved={onSaved} api={api} />;
+}
+
+function LoadedSheet({
+	teamId,
+	loaded,
+	onSaved,
+	api,
+}: Readonly<{
+	teamId: string;
+	loaded: AttendanceSheet;
+	onSaved: () => void;
+	api: AttendanceApi;
+}>) {
 	const readOnly = useReadOnly();
-	const [sheet, setSheet] = useState<AttendanceSheet | null>(null);
-	const [rows, setRows] = useState<AttendanceRow[]>([]);
-	const [asking, setAsking] = useState<ReadonlySet<string>>(new Set());
-	const [error, setError] = useState<string | null>(null);
-	const [saving, setSaving] = useState(false);
-	const [adding, setAdding] = useState(false);
-
-	useEffect(() => {
-		let cancelled = false;
-		api
-			.fetchAttendance(teamId, eventId)
-			.then((loaded) => {
-				if (cancelled) return;
-				const draft = readDraft(eventId);
-				setSheet(loaded);
-				setRows(draft ?? loaded.rows);
-				// Marks left unsaved: those still without a reason are asked again.
-				if (draft) {
-					const open = draft
-						.map((row, i) => [row, rowKey(row, i)] as const)
-						.filter(([row]) => !trained(row.status) && !row.absenceReason);
-					setAsking(new Set(open.map(([, key]) => key)));
-				}
-			})
-			.catch((err) => {
-				if (!cancelled)
-					setError(err instanceof Error ? err.message : t("coach.attendance.errorLoad"));
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [api, teamId, eventId]);
-
-	const search = useCallback(
-		(query: string) => api.fetchGuestCandidates(teamId, query),
-		[api, teamId],
+	const attendance = useAttendanceRows(teamId, loaded, api);
+	const { sheet, rows, dirty, saving, error } = attendance;
+	const [asking, setAsking] = useState<ReadonlySet<string>>(
+		() => new Set(dirty ? unanswered(rows) : []),
 	);
-
-	if (!sheet) return error ? <Alert>{error}</Alert> : <LoadingState />;
-
-	const dirty = isDirty(rows, sheet.rows);
+	const [adding, setAdding] = useState(false);
 	const saved = sheet.recorded && !dirty;
 
-	const change = (next: AttendanceRow[]) => {
-		setRows(next);
-		writeDraft(eventId, isDirty(next, sheet.rows) ? next : null);
-	};
 	const ask = (key: string, open: boolean) => {
 		const next = new Set(asking);
 		if (open) next.add(key);
@@ -116,22 +98,9 @@ export function PresenceSheet({ teamId, eventId, onSaved, api = COACH_API }: Pre
 		setAsking(next);
 	};
 	const save = async () => {
-		setSaving(true);
-		setError(null);
-		try {
-			const stored = await api.saveAttendance(teamId, eventId, toInputs(rows));
-			setSheet(stored);
-			setRows(stored.rows);
-			setAsking(new Set());
-			writeDraft(eventId, null);
-			onSaved();
-		} catch (err) {
-			// fetch throws a TypeError with no signal; the marks stay on this device, and it says so.
-			if (err instanceof TypeError) setError(t("coach.attendance.errorSaveOffline"));
-			else setError(err instanceof Error ? err.message : t("coach.attendance.errorSave"));
-		} finally {
-			setSaving(false);
-		}
+		if (!(await attendance.save())) return;
+		setAsking(new Set());
+		onSaved();
 	};
 
 	return (
@@ -152,15 +121,9 @@ export function PresenceSheet({ teamId, eventId, onSaved, api = COACH_API }: Pre
 								group={`reason-${index}`}
 								asking={asking.has(key)}
 								onAsk={(open) => ask(key, open)}
-								onChange={
-									readOnly
-										? undefined
-										: (next) => change(rows.map((r, i) => (i === index ? next : r)))
-								}
+								onChange={readOnly ? undefined : (next) => attendance.changeRow(index, next)}
 								onRemove={
-									!readOnly && (row.guest || row.trial)
-										? () => change(removeVisitor(rows, index))
-										: undefined
+									!readOnly && isVisitor(row) ? () => attendance.removeRow(index) : undefined
 								}
 							/>
 						);
@@ -170,7 +133,7 @@ export function PresenceSheet({ teamId, eventId, onSaved, api = COACH_API }: Pre
 
 			{!readOnly && (
 				<Button variant="link" onClick={() => setAdding(true)} className="min-h-11">
-					<Icon name="add" size={20} />
+					<Icon name="add" />
 					{t("coach.presences.add")}
 				</Button>
 			)}
@@ -205,8 +168,8 @@ export function PresenceSheet({ teamId, eventId, onSaved, api = COACH_API }: Pre
 
 			{adding && (
 				<GuestDialog
-					search={search}
-					onAdd={(guests, trialNames) => change(addVisitors(rows, guests, trialNames))}
+					search={attendance.searchGuests}
+					onAdd={(guests, trialNames) => attendance.change(addVisitors(rows, guests, trialNames))}
 					onClose={() => setAdding(false)}
 				/>
 			)}

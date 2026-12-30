@@ -21,10 +21,9 @@ import { t } from "@/i18n";
 interface RichTextEditorProps {
 	value: string;
 	onChange: (html: string) => void;
-	placeholder?: string;
 }
 
-export function RichTextEditor({ value, onChange, placeholder }: Readonly<RichTextEditorProps>) {
+export function RichTextEditor({ value, onChange }: Readonly<RichTextEditorProps>) {
 	const onChangeRef = useRef(onChange);
 	onChangeRef.current = onChange;
 
@@ -48,7 +47,6 @@ export function RichTextEditor({ value, onChange, placeholder }: Readonly<RichTe
 		editorProps: {
 			attributes: {
 				class: "prose-content min-h-[200px] px-3 py-2.5 text-sm focus:outline-none",
-				...(placeholder ? { "data-placeholder": placeholder } : {}),
 			},
 		},
 	});

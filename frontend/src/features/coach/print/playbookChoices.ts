@@ -2,9 +2,9 @@ import type { MoveSummary } from "@/api/coachMoves";
 import type { Playbook } from "@/api/coachPlaybook";
 import type { Referencial } from "@/api/coachReferencial";
 import { t } from "@/i18n";
+import { slug } from "@/utils/pdfUtils";
 import type { A4SheetChoice } from "../components/A4ExportDialog";
 import { imageAsPng } from "./a4Assets";
-import { slug } from "./a4Output";
 import { type BenchSheetData, benchSheet, type MoveImages, playbookSheet } from "./playbookSheets";
 
 /** Names for the momentos and princípios, by code. */

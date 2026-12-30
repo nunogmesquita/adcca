@@ -8,6 +8,7 @@ import {
 } from "@/api/coaches";
 import { Alert, Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
+import { errorMessage } from "@/utils/errorMessage";
 import { CoachAccountStatusBadge } from "./CoachAccountStatusBadge";
 
 type Action = "invite" | "resend" | "deactivate" | "reactivate";
@@ -37,7 +38,7 @@ export function CoachAccountSection({ coach, onChange }: Readonly<CoachAccountSe
 		try {
 			onChange(await CALLS[action](coach.id));
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("admin.coaches.account.errorAction"));
+			setError(errorMessage(err, t("admin.coaches.account.errorAction")));
 		} finally {
 			setRunning(null);
 			setConfirmingDeactivate(false);

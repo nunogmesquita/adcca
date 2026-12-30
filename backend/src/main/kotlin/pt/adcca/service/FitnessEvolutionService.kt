@@ -8,8 +8,6 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.FitnessMetricEvolution
 import pt.adcca.controller.dto.FitnessPlayerEvolution
 import pt.adcca.controller.dto.FitnessPoint
-import pt.adcca.error.Messages
-import pt.adcca.error.NotFoundException
 import pt.adcca.model.Assessment
 import pt.adcca.model.AssessmentValue
 import pt.adcca.model.MetricDefinition
@@ -18,7 +16,6 @@ import pt.adcca.repository.AssessmentRepository
 import pt.adcca.repository.AssessmentValueRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.MetricDefinitionRepository
-import pt.adcca.repository.TeamRepository
 
 /**
  * A team's testing sessions over the season, test by test: each player against themselves, judged
@@ -27,7 +24,6 @@ import pt.adcca.repository.TeamRepository
 @Service
 class FitnessEvolutionService(
     private val coachTeamAccess: CoachTeamAccess,
-    private val teamRepository: TeamRepository,
     private val assessmentRepository: AssessmentRepository,
     private val valueRepository: AssessmentValueRepository,
     private val metricRepository: MetricDefinitionRepository,
@@ -37,9 +33,7 @@ class FitnessEvolutionService(
 
     @Transactional(readOnly = true)
     fun of(teamId: UUID, coachId: UUID): List<FitnessMetricEvolution> {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        coachTeamAccess.requireFeature(team, coachId, Feature.PHYSICAL, TeamAccess.READ)
+        coachTeamAccess.open(teamId, coachId, TeamAccess.READ, Feature.PHYSICAL)
         val sessions = assessmentRepository.findByTeamIdOrderByAssessedOnDesc(teamId)
             .filter { it.retestOf == null }.sortedBy { it.assessedOn }
         val bySession = valueRepository.findByIdAssessmentIdIn(sessions.map { it.id!! }).groupBy { it.id.assessmentId }

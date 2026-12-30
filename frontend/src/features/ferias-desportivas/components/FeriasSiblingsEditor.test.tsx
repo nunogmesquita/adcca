@@ -33,6 +33,7 @@ function show(setSiblings = vi.fn()) {
 			siblings={[sibling]}
 			setSiblings={setSiblings}
 			defaultDays={[]}
+			repeated={new Set()}
 		/>,
 	);
 	return setSiblings;

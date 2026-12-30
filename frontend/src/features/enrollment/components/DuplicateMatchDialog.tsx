@@ -8,7 +8,7 @@ interface DuplicateMatchDialogProps {
 	/** The child's gender as typed in the form ("M", "F", or empty), so the text agrees with it. */
 	gender?: string;
 	/** Continue into the flow that reuses the existing record (renewal or prefilled new). */
-	onContinue: (match: AthleteMatchResponse) => void;
+	onContinue: () => void;
 	/** Dismiss the warning and keep filling the new-enrollment form. */
 	onDismiss: () => void;
 }
@@ -49,9 +49,7 @@ export function DuplicateMatchDialog({
 					{alreadyEnrolled ? t("common.back") : t(`enrollment.duplicateMatch.${g}.continueNew`)}
 				</Button>
 				{!alreadyEnrolled && (
-					<Button onClick={() => onContinue(match)}>
-						{t("enrollment.duplicateMatch.continueExisting")}
-					</Button>
+					<Button onClick={onContinue}>{t("enrollment.duplicateMatch.continueExisting")}</Button>
 				)}
 			</DialogFooter>
 		</Dialog>

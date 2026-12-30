@@ -76,7 +76,6 @@ export function GalleryPage({ teamId, titled = true }: GalleryPageProps) {
 
 			{creating && (
 				<MediaUploadDialog
-					open
 					onClose={() => setCreating(false)}
 					newAlbum={{
 						initial: { title: "", takenOn: today(), teamIds: [teamId] },

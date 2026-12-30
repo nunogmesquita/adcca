@@ -1,8 +1,10 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useState } from "react";
+import { useNavigate } from "react-router";
 import {
 	type ActiveSport,
 	type ActivityGroupResponse,
+	type ActivitySelection,
+	type AthleteRenewalData,
 	type EnrollmentSubmissionResponse,
 	fetchAthleteActiveSports,
 	fetchAthleteRenewalData,
@@ -10,381 +12,164 @@ import {
 	submitAddActivity,
 } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import {
-	CalendarLinks,
-	EnrollmentOutcomeList,
-	FormPageHeader,
-	WhatsAppGroupLinks,
-} from "@/components/form";
-import { EnrollmentSuccess } from "@/components/form/EnrollmentSuccess";
-import { NavButtons } from "@/components/form/NavButtons";
-import { BackButton } from "@/components/ui";
+import { EnrollmentSuccess } from "@/components/form";
 import { usePortalReturn } from "@/features/parent/usePortalReturn";
-import { useActiveSeason } from "@/hooks/useActiveSeason";
+import { useAction } from "@/hooks/useAction";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { useAsync } from "@/hooks/useAsync";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
-import { parseLocalDate } from "@/utils/dateUtils";
 import { genderKey } from "@/utils/genderKey";
-import { money } from "@/utils/money";
 import { useForwardPreselection, usePreselectedActivity } from "./activityPreselection";
+import { includesActivity, sameActivity } from "./activitySelection";
 import { ChangePreviewPanel } from "./components/ChangePreviewPanel";
+import { OwnAthletePage } from "./components/OwnAthletePage";
+import { SubmissionOutcome } from "./components/SubmissionOutcome";
 import { StepActivities } from "./steps/StepActivities";
+import { StepConfirmChanges } from "./steps/StepConfirmChanges";
 
-type PageStep = "activities" | "confirm" | "success";
-
-type Selection = { sport: string; level: string };
+const SEARCH = "/inscricoes/adicionar";
 
 export function AddActivityPage() {
-	const { id } = useParams<{ id: string }>();
+	const { activities, loading } = useActivityGroups();
+
+	return (
+		<OwnAthletePage searchPath={SEARCH} load={loadAthlete}>
+			{({ athlete, activeSports }) => (
+				<ChangeActivities
+					athlete={athlete}
+					activeSports={activeSports}
+					activities={activities}
+					activitiesLoading={loading}
+				/>
+			)}
+		</OwnAthletePage>
+	);
+}
+
+async function loadAthlete(id: string, token: string) {
+	const [athlete, activeSports] = await Promise.all([
+		fetchAthleteRenewalData(id, token),
+		fetchAthleteActiveSports(id, token),
+	]);
+	return { athlete, activeSports };
+}
+
+interface ChangeActivitiesProps {
+	readonly athlete: AthleteRenewalData;
+	/** What the athlete does this season, also on a waiting list. */
+	readonly activeSports: ActiveSport[];
+	readonly activities: ActivityGroupResponse[];
+	readonly activitiesLoading: boolean;
+}
+
+/** Adds, swaps or removes activities in one go: choose, check what it costs, done. */
+function ChangeActivities({
+	athlete,
+	activeSports,
+	activities,
+	activitiesLoading,
+}: ChangeActivitiesProps) {
 	const navigate = useNavigate();
 	const forward = useForwardPreselection();
 	const portal = usePortalReturn();
-	const { season } = useActiveSeason();
-
 	const preselect = usePreselectedActivity();
-	const [step, setStep] = useState<PageStep>("activities");
+
+	const [step, setStep] = useState<"activities" | "confirm" | "success">("activities");
 	const goBack = useStepHistory({
 		step,
 		setStep,
 		initialStep: "activities",
 		exitSteps: ["success"],
 	});
-	const [selections, setSelections] = useState<Selection[]>([]);
-	const [removals, setRemovals] = useState<Selection[]>([]);
-	const [submitting, setSubmitting] = useState(false);
-	const [submitError, setSubmitError] = useState<string | null>(null);
-	const [result, setResult] = useState<EnrollmentSubmissionResponse | null>(null);
-	const [archived, setArchived] = useState(false);
-
-	// Athlete data
-	const [athleteName, setAthleteName] = useState("");
-	const [athleteGender, setAthleteGender] = useState("");
-	const [birthYear, setBirthYear] = useState<number | null>(null);
-	const [schoolYear, setSchoolYear] = useState("");
-
-	// Already enrolled sports (ACTIVE + WAITLISTED) with status and waitlist rank
-	const [activeSports, setActiveSports] = useState<ActiveSport[]>([]);
-
-	// Loading states
-	const [loadingData, setLoadingData] = useState(true);
-	const [loadError, setLoadError] = useState<string | null>(null);
-
-	// Activities
-	const { activities, loading: loadingActivities } = useActivityGroups();
-
-	useEffect(() => {
-		if (!id) return;
-
-		// The athlete is only served to its verified parent; without a live token, verify again.
-		const token = getParentVerificationToken();
-		if (!token) {
-			navigate(portal.verify("/inscricoes/adicionar"), { replace: true });
-			return;
-		}
-
-		Promise.all([fetchAthleteRenewalData(id, token), fetchAthleteActiveSports(id, token)])
-			.then(([athleteData, sports]) => {
-				setAthleteName(athleteData.name);
-				setAthleteGender(athleteData.gender);
-				setBirthYear(
-					athleteData.birthDate ? parseLocalDate(athleteData.birthDate).getFullYear() : null,
-				);
-				setSchoolYear(athleteData.schoolYear ?? "");
-				setActiveSports(sports);
-				setLoadError(null);
-			})
-			.catch((err) => {
-				setLoadError(
-					err instanceof Error ? err.message : t("enrollment.addActivity.errorLoadAthlete"),
-				);
-			})
-			.finally(() => setLoadingData(false));
-	}, [id, navigate, portal.verify]);
-
-	const enrolledKeys = useMemo(
-		() => new Set(activeSports.map((s) => `${s.sport}::${s.level}`)),
-		[activeSports],
-	);
-
-	// Filter out already-enrolled activities from the addable list
-	const availableActivities = useMemo(
-		() => activities.filter((a) => !enrolledKeys.has(`${a.sport}::${a.level}`)),
-		[activities, enrolledKeys],
-	);
-
-	// Enrolled activities with their status/rank, for the removable list
-	const enrolledInfos = useMemo(() => {
-		return activeSports.flatMap((sport) => {
-			const activity = activities.find((a) => a.sport === sport.sport && a.level === sport.level);
-			return activity ? [{ activity, status: sport.status, waitlistRank: sport.waitlistRank }] : [];
-		});
-	}, [activities, activeSports]);
-
-	// After this change, would the athlete have zero remaining enrolled activities?
-	const willArchive = useMemo(() => {
-		if (selections.length > 0) return false;
-		return activeSports.length > 0 && removals.length >= activeSports.length;
-	}, [selections, removals, activeSports]);
-
+	const [selections, setSelections] = useState<ActivitySelection[]>([]);
+	const [removals, setRemovals] = useState<ActivitySelection[]>([]);
 	const [cancelAnyway, setCancelAnyway] = useState(false);
+	const submission = useAction(t("enrollment.addActivity.errorSubmit"));
+	const [result, setResult] = useState<EnrollmentSubmissionResponse | null>(null);
+
+	const willArchive =
+		selections.length === 0 && activeSports.length > 0 && removals.length >= activeSports.length;
 	const preview = useAsync(
-		() => fetchChangePreview(id ?? "", { selections, removals }, getParentVerificationToken()),
-		[id, step === "confirm", selections, removals],
-		step === "confirm" && Boolean(id),
+		() => fetchChangePreview(athlete.id, { selections, removals }, getParentVerificationToken()),
+		[athlete.id, selections, removals],
+		step === "confirm",
 	);
 
-	async function handleSubmit() {
-		if (!id) return;
-
-		setSubmitting(true);
-		setSubmitError(null);
-
-		try {
-			const response = await submitAddActivity(
-				{ athleteId: id, selections, removals, cancelRemovalsIfWaitlisted: cancelAnyway },
-				getParentVerificationToken(),
+	const submit = () =>
+		submission.run(async () => {
+			setResult(
+				await submitAddActivity(
+					{
+						athleteId: athlete.id,
+						selections,
+						removals,
+						cancelRemovalsIfWaitlisted: cancelAnyway,
+					},
+					getParentVerificationToken(),
+				),
 			);
-			setResult(response);
-			setArchived(willArchive);
 			setStep("success");
-		} catch (err) {
-			setSubmitError(err instanceof Error ? err.message : t("enrollment.addActivity.errorSubmit"));
-		} finally {
-			setSubmitting(false);
-		}
-	}
-
-	const pageHeader = (
-		<FormPageHeader
-			title={t("enrollment.pageTitle")}
-			subtitle={season ? t("enrollment.season", { season }) : null}
-		/>
-	);
-
-	if (loadingData) {
-		return (
-			<div>
-				{pageHeader}
-				<div className="container max-w-2xl py-10 text-center">
-					<p className="text-body-md text-on-surface-variant">
-						{t("enrollment.addActivity.loadingAthlete")}
-					</p>
-				</div>
-			</div>
-		);
-	}
-
-	if (loadError) {
-		return (
-			<div>
-				{pageHeader}
-				<div className="container max-w-2xl py-10 space-y-4">
-					<p className="text-sm text-status-danger-text">{loadError}</p>
-					<BackButton to={portal.done(forward("/inscricoes/adicionar"))} />
-				</div>
-			</div>
-		);
-	}
+		});
 
 	return (
-		<div>
-			{pageHeader}
-
-			<div className="container max-w-2xl py-10">
-				{step === "activities" && (
-					<StepActivities
-						activities={availableActivities}
-						loading={loadingActivities}
-						birthYear={birthYear}
-						schoolYear={schoolYear}
-						selections={selections}
-						setSelections={setSelections}
-						athleteName={athleteName}
-						athleteGender={athleteGender}
-						onBack={() => navigate(forward("/inscricoes/adicionar"))}
-						onNext={() => setStep("confirm")}
-						enrolledActivities={enrolledInfos}
-						removals={removals}
-						setRemovals={setRemovals}
-						preselect={preselect}
-					/>
-				)}
-
-				{step === "confirm" && (
-					<ConfirmStep
-						athleteName={athleteName}
-						athleteGender={athleteGender}
-						selections={selections}
-						removals={removals}
-						activities={activities}
-						willArchive={willArchive}
-						preview={
-							preview.status === "ready" ? (
-								<ChangePreviewPanel
-									preview={preview.data}
-									hasRemovals={removals.length > 0}
-									cancelAnyway={cancelAnyway}
-									onCancelAnywayChange={setCancelAnyway}
-								/>
-							) : null
-						}
-						submitting={submitting}
-						submitError={submitError}
-						onBack={() => goBack("activities")}
-						onConfirm={handleSubmit}
-					/>
-				)}
-
-				{step === "success" && result && (
-					<EnrollmentSuccess
-						title={t("enrollment.addActivity.successChangesTitle")}
-						subtitle={
-							archived
-								? t(`gendered.${genderKey(athleteGender)}.archivedByChanges`, { name: athleteName })
-								: t("enrollment.addActivity.successChangesMessage", { name: athleteName })
-						}
-						onConclude={() => navigate(portal.done("/"))}
-					>
-						<EnrollmentOutcomeList outcomes={result.enrollments ?? []} />
-						{result.whatsappLinks.length > 0 && <WhatsAppGroupLinks links={result.whatsappLinks} />}
-						<CalendarLinks links={result.calendarLinks ?? []} />
-					</EnrollmentSuccess>
-				)}
-			</div>
-		</div>
-	);
-}
-
-// --- Confirm Step ---
-
-function ChangeCard({
-	sport,
-	level,
-	activities,
-	tone,
-}: Readonly<{
-	sport: string;
-	level: string;
-	activities: ActivityGroupResponse[];
-	tone: "add" | "remove";
-}>) {
-	const activity = activities.find((a) => a.sport === sport && a.level === level);
-	const label = activity?.program === "Hoopi" ? t("pages.schedules.hoopiPrefix", { sport }) : sport;
-	const cls =
-		tone === "add"
-			? "border-primary bg-primary/5"
-			: "border-status-danger-text/30 bg-status-danger-bg";
-	return (
-		<div className={`border-2 p-4 ${cls}`}>
-			<div className="text-headline-sm text-on-surface">{label}</div>
-			<div className="mt-0.5 text-xs font-medium text-secondary-ink">{level}</div>
-			{activity && (
-				<div className="mt-1 text-xs text-text-muted">
-					{activity.location} · {t("common.pricePerMonth", { price: money(activity.price) })}
-				</div>
-			)}
-		</div>
-	);
-}
-
-function ConfirmStep({
-	athleteName,
-	athleteGender,
-	selections,
-	removals,
-	activities,
-	willArchive,
-	preview,
-	submitting,
-	submitError,
-	onBack,
-	onConfirm,
-}: Readonly<{
-	athleteName: string;
-	athleteGender: string;
-	selections: { sport: string; level: string }[];
-	removals: { sport: string; level: string }[];
-	activities: ActivityGroupResponse[];
-	willArchive: boolean;
-	preview: ReactNode;
-	submitting: boolean;
-	submitError: string | null;
-	onBack: () => void;
-	onConfirm: () => void;
-}>) {
-	return (
-		<div className="space-y-5">
-			<h2 className="text-headline-lg text-on-surface">
-				{t("enrollment.addActivity.changesTitle")}
-			</h2>
-			<p className="text-body-md text-on-surface-variant">
-				{t("enrollment.addActivity.changesSubtitle", { name: athleteName })}
-			</p>
-
-			{selections.length > 0 && (
-				<div className="space-y-3">
-					<h3 className="text-label text-on-surface-variant">
-						{t("enrollment.addActivity.addedSectionTitle")}
-					</h3>
-					{selections.map((sel) => (
-						<ChangeCard
-							key={`add-${sel.sport}-${sel.level}`}
-							sport={sel.sport}
-							level={sel.level}
-							activities={activities}
-							tone="add"
-						/>
-					))}
-				</div>
+		<>
+			{step === "activities" && (
+				<StepActivities
+					activities={activities.filter((a) => !includesActivity(activeSports, a))}
+					loading={activitiesLoading}
+					athlete={{ ...athlete, schoolYear: athlete.schoolYear ?? "" }}
+					selections={selections}
+					setSelections={setSelections}
+					preselect={preselect}
+					onBack={() => navigate(forward(SEARCH))}
+					onNext={() => setStep("confirm")}
+					enrolledActivities={activeSports.flatMap(({ status, waitlistRank, ...sport }) => {
+						const activity = activities.find((a) => sameActivity(a, sport));
+						return activity ? [{ activity, status, waitlistRank }] : [];
+					})}
+					removals={removals}
+					setRemovals={setRemovals}
+				/>
 			)}
 
-			{removals.length > 0 && (
-				<div className="space-y-3">
-					<h3 className="text-label text-on-surface-variant">
-						{t("enrollment.addActivity.removedSectionTitle")}
-					</h3>
-					{removals.map((sel) => (
-						<ChangeCard
-							key={`remove-${sel.sport}-${sel.level}`}
-							sport={sel.sport}
-							level={sel.level}
-							activities={activities}
-							tone="remove"
-						/>
-					))}
-				</div>
+			{step === "confirm" && (
+				<StepConfirmChanges
+					athlete={athlete}
+					activities={activities}
+					selections={selections}
+					removals={removals}
+					willArchive={willArchive}
+					preview={
+						preview.status === "ready" && (
+							<ChangePreviewPanel
+								preview={preview.data}
+								hasRemovals={removals.length > 0}
+								cancelAnyway={cancelAnyway}
+								onCancelAnywayChange={setCancelAnyway}
+							/>
+						)
+					}
+					submitting={submission.busy}
+					error={submission.error}
+					onBack={() => goBack("activities")}
+					onConfirm={submit}
+				/>
 			)}
 
-			{preview}
-
-			{willArchive && (
-				<div className="border border-status-warning-text/30 bg-status-warning-bg px-4 py-3">
-					<p className="text-sm text-status-warning-text">
-						{t(`gendered.${genderKey(athleteGender)}.willArchiveNotice`, { name: athleteName })}
-					</p>
-				</div>
+			{step === "success" && result && (
+				<EnrollmentSuccess
+					title={t("enrollment.addActivity.successChangesTitle")}
+					subtitle={
+						willArchive
+							? t(`gendered.${genderKey(athlete.gender)}.archivedByChanges`, { name: athlete.name })
+							: t("enrollment.addActivity.successChangesMessage", { name: athlete.name })
+					}
+					onConclude={() => navigate(portal.done("/"))}
+				>
+					<SubmissionOutcome result={result} />
+				</EnrollmentSuccess>
 			)}
-
-			{removals.length > 0 && (
-				<p className="text-sm text-on-surface-variant">
-					{t("enrollment.addActivity.billingNotice")}
-				</p>
-			)}
-
-			{submitError && (
-				<div className="border border-status-danger-text/30 bg-status-danger-bg px-4 py-3">
-					<p className="text-sm text-primary">{submitError}</p>
-				</div>
-			)}
-
-			<NavButtons
-				onBack={onBack}
-				onNext={onConfirm}
-				canProceed={!submitting}
-				nextLabel={submitting ? t("enrollment.addActivity.submitting") : t("common.confirm")}
-			/>
-		</div>
+		</>
 	);
 }

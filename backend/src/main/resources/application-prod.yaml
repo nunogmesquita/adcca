@@ -1,14 +1,7 @@
-server:
-  port: 8080
-
 spring:
   flyway:
-    enabled: true
     baseline-on-migrate: true
-    schemas: public
-    locations: classpath:db/migration
   datasource:
-    driver-class-name: org.postgresql.Driver
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
@@ -37,15 +30,6 @@ spring:
       # Logs a stack trace for a connection held longer than 30s, which is how a leak
       # in a controller shows up as a diagnosable event rather than a mystery hang.
       leak-detection-threshold: 30000
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: none
-
-logging:
-  level:
-    pt.adcca: INFO
-    org.springframework.security: WARN
 
 # Cognito JWT validation
 spring.security.oauth2.resourceserver.jwt:

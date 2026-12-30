@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { MyTeam } from "@/api/coachTeams";
 import { Badge, ICONS, Icon } from "@/components/ui";
+import { weekdayShortLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { competitionLabel } from "../competitions";
 import { sportIcon } from "../sportIcon";
@@ -55,7 +56,7 @@ export function TeamCard({
 							key={`${slot.weekday}-${slot.startTime}`}
 							className="rounded bg-surface-container px-1.5 py-0.5 text-[11px] font-medium text-text-light"
 						>
-							{shortWeekday(slot.weekday)} {slot.startTime}–{slot.endTime}
+							{weekdayShortLabel(slot.weekday)} {slot.startTime}–{slot.endTime}
 						</li>
 					))}
 				</ul>
@@ -81,17 +82,4 @@ export function TeamCard({
 			)}
 		</Link>
 	);
-}
-
-function shortWeekday(weekday: string): string {
-	const labels: Record<string, string> = {
-		MONDAY: t("data.weekdaysAbbr.MONDAY"),
-		TUESDAY: t("data.weekdaysAbbr.TUESDAY"),
-		WEDNESDAY: t("data.weekdaysAbbr.WEDNESDAY"),
-		THURSDAY: t("data.weekdaysAbbr.THURSDAY"),
-		FRIDAY: t("data.weekdaysAbbr.FRIDAY"),
-		SATURDAY: t("data.weekdaysAbbr.SATURDAY"),
-		SUNDAY: t("data.weekdaysAbbr.SUNDAY"),
-	};
-	return labels[weekday] ?? weekday;
 }

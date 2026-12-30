@@ -2,6 +2,20 @@ import { t } from "@/i18n";
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
+/** [url] with the parameters that have a value; one that is missing, null or empty is left out. */
+export function withQuery(
+	url: string,
+	params: Record<string, string | number | boolean | null | undefined>,
+): string {
+	const query = new URLSearchParams();
+	for (const [key, value] of Object.entries(params)) {
+		if (value != null && value !== "") query.set(key, String(value));
+	}
+	// Not query.size: Safari has it only from version 17.
+	const text = query.toString();
+	return text ? `${url}?${text}` : url;
+}
+
 /**
  * A failed API call. The message is meant for the user (Portuguese). `code` is a stable reason the
  * server may add (for example NOT_A_COACH) for the UI to act on instead of parsing the message.
@@ -19,11 +33,6 @@ export class ApiError extends Error {
 		super(message);
 		this.name = "ApiError";
 	}
-}
-
-/** What to tell the user about a failed call: the server's reason, or [fallback] for anything else. */
-export function apiErrorMessage(error: unknown, fallback: string): string {
-	return error instanceof ApiError ? error.message : fallback;
 }
 
 /**
@@ -106,6 +115,11 @@ export function withinConnectionTime<T>(work: Promise<T>, ms = CONNECTION_TIMEOU
 /** The server never answered, or is down, as opposed to answering that the request is wrong. */
 export function isConnectionFailure(err: unknown): boolean {
 	return err instanceof ApiError ? err.status >= 500 : true;
+}
+
+/** Sends the token a parent got by confirming the code sent to their email, when they have one. */
+export function verifiedHeaders(token?: string): Record<string, string> {
+	return token ? { "X-Parent-Verification": token } : {};
 }
 
 /** fetch for the public API: JSON requests, and an ApiError (see throwIfNotOk) on failure. */

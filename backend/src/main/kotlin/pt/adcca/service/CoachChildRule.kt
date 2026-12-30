@@ -24,7 +24,7 @@ class CoachChildRule(
     }
 
     private fun isActiveCoach(parent: Parent): Boolean {
-        val nif = parent.nif?.trim()?.ifBlank { null }
+        val nif = parent.nif.trimToNull()
         return coachRepository.existsByActiveTrueAndEmailIgnoreCase(parent.email.trim()) ||
             (nif != null && coachRepository.existsByActiveTrueAndNif(nif))
     }

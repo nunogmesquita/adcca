@@ -1,4 +1,4 @@
-import { type Ref, useId } from "react";
+import { useId } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { t } from "@/i18n";
 
@@ -12,14 +12,11 @@ interface SearchFieldProps {
 	/** Shows the label above the box, beside other labelled fields. */
 	readonly showLabel?: boolean;
 	readonly id?: string;
-	readonly autoFocus?: boolean;
-	readonly disabled?: boolean;
 	readonly className?: string;
 	/** Marks the label with an asterisk; the form itself checks that something was picked. */
 	readonly required?: boolean;
 	/** The id of the text that says what is wrong. */
 	readonly describedBy?: string;
-	readonly inputRef?: Ref<HTMLInputElement>;
 }
 
 /** The one search box of the portals: a magnifier, square, as tall as a button. */
@@ -31,10 +28,7 @@ export function SearchField({
 	showLabel = false,
 	required = false,
 	describedBy,
-	inputRef,
 	id,
-	autoFocus,
-	disabled,
 	className = "",
 }: SearchFieldProps) {
 	const ownId = useId();
@@ -51,7 +45,6 @@ export function SearchField({
 			<div className="relative">
 				<Icon
 					name="search"
-					size={20}
 					className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
 				/>
 				<input
@@ -59,13 +52,11 @@ export function SearchField({
 					type="search"
 					value={value}
 					onChange={(e) => onChange(e.target.value)}
+					// The list follows what is typed; Enter must not send the form around the box.
+					onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
 					placeholder={placeholder}
-					// biome-ignore lint/a11y/noAutofocus: only where the box is what the person just opened
-					autoFocus={autoFocus}
-					disabled={disabled}
 					autoComplete="off"
 					aria-describedby={describedBy}
-					ref={inputRef}
 					className="form-input form-input-search"
 				/>
 			</div>

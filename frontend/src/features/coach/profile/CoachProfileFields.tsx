@@ -1,25 +1,21 @@
 import { useState } from "react";
-import { coachDocumentSource } from "@/api/coachProfile";
-import type { DocumentInfo, DocumentType } from "@/api/documents";
+import { type CoachProfile, coachDocumentSource } from "@/api/coachProfile";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import {
 	CoachDetailsFields,
 	CoachLicenseFields,
 	DropLicencesDialog,
 	Field,
+	GenderField,
+	NifField,
+	PhoneField,
 } from "@/components/form";
-import { GenderField } from "@/components/form/GenderField";
 import { EmptyState, MultiSelectChips } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
-import { hasLicences, LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
-import {
-	IBAN_MAX_LENGTH,
-	isValidPtIban,
-	validateCc,
-	validateNif,
-	validatePhone,
-} from "@/utils/validation";
+import { coachDocumentLabel, coachDocumentsOf } from "@/utils/coachDocuments";
+import { hasLicences } from "@/utils/sportRules";
+import { IBAN_MAX_LENGTH, isValidPtIban, validateCc } from "@/utils/validation";
 import type { CoachProfileFormValue } from "./profileForm";
 
 interface FieldsProps {
@@ -58,28 +54,14 @@ export function PersonalFields({
 				onChange={(birthDate) => set({ birthDate })}
 			/>
 			<GenderField editing={editing} value={value.gender} onChange={(gender) => set({ gender })} />
-			<Field
+			<PhoneField
 				editing={editing}
-				label={t("coach.profile.phone")}
 				required
 				value={value.phone}
-				digitsOnly
-				maxLength={9}
 				autoComplete="tel-national"
-				validate={validatePhone}
-				errorMessage={t("coach.profile.errors.phone")}
 				onChange={(phone) => set({ phone })}
 			/>
-			<Field
-				editing={editing}
-				label={t("coach.profile.nif")}
-				value={value.nif}
-				digitsOnly
-				maxLength={9}
-				validate={validateNif}
-				errorMessage={t("coach.profile.errors.nif")}
-				onChange={(nif) => set({ nif })}
-			/>
+			<NifField editing={editing} value={value.nif} onChange={(nif) => set({ nif })} />
 			<Field
 				editing={editing}
 				label={t("coach.profile.cc")}
@@ -201,53 +183,30 @@ export function QualificationFields({
 	);
 }
 
-const SLOTS: { docType: DocumentType; label: () => string }[] = [
-	{ docType: "PHOTO", label: () => t("coach.profile.documents.photo") },
-	{ docType: "CITIZEN_CARD", label: () => t("coach.profile.documents.citizenCard") },
-	{ docType: "TPTD_CERTIFICATE", label: () => t("coach.profile.documents.tptdCertificate") },
-	{ docType: "UEFA_LICENSE", label: () => t("coach.profile.documents.uefaLicense") },
-	{ docType: "LINK_DECLARATION", label: () => t("coach.profile.documents.linkDeclaration") },
-	{ docType: "SBV_DIPLOMA", label: () => t("coach.profile.documents.sbvDiploma") },
-	{ docType: "SECURITY_COURSE", label: () => t("coach.profile.documents.securityCourse") },
-	{ docType: "CRIMINAL_RECORD", label: () => t("coach.profile.documents.criminalRecord") },
-];
-
 /** The coach's photo and documents. They can replace a file, never delete one. */
 export function CoachDocuments({
-	coachId,
-	documents,
-	licences,
-	criminalRecord = true,
-	securityManager = false,
+	profile,
+	sports,
 	onUploaded,
 }: Readonly<{
-	coachId: string;
-	documents: DocumentInfo[];
-	/** Whether the coach has licences (see sportRules); the licence slots show only then. */
-	licences: boolean;
-	/** Whether the criminal record applies (see needsCriminalRecord); its slot shows only then. */
-	criminalRecord?: boolean;
-	/** Whether the admin made them a Gestor de Segurança; the security slots show only then. */
-	securityManager?: boolean;
+	profile: Pick<CoachProfile, "id" | "documents" | "securityManager">;
+	/** The sports chosen so far, which decide the documents. */
+	sports: string[];
 	/** Called after a file is saved, so the page can reload what it shows. */
 	onUploaded: () => void;
 }>) {
+	const { id, documents, securityManager } = profile;
 	return (
 		// The coach always manages their own documents, even inside the read-only coach panel.
 		<ReadOnlyProvider readOnly={false}>
 			<ul className="divide-y divide-border">
-				{SLOTS.filter(
-					({ docType }) =>
-						(licences || !LICENCE_DOCUMENTS.has(docType)) &&
-						(criminalRecord || docType !== "CRIMINAL_RECORD") &&
-						(securityManager || !SECURITY_DOCUMENTS.has(docType)),
-				).map(({ docType, label }) => (
+				{coachDocumentsOf({ kind: "COACH", sports, securityManager }).map((docType) => (
 					<DocumentUpload
 						key={docType}
 						entityType="COACH"
-						entityId={coachId}
+						entityId={id}
 						docType={docType}
-						label={label()}
+						label={coachDocumentLabel(docType)}
 						source={coachDocumentSource}
 						currentDocument={documents.find((d) => d.docType === docType)}
 						onUploadComplete={() => onUploaded()}

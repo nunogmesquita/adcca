@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { FunctionDoc } from "@/api/coachTeams";
 import {
 	addMoment,
 	addVacantColumn,
@@ -13,23 +12,13 @@ import {
 	setTasks,
 	toSaveRequest,
 } from "./functionDoc";
+import { functionDoc, headCoach, vacantRole } from "./functionFixtures";
 
-const doc: FunctionDoc = {
-	kind: "GAME",
+const doc = functionDoc({
 	version: 3,
-	moments: [
-		{ id: "m1", name: "Pré-jogo" },
-		{ id: "m2", name: "Intervalo" },
-	],
-	columns: [
-		{ id: "c1", coachId: "c1", name: "Ana", functions: [], vacant: false },
-		{ id: "v-1", coachId: null, name: "Delegado", functions: [], vacant: true },
-	],
+	columns: [{ ...headCoach, name: "Ana", functions: [] }, vacantRole],
 	cells: { m1: { c1: ["Bolas"], "v-1": ["Fichas"] }, m2: { c1: ["Água"] } },
-	notes: "",
-	updatedAt: null,
-	updatedByName: null,
-};
+});
 
 describe("functionDoc", () => {
 	it("adds a moment at the end with a fresh id", () => {
@@ -39,7 +28,7 @@ describe("functionDoc", () => {
 	});
 
 	it("renames a moment", () => {
-		expect(renameMoment(doc, "m2", "Meio").moments[1].name).toBe("Meio");
+		expect(renameMoment(doc, "m2", "Meio").moments[1]!.name).toBe("Meio");
 	});
 
 	it("removing a moment drops its tasks", () => {
@@ -64,14 +53,14 @@ describe("functionDoc", () => {
 
 	it("adds a vacant column with an id the server accepts", () => {
 		const next = addVacantColumn(doc, "Scout");
-		const added = next.columns[2];
+		const added = next.columns[2]!;
 		expect(added).toMatchObject({ coachId: null, name: "Scout", vacant: true });
 		expect(added.id.startsWith("v-")).toBe(true);
 	});
 
 	it("only renames and removes vacant columns", () => {
-		expect(renameVacantColumn(doc, "v-1", "Delegado 2").columns[1].name).toBe("Delegado 2");
-		expect(renameVacantColumn(doc, "c1", "X").columns[0].name).toBe("Ana");
+		expect(renameVacantColumn(doc, "v-1", "Delegado 2").columns[1]!.name).toBe("Delegado 2");
+		expect(renameVacantColumn(doc, "c1", "X").columns[0]!.name).toBe("Ana");
 		const removed = removeVacantColumn(doc, "v-1");
 		expect(removed.columns.map((c) => c.id)).toEqual(["c1"]);
 		expect(removed.cells.m1).toEqual({ c1: ["Bolas"] });
@@ -83,7 +72,7 @@ describe("functionDoc", () => {
 		expect(request.version).toBe(3);
 		expect(request.columns[0]).toEqual({ id: "c1", coachId: "c1", label: null });
 		expect(request.columns[1]).toEqual({ id: "v-1", coachId: null, label: "Delegado" });
-		expect(request.columns[2].label).toBe("Scout");
+		expect(request.columns[2]!.label).toBe("Scout");
 	});
 
 	it("is not saveable with a nameless moment or vacant column", () => {

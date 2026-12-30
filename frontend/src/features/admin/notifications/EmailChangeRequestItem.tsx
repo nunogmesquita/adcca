@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { EmailChangeRequestNotification } from "@/api/adminNotifications";
-import { apiErrorMessage } from "@/api/http";
 import { FormField } from "@/components/form";
 import { Alert, ConfirmDialog, EntityLink } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
+import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 
 interface EmailChangeRequestItemProps {
@@ -22,21 +22,13 @@ export function EmailChangeRequestItem({
 }: Readonly<EmailChangeRequestItemProps>) {
 	const [rejecting, setRejecting] = useState(false);
 	const [reason, setReason] = useState("");
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const answer = useAction();
 
-	async function act(work: () => Promise<void>) {
-		setBusy(true);
-		setError(null);
-		try {
+	const act = (work: () => Promise<void>) =>
+		answer.run(async () => {
 			await work();
 			setRejecting(false);
-		} catch (e) {
-			setError(apiErrorMessage(e, t("common.requestError")));
-		} finally {
-			setBusy(false);
-		}
-	}
+		});
 
 	return (
 		<li className="space-y-1 px-4 py-3">
@@ -54,9 +46,11 @@ export function EmailChangeRequestItem({
 				})}
 			</p>
 			{request.note && <p className="text-xs italic text-text-light">{request.note}</p>}
-			{error && !rejecting && <p className="text-xs text-status-danger-text">{error}</p>}
+			{answer.error && !rejecting && (
+				<p className="text-xs text-status-danger-text">{answer.error}</p>
+			)}
 			<div className="flex gap-3">
-				<Button disabled={busy} onClick={() => void act(onApply)} variant="link" size="sm">
+				<Button disabled={answer.busy} onClick={() => void act(onApply)} variant="link" size="sm">
 					{t("admin.notifications.apply")}
 				</Button>
 				<Button onClick={() => setRejecting(true)} variant="linkMuted" size="sm">
@@ -68,8 +62,7 @@ export function EmailChangeRequestItem({
 				title={t("admin.notifications.rejectTitle", { name: request.parentName })}
 				message=""
 				confirmLabel={t("admin.notifications.rejectConfirm")}
-				variant="danger"
-				loading={busy}
+				loading={answer.busy}
 				onCancel={() => setRejecting(false)}
 				onConfirm={() => void act(() => onReject(reason))}
 			>
@@ -85,7 +78,7 @@ export function EmailChangeRequestItem({
 						/>
 					)}
 				</FormField>
-				{error && <Alert>{error}</Alert>}
+				{answer.error && <Alert>{answer.error}</Alert>}
 			</ConfirmDialog>
 		</li>
 	);
