@@ -209,7 +209,7 @@ class AdminEnrollmentService(
         // Update submission fields
         submission.observations = request.observations.trimToNull()
 
-        val diff = replaceEnrollments(submission, athlete, request.selections)
+        val diff = applySelections(submission, athlete, request.selections)
 
         val saved = enrollmentSubmissionRepository.save(submission)
 
@@ -240,35 +240,27 @@ class AdminEnrollmentService(
     }
 
     /**
-     * Replaces the submission's enrollments with [selections], preserving the status of selections
-     * the athlete already had (so an edit never re-runs a capacity check against the athlete's own
-     * existing seat). Returns the (addedLabels, removedLabels) diff for change notification.
+     * Makes the submission's enrollments the ones in [selections]. Those the athlete keeps are left as
+     * they are, with their seat, start date, fee and invoices; the others go, and the new ones are added.
      */
-    private fun replaceEnrollments(
+    private fun applySelections(
         submission: EnrollmentSubmission,
         athlete: Athlete,
         selections: List<pt.adcca.controller.dto.AdminEnrollmentSelectionRequest>,
     ): EnrollmentDiff {
-        val priorStatusBySelection = submission.enrollments.associate {
-            (it.activity.sport to it.activity.level) to it.status
-        }
         val oldKeys = submission.enrollments.map { it.activity.sport to it.activity.level }.toSet()
         val newKeys = selections.map { it.sport to it.level }.toSet()
         val addedKeys = newKeys - oldKeys
-        val addedLabels = addedKeys.map { "${it.first} - ${it.second}" }
-        val removedLabels = (oldKeys - newKeys).map { "${it.first} - ${it.second}" }
 
-        submission.enrollments.clear()
-        val newEnrollments = selections.map { sel ->
-            val priorStatus = priorStatusBySelection[sel.sport to sel.level]
-            if (priorStatus != null) {
-                buildEnrollmentWithStatus(submission, athlete, sel.sport, sel.level, submission.season, priorStatus)
-            } else {
-                buildEnrollment(submission, athlete, sel.sport, sel.level, submission.season)
-            }
-        }
-        submission.enrollments.addAll(newEnrollments)
-        return EnrollmentDiff(addedLabels = addedLabels, removedLabels = removedLabels, addedKeys = addedKeys)
+        submission.enrollments.removeIf { (it.activity.sport to it.activity.level) !in newKeys }
+        submission.enrollments.addAll(
+            addedKeys.map { (sport, level) -> buildEnrollment(submission, athlete, sport, level, submission.season) },
+        )
+        return EnrollmentDiff(
+            addedLabels = addedKeys.map { "${it.first} - ${it.second}" },
+            removedLabels = (oldKeys - newKeys).map { "${it.first} - ${it.second}" },
+            addedKeys = addedKeys,
+        )
     }
 
     private data class EnrollmentDiff(
@@ -334,30 +326,6 @@ class AdminEnrollmentService(
             activity = activity,
             effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now(clock)),
             status = enrollmentStatusResolver.resolve(activity),
-        )
-    }
-
-    /** Rebuilds an enrollment for an existing selection, keeping its previously resolved [status]. */
-    private fun buildEnrollmentWithStatus(
-        submission: EnrollmentSubmission,
-        athlete: Athlete,
-        sport: String,
-        level: String,
-        season: String,
-        status: EnrollmentStatus,
-    ): Enrollment {
-        val activity = activityRepository.findBySeasonAndSportAndLevel(
-            season = season,
-            sport = sport,
-            level = level,
-        ).firstOrNull()
-            ?: throw BadRequestException(Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sport, level, season))
-        return Enrollment(
-            submission = submission,
-            athlete = athlete,
-            activity = activity,
-            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now(clock)),
-            status = status,
         )
     }
 
