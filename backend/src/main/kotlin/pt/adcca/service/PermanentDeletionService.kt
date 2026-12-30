@@ -163,6 +163,12 @@ class PermanentDeletionService(
 
         // Health data has no reason to outlive the athlete.
         HEALTH_TABLES.forEach { jdbc.update("DELETE FROM $it WHERE athlete_id = ?", athleteId) }
+        // Trainings stay in the team's figures; what says why one was missed, or how the child felt, goes.
+        jdbc.update(
+            "UPDATE session_attendance SET note = NULL, absence_reason = NULL, sleep = NULL, fatigue = NULL, " +
+                "stress = NULL, soreness = NULL WHERE athlete_id = ?",
+            athleteId,
+        )
         jdbc.update("DELETE FROM athlete_siblings WHERE sibling_id = ?", athleteId)
         eraseCampSignUps("athlete_id = ?", athleteId)
         eraseMoneyReasons("athlete_id", athleteId)

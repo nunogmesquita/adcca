@@ -359,6 +359,23 @@ class PermanentDeletionIT : IntegrationTestBase() {
         assertEquals(TYPED_PARENT_REASONS, read(ofOtherParent))
     }
 
+    @Test
+    fun `what was written down at an erased athlete's trainings goes, attendance and effort stay`() {
+        val parent = parent()
+        val athlete = athlete(parent).also { enroll(it) }
+        val brother = athlete(parent).also { enroll(it) }
+        val training = training()
+        val erased = attend(training, athlete)
+        val kept = attend(training, brother)
+
+        mockMvc.delete("/api/v1/admin/athletes/${athlete.id}/permanent").andExpect {
+            jsonPath("$.outcome") { value("ANONYMIZED") }
+        }
+
+        assertEquals(ERASED_ATTENDANCE, attendance(erased))
+        assertEquals(FULL_ATTENDANCE, attendance(kept))
+    }
+
     /** One sign-up for Colónias and one for Férias Desportivas, with everything they hold about the child. */
     private fun campSignUps(parent: Parent, athlete: Athlete?, status: String): Pair<UUID, UUID> {
         val stamp = System.nanoTime()
@@ -437,6 +454,18 @@ class PermanentDeletionIT : IntegrationTestBase() {
         val ERASED_REASONS = listOf("Removido", null, null)
         val TYPED_PARENT_REASONS = listOf("Lesão no joelho", "Mãe hospitalizada", "Família em dificuldades")
         val ERASED_PARENT_REASONS = listOf("Removido", "Removido", null)
+        val FULL_ATTENDANCE = mapOf<String, Any?>(
+            "status" to "JUSTIFIED",
+            "rpe" to 5,
+            "absence_reason" to "ILLNESS",
+            "note" to "Gripe",
+            "sleep" to 2,
+            "fatigue" to 3,
+            "stress" to 4,
+            "soreness" to 5,
+        )
+        val ERASED_ATTENDANCE = FULL_ATTENDANCE +
+            listOf("absence_reason", "note", "sleep", "fatigue", "stress", "soreness").associateWith { null }
         val FULL_SIGN_UPS = listOf(
             mapOf(
                 "child_name" to CHILD,
@@ -518,6 +547,47 @@ class PermanentDeletionIT : IntegrationTestBase() {
     private class AthleteReasons(val suspension: UUID, val enrollment: UUID, val order: UUID)
 
     private class ParentReasons(val suspension: UUID, val credit: UUID, val order: UUID)
+
+    private fun training(): UUID {
+        val activity = activityRepository.saveAndFlush(
+            Activity(sport = "Futsal", level = "L${System.nanoTime()}", season = "2025/2026", price = BigDecimal.TEN, location = "Pav"),
+        )
+        val team = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO teams (id, name, activity_id, created_at, updated_at) VALUES (?, ?, ?, now(), now())",
+            team,
+            "Sub-11 ${System.nanoTime()}",
+            activity.id,
+        )
+        val training = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO team_events (id, team_id, type, starts_at, ends_at, created_at, updated_at) " +
+                "VALUES (?, ?, 'TRAINING', now(), now() + interval '1 hour', now(), now())",
+            training,
+            team,
+        )
+        return training
+    }
+
+    /** A missed training with everything that can be written down about it. */
+    private fun attend(training: UUID, athlete: Athlete): UUID {
+        val row = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO session_attendance (id, event_id, athlete_id, status, absence_reason, note, rpe, " +
+                "sleep, fatigue, stress, soreness, created_at, updated_at) " +
+                "VALUES (?, ?, ?, 'JUSTIFIED', 'ILLNESS', 'Gripe', 5, 2, 3, 4, 5, now(), now())",
+            row,
+            training,
+            athlete.id,
+        )
+        return row
+    }
+
+    private fun attendance(row: UUID): Map<String, Any?> = jdbc.queryForMap(
+        "SELECT status, rpe::int, absence_reason, note, sleep::int, fatigue::int, stress::int, soreness::int " +
+            "FROM session_attendance WHERE id = ?",
+        row,
+    )
 
     private fun count(table: String, athleteId: UUID): Int =
         jdbc.queryForObject("SELECT count(*) FROM $table WHERE athlete_id = ?", Int::class.java, athleteId)!!
