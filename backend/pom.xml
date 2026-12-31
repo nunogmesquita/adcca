@@ -161,12 +161,6 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Jakarta Mail (compose MIME messages for SES raw sends with attachments) -->
-        <dependency>
-            <groupId>org.eclipse.angus</groupId>
-            <artifactId>angus-mail</artifactId>
-        </dependency>
-
         <!-- ShedLock (distributed scheduler lock) -->
         <dependency>
             <groupId>net.javacrumbs.shedlock</groupId>

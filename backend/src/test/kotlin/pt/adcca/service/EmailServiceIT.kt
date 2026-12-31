@@ -1,7 +1,9 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.net.URI
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -112,6 +114,17 @@ class EmailServiceIT : IntegrationTestBase() {
         assertDoesNotThrow {
             emailService.sendReceiptEmail(invoice, parent)
         }
+    }
+
+    @Test
+    fun `SES takes a receipt with its PDF`() {
+        val (invoice, parent) = createInvoiceWithParent()
+
+        emailService.sendReceiptEmailWithPdf(invoice, parent, "%PDF-1.7 recibo".toByteArray(), "2026/12")
+
+        // A refused email is only logged, so what Floci received is the proof. It leaves the file out of its list.
+        val received = URI("http://${floci.host}:${floci.getMappedPort(4566)}/_aws/ses").toURL().readText()
+        assertTrue(received.contains(parent.email), received)
     }
 
     @Test
