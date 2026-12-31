@@ -1,8 +1,8 @@
 package pt.adcca.config
 
 import jakarta.servlet.http.HttpServletRequest
-import net.logstash.logback.argument.StructuredArguments.kv
 import org.slf4j.LoggerFactory
+import org.slf4j.spi.LoggingEventBuilder
 import pt.adcca.service.trimToNull
 
 /** Security-relevant events; the name is the value of the `security_event` log field. */
@@ -26,14 +26,10 @@ object SecurityEventLog {
 
     private val log = LoggerFactory.getLogger("pt.adcca.security")
 
-    fun warn(event: SecurityEvent, detail: String, vararg args: Any?) {
-        log.warn("{} $detail", kv(FIELD, event.name), *args)
-    }
+    fun warn(event: SecurityEvent, detail: String, vararg args: Any?) = log.atWarn().write(event, detail, *args)
 
     /** Same `security_event` line at INFO, for events that are expected noise (e.g. anonymous scanner probes). */
-    fun info(event: SecurityEvent, detail: String, vararg args: Any?) {
-        log.info("{} $detail", kv(FIELD, event.name), *args)
-    }
+    fun info(event: SecurityEvent, detail: String, vararg args: Any?) = log.atInfo().write(event, detail, *args)
 
     /** The caller's IP: Cloudflare's CF-Connecting-IP behind the proxy, else the socket address. */
     fun clientIp(request: HttpServletRequest): String =
@@ -41,6 +37,9 @@ object SecurityEventLog {
 
     /** The request's path as it may be logged: the private token of a payment or order link is left out. */
     fun pathOf(request: HttpServletRequest): String = PRIVATE_LINK.replace(request.requestURI, "$1***")
+
+    private fun LoggingEventBuilder.write(event: SecurityEvent, detail: String, vararg args: Any?) =
+        addKeyValue(FIELD, event.name).log("$FIELD=${event.name} $detail", *args)
 
     const val FIELD = "security_event"
     private const val CLIENT_IP_HEADER = "CF-Connecting-IP"
