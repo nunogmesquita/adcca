@@ -2,6 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MyTeam } from "@/api/coachTeams";
+import { liveStore } from "../live/liveQueue";
+import type { GameSnapshot } from "../live/liveSnapshot";
 import { CoachDashboard } from "./CoachDashboard";
 
 const teams = vi.hoisted(() => ({
@@ -19,9 +21,11 @@ const sessionApi = vi.hoisted(() => ({ fetchMySessions: vi.fn() }));
 const gamesApi = vi.hoisted(() => ({ fetchGamesOverview: vi.fn() }));
 vi.mock("@/api/coachDashboard", () => gamesApi);
 vi.mock("@/api/coachSessions", () => sessionApi);
-const profileState = vi.hoisted(() => ({ sports: [] as string[] }));
+const profileState = vi.hoisted(() => ({ sports: [] as string[], loaded: true }));
 vi.mock("../profile/CoachProfileContext", () => ({
-	useCoachProfile: () => ({ profile: { sports: profileState.sports } }),
+	useCoachProfile: () => ({
+		profile: profileState.loaded ? { sports: profileState.sports } : null,
+	}),
 }));
 vi.mock("@/auth/AuthContext", () => ({
 	useAuth: () => ({ user: { name: "Rui", isAdmin: false } }),
@@ -58,6 +62,7 @@ beforeEach(() => {
 	gamesApi.fetchGamesOverview.mockReset();
 	gamesApi.fetchGamesOverview.mockResolvedValue([]);
 	profileState.sports = [];
+	profileState.loaded = true;
 	teams.state = { teams: [], loading: false, error: null, notACoach: false };
 });
 
@@ -190,6 +195,29 @@ describe("CoachDashboard's week", () => {
 		expect(await screen.findByRole("link", { name: /Xadrez A.*Sala 2/ })).toHaveAttribute(
 			"href",
 			"/treinador/equipas/a/presencas/e9",
+		);
+	});
+});
+
+describe("CoachDashboard with no network", () => {
+	it("leads to the games saved on this device, though the coach's profile cannot load", async () => {
+		profileState.loaded = false;
+		teams.state.error = "Sem ligação";
+		await liveStore().saveSnapshot({
+			gameId: "g1",
+			teamId: "a",
+			event: {
+				startsAt: "2099-11-07T11:00:00Z",
+				endsAt: "2099-11-07T12:30:00Z",
+				game: { homeAway: "AWAY", opponent: "GD Vilar" },
+			},
+		} as GameSnapshot);
+
+		show();
+
+		expect(await screen.findByRole("link", { name: /GD Vilar x ADCCA/ })).toHaveAttribute(
+			"href",
+			"/treinador/equipas/a/jogos/g1/ao-vivo",
 		);
 	});
 });
