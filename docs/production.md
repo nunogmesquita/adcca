@@ -205,6 +205,16 @@ only: schema changes go in a Flyway migration, which runs on every container sta
 instance, check it, then point the stack at it. `AdccaDatabase` refuses in-place replacement
 (stack policy), on purpose. Point-in-time restore covers the last 7 days.
 
+**After any restore, repeat the erasures.** Whoever was permanently deleted after the copy was made is back.
+Before the site uses the restored data, list them and permanently delete each one again:
+
+```bash
+aws logs filter-log-events --log-group-name /adcca/backend --log-stream-names backend \
+  --filter-pattern PERSON_ERASED --start-time <time of the copy, in ms> --query 'events[].message' --output text
+```
+
+The log goes back 90 days.
+
 **Take a newer AMI** (replaces the instance, a few minutes of downtime):
 
 ```bash
