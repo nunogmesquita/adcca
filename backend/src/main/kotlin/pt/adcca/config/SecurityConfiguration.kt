@@ -195,7 +195,7 @@ class SecurityConfiguration(
         val configuration = CorsConfiguration()
         configuration.allowedOrigins = corsProperties.allowedOrigins
         configuration.allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
-        // Explicit header allow-list (not "*") since credentials are allowed. The parent
+        // No cookies: the site sends its tokens in headers, so credentials stay off. The parent
         // verification header must be listed, or the browser blocks every OTP-gated call at preflight.
         configuration.allowedHeaders = listOf(
             "Authorization",
@@ -210,7 +210,6 @@ class SecurityConfiguration(
         )
         // Content-Disposition carries a PDF's file name; the portal downloads PDFs through fetch.
         configuration.exposedHeaders = listOf(FlowIdFilter.FLOW_ID_HEADER, HttpHeaders.CONTENT_DISPOSITION)
-        configuration.allowCredentials = true
         val source = UrlBasedCorsConfigurationSource()
         source.registerCorsConfiguration("/**", configuration)
         return source
