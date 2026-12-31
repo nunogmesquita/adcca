@@ -35,6 +35,8 @@ parents / staff
 - **The instance is cattle.** Everything on it comes from user-data (`userDataCausesReplacement:
   true`): Docker, Caddy, `adcca-refresh.sh` (runs the container) and `adcca-watchdog.sh` (restarts
   an unhealthy or missing backend). The AMI is pinned in `cdk.context.json`.
+- **Caddy answers only to the host in `apiUrl`** (421 to any other) and refuses bodies over 2 MB
+  (413); files go straight to S3. Its settings are in `infrastructure/caddy/Caddyfile`.
 
 ## Where things are
 
@@ -263,13 +265,18 @@ is unset or a redirect/API URL points at localhost. The success/error/cancel URL
 
 **Cloudflare publishes new ranges:** update `CLOUDFLARE_IPV4_RANGES` from
 https://www.cloudflare.com/ips-v4 and deploy. **Switching `api.adcca.pt` to DNS-only** (so
-Caddy terminates TLS) needs the Caddyfile to name the host and ports 80/443 opened to the world.
+Caddy terminates TLS) needs `http://` taken off the host in the Caddyfile and ports 80/443 opened to
+the world.
 
 **Changing the SPA's address** (e.g. to `adcca.pt`): set `frontendUrl` in `cdk.json`. It
 drives the backend CORS origin, the documents bucket CORS, the Cognito invitation link, the share
 previews (`VITE_SITE_URL`) and, through `app.frontend-url`, every link the backend sends (emails,
 gallery media, ifthenpay return pages). Being in user-data, it replaces the instance. A custom domain on CloudFront needs an ACM
 certificate in `us-east-1`. The apex must point at CloudFront, never at the Elastic IP.
+
+**Changing the API's address:** set `apiUrl` in `cdk.json` (the site, its content policy and the only host
+Caddy answers to; it replaces the instance) and `notification-base-url` in `application-prod.yaml`, then the
+callbacks in the ifthenpay backoffice.
 
 **Local development:** see [Getting started](../README.md#getting-started). The local profile seeds data through the Flyway
 callback `db/migration-local/afterMigrate__seed_data.sql`, logs OTP codes instead of

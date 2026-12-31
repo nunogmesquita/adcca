@@ -59,7 +59,7 @@ jobs:
         working-directory: frontend
 
   lint-infra:
-    name: "Lint: Infrastructure (tsc, Biome, cdk synth, shellcheck, Lambda tests)"
+    name: "Lint: Infrastructure (tsc, Biome, cdk synth, Caddyfile, shellcheck, Lambda tests)"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -87,6 +87,15 @@ jobs:
       - name: cdk synth
         run: npx cdk synth --quiet
         working-directory: infrastructure
+
+      # A new instance starts its proxy with this file, so a mistake in it takes the API offline.
+      # Run by the pinned image: a new Caddy version that refuses the file fails here first.
+      - uses: ./.github/actions/docker-hub-mirror
+      - name: Caddyfile
+        run: |
+          docker run --rm -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" "$(sed -n 's/^FROM //p' Dockerfile)" \
+            caddy validate --config /etc/caddy/Caddyfile
+        working-directory: infrastructure/caddy
 
       # The refresh and watchdog scripts run as root on the instance; the others, in the deploy.
       - name: shellcheck

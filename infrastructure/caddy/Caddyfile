@@ -1,0 +1,19 @@
+# The reverse proxy in front of the backend. backend-stack.ts fills in the host and writes this file
+# on the instance. Cloudflare ends the TLS, so here it is plain HTTP.
+{
+	# Nothing changes it while it runs: a new file comes with a new instance.
+	admin off
+}
+
+http://__API_HOST__ {
+	# The largest real request is an ofício, up to 200,000 characters. Files go straight to S3.
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy localhost:8080
+}
+
+# Only Cloudflare reaches this port, but any of its customers could point a site of theirs at it.
+http:// {
+	respond 421
+}

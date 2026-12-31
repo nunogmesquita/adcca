@@ -31,6 +31,12 @@ if (!frontendUrl) {
 	throw new Error("frontendUrl context is required (see cdk.json)");
 }
 
+// The API origin the SPA calls: the frontend's CSP allows it, and the server answers to no other host.
+const apiUrl = app.node.tryGetContext("apiUrl") as string | undefined;
+if (!apiUrl) {
+	throw new Error("apiUrl context is required (see cdk.json)");
+}
+
 const auth = new AuthStack(app, "AdccaAuth", { env, frontendUrl });
 
 const database = new DatabaseStack(app, "AdccaDatabase", {
@@ -50,13 +56,9 @@ new BackendStack(app, "AdccaBackend", {
 	userPoolClient: auth.userPoolClient,
 	documentsBucket: storage.documentsBucket,
 	frontendUrl,
+	apiUrl,
 });
 
-// The API origin the SPA calls; the frontend's CSP allows it.
-const apiUrl = app.node.tryGetContext("apiUrl") as string | undefined;
-if (!apiUrl) {
-	throw new Error("apiUrl context is required (see cdk.json)");
-}
 const frontend = new FrontendStack(app, "AdccaFrontend", { env, apiUrl });
 
 new BudgetStack(app, "AdccaBudget", { env });
