@@ -5,7 +5,8 @@
 //   public/images/futsal/futsal6.jpeg -> futsal6-640.webp, futsal6-1280.webp, futsal6-1920.webp
 //   public/images/logo-adcca.png      -> logo-adcca-96.webp, logo-adcca-192.webp, logo-adcca-384.webp
 //
-// Run it after adding or replacing a photo:  npm run images
+// Run it after adding or replacing a photo:  npm run images   (in frontend/)
+// The image library is installed here, by that command, so nothing that builds the site carries it.
 // Outputs are committed; existing ones newer than their source are skipped.
 // public/images/email is left alone: the backend's emails link to those files directly.
 

@@ -31,9 +31,11 @@ updates:
         update-types:
           - "major"
 
-  # Frontend — npm
+  # Frontend — npm, and the image tool, which has its own packages
   - package-ecosystem: "npm"
-    directory: "/frontend"
+    directories:
+      - "/frontend"
+      - "/frontend/scripts/images"
     schedule:
       interval: "weekly"
       day: "monday"
