@@ -1,18 +1,8 @@
-import {
-	Bar,
-	BarChart,
-	CartesianGrid,
-	Legend,
-	ResponsiveContainer,
-	Tooltip,
-	XAxis,
-	YAxis,
-} from "recharts";
-import { useChartTheme } from "@/hooks/useChartTheme";
 import { money } from "@/utils/money";
+import { ChartBars } from "./ChartBars";
 import { ChartCard } from "./ChartCard";
-import { euroAxes } from "./chartAxes";
-import { tooltipRow, tooltipStyle } from "./chartTooltip";
+import { EURO_LAYOUT } from "./euroLayout";
+import { XYChart } from "./XYChart";
 
 export interface BarChartDataPoint {
 	label: string;
@@ -26,32 +16,24 @@ interface BarChartCardProps {
 }
 
 export function BarChartCard({ title, data, colors }: Readonly<BarChartCardProps>) {
-	const keys = Object.keys(colors);
-	const ct = useChartTheme();
-	const axes = euroAxes(ct);
-
-	// Flatten for recharts: { label, key1: val1, key2: val2 }
-	const chartData = data.map((d) => ({
-		label: d.label,
-		...d.values,
+	const series = Object.entries(colors).map(([name, color]) => ({
+		name,
+		color,
+		values: data.map((point) => point.values[name] ?? null),
 	}));
-
 	return (
 		<ChartCard title={title} isEmpty={data.length === 0}>
-			<div className="h-52">
-				<ResponsiveContainer width="100%" height="100%">
-					<BarChart data={chartData} margin={axes.margin}>
-						<CartesianGrid {...axes.grid} />
-						<XAxis {...axes.x} />
-						<YAxis {...axes.y} />
-						<Tooltip {...tooltipRow(money, keys.length > 1)} contentStyle={tooltipStyle(ct)} />
-						<Legend wrapperStyle={{ fontSize: 11, color: ct.tickFill }} />
-						{keys.map((key) => (
-							<Bar key={key} dataKey={key} fill={colors[key]} radius={[3, 3, 0, 0]} />
-						))}
-					</BarChart>
-				</ResponsiveContainer>
-			</div>
+			<XYChart
+				{...EURO_LAYOUT}
+				label={title}
+				labels={data.map((point) => point.label)}
+				series={series}
+				format={money}
+				columns
+				legend={{ marks: "bars", fontSize: 11 }}
+			>
+				{(plot) => <ChartBars plot={plot} series={series} />}
+			</XYChart>
 		</ChartCard>
 	);
 }
