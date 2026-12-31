@@ -405,7 +405,10 @@ export class BackendStack extends cdk.Stack {
 		// deploy that only pushes a new image + updates the SSM parameter can refresh
 		// the running container without a CloudFormation update.
 		const dbUrl = `jdbc:postgresql://${props.dbInstance.dbInstanceEndpointAddress}:${props.dbInstance.dbInstanceEndpointPort}/adcca`;
-		const refreshScriptTemplate = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-refresh.sh"), "utf-8");
+		const refreshScriptTemplate = fs.readFileSync(
+			path.join(import.meta.dirname, "..", "scripts", "adcca-refresh.sh"),
+			"utf-8",
+		);
 		const refreshScriptSubstitutions: Record<string, string> = {
 			__REGION__: this.region,
 			__REPO_URI__: repository.repositoryUri,
@@ -428,17 +431,23 @@ export class BackendStack extends cdk.Stack {
 
 		// Watchdog script — acts on the container's HEALTHCHECK verdict. Read from a
 		// real file for the same reason as the refresh script: it stays shellcheck-able.
-		const watchdogScript = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-watchdog.sh"), "utf-8");
+		const watchdogScript = fs.readFileSync(
+			path.join(import.meta.dirname, "..", "scripts", "adcca-watchdog.sh"),
+			"utf-8",
+		);
 
 		// Caddy image, pinned by digest in caddy/Dockerfile (the only place Dependabot can see it).
-		const caddyDockerfile = fs.readFileSync(path.join(__dirname, "..", "caddy", "Dockerfile"), "utf-8");
+		const caddyDockerfile = fs.readFileSync(path.join(import.meta.dirname, "..", "caddy", "Dockerfile"), "utf-8");
 		const caddyImage = /^FROM\s+(\S+)\s*$/m.exec(caddyDockerfile)?.[1];
 		if (!caddyImage?.includes("@sha256:")) {
 			throw new Error("infrastructure/caddy/Dockerfile must have a FROM line pinned by @sha256 digest");
 		}
 
 		// Disk metric script — publishes DiskUsedPercent every five minutes (see the script).
-		const diskMetricScript = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-disk-metric.sh"), "utf-8");
+		const diskMetricScript = fs.readFileSync(
+			path.join(import.meta.dirname, "..", "scripts", "adcca-disk-metric.sh"),
+			"utf-8",
+		);
 
 		// User data script: install Docker + Caddy, write refresh script, run it
 		const userData = ec2.UserData.forLinux();
@@ -740,7 +749,7 @@ export class BackendStack extends cdk.Stack {
 			runtime: lambda.Runtime.PYTHON_3_12,
 			architecture: lambda.Architecture.ARM_64,
 			handler: "index.handler",
-			code: lambda.Code.fromAsset(path.join(__dirname, "..", "lambda", "log-notifier"), {
+			code: lambda.Code.fromAsset(path.join(import.meta.dirname, "..", "lambda", "log-notifier"), {
 				exclude: ["test_*.py", "__pycache__"],
 			}),
 			memorySize: 128,

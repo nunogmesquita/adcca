@@ -4,7 +4,7 @@ import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import * as ssm from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
-import { documentsBucketName, GALLERY_PREFIX } from "./storage-stack";
+import { documentsBucketName, GALLERY_PREFIX } from "./storage-stack.ts";
 
 export interface FrontendStackProps extends cdk.StackProps {
 	/** API origin the SPA calls (cdk.json `apiUrl`); allowed by the Content-Security-Policy. */

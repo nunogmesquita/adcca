@@ -8,7 +8,7 @@ import * as sns from "aws-cdk-lib/aws-sns";
 import * as snsSubscriptions from "aws-cdk-lib/aws-sns-subscriptions";
 import * as ssm from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
-import { documentsBucketName } from "./storage-stack";
+import { documentsBucketName } from "./storage-stack.ts";
 
 /**
  * Account-level audit trail and security alerts.
