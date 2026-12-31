@@ -55,14 +55,21 @@ data class ShopArticleSettingsRequest(
 data class CreateEquipmentOrderRequest(
     val athleteId: String? = null,
     val coachId: String? = null,
+
+    @field:Size(max = 255)
     val recipientName: String? = null,
 
     /** Whole kits bought, each with the size chosen for its sized items. */
+    @field:Size(max = MAX_ORDER_LINES)
     val kits: List<@Valid OrderKitDto>? = null,
 
     /** Items bought on their own. */
+    @field:Size(max = MAX_ORDER_LINES)
     val items: List<@Valid OrderItemDto>? = null,
 )
+
+/** Far more lines than an order has; it only keeps a request from growing without end. */
+private const val MAX_ORDER_LINES = 100
 
 data class OrderKitDto(
     @field:NotBlank(message = Messages.EQUIPMENT_KIT_NAME_REQUIRED)
@@ -73,6 +80,7 @@ data class OrderKitDto(
     @field:Max(value = EquipmentOrderLineBuilder.MAX_QUANTITY.toLong(), message = Messages.EQUIPMENT_QUANTITY_MAX)
     val quantity: Int? = null,
 
+    @field:Size(max = MAX_ORDER_LINES)
     val sizes: Map<String, String?>? = null,
 )
 
