@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import java.net.Inet6Address
+import java.net.InetAddress
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -27,7 +29,8 @@ import pt.adcca.error.Messages
  * In-process is enough for the single backend instance; counters reset on restart.
  *
  * The client is identified by Cloudflare's CF-Connecting-IP when present (the API sits behind
- * Cloudflare and Caddy, so the socket address is a proxy), else the remote address.
+ * Cloudflare and Caddy, so the socket address is a proxy), else the remote address. On IPv6 it is the
+ * network that counts, not the single address (see [clientOf]).
  */
 @Component
 @EnableConfigurationProperties(RateLimitProperties::class)
@@ -63,7 +66,12 @@ class PublicRateLimitFilter(
             }
         }!!
         if (window.count > rule.maxRequests) {
-            SecurityEventLog.warn(SecurityEvent.RATE_LIMITED, "POST {} from {}", route, clientOf(request))
+            SecurityEventLog.warn(
+                SecurityEvent.RATE_LIMITED,
+                "POST {} from {}",
+                route,
+                SecurityEventLog.clientIp(request),
+            )
             reject(response)
             return
         }
@@ -76,7 +84,17 @@ class PublicRateLimitFilter(
         return RULES.firstOrNull { it.route.matches(path) }
     }
 
-    private fun clientOf(request: HttpServletRequest): String = SecurityEventLog.clientIp(request)
+    /**
+     * Whom a request is counted against: an IPv4 address, or the network half of an IPv6 one. A home, a phone or a
+     * server on IPv6 is given that whole network, so each request could come from another of its addresses.
+     */
+    private fun clientOf(request: HttpServletRequest): String {
+        val ip = SecurityEventLog.clientIp(request)
+        if (':' !in ip) return ip
+        // In brackets, Java only ever reads the text as an address and never looks a name up.
+        val address = runCatching { InetAddress.getByName("[$ip]") }.getOrNull() as? Inet6Address ?: return ip
+        return address.address.copyOf(IPV6_NETWORK_BYTES).toHexString()
+    }
 
     private fun evictExpired(now: Instant) {
         if (windows.size < EVICTION_THRESHOLD) return
@@ -92,6 +110,7 @@ class PublicRateLimitFilter(
 
     private companion object {
         const val EVICTION_THRESHOLD = 10_000
+        const val IPV6_NETWORK_BYTES = 8
         val LONGEST_WINDOW: Duration = Duration.ofHours(1)
         val RULES = listOf(
             // Generous per address: parents enrolling on one Wi-Fi or behind a carrier's NAT share it.

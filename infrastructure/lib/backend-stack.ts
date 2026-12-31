@@ -29,6 +29,8 @@ export interface BackendStackProps extends cdk.StackProps {
 	documentsBucket: s3.Bucket;
 	/** The SPA origin, the only one the backend's CORS config allows. */
 	frontendUrl: string;
+	/** The API's public origin (cdk.json `apiUrl`): the only host the proxy answers to. */
+	apiUrl: string;
 }
 
 /** Sends the emails and receives the contact form: a real, SES-verified mailbox (noreply@adcca.pt does not exist). */
@@ -442,6 +444,10 @@ export class BackendStack extends cdk.Stack {
 		if (!caddyImage?.includes("@sha256:")) {
 			throw new Error("infrastructure/caddy/Dockerfile must have a FROM line pinned by @sha256 digest");
 		}
+		const caddyfile = fs
+			.readFileSync(path.join(import.meta.dirname, "..", "caddy", "Caddyfile"), "utf-8")
+			.trimEnd()
+			.replace("__API_HOST__", new URL(props.apiUrl).host);
 
 		// Disk metric script — publishes DiskUsedPercent every five minutes (see the script).
 		const diskMetricScript = fs.readFileSync(
@@ -480,13 +486,15 @@ export class BackendStack extends cdk.Stack {
 			// published port without a user-defined network.
 			"mkdir -p /etc/caddy",
 			"cat > /etc/caddy/Caddyfile << 'EOF'",
-			":80 {",
-			"  reverse_proxy localhost:8080",
-			"}",
+			caddyfile,
 			"EOF",
 			"docker rm -f adcca-caddy 2>/dev/null || true",
+			// It may open port 80 and write to its volumes, nothing else; it normally uses 30 MB.
 			// json-file logs are capped: Docker's default driver grows without limit.
 			"docker run -d --name adcca-caddy --restart always --network host " +
+				"--cap-drop ALL --cap-add NET_BIND_SERVICE --security-opt no-new-privileges " +
+				"--read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m " +
+				"--memory 128m --memory-swap 128m --pids-limit 128 " +
 				"--log-opt max-size=10m --log-opt max-file=3 " +
 				"-v /etc/caddy/Caddyfile:/etc/caddy/Caddyfile:ro " +
 				"-v adcca_caddy_data:/data -v adcca_caddy_config:/config " +
@@ -907,8 +915,8 @@ export class BackendStack extends cdk.Stack {
 		// of the API: CloudFront rejects a bare IP as a custom origin.
 		//
 		// For Caddy to terminate TLS itself (Let's Encrypt), the record would have to become
-		// DNS-only, the Caddyfile would name api.adcca.pt, and the security group would open
-		// 80/443 to the world.
+		// DNS-only, the host in the Caddyfile would lose its "http://", and the security group would
+		// open 80/443 to the world.
 
 		// Outputs
 		new cdk.CfnOutput(this, "EcrRepositoryUri", {

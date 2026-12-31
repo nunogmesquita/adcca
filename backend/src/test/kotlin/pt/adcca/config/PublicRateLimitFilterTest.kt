@@ -68,6 +68,25 @@ class PublicRateLimitFilterTest {
     }
 
     @Test
+    fun `every address of one IPv6 network shares a budget`() {
+        repeat(5) { assertEquals(200, call("/api/v1/contact", cfIp = "2001:db8:1:2::$it")) }
+
+        listOf("2001:db8:1:2:aaaa:bbbb:cccc:dddd", "2001:0DB8:0001:0002::1").forEach {
+            assertEquals(429, call("/api/v1/contact", cfIp = it), it)
+        }
+        // The next network is someone else's.
+        assertEquals(200, call("/api/v1/contact", cfIp = "2001:db8:1:3::1"))
+    }
+
+    @Test
+    fun `an address that is IPv4 written as IPv6, or no address at all, is counted on its own`() {
+        listOf("::ffff:1.2.3.4", "::ffff:5.6.7.8", "not:an:address").forEach { client ->
+            repeat(5) { assertEquals(200, call("/api/v1/contact", cfIp = client), client) }
+            assertEquals(429, call("/api/v1/contact", cfIp = client), client)
+        }
+    }
+
+    @Test
     fun `crash reports are limited per client, with a generous budget`() {
         repeat(60) { assertEquals(200, call("/api/v1/client-errors")) }
         assertEquals(429, call("/api/v1/client-errors"))

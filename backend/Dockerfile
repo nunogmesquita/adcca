@@ -33,6 +33,9 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
 
 # The business runs on Lisbon time: LocalDate.now() decides billing months, birthdays and
 # receipt dates. Java ships its own zone database, so no tzdata package is needed.
-# Heap sized from the container's memory (the JVM default is only 25%), and exit on
-# OutOfMemoryError so `--restart always` brings back a clean JVM instead of a half-dead one.
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-XX:+ExitOnOutOfMemoryError", "-Duser.timezone=Europe/Lisbon", "-jar", "app.jar"]
+# The heap may take 62% of the memory adcca-refresh.sh allows the container (868 of 1400 MB; Java's
+# default is 25%). The rest of Java needs about 430 MB under load: a larger share would let a full heap
+# reach the limit, and the kernel would kill the app. Under 1792 MB Java would also pick its
+# single-threaded garbage collector, so G1 is named.
+# Exit on OutOfMemoryError so `--restart always` brings back a clean JVM instead of a half-dead one.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=62", "-XX:+UseG1GC", "-XX:+ExitOnOutOfMemoryError", "-Duser.timezone=Europe/Lisbon", "-jar", "app.jar"]
