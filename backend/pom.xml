@@ -22,7 +22,6 @@
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <detekt-maven-plugin.version>1.23.8</detekt-maven-plugin.version>
         <org.owasp.dependency-check-maven.version>13.0.0</org.owasp.dependency-check-maven.version>
-        <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
         <flying-saucer.version>10.8.0</flying-saucer.version>
         <jsoup.version>1.24.1</jsoup.version>
         <pdfbox.version>3.0.8</pdfbox.version>
@@ -66,12 +65,6 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
-        </dependency>
-        <!-- OpenAPI spec generated from the controllers (/v3/api-docs, off unless enabled) -->
-        <dependency>
-            <groupId>org.springdoc</groupId>
-            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
-            <version>${springdoc.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -167,12 +160,6 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Jakarta Mail (compose MIME messages for SES raw sends with attachments) -->
-        <dependency>
-            <groupId>org.eclipse.angus</groupId>
-            <artifactId>angus-mail</artifactId>
-        </dependency>
-
         <!-- ShedLock (distributed scheduler lock) -->
         <dependency>
             <groupId>net.javacrumbs.shedlock</groupId>
@@ -201,13 +188,6 @@
         <dependency>
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jsr310</artifactId>
-        </dependency>
-
-        <!-- Logging (structured JSON for CloudWatch) -->
-        <dependency>
-            <groupId>net.logstash.logback</groupId>
-            <artifactId>logstash-logback-encoder</artifactId>
-            <version>${logstash-logback-encoder.version}</version>
         </dependency>
 
         <!-- Database -->
@@ -262,6 +242,13 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>${pdfbox.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Writes the OpenAPI spec from the controllers (OpenApiSpecIT); the app does not serve it -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+            <version>${springdoc.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

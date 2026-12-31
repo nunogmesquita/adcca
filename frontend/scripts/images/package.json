@@ -1,0 +1,11 @@
+{
+  "name": "adcca-images",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "audit": "npm audit --audit-level=high"
+  },
+  "dependencies": {
+    "sharp": "0.35.6"
+  }
+}

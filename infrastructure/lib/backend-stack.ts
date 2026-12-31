@@ -280,10 +280,8 @@ export class BackendStack extends cdk.Stack {
 
 		// Security events: auth failures, rejected OTP codes, rate-limit hits and the like. The contract
 		// with the backend is a top-level `security_event` field on the JSON log line (its value names
-		// the event type), emitted at WARN. In logback-spring.xml the prod LogstashEncoder only copies
-		// whitelisted MDC keys, so the backend either adds <includeMdcKeyName>security_event</...> or
-		// logs it as a StructuredArguments.kv("security_event", ...) argument. A handful is normal
-		// noise (typos, expired links); more than 50 in five minutes looks like brute force or abuse.
+		// the event type), written by SecurityEventLog.kt. A handful is normal noise (typos, expired
+		// links); more than 50 in five minutes looks like brute force or abuse.
 		const securityEventsFilter = logGroup.addMetricFilter("SecurityEvents", {
 			filterPattern: logs.FilterPattern.literal('{ $.security_event = "*" }'),
 			metricNamespace: "Adcca/Backend",

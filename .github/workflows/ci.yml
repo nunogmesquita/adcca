@@ -356,7 +356,11 @@ jobs:
         run: npm run audit
         working-directory: frontend
 
-      # Reads the lockfile only, so there is nothing to install.
+      # These two read the lockfile only, so there is nothing to install.
+      - name: Run npm audit on the image tool
+        run: npm run audit
+        working-directory: frontend/scripts/images
+
       - name: Run npm audit on the browser tests
         run: npm run audit
         working-directory: e2e

@@ -5,14 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "build:prod": "tsc -b && vite build --mode production && node scripts/prune-image-sources.mjs && node scripts/stamp-version.mjs",
-    "images": "node scripts/optimize-images.mjs",
+    "build": "tsc -b tsconfig.json tsconfig.worker.json && vite build && node scripts/build-service-worker.mjs",
+    "build:prod": "tsc -b tsconfig.json tsconfig.worker.json && vite build --mode production && node scripts/prune-image-sources.mjs && node scripts/stamp-version.mjs && node scripts/build-service-worker.mjs",
+    "images": "npm ci --ignore-scripts --prefix scripts/images && node scripts/images/optimize-images.mjs",
     "preview": "vite preview",
     "lint": "biome check src/",
     "lint:fix": "biome check --write src/",
     "format": "biome format --write src/",
-    "typecheck": "tsc -b && tsc -p tsconfig.test.json",
+    "typecheck": "tsc -b tsconfig.json tsconfig.worker.json && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
@@ -21,7 +21,6 @@
   "dependencies": {
     "@dnd-kit/core": "6.3.1",
     "@radix-ui/react-dialog": "1.3.1",
-    "@tiptap/extension-link": "3.35.1",
     "@tiptap/extension-text-align": "3.35.1",
     "@tiptap/pm": "3.35.1",
     "@tiptap/react": "3.35.1",
@@ -35,7 +34,6 @@
     "pdf-lib": "1.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-icons": "5.7.0",
     "react-router": "8.5.3",
     "recharts": "3.11.3"
   },
@@ -52,13 +50,9 @@
     "@vitest/coverage-v8": "5.1.2",
     "fake-indexeddb": "6.2.8",
     "jsdom": "31.0.1",
-    "sharp": "0.35.6",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.4.1",
-    "vite-plugin-pwa": "2.0.0",
-    "vitest": "5.1.2",
-    "workbox-build": "7.4.1",
-    "workbox-window": "7.4.1"
+    "vitest": "5.1.2"
   }
 }

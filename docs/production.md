@@ -78,7 +78,8 @@ Every npm and Maven package the app is built with runs in the second, which has 
    4. run `adcca-refresh.sh` on the instance via SSM. It starts the new container and, if that fails
       to come up, restores the previous one
    5. check `https://api.adcca.pt/actuator/health`; the frontend is published only if it passes
-   6. upload the SPA's `assets/*` (immutable) then `index.html` last, and invalidate CloudFront
+   6. upload the SPA's `assets/*` (immutable), the rest, `index.html` and last `sw.js` (the list of
+      files the coach panel saves for use with no network), and invalidate CloudFront
 
 Pull requests run `cdk diff` and post it as a comment; a synth error fails the job.
 
@@ -276,15 +277,17 @@ the world.
 drives the backend CORS origin, the documents bucket CORS, the Cognito invitation link, the share
 previews (`VITE_SITE_URL`) and, through `app.frontend-url`, every link the backend sends (emails,
 gallery media, ifthenpay return pages). Being in user-data, it replaces the instance. A custom domain on CloudFront needs an ACM
-certificate in `us-east-1`. The apex must point at CloudFront, never at the Elastic IP.
+certificate in `us-east-1`. The apex must point at CloudFront, never at the Elastic IP, and as DNS only: the
+coach panel is saved for use with no network only when its files arrive exactly as built, so a proxy that
+rewrites pages would stop that.
 
 **Changing the API's address:** set `apiUrl` in `cdk.json` (the site, its content policy and the only host
 Caddy answers to; it replaces the instance) and `notification-base-url` in `application-prod.yaml`, then the
 callbacks in the ifthenpay backoffice.
 
 **Local development:** see [Getting started](../README.md#getting-started). The local profile seeds data through the Flyway
-callback `db/migration-local/afterMigrate__seed_data.sql`, logs OTP codes instead of
-emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
+callback `db/migration-local/afterMigrate__seed_data.sql` and logs OTP codes instead of
+emailing them.
 
 ## Decisions — do not relitigate
 

@@ -70,8 +70,6 @@ class SecurityConfiguration(
                 auth.requestMatchers("/api/v1/coach", "/api/v1/coach/**").hasAnyRole(ADMIN, COACH)
                 auth
                     .requestMatchers("/api/v1/**").authenticated()
-                    // The generated spec, when springdoc.api-docs.enabled is set (off in prod).
-                    .requestMatchers("/v3/api-docs", "/v3/api-docs/**").hasRole(ADMIN)
                     .anyRequest().denyAll()
             }
             .oauth2ResourceServer { oauth2 ->
@@ -177,7 +175,7 @@ class SecurityConfiguration(
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers("/actuator/health", "/actuator/health/**", "/error").permitAll()
-                    .requestMatchers("/api/v1/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
+                    .requestMatchers("/api/v1/**").permitAll()
                     .anyRequest().denyAll()
             }
         return http.build()

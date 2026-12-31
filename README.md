@@ -31,7 +31,7 @@ cd frontend && npm install && npm run dev
 ```
 
 - **Parent sign-in:** no email is sent locally. Use a sample parent such as `ana.santos@email.pt` and read the code from the backend log (`[LOCAL DEV] OTP for ...`).
-- **API docs:** `http://localhost:8080/v3/api-docs`
+- **API docs:** `mvn verify` writes the OpenAPI spec to `backend/target/openapi.json`
 
 ## Tests
 

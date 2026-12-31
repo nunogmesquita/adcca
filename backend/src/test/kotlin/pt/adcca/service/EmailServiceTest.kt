@@ -4,9 +4,9 @@ import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -34,6 +34,7 @@ import pt.adcca.model.PaymentMethod
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import software.amazon.awssdk.services.sesv2.SesV2Client
+import software.amazon.awssdk.services.sesv2.model.AttachmentContentTransferEncoding
 import software.amazon.awssdk.services.sesv2.model.Message
 import software.amazon.awssdk.services.sesv2.model.SendEmailRequest
 import software.amazon.awssdk.services.sesv2.model.SendEmailResponse
@@ -336,8 +337,9 @@ class EmailServiceTest {
             createInvoice(parent), parent, notice("https://pinpay.pt/x", pdf = byteArrayOf(1, 2, 3)),
         )
 
-        val raw = String(sent.firstValue.content().raw().data().asByteArray())
-        assertTrue(raw.contains("Nota_de_Pagamento_2026_7.pdf"), raw)
+        val attachment = sent.firstValue.message.attachments().single()
+        assertEquals("Nota_de_Pagamento_2026_7.pdf", attachment.fileName())
+        assertArrayEquals(byteArrayOf(1, 2, 3), attachment.rawContent().asByteArray())
     }
 
     @Test
@@ -347,7 +349,7 @@ class EmailServiceTest {
 
         createService().sendPaymentEmail(createInvoice(parent), parent, notice("https://pinpay.pt/x"))
 
-        assertNull(sent.firstValue.content().raw())
+        assertFalse(sent.firstValue.message.hasAttachments())
     }
 
     @Test
@@ -801,10 +803,10 @@ class EmailServiceTest {
         assertEquals("UTF-8", request.message.body().html().charset())
     }
 
-    // --- Receipt PDF attachment (raw MIME) tests ---
+    // --- Receipt PDF attachment ---
 
     @Test
-    fun `sendReceiptEmailWithPdf sends a raw MIME message carrying the PDF attachment`() {
+    fun `the receipt goes out as a PDF attached to the usual email`() {
         val sent = captureSent()
         val parent = createParent()
         val pdf = "%PDF-1.7 fake-receipt-bytes".toByteArray()
@@ -814,12 +816,13 @@ class EmailServiceTest {
         val request = sent.firstValue
         assertEquals("noreply@adcca.pt", request.fromEmailAddress())
         assertEquals(parent.email, request.destination().toAddresses().single())
-        // SES v2 attachments ride a raw MIME payload, not simple content.
-        assertNull(request.content().simple())
-        val mime = request.content().raw().data().asByteArray().decodeToString()
-        assertTrue(mime.contains("multipart/mixed"), "expected a multipart/mixed MIME envelope")
-        assertTrue(mime.contains("Recibo_2025_3081.pdf"), "expected the PDF attachment filename")
-        assertTrue(mime.contains("application/pdf"), "expected the PDF content type")
+        assertTrue(request.html.contains(parent.name), request.html)
+        val attachment = request.message.attachments().single()
+        assertEquals("Recibo_2025_3081.pdf", attachment.fileName())
+        assertEquals("application/pdf", attachment.contentType())
+        assertArrayEquals(pdf, attachment.rawContent().asByteArray())
+        // Left out, SES sends the file as 7-bit text and the PDF does not open.
+        assertEquals(AttachmentContentTransferEncoding.BASE64, attachment.contentTransferEncoding())
     }
 
     @Test

@@ -1,16 +1,8 @@
 package pt.adcca.service
 
-import jakarta.mail.Session
-import jakarta.mail.internet.InternetAddress
-import jakarta.mail.internet.MimeBodyPart
-import jakarta.mail.internet.MimeMessage
-import jakarta.mail.internet.MimeMultipart
-import jakarta.mail.util.ByteArrayDataSource
-import java.io.ByteArrayOutputStream
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.Period
-import java.util.Properties
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
@@ -25,12 +17,13 @@ import pt.adcca.model.Parent
 import pt.adcca.model.ShopOrder
 import software.amazon.awssdk.core.SdkBytes
 import software.amazon.awssdk.services.sesv2.SesV2Client
+import software.amazon.awssdk.services.sesv2.model.Attachment
+import software.amazon.awssdk.services.sesv2.model.AttachmentContentTransferEncoding
 import software.amazon.awssdk.services.sesv2.model.Body
 import software.amazon.awssdk.services.sesv2.model.Content
 import software.amazon.awssdk.services.sesv2.model.Destination
 import software.amazon.awssdk.services.sesv2.model.EmailContent
 import software.amazon.awssdk.services.sesv2.model.Message
-import software.amazon.awssdk.services.sesv2.model.RawMessage
 import software.amazon.awssdk.services.sesv2.model.SendEmailRequest
 
 /**
@@ -208,10 +201,9 @@ class EmailService(
     }
 
     /**
-     * Receipt email variant that carries the generated PDF receipt as an attachment. Uses the same
-     * payment-receipt template as [sendReceiptEmail], but routes through the raw MIME path so the
-     * [pdf] is attached. [receiptNumber] is used only to name the attachment file (e.g.
-     * "Recibo_2025_3081.pdf"). Suppressed when email is disabled.
+     * The receipt email of [sendReceiptEmail] with the receipt itself, [pdf], attached.
+     * [receiptNumber] only names the file (e.g. "Recibo_2025_3081.pdf"). Suppressed when email is
+     * disabled.
      */
     fun sendReceiptEmailWithPdf(invoice: Invoice, parent: Parent, pdf: ByteArray, receiptNumber: String) {
         if (!enabled) {
@@ -220,9 +212,9 @@ class EmailService(
         }
 
         val email = renderInvoiceEmail(TEMPLATE_PAYMENT_RECEIPT, invoice, parent, null) ?: return
-        val fileName = "Recibo_${receiptNumber.replace('/', '_')}.pdf"
+        val receipt = pdfAttachment("Recibo_${receiptNumber.replace('/', '_')}.pdf", pdf)
 
-        sendEmailWithAttachment(parent.email, email.subject, email.html, pdf, fileName)
+        sendEmail(parent.email, email.subject, email.html, attachment = receipt)
         log.info("Receipt email with PDF sent to {} for invoice {}", maskEmail(parent.email), invoice.id)
     }
 
@@ -257,13 +249,10 @@ class EmailService(
 
     /** Sends [email] with the Nota de Pagamento attached when there is one, or plain when there is not. */
     private fun sendWithNote(to: String, email: RenderedEmail, notice: PaymentNotice) {
-        val pdf = notice.pdf
-        if (pdf == null) {
-            sendEmail(to, email.subject, email.html)
-        } else {
-            val fileName = "Nota_de_Pagamento_${notice.noteNumber.orEmpty().replace('/', '_')}.pdf"
-            sendEmailWithAttachment(to, email.subject, email.html, pdf, fileName)
+        val note = notice.pdf?.let {
+            pdfAttachment("Nota_de_Pagamento_${notice.noteNumber.orEmpty().replace('/', '_')}.pdf", it)
         }
+        sendEmail(to, email.subject, email.html, attachment = note)
     }
 
     fun sendBirthdayEmail(athlete: Athlete, birthday: LocalDate = BusinessTime.today()) {
@@ -719,10 +708,18 @@ class EmailService(
         return true
     }
 
-    private fun sendEmail(to: String, subject: String, htmlBody: String, replyTo: String? = null) {
+    /** A failure is logged and swallowed, so a delivery problem never breaks what the email is about. */
+    private fun sendEmail(
+        to: String,
+        subject: String,
+        htmlBody: String,
+        replyTo: String? = null,
+        attachment: Attachment? = null,
+    ) {
         val message = Message.builder()
             .subject(Content.builder().data(subject).charset("UTF-8").build())
             .body(Body.builder().html(Content.builder().data(htmlBody).charset("UTF-8").build()).build())
+            .apply { if (attachment != null) attachments(attachment) }
             .build()
 
         val request = SendEmailRequest.builder()
@@ -753,91 +750,13 @@ class EmailService(
         if (deferrable) runAfterCommit { sender.execute(send) } else send()
     }
 
-    /**
-     * Sends an HTML email with a single binary attachment (e.g. a PDF receipt). Unlike the simple
-     * [sendEmail] path, SES v2 cannot carry attachments via `EmailContent.simple`, so this builds a
-     * raw MIME multipart/mixed message (HTML body part + attachment part) with Jakarta Mail and
-     * hands the serialized bytes to SES as a [RawMessage]. Failures are logged and swallowed so a
-     * delivery problem never breaks the surrounding transaction (same contract as [sendEmail]).
-     */
-    private fun sendEmailWithAttachment(
-        to: String,
-        subject: String,
-        htmlBody: String,
-        attachment: ByteArray,
-        attachmentName: String,
-        attachmentContentType: String = MIME_TYPE_PDF,
-    ) {
-        afterCommit {
-            try {
-                val mimeBytes = buildMimeMessage(
-                    to,
-                    subject,
-                    htmlBody,
-                    attachment,
-                    attachmentName,
-                    attachmentContentType,
-                )
-                val request = SendEmailRequest.builder()
-                    .fromEmailAddress(senderEmail)
-                    .destination(Destination.builder().toAddresses(to).build())
-                    .content(
-                        EmailContent.builder()
-                            .raw(RawMessage.builder().data(SdkBytes.fromByteArray(mimeBytes)).build())
-                            .build(),
-                    )
-                    .build()
-                sesClient.sendEmail(request)
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                log.error(
-                    "{} Failed to send email with attachment to {}: {}",
-                    SEND_FAILED_MARKER,
-                    maskEmail(to),
-                    e.message,
-                    e,
-                )
-            }
-        }
-    }
-
-    /**
-     * Composes a MIME `multipart/mixed` message (UTF-8 HTML body + one binary attachment) and
-     * returns its serialized bytes. Uses a session with no transport (SES does the sending).
-     */
-    private fun buildMimeMessage(
-        to: String,
-        subject: String,
-        htmlBody: String,
-        attachment: ByteArray,
-        attachmentName: String,
-        attachmentContentType: String,
-    ): ByteArray {
-        val session = Session.getInstance(Properties())
-        val message = MimeMessage(session)
-        message.setFrom(InternetAddress(senderEmail))
-        message.setRecipient(MimeMessage.RecipientType.TO, InternetAddress(to))
-        message.setSubject(subject, "UTF-8")
-
-        val htmlPart = MimeBodyPart().apply { setContent(htmlBody, "text/html; charset=UTF-8") }
-
-        val attachmentPart = MimeBodyPart().apply {
-            dataHandler = jakarta.activation.DataHandler(ByteArrayDataSource(attachment, attachmentContentType))
-            fileName = attachmentName
-        }
-
-        message.setContent(
-            MimeMultipart().apply {
-                addBodyPart(htmlPart)
-                addBodyPart(attachmentPart)
-            },
-        )
-        message.saveChanges()
-
-        return ByteArrayOutputStream().use { out ->
-            message.writeTo(out)
-            out.toByteArray()
-        }
-    }
+    private fun pdfAttachment(fileName: String, pdf: ByteArray): Attachment = Attachment.builder()
+        .fileName(fileName)
+        .contentType(MIME_TYPE_PDF)
+        // SES assumes 7-bit text unless told otherwise, and a PDF sent as text does not open.
+        .contentTransferEncoding(AttachmentContentTransferEncoding.BASE64)
+        .rawContent(SdkBytes.fromByteArray(pdf))
+        .build()
 
     private fun formatMonth(referenceMonth: String): String {
         val parts = referenceMonth.split("-")
@@ -886,7 +805,7 @@ class EmailService(
 
         private val DATE_PT: java.time.format.DateTimeFormatter =
             java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
-        const val MIME_TYPE_PDF = "application/pdf"
+        private const val MIME_TYPE_PDF = "application/pdf"
     }
 }
 
