@@ -39,6 +39,8 @@ class EmailServiceIT : IntegrationTestBase() {
     private lateinit var invoiceRepository: InvoiceRepository
 
     companion object {
+        private const val SENDER = "info@adcca.pt"
+
         @JvmStatic
         val floci: GenericContainer<*> = GenericContainer("floci/floci:latest")
             .withExposedPorts(4566)
@@ -51,17 +53,18 @@ class EmailServiceIT : IntegrationTestBase() {
             val endpoint = "http://${floci.host}:${floci.getMappedPort(4566)}"
             registry.add("app.storage.endpoint") { endpoint }
             registry.add("app.email.enabled") { "true" }
+            registry.add("app.email.sender") { SENDER }
         }
     }
 
     @BeforeEach
     fun verifySender() {
-        // Verify sender identity in Floci SES (required even in mock mode). The Floci container is
-        // shared across test methods, so the identity persists between tests — treat an already
+        // Floci refuses an email from an address it has not verified, as SES does. The Floci container
+        // is shared across test methods, so the identity persists between tests — treat an already
         // verified identity as success rather than failing @BeforeEach.
         try {
             sesClient.createEmailIdentity(
-                CreateEmailIdentityRequest.builder().emailIdentity("noreply@adcca.pt").build(),
+                CreateEmailIdentityRequest.builder().emailIdentity(SENDER).build(),
             )
         } catch (_: AlreadyExistsException) {
             // Identity already verified from a previous test method; nothing to do.
