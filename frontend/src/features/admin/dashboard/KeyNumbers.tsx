@@ -41,7 +41,7 @@ export function KeyNumbers({ numbers, athletes, financial }: Readonly<KeyNumbers
 							})
 						: undefined
 				}
-				to="/admin/inscricoes"
+				to="/admin/atletas"
 			/>
 			<StatCard
 				label={t("admin.dashboard.numbers.revenue")}

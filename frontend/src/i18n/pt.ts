@@ -114,7 +114,6 @@ export const pt = {
 			create: "criar",
 			createEnrollment: "criar inscrição",
 			export: "exportar",
-			generate: "gerar",
 			restore: "restaurar",
 			loadPayments: "carregar pagamentos",
 			loadData: "carregar dados",
@@ -122,7 +121,6 @@ export const pt = {
 			moveAthlete: "mover atleta",
 			removeAthlete: "remover atleta",
 			deleteTeam: "eliminar equipa",
-			assignTeam: "atribuir equipa",
 			updateStatus: "atualizar estado",
 			updateProfile: "atualizar perfil",
 			changePassword: "alterar palavra-passe",
@@ -1602,20 +1600,6 @@ export const pt = {
 			empty: "Sem notificações pendentes.",
 			dismiss: "Dispensar (são atletas diferentes)",
 		},
-		clubView: {
-			title: "Formação no clube",
-			subtitle: "Futsal. Só dados agregados por escalão, sem nenhum atleta identificado.",
-			season: "Época",
-			band: "Escalão",
-			minutesShare: "Minutos de jogo por trimestre de nascimento",
-			minutesHint: "Numa distribuição justa, cada trimestre fica perto de 25%.",
-			injuries: "Lesões por 1.000 h",
-			athletes: "Atletas",
-			fewData: "Poucos dados",
-			shareRow: "T1 {{t1}}%, T2 {{t2}}%, T3 {{t3}}%, T4 {{t4}}%",
-			empty: "Esta época ainda não tem equipas de futsal.",
-			errorLoad: "Não foi possível carregar a vista do clube.",
-		},
 		certification: {
 			title: "Certificação",
 			subtitle:
@@ -1805,7 +1789,6 @@ export const pt = {
 			equipment: "Equipamentos",
 			teams: "Equipas",
 			enrollments: "Inscrições",
-			clubView: "Formação",
 			certification: "Certificação",
 			birthdays: "Aniversários",
 			news: "Notícias",
@@ -2012,7 +1995,13 @@ export const pt = {
 				type: {
 					PARENT_CHANGED: "Encarregado de educação alterado",
 					ANONYMIZED: "Dados pessoais apagados",
+					ACTIVITY_ADDED: "Atividade adicionada",
+					ACTIVITY_CHANGED: "Atividade alterada",
+					ACTIVITY_REMOVED: "Atividade removida",
 				},
+				teamsChanged: "Equipas alteradas em {{name}}: {{from}} → {{to}}",
+				noTeam: "nenhuma",
+				waitlisted: "em lista de espera",
 				reason: {
 					ADMIN_ARCHIVED: "pela secretaria",
 					PARENT_REMOVED_ACTIVITIES: "o encarregado de educação removeu todas as atividades",
@@ -2025,9 +2014,123 @@ export const pt = {
 				},
 			},
 			noSchoolYear: "Sem ano escolar",
-			enroll: "Inscrever",
+			notes: {
+				title: "Notas",
+				empty: "Sem notas.",
+				adminsOnly: "Só a administração vê estas notas.",
+			},
+			activities: {
+				title: "Atividades e equipas",
+				name: "{{sport}} · {{level}}",
+				season: "Época {{season}}",
+				empty: "Sem atividades nesta época.",
+				add: "Adicionar atividade",
+				adding: "A adicionar...",
+				added: "Atividade adicionada",
+				edit: "Editar {{activity}}",
+				remove: "Remover {{activity}}",
+				removed: "Atividade removida",
+				number: "nº {{number}}",
+				playsUp: "{{team}} (joga acima)",
+				noTeam: "Equipa por escolher",
+				noTeamYet: "Sem equipa até haver vaga",
+				becomes: "Passa para {{activity}} quando houver vaga.",
+				replaces: "Substitui {{activity}}",
+				who: "{{name}} · Época {{season}}",
+				guardian: {
+					M: {
+						named: "o encarregado de educação",
+						told: "O encarregado de educação é avisado",
+						noConsents: "O encarregado de educação ainda não aceitou as declarações da inscrição.",
+						archivedToo:
+							"O encarregado de educação, {{name}}, também fica arquivado, porque não tem outros atletas ativos.",
+					},
+					F: {
+						named: "a encarregada de educação",
+						told: "A encarregada de educação é avisada",
+						noConsents: "A encarregada de educação ainda não aceitou as declarações da inscrição.",
+						archivedToo:
+							"A encarregada de educação, {{name}}, também fica arquivada, porque não tem outros atletas ativos.",
+					},
+				},
+				form: {
+					season: "Época",
+					sport: "Modalidade",
+					pickSport: "Escolha a modalidade",
+					level: "Escalão",
+					pickLevel: "Escolha o escalão",
+					levelNote: {
+						enrolled: "já tem",
+						playsUp: "joga acima",
+						waitlist: "lista de espera",
+						full: "cheio",
+					},
+					noneOpen: "Não há atividades nesta época para esta idade.",
+					teams: "Equipas",
+					noTeams: "Ainda não há equipas neste escalão.",
+					firstTeam: "Ainda não há equipas neste escalão. A primeira, {{team}}, é criada agora.",
+					paperConsents: "Autorizações assinadas em papel",
+				},
+				full: {
+					waits:
+						"Não há vagas em {{activity}}. {{athlete}} fica em lista de espera e entra quando houver uma. Nessa altura, {{guardian}} recebe um email.",
+					waitsKeeping:
+						"Não há vagas em {{activity}}. {{athlete}} fica em lista de espera e mantém {{kept}} até haver uma. A troca é então automática, e {{guardian}} recebe um email.",
+				},
+				changes: {
+					title: "O que muda",
+					monthly: "Mensalidade",
+					becomes: "passa para",
+					same: "sem alteração",
+					feeSame: "Sem alteração",
+					sameForNow: "sem alteração por agora",
+					free: "Sem mensalidade",
+					nothingYet: "Nada a pagar por agora",
+					stops: "Deixa de ser cobrada",
+					from: "a partir da fatura de {{month}}",
+					fixedActivity: "valor fixado para esta atividade",
+					thisMonth: "Este mês",
+					fullMonth: "mês completo",
+					halfMonth: "metade do mês",
+					share: "{{percentage}}% do mês",
+					invoiceToday: "numa fatura enviada hoje",
+					invoiceOf: "na fatura de {{month}}",
+					sameInvoice: "na mesma fatura",
+					nextInvoice: "na próxima fatura",
+					initialFees: "Seguro e taxa",
+					noInitialFees: "Nada a acrescentar",
+					issued: "A fatura já emitida fica como está",
+					invoices: "Faturas",
+					seasonOver: "Esta época já não tem mensalidades por faturar",
+					suspension: "Suspensão",
+					suspended: "As mensalidades estão suspensas: por agora, nada é cobrado",
+					teams: "Equipas",
+					joins: "Entra em {{team}}",
+					leaves: "Sai de {{team}}",
+					leavesNumber: "Sai de {{team}} e perde o nº {{number}}",
+					keepsTeams: "Fica em {{teams}} até haver vaga",
+					place: "Vaga",
+					promotes: "Passa para o primeiro da lista de espera",
+					waitlist: "Lista de espera",
+					stopsWaiting: "Deixa de esperar por {{activity}}",
+					keepsWaiting: "Continua à espera de {{activity}}",
+					losesPlace: "Perde o lugar",
+					keeps: "Mantém {{activity}}",
+					ends: "Termina",
+					email: "Email",
+					noEmail: "Não é enviado",
+					noEmailNow: "Não é enviado agora",
+					onlyInvoiceEmail: "Só o da fatura",
+				},
+				removal: {
+					invoices: "Faturas já emitidas com esta atividade:",
+					confirm: "Remover atividade",
+					confirmLast: "Remover e arquivar",
+					removing: "A remover...",
+				},
+			},
 			documentsBundle: {
-				open: "Documentos",
+				open: "Download",
 				title: "Documentos de {{name}}",
 				subtitle: "Escolha os documentos e descarregue-os num só ZIP.",
 				photo: "Foto",
@@ -2057,7 +2160,6 @@ export const pt = {
 			noEscalao: "Sem escalão",
 			sections: {
 				siblings: "Irmãos",
-				teams: "Equipas",
 				attendance: "Presenças esta época",
 				enrollmentHistory: "Histórico de inscrições",
 				history: "Histórico",
@@ -2089,12 +2191,10 @@ export const pt = {
 				siblingsHint: "Pesquise e adicione irmãos já registados na ADCCA.",
 			},
 			teams: {
-				noActiveEnrollments: "Sem inscrições ativas.",
-				noTeams: "Sem equipas criadas para esta atividade.",
-				noTeam: "— Sem equipa —",
 				ownLevel: "Escalão do atleta ({{level}})",
 				otherLevels: "Outros escalões (jogar acima)",
-				jersey: "Nº {{number}}",
+				pickedLevel: "Escalão escolhido ({{level}})",
+				otherThanPicked: "Outros escalões",
 				attendance: "{{attended}} de {{sessions}} treinos",
 				attendanceOne: "{{attended}} de 1 treino",
 			},
@@ -2115,10 +2215,12 @@ export const pt = {
 			history: {
 				noHistory: "Sem inscrições registadas.",
 				season: "Época {{season}}",
+				byClub: "Adicionada pela secretaria",
 			},
 			payments: {
-				noActivePayments: "Nenhuma inscrição ativa com pagamentos.",
+				noActivePayments: "Sem inscrições ativas nesta época.",
 				totalMonthly: "Total mensal",
+				totalMonthlyOf: "Total mensal em {{season}}",
 				fixedValue: "Valor fixado",
 				fixBtn: "Fixar",
 				editFixBtn: "Editar",
@@ -2376,7 +2478,7 @@ export const pt = {
 			showArchived: "Mostrar arquivados",
 			showActive: "Mostrar ativos",
 			showCampOnly: "Outras atividades",
-			showClub: "Mostrar EE do clube",
+			showClub: "EE do clube",
 			columns: {
 				name: "Nome",
 				email: "Email",
@@ -2400,7 +2502,7 @@ export const pt = {
 				noAthletes: "Nenhum atleta associado.",
 				fixed: "Fixado",
 				feeBreakdown: "Ver detalhe da mensalidade",
-				noActiveEnrollments: "Sem inscrições ativas.",
+				noActiveEnrollments: "Sem inscrições ativas nesta época.",
 				fixedByAdmin: "Valor fixado pelo administrador",
 				baseLabel: "Base",
 				totalLabel: "Total {{name}}",
@@ -2772,34 +2874,18 @@ export const pt = {
 		},
 		enrollments: {
 			title: "Inscrições",
-			subtitle: "Gestão de inscrições por época",
-			createLabel: "Nova inscrição",
+			subtitle: "O que os encarregados de educação enviaram, por época",
 			emptyState: "Nenhuma inscrição nesta época.",
 			exportTitle: "Inscrições - {{season}}",
 			entityLabel: "inscrições",
-			backToEnrollments: "Voltar às inscrições",
-			createTitle: "Nova inscrição",
-			submitLabel: "Criar inscrição",
-			deleteDialogTitle: "Eliminar inscrição",
-			deleteConfirm: "Tem a certeza que pretende eliminar a inscrição de {{name}}?",
-			deleteWarning: "Esta ação irá remover todas as atividades associadas a esta inscrição.",
+			openAthlete: "Abrir ficha do atleta",
 			enrolledAt: "Inscrito em {{date}} · Época: {{season}}",
 			noSchoolYear: "Sem ano escolar",
-			form: {
-				sectionAthlete: "Atleta",
-				sectionParent: "Encarregado de educação",
-				sectionActivities: "Atividades",
-				sectionExtra: "Informações adicionais",
-				imageConsent: "O encarregado de educação autorizou o uso de imagem",
-				sectionOriginal: "Inscrição original",
-				originalIntro:
-					"O que o encarregado de educação enviou a {{date}}. As alterações feitas depois não mudam este registo.",
-				sportLabel: "Modalidade",
-				levelLabel: "Escalão",
-				addActivity: "Adicionar atividade",
-				athletePreselected: "Atleta pré-selecionado. Dados preenchidos automaticamente.",
-				athleteChange: "Alterar atleta",
-				athleteLoadError: "Erro ao carregar dados do atleta.",
+			noObservations: "Sem observações.",
+			sections: {
+				athlete: "Atleta",
+				parent: "Encarregado de educação",
+				activities: "Atividades",
 			},
 			config: {
 				colAthlete: "Atleta",
@@ -3501,25 +3587,14 @@ export const pt = {
 				attachFailed:
 					"Registo criado, mas não foi possível anexar: {{names}}. Abra o registo para tentar de novo.",
 				recurrenceEnd: "Fim recorrência",
-				generateRecurring: "Gerar registos do mês",
-				generateRecurringHint:
-					"Copia os registos recorrentes para este mês. Isto já acontece sozinho no dia 1: use só se faltar algum.",
 				deleteTitle: "Eliminar registo",
 				deleteConfirm: 'Eliminar "{{description}}"? Esta ação não pode ser desfeita.',
 				deleteConfirmCopy:
-					'Eliminar "{{description}}"? Foi gerado por um registo recorrente: se for deste mês, volta a ser criado ao usar "Gerar registos do mês". Esta ação não pode ser desfeita.',
+					'Eliminar "{{description}}"? Foi gerado por um registo recorrente, que continua a gerar os dos próximos meses. Esta ação não pode ser desfeita.',
 				deleteConfirmRecurring:
 					'Eliminar "{{description}}"? Este registo sai das contas do seu mês e deixa de gerar registos todos os meses. Os registos já gerados ficam. Esta ação não pode ser desfeita.',
 				deleteConfirmCoachFee:
 					'Eliminar "{{description}}"? Esta é a mensalidade de um treinador. Para a parar, limpe o valor mensal na página do treinador. Se eliminar aqui, volta a ser criada ao guardar esse treinador e o mês pode ficar em duplicado.',
-				generated: "{{count}} registo(s) gerado(s)",
-				runBatch: "Emitir faturas em falta",
-				runBatchHint:
-					"Emite e envia as faturas deste mês que ainda não saíram. Isto já acontece sozinho todos os dias às 08:00, a partir do dia de pagamento: use só se faltar alguma.",
-				batchDone: "{{count}} fatura(s) emitida(s)",
-				batchErrors:
-					"{{count}} fatura(s) emitida(s), {{errors}} com erro. O erro foi enviado por email ao responsável técnico.",
-				batchNotYet: "Ainda não chegou o dia de pagamento deste mês: nada foi emitido.",
 			},
 			// Export
 			export: {
@@ -4173,12 +4248,6 @@ export const pt = {
 			confirm: "Cancelar atividade",
 			keep: "Manter a atividade",
 		},
-		original: {
-			child: "Dados do atleta",
-			parent: "Dados do encarregado de educação",
-			activities: "Atividades",
-			monthly: "{{price}} por mês",
-		},
 		profile: {
 			title: "O meu perfil",
 			loginEmail: "Email de acesso",
@@ -4196,14 +4265,15 @@ export const pt = {
 	},
 
 	invoiceDecision: {
-		invoiceLine: "Fatura de {{month}} · {{status}} · {{amount}} desta inscrição",
+		invoiceLine: "Fatura de {{month}} · {{status}} · {{amount}} desta atividade",
+		actionLabel: "O que fazer com a fatura de {{month}}",
 		action: {
 			KEEP: "Manter como está",
 			DISABLE: "Remover a inscrição da fatura",
 			CHANGE_VALUE: "Alterar o valor",
 			CREDIT: "Dar crédito ao encarregado de educação",
 		},
-		amountLabel: "Valor (€)",
+		amountLabel: "Valor na fatura de {{month}} (€)",
 	},
 	table: {
 		loadMore: "Carregar mais ({{count}})",
@@ -6412,6 +6482,7 @@ export const pt = {
 			},
 			emd: {
 				title: "Exame médico-desportivo",
+				short: "EMD",
 				states: {
 					TODO: "Por fazer",
 					UNSIGNED: "Feito, falta assinatura",
@@ -6423,6 +6494,7 @@ export const pt = {
 			},
 			modelo2: {
 				title: "Modelo 2",
+				short: "Modelo 2",
 				states: {
 					PENDING: "Por entregar",
 					DELIVERED: "Entregue",
@@ -6646,6 +6718,7 @@ export const pt = {
 			CANCELLED: "Cancelado",
 		},
 		statusLabel: "Estado",
+		versus: "vs",
 		timeTbd: "Hora por confirmar",
 		timeTbdShort: "Hora a confirmar",
 		homeVenueHint: "Os jogos em casa são sempre aqui.",
@@ -6797,6 +6870,9 @@ export const pt = {
 	// Wording about one athlete, picked by their gender: M, F, or X while it is not known.
 	gendered: {
 		M: {
+			who: "O {{name}}",
+			lastActivity: "É a única atividade do {{name}}, que por isso fica arquivado.",
+			fixedFee: "valor fixado para o atleta",
 			archived: "Arquivado",
 			inactive: "Inativo",
 			suspended: "Suspenso",
@@ -6828,7 +6904,7 @@ export const pt = {
 			archivedNoEnrollments: "Este atleta foi arquivado: já não tem inscrições ativas.",
 			archivedUnknown: "Este atleta está arquivado.",
 			restoreHint:
-				"Repor volta a mostrar o atleta (e o encarregado de educação), mas as inscrições canceladas não são reativadas: inscreva-o de novo se voltar.",
+				"Repor volta a mostrar o atleta (e o encarregado de educação), mas as atividades canceladas não voltam: adicione-as em Atividades e equipas.",
 			erasedBanner:
 				"Os dados pessoais deste atleta foram apagados. O registo fica apenas para as inscrições e faturas que o referem.",
 			permanentDeleteBody:
@@ -6843,6 +6919,9 @@ export const pt = {
 			eventHardDeleted: "Eliminado definitivamente",
 		},
 		F: {
+			who: "A {{name}}",
+			lastActivity: "É a única atividade da {{name}}, que por isso fica arquivada.",
+			fixedFee: "valor fixado para a atleta",
 			archived: "Arquivada",
 			inactive: "Inativa",
 			suspended: "Suspensa",
@@ -6874,7 +6953,7 @@ export const pt = {
 			archivedNoEnrollments: "Esta atleta foi arquivada: já não tem inscrições ativas.",
 			archivedUnknown: "Esta atleta está arquivada.",
 			restoreHint:
-				"Repor volta a mostrar a atleta (e o encarregado de educação), mas as inscrições canceladas não são reativadas: inscreva-a de novo se voltar.",
+				"Repor volta a mostrar a atleta (e o encarregado de educação), mas as atividades canceladas não voltam: adicione-as em Atividades e equipas.",
 			erasedBanner:
 				"Os dados pessoais desta atleta foram apagados. O registo fica apenas para as inscrições e faturas que o referem.",
 			permanentDeleteBody:
@@ -6889,6 +6968,9 @@ export const pt = {
 			eventHardDeleted: "Eliminada definitivamente",
 		},
 		X: {
+			who: "{{name}}",
+			lastActivity: "É a única atividade de {{name}}, que por isso fica com a ficha arquivada.",
+			fixedFee: "valor fixado para o/a atleta",
 			archived: "Arquivado/a",
 			inactive: "Inativo/a",
 			suspended: "Suspenso/a",
@@ -6920,7 +7002,7 @@ export const pt = {
 			archivedNoEnrollments: "Este/a atleta foi arquivado/a: já não tem inscrições ativas.",
 			archivedUnknown: "Este/a atleta está arquivado/a.",
 			restoreHint:
-				"Repor volta a mostrar o/a atleta (e o encarregado de educação), mas as inscrições canceladas não são reativadas: inscreva-o/a de novo se voltar.",
+				"Repor volta a mostrar o/a atleta (e o encarregado de educação), mas as atividades canceladas não voltam: adicione-as em Atividades e equipas.",
 			erasedBanner:
 				"Os dados pessoais deste/a atleta foram apagados. O registo fica apenas para as inscrições e faturas que o referem.",
 			permanentDeleteBody:

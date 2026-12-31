@@ -21,6 +21,7 @@ import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
+import pt.adcca.service.RecurringEntryService
 
 class FinancialEntryControllerIT : IntegrationTestBase() {
 
@@ -35,6 +36,9 @@ class FinancialEntryControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var entryRepository: FinancialEntryRepository
+
+    @Autowired
+    private lateinit var recurringEntryService: RecurringEntryService
 
     private lateinit var revenueCategory: FinancialCategory
     private lateinit var costCategory: FinancialCategory
@@ -314,50 +318,25 @@ class FinancialEntryControllerIT : IntegrationTestBase() {
             .andExpect { status { isNotFound() } }
     }
 
-    // --- Recurring generation trigger ---
+    // --- Recurring entries ---
 
     @Test
-    fun `POST generate-recurring creates entries for active templates`() {
-        // Create a recurring template
-        entryRepository.save(
+    fun `a monthly copy that is deleted stays deleted on the next day's run`() {
+        val template = entryRepository.save(
             FinancialEntry(
                 category = costCategory,
-                description = "Recurring gen test",
+                description = "Renda",
                 amount = BigDecimal("100.00"),
                 date = LocalDate.of(2024, 1, 1),
                 isRecurring = true,
             ),
         )
+        assertEquals(1, recurringEntryService.generateForMonth(LocalDate.of(2024, 6, 1)))
+        val copy = entryRepository.findAll().single { it.parentEntry?.id == template.id }
 
-        mockMvc.post("/api/v1/admin/financial/entries/generate-recurring")
-            .andExpect {
-                status { isOk() }
-                jsonPath("$.generated") { value(greaterThanOrEqualTo(1)) }
-            }
-    }
+        mockMvc.delete("/api/v1/admin/financial/entries/${copy.id}").andExpect { status { isNoContent() } }
 
-    @Test
-    fun `POST generate-recurring is idempotent`() {
-        entryRepository.save(
-            FinancialEntry(
-                category = revenueCategory,
-                description = "Idempotent test",
-                amount = BigDecimal("50.00"),
-                date = LocalDate.of(2024, 1, 1),
-                isRecurring = true,
-            ),
-        )
-
-        // First call generates
-        mockMvc.post("/api/v1/admin/financial/entries/generate-recurring")
-            .andExpect { status { isOk() } }
-
-        // Second call generates 0 (already exists for this month)
-        val result = mockMvc.post("/api/v1/admin/financial/entries/generate-recurring")
-            .andExpect { status { isOk() } }
-            .andReturn()
-
-        val generated = objectMapper.readTree(result.response.contentAsString)["generated"].asInt()
-        assertEquals(0, generated)
+        assertEquals(0, recurringEntryService.generateForMonth(LocalDate.of(2024, 6, 2)))
+        assertEquals(1, recurringEntryService.generateForMonth(LocalDate.of(2024, 7, 1)))
     }
 }

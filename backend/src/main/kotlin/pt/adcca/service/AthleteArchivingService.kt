@@ -106,6 +106,14 @@ class AthleteArchivingService(
         }
     }
 
+    /** Whether archiving [athlete] leaves their guardian with no active child, so archives them too. */
+    @Transactional(readOnly = true)
+    fun archivesParent(athlete: Athlete): Boolean {
+        val parentId = athlete.parent.id!!
+        val otherChild = athleteRepository.findByParentIdAndDeletedAtIsNull(parentId).any { it.id != athlete.id }
+        return !otherChild && !coGuardianRepository.existsByParentIdAndAthleteDeletedAtIsNull(parentId)
+    }
+
     /** Current rosters only: past seasons' teams keep the athlete as history. */
     private fun leaveActiveSeasonTeams(athleteId: UUID) {
         val season = seasonRepository.findActiveName() ?: return

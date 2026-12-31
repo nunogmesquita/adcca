@@ -20,6 +20,7 @@ import org.mockito.Mockito.lenient
 import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.never
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -213,11 +214,15 @@ class AthleteServiceTest {
         return enrollment
     }
 
-    private fun createActivity(sport: String = "Xadrez", level: String = "BENJAMINS"): Activity {
+    private fun createActivity(
+        sport: String = "Xadrez",
+        level: String = "BENJAMINS",
+        season: String = "2026/2027",
+    ): Activity {
         val activity = Activity(
             sport = sport,
             level = level,
-            season = "2026/2027",
+            season = season,
             price = BigDecimal("28.00"),
             location = "Pavilhão",
         )
@@ -261,7 +266,7 @@ class AthleteServiceTest {
             .thenReturn(mapOf(athlete1.id!! to listOf("CITIZEN_CARD")))
 
         // When
-        val result = athleteService.getAthletes()
+        val result = athleteService.getAthletes("2026/2027")
 
         // Then
         assertEquals(2, result.size)
@@ -309,10 +314,10 @@ class AthleteServiceTest {
         )
         submission.enrollments.add(waitEnrollment)
 
-        whenever(athleteRepository.findAll()).thenReturn(listOf(waitlistedAthlete, archivedAthlete))
+        whenever(athleteRepository.findAllNotErased()).thenReturn(listOf(waitlistedAthlete, archivedAthlete))
         stubEnrollments(waitEnrollment)
 
-        val result = athleteService.getAthletes(includeArchived = true)
+        val result = athleteService.getAthletes("2026/2027", includeArchived = true)
 
         assertEquals("WAITLISTED", result.first { it.name == "Wait Athlete" }.status)
         val archived = result.first { it.name == "Archived Athlete" }
@@ -326,7 +331,7 @@ class AthleteServiceTest {
         whenever(athleteRepository.findAllActive()).thenReturn(emptyList())
 
         // When
-        val result = athleteService.getAthletes()
+        val result = athleteService.getAthletes("2026/2027")
 
         // Then
         assertEquals(0, result.size)
@@ -357,7 +362,7 @@ class AthleteServiceTest {
         stubEnrollments(activeEnrollment, cancelledEnrollment)
 
         // When
-        val result = athleteService.getAthletes()
+        val result = athleteService.getAthletes("2026/2027")
 
         // Then
         assertEquals(1, result.size)
@@ -372,31 +377,54 @@ class AthleteServiceTest {
         val parent = createParent()
         val athlete = createAthlete(parent = parent)
 
-        val submission1 = createSubmission(athlete = athlete, season = "2025/2026")
-        val enrollment1 = createEnrollment(
-            submission = submission1,
-            athlete = athlete,
-            sport = "Futsal",
-        )
-        submission1.enrollments.add(enrollment1)
-
-        val submission2 = createSubmission(athlete = athlete, season = "2026/2027")
-        val enrollment2 = createEnrollment(
-            submission = submission2,
-            athlete = athlete,
-            sport = "Futsal",
-        )
-        submission2.enrollments.add(enrollment2)
+        val submission = createSubmission(athlete = athlete)
+        val enrollment1 = createEnrollment(submission = submission, athlete = athlete, sport = "Futsal")
+        val enrollment2 = createEnrollment(submission = submission, athlete = athlete, sport = "Futsal")
+        submission.enrollments.addAll(listOf(enrollment1, enrollment2))
 
         whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete))
         stubEnrollments(enrollment1, enrollment2)
 
         // When
-        val result = athleteService.getAthletes()
+        val result = athleteService.getAthletes("2026/2027")
 
         // Then
         assertEquals(1, result[0].activeSports.size)
         assertEquals("Futsal", result[0].activeSports[0])
+    }
+
+    @Test
+    fun `an athlete's sports and futsal level are the season's, and none before they renew`() {
+        // Given
+        val parent = createParent()
+        val renewed = createAthlete(name = "Renewed", parent = parent)
+        val notRenewed = createAthlete(name = "Not Renewed", parent = parent)
+        fun enrolled(athlete: Athlete, sport: String, level: String, season: String) = createEnrollment(
+            submission = createSubmission(athlete = athlete, season = season),
+            athlete = athlete,
+            activity = createActivity(sport, level, season),
+        )
+
+        whenever(athleteRepository.findAllActive()).thenReturn(listOf(renewed, notRenewed))
+        stubEnrollments(
+            enrolled(renewed, "Futsal", "PETIZES", "2025/2026"),
+            enrolled(renewed, "Xadrez", "INICIADOS", "2025/2026"),
+            enrolled(renewed, "Futsal", "BENJAMINS", "2026/2027"),
+            enrolled(notRenewed, "Futsal", "PETIZES", "2025/2026"),
+        )
+
+        // When
+        val (first, second) = athleteService.getAthletes("2026/2027")
+
+        // Then
+        assertEquals(listOf("Futsal"), first.activeSports)
+        assertEquals("BENJAMINS", first.futsalLevel)
+        assertEquals("ACTIVE", first.status)
+        assertEquals(emptyList<String>(), second.activeSports)
+        assertEquals(null, second.futsalLevel)
+        assertEquals("INACTIVE", second.status)
+        // The count is still of every enrolment they ever had.
+        assertEquals(1, second.enrollmentCount)
     }
 
     @Test
@@ -419,7 +447,7 @@ class AthleteServiceTest {
         stubEnrollments(cancelled)
 
         // When
-        val result = athleteService.getAthletes(season = "2024/2025", historical = true)
+        val result = athleteService.getAthletes("2024/2025", historical = true)
 
         // Then — athlete still present in their season despite all enrollments cancelled
         assertEquals(1, result.size)
@@ -434,29 +462,28 @@ class AthleteServiceTest {
         whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete))
         stubEnrollments()
 
-        val result = athleteService.getAthletes(season = "2025/2026")
+        val result = athleteService.getAthletes("2026/2027")
 
         assertEquals(listOf("No Enrollment Athlete"), result.map { it.name })
         verify(athleteRepository).findAllActive()
     }
 
     @Test
-    fun `getAthletes with season and includeArchived uses archived-aware query`() {
+    fun `getAthletes for the active season with archived lists every one, signed up in it or not`() {
         // Given
         val parent = createParent()
-        val athlete = createAthlete(name = "Archived Season Athlete", parent = parent)
+        val athlete = createAthlete(name = "Archived Athlete", parent = parent)
             .apply { deletedAt = Instant.now() }
 
-        whenever(athleteRepository.findAllActive()).thenReturn(emptyList())
-        whenever(athleteRepository.findAllBySeason("2024/2025")).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllNotErased()).thenReturn(listOf(athlete))
 
         // When
-        val result = athleteService.getAthletes(includeArchived = true, season = "2024/2025")
+        val result = athleteService.getAthletes("2024/2025", includeArchived = true)
 
         // Then
         assertEquals(1, result.size)
         assertEquals("ARCHIVED", result[0].status)
-        verify(athleteRepository).findAllBySeason("2024/2025")
+        verify(athleteRepository, never()).findAllBySeason(any())
     }
 
     // --- getAthleteById ---
@@ -799,45 +826,28 @@ class AthleteServiceTest {
     }
 
     @Test
-    fun `Should return enrollment history ordered by season`() {
+    fun `Should list the newest enrolment first, with its activities by name`() {
         // Given
-        val athleteId = UUID.randomUUID()
-        val parent = createParent()
-        val athlete = createAthlete(id = athleteId, parent = parent)
+        val athlete = createAthlete()
+        fun sent(season: String, at: String, vararg activities: Pair<String, String>) =
+            createSubmission(athlete, season).apply {
+                createdAt = Instant.parse(at)
+                activities.mapTo(enrollments) { (sport, level) ->
+                    createEnrollment(this, athlete, activity = createActivity(sport, level))
+                }
+            }
+        val renewed = sent("2026/2027", "2026-08-20T10:00:00Z", "Xadrez" to "Todos", "Futsal" to "Infantis")
+        val first = sent("2025/2026", "2025-09-01T10:00:00Z", "Futsal" to "Benjamins")
 
-        val submission1 = createSubmission(athlete = athlete, season = "2025/2026")
-        val enrollment1 = createEnrollment(
-            submission = submission1,
-            athlete = athlete,
-            sport = "Futsal",
-            status = EnrollmentStatus.COMPLETED,
-        )
-        submission1.enrollments.add(enrollment1)
-
-        val submission2 = createSubmission(athlete = athlete, season = "2026/2027")
-        val enrollment2 = createEnrollment(
-            submission = submission2,
-            athlete = athlete,
-            sport = "Futsal",
-        )
-        submission2.enrollments.add(enrollment2)
-
-        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
-        whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete))
-        whenever(athleteRepository.findAllById(emptySet<UUID>())).thenReturn(emptyList())
-        whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(listOf(submission1, submission2))
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(first, renewed))
 
         // When
-        val result = athleteService.getAthleteById(athleteId)
+        val history = athleteService.getAthleteById(athlete.id!!).enrollmentHistory
 
         // Then
-        assertEquals(2, result.enrollmentHistory.size)
-        assertEquals("2025/2026", result.enrollmentHistory[0].season)
-        assertEquals("COMPLETED", result.enrollmentHistory[0].selections[0].status)
-        assertNotNull(result.enrollmentHistory[0].selections[0].activityId)
-        assertEquals("2026/2027", result.enrollmentHistory[1].season)
-        assertEquals("ACTIVE", result.enrollmentHistory[1].selections[0].status)
-        assertNotNull(result.enrollmentHistory[1].selections[0].activityId)
+        assertEquals(listOf("2026/2027", "2025/2026"), history.map { it.season })
+        assertEquals(listOf("Futsal", "Xadrez"), history.first().selections.map { it.sport })
     }
 
     // --- updateAthlete ---

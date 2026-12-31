@@ -115,8 +115,8 @@ confirm the SNS subscriptions once (budget emails need no confirmation). AWS's o
 CDK: its subscriber was changed with `aws budgets` and has to be changed the same way.
 The CloudWatch dashboard `adcca` shows alarm states, the metrics behind them and the last ERROR lines.
 From the payment day to the end of the month the 08:00 invoice run also issues the invoices still
-missing and re-sends any left in DRAFT; admins can run the same pass from Registos financeiros
-("Emitir faturas em falta"). `HEARTBEAT` (OtpCleanupScheduler) and `INVOICE_RUN_COMPLETED` (InvoiceScheduler) are log markers the
+missing and re-sends any left in DRAFT. The 07:00 run makes the recurring entries' copies still missing that
+month. `HEARTBEAT` (OtpCleanupScheduler) and `INVOICE_RUN_COMPLETED` (InvoiceScheduler) are log markers the
 alarms depend on: do not rename them without changing the metric filters in `backend-stack.ts`.
 **Patching.** `adcca-weekly-patching` (State Manager, `AWS-RunPatchBaseline`, Install + reboot if needed) runs
 Sunday 03:00 UTC (03:00 or 04:00 in Lisbon). Expect about two minutes of API downtime; the containers come back
@@ -273,7 +273,8 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
   season sees only that season (and no injuries); the admin reads everything and writes nothing.
   The data is kept indefinitely and never shown to parents or exported in bulk.
 - **Parents have no accounts.** Self-service is gated by an emailed one-time code.
-- **Sibling discount is derived by the server; the coach-child discount is set by an admin.**
+- **Sibling discount is derived by the server; the coach-child discount is set by an admin.** A
+  sibling counts only with an activity in the season billed, or a place on a waiting list in it.
 
 ## Landmines
 

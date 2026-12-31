@@ -67,6 +67,10 @@ class InvoiceLineItem(
 
     @Column(length = 20)
     var season: String? = null,
+
+    /** The sport of [enrollment] when it was billed, which the enrollment may have left since. */
+    @Column(length = 50, updatable = false)
+    val sport: String? = enrollment?.activity?.sport,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

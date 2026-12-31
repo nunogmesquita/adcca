@@ -7,6 +7,7 @@ import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { shortName } from "@/utils/shortName";
+import type { OrderExport } from "../orderExport";
 import {
 	orderColumns,
 	orderedText,
@@ -54,6 +55,33 @@ export const shopOrderExportColumns: ExportColumn[] = [
 	{ key: "paymentStatus", label: t("admin.equipment.ordersColumns.payment") },
 	{ key: "createdAt", label: t("admin.equipment.ordersColumns.date") },
 ];
+
+/**
+ * The detailed export of the Loja's orders. The unpaid ones are a section of their own, as in the
+ * list, so what to order from the supplier counts only what was paid for.
+ */
+export function shopOrderExport(orders: readonly ShopOrder[]): OrderExport {
+	return {
+		title: t("admin.equipment.shopOrders.exportTitle"),
+		fileName: "loja",
+		ownerColumns: [
+			{ key: "orderNumber", label: t("admin.equipment.shopOrders.columns.number") },
+			{ key: "buyerName", label: t("admin.equipment.shopOrders.columns.buyer") },
+		],
+		sections: [
+			...orderStatusOptions,
+			{ value: UNPAID_GROUP, label: t("admin.equipment.shopOrders.unpaidGroup") },
+		],
+		orders: orders.map((order) => ({
+			owner: { orderNumber: order.orderNumber, buyerName: buyerName(order) },
+			items: order.items,
+			section: groupOf(order),
+			status: statusLabel("equipmentOrder", order.status),
+			payment: statusLabel("shopPayment", shopPaymentStatus(order)),
+			totalAmount: order.totalAmount,
+		})),
+	};
+}
 
 export const shopOrdersConfig: AdminListConfig<ShopOrder, ShopOrderSortField> = {
 	fetchFn: () => fetchShopOrders(),

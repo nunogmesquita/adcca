@@ -3,7 +3,9 @@ import type {
 	InvoiceAdjustmentAction,
 	InvoiceToSettle,
 } from "@/api/adminNotifications";
+import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
+import { formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 
 /** The admin's pick for one invoice: the action and, when it needs one, the amount being typed. */
@@ -66,13 +68,13 @@ export function InvoiceDecisionFields({
 			{invoices.map((invoice) => {
 				const choice = choices[invoice.invoiceId];
 				if (!choice) return null;
-				const label = `${invoice.referenceMonth} · ${invoice.status}`;
+				const month = formatMonth(invoice.referenceMonth, "long");
 				return (
 					<div key={invoice.invoiceId} className="space-y-2 rounded-lg border border-border p-3">
 						<p className="text-sm font-medium text-on-surface">
 							{t("invoiceDecision.invoiceLine", {
-								month: invoice.referenceMonth,
-								status: invoice.status,
+								month,
+								status: statusLabel("invoice", invoice.status),
 								amount: money(invoice.enrollmentAmount),
 							})}
 						</p>
@@ -82,7 +84,7 @@ export function InvoiceDecisionFields({
 								choose(invoice.invoiceId, { action: e.target.value as InvoiceAdjustmentAction })
 							}
 							className="form-input"
-							aria-label={label}
+							aria-label={t("invoiceDecision.actionLabel", { month })}
 						>
 							{invoice.allowedActions.map((action) => (
 								<option key={action} value={action}>
@@ -98,7 +100,7 @@ export function InvoiceDecisionFields({
 								value={choice.amount}
 								onChange={(e) => choose(invoice.invoiceId, { amount: e.target.value })}
 								className="form-input w-32"
-								aria-label={`${t("invoiceDecision.amountLabel")} ${label}`}
+								aria-label={t("invoiceDecision.amountLabel", { month })}
 							/>
 						)}
 					</div>

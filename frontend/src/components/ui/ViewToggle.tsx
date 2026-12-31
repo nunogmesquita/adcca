@@ -42,7 +42,13 @@ export function ViewToggle<T extends string>({
 							onChange={() => onChange(option.value)}
 							className="peer sr-only"
 						/>
-						<span className="flex h-11 w-11 cursor-pointer items-center justify-center text-text-light transition hover:text-on-surface peer-checked:bg-navy-fill peer-checked:text-on-navy-fill peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-primary">
+						<span
+							className={`flex h-11 w-11 cursor-pointer items-center justify-center transition peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-primary ${
+								value === option.value
+									? "bg-navy-fill text-on-navy-fill"
+									: "text-text-light hover:text-on-surface"
+							}`}
+						>
 							<Icon name={option.icon} />
 							<span className="sr-only">{option.label}</span>
 						</span>

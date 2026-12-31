@@ -1,6 +1,7 @@
 package pt.adcca.service.familychanges
 
 import java.time.Instant
+import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentSubmission
 
 /**
@@ -16,11 +17,13 @@ object SubmissionSnapshot {
         "format" to FORMAT,
         "takenAt" to at.toString(),
         "season" to submission.season,
-        "athlete" to FamilyFields.of(submission.athlete),
+        "athlete" to FamilyFields.of(submission.athlete) + alsoAsked(submission.athlete),
         "parent" to FamilyFields.of(submission.parent),
         "activities" to submission.enrollments.map { enrollment ->
             linkedMapOf(
                 "name" to "${enrollment.activity.sport} ${enrollment.activity.level}",
+                "sport" to enrollment.activity.sport,
+                "level" to enrollment.activity.level,
                 "status" to enrollment.status.name,
                 "monthlyFee" to enrollment.activity.price.toPlainString(),
                 "insuranceFee" to enrollment.activity.insuranceFee?.toPlainString(),
@@ -34,5 +37,13 @@ object SubmissionSnapshot {
             "image" to submission.consentImage,
         ),
         "observations" to submission.observations,
+    )
+
+    /** What the form asks about the athlete that the change log does not follow. */
+    private fun alsoAsked(athlete: Athlete) = mapOf(
+        "height" to athlete.height,
+        "weight" to athlete.weight,
+        "isCaldinhasStudent" to athlete.isCaldinhasStudent,
+        "isEducatorChild" to athlete.isEducatorChild,
     )
 }

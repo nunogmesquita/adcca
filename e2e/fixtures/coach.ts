@@ -51,6 +51,7 @@ export const signInAsAdmin = (page: Page) => signInAs(page, "ADMIN", "e2e-admin"
 
 export interface SeededTeam {
 	teamId: string;
+	name: string;
 	/** Numbered Jogador 1, Jogador 2..., each with their shirt number and the guardian's consent. */
 	athletes: { id: string; name: string }[];
 	teamUrl: string;
@@ -71,6 +72,7 @@ export function seedCoachTeam(level: string, players: number, sport = "Futsal"):
 	const season = sql("SELECT name FROM seasons WHERE is_active").trim();
 	const activityId = randomUUID();
 	const teamId = randomUUID();
+	const name = `${level} ${suffix}`;
 	const athletes = Array.from({ length: players }, (_, index) => ({
 		id: randomUUID(),
 		name: `Jogador ${index + 1} ${suffix}`,
@@ -81,7 +83,7 @@ export function seedCoachTeam(level: string, players: number, sport = "Futsal"):
 		INSERT INTO activities (id, sport, level, season, schedule, price, location, birth_years, school_years, created_at, updated_at)
 		VALUES ('${activityId}', '${sport}', '${level}', '${season}', '[]', 27.00, 'Pavilhão', '{2013}', '{ANO_7}', NOW(), NOW());
 		INSERT INTO teams (id, name, schedule, activity_id, created_at, updated_at)
-		VALUES ('${teamId}', '${level} ${suffix}', '[]', '${activityId}', NOW(), NOW());
+		VALUES ('${teamId}', '${name}', '[]', '${activityId}', NOW(), NOW());
 		INSERT INTO team_coaches (team_id, coach_id) SELECT '${teamId}', id FROM coaches WHERE cognito_sub IS NOT NULL;
 		INSERT INTO parents (id, name, email, phone, relation, whatsapp_consent, created_at, updated_at)
 		VALUES ('${parentId}', 'Encarregado E2E', 'e2e.coach.${suffix}@example.com', '912345678', 'MAE', FALSE, NOW(), NOW());
@@ -99,7 +101,7 @@ export function seedCoachTeam(level: string, players: number, sport = "Futsal"):
 			})
 			.join("")}
 	`);
-	return { teamId, athletes, teamUrl: `/treinador/equipas/${teamId}` };
+	return { teamId, name, athletes, teamUrl: `/treinador/equipas/${teamId}` };
 }
 
 async function api(path: string, method: string, body: unknown) {

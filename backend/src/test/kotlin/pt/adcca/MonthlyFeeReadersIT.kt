@@ -1,6 +1,7 @@
 package pt.adcca
 
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
@@ -33,12 +34,13 @@ import pt.adcca.service.FeeCalculationService
 import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.InvoiceGenerationService
 import pt.adcca.service.ParentService
+import pt.adcca.service.parentportal.ParentPortalService
 
 /**
  * Every place that shows or bills an athlete's monthly fee, read side by side on the same family:
  * the admin's payment panel, the athlete list, the parent list and detail, the change preview the
- * parent sees, and the month's invoice. Pins the amounts each one gives today, so moving the fee
- * rule into one module cannot change any of them unnoticed.
+ * parent sees, the parent portal, and the month's invoice. Pins the amounts each one gives, so a
+ * change to the fee rule cannot change any of them unnoticed.
  */
 class MonthlyFeeReadersIT : IntegrationTestBase() {
 
@@ -52,6 +54,7 @@ class MonthlyFeeReadersIT : IntegrationTestBase() {
     @Autowired private lateinit var athleteService: AthleteService
     @Autowired private lateinit var parentService: ParentService
     @Autowired private lateinit var changePreviewService: ChangePreviewService
+    @Autowired private lateinit var portalService: ParentPortalService
     @Autowired private lateinit var invoiceGenerationService: InvoiceGenerationService
     @Autowired private lateinit var feeSuspensionService: FeeSuspensionService
     @Autowired private lateinit var lineItemRepository: InvoiceLineItemRepository
@@ -59,6 +62,11 @@ class MonthlyFeeReadersIT : IntegrationTestBase() {
     @Autowired private lateinit var settingsRepository: AssociationSettingsRepository
 
     private val season = "2026/2027"
+
+    private companion object {
+        const val LAST_SEASON = "2025/2026"
+        const val NEXT_SEASON = "2027/2028"
+    }
 
     /** The discount settings other tests left behind, put back after each test. */
     private var savedSettings: AssociationSettings? = null
@@ -91,8 +99,7 @@ class MonthlyFeeReadersIT : IntegrationTestBase() {
         val october = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")
         return Readings(
             paymentPanel = feeCalculationService.getAthletePayments(athlete.id!!).totalMonthlyFee,
-            athleteList = athleteService.getAthletes().single { it.id == athlete.id.toString() }
-                .totalMonthlyFee,
+            athleteList = athleteListFee(athlete, season),
             parentDetail = detail.totalMonthlyFee,
             parentDetailActivities = detail.enrollmentFees.sumOf { it.monthlyFee },
             changePreview = changePreviewService.preview(athlete.id!!, emptyList(), emptyList()).monthlyBefore,
@@ -108,8 +115,20 @@ class MonthlyFeeReadersIT : IntegrationTestBase() {
             .sumOf { it.netAmount }
     }
 
-    private fun parentListTotal(parent: Parent): BigDecimal? =
-        parentService.getParents().single { it.id == parent.id.toString() }.totalMonthlyFee
+    private fun athleteListFee(athlete: Athlete, listed: String): BigDecimal? =
+        athleteService.getAthletes(listed, historical = listed != season)
+            .single { it.id == athlete.id.toString() }.totalMonthlyFee
+
+    private fun parentListTotal(parent: Parent, listed: String = season): BigDecimal? =
+        parentService.getParents(listed, historical = listed != season)
+            .single { it.id == parent.id.toString() }.totalMonthlyFee
+
+    /** The total the parent sees for the child in the portal, and each activity's fee by season. */
+    private fun portal(parent: Parent, athlete: Athlete): Pair<BigDecimal?, Map<String, BigDecimal>> =
+        transactions.execute {
+            val child = portalService.athlete(parent, athleteRepository.findById(athlete.id!!).get())
+            child.monthlyTotal to child.enrollments.associate { it.season to it.monthlyFee }
+        }
 
     private fun assertReadings(actual: Readings, expected: Readings) {
         assertThat(actual.paymentPanel).describedAs("payment panel").isEqualByComparingTo(expected.paymentPanel)
@@ -227,6 +246,124 @@ class MonthlyFeeReadersIT : IntegrationTestBase() {
         assertThat(parentListTotal(parent)).isNull()
     }
 
+    // --- An athlete with activities in more than one season: nothing closes last season's ---
+
+    @Test
+    fun `last season's activity is in no total and earns no discount`() {
+        val (parent, athlete) = family()
+        enroll(parent, athlete, activity("PETIZES", "20.00", LAST_SEASON))
+        enroll(parent, athlete, activity("BENJAMINS", "30.00"))
+
+        assertReadings(read(parent, athlete), readings("30", "30", "30", "30", "30", "30"))
+        assertThat(parentListTotal(parent)).isEqualByComparingTo("30")
+        // The parent still sees what last season cost, at that season's price.
+        val (total, fees) = portal(parent, athlete)
+        assertThat(total).isEqualByComparingTo("30")
+        assertThat(fees).isEqualTo(mapOf(season to BigDecimal("30.00"), LAST_SEASON to BigDecimal("20.00")))
+    }
+
+    @Test
+    fun `the lists show a past season's fee when that season is picked`() {
+        val (parent, athlete) = family()
+        enroll(parent, athlete, activity("PETIZES", "20.00", LAST_SEASON))
+        enroll(parent, athlete, activity("BENJAMINS", "30.00"))
+
+        assertThat(athleteListFee(athlete, LAST_SEASON)).isEqualByComparingTo("20")
+        assertThat(parentListTotal(parent, LAST_SEASON)).isEqualByComparingTo("20")
+    }
+
+    @Test
+    fun `an athlete who has not renewed shows no fee, not even a fixed one`() {
+        val (parent, athlete) = family()
+        enroll(parent, athlete, activity("PETIZES", "20.00", LAST_SEASON))
+        val none = readings("0", null, null, "0", "0", "0")
+
+        assertReadings(read(parent, athlete), none)
+        assertThat(parentListTotal(parent)).isNull()
+        assertThat(portal(parent, athlete).first).isNull()
+
+        athleteRepository.save(athlete.apply { feeOverrideAmount = BigDecimal("45.00") })
+        assertReadings(read(parent, athlete), none)
+        assertThat(parentListTotal(parent)).isNull()
+    }
+
+    @Test
+    fun `next season's activity is listed for the admin with its own fee, outside the total`() {
+        val (parent, athlete) = family()
+        seasonRepository.saveAndFlush(Season(name = NEXT_SEASON))
+        enroll(parent, athlete, activity("PETIZES", "20.00", LAST_SEASON))
+        enroll(parent, athlete, activity("BENJAMINS", "30.00"))
+        enroll(parent, athlete, activity("INFANTIS", "35.00", NEXT_SEASON))
+
+        assertReadings(read(parent, athlete), readings("30", "30", "30", "30", "30", "30"))
+        val panel = feeCalculationService.getAthletePayments(athlete.id!!)
+        assertThat(panel.season).isEqualTo(season)
+        assertThat(panel.enrollments.map { it.season to it.feeBreakdown.totalMonthlyFee })
+            .containsExactly(season to BigDecimal("30.00"), NEXT_SEASON to BigDecimal("35.00"))
+    }
+
+    // --- A brother or sister counts only with an activity in the season billed ---
+
+    @Test
+    fun `a sibling who has not renewed earns no discount`() {
+        val (parent, athlete) = family()
+        val sibling = athlete(parent, "Second Child")
+        enroll(parent, sibling, activity("PETIZES", "20.00", LAST_SEASON))
+        enroll(parent, athlete, activity("BENJAMINS", "30.00"))
+
+        assertReadings(read(parent, athlete), readings("30", "30", "30", "30", "30", "30"))
+        assertThat(parentListTotal(parent)).isEqualByComparingTo("30")
+    }
+
+    @Test
+    fun `a sibling whose only activity was cancelled earns no discount`() {
+        val (parent, athlete) = family()
+        val sibling = athlete(parent, "Second Child")
+        enroll(parent, sibling, activity("PETIZES", "20.00"), EnrollmentStatus.CANCELLED)
+        enroll(parent, athlete, activity("BENJAMINS", "30.00"))
+
+        assertReadings(read(parent, athlete), readings("30", "30", "30", "30", "30", "30"))
+    }
+
+    @Test
+    fun `a sibling waiting for a place earns the discount`() {
+        val (parent, athlete) = family()
+        val sibling = athlete(parent, "Second Child")
+        enroll(parent, sibling, activity("PETIZES", "20.00"), EnrollmentStatus.WAITLISTED)
+        enroll(parent, athlete, activity("BENJAMINS", "30.00"))
+
+        assertReadings(read(parent, athlete), readings("27", "27", "27", "27", "27", "27"))
+    }
+
+    @Test
+    fun `a sibling linked by an admin, with another parent, follows the same rule`() {
+        val (parent, athlete) = family()
+        val (otherParent, sibling) = family()
+        athleteService.linkSibling(athlete.id!!, sibling.id!!)
+        enroll(parent, athlete, activity("BENJAMINS", "30.00"))
+        assertReadings(read(parent, athlete), readings("30", "30", "30", "30", "30", "30"))
+
+        enroll(otherParent, sibling, activity("PETIZES", "20.00"))
+        assertThat(athleteListFee(athlete, season)).isEqualByComparingTo("27")
+        assertThat(feeCalculationService.getAthletePayments(athlete.id!!).totalMonthlyFee).isEqualByComparingTo("27")
+    }
+
+    @Test
+    fun `an archived sibling earns no discount, except in the list of the season they were in`() {
+        val (parent, athlete) = family()
+        val sibling = athlete(parent, "Second Child")
+        enroll(parent, sibling, activity("PETIZES", "20.00", LAST_SEASON))
+        enroll(parent, sibling, activity("INFANTIS", "20.00"))
+        enroll(parent, athlete, activity("PETIZES", "20.00", LAST_SEASON))
+        enroll(parent, athlete, activity("BENJAMINS", "30.00"))
+        athleteRepository.save(sibling.apply { deletedAt = Instant.now() })
+
+        assertReadings(read(parent, athlete), readings("30", "30", "30", "30", "30", "30"))
+        val withArchived = athleteService.getAthletes(season, includeArchived = true)
+        assertThat(withArchived.single { it.id == athlete.id.toString() }.totalMonthlyFee).isEqualByComparingTo("30")
+        assertThat(athleteListFee(athlete, LAST_SEASON)).isEqualByComparingTo("18")
+    }
+
     private fun family(): Pair<Parent, Athlete> {
         val parent = parentRepository.save(
             Parent(
@@ -243,11 +380,11 @@ class MonthlyFeeReadersIT : IntegrationTestBase() {
         Athlete(name = name, birthDate = LocalDate.of(2016, 3, 15), gender = Gender.M, parent = parent),
     )
 
-    private fun activity(level: String, price: String): Activity = activityRepository.save(
+    private fun activity(level: String, price: String, inSeason: String = season): Activity = activityRepository.save(
         Activity(
             sport = "Futsal",
             level = level,
-            season = season,
+            season = inSeason,
             price = BigDecimal(price),
             location = "Pavilhão",
             startDate = LocalDate.of(2026, 9, 1),
@@ -256,12 +393,17 @@ class MonthlyFeeReadersIT : IntegrationTestBase() {
         ),
     )
 
-    private fun enroll(parent: Parent, athlete: Athlete, activity: Activity): Enrollment {
+    private fun enroll(
+        parent: Parent,
+        athlete: Athlete,
+        activity: Activity,
+        status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
+    ): Enrollment {
         val submission = submissionRepository.save(
             EnrollmentSubmission(
                 athlete = athlete,
                 parent = parent,
-                season = season,
+                season = activity.season,
                 consentCancel = true,
                 consentData = true,
             ),
@@ -272,7 +414,7 @@ class MonthlyFeeReadersIT : IntegrationTestBase() {
                 athlete = athlete,
                 activity = activity,
                 effectiveStartDate = LocalDate.of(2026, 9, 1),
-                status = EnrollmentStatus.ACTIVE,
+                status = status,
             ),
         )
     }

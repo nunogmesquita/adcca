@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import pt.adcca.controller.dto.BatchRunResponse
 import pt.adcca.controller.dto.InvoiceDetailResponse
 import pt.adcca.controller.dto.InvoiceLineItemResponse
 import pt.adcca.controller.dto.InvoiceResponse
@@ -41,7 +40,6 @@ class InvoiceController(
     private val paymentNoticeService: PaymentNoticeService,
     private val transactionRepository: IfthenpayTransactionRepository,
     private val attachments: PaymentAttachmentService,
-    private val invoiceScheduler: pt.adcca.service.InvoiceScheduler,
     private val lineItemRepository: pt.adcca.repository.InvoiceLineItemRepository,
 ) {
 
@@ -103,17 +101,6 @@ class InvoiceController(
     @Transactional
     fun markPaid(@PathVariable id: UUID): InvoiceDetailResponse =
         manualPaymentService.markPaid(id).toDetailResponse()
-
-    /**
-     * Runs the month's invoice pass now, as the 08:00 job does: from the payment day on it issues the
-     * invoices still missing and delivers any left in DRAFT. Nothing happens before the payment day.
-     */
-    @PostMapping("/run-batch")
-    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
-    fun runBatch(): BatchRunResponse {
-        val result = invoiceScheduler.runForDate(java.time.LocalDate.now(pt.adcca.config.BusinessTime.ZONE_ID))
-        return BatchRunResponse(ran = result != null, generated = result?.generated ?: 0, errors = result?.errors ?: 0)
-    }
 
     private fun Invoice.toResponse(attachmentCount: Int, feriasEdition: String?) = InvoiceResponse(
         id = id.toString(),

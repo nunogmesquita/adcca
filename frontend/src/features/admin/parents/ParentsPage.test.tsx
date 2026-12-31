@@ -89,9 +89,7 @@ describe("ParentsPage", () => {
 		await userEvent.click(screen.getAllByRole("button", { name: "Outras atividades" })[0]!);
 
 		await waitFor(() => expect(mockedFetchParents).toHaveBeenCalledWith(false, "2026/2027", true));
-		expect(screen.getAllByRole("button", { name: "Mostrar EE do clube" }).length).toBeGreaterThan(
-			0,
-		);
+		expect(screen.getAllByRole("button", { name: "EE do clube" }).length).toBeGreaterThan(0);
 	});
 
 	it("archives the selected parents and reports the ones that could not be archived", async () => {

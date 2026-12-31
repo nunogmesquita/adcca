@@ -1,7 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PanelBaseProvider } from "@/contexts/ReadOnlyContext";
 import { AvailabilityPanel } from "./AvailabilityPanel";
 
 const api = vi.hoisted(() => ({ fetchAvailability: vi.fn(), saveInjured: vi.fn() }));
@@ -15,13 +14,7 @@ const free = {
 };
 const hurt = { ...free, injury: { startedOn: "2026-12-28", note: "Joelho" } };
 
-function show(base: "/admin" | "/treinador" = "/treinador") {
-	return render(
-		<PanelBaseProvider base={base}>
-			<AvailabilityPanel athleteId="a1" />
-		</PanelBaseProvider>,
-	);
-}
+const show = () => render(<AvailabilityPanel athleteId="a1" />);
 
 afterEach(() => {
 	cleanup();
@@ -54,12 +47,7 @@ describe("AvailabilityPanel", () => {
 		expect(screen.getByRole("checkbox", { name: "Lesionado" })).not.toBeChecked();
 	});
 
-	it("only shows it to the admin, and to a coach of another team", async () => {
-		api.fetchAvailability.mockResolvedValue(hurt);
-		show("/admin");
-		expect(await screen.findByText("Joelho")).toBeInTheDocument();
-		expect(screen.queryByRole("checkbox")).toBeNull();
-		cleanup();
+	it("only shows it to a coach of another team", async () => {
 		api.fetchAvailability.mockResolvedValue({ ...hurt, canEdit: false });
 		show();
 		expect(await screen.findByText("Joelho")).toBeInTheDocument();

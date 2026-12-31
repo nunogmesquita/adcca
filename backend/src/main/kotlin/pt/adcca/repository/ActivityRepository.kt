@@ -51,9 +51,6 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
     @Query("SELECT a FROM Activity a WHERE a.kit.name IN :kitNames AND a.season = :season")
     fun findByKitNamesAndSeason(kitNames: Collection<String>, season: String): List<Activity>
 
-    @Query("SELECT DISTINCT a.level FROM Activity a WHERE a.sport = :sport ORDER BY a.level")
-    fun findDistinctLevelsBySport(sport: String): List<String>
-
     fun existsByCoachId(coachId: UUID): Boolean
 
     fun findByCoachId(coachId: UUID): List<Activity>

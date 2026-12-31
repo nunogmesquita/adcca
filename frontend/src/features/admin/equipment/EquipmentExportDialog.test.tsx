@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EquipmentOrderResponse } from "@/api/equipment";
 import { printTable } from "@/components/table/ExportDialog";
 import { EquipmentExportDialog } from "./EquipmentExportDialog";
+import { clubOrderExport } from "./orderExport";
 
 vi.mock("@/components/table/ExportDialog", async () => {
 	const actual = await vi.importActual("@/components/table/ExportDialog");
@@ -70,7 +71,9 @@ const mockOrders: EquipmentOrderResponse[] = [
 
 describe("EquipmentExportDialog", () => {
 	it("renders mode selection buttons", () => {
-		render(<EquipmentExportDialog open={true} onClose={vi.fn()} orders={mockOrders} />);
+		render(
+			<EquipmentExportDialog open={true} onClose={vi.fn()} {...clubOrderExport(mockOrders)} />,
+		);
 
 		expect(screen.getByText("Por encomenda")).toBeInTheDocument();
 		expect(screen.getByText("Por artigo (agregado)")).toBeInTheDocument();
@@ -78,7 +81,9 @@ describe("EquipmentExportDialog", () => {
 
 	it("prints no pictures in per-order mode", async () => {
 		const user = userEvent.setup();
-		render(<EquipmentExportDialog open={true} onClose={vi.fn()} orders={mockOrders} />);
+		render(
+			<EquipmentExportDialog open={true} onClose={vi.fn()} {...clubOrderExport(mockOrders)} />,
+		);
 
 		await user.click(screen.getByText("Imprimir"));
 
@@ -89,7 +94,9 @@ describe("EquipmentExportDialog", () => {
 
 	it("prints the pictures in per-item mode", async () => {
 		const user = userEvent.setup();
-		render(<EquipmentExportDialog open={true} onClose={vi.fn()} orders={mockOrders} />);
+		render(
+			<EquipmentExportDialog open={true} onClose={vi.fn()} {...clubOrderExport(mockOrders)} />,
+		);
 
 		await user.click(screen.getByText("Por artigo (agregado)"));
 		await user.click(screen.getByText("Imprimir"));
@@ -123,7 +130,9 @@ describe("EquipmentExportDialog", () => {
 		// The download link is real (it joins the page for Firefox); only its click is stopped.
 		const clickMock = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
-		render(<EquipmentExportDialog open={true} onClose={vi.fn()} orders={mockOrders} />);
+		render(
+			<EquipmentExportDialog open={true} onClose={vi.fn()} {...clubOrderExport(mockOrders)} />,
+		);
 
 		await user.click(screen.getByText("Por artigo (agregado)"));
 		await user.click(screen.getByText("Exportar CSV"));
@@ -158,7 +167,13 @@ describe("EquipmentExportDialog", () => {
 			},
 		];
 		const user = userEvent.setup();
-		render(<EquipmentExportDialog open={true} onClose={vi.fn()} orders={ordersWithDuplicates} />);
+		render(
+			<EquipmentExportDialog
+				open={true}
+				onClose={vi.fn()}
+				{...clubOrderExport(ordersWithDuplicates)}
+			/>,
+		);
 
 		await user.click(screen.getByText("Por artigo (agregado)"));
 		await user.click(screen.getByText("Imprimir"));

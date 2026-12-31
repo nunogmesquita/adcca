@@ -493,22 +493,6 @@ export async function deletePortalDocument(athleteId: string, documentId: string
 	await portalFetch(`/athletes/${athleteId}/documents/${documentId}`, { method: "DELETE" });
 }
 
-/** The frozen copy of what was sent with a submission. */
-export interface PortalOriginal {
-	takenAt?: string;
-	season?: string;
-	athlete?: Record<string, string | null>;
-	parent?: Record<string, string | null>;
-	activities?: {
-		name: string;
-		status: string;
-		monthlyFee: string | null;
-		enrollmentFee: string | null;
-	}[];
-	consents?: Record<string, boolean | string | null>;
-	observations?: string | null;
-}
-
 /** A team the parent's child is on, as the portal's Galeria lists it. */
 export interface PortalGalleryTeam {
 	teamId: string;

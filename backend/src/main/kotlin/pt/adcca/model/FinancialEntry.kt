@@ -40,4 +40,11 @@ class FinancialEntry(
     @JoinColumn(name = "coach_id")
     var coach: Coach? = null,
 
+    /**
+     * On a recurring entry, the 1st of the last month whose copy was made. Each month is done once, so
+     * a copy the admin deletes does not come back.
+     */
+    @Column(name = "last_generated_month")
+    var lastGeneratedMonth: LocalDate? = null,
+
 ) : BaseEntity()

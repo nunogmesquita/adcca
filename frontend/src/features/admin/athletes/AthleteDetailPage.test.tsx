@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActiveSeasonContext } from "@/contexts/ActiveSeasonContext";
+import { PanelBaseProvider, ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { AthleteDetailPage } from "./AthleteDetailPage";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
@@ -124,14 +125,14 @@ vi.mock("@/api/athletes", () => ({
 	fetchAthletePayments: (...args: unknown[]) => mockFetchAthletePayments(...args),
 }));
 
-const mockFetchTeams = vi.fn().mockResolvedValue([]);
-const mockAddAthletesToTeam = vi.fn();
-const mockRemoveAthleteFromTeam = vi.fn();
-
-vi.mock("@/api/teams", () => ({
-	fetchTeams: (...args: unknown[]) => mockFetchTeams(...args),
-	addAthletesToTeam: (...args: unknown[]) => mockAddAthletesToTeam(...args),
-	removeAthleteFromTeam: (...args: unknown[]) => mockRemoveAthleteFromTeam(...args),
+const activitiesApi = vi.hoisted(() => ({
+	fetchAthleteActivities: vi.fn(),
+	fetchActivityRemoval: vi.fn(),
+	removeAthleteActivity: vi.fn(),
+}));
+vi.mock("@/api/athleteActivities", async (original) => ({
+	...(await original<typeof import("@/api/athleteActivities")>()),
+	...activitiesApi,
 }));
 
 vi.mock("@/api/athleteLifecycle", async (importOriginal) => ({
@@ -151,10 +152,20 @@ vi.mock("@/api/suspensions", async (importOriginal) => ({
 	fetchSuspensionsByParent: vi.fn().mockResolvedValue([]),
 }));
 
+const asCoach = () =>
+	render(
+		<PanelBaseProvider base="/treinador">
+			<ReadOnlyProvider readOnly>
+				<AthleteDetailPage />
+			</ReadOnlyProvider>
+		</PanelBaseProvider>,
+	);
+
 describe("AthleteDetailPage", () => {
 	afterEach(() => cleanup());
 
 	beforeEach(() => {
+		emdApi.fetchAvailability.mockReset().mockRejectedValue(new Error("not under test"));
 		emdApi.fetchEmd
 			.mockReset()
 			.mockResolvedValue({ applies: true, status: "TODO", season: "2026/2027" });
@@ -166,13 +177,26 @@ describe("AthleteDetailPage", () => {
 		mockNavigate.mockClear();
 		mockUpdateAthlete.mockClear();
 		mockFetchAthleteById.mockClear();
-		mockFetchTeams.mockClear();
 		mockFetchAthleteTeams.mockClear();
-		mockAddAthletesToTeam.mockClear();
-		mockRemoveAthleteFromTeam.mockClear();
 		mockFetchAthletePayments.mockClear();
 		mockFetchAthleteById.mockResolvedValue(baseAthlete);
-		mockFetchTeams.mockResolvedValue([]);
+		activitiesApi.fetchAthleteActivities.mockReset().mockResolvedValue({
+			seasons: ["2026/2027"],
+			activities: [
+				{
+					enrollmentId: "enr-1",
+					season: "2026/2027",
+					activityId: "act-1",
+					sport: "Xadrez",
+					level: "Competição",
+					status: "ACTIVE",
+					teams: [],
+					waitingFor: null,
+					replaces: [],
+				},
+			],
+			consentsOnFile: true,
+		});
 		mockFetchAthleteTeams.mockResolvedValue([]);
 		mockFetchAthletePayments.mockResolvedValue({
 			athleteId: "ath-1",
@@ -186,13 +210,13 @@ describe("AthleteDetailPage", () => {
 		});
 	});
 
-	it("lets the admin set this season's EMD", async () => {
+	it("lets the admin set this season's EMD from a button at the top", async () => {
 		emdApi.saveEmd.mockResolvedValue({ applies: true, status: "DONE", season: "2026/2027" });
 		render(<AthleteDetailPage />);
-		const panel = await screen.findByRole("region", { name: "Exame médico-desportivo" });
-		expect(within(panel).getByText("EMD em falta")).toBeInTheDocument();
-		await userEvent.click(within(panel).getByRole("radio", { name: "Feito" }));
+		await userEvent.click(await screen.findByRole("button", { name: "EMD Por fazer" }));
+		await userEvent.click(screen.getByRole("button", { name: "Feito" }));
 		expect(emdApi.saveEmd).toHaveBeenCalledWith("ath-1", { status: "DONE" });
+		expect(screen.queryByRole("region", { name: "Exame médico-desportivo" })).toBeNull();
 	});
 
 	it("lets the admin mark this season's Modelo 2 handed in", async () => {
@@ -202,11 +226,70 @@ describe("AthleteDetailPage", () => {
 			season: "2026/2027",
 		});
 		render(<AthleteDetailPage />);
-		const panel = await screen.findByRole("region", { name: "Modelo 2" });
-		expect(within(panel).getByText("Modelo 2 em falta")).toBeInTheDocument();
-		await userEvent.click(within(panel).getByRole("radio", { name: "Entregue" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Modelo 2 Por entregar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Entregue" }));
 		expect(emdApi.saveModelo2).toHaveBeenCalledWith("ath-1", { status: "DELIVERED" });
-		expect(await within(panel).findByText("Modelo 2 entregue")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Modelo 2 Entregue" })).toBeInTheDocument();
+	});
+
+	it("offers neither for an archived athlete, who has to be restored first", async () => {
+		mockFetchAthleteById.mockResolvedValue({ ...baseAthlete, deletedAt: "2026-12-01T10:00:00Z" });
+		render(<AthleteDetailPage />);
+		expect(await screen.findByRole("button", { name: "Repor" })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /^(EMD|Modelo 2)/ })).toBeNull();
+		expect(emdApi.fetchEmd).not.toHaveBeenCalled();
+	});
+
+	it("keeps both as cards on the coach's page", async () => {
+		emdApi.fetchAvailability.mockResolvedValue({
+			allSeasons: true,
+			canEdit: true,
+			injury: null,
+			attendance: { sessions: 0, attended: 0, percent: 0 },
+		});
+		asCoach();
+		expect(
+			await screen.findByRole("region", { name: "Exame médico-desportivo" }),
+		).toBeInTheDocument();
+		expect(await screen.findByRole("region", { name: "Modelo 2" })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /^EMD/ })).toBeNull();
+	});
+
+	it("shows Disponibilidade to a coach, and not to the admin", async () => {
+		emdApi.fetchAvailability.mockResolvedValue({
+			allSeasons: true,
+			canEdit: true,
+			injury: null,
+			attendance: { sessions: 4, attended: 3, percent: 75 },
+		});
+		asCoach();
+		expect(await screen.findByRole("heading", { name: "Disponibilidade" })).toBeInTheDocument();
+
+		cleanup();
+		emdApi.fetchAvailability.mockClear();
+		render(<AthleteDetailPage />);
+		await screen.findAllByText("Diogo Mendes");
+		expect(emdApi.fetchAvailability).not.toHaveBeenCalled();
+	});
+
+	it("shows Presenças esta época to a coach, and not to the admin", async () => {
+		mockFetchAthleteTeams.mockResolvedValue([
+			{ teamId: "t1", teamName: "Iniciação", sport: "Dança Criativa", sessions: 12, attended: 9 },
+		]);
+		asCoach();
+		expect(await screen.findByText("9 de 12 treinos")).toBeInTheDocument();
+
+		cleanup();
+		render(
+			<ActiveSeasonContext.Provider
+				value={{ status: "active", activeSeason: "2026/2027", refresh: vi.fn() }}
+			>
+				<AthleteDetailPage />
+			</ActiveSeasonContext.Provider>,
+		);
+		await screen.findAllByText("Diogo Mendes");
+		await waitFor(() => expect(mockFetchAthleteTeams).toHaveBeenCalledTimes(2));
+		expect(screen.queryByText("9 de 12 treinos")).not.toBeInTheDocument();
 	});
 
 	it("should render athlete personal details", async () => {
@@ -371,208 +454,71 @@ describe("AthleteDetailPage", () => {
 		expect(screen.queryByRole("button", { name: "Pedir documento" })).not.toBeInTheDocument();
 	});
 
-	describe("Equipas section", () => {
-		const futsalTeam = {
-			id: "team-1",
-			name: "Benjamins A",
-			activityId: "act-1",
-			sport: "Futsal",
-			level: "Benjamins",
-			coach: null,
-			athletes: [],
-			schedule: [],
-		};
+	it("shows the club's notes to the admin only", async () => {
+		mockFetchAthleteById.mockResolvedValue({ ...baseAthlete, notes: "Boleia com o avô" });
+		const { unmount } = render(<AthleteDetailPage />);
+		expect(await screen.findByText("Boleia com o avô")).toBeInTheDocument();
+		unmount();
 
-		const futsalMembership = {
-			teamId: "team-1",
-			teamName: "Benjamins A",
-			activityId: "act-1",
-			sport: "Futsal",
-			level: "Benjamins",
-			season: "2026/2027",
-			jerseyNumber: 7,
-			position: "PIVOT",
-		};
+		asCoach();
+		await screen.findAllByText("Diogo Mendes");
+		expect(screen.queryByText("Notas")).not.toBeInTheDocument();
+	});
 
-		const athleteWithFutsal = {
-			...baseAthlete,
-			enrollmentHistory: [
-				{
-					submissionId: "sub-1",
-					season: "2026/2027",
-					selections: [
-						{
-							enrollmentId: "enr-1",
-							activityId: null,
-							sport: "Futsal",
-							level: "Benjamins",
-							status: "ACTIVE",
-						},
-					],
-					isCoachChild: false,
-					createdAt: "2026-07-03T11:00:00Z",
-				},
-			],
-		};
-
-		it("should show 'Sem inscrições ativas' when athlete has no active enrollments", async () => {
-			mockFetchAthleteById.mockResolvedValue({
-				...baseAthlete,
-				enrollmentHistory: [],
-			});
+	describe("Atividades e equipas", () => {
+		it("lists the athlete's activities in place of the old Inscrever button", async () => {
 			render(<AthleteDetailPage />);
 
-			await waitFor(() => {
-				expect(screen.getByText("Sem inscrições ativas.")).toBeInTheDocument();
-			});
+			expect(await screen.findByText("Xadrez · Competição")).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: "Adicionar atividade" })).toBeInTheDocument();
+			expect(screen.queryByRole("button", { name: "Inscrever" })).not.toBeInTheDocument();
 		});
 
-		it("should show team dropdown for active enrollment sport", async () => {
-			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
-			mockFetchTeams.mockResolvedValue([futsalTeam]);
-			render(<AthleteDetailPage />);
+		it("is not on the coach's page", async () => {
+			asCoach();
 
-			await waitFor(() => {
-				expect(screen.getByRole("combobox")).toBeInTheDocument();
-			});
-
-			expect(screen.getByRole("option", { name: /Benjamins A/ })).toBeInTheDocument();
-			expect(mockFetchTeams).toHaveBeenCalledWith("Futsal");
+			await screen.findAllByText("Diogo Mendes");
+			expect(screen.queryByText("Atividades e equipas")).not.toBeInTheDocument();
+			expect(activitiesApi.fetchAthleteActivities).not.toHaveBeenCalled();
 		});
 
-		it("should also offer the teams of other levels of the sport", async () => {
-			const wrongLevelTeam = {
-				...futsalTeam,
-				id: "team-2",
-				name: "Traquinas A",
-				level: "Traquinas",
-			};
-			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
-			mockFetchTeams.mockResolvedValue([futsalTeam, wrongLevelTeam]);
+		it("reads what depends on the activities again once one is removed", async () => {
+			activitiesApi.fetchActivityRemoval.mockResolvedValue({
+				monthlyBefore: 45,
+				monthlyAfter: 25,
+				promotes: false,
+				invoices: [],
+				athleteArchived: false,
+				parentArchived: false,
+				pendingPurchases: [],
+			});
+			activitiesApi.removeAthleteActivity.mockResolvedValue(undefined);
 			render(<AthleteDetailPage />);
+			await userEvent.click(
+				await screen.findByRole("button", { name: "Remover Xadrez · Competição" }),
+			);
 
-			await waitFor(() => {
-				expect(screen.getByRole("option", { name: /Benjamins A/ })).toBeInTheDocument();
-			});
+			await userEvent.click(await screen.findByRole("button", { name: "Remover atividade" }));
 
-			expect(screen.getByRole("option", { name: /Traquinas A/ })).toBeInTheDocument();
-		});
-
-		it("should not show dropdown for cancelled enrollments", async () => {
-			mockFetchAthleteById.mockResolvedValue({
-				...baseAthlete,
-				enrollmentHistory: [
-					{
-						submissionId: "sub-1",
-						season: "2026/2027",
-						selections: [
-							{
-								enrollmentId: "enr-1",
-								activityId: null,
-								sport: "Futsal",
-								level: "Benjamins",
-								status: "CANCELLED",
-							},
-						],
-						isCoachChild: false,
-						createdAt: "2026-07-03T11:00:00Z",
-					},
-				],
-			});
-			mockFetchTeams.mockResolvedValue([futsalTeam]);
-			render(<AthleteDetailPage />);
-
-			await waitFor(() => {
-				expect(screen.getByText("Sem inscrições ativas.")).toBeInTheDocument();
-			});
-
-			expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-		});
-
-		it("should show current team as selected in dropdown, from the server's membership", async () => {
-			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
-			// The team list does not carry the athlete: only the server's membership says where they are.
-			mockFetchTeams.mockResolvedValue([futsalTeam]);
-			mockFetchAthleteTeams.mockResolvedValue([futsalMembership]);
-			render(<AthleteDetailPage />);
-
-			await waitFor(() => {
-				const select = screen.getByRole("combobox");
-				expect((select as HTMLSelectElement).value).toBe("team-1");
-			});
-		});
-
-		it("should show the shirt number and position in the team", async () => {
-			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
-			mockFetchTeams.mockResolvedValue([futsalTeam]);
-			mockFetchAthleteTeams.mockResolvedValue([futsalMembership]);
-			render(<AthleteDetailPage />);
-
-			expect(await screen.findByText("Nº 7 · Pivô")).toBeInTheDocument();
-		});
-
-		it("should call addAthletesToTeam when selecting a team", async () => {
-			const user = userEvent.setup();
-			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
-			mockFetchTeams.mockResolvedValue([futsalTeam]);
-			mockAddAthletesToTeam.mockResolvedValue({
-				...futsalTeam,
-				athletes: [
-					{
-						id: "ath-1",
-						name: "Diogo Mendes",
-						birthDate: "2012-06-14",
-						gender: "M",
-						jerseyNumber: null,
-					},
-				],
-			});
-			render(<AthleteDetailPage />);
-
-			await waitFor(() => {
-				expect(screen.getByRole("combobox")).toBeInTheDocument();
-			});
-
-			await user.selectOptions(screen.getByRole("combobox"), "team-1");
-
-			await waitFor(() => {
-				expect(mockAddAthletesToTeam).toHaveBeenCalledWith("team-1", { athleteIds: ["ath-1"] });
-			});
-			// The athlete's teams are read again from the server.
-			await waitFor(() => expect(mockFetchAthleteTeams).toHaveBeenCalledTimes(2));
-		});
-
-		it("should call removeAthleteFromTeam when deselecting a team", async () => {
-			const user = userEvent.setup();
-			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
-			mockFetchTeams.mockResolvedValue([futsalTeam]);
-			mockFetchAthleteTeams.mockResolvedValue([{ ...futsalMembership, jerseyNumber: null }]);
-			mockRemoveAthleteFromTeam.mockResolvedValue(undefined);
-			render(<AthleteDetailPage />);
-
-			await waitFor(() => {
-				const select = screen.getByRole("combobox");
-				expect((select as HTMLSelectElement).value).toBe("team-1");
-			});
-
-			await user.selectOptions(screen.getByRole("combobox"), "");
-
-			await waitFor(() => {
-				expect(mockRemoveAthleteFromTeam).toHaveBeenCalledWith("team-1", "ath-1");
-			});
+			await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+			expect(activitiesApi.fetchAthleteActivities).toHaveBeenCalledTimes(2);
+			expect(mockFetchAthleteById).toHaveBeenCalledTimes(2);
+			expect(mockFetchAthletePayments).toHaveBeenCalledTimes(2);
+			expect(emdApi.fetchEmd).toHaveBeenCalledTimes(2);
+			expect(emdApi.fetchModelo2).toHaveBeenCalledTimes(2);
 		});
 	});
 
 	// ── Exame médico button ────────────────────────────────────────────────
 
-	it("has no separate Exame médico or Modelo 2 button: both are in Documentos", async () => {
+	it("has no separate Exame médico or Modelo 2 button: both are in Download", async () => {
 		render(<AthleteDetailPage />);
 		await waitFor(() =>
 			expect(screen.getAllByText("Diogo Mendes").length).toBeGreaterThanOrEqual(1),
 		);
 		expect(screen.queryByRole("button", { name: "Exame médico" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "Modelo 2" })).toBeNull();
-		expect(screen.getAllByRole("button", { name: "Documentos" }).length).toBeGreaterThan(0);
+		expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
 	});
 
 	it("offers to leave only the season the Atletas page was showing", async () => {

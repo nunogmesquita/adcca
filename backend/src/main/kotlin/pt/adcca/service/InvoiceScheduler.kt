@@ -22,7 +22,7 @@ import pt.adcca.repository.ParentRepository
  * On every later day of the month it heals what the payment-day run missed (the container was down
  * at 08:00, or one parent failed): parents still without a live regular invoice get one, and
  * invoices left in DRAFT by a failed delivery are delivered. Every day it also sends club catch-up
- * invoices whose delivery failed. Admins can run the same pass by hand.
+ * invoices whose delivery failed.
  *
  * Invoices go OVERDUE, and get reminders, from [PaymentReminderScheduler] once their due date passes.
  */
@@ -47,23 +47,21 @@ class InvoiceScheduler(
         log.info(RUN_COMPLETED_MARKER)
     }
 
-    /** What one pass generated and delivered; null when [today] is before the month's payment day. */
-    fun runForDate(today: LocalDate): BatchResult? {
+    fun runForDate(today: LocalDate) {
         deliverUnsentCatchUps()
         val settings = settingsService.getSettings()
         if (today.dayOfMonth < settings.paymentDayOfMonth) {
             log.debug("Today ({}) is before payment day ({}), skipping", today.dayOfMonth, settings.paymentDayOfMonth)
-            return null
+            return
         }
 
         val referenceMonth = YearMonth.from(today).format(DateTimeFormatter.ofPattern("yyyy-MM"))
         log.info("Invoice generation started for {}", referenceMonth)
-        val result = generateAndSendInvoices(referenceMonth)
+        generateAndSendInvoices(referenceMonth)
         log.info("Invoice generation completed for {}", referenceMonth)
-        return result
     }
 
-    private fun generateAndSendInvoices(referenceMonth: String): BatchResult {
+    private fun generateAndSendInvoices(referenceMonth: String) {
         var generated = 0
         var errors = 0
 
@@ -78,7 +76,6 @@ class InvoiceScheduler(
         }
 
         log.info("Invoices generated: {}, errors: {}", generated, errors)
-        return BatchResult(generated, errors)
     }
 
     /**
@@ -115,8 +112,6 @@ class InvoiceScheduler(
             }
         }
     }
-
-    data class BatchResult(val generated: Int, val errors: Int)
 
     companion object {
         /** Stable token in the daily completion line; the metric filter in BackendStack matches it. */

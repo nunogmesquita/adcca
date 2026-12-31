@@ -95,6 +95,8 @@ data class AthleteDetailResponse(
     val anonymizedAt: String? = null,
     /** The guardian's image answer on the latest enrollment; null when never answered. */
     val imageConsent: Boolean? = null,
+    /** What the club writes for itself; only admins get it. */
+    val notes: String? = null,
 )
 
 data class AthleteSiblingResponse(
@@ -141,6 +143,10 @@ data class AthleteEnrollmentHistoryEntry(
     val selections: List<AthleteEnrollmentSelection>,
     val isCoachChild: Boolean,
     val createdAt: String,
+    /** What the parent wrote with it; null for coaches. */
+    val observations: String? = null,
+    /** Made by the club, so Inscrições has no page of it. */
+    val byClub: Boolean = false,
 )
 
 data class AthleteEnrollmentSelection(
@@ -162,6 +168,11 @@ data class AthleteDocumentResponse(
 )
 
 // --- Update Athlete Request ---
+
+data class UpdateAthleteNotesRequest(
+    @field:Size(max = 5000)
+    val notes: String?,
+)
 
 data class UpdateAthleteRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)

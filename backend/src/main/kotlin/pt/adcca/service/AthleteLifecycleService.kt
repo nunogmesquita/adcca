@@ -1,6 +1,5 @@
 package pt.adcca.service
 
-import java.time.YearMonth
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -8,7 +7,6 @@ import pt.adcca.controller.dto.ArchiveAthleteRequest
 import pt.adcca.controller.dto.ArchivedEnrollmentPreview
 import pt.adcca.controller.dto.AthleteArchivePreview
 import pt.adcca.controller.dto.InactiveAthleteResponse
-import pt.adcca.controller.dto.InvoiceToSettle
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -36,6 +34,7 @@ class AthleteLifecycleService(
     private val seasonRepository: SeasonRepository,
     private val adminEnrollmentService: AdminEnrollmentService,
     private val athleteArchivingService: AthleteArchivingService,
+    private val athleteEventService: AthleteEventService,
     private val pendingPurchases: PendingPurchases,
     private val emailService: EmailService,
     private val cancelledInvoiceNotices: CancelledInvoiceNotices,
@@ -45,13 +44,11 @@ class AthleteLifecycleService(
     fun archivePreview(athleteId: UUID): AthleteArchivePreview {
         val athlete = findAthlete(athleteId)
         if (athlete.deletedAt != null) throw BadRequestException(Messages.ATHLETE_ALREADY_ARCHIVED)
-        val parentHasOtherActive = athleteRepository.findByParentId(athlete.parent.id!!)
-            .any { it.id != athleteId && it.deletedAt == null }
         return AthleteArchivePreview(
             athleteName = athlete.name,
             enrollments = liveEnrollments(athleteId).map { previewOf(it) },
             pendingPurchases = pendingPurchases.ofAthlete(athleteId),
-            parentArchived = !parentHasOtherActive,
+            parentArchived = athleteArchivingService.archivesParent(athlete),
         )
     }
 
@@ -75,6 +72,7 @@ class AthleteLifecycleService(
     fun cancelSeason(athleteId: UUID, season: String, request: ArchiveAthleteRequest = ArchiveAthleteRequest()) {
         val athlete = findAthlete(athleteId)
         val live = liveEnrollments(athleteId, season)
+        live.forEach { athleteEventService.activityRemoved(it) }
         cancelWithDecisions(athlete, live, request)
     }
 
@@ -82,7 +80,7 @@ class AthleteLifecycleService(
         enrollmentId = enrollment.id.toString(),
         label = adminEnrollmentService.activityLabel(enrollment),
         status = enrollment.status.name,
-        invoices = invoicesFromThisMonth(enrollment),
+        invoices = settlementService.fromThisMonth(enrollment),
     )
 
     @Transactional
@@ -179,13 +177,6 @@ class AthleteLifecycleService(
             enrollmentRepository.findByAthleteIdIn(listOf(athleteId))
                 .filter { it.status == EnrollmentStatus.ACTIVE || it.status == EnrollmentStatus.WAITLISTED }
         }
-
-    /** Same decisions as settling a cancelled enrollment, for the invoices from this month on. */
-    private fun invoicesFromThisMonth(enrollment: Enrollment): List<InvoiceToSettle> =
-        settlementService.describe(
-            enrollment,
-            settlementService.invoicesFrom(enrollment, YearMonth.now(CalendarRules.LISBON).toString()),
-        )
 
     private fun findAthlete(id: UUID): Athlete = athleteRepository.findById(id)
         .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }

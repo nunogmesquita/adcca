@@ -180,10 +180,9 @@ class ParentPortalService(
             .toMap()
         val enrollments = enrollmentRepository.findByAthleteId(id)
         // What is billed, with discounts and overrides, rather than the activity's list price.
-        val payments = feeCalculationService.getAthletePayments(id)
-        val fees = payments.enrollments.associate {
-            UUID.fromString(it.enrollmentId) to it.feeBreakdown.totalMonthlyFee
-        }
+        val feesBySeason = feeCalculationService.feesBySeason(id)
+        val fees = feesBySeason.values.flatMap { it.activities }
+            .associate { it.enrollment.id to it.breakdown.totalMonthlyFee }
         // An activity with teams but none of them the child's yet: the club still has to choose one.
         val placed = memberships.map { it.team.activity.id }.toSet()
         val withTeams = teamRepository.findByActivityIdIn(enrollments.map { it.activity.id!! }.toSet())
@@ -197,7 +196,7 @@ class ParentPortalService(
             ccValidity = athlete.ccValidity,
             address = athlete.address, zipCode = athlete.zipCode, city = athlete.city, phone = athlete.phone,
             archived = athlete.deletedAt != null,
-            monthlyTotal = payments.totalMonthlyFee.takeIf { payments.enrollments.isNotEmpty() },
+            monthlyTotal = feesBySeason[season]?.total,
             enrollments = enrollments
                 .sortedWith(compareByDescending<Enrollment> { it.activity.season }.thenBy { it.activity.sport })
                 .map { e ->

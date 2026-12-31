@@ -12,7 +12,9 @@ import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.model.Activity
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
+import pt.adcca.model.AthleteEventType
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentOrigin
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
@@ -33,6 +35,7 @@ class ActivitySwapIT : IntegrationTestBase() {
     @Autowired private lateinit var enrollmentService: EnrollmentService
     @Autowired private lateinit var cancellationService: EnrollmentCancellationService
     @Autowired private lateinit var previewService: ChangePreviewService
+    @Autowired private lateinit var athleteEventService: AthleteEventService
     @Autowired private lateinit var parentRepository: ParentRepository
     @Autowired private lateinit var athleteRepository: AthleteRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
@@ -67,6 +70,22 @@ class ActivitySwapIT : IntegrationTestBase() {
 
         assertThat(enrollmentRepository.findById(waiting.id!!).get().status).isEqualTo(EnrollmentStatus.ACTIVE)
         assertThat(enrollmentRepository.findById(current.id!!).get().status).isEqualTo(EnrollmentStatus.CANCELLED)
+
+        val (asked, switched) = athleteEventService.historyOf(child.id!!).reversed()
+        assertThat(asked.type).isEqualTo(AthleteEventType.ACTIVITY_ADDED)
+        assertThat(asked.actor).isEqualTo("parent:${child.parent.email}")
+        assertThat(asked.details).isEqualTo(
+            mapOf("activity" to "${full.sport} · ${full.level}", "season" to season, "waitlisted" to "true"),
+        )
+        assertThat(switched.type).isEqualTo(AthleteEventType.ACTIVITY_CHANGED)
+        assertThat(switched.actor).isEqualTo("system")
+        assertThat(switched.details).isEqualTo(
+            mapOf(
+                "from" to "${current.activity.sport} · ${current.activity.level}",
+                "to" to "${full.sport} · ${full.level}",
+                "season" to season,
+            ),
+        )
     }
 
     @Test
@@ -76,6 +95,30 @@ class ActivitySwapIT : IntegrationTestBase() {
         enrollmentService.addActivities(swap(current.athlete, cancelAnyway = true))
 
         assertThat(enrollmentRepository.findById(current.id!!).get().status).isEqualTo(EnrollmentStatus.CANCELLED)
+        assertThat(athleteEventService.historyOf(current.athlete.id!!).map { it.type })
+            .containsExactlyInAnyOrder(AthleteEventType.ACTIVITY_REMOVED, AthleteEventType.ACTIVITY_ADDED)
+    }
+
+    @Test
+    fun `an activity the parent cancels is in the athlete's history`() {
+        val (current, _, _) = setUpSwap()
+
+        enrollmentService.parentCancel(current.id!!, "Mae@Test.com")
+
+        val events = athleteEventService.historyOf(current.athlete.id!!)
+        assertThat(events.map { it.type })
+            .containsExactlyInAnyOrder(AthleteEventType.ACTIVITY_REMOVED, AthleteEventType.ARCHIVED)
+        assertThat(events.map { it.actor }).containsOnly("parent:mae@test.com")
+    }
+
+    @Test
+    fun `what a parent adds is recorded as made by the parent`() {
+        val (current, _, _) = setUpSwap()
+
+        enrollmentService.addActivities(swap(current.athlete, cancelAnyway = false))
+
+        val origins = submissionRepository.findByAthleteId(current.athlete.id!!).map { it.origin }
+        assertThat(origins).containsExactlyInAnyOrder(null, EnrollmentOrigin.PARENT)
     }
 
     @Test

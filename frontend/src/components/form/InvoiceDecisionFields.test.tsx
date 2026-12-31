@@ -36,10 +36,21 @@ function Harness({ invoices }: { invoices: InvoiceToSettle[] }) {
 }
 
 describe("InvoiceDecisionFields", () => {
+	it("names each invoice by its month and state, with what it bills of the activity", () => {
+		render(<Harness invoices={[paid, sent]} />);
+
+		expect(
+			screen.getByText(/^Fatura de outubro · Paga · 30,00\s€ desta atividade$/),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(/^Fatura de novembro · Por pagar · 25,00\s€ desta atividade$/),
+		).toBeInTheDocument();
+	});
+
 	it("starts every invoice on keep, offering only the actions it allows", () => {
 		render(<Harness invoices={[paid, sent]} />);
 
-		expect(screen.getByLabelText("2026-10 · PAID")).toHaveValue("KEEP");
+		expect(screen.getByLabelText("O que fazer com a fatura de outubro")).toHaveValue("KEEP");
 		expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
 			"Manter como está",
 			"Dar crédito ao encarregado de educação",
@@ -56,8 +67,11 @@ describe("InvoiceDecisionFields", () => {
 	it("asks for an amount on a credit, pre-filled with what was billed", async () => {
 		render(<Harness invoices={[paid]} />);
 
-		await userEvent.selectOptions(screen.getByLabelText("2026-10 · PAID"), "CREDIT");
-		const amount = screen.getByLabelText("Valor (€) 2026-10 · PAID");
+		await userEvent.selectOptions(
+			screen.getByLabelText("O que fazer com a fatura de outubro"),
+			"CREDIT",
+		);
+		const amount = screen.getByLabelText("Valor na fatura de outubro (€)");
 		expect(amount).toHaveValue(30);
 
 		await userEvent.clear(amount);

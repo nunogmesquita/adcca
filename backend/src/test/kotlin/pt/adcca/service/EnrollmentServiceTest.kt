@@ -33,6 +33,7 @@ import pt.adcca.controller.dto.RenewEnrollmentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.Athlete
+import pt.adcca.model.EnrollmentOrigin
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
@@ -96,6 +97,9 @@ class EnrollmentServiceTest {
     private lateinit var athleteArchivingService: AthleteArchivingService
 
     @Mock
+    private lateinit var athleteEventService: AthleteEventService
+
+    @Mock
     private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
 
     @Mock
@@ -103,9 +107,6 @@ class EnrollmentServiceTest {
 
     @Mock
     private lateinit var discountClaimService: pt.adcca.service.discounts.DiscountClaimService
-
-    @Mock
-    private lateinit var parentRepository: pt.adcca.repository.ParentRepository
 
     @BeforeEach
     fun defaultStatusResolution() {
@@ -346,6 +347,7 @@ class EnrollmentServiceTest {
         // The declarations are kept for an admin to verify.
         assertTrue(saved.firstValue.observations!!.contains(Messages.CLAIMED_SIBLING_DISCOUNT))
         assertTrue(saved.firstValue.observations!!.contains(Messages.CLAIMED_COACH_CHILD_DISCOUNT))
+        assertEquals(EnrollmentOrigin.PARENT, saved.firstValue.origin)
     }
 
     @Test

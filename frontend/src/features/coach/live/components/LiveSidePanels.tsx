@@ -12,7 +12,9 @@ import { PlayerPickerSheet } from "./PickerSheets";
 import { PlayerFace } from "./PlayerFace";
 
 const TILE =
-	"flex min-h-14 cursor-pointer items-center gap-3 border border-border bg-surface px-3 py-2 text-start text-base font-medium text-on-surface transition hover:bg-surface-dim active:scale-[0.98]";
+	"flex min-h-14 cursor-pointer items-center gap-3 border px-3 py-2 text-start text-base font-medium transition active:scale-[0.98]";
+const PICKED_TILE = "border-navy-fill bg-navy-fill text-on-navy-fill";
+const FREE_TILE = "border-border bg-surface text-on-surface hover:bg-surface-dim";
 
 interface LineupSetupProps {
 	readonly players: readonly LivePlayer[];
@@ -59,7 +61,7 @@ export function LineupSetup({
 						aria-pressed={chosen.includes(p.id)}
 						aria-label={playerLabel(p)}
 						onClick={() => toggle(p.id)}
-						className={`${TILE} ${chosen.includes(p.id) ? "border-navy-fill bg-navy-fill text-on-navy-fill" : ""}`}
+						className={`${TILE} ${chosen.includes(p.id) ? PICKED_TILE : FREE_TILE}`}
 					>
 						<Avatar initial={p.name.charAt(0)} photoUrl={p.photoUrl} alt="" size="xs" />
 						<span className="min-w-0 flex-1">

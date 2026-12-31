@@ -97,4 +97,54 @@ describe("AdminDetailPage", () => {
 		expect(screen.queryByRole("button", { name: "Inscrever" })).toBeNull();
 		vi.restoreAllMocks();
 	});
+
+	describe("pinned actions", () => {
+		const page = (readOnly = false) => (
+			<ReadOnlyProvider readOnly={readOnly}>
+				<AdminDetailPage
+					backLabel="Back"
+					onBack={vi.fn()}
+					title="Atleta"
+					onDelete={vi.fn()}
+					menuActions={[{ key: "dup", label: "Duplicar", onSelect: vi.fn() }]}
+					pinnedActions={(stacked) => (
+						<button type="button">{stacked ? "EMD em duas linhas" : "EMD"}</button>
+					)}
+				>
+					<p>body</p>
+				</AdminDetailPage>
+			</ReadOnlyProvider>
+		);
+		const stubWidth = (width: number) =>
+			vi.stubGlobal("matchMedia", (query: string) => ({
+				matches: width <= Number(/max-width: (\d+)px/.exec(query)?.[1] ?? 0),
+				addEventListener: () => {},
+				removeEventListener: () => {},
+			}));
+
+		it("stay in sight beside the menu the others fold into", () => {
+			stubWidth(800);
+			render(page());
+
+			expect(screen.getByRole("button", { name: "EMD" })).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: t("table.moreActions") })).toBeInTheDocument();
+			expect(screen.queryByRole("button", { name: t("common.delete") })).toBeNull();
+		});
+
+		it("have a row of their own under the title on phones", () => {
+			stubWidth(390);
+			render(page());
+
+			const pinned = screen.getByRole("button", { name: "EMD em duas linhas" });
+			expect(screen.queryByRole("button", { name: "EMD" })).toBeNull();
+			const title = screen.getByRole("heading", { name: "Atleta" });
+			expect(title.compareDocumentPosition(pinned)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+		});
+
+		it("are not offered in the read-only coach panel", () => {
+			render(page(true));
+
+			expect(screen.queryByRole("button", { name: /EMD/ })).toBeNull();
+		});
+	});
 });

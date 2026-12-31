@@ -106,6 +106,39 @@ class RecurringEntryServiceTest {
     }
 
     @Test
+    fun `catches up later in the month, and dates the copy on the 1st`() {
+        val template = createTemplate()
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(listOf(template))
+        whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
+
+        assertEquals(1, service.generateForMonth(LocalDate.of(2024, 6, 3)))
+
+        verify(entryRepository).save(argThat<FinancialEntry> { date == LocalDate.of(2024, 6, 1) })
+        assertEquals(LocalDate.of(2024, 6, 1), template.lastGeneratedMonth)
+    }
+
+    @Test
+    fun `a copy the admin deleted does not come back, and the next month has its own`() {
+        val template = createTemplate().apply { lastGeneratedMonth = LocalDate.of(2024, 6, 1) }
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(listOf(template))
+        whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
+
+        assertEquals(0, service.generateForMonth(LocalDate.of(2024, 6, 16)))
+        assertEquals(1, service.generateForMonth(LocalDate.of(2024, 7, 1)))
+    }
+
+    @Test
+    fun `counts a month whose copy was already there as done`() {
+        val template = createTemplate()
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(listOf(template))
+        whenever(entryRepository.existsByParentEntryIdAndDateBetween(any(), any(), any())).thenReturn(true)
+
+        service.generateForMonth(LocalDate.of(2024, 6, 2))
+
+        assertEquals(LocalDate.of(2024, 6, 1), template.lastGeneratedMonth)
+    }
+
+    @Test
     fun `skips a template in its own month`() {
         val template = createTemplate(date = LocalDate.of(2024, 6, 15))
 

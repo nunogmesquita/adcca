@@ -1,8 +1,9 @@
 package pt.adcca.service
 
+import java.time.Instant
 import java.time.LocalDate
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import java.util.UUID
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import pt.adcca.model.Athlete
 import pt.adcca.model.Parent
@@ -15,28 +16,36 @@ class SiblingRuleTest {
 
     private fun athlete(name: String) =
         Athlete(name = name, birthDate = LocalDate.of(2015, 5, 10), gender = Gender.M, isCaldinhasStudent = false, parent = parent)
+            .apply { id = UUID.randomUUID() }
 
     @Test
     fun `an only child with no links has no sibling`() {
-        assertFalse(SiblingRule.applies(athlete("A"), athletesOfParent = 1))
+        val only = athlete("A")
+
+        assertThat(SiblingRule.siblingsOf(only, athletesOfParent = listOf(only))).isEmpty()
     }
 
     @Test
-    fun `another athlete of the same parent makes a sibling`() {
-        assertTrue(SiblingRule.applies(athlete("A"), athletesOfParent = 2))
+    fun `the parent's other athletes are siblings`() {
+        val (a, b) = athlete("A") to athlete("B")
+
+        assertThat(SiblingRule.siblingsOf(a, athletesOfParent = listOf(a, b))).containsExactly(b)
     }
 
     @Test
-    fun `an explicit sibling link makes a sibling even for different parents`() {
-        val a = athlete("A")
-        a.siblings.add(athlete("B"))
-        assertTrue(SiblingRule.applies(a, athletesOfParent = 1))
+    fun `a linked athlete is a sibling even with another parent, and counts once with the same one`() {
+        val (a, b) = athlete("A") to athlete("B")
+        a.siblings.add(b)
+
+        assertThat(SiblingRule.siblingsOf(a, athletesOfParent = listOf(a))).containsExactly(b)
+        assertThat(SiblingRule.siblingsOf(a, athletesOfParent = listOf(a, b))).containsExactly(b)
     }
 
     @Test
     fun `an archived sibling no longer counts`() {
-        val a = athlete("A")
-        a.siblings.add(athlete("B").apply { deletedAt = java.time.Instant.now() })
-        assertFalse(SiblingRule.applies(a, athletesOfParent = 1))
+        val (a, b) = athlete("A") to athlete("B").apply { deletedAt = Instant.now() }
+        a.siblings.add(b)
+
+        assertThat(SiblingRule.siblingsOf(a, athletesOfParent = listOf(a, b))).isEmpty()
     }
 }

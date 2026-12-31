@@ -79,6 +79,3 @@ fun IfthenpayTransaction.toResponse() = PaymentInstrumentResponse(
     expiresAt = expiresAt?.toString(),
     paidAt = paidAt?.toString(),
 )
-
-/** Result of a manual invoice pass: [ran] is false before the month's payment day. */
-data class BatchRunResponse(val ran: Boolean, val generated: Int, val errors: Int)

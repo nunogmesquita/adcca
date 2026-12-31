@@ -30,19 +30,6 @@ data class ParentDetails(
         parent.relation = relation
         parent.whatsAppConsent = whatsAppConsent
     }
-
-    /** These details, with what was left blank (or a consent left unticked) as it is on file. */
-    fun keeping(onFile: Parent): ParentDetails {
-        val noDocument = cc.isNullOrBlank()
-        return copy(
-            phone = phone?.ifBlank { null } ?: onFile.phone,
-            nif = nif?.ifBlank { null } ?: onFile.nif,
-            cc = if (noDocument) onFile.cc else cc,
-            idDocumentType = if (noDocument) onFile.idDocumentType else idDocumentType,
-            ccValidity = ccValidity ?: onFile.ccValidity,
-            whatsAppConsent = whatsAppConsent || onFile.whatsAppConsent,
-        )
-    }
 }
 
 fun ParentFields.toDetails() = ParentDetails(

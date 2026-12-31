@@ -7,6 +7,7 @@ export type ButtonVariant =
 	| "inverse"
 	| "dark"
 	| "ghost"
+	| "ghostDanger"
 	| "link"
 	| "linkMuted"
 	| "linkDanger";
@@ -29,6 +30,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 	// Navy, for actions on orange backgrounds.
 	dark: "bg-navy text-white hover:bg-navy-light",
 	ghost: "text-text-muted hover:text-primary hover:bg-surface-dim",
+	// Its neighbour that removes something: the same size and weight, in red.
+	ghostDanger: "text-status-danger-text hover:bg-status-danger-bg",
 	// An action that reads as text inside a row or sentence ("Reenviar email", "Ver mais").
 	link: "text-primary underline-offset-2 hover:underline",
 	// The same, for secondary actions that should not draw the eye until hovered.

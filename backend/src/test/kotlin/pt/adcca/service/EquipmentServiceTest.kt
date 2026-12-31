@@ -28,6 +28,7 @@ import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.EquipmentItem
 import pt.adcca.model.EquipmentKitGroup
 import pt.adcca.model.Parent
+import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
@@ -36,6 +37,7 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EquipmentItemRepository
 import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.EquipmentOrderRepository
+import pt.adcca.repository.SeasonRepository
 
 @ExtendWith(MockitoExtension::class)
 class EquipmentServiceTest {
@@ -64,6 +66,9 @@ class EquipmentServiceTest {
     @Mock
     private lateinit var equipmentOrderRepository: EquipmentOrderRepository
 
+    @Mock
+    private lateinit var seasonRepository: SeasonRepository
+
     private fun createItem(name: String, price: BigDecimal, sport: String? = "Futsal"): EquipmentItem {
         val item = EquipmentItem(name = name, category = "Kit", sport = sport, price = price, sortOrder = 1)
         item.id = UUID.randomUUID()
@@ -89,16 +94,22 @@ class EquipmentServiceTest {
         return athlete
     }
 
-    private fun createEnrollment(athlete: Athlete, parent: Parent, sport: String, kit: EquipmentKitGroup? = null): Enrollment {
+    private fun createEnrollment(
+        athlete: Athlete,
+        parent: Parent,
+        sport: String,
+        kit: EquipmentKitGroup? = null,
+        season: String = "2026/2027",
+    ): Enrollment {
         val submission = EnrollmentSubmission(
-            athlete = athlete, parent = parent, season = "2026/2027",
+            athlete = athlete, parent = parent, season = season,
             consentCancel = true, consentData = true,
         )
         submission.id = UUID.randomUUID()
         submission.createdAt = Instant.now()
         submission.updatedAt = Instant.now()
 
-        val activity = Activity(sport = sport, level = "PETIZES", season = "2026/2027",
+        val activity = Activity(sport = sport, level = "PETIZES", season = season,
             price = BigDecimal("30.00"), location = "Pavilhão", kit = kit)
         activity.id = UUID.randomUUID()
 
@@ -171,6 +182,26 @@ class EquipmentServiceTest {
         whenever(equipmentItemRepository.findByActiveTrueOrderBySortOrderAsc()).thenReturn(emptyList())
 
         assertEquals(1, service.findItemsForAthlete(athlete.id!!).kits.size)
+    }
+
+    @Test
+    fun `findItemsForAthlete offers this season's kit, or last season's before the athlete renews`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val old = EquipmentKitGroup("Petizes", BigDecimal("35.00"), mutableSetOf(createItem("Calção", BigDecimal("10.00"))))
+        val new = EquipmentKitGroup("Benjamins", BigDecimal("40.00"), mutableSetOf(createItem("Camisola", BigDecimal("25.00"))))
+        val older = createEnrollment(athlete, parent, "Futsal", kit = null, season = "2024/2025")
+        val last = createEnrollment(athlete, parent, "Futsal", old, season = "2025/2026")
+        val current = createEnrollment(athlete, parent, "Futsal", new)
+        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(Season(name = "2026/2027", isActive = true)))
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Petizes"))).thenReturn(listOf(old))
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Benjamins"))).thenReturn(listOf(new))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!))
+            .thenReturn(listOf(last, older), listOf(last, older, current))
+
+        assertEquals(listOf("Petizes"), service.findItemsForAthlete(athlete.id!!).kits.map { it.name })
+        assertEquals(listOf("Benjamins"), service.findItemsForAthlete(athlete.id!!).kits.map { it.name })
     }
 
     @Test

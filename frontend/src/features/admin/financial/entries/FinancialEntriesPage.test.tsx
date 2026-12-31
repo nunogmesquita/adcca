@@ -2,8 +2,8 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteEntry, fetchCategories, fetchEntries, generateRecurring } from "@/api/financial";
-import { fetchInvoiceDetail, fetchInvoices, runInvoiceBatch } from "@/api/invoices";
+import { deleteEntry, fetchCategories, fetchEntries } from "@/api/financial";
+import { fetchInvoiceDetail, fetchInvoices } from "@/api/invoices";
 import { todayIso } from "@/utils/dateUtils";
 import { FinancialEntriesPage } from "./FinancialEntriesPage";
 
@@ -19,13 +19,11 @@ vi.mock("@/api/financial", () => ({
 	createEntry: vi.fn(),
 	updateEntry: vi.fn(),
 	deleteEntry: vi.fn(),
-	generateRecurring: vi.fn(),
 }));
 
 vi.mock("@/api/invoices", () => ({
 	fetchInvoiceDetail: vi.fn(),
 	fetchInvoices: vi.fn(),
-	runInvoiceBatch: vi.fn(),
 }));
 vi.mock("@/api/seasons", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([
@@ -37,8 +35,6 @@ vi.mock("@/api/seasons", () => ({
 const mockFetchInvoices = fetchInvoices as ReturnType<typeof vi.fn>;
 const mockFetchCategories = fetchCategories as ReturnType<typeof vi.fn>;
 const mockFetchEntries = fetchEntries as ReturnType<typeof vi.fn>;
-const mockGenerateRecurring = generateRecurring as ReturnType<typeof vi.fn>;
-const mockRunInvoiceBatch = runInvoiceBatch as ReturnType<typeof vi.fn>;
 
 const mockCategories = [
 	{
@@ -229,53 +225,6 @@ describe("FinancialEntriesPage", () => {
 		expect(dialog.getByLabelText(/^Data/)).toHaveValue(todayIso());
 	});
 
-	it("should trigger generate recurring", async () => {
-		const user = userEvent.setup();
-		mockGenerateRecurring.mockResolvedValue({ generated: 3 });
-		renderPage();
-
-		await waitFor(() => {
-			expect(screen.getByText("Aluguer pavilhão janeiro")).toBeInTheDocument();
-		});
-
-		await user.click(screen.getByRole("button", { name: "Gerar registos do mês" }));
-
-		await waitFor(() => {
-			expect(mockGenerateRecurring).toHaveBeenCalled();
-		});
-		await waitFor(() => {
-			expect(screen.getByText("3 registo(s) gerado(s)")).toBeInTheDocument();
-		});
-	});
-
-	it("issues the month's missing invoices on request", async () => {
-		const user = userEvent.setup();
-		mockRunInvoiceBatch.mockResolvedValue({ ran: true, generated: 2, errors: 0 });
-		renderPage();
-
-		await user.click(await screen.findByRole("button", { name: "Emitir faturas em falta" }));
-
-		expect(await screen.findByText("2 fatura(s) emitida(s)")).toBeInTheDocument();
-	});
-
-	it("says nothing was issued before the payment day", async () => {
-		const user = userEvent.setup();
-		mockRunInvoiceBatch.mockResolvedValue({ ran: false, generated: 0, errors: 0 });
-		renderPage();
-
-		await user.click(await screen.findByRole("button", { name: "Emitir faturas em falta" }));
-
-		expect(await screen.findByText(/Ainda não chegou o dia de pagamento/)).toBeInTheDocument();
-	});
-
-	it("explains what generating recurring entries does", async () => {
-		renderPage();
-
-		const button = await screen.findByRole("button", { name: "Gerar registos do mês" });
-
-		expect(button).toHaveAttribute("title", expect.stringContaining("dia 1"));
-	});
-
 	async function openEntry(description: string) {
 		const user = userEvent.setup();
 		renderPage();
@@ -330,7 +279,7 @@ describe("FinancialEntriesPage", () => {
 		expect(confirm).toHaveTextContent("duplicado");
 	});
 
-	it("warns that a generated copy can come back", async () => {
+	it("says the recurring entry still makes the next months' copies", async () => {
 		mockFetchEntries.mockResolvedValue([
 			{ ...mockEntries[1], isRecurring: false, parentEntryId: "e1" },
 		]);
@@ -338,7 +287,7 @@ describe("FinancialEntriesPage", () => {
 
 		const confirm = await pressDelete(user);
 
-		expect(confirm).toHaveTextContent("volta a ser criado");
+		expect(confirm).toHaveTextContent("continua a gerar os dos próximos meses");
 	});
 
 	it("shows the reason when the delete fails", async () => {

@@ -4,6 +4,7 @@ import pt.adcca.model.ParentChangeActor
 import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
 
+import java.time.Instant
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -22,6 +23,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EnrollmentOrigin
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.DocumentType
@@ -81,26 +83,30 @@ class AthleteService(
     }
 
     /**
-     * The athletes of [season] (every athlete when null). The active season also lists current
-     * athletes with no enrollment in it yet. A season other than the active one is
+     * The athletes of [season], each with their sports and what they pay in it. The active season also
+     * lists current athletes with no enrollment in it yet. A season other than the active one is
      * history ([historical]): it lists everyone enrolled in it, archived since or not, with what they
      * had in that season, not their state today.
      */
     @Transactional(readOnly = true)
     fun getAthletes(
+        season: String,
         includeArchived: Boolean = false,
-        season: String? = null,
         historical: Boolean = false,
     ): List<AthleteListResponse> {
-        val allAthletes = listAthletes(includeArchived || historical, season, historical)
+        val allAthletes = listAthletes(season, includeArchived || historical, historical)
 
         val siblingsByAthlete = computeSiblings(allAthletes)
-        val athletesPerParent = allAthletes.groupingBy { it.parent.id }.eachCount()
         val coachChildByParent = mutableMapOf<UUID, Boolean>()
 
         val settings = settingsService.getSettings()
         val enrollmentsByAthlete = enrollmentRepository.findByAthleteIdIn(allAthletes.map { it.id!! })
             .groupBy { it.athlete.id!! }
+        // With an activity in the season, or a place on its waiting list.
+        val inSeason = enrollmentsByAthlete.filterValues { enrollments ->
+            enrollments.filter { it.activity.season == season }
+                .any { it.status == EnrollmentStatus.ACTIVE || it.status == EnrollmentStatus.WAITLISTED }
+        }.keys
         val ccStatuses = ccExpiryService.findExpiring().associate { it.athlete.id!! to it.status.name }
         val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, allAthletes.map { it.id!! })
         val documentTypes = documentService.getDocumentTypes(EntityType.ATHLETE, allAthletes.map { it.id!! })
@@ -108,8 +114,8 @@ class AthleteService(
         return allAthletes.map { athlete ->
             val athleteId = athlete.id!!
             val allEnrollments = enrollmentsByAthlete[athleteId].orEmpty()
-                .filter { !historical || it.activity.season == season }
-            val activeEnrollments = allEnrollments.filter { it.status == EnrollmentStatus.ACTIVE }
+            val seasonEnrollments = allEnrollments.filter { it.activity.season == season }
+            val activeEnrollments = seasonEnrollments.filter { it.status == EnrollmentStatus.ACTIVE }
             val activeSports = activeEnrollments.map { it.activity.sport }.distinct()
             val futsalLevel = activeEnrollments
                 .firstOrNull { it.activity.sport == "Futsal" }
@@ -119,7 +125,8 @@ class AthleteService(
 
             val discountContext = DiscountContext(
                 activeEnrollmentCount = activeEnrollments.size,
-                hasSibling = SiblingRule.applies(athlete, athletesOfParent = athletesPerParent[athlete.parent.id] ?: 1),
+                // As the invoices count them; a past season's list, archived since or not.
+                hasSibling = siblings.any { it.id in inSeason && (historical || it.deletedAt == null) },
                 isCoachChild = coachChildByParent.getOrPut(
                     athlete.parent.id!!,
                 ) { coachChildRule.applies(athlete.parent) },
@@ -139,12 +146,12 @@ class AthleteService(
                 isEducatorChild = athlete.isEducatorChild,
                 parentName = athlete.parent.name,
                 parentEmail = athlete.parent.email,
-                enrollmentCount = allEnrollments.size,
+                enrollmentCount = if (historical) seasonEnrollments.size else allEnrollments.size,
                 activeSports = activeSports,
                 siblingCount = siblings.size,
                 futsalLevel = futsalLevel,
                 totalMonthlyFee = totalMonthlyFee,
-                status = deriveStatus(athlete, allEnrollments, ignoreArchive = historical),
+                status = deriveStatus(athlete, seasonEnrollments, ignoreArchive = historical),
                 deletedAt = athlete.deletedAt?.toString(),
                 ccStatus = ccStatuses[athleteId],
                 photoUrl = photoUrls[athleteId],
@@ -214,6 +221,7 @@ class AthleteService(
             archivedReason = athlete.archivedReason?.name,
             anonymizedAt = athlete.anonymizedAt?.toString(),
             imageConsent = athlete.imageConsent,
+            notes = athlete.notes,
         )
     }
 
@@ -226,17 +234,11 @@ class AthleteService(
         }
     }
 
-    private fun listAthletes(
-        includeArchived: Boolean,
-        season: String? = null,
-        historical: Boolean = false,
-    ): List<Athlete> = when {
-        // The active season lists every current athlete, enrolled in it yet or not.
-        season != null && !historical && includeArchived ->
-            (athleteRepository.findAllActive() + athleteRepository.findAllBySeason(season)).distinctBy { it.id }
-        season != null && !historical -> athleteRepository.findAllActive()
-        season != null && includeArchived -> athleteRepository.findAllBySeason(season)
-        includeArchived -> athleteRepository.findAll().toList()
+    private fun listAthletes(season: String, includeArchived: Boolean, historical: Boolean): List<Athlete> = when {
+        historical -> athleteRepository.findAllBySeason(season)
+        // The active season lists every current athlete, enrolled in it yet or not, and with the archived
+        // ones, all of them: someone archived without a sign-up in it would be in no list at all.
+        includeArchived -> athleteRepository.findAllNotErased()
         else -> athleteRepository.findAllActive()
     }
 
@@ -321,14 +323,16 @@ class AthleteService(
         )
     }
 
+    /** The newest first, each with its activities by name. */
     private fun mapEnrollmentHistory(
         submissions: List<EnrollmentSubmission>,
     ): List<AthleteEnrollmentHistoryEntry> {
-        return submissions.map { submission ->
+        val byName = compareBy<Enrollment>({ it.activity.sport }, { it.activity.level })
+        return submissions.sortedByDescending { it.createdAt ?: Instant.EPOCH }.map { submission ->
             AthleteEnrollmentHistoryEntry(
                 submissionId = submission.id.toString(),
                 season = submission.season,
-                selections = submission.enrollments.map { enrollment ->
+                selections = submission.enrollments.sortedWith(byName).map { enrollment ->
                     AthleteEnrollmentSelection(
                         enrollmentId = enrollment.id.toString(),
                         activityId = enrollment.activity.id.toString(),
@@ -339,6 +343,8 @@ class AthleteService(
                 },
                 isCoachChild = coachChildRule.applies(submission.parent),
                 createdAt = submission.createdAt.toString(),
+                observations = submission.observations,
+                byClub = submission.origin == EnrollmentOrigin.CLUB,
             )
         }
     }
@@ -398,6 +404,15 @@ class AthleteService(
             )
         }
 
+        return getAthleteById(id)
+    }
+
+    @Transactional
+    fun updateNotes(id: UUID, notes: String?): AthleteDetailResponse {
+        val athlete = athleteRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
+        if (athlete.anonymizedAt != null) throw BadRequestException(Messages.ATHLETE_ERASED)
+        athlete.notes = notes.trimToNull()
         return getAthleteById(id)
     }
 

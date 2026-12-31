@@ -70,7 +70,7 @@ class ChangePreviewService(
         val athlete = athleteRepository.findById(athleteId)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
         val settings = settingsService.getSettings()
-        val before = monthlyFeeService.resolveDiscountContext(athlete, live)
+        val before = monthlyFeeService.resolveDiscountContext(athlete, season, live)
         val after = before.copy(activeEnrollmentCount = staying.size + joining.size)
         val discountsAfter = monthlyFeeService.appliedDiscounts(settings, after)
         val waived = monthlyFeeService.waivesInitialFees(settings, after)
@@ -112,8 +112,9 @@ class ChangePreviewService(
         settings: AssociationSettings,
         context: DiscountContext,
     ): BigDecimal {
-        val fee = monthlyFeeService.standardFee(athlete, enrollments, settings, context)
-        if (fee.athleteFixedFee != null) return fee.total
-        return fee.total + newActivities.sumOf { monthlyFeeService.newActivityFee(it, settings, context) }
+        val fixed = athlete.feeOverrideAmount
+        if (fixed != null) return if (enrollments.isEmpty() && newActivities.isEmpty()) BigDecimal.ZERO else fixed
+        return monthlyFeeService.standardFee(athlete, enrollments, settings, context).total +
+            newActivities.sumOf { monthlyFeeService.newActivityFee(it, settings, context) }
     }
 }

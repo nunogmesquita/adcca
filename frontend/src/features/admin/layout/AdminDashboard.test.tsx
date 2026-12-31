@@ -123,6 +123,19 @@ describe("AdminDashboard", () => {
 		).toBeInTheDocument();
 	});
 
+	it("opens Atletas from the number of activities and from their split by sport", async () => {
+		// When
+		show();
+
+		// Then
+		const bySport = await region("admin.dashboard.bySport.title");
+		const enrollments = screen.getByText(t("admin.dashboard.numbers.enrollments")).closest("a");
+		expect(enrollments).toHaveAttribute("href", "/admin/atletas");
+		expect(
+			within(bySport).getByRole("link", { name: t("admin.dashboard.attention.seeAll") }),
+		).toHaveAttribute("href", "/admin/atletas");
+	});
+
 	it("names the active season in the title", async () => {
 		// When
 		show();

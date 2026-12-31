@@ -1,6 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PanelBaseProvider, ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { SeasonPaperwork } from "./SeasonPaperwork";
 
 const api = vi.hoisted(() => ({
@@ -15,44 +14,32 @@ vi.mock("@/api/coachPhysical", async (original) => ({
 	...api,
 }));
 
-function show(base: "/admin" | "/treinador", readOnly: boolean) {
+function show() {
 	api.fetchEmd.mockResolvedValue({ applies: true, status: "TODO" });
 	api.fetchModelo2.mockResolvedValue({ applies: true, status: "PENDING" });
-	render(
-		<PanelBaseProvider base={base}>
-			<ReadOnlyProvider readOnly={readOnly}>
-				<SeasonPaperwork athleteId="a1" />
-			</ReadOnlyProvider>
-		</PanelBaseProvider>,
-	);
+	render(<SeasonPaperwork athleteId="a1" />);
 }
 
 describe("SeasonPaperwork", () => {
 	afterEach(cleanup);
 
-	it("lets the admin change the EMD and the Modelo 2", async () => {
-		show("/admin", false);
+	it("lets a coach of the athlete change the EMD and the Modelo 2", async () => {
+		api.fetchAvailability.mockResolvedValue({ allSeasons: true, canEdit: true });
+		show();
 		expect(await screen.findByRole("radio", { name: "Feito" })).toBeTruthy();
 		expect(await screen.findByRole("radio", { name: "Entregue" })).toBeTruthy();
-		expect(api.fetchAvailability).not.toHaveBeenCalled();
-	});
-
-	it("lets a coach of the athlete change them on the read-only record", async () => {
-		api.fetchAvailability.mockResolvedValue({ allSeasons: true, canEdit: true });
-		show("/treinador", true);
-		expect(await screen.findByRole("radio", { name: "Feito" })).toBeTruthy();
 	});
 
 	it("only shows them to a coach who may see but not change them", async () => {
 		api.fetchAvailability.mockResolvedValue({ allSeasons: true, canEdit: false });
-		show("/treinador", true);
+		show();
 		expect(await screen.findByRole("region", { name: "Exame médico-desportivo" })).toBeTruthy();
 		expect(screen.queryByRole("radio")).toBeNull();
 	});
 
 	it("shows nothing to a coach without the athlete's history", async () => {
 		api.fetchAvailability.mockResolvedValue({ allSeasons: false, canEdit: false });
-		show("/treinador", true);
+		show();
 		await vi.waitFor(() => expect(api.fetchAvailability).toHaveBeenCalled());
 		expect(screen.queryByRole("region")).toBeNull();
 		expect(api.fetchEmd).not.toHaveBeenCalled();

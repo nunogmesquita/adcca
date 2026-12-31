@@ -19,24 +19,17 @@ import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.AthletePaymentOverviewResponse
 import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.AthleteTeamResponse
-import pt.adcca.controller.dto.BulkDeleteRequest
-import pt.adcca.controller.dto.BulkDeleteResponse
-import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
-import pt.adcca.controller.dto.DeleteEnrollmentResponse
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.controller.dto.SetFeeOverrideRequest
-import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
+import pt.adcca.controller.dto.UpdateAthleteNotesRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
-import pt.adcca.error.Messages
 import pt.adcca.service.AdminEnrollmentService
 import pt.adcca.service.AthleteService
 import pt.adcca.service.AthleteTeamService
-import pt.adcca.service.BulkDeleter
 import pt.adcca.service.CoachScopeService
 import pt.adcca.service.FeeCalculationService
 import pt.adcca.service.SeasonService
 
-@Suppress("TooManyFunctions")
 @RestController
 @RequestMapping("/api/v1/admin")
 class AthleteController(
@@ -47,7 +40,6 @@ class AthleteController(
     private val adminEnrollmentService: AdminEnrollmentService,
     private val seasonService: SeasonService,
     private val athleteTeamService: AthleteTeamService,
-    private val bulkDeleter: BulkDeleter,
 ) {
 
     // --- Athletes ---
@@ -60,8 +52,8 @@ class AthleteController(
         val activeSeason = seasonService.getActiveSeason().name
         val targetSeason = season ?: activeSeason
         val athletes = athleteService.getAthletes(
-            includeArchived,
             targetSeason,
+            includeArchived,
             historical = targetSeason != activeSeason,
         )
         val scope = coachScopeService.currentScope() ?: return athletes
@@ -115,6 +107,14 @@ class AthleteController(
             request = request,
         )
     }
+
+    /** What the club writes for itself about an athlete, which only admins see. */
+    @PutMapping("/athletes/{id}/notes")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun updateAthleteNotes(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateAthleteNotesRequest,
+    ): AthleteDetailResponse = athleteService.updateNotes(id, request.notes)
 
     @PutMapping("/athletes/{id}/siblings/{siblingId}")
     @PreAuthorize("hasRole('ADMIN')")
@@ -191,45 +191,8 @@ class AthleteController(
         return adminEnrollmentService.getEnrollmentsBySeason(targetSeason)
     }
 
-    @PostMapping("/enrollments")
-    @ResponseStatus(HttpStatus.CREATED)
+    @GetMapping("/enrollments/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    fun createEnrollment(
-        @RequestParam(required = false) season: String?,
-        @Valid @RequestBody request: CreateAdminEnrollmentRequest,
-    ): EnrollmentSubmissionAdminResponse {
-        val targetSeason = season ?: seasonService.getActiveSeason().name
-        return adminEnrollmentService.createAdminEnrollment(
-            season = targetSeason,
-            request = request,
-        )
-    }
-
-    @PutMapping("/enrollments/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    fun updateEnrollment(
-        @PathVariable id: UUID,
-        @Valid @RequestBody request: UpdateAdminEnrollmentRequest,
-    ): EnrollmentSubmissionAdminResponse {
-        return adminEnrollmentService.updateAdminEnrollment(
-            submissionId = id,
-            request = request,
-        )
-    }
-
-    /** Deletes several submissions; each parent gets one email for the invoices this cancelled. */
-    @PostMapping("/enrollments/bulk-delete")
-    @PreAuthorize("hasRole('ADMIN')")
-    fun bulkDeleteEnrollments(@Valid @RequestBody request: BulkDeleteRequest): BulkDeleteResponse =
-        bulkDeleter.deleteAll(request.ids, adminEnrollmentService::deleteAdminEnrollment)
-
-    @DeleteMapping("/enrollments/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    fun deleteEnrollment(@PathVariable id: UUID): DeleteEnrollmentResponse {
-        adminEnrollmentService.deleteAdminEnrollment(id)
-        return DeleteEnrollmentResponse(
-            deleted = true,
-            message = Messages.DELETED_ENROLLMENT,
-        )
-    }
+    fun getEnrollment(@PathVariable id: UUID): EnrollmentSubmissionAdminResponse =
+        adminEnrollmentService.getEnrollment(id)
 }

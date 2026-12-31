@@ -93,6 +93,7 @@ export function AdminListPage({
 				titleAside={seasonSelector}
 				actions={headerActions}
 				crowdedActions={crowdedActions}
+				actionsSignature={menuActions?.map((action) => action.label).join("|")}
 				compact={isPhone}
 			/>
 			<div className={isPhone ? "mt-4" : "mt-6"}>

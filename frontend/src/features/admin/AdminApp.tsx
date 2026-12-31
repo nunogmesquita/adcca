@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import { AdminLayout } from "@/features/admin/layout/AdminLayout";
 import { lazyPage } from "@/utils/lazyPage";
 
@@ -32,7 +32,6 @@ const EvaluationsPage = lazyPage(
 	() => import("@/features/admin/certification/EvaluationsPage"),
 	"EvaluationsPage",
 );
-const ClubViewPage = lazyPage(() => import("@/features/admin/club/ClubViewPage"), "ClubViewPage");
 const CoachDetailPage = lazyPage(
 	() => import("@/features/admin/coaches/CoachDetailPage"),
 	"CoachDetailPage",
@@ -57,6 +56,10 @@ const CreateColoniasEnrollmentForm = lazyPage(
 const EnrollmentsPage = lazyPage(
 	() => import("@/features/admin/enrollments/EnrollmentsPage"),
 	"EnrollmentsPage",
+);
+const EnrollmentDetailPage = lazyPage(
+	() => import("@/features/admin/enrollments/EnrollmentDetailPage"),
+	"EnrollmentDetailPage",
 );
 const EquipmentOrderDetailPage = lazyPage(
 	() => import("@/features/admin/equipment/EquipmentOrderDetailPage"),
@@ -170,7 +173,7 @@ export function AdminApp() {
 				<Route path="equipa-tecnica" element={<CoachesPage />} />
 				<Route path="equipa-tecnica/:id" element={<CoachDetailPage />} />
 				<Route path="inscricoes" element={<EnrollmentsPage />} />
-				<Route path="inscricoes/:id" element={<EnrollmentsPage />} />
+				<Route path="inscricoes/:id" element={<EnrollmentDetailPage />} />
 				<Route path="atividades" element={<ActivitiesPage />} />
 				<Route path="atividades/:id" element={<ActivityDetailPage />} />
 				<Route path="noticias" element={<NewsPage />} />
@@ -185,7 +188,6 @@ export function AdminApp() {
 				<Route path="presencas" element={<AttendancePage />} />
 				<Route path="presencas/:teamId/:eventId" element={<TrainingAttendancePage />} />
 				<Route path="jogos" element={<AdminGamesPage />} />
-				<Route path="formacao" element={<ClubViewPage />} />
 				<Route path="certificacao" element={<CertificationPage />} />
 				<Route path="certificacao/equipas/:teamId/avaliacao" element={<EvaluationsPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />
@@ -209,6 +211,8 @@ export function AdminApp() {
 				<Route path="configuracoes" element={<SettingsPage />} />
 				<Route path="utilizadores" element={<UsersPage />} />
 				<Route path="perfil" element={<ProfilePage />} />
+				{/* A mistyped address, or the bookmark of a page that is gone, still opens the panel. */}
+				<Route path="*" element={<Navigate to="/admin" replace />} />
 			</Route>
 		</Routes>
 	);

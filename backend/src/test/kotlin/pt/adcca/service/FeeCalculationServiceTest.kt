@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
@@ -24,10 +25,12 @@ import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
+import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.SeasonRepository
 
 @ExtendWith(MockitoExtension::class)
 class FeeCalculationServiceTest {
@@ -47,7 +50,12 @@ class FeeCalculationServiceTest {
     @org.junit.jupiter.api.BeforeEach
     fun coachChildFollowsTheTestList() {
         monthlyFeeService = MonthlyFeeService(athleteRepository, enrollmentRepository, coachChildRule, feeSuspensionService)
-        feeCalculationService = FeeCalculationService(athleteRepository, enrollmentRepository, settingsService, monthlyFeeService)
+        feeCalculationService = FeeCalculationService(
+            athleteRepository, enrollmentRepository, settingsService, monthlyFeeService, seasonRepository,
+        )
+        val season = Season(name = "2026/2027", isActive = true)
+        lenient().`when`(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
+        lenient().`when`(seasonRepository.findAll()).thenReturn(listOf(season))
         lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
             .thenAnswer { coachChildParents.any { p -> p === it.arguments[0] } }
     }
@@ -63,6 +71,9 @@ class FeeCalculationServiceTest {
 
     @Mock
     private lateinit var feeSuspensionService: FeeSuspensionService
+
+    @Mock
+    private lateinit var seasonRepository: SeasonRepository
 
     private fun createSettings(
         siblingDiscount: BigDecimal = BigDecimal("10.00"),
@@ -132,8 +143,11 @@ class FeeCalculationServiceTest {
         status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
     ): Enrollment {
         if (isCoachChild) coachChildParents.add(parent)
-        // A sibling is derived from the athlete's links, not stored on the submission.
-        if (hasSibling) athlete.siblings.add(createAthlete(parent))
+        // A sibling is derived from the athlete's links and their place in the season, not stored on the submission.
+        if (hasSibling) {
+            athlete.siblings.add(createAthlete(parent))
+            lenient().`when`(enrollmentRepository.existsLiveInSeason(any(), any())).thenReturn(true)
+        }
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = parent,

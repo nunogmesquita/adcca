@@ -91,7 +91,8 @@ export function Icon({
 			}}
 			{...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
 		>
-			{name}
+			{/* A box of its own: the underline of a link stops at it, and runs under the words only. */}
+			<span className="inline-block">{name}</span>
 		</span>
 	);
 }

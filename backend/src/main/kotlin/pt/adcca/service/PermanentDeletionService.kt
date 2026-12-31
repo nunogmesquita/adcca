@@ -111,9 +111,12 @@ class PermanentDeletionService(
         certificationFiles.forgetAthlete(athleteId)
         jdbc.update("DELETE FROM coach_children WHERE athlete_id = ?", athleteId)
         jdbc.update("DELETE FROM athlete_co_guardians WHERE athlete_id = ?", athleteId)
-        // The change log and the submission copies hold the child's data as it was typed.
+        // The change log and the submissions hold the child's data, and words about them, as typed.
         jdbc.update("DELETE FROM parent_change_log WHERE athlete_id = ?", athleteId)
-        jdbc.update("UPDATE enrollment_submissions SET snapshot = NULL WHERE athlete_id = ?", athleteId)
+        jdbc.update(
+            "UPDATE enrollment_submissions SET snapshot = NULL, observations = NULL WHERE athlete_id = ?",
+            athleteId,
+        )
         jdbc.update(
             "DELETE FROM duplicate_review WHERE new_athlete_id = ? OR matched_athlete_id = ?",
             athleteId,
@@ -151,6 +154,7 @@ class PermanentDeletionService(
         athlete.height = null
         athlete.weight = null
         athlete.feeOverrideNote = null
+        athlete.notes = null
         athlete.imageConsent = null
         athlete.ccRenewalRequestedAt = null
         athlete.siblings.clear()
@@ -160,17 +164,8 @@ class PermanentDeletionService(
         // Health data has no reason to outlive the athlete.
         HEALTH_TABLES.forEach { jdbc.update("DELETE FROM $it WHERE athlete_id = ?", athleteId) }
         jdbc.update("DELETE FROM athlete_siblings WHERE sibling_id = ?", athleteId)
-        // Copies of the name on purchases that were never invoiced; invoiced ones are records.
-        jdbc.update(
-            "UPDATE colonias_enrollments SET child_name = ? WHERE athlete_id = ? AND status <> 'INVOICED'",
-            ERASED_ATHLETE_NAME,
-            athleteId,
-        )
-        jdbc.update(
-            "UPDATE ferias_desportivas_enrollments SET child_name = ? WHERE athlete_id = ? AND status <> 'INVOICED'",
-            ERASED_ATHLETE_NAME,
-            athleteId,
-        )
+        eraseCampSignUps("athlete_id = ?", athleteId)
+        // A copy of the name on purchases that were never invoiced; invoiced ones are records.
         jdbc.update(
             "UPDATE equipment_orders SET recipient_name = ? WHERE athlete_id = ? AND payment_status = 'NOT_INVOICED'",
             ERASED_ATHLETE_NAME,
@@ -191,20 +186,30 @@ class PermanentDeletionService(
         parent.whatsAppConsent = false
         parent.anonymizedAt = Instant.now()
         parentRepository.saveAndFlush(parent)
-        // Camp children who were never athletes only exist as a copied name.
-        listOf("colonias_enrollments", "ferias_desportivas_enrollments").forEach { table ->
-            jdbc.update(
-                "UPDATE $table SET child_name = ? WHERE parent_id = ? AND athlete_id IS NULL AND status <> 'INVOICED'",
-                ERASED_ATHLETE_NAME,
-                parentId,
-            )
-        }
+        // Camp children who were never athletes only exist in their sign-ups.
+        eraseCampSignUps("athlete_id IS NULL AND parent_id = ?", parentId)
         jdbc.update(
             "UPDATE equipment_orders SET recipient_name = ? WHERE parent_id = ? AND athlete_id IS NULL " +
                 "AND payment_status = 'NOT_INVOICED'",
             ERASED_PARENT_NAME,
             parentId,
         )
+    }
+
+    /**
+     * The camp sign-ups [whose] picks with [id] hold a copy of the child's data. Of it only the birth year
+     * stays, and the name on the ones already invoiced, which are records.
+     */
+    private fun eraseCampSignUps(whose: String, id: UUID) {
+        CAMP_SIGN_UPS.forEach { (table, ownColumn) ->
+            jdbc.update(
+                "UPDATE $table SET observations = NULL, $ownColumn = NULL, " +
+                    "child_birth_date = make_date(EXTRACT(YEAR FROM child_birth_date)::int, 1, 1), " +
+                    "child_name = CASE WHEN status = 'INVOICED' THEN child_name ELSE ? END WHERE $whose",
+                ERASED_ATHLETE_NAME,
+                id,
+            )
+        }
     }
 
     /** Other athletes' guardian-change entries name this parent; keep the entry, drop the name. */
@@ -259,6 +264,12 @@ class PermanentDeletionService(
             "ferias_desportivas_enrollments",
             "colonias_enrollments",
             "equipment_orders",
+        )
+
+        /** The camps' sign-ups, each with the column about the child that only it has. */
+        private val CAMP_SIGN_UPS = mapOf(
+            "colonias_enrollments" to "school_year",
+            "ferias_desportivas_enrollments" to "child_nif",
         )
 
         private val HEALTH_TABLES = listOf(

@@ -1,5 +1,5 @@
 import type { AthleteData, AthleteParent } from "@/api/athletes";
-import type { AthleteAdmin } from "@/api/enrollments";
+import type { SentAthlete } from "@/api/enrollments";
 import type { SaveParentRequest } from "@/api/parents";
 import {
 	type IdDocumentDraft,
@@ -75,9 +75,7 @@ export const EMPTY_GUARDIAN: GuardianValues = {
 };
 
 /** The saved athlete as the form's values. */
-export function athleteValues(
-	saved: Omit<AthleteAdmin, "id"> & Pick<AthleteValues, "isEducatorChild">,
-): AthleteValues {
+export function athleteValues(saved: SentAthlete): AthleteValues {
 	return {
 		name: saved.name,
 		birthDate: saved.birthDate,

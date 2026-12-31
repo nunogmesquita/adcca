@@ -42,8 +42,8 @@ class ParentController(
         val activeSeason = seasonService.getActiveSeason().name
         val targetSeason = season ?: activeSeason
         val parents = parentService.getParents(
-            includeDeleted,
             targetSeason,
+            includeDeleted,
             historical = targetSeason != activeSeason,
             campOnly = campOnly,
         )

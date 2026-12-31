@@ -1,5 +1,4 @@
-import { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useMemo } from "react";
 import {
 	bulkDeleteEquipmentOrders,
 	bulkUpdateEquipmentOrders,
@@ -7,11 +6,9 @@ import {
 	sendEquipmentPickupEmailsBulk,
 } from "@/api/equipment";
 import type { ExportColumn } from "@/components/table/ExportDialog";
-import { Button } from "@/components/ui";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { statusLabel } from "@/components/ui/status";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
-import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { AdminListState } from "@/features/admin/shared/AdminListState";
 import { AdminListTable } from "@/features/admin/shared/AdminListTable";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
@@ -19,25 +16,22 @@ import { useSeasonalAdminList } from "@/features/admin/shared/useSeasonalAdminLi
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { CreateEquipmentOrderForm } from "./CreateEquipmentOrderForm";
-import { EquipmentConfigDialog } from "./EquipmentConfigDialog";
-import { EquipmentExportDialog } from "./EquipmentExportDialog";
-import { EquipmentTabs } from "./EquipmentTabs";
+import { EquipmentListPage } from "./EquipmentListPage";
 import {
 	type EquipmentOrderSortField,
 	equipmentOrdersConfig,
 	renderEquipmentOrderCell,
 } from "./equipmentOrders.config";
+import { clubOrderExport } from "./orderExport";
 import { recipientOf } from "./orderLists";
 import { useOrderBulkActions } from "./useOrderBulkActions";
 
+/** The orders of athletes and coaches, billed with the month. */
 export function EquipmentOrdersPage() {
-	const navigate = useNavigate();
 	const list = useSeasonalAdminList<EquipmentOrderResponse, EquipmentOrderSortField>(
 		equipmentOrdersConfig,
 		"equipamentos",
 	);
-	const [showCreateForm, setShowCreateForm] = useState(false);
 	const bulk = useBulkDelete({
 		removeMany: bulkDeleteEquipmentOrders,
 		labelOf: (id) => {
@@ -46,12 +40,6 @@ export function EquipmentOrdersPage() {
 		},
 		refresh: list.refresh,
 	});
-
-	const [showExportDialog, setShowExportDialog] = useState(false);
-	// The notification bell links here to put a kit right.
-	const [searchParams, setSearchParams] = useSearchParams();
-	const configTab = searchParams.get("config") === "kits" ? "kits" : null;
-	const [showConfigDialog, setShowConfigDialog] = useState(configTab !== null);
 
 	// Detailed export: one row per order with expanded item detail columns
 	const detailedExportColumns: ExportColumn[] = useMemo(
@@ -89,57 +77,19 @@ export function EquipmentOrdersPage() {
 		});
 	}, [list.sorted]);
 
+	const orderExport = useMemo(() => clubOrderExport(list.filtered), [list.filtered]);
 	const orderActions = useOrderBulkActions({
 		updateStatus: (ids, status) => bulkUpdateEquipmentOrders({ ids, status }),
 		sendPickupEmails: sendEquipmentPickupEmailsBulk,
 		refresh: list.refresh,
 	});
 
-	if (showCreateForm) {
-		return (
-			<CreateEquipmentOrderForm
-				onSave={(id) => {
-					setShowCreateForm(false);
-					navigate(`/admin/equipamentos/${id}`);
-				}}
-				onCancel={() => setShowCreateForm(false)}
-			/>
-		);
-	}
-
 	return (
-		<AdminListPage
-			title={t("admin.equipment.title")}
+		<EquipmentListPage
 			subtitle={t("admin.equipment.subtitle")}
-			createLabel={t("admin.equipment.createLabel")}
-			onCreate={() => setShowCreateForm(true)}
 			seasonSelector={<SeasonSelector season={list.season} />}
-			menuActions={[
-				{
-					key: "config",
-					label: t("admin.equipment.configBtn"),
-					icon: "settings",
-					onSelect: () => setShowConfigDialog(true),
-				},
-				{
-					key: "export",
-					label: t("admin.equipment.exportAdvanced"),
-					icon: "download",
-					onSelect: () => setShowExportDialog(true),
-				},
-			]}
-			actions={
-				<>
-					<Button variant="outline" onClick={() => setShowConfigDialog(true)}>
-						{t("admin.equipment.configBtn")}
-					</Button>
-					<Button variant="outline" onClick={() => setShowExportDialog(true)}>
-						{t("admin.equipment.exportAdvanced")}
-					</Button>
-				</>
-			}
+			orderExport={orderExport}
 		>
-			<EquipmentTabs />
 			<AdminListState list={list} emptyMessage={t("admin.equipment.emptyState")} className="mt-6">
 				<AdminFilterBar list={list} />
 
@@ -159,19 +109,6 @@ export function EquipmentOrdersPage() {
 				{bulk.resultDialog}
 				{orderActions.dialog}
 			</AdminListState>
-			<EquipmentExportDialog
-				open={showExportDialog}
-				onClose={() => setShowExportDialog(false)}
-				orders={list.filtered}
-			/>
-			<EquipmentConfigDialog
-				open={showConfigDialog}
-				initialTab={configTab ?? "items"}
-				onClose={() => {
-					setShowConfigDialog(false);
-					if (configTab) setSearchParams({}, { replace: true });
-				}}
-			/>
-		</AdminListPage>
+		</EquipmentListPage>
 	);
 }

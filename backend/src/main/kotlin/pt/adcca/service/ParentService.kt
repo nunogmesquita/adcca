@@ -21,15 +21,15 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
-import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.Parent
 import pt.adcca.model.ParentChangeActor
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.AthleteCoGuardianRepository
 import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.findActiveName
 import pt.adcca.service.cc.CcExpiryService
 import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
@@ -39,7 +39,6 @@ import pt.adcca.service.identity.setIdDocument
 class ParentService(
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
-    private val enrollmentRepository: EnrollmentRepository,
     private val monthlyFeeService: MonthlyFeeService,
     private val coachChildRule: CoachChildRule,
     private val settingsService: SettingsService,
@@ -48,6 +47,7 @@ class ParentService(
     private val familyChangeLog: FamilyChangeLogService,
     private val coGuardianRepository: AthleteCoGuardianRepository,
     private val ccExpiryService: CcExpiryService,
+    private val seasonRepository: SeasonRepository,
     private val clock: Clock,
 ) {
 
@@ -92,6 +92,12 @@ class ParentService(
         return parentRepository.save(existing)
     }
 
+    /** Holds the family's record until the transaction ends, so changes to it run one after the other. */
+    @Transactional
+    fun lockFamily(parentId: UUID) {
+        parentRepository.lockById(parentId)
+    }
+
     @Transactional(readOnly = true)
     fun searchParents(query: String, includeDeleted: Boolean = false): List<ParentSearchResponse> {
         if (query.isBlank() || query.length < 2) return emptyList()
@@ -126,24 +132,25 @@ class ParentService(
         }
     }
 
+    /**
+     * The parents of [season], each with what their current athletes pay in it. As in the athletes list
+     * ([AthleteService.getAthletes]), any season but the active one is history ([historical]).
+     */
     @Transactional(readOnly = true)
     fun getParents(
+        season: String,
         includeDeleted: Boolean = false,
-        season: String? = null,
         historical: Boolean = false,
         campOnly: Boolean = false,
     ): List<ParentListResponse> {
         val campOnlyIds = parentRepository.findCampOnlyIds().toSet()
         // Camp-only EEs are listed on their own (the "Só campos de férias" filter), not with the club's.
         val all = when {
-            // The active season lists every current parent, with an enrollment in it yet or not.
-            season != null && !historical && includeDeleted ->
-                (parentRepository.findAllActive() + parentRepository.findAllBySeason(season))
-                    .distinctBy { it.id }.sortedBy { it.name }
-            season != null && !historical -> parentRepository.findAllActive()
-            season != null && includeDeleted -> parentRepository.findAllBySeason(season)
-            season != null -> parentRepository.findActiveBySeason(season)
-            includeDeleted -> parentRepository.findAllIncludingDeleted()
+            historical && includeDeleted -> parentRepository.findAllBySeason(season)
+            historical -> parentRepository.findActiveBySeason(season)
+            // The active season lists every current parent, with an enrollment in it yet or not, and with
+            // the archived ones, all of them: one whose last athlete changed guardian has no sign-up in it.
+            includeDeleted -> parentRepository.findAllNotErased()
             else -> parentRepository.findAllActive()
         }
         val parents = all.filter { (it.id in campOnlyIds) == campOnly }
@@ -158,7 +165,7 @@ class ParentService(
                 null
             } else {
                 val total = parentAthletes.sumOf { athlete ->
-                    monthlyFeeService.standardFee(athlete, settings).total
+                    monthlyFeeService.standardFee(athlete, season, settings).total
                 }
                 if (total.compareTo(BigDecimal.ZERO) == 0) null else total
             }
@@ -283,10 +290,11 @@ class ParentService(
         val (active, archived) = athleteRepository.findByParentId(parent.id!!).partition { it.deletedAt == null }
 
         val settings = settingsService.getSettings()
+        val season = seasonRepository.findActiveName()
 
         val photos = documentService.getPhotoUrls(EntityType.ATHLETE, (active + archived).mapNotNull { it.id })
         val athleteResponses = active.map { athlete ->
-            mapAthleteToDetailResponse(athlete = athlete, settings = settings).copy(photoUrl = photos[athlete.id])
+            mapAthleteToDetailResponse(athlete, season, settings).copy(photoUrl = photos[athlete.id])
         }
 
         return ParentDetailResponse(
@@ -303,9 +311,9 @@ class ParentService(
             isCoachChild = coachChildRule.applies(parent),
             athletes = athleteResponses,
             archivedAthletes = archived.map {
-                mapAthleteToDetailResponse(athlete = it, settings = settings).copy(photoUrl = photos[it.id])
+                mapAthleteToDetailResponse(it, season, settings).copy(photoUrl = photos[it.id])
             },
-            coGuardedAthletes = coGuardedAthletes(parent.id!!),
+            coGuardedAthletes = coGuardedAthletes(parent.id!!, season),
             documents = mapParentDocuments(parent.id!!),
             createdAt = parent.createdAt.toString(),
             deletedAt = parent.deletedAt?.toString(),
@@ -313,8 +321,8 @@ class ParentService(
         )
     }
 
-    /** The current athletes [parentId] co-guards, each with their main guardian. */
-    private fun coGuardedAthletes(parentId: UUID): List<CoGuardedAthleteResponse> {
+    /** The current athletes [parentId] co-guards, each with their sports in [season] and their main guardian. */
+    private fun coGuardedAthletes(parentId: UUID, season: String?): List<CoGuardedAthleteResponse> {
         val athletes = coGuardianRepository.findByParentId(parentId).map { it.athlete }
             .filter { it.deletedAt == null }
             .sortedBy { it.name }
@@ -323,8 +331,7 @@ class ParentService(
             CoGuardedAthleteResponse(
                 id = athlete.id.toString(),
                 name = athlete.name,
-                activeSports = enrollmentRepository.findByAthleteIdIn(listOf(athlete.id!!))
-                    .filter { it.status == EnrollmentStatus.ACTIVE }
+                activeSports = monthlyFeeService.activeEnrollments(athlete, season)
                     .map { it.activity.sport }
                     .distinct(),
                 mainGuardianId = athlete.parent.id.toString(),
@@ -336,10 +343,11 @@ class ParentService(
 
     private fun mapAthleteToDetailResponse(
         athlete: Athlete,
+        season: String?,
         settings: AssociationSettings,
     ): ParentAthleteResponse {
-        // The athlete's active enrollments, as the invoice bills them, whichever submission they came from.
-        val fee = monthlyFeeService.standardFee(athlete, settings)
+        // The active season's enrollments, as its invoices bill them, whichever submission they came from.
+        val fee = monthlyFeeService.standardFee(athlete, season, settings)
         val activeSports = fee.activities.map { it.enrollment.activity.sport }.distinct()
 
         val hasAthleteOverride = athlete.feeOverrideAmount != null

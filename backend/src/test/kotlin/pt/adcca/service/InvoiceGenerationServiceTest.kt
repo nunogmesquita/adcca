@@ -141,7 +141,7 @@ class InvoiceGenerationServiceTest {
         whenever(settingsService.getSettings()).thenReturn(AssociationSettings())
         doReturn(
             DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),
-        ).whenever(monthlyFeeService).resolveDiscountContext(any(), any())
+        ).whenever(monthlyFeeService).resolveDiscountContext(any(), any(), any())
         whenever(equipmentOrderService.listBillable(parent.id!!, month)).thenReturn(emptyList())
         whenever(coloniasEnrollmentService.listByParent(parent.id!!)).thenReturn(emptyList())
         whenever(parentCreditService.applyToInvoice(eq(parent.id!!), any(), any())).thenReturn(BigDecimal.ZERO)
@@ -678,7 +678,7 @@ class InvoiceGenerationServiceTest {
         whenever(settingsService.getSettings()).thenReturn(AssociationSettings())
         doReturn(
             DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),
-        ).whenever(monthlyFeeService).resolveDiscountContext(any(), any())
+        ).whenever(monthlyFeeService).resolveDiscountContext(any(), any(), any())
         whenever(parentCreditService.applyToInvoice(eq(parent.id!!), any(), any())).thenReturn(BigDecimal.ZERO)
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
         // Mid-month (HALF) join in October: 30 -> 15 monthly + 15 insurance + 10 enrollment = 40.
@@ -724,7 +724,7 @@ class InvoiceGenerationServiceTest {
         whenever(settingsService.getSettings()).thenReturn(AssociationSettings())
         doReturn(
             DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),
-        ).whenever(monthlyFeeService).resolveDiscountContext(any(), any())
+        ).whenever(monthlyFeeService).resolveDiscountContext(any(), any(), any())
         whenever(parentCreditService.applyToInvoice(eq(parent.id!!), any(), any())).thenReturn(BigDecimal.ZERO)
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
         doReturn(FeeBreakdownResponse(
@@ -801,7 +801,7 @@ class InvoiceGenerationServiceTest {
         whenever(settingsService.getSettings()).thenReturn(AssociationSettings())
         doReturn(
             DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),
-        ).whenever(monthlyFeeService).resolveDiscountContext(any(), any())
+        ).whenever(monthlyFeeService).resolveDiscountContext(any(), any(), any())
         whenever(parentCreditService.applyToInvoice(any(), any(), any())).thenReturn(BigDecimal.ZERO)
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
         doReturn(FeeBreakdownResponse(

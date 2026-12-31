@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AthleteParent } from "@/api/athletes";
-import type { AthleteAdmin } from "@/api/enrollments";
+import type { SentAthlete } from "@/api/enrollments";
 import { validationMessages } from "@/utils/validation";
 import {
 	type AthleteValues,
@@ -17,8 +17,7 @@ import {
 
 const PROBLEM = validationMessages.formHasErrors;
 
-const savedAthlete: AthleteAdmin & { isEducatorChild: boolean } = {
-	id: "a-1",
+const savedAthlete: SentAthlete & { isEducatorChild: boolean } = {
 	name: "Ana Costa",
 	birthDate: "2016-03-04",
 	gender: "F",
@@ -54,10 +53,9 @@ const guardian: GuardianValues = guardianValues(savedGuardian);
 
 describe("the request of what a form was given", () => {
 	it("is the record it came from", () => {
-		const { id: _athleteId, ...athleteOnFile } = savedAthlete;
 		const { id: _guardianId, ...guardianOnFile } = savedGuardian;
 
-		expect(athleteRequest(athlete)).toEqual(athleteOnFile);
+		expect(athleteRequest(athlete)).toEqual(savedAthlete);
 		expect(guardianRequest(guardian)).toEqual(guardianOnFile);
 	});
 

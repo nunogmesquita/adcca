@@ -79,6 +79,10 @@ export interface AthleteEnrollmentHistoryEntry {
 	selections: AthleteEnrollmentSelection[];
 	isCoachChild: boolean;
 	createdAt: string;
+	/** What the parent wrote with it; a coach never gets it. */
+	observations: string | null;
+	/** Made by the club, on the athlete's page: no parent sent it. */
+	byClub: boolean;
 }
 
 export interface AthleteDocument {
@@ -137,6 +141,8 @@ export interface AthleteDetail {
 	anonymizedAt?: string | null;
 	/** The guardian's image answer on the latest enrolment; null when never answered. */
 	imageConsent?: boolean | null;
+	/** What the club writes for itself; only admins get it. */
+	notes?: string | null;
 }
 
 /** What a form says about an athlete; what is left out is blank. */
@@ -237,6 +243,14 @@ export async function updateAthlete(
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${id}`, {
 		method: "PUT",
 		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+export async function updateAthleteNotes(id: string, notes: string): Promise<AthleteDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${id}/notes`, {
+		method: "PUT",
+		body: JSON.stringify({ notes }),
 	});
 	return response.json();
 }

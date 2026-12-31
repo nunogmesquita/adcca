@@ -4,7 +4,7 @@ import { Button, EmptyState, LoadError, LoadingState } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { addDays, lisbonParts, startOfWeek } from "@/features/coach/calendar/calendarDates";
 import { scoreLine } from "@/features/coach/calendar/gameForm";
-import { ClubCrest } from "@/features/games/components/ClubCrest";
+import { Matchup } from "@/features/games/components/Matchup";
 import { useAction } from "@/hooks/useAction";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
@@ -63,7 +63,7 @@ export function WeekGames({ season }: { readonly season: string }) {
 
 	return (
 		<section className="space-y-4">
-			<div className="flex flex-wrap items-center justify-between gap-3">
+			<div className="flex flex-wrap items-center gap-x-2 gap-y-3">
 				<div className="flex items-center gap-2">
 					{arrow(
 						t("games.admin.week.previous"),
@@ -80,18 +80,14 @@ export function WeekGames({ season }: { readonly season: string }) {
 						"M9 5l7 7-7 7",
 						weeks !== null && week >= weeks.last,
 					)}
-					{inSeason && (
-						<Button
-							variant="outline"
-							disabled={week === thisWeek}
-							onClick={() => setWeek(thisWeek)}
-						>
-							{t("games.admin.week.current")}
-						</Button>
-					)}
 				</div>
+				{inSeason && (
+					<Button variant="outline" disabled={week === thisWeek} onClick={() => setWeek(thisWeek)}>
+						{t("games.admin.week.current")}
+					</Button>
+				)}
 				{missing > 0 && (
-					<span className="text-sm text-text-light">
+					<span className="ml-auto text-sm text-text-light">
 						{missing === 1
 							? t("games.admin.week.missingOne")
 							: t("games.admin.week.missing", { count: missing })}
@@ -109,7 +105,7 @@ export function WeekGames({ season }: { readonly season: string }) {
 				<EmptyState message={t("games.admin.week.empty")} />
 			)}
 			{list.length > 0 && (
-				<ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+				<ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface md:grid md:grid-cols-[7rem_minmax(0,1fr)_minmax(0,1.3fr)_auto_auto] md:gap-x-4">
 					{list.map((game) => (
 						<WeekRow
 							key={game.event.id}
@@ -185,7 +181,9 @@ function WeekRow({ game, missing, onEdit, onSaved }: WeekRowProps) {
 	);
 
 	return (
-		<li className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 px-4 py-3 md:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1.3fr)_auto_auto]">
+		// On a phone the score has a line of its own, which it fills, and Editar goes beside the team.
+		// On wider screens the row sits on the list's columns (subgrid), so every sport lines up.
+		<li className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 md:col-span-full md:grid-cols-subgrid">
 			<span className="text-sm">
 				<strong className="block first-letter:uppercase">
 					{dayTitle(when.date).split(",")[0]}
@@ -195,19 +193,14 @@ function WeekRow({ game, missing, onEdit, onSaved }: WeekRowProps) {
 			<span className="text-sm font-semibold text-on-surface">
 				{game.sport}, {game.teamName}
 			</span>
-			<span className="col-span-2 flex flex-wrap items-center gap-2 text-sm md:col-span-1">
-				<ClubCrest
-					name={details.opponent}
-					initials={details.opponentInitials}
-					crestUrl={details.opponentCrestUrl}
-				/>
-				{homeName} vs {awayName}
+			<span className="col-span-full flex flex-wrap items-center gap-2 text-sm md:col-span-1">
+				<Matchup game={details} />
 				{details.status !== "SCHEDULED" && (
 					<Badge variant="amber">{t(`games.status.${details.status}`)}</Badge>
 				)}
 				{missing && <Badge variant="amber">{t("games.admin.week.missingResult")}</Badge>}
 			</span>
-			<span className="flex items-center gap-2">
+			<span className="col-span-full flex items-center gap-2 md:col-span-1">
 				{volleyball ? (
 					<Button size="sm" variant="outline" onClick={onEdit}>
 						{scoreLine(details) ?? t("games.admin.week.sets")}
@@ -232,7 +225,13 @@ function WeekRow({ game, missing, onEdit, onSaved }: WeekRowProps) {
 					</>
 				)}
 			</span>
-			<Button size="sm" variant="outline" aria-label={t("games.admin.week.edit")} onClick={onEdit}>
+			<Button
+				size="sm"
+				variant="outline"
+				aria-label={t("games.admin.week.edit")}
+				className="col-start-3 row-start-1 md:col-start-auto md:row-start-auto"
+				onClick={onEdit}
+			>
 				{t("common.edit")}
 			</Button>
 			{score.error && (

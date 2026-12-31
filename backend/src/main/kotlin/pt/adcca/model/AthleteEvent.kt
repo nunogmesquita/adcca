@@ -10,7 +10,7 @@ import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 
 /**
- * One entry in an athlete's lifecycle history. [athleteId] is a plain column, not a relation, so the
+ * One entry in an athlete's history. [athleteId] is a plain column, not a relation, so the
  * HARD_DELETED entry survives the athlete row.
  */
 @Entity
@@ -43,4 +43,9 @@ enum class AthleteEventType {
     PARENT_CHANGED,
     ANONYMIZED,
     HARD_DELETED,
+    ACTIVITY_ADDED,
+
+    /** To another activity, or only its teams. */
+    ACTIVITY_CHANGED,
+    ACTIVITY_REMOVED,
 }

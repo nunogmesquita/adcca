@@ -66,6 +66,7 @@ export function FilterBar({
 			return SEARCH_MIN + GAP + CLEAR_BUTTON + GAP + trailingWidth + EDGES;
 		},
 		actionsRef: filtersRef,
+		signature: String(filterCount),
 	});
 	const folded = isPhone || (filterCount > 0 && !fits);
 

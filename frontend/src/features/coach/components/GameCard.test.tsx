@@ -22,11 +22,17 @@ describe("GameCard", () => {
 	it("shows the day and Lisbon time, the opponent, where and the competition", () => {
 		show(game());
 		expect(screen.getByText(/sábado, 17 de outubro · 10:00/)).toBeInTheDocument();
-		expect(screen.getByText("Iniciados A vs Académico")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: /Iniciados A vs Académico/ })).toBeInTheDocument();
 		expect(screen.getByText("Casa")).toBeInTheDocument();
 		expect(screen.getByText("Distrital")).toBeInTheDocument();
 		expect(screen.getByText("J3")).toBeInTheDocument();
 		expect(screen.getByRole("link")).toHaveAttribute("href", "/jogo/g1");
+	});
+
+	it("shows our crest beside our team, not only the opponent's", () => {
+		show(game({ homeAway: "AWAY" }));
+		const ours = screen.getByText("Iniciados A").previousElementSibling;
+		expect(ours?.querySelector("img")?.getAttribute("src")).toContain("logo-adcca");
 	});
 
 	it("says there is no result yet", () => {
@@ -36,7 +42,7 @@ describe("GameCard", () => {
 
 	it("shows the score with the home side first, and marks friendlies", () => {
 		show(game({ homeAway: "AWAY", official: false }, { goalsFor: 4, goalsAgainst: 2 }));
-		expect(screen.getByText("Académico vs Iniciados A")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: /Académico vs Iniciados A/ })).toBeInTheDocument();
 		expect(screen.getByText("2 – 4")).toBeInTheDocument();
 		expect(screen.getByText("Fora")).toBeInTheDocument();
 		expect(screen.getByText("Amigável")).toBeInTheDocument();

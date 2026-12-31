@@ -148,13 +148,12 @@ class InvoiceSchedulerTest {
         whenever(invoiceRepository.findLiveRegular(draft.id!!, "2026-10")).thenReturn(draftInvoice)
         whenever(invoiceGenerationService.generateForParent(missing.id!!, "2026-10")).thenReturn(newInvoice)
 
-        val result = scheduler.runForDate(LocalDate.of(2026, 10, 15))
+        scheduler.runForDate(LocalDate.of(2026, 10, 15))
 
         verify(invoiceGenerationService, never()).generateForParent(sent.id!!, "2026-10")
         verify(invoiceDeliveryService, never()).deliver(sentInvoice)
         verify(invoiceDeliveryService).deliver(newInvoice)
         verify(invoiceDeliveryService).deliverById(draftInvoice.id!!)
-        assertEquals(2, result!!.generated)
     }
 
     private fun completionLinesDuring(block: () -> Unit): Int {

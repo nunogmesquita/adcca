@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { gameEvent } from "@/features/coach/calendar/gameFixtures";
 import { SeasonGames } from "./SeasonGames";
 
 const api = vi.hoisted(() => ({ fetchGameTeams: vi.fn(), fetchTeamGames: vi.fn() }));
@@ -17,6 +18,17 @@ describe("SeasonGames", () => {
 		render(<SeasonGames season="2026/2027" teamId="t1" onTeam={() => {}} />);
 
 		expect(await screen.findByText("Ainda sem jogos nesta época.")).toBeInTheDocument();
+	});
+
+	it("writes each game home side first, with both crests beside their teams", async () => {
+		const event = gameEvent({ homeAway: "HOME", opponent: "GD Vilar", opponentInitials: "GV" });
+		api.fetchTeamGames.mockResolvedValue([{ teamId: "t1", event }]);
+		render(<SeasonGames season="2026/2027" teamId="t1" onTeam={() => {}} />);
+
+		const row = await screen.findByRole("button", { name: /ADCCA vs GD Vilar/ });
+		const ours = within(row).getByText("ADCCA").previousElementSibling;
+		expect(ours?.querySelector("img")?.getAttribute("src")).toContain("logo-adcca");
+		expect(within(row).getByText("GD Vilar").previousElementSibling).toHaveTextContent("GV");
 	});
 
 	it("offers to try again when the games can't be loaded", async () => {

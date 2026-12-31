@@ -3,18 +3,16 @@ import { type AthleteAvailability, fetchAvailability, saveInjured } from "@/api/
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { DetailSection } from "@/components/ui/DetailSection";
-import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { useAction } from "@/hooks/useAction";
 import { t } from "@/i18n";
 import { type InjuredDraft, injuredChanged, injuredDraft, injuredInput } from "../physical/injured";
 import { InjuredFields } from "./InjuredFields";
 
 /**
- * On the athlete record: whether they are injured and how many trainings they attended. The coaches
- * of their squad change it; the admin and other coaches read what they may see.
+ * On the coach's athlete record: whether they are injured and how many trainings they attended. The
+ * coaches of their squad change it; other coaches read what they may see.
  */
 export function AvailabilityPanel({ athleteId }: Readonly<{ athleteId: string }>) {
-	const coach = usePanelBase() === "/treinador";
 	const [availability, setAvailability] = useState<AthleteAvailability | null>(null);
 	const [draft, setDraft] = useState<InjuredDraft>(injuredDraft(null));
 	const [saved, setSaved] = useState(false);
@@ -39,7 +37,7 @@ export function AvailabilityPanel({ athleteId }: Readonly<{ athleteId: string }>
 
 	if (!availability) return null;
 
-	const canEdit = coach && availability.canEdit && availability.allSeasons;
+	const canEdit = availability.canEdit && availability.allSeasons;
 	const save = () =>
 		saving.run(async () => {
 			show(await saveInjured(athleteId, injuredInput(draft)));

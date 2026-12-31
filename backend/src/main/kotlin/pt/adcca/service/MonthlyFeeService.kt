@@ -79,50 +79,66 @@ class MonthlyFeeService(
         return ActivityCharge(amount = beforeDiscount, discount = beforeDiscount.subtract(fee))
     }
 
-    /** The athlete's normal monthly fee across their active activities (see the overload below). */
-    fun standardFee(athlete: Athlete, settings: AssociationSettings): StandardFee =
-        standardFee(athlete, activeEnrollments(athlete), settings)
+    /** The athlete's normal monthly fee in [season] (see the overload below); none before any season is active. */
+    fun standardFee(athlete: Athlete, season: String?, settings: AssociationSettings): StandardFee =
+        standardFee(athlete, activeEnrollments(athlete, season), settings)
+
+    /** The same in each season the athlete has an activity in, by season: one is never added to another. */
+    fun standardFees(athlete: Athlete, settings: AssociationSettings): Map<String, StandardFee> =
+        activeEnrollments(athlete).groupBy { it.activity.season }
+            .mapValues { (_, enrollments) -> standardFee(athlete, enrollments, settings) }
 
     /**
-     * What a full month costs the athlete across [enrollments], as the screens show it: no proration
-     * and no suspensions, which only the invoice applies. [context] is who the discounts go to; it
-     * defaults to the athlete's own.
+     * What a full month costs the athlete across [enrollments], all of one season, as the screens show
+     * it: no proration and no suspensions, which only the invoice applies. [context] is who the discounts
+     * go to; it defaults to the athlete's own.
      */
     fun standardFee(
         athlete: Athlete,
         enrollments: List<Enrollment>,
         settings: AssociationSettings,
-        context: DiscountContext = resolveDiscountContext(athlete, enrollments),
-    ): StandardFee = StandardFee(
-        athleteFixedFee = athlete.feeOverrideAmount,
-        activities = enrollments.map { enrollment ->
-            ActivityFee(
-                enrollment,
-                computeFeeBreakdown(
-                    enrollment = enrollment,
-                    settings = settings,
-                    hasSibling = context.hasSibling,
-                    isCoachChild = context.isCoachChild,
-                    isEducatorChild = context.isEducatorChild,
-                    activeEnrollmentCount = context.activeEnrollmentCount,
-                ),
-            )
-        },
-    )
+        context: DiscountContext? = null,
+    ): StandardFee {
+        if (enrollments.isEmpty()) return StandardFee(athlete.feeOverrideAmount, activities = emptyList())
+        val discounts = context ?: resolveDiscountContext(athlete, enrollments.first().activity.season, enrollments)
+        return StandardFee(
+            athleteFixedFee = athlete.feeOverrideAmount,
+            activities = enrollments.map { enrollment ->
+                ActivityFee(
+                    enrollment,
+                    computeFeeBreakdown(
+                        enrollment = enrollment,
+                        settings = settings,
+                        hasSibling = discounts.hasSibling,
+                        isCoachChild = discounts.isCoachChild,
+                        isEducatorChild = discounts.isEducatorChild,
+                        activeEnrollmentCount = discounts.activeEnrollmentCount,
+                    ),
+                )
+            },
+        )
+    }
 
     /** What an activity the athlete is not in yet would add a month: its price less the athlete's discounts. */
     fun newActivityFee(activity: Activity, settings: AssociationSettings, context: DiscountContext): BigDecimal =
         discountedPrice(activity.price, discountLines(activity.price, appliedDiscounts(settings, context)))
 
-    fun activeEnrollments(athlete: Athlete): List<Enrollment> =
+    /**
+     * The athlete's active enrolments in [season]. One stays active once its season is over, as that
+     * season's record, so whatever is charged for a season must leave the others out.
+     */
+    fun activeEnrollments(athlete: Athlete, season: String?): List<Enrollment> =
+        activeEnrollments(athlete).filter { it.activity.season == season }
+
+    private fun activeEnrollments(athlete: Athlete): List<Enrollment> =
         enrollmentRepository.findByAthleteId(athlete.id!!).filter { it.status == EnrollmentStatus.ACTIVE }
 
     /**
      * Computes an enrollment's fee breakdown.
      *
      * When [billingMonth] is provided, the resulting [FeeBreakdownResponse.totalMonthlyFee] is
-     * prorated for that month via [resolveMonthPercentage] (join-month tier or admin override,
-     * 100% for later months, 0% before the first billed month). When [billingMonth] is null the
+     * prorated for that month via [monthPercentage] (join-month tier or admin override, 100% for
+     * later months, 0% before the first billed month). When [billingMonth] is null the
      * standard, un-prorated monthly fee is returned — this is what the payment-overview UI shows.
      */
     fun computeFeeBreakdown(
@@ -134,7 +150,7 @@ class MonthlyFeeService(
         billingMonth: YearMonth? = null,
         isEducatorChild: Boolean = false,
     ): FeeBreakdownResponse {
-        val monthPercentage = resolveMonthPercentage(enrollment, billingMonth)
+        val monthPercentage = billingMonth?.let { monthPercentage(enrollment, it) } ?: HUNDRED_PERCENT
 
         if (enrollment.feeOverrideAmount != null) {
             val proratedOverride = applyPercentage(enrollment.feeOverrideAmount!!, monthPercentage)
@@ -162,13 +178,11 @@ class MonthlyFeeService(
 
     /**
      * The proration percentage to apply to [enrollment]'s fee for [billingMonth]:
-     * - null [billingMonth] -> 100% (no proration; used by the standard payment overview),
      * - the join month -> the admin override [Enrollment.joinMonthFeePercentage] if set, else the
      *   default tier from [BillingCalendar],
      * - any other month -> the [BillingCalendar] value (100% after the first billed month, 0% before).
      */
-    private fun resolveMonthPercentage(enrollment: Enrollment, billingMonth: YearMonth?): BigDecimal {
-        if (billingMonth == null) return HUNDRED_PERCENT
+    fun monthPercentage(enrollment: Enrollment, billingMonth: YearMonth): BigDecimal {
         val start = enrollment.effectiveStartDate
         val override = enrollment.joinMonthFeePercentage
         return if (override != null && BillingCalendar.isJoinMonth(start, billingMonth)) {
@@ -206,22 +220,20 @@ class MonthlyFeeService(
     fun waivesInitialFees(settings: AssociationSettings, context: DiscountContext): Boolean =
         appliedDiscounts(settings, context).sumOf { it.second } >= HUNDRED_PERCENT
 
-    /**
-     * Resolves discount eligibility context for an athlete's active enrollments.
-     */
-    fun resolveDiscountContext(
-        athlete: Athlete,
-        enrollments: List<Enrollment>,
-    ): DiscountContext {
-        return DiscountContext(
+    /** Which discounts the athlete is entitled to in [season], with these active [enrollments] in it. */
+    fun resolveDiscountContext(athlete: Athlete, season: String, enrollments: List<Enrollment>): DiscountContext =
+        DiscountContext(
             activeEnrollmentCount = enrollments.size,
-            hasSibling = SiblingRule.applies(
-                athlete,
-                athletesOfParent = athleteRepository.findByParentIdAndDeletedAtIsNull(athlete.parent.id!!).size,
-            ),
+            hasSibling = hasSiblingIn(season, athlete),
             isCoachChild = coachChildRule.applies(athlete.parent),
             isEducatorChild = athlete.isEducatorChild,
         )
+
+    /** A brother or sister counts only with an activity in the season too, or a place on its waiting list. */
+    private fun hasSiblingIn(season: String, athlete: Athlete): Boolean {
+        val athletesOfParent = athleteRepository.findByParentIdAndDeletedAtIsNull(athlete.parent.id!!)
+        val siblings = SiblingRule.siblingsOf(athlete, athletesOfParent)
+        return siblings.isNotEmpty() && enrollmentRepository.existsLiveInSeason(siblings.map { it.id!! }, season)
     }
 
     private companion object {
@@ -229,15 +241,19 @@ class MonthlyFeeService(
     }
 }
 
-/** An athlete's monthly fee: the fixed fee the admin set for the athlete, if any, else the activities' fees. */
+/**
+ * An athlete's monthly fee in a season: the fixed fee the admin set for the athlete, if any, else the
+ * activities' fees. Without an activity in it nothing is owed, a fixed fee included.
+ */
 data class StandardFee(
     val athleteFixedFee: BigDecimal?,
     val activities: List<ActivityFee>,
 ) {
-    val total: BigDecimal get() = athleteFixedFee ?: activities.sumOf { it.breakdown.totalMonthlyFee }
+    val total: BigDecimal
+        get() = if (isEmpty) BigDecimal.ZERO else athleteFixedFee ?: activities.sumOf { it.breakdown.totalMonthlyFee }
 
-    /** No fixed fee and no activity: there is no fee to show at all. */
-    val isEmpty: Boolean get() = athleteFixedFee == null && activities.isEmpty()
+    /** No activity: there is no fee to show at all. */
+    val isEmpty: Boolean get() = activities.isEmpty()
 }
 
 /** An activity's monthly fee on an invoice: the amount before discounts and the discount off it. */

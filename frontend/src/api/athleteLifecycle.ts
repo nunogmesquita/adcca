@@ -34,7 +34,10 @@ export type AthleteEventType =
 	| "RESTORED"
 	| "PARENT_CHANGED"
 	| "ANONYMIZED"
-	| "HARD_DELETED";
+	| "HARD_DELETED"
+	| "ACTIVITY_ADDED"
+	| "ACTIVITY_CHANGED"
+	| "ACTIVITY_REMOVED";
 
 export interface AthleteEvent {
 	type: AthleteEventType;

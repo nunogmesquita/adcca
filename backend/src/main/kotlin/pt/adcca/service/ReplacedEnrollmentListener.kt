@@ -16,6 +16,7 @@ class ReplacedEnrollmentListener(
     private val enrollmentRepository: EnrollmentRepository,
     private val cancellationService: EnrollmentCancellationService,
     private val archivingService: AthleteArchivingService,
+    private val athleteEventService: AthleteEventService,
     private val emailService: EmailService,
 ) {
 
@@ -24,9 +25,18 @@ class ReplacedEnrollmentListener(
         event.enrollmentIds.forEach { newId ->
             val replaced = enrollmentRepository.findByReplacedByEnrollmentId(newId)
                 .filter { it.status == EnrollmentStatus.ACTIVE || it.status == EnrollmentStatus.WAITLISTED }
+            if (replaced.isEmpty()) return@forEach
+            val new = enrollmentRepository.findById(newId).orElseThrow()
             replaced.forEach { old ->
                 old.replacedByEnrollmentId = null
                 cancellationService.cancel(old)
+                // Whoever freed the place did not make this change.
+                athleteEventService.activityChanged(
+                    old.athlete.id!!,
+                    from = old.activity,
+                    to = new.activity,
+                    actor = AthleteEventService.SYSTEM,
+                )
                 val parent = old.athlete.parent
                 emailService.sendEnrollmentChanges(
                     parent,

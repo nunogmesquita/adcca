@@ -12,6 +12,7 @@ import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Invoice
 import pt.adcca.model.LineItemType
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
@@ -43,12 +44,17 @@ class BillingFlowIT : IntegrationTestBase() {
 
     private val season = "2026/2027"
 
-    private fun activity(startDate: LocalDate?, level: String = "PETIZES"): Activity = activityRepository.save(
+    private fun activity(
+        startDate: LocalDate?,
+        level: String = "PETIZES",
+        season: String = this.season,
+        price: String = "30.00",
+    ): Activity = activityRepository.save(
         Activity(
             sport = "Futsal",
             level = level,
             season = season,
-            price = BigDecimal("30.00"),
+            price = BigDecimal(price),
             location = "Pavilhão",
             startDate = startDate,
             insuranceFee = BigDecimal("15.00"),
@@ -81,7 +87,7 @@ class BillingFlowIT : IntegrationTestBase() {
             EnrollmentSubmission(
                 athlete = athlete,
                 parent = parent,
-                season = season,
+                season = activity.season,
                 consentCancel = true,
                 consentData = true,
             ),
@@ -282,6 +288,56 @@ class BillingFlowIT : IntegrationTestBase() {
         val regular = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")
 
         assertEquals(null, regular)
+    }
+
+    /** An athlete in one activity last season and one this season, as a renewal leaves them. */
+    private fun renewed(): Pair<Parent, Enrollment> {
+        val (parent, athlete) = parentWithAthlete()
+        val last = activity(LocalDate.of(2025, 9, 1), "TRAQUINAS", season = "2025/2026", price = "20.00")
+        enroll(parent, athlete, last, effectiveStart = LocalDate.of(2025, 9, 1))
+        val current = enroll(parent, athlete, activity(LocalDate.of(2026, 9, 1)), LocalDate.of(2026, 9, 1))
+        return parent to current
+    }
+
+    private fun monthlyFees(invoice: Invoice): List<BigDecimal> =
+        invoice.lineItems.filter { it.type == LineItemType.MONTHLY_FEE }.map { it.netAmount }
+
+    @Test
+    fun `last season's activity earns no multi-activity discount this season`() {
+        val (parent, _) = renewed()
+
+        val october = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")!!
+
+        assertEquals(listOf(BigDecimal("30.00")), monthlyFees(october))
+    }
+
+    @Test
+    fun `next season's activity changes nothing in what this season still bills`() {
+        val (parent, _) = renewed()
+
+        val june = invoiceGenerationService.generateForParent(parent.id!!, "2026-06")!!
+
+        assertEquals(listOf(BigDecimal("20.00")), monthlyFees(june))
+    }
+
+    @Test
+    fun `an off-cycle invoice counts only the season it bills`() {
+        val (_, current) = renewed()
+
+        val catchUp = invoiceGenerationService.generateCatchUpForEnrollments(listOf(current.id!!), "2026-10").single()
+
+        assertEquals(listOf(BigDecimal("30.00")), monthlyFees(catchUp))
+    }
+
+    @Test
+    fun `two activities in the season billed still get the multi-activity discount`() {
+        val (parent, current) = renewed()
+        val second = activity(LocalDate.of(2026, 9, 1), "BENJAMINS", price = "40.00")
+        enroll(parent, current.athlete, second, effectiveStart = LocalDate.of(2026, 9, 1))
+
+        val october = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")!!
+
+        assertEquals(listOf(BigDecimal("27.00"), BigDecimal("36.00")), monthlyFees(october).sorted())
     }
 
     private fun withFixedFee(athlete: Athlete, amount: String): Athlete =

@@ -20,6 +20,7 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.ArchivedReason
 import pt.adcca.model.Athlete
+import pt.adcca.model.AthleteCoGuardian
 import pt.adcca.model.AthleteEventType
 import pt.adcca.model.ColoniasEdition
 import pt.adcca.model.ColoniasEnrollment
@@ -38,6 +39,7 @@ import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.AthleteCoGuardianRepository
 import pt.adcca.repository.AthleteEventRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ColoniasEditionRepository
@@ -68,6 +70,7 @@ class AthleteLifecycleIT : IntegrationTestBase() {
     @Autowired private lateinit var athleteEventRepository: AthleteEventRepository
     @Autowired private lateinit var coloniasEditionRepository: ColoniasEditionRepository
     @Autowired private lateinit var coloniasEnrollmentRepository: ColoniasEnrollmentRepository
+    @Autowired private lateinit var coGuardianRepository: AthleteCoGuardianRepository
 
     private val season = "2026/2027"
 
@@ -125,6 +128,19 @@ class AthleteLifecycleIT : IntegrationTestBase() {
 
         assertNull(parentRepository.findById(parent.id!!).get().deletedAt)
         assertEquals(1, teamAthleteRepository.findByIdAthleteId(athlete.id!!).size)
+    }
+
+    @Test
+    fun `a guardian who co-guards another active child stays, and the preview says so`() {
+        val parent = parent()
+        val athlete = athlete(parent)
+        coGuardianRepository.saveAndFlush(AthleteCoGuardian(athlete = athlete(parent()), parent = parent))
+
+        mockMvc.get("/api/v1/admin/athletes/${athlete.id}/archive-preview")
+            .andExpect { jsonPath("$.parentArchived") { value(false) } }
+        mockMvc.post("/api/v1/admin/athletes/${athlete.id}/archive").andExpect { status { isNoContent() } }
+
+        assertNull(parentRepository.findById(parent.id!!).get().deletedAt)
     }
 
     @Test
@@ -294,6 +310,9 @@ class AthleteLifecycleIT : IntegrationTestBase() {
         assertEquals(EnrollmentStatus.CANCELLED, enrollmentRepository.findById(later.id!!).get().status)
         assertEquals(EnrollmentStatus.ACTIVE, enrollmentRepository.findById(now.id!!).get().status)
         assertNull(athleteRepository.findById(athlete.id!!).get().deletedAt)
+        val event = athleteEventRepository.findByAthleteIdOrderByCreatedAtDesc(athlete.id!!).single()
+        assertEquals(AthleteEventType.ACTIVITY_REMOVED, event.type)
+        assertEquals(next, event.details!!["season"])
     }
 
     @Test
@@ -326,6 +345,24 @@ class AthleteLifecycleIT : IntegrationTestBase() {
         }
         mockMvc.get("/api/v1/admin/athletes").andExpect {
             jsonPath("$[?(@.id == '${athlete.id}')]") { isEmpty() }
+        }
+    }
+
+    @Test
+    fun `the archived list has everyone archived, signed up this season or not, but nobody erased`() {
+        val now = java.time.Instant.now()
+        val archived = athleteRepository.saveAndFlush(athlete(parent()).apply { deletedAt = now })
+        val erased = athleteRepository.saveAndFlush(
+            athlete(parent()).apply {
+                deletedAt = now
+                anonymizedAt = now
+            },
+        )
+
+        mockMvc.get("/api/v1/admin/athletes?includeArchived=true&season=$season").andExpect {
+            status { isOk() }
+            jsonPath("$[?(@.id == '${archived.id}')].status") { value("ARCHIVED") }
+            jsonPath("$[?(@.id == '${erased.id}')]") { isEmpty() }
         }
     }
 

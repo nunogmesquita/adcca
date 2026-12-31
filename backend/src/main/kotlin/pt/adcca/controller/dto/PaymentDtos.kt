@@ -8,6 +8,9 @@ import pt.adcca.error.Messages
 data class AthletePaymentOverviewResponse(
     val athleteId: String,
     val athleteName: String,
+    /** The active season, the only one [totalMonthlyFee] is for; null before any season is active. */
+    val season: String?,
+    /** [season]'s, then any later season's. */
     val enrollments: List<EnrollmentPaymentResponse>,
     val athleteFeeOverride: FeeOverrideInfo? = null,
     val totalMonthlyFee: BigDecimal,
@@ -20,6 +23,7 @@ data class FeeOverrideInfo(
 
 data class EnrollmentPaymentResponse(
     val enrollmentId: String,
+    val season: String,
     val sport: String,
     val level: String,
     val activityId: String,

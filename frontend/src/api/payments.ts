@@ -6,6 +6,9 @@ export interface FeeOverrideInfo {
 export interface AthletePaymentOverview {
 	athleteId: string;
 	athleteName: string;
+	/** The active season, the only one the total is for; null before any season is active. */
+	season: string | null;
+	/** That season's, then any later season's. */
 	enrollments: EnrollmentPayment[];
 	athleteFeeOverride: FeeOverrideInfo | null;
 	totalMonthlyFee: number;
@@ -13,6 +16,7 @@ export interface AthletePaymentOverview {
 
 export interface EnrollmentPayment {
 	enrollmentId: string;
+	season: string;
 	sport: string;
 	level: string;
 	activityId: string | null;

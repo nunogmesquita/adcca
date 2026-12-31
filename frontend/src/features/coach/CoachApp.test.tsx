@@ -103,6 +103,15 @@ describe("CoachApp", () => {
 		expect(await screen.findByText(text)).toBeInTheDocument();
 	});
 
+	it.each(["/treinador/nao-existe", "/treinador/equipas/t1/nao-existe"])(
+		"sends %s, which no page answers to, to the start",
+		async (path) => {
+			open(path);
+
+			expect(await screen.findByText("página início")).toBeInTheDocument();
+		},
+	);
+
 	it("opens the team's microciclo when only the team is given", async () => {
 		open("/treinador/equipas/t1");
 

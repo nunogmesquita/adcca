@@ -9,7 +9,6 @@ import {
 	updateAthlete,
 } from "@/api/athletes";
 import type { DocumentInfo } from "@/api/documents";
-import { fetchTeams, type Team } from "@/api/teams";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { PhotoAvatar } from "@/components/PhotoAvatar";
 import {
@@ -19,6 +18,7 @@ import {
 	Button,
 	EntityLink,
 	editTitle,
+	ICONS,
 	LoadingState,
 	type MenuAction,
 	SectionEditDialog,
@@ -47,6 +47,7 @@ import {
 import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
 import { AvailabilityPanel } from "@/features/coach/components/AvailabilityPanel";
 import { SeasonPaperwork } from "@/features/coach/components/SeasonPaperwork";
+import { EMD, MODELO2 } from "@/features/coach/physical/paperwork";
 import { useCcRenewalRequest } from "@/hooks/useCcRenewalRequest";
 import { t } from "@/i18n";
 import { exameMedicoFields, modelo2Fields } from "@/utils/athleteForms";
@@ -59,6 +60,7 @@ import { idDocumentOnFile } from "@/utils/idDocuments";
 import { initials } from "@/utils/initials";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
+import { ActivitiesSection } from "./activities/ActivitiesSection";
 import { ArchiveAthleteDialog } from "./components/ArchiveAthleteDialog";
 import { AthleteCoachSection } from "./components/AthleteCoachSection";
 import { AthleteDocumentsDialog } from "./components/AthleteDocumentsDialog";
@@ -68,8 +70,9 @@ import { AttendanceSection } from "./components/AttendanceSection";
 import { ChangeGuardianDialog } from "./components/ChangeGuardianDialog";
 import { CoGuardianSection } from "./components/CoGuardianSection";
 import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
+import { NotesSection } from "./components/NotesSection";
+import { PaperworkMenu } from "./components/PaperworkMenu";
 import { SiblingsSection } from "./components/SiblingsSection";
-import { TeamsSection } from "./components/TeamsSection";
 
 // --- Form helpers ---
 
@@ -113,12 +116,9 @@ export function AthleteDetailPage() {
 	const personal = useSectionEdit(athlete && personalValues(athlete));
 	const guardian = useSectionEdit(athlete && guardianValues(athlete.parent));
 
-	// Teams state
 	const [athleteTeams, setAthleteTeams] = useState<AthleteTeamMembership[]>([]);
-	const [availableTeamsByActivity, setAvailableTeamsByActivity] = useState<Record<string, Team[]>>(
-		{},
-	);
-	const [assigningTeam, setAssigningTeam] = useState<string | null>(null);
+	/** How many times the activities changed here, for the parts of the page that depend on them. */
+	const [activityChanges, setActivityChanges] = useState(0);
 
 	// PDF state
 	const [showDocumentsDialog, setShowDocumentsDialog] = useState(false);
@@ -143,8 +143,6 @@ export function AthleteDetailPage() {
 	}
 
 	// --- Fetch teams ---
-	// The athlete's own teams come from the server; the teams to pick from are those of the sports
-	// they are enrolled in.
 	const refreshAthleteTeams = useCallback(() => {
 		if (!id || seasonStatus === "loading" || seasonStatus === "none") return;
 		fetchAthleteTeams(id).then(setAthleteTeams).catch(reportRequestFailure);
@@ -153,29 +151,6 @@ export function AthleteDetailPage() {
 	useEffect(() => {
 		refreshAthleteTeams();
 	}, [refreshAthleteTeams]);
-
-	useEffect(() => {
-		// Teams are looked up in the active season; without one the endpoint 404s.
-		if (!athlete || seasonStatus === "loading" || seasonStatus === "none") return;
-		const sportKeys = [
-			...new Set(
-				athlete.enrollmentHistory
-					.flatMap((e) => e.selections)
-					.filter((s) => s.status === "ACTIVE")
-					.map((s) => s.sport),
-			),
-		];
-
-		Promise.all(sportKeys.map((sport) => fetchTeams(sport).catch(() => [] as Team[])))
-			.then((results) => {
-				const bySport: Record<string, Team[]> = {};
-				sportKeys.forEach((key, i) => {
-					bySport[key] = results[i] ?? [];
-				});
-				setAvailableTeamsByActivity(bySport);
-			})
-			.catch(() => setAvailableTeamsByActivity({}));
-	}, [athlete, seasonStatus]);
 
 	// --- Actions ---
 	async function handleRestore() {
@@ -291,12 +266,6 @@ export function AthleteDetailPage() {
 	} else {
 		menuActions = [
 			{
-				key: "enroll",
-				label: t("admin.athletes.enroll"),
-				icon: "how_to_reg",
-				onSelect: () => navigate(`${panelBase}/inscricoes?athleteId=${athleteId}`),
-			},
-			{
 				key: "guardian",
 				label: t("admin.athletes.guardian.open"),
 				icon: "family_restroom",
@@ -305,7 +274,7 @@ export function AthleteDetailPage() {
 			{
 				key: "documents",
 				label: t("admin.athletes.documentsBundle.open"),
-				icon: "folder_zip",
+				icon: ICONS.download,
 				onSelect: () => setShowDocumentsDialog(true),
 			},
 			...(canRequestCc
@@ -333,21 +302,16 @@ export function AthleteDetailPage() {
 		</>
 	) : (
 		<>
-			<Button
-				variant="outline"
-				onClick={() => navigate(`${panelBase}/inscricoes?athleteId=${athleteId}`)}
-			>
-				{t("admin.athletes.enroll")}
-			</Button>
-			<Button variant="outline" onClick={() => setShowGuardianDialog(true)}>
+			<Button variant="outline" size="sm" onClick={() => setShowGuardianDialog(true)}>
 				{t("admin.athletes.guardian.open")}
 			</Button>
-			<Button variant="outline" onClick={() => setShowDocumentsDialog(true)}>
+			<Button variant="outline" size="sm" onClick={() => setShowDocumentsDialog(true)}>
 				{t("admin.athletes.documentsBundle.open")}
 			</Button>
 			{canRequestCc && (
 				<Button
 					variant="outline"
+					size="sm"
 					onClick={askForCc}
 					loading={ccSending}
 					loadingText={t("admin.athletes.ccRequest.sending")}
@@ -355,6 +319,23 @@ export function AthleteDetailPage() {
 					{ccRequestLabel}
 				</Button>
 			)}
+		</>
+	);
+
+	const paperworkMenus = (stacked: boolean) => (
+		<>
+			<PaperworkMenu
+				paperwork={EMD}
+				athleteId={athleteId}
+				stacked={stacked}
+				changes={activityChanges}
+			/>
+			<PaperworkMenu
+				paperwork={MODELO2}
+				athleteId={athleteId}
+				stacked={stacked}
+				changes={activityChanges}
+			/>
 		</>
 	);
 
@@ -395,6 +376,7 @@ export function AthleteDetailPage() {
 			error={error}
 			extraActions={extraActions}
 			menuActions={menuActions}
+			pinnedActions={isArchived ? undefined : paperworkMenus}
 		>
 			{isErased && (
 				<Alert tone="info" className="mb-6">
@@ -429,7 +411,20 @@ export function AthleteDetailPage() {
 			)}
 			{ccRequest.dialog}
 
-			{!isArchived && <AvailabilityPanel athleteId={athleteId} />}
+			{readOnly && !isArchived && <AvailabilityPanel athleteId={athleteId} />}
+
+			{!readOnly && !isErased && (
+				<ActivitiesSection
+					athlete={athlete}
+					onChanged={() => {
+						setActivityChanges((n) => n + 1);
+						refreshAthlete();
+						refreshAthleteTeams();
+					}}
+				/>
+			)}
+
+			{!readOnly && !isErased && <NotesSection athlete={athlete} onSaved={setAthlete} />}
 
 			<DetailSection title={personalTitle} onEdit={isArchived ? undefined : personal.open}>
 				<AthleteFields value={personalValues(athlete)} forCoach={readOnly} />
@@ -511,39 +506,25 @@ export function AthleteDetailPage() {
 			)}
 
 			{!readOnly && !isArchived && (
-				<>
-					<DetailSection title={t("admin.athletes.sections.siblings")}>
-						<SiblingsSection athlete={athlete} onUpdate={setAthlete} />
-					</DetailSection>
-
-					<DetailSection title={t("admin.athletes.sections.teams")}>
-						<TeamsSection
-							athlete={athlete}
-							athleteId={athleteId}
-							athleteTeams={athleteTeams}
-							availableTeamsByActivity={availableTeamsByActivity}
-							assigningTeam={assigningTeam}
-							setAssigningTeam={setAssigningTeam}
-							onTeamsChanged={refreshAthleteTeams}
-							setError={setError}
-						/>
-					</DetailSection>
-				</>
+				<DetailSection title={t("admin.athletes.sections.siblings")}>
+					<SiblingsSection athlete={athlete} onUpdate={setAthlete} />
+				</DetailSection>
 			)}
 
-			{!isArchived && athleteTeams.some((team) => team.sessions > 0) && (
+			{readOnly && !isArchived && athleteTeams.some((team) => team.sessions > 0) && (
 				<DetailSection title={t("admin.athletes.sections.attendance")}>
 					<AttendanceSection teams={athleteTeams} />
 				</DetailSection>
 			)}
 
-			{/* This season's paperwork, for athletes on teams that ask for it. */}
-			{!isArchived && <SeasonPaperwork athleteId={athleteId} />}
+			{/* The admin has it as buttons at the top. */}
+			{readOnly && !isArchived && <SeasonPaperwork athleteId={athleteId} />}
 
 			<DetailSection title={t("admin.athletes.sections.enrollmentHistory")}>
 				<EnrollmentHistorySection
 					history={athlete.enrollmentHistory}
 					athleteGender={athlete.gender}
+					linked={!readOnly}
 				/>
 			</DetailSection>
 
@@ -552,7 +533,7 @@ export function AthleteDetailPage() {
 					<AthleteHistorySection
 						athleteId={athleteId}
 						athleteGender={athlete.gender}
-						refreshKey={athlete.deletedAt}
+						refreshKey={`${athlete.deletedAt} ${activityChanges}`}
 					/>
 				</DetailSection>
 			)}
@@ -589,7 +570,7 @@ export function AthleteDetailPage() {
 					</DetailSection>
 
 					<DetailSection title={t("admin.athletes.sections.payments")}>
-						<AthletePaymentsSection athleteId={athleteId} />
+						<AthletePaymentsSection athleteId={athleteId} changes={activityChanges} />
 					</DetailSection>
 
 					<DetailSection title={t("admin.athletes.sections.equipment")}>
