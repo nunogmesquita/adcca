@@ -80,9 +80,14 @@ fi
 
 # -p 127.0.0.1:...: only Caddy (on the host network) reaches the app; the port is not
 # exposed on the instance's public interface even if the security group ever opened it.
-# no-new-privileges: the JVM never needs to gain privileges (setuid binaries etc.).
+# The app needs no system privileges and writes only to /tmp, so it gets nothing more: a break-in
+# finds a read-only disk. The memory limit leaves the rest of the machine about 450 MB (it uses 250),
+# and the Java heap is a share of it (MaxRAMPercentage in backend/Dockerfile): change both together.
+# e2e/docker-compose.e2e.yml sets the same limits, so the browser tests run under them.
 if ! docker run -d --name adcca-backend --restart always -p 127.0.0.1:8080:8080 \
-  --security-opt no-new-privileges \
+  --cap-drop ALL --security-opt no-new-privileges \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777 \
+  --memory 1400m --memory-swap 1400m --pids-limit 512 \
   --log-driver=awslogs \
   --log-opt awslogs-region="$REGION" \
   --log-opt awslogs-group="$LOG_GROUP" \

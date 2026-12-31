@@ -37,6 +37,10 @@ parents / staff
   an unhealthy or missing backend). The AMI is pinned in `cdk.context.json`.
 - **Caddy answers only to the host in `apiUrl`** (421 to any other) and refuses bodies over 2 MB
   (413); files go straight to S3. Its settings are in `infrastructure/caddy/Caddyfile`.
+- **Both containers are boxed in:** no system privileges (Caddy may only open port 80), a read-only
+  disk with a small temporary `/tmp`, and fixed memory and process limits. The backend's are in
+  `adcca-refresh.sh` and repeated in the e2e stack; Caddy's are in `backend-stack.ts`. The Java heap is
+  a share of the backend's memory limit, so change both together (`backend/Dockerfile`).
 
 ## Where things are
 

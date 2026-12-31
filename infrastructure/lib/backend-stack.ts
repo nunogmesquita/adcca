@@ -489,8 +489,12 @@ export class BackendStack extends cdk.Stack {
 			caddyfile,
 			"EOF",
 			"docker rm -f adcca-caddy 2>/dev/null || true",
+			// It may open port 80 and write to its volumes, nothing else; it normally uses 30 MB.
 			// json-file logs are capped: Docker's default driver grows without limit.
 			"docker run -d --name adcca-caddy --restart always --network host " +
+				"--cap-drop ALL --cap-add NET_BIND_SERVICE --security-opt no-new-privileges " +
+				"--read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m " +
+				"--memory 128m --memory-swap 128m --pids-limit 128 " +
 				"--log-opt max-size=10m --log-opt max-file=3 " +
 				"-v /etc/caddy/Caddyfile:/etc/caddy/Caddyfile:ro " +
 				"-v adcca_caddy_data:/data -v adcca_caddy_config:/config " +
