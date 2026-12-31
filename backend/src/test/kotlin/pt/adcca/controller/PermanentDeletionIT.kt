@@ -1,5 +1,8 @@
 package pt.adcca.controller
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -13,6 +16,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.io.ClassPathResource
 import org.springframework.http.MediaType
@@ -61,6 +65,7 @@ import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.service.PermanentDeletionService
 import pt.adcca.service.StorageService
 
 /** Permanent delete: gone when nothing needs the record, anonymized when records do. */
@@ -282,6 +287,22 @@ class PermanentDeletionIT : IntegrationTestBase() {
         )
         assertEquals("Mensalidade ${athlete.name}", description)
         mockMvc.put("/api/v1/admin/parents/${parent.id}/restore").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `an erasure is logged by id, so it can be repeated on a restored copy`() {
+        val parent = parent()
+        val athlete = athlete(parent)
+        val logger = LoggerFactory.getLogger(PermanentDeletionService::class.java) as Logger
+        val lines = ListAppender<ILoggingEvent>().apply { start() }.also { logger.addAppender(it) }
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}/permanent").andExpect { status { isOk() } }
+        logger.detachAppender(lines)
+
+        assertEquals(
+            listOf("PERSON_ERASED athlete ${athlete.id}", "PERSON_ERASED parent ${parent.id}"),
+            lines.list.map { it.formattedMessage },
+        )
     }
 
     @Test

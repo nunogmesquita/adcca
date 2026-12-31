@@ -1,6 +1,7 @@
 package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Size
 import java.time.LocalDate
 
 /**
@@ -9,12 +10,17 @@ import java.time.LocalDate
  * name is optional too, for a form that matches on the NIF and birth date only (Férias Desportivas).
  */
 data class AthleteMatchRequest(
+    @field:Size(max = 255)
     val name: String? = null,
 
     @field:NotNull
     val birthDate: LocalDate,
 
+    // Wider than a NIF or a card number: the form sends what was typed, spaces included.
+    @field:Size(max = 30)
     val nif: String? = null,
+
+    @field:Size(max = 30)
     val cc: String? = null,
 )
 

@@ -4,7 +4,8 @@ import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import * as ssm from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
-import { documentsBucketName, GALLERY_PREFIX } from "./storage-stack";
+import { contentSecurityPolicy } from "./content-security-policy.ts";
+import { documentsBucketName, GALLERY_PREFIX } from "./storage-stack.ts";
 
 export interface FrontendStackProps extends cdk.StackProps {
 	/** API origin the SPA calls (cdk.json `apiUrl`); allowed by the Content-Security-Policy. */
@@ -27,35 +28,27 @@ export class FrontendStack extends cdk.Stack {
 			autoDeleteObjects: true,
 		});
 
-		// Browser security headers for the SPA (it holds Cognito tokens).
-		// The CSP ships in Report-Only mode: browsers block nothing and post each violation to the
-		// backend, which logs it as a CSP_VIOLATION WARN line (in the daily WARN digest). Once a week
-		// of normal use shows none, switch it to `contentSecurityPolicy` under securityHeadersBehavior.
+		// Browser security headers for the SPA (it holds Cognito tokens). Whatever the policy refuses is
+		// reported to the backend, which logs it as a CSP_VIOLATION WARN line (in the daily WARN digest).
 		const cspReportUrl = `${props.apiUrl}/api/v1/csp-reports`;
-		const contentSecurityPolicy = [
-			"default-src 'self'",
-			"script-src 'self'",
-			// React style props and Google Fonts' CSS
-			"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-			"font-src 'self' https://fonts.gstatic.com",
-			// Presigned S3 URLs (photos, news images) and generated blobs (PDFs)
-			`img-src 'self' data: blob: https://*.s3.${this.region}.amazonaws.com`,
-			// Gallery videos come from this origin (/galeria-media/*), or presigned S3 before the key is set
-			`media-src 'self' blob: https://*.s3.${this.region}.amazonaws.com`,
-			`connect-src 'self' ${props.apiUrl} https://cognito-idp.${this.region}.amazonaws.com https://*.s3.${this.region}.amazonaws.com https://fonts.googleapis.com https://fonts.gstatic.com`,
-			// The Contactos page embeds Google Maps; the ofício editor previews its PDF from a blob
-			"frame-src https://www.google.com https://maps.google.com blob:",
-			"object-src 'none'",
-			"base-uri 'self'",
-			"form-action 'self'",
-			"frame-ancestors 'none'",
-			// report-uri for browsers without the Reporting API; those with it use report-to.
-			`report-uri ${cspReportUrl}`,
-			"report-to csp",
-		].join("; ");
+		const policyWithFilesFrom = (files: string) =>
+			[
+				contentSecurityPolicy({
+					api: props.apiUrl,
+					files,
+					signIn: `https://cognito-idp.${this.region}.amazonaws.com`,
+				}),
+				// report-uri for browsers without the Reporting API; those with it use report-to.
+				`report-uri ${cspReportUrl}`,
+				"report-to csp",
+			].join("; ");
 		const securityHeaders = new cloudfront.ResponseHeadersPolicy(this, "SecurityHeaders", {
 			comment: "ADCCA SPA security headers",
 			securityHeadersBehavior: {
+				contentSecurityPolicy: {
+					contentSecurityPolicy: policyWithFilesFrom(`https://*.s3.${this.region}.amazonaws.com`),
+					override: true,
+				},
 				strictTransportSecurity: {
 					accessControlMaxAge: cdk.Duration.days(365),
 					includeSubdomains: false,
@@ -70,7 +63,13 @@ export class FrontendStack extends cdk.Stack {
 			},
 			customHeadersBehavior: {
 				customHeaders: [
-					{ header: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy, override: true },
+					// The next step, only reporting for now: files from the documents bucket alone. Once a week
+					// of normal use reports nothing (disposition=report), it replaces the one above.
+					{
+						header: "Content-Security-Policy-Report-Only",
+						value: policyWithFilesFrom(`https://${documentsBucketName(this.account)}.s3.${this.region}.amazonaws.com`),
+						override: true,
+					},
 					{ header: "Reporting-Endpoints", value: `csp="${cspReportUrl}"`, override: true },
 					// Features the site never uses stay off for it and anything it embeds. Clipboard, share
 					// and fullscreen (copy addresses, share a PDF, the live game) are left at their default.

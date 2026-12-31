@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { seedCoachTeam, seedGame, shortName, signInAsCoach } from "../fixtures/coach";
+import { expect, test } from "../fixtures/test";
 
 test("a coach runs a game from the starters to the report, and the log survives a reload", async ({
 	page,

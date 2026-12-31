@@ -24,7 +24,8 @@ parents / staff
 
 - **Region:** `eu-west-1`. **Account:** `600696219223`. **CLI:** `export AWS_PROFILE=adcca`.
 - **CDK stacks (`infrastructure/`):** `AdccaNetwork`, `AdccaAuth`, `AdccaDatabase`,
-  `AdccaStorage`, `AdccaBackend`, `AdccaFrontend`, `AdccaBudget`, `AdccaSecurity`, `AdccaCicd`.
+  `AdccaStorage`, `AdccaBackend`, `AdccaFrontend`, `AdccaBudget`, `AdccaSecurity`, `AdccaBackup`,
+  `AdccaCicd`.
 - **No CloudFront in front of the API.** CloudFront rejects an IP as an origin; Cloudflare is
   the edge. The security group admits port 80 only from Cloudflare's published ranges
   (`CLOUDFLARE_IPV4_RANGES` in `backend-stack.ts`), so the Elastic IP is not reachable directly
@@ -51,23 +52,27 @@ Prefer stack outputs and names over IDs: the instance ID changes whenever the in
 | Admin bell notification email | SSM `/adcca/notification-email` (String, created by hand), read by the refresh script into `APP_EMAIL_NOTIFICATION_RECIPIENT`; without it the backend uses info@adcca.pt. Which kinds are emailed is chosen in Configurações > Notificações |
 | Logs | CloudWatch `/adcca/backend`, stream `backend`, 90 days, JSON with `flowId` |
 | Buckets | `adcca-frontend-600696219223`, `adcca-documents-600696219223` (versioned) |
+| Locked copies | AWS Backup vault `adcca-locked`: database and documents, daily at 04:00 UTC, kept 35 days |
 | Cognito | pool `adcca-users` (ADMIN and COACH groups only; invite-only) |
 | Deploy role | `adcca-github-deploy` (GitHub OIDC) |
 | Site config | `infrastructure/cdk.json` context: `frontendUrl`, `apiUrl` |
 
 ## Deploying
 
-Every push to `main` runs `.github/workflows/deploy.yml` (also `workflow_dispatch`):
+Every push to `main` runs `.github/workflows/deploy.yml` (also `workflow_dispatch`), in three jobs.
+Every npm and Maven package the app is built with runs in the second, which has no AWS access:
 
-1. `cdk deploy --all`
-2. build and push the arm64 image, unless the commit's tag already exists (re-runs reuse it)
-3. write the tag to `/adcca/backend/image-tag`
-4. snapshot the database (`adcca-predeploy-*`, newest 3 kept)
-5. run `adcca-refresh.sh` on the instance via SSM. It starts the new container and, if that fails
-   to come up, restores the previous one
-6. check `https://api.adcca.pt/actuator/health`; the frontend is published only if it passes
-7. build the SPA with `VITE_*` values from the stack outputs and `cdk.json`, upload
-   `assets/*` (immutable) then `index.html` last, and invalidate CloudFront
+1. **infra:** `cdk deploy --all`
+2. **build:** the SPA (with `VITE_*` values from the stack outputs and `cdk.json`), the jar and the arm64
+   image, handed over as artifacts kept for a day
+3. **publish:**
+   1. push the image, unless the commit's tag already exists (re-runs reuse it)
+   2. write the tag to `/adcca/backend/image-tag`
+   3. snapshot the database (`adcca-predeploy-*`, newest 3 kept)
+   4. run `adcca-refresh.sh` on the instance via SSM. It starts the new container and, if that fails
+      to come up, restores the previous one
+   5. check `https://api.adcca.pt/actuator/health`; the frontend is published only if it passes
+   6. upload the SPA's `assets/*` (immutable) then `index.html` last, and invalidate CloudFront
 
 Pull requests run `cdk diff` and post it as a comment; a synth error fails the job.
 
@@ -76,6 +81,10 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 - **Read the PR's `cdk diff` comment before merging infra changes.** Look for
   `AWS::EC2::Instance` or `AWS::RDS::DBInstance` replacements.
 - **`VITE_*` values are compiled in.** Changing the API URL means a rebuild, which the workflow does.
+- **GitHub settings made by hand.** Workflows may only use actions pinned to a commit and made by GitHub,
+  `aquasecurity`, `aws-actions` or `docker` (Settings > Actions > General): one from anybody else fails until
+  its owner is added there. Code scanning uses the default setup, for the workflows, TypeScript and Python;
+  Kotlin joins once the scanner supports 2.5.
 
 ## Monitoring
 
@@ -95,9 +104,11 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 | Any `EMAIL_SEND_FAILED` log line | alarm `adcca-backend-email-send-failures`: email |
 | Container unhealthy or missing | `adcca-watchdog.timer` restarts it or re-runs the refresh |
 | Spend | budget `adcca-monthly-budget` ($50) + AWS's zero-spend budget |
-| IAM change outside CloudFormation | rule `adcca-iam-changes`: email (topic `ADCCA security alerts`) |
-| Root user API call in eu-west-1 | rule `adcca-root-activity`: email |
+| Failed sign-in to the AWS console | `adcca-account-alerts`: email (topic `ADCCA security alerts`), at most one an hour, the rest are counted |
+| Any use of the root account | `adcca-account-alerts`: email |
+| Change to AWS users, keys, permissions, the trail or the locked copies that no deploy made | `adcca-account-alerts`: email |
 | CRITICAL vulnerability in a pushed image | rule `adcca-ecr-critical-finding`: email |
+| A locked daily copy fails | rule `adcca-locked-copy-failed`: email |
 
 Email delivery failures never break a request, so the alarm is the only place they surface.
 
@@ -141,8 +152,11 @@ with Athena or download the gzipped JSON from the bucket. The IAM Access Analyze
 (`adcca-external-access`) lists anything shared outside the account. The security-alert email
 subscription has to be confirmed once, like the backend alarm one.
 
-**Known gap.** Root *console sign-ins* are only delivered to `us-east-1`, which is not CDK-bootstrapped,
-so they are not alerted on yet. Root API calls made in `eu-west-1` are.
+**Account alerts.** The same trail also goes to the log group `/adcca/account-activity`, kept a week, only so
+that `lambda/account-alerts` (Python, stdlib only, tests in the same folder) can read it. AWS delivers events
+there within about five minutes, from every region: changes to users and permissions, and root's sign-ins, are
+recorded in `us-east-1` whatever region is in use. To test it, mistype the console password once. Some steps of
+the runbooks below email too.
 
 ## Runbooks
 
@@ -199,7 +213,23 @@ only: schema changes go in a Flyway migration, which runs on every container sta
 
 **Restore the database** from the pre-deploy snapshot: restore `adcca-predeploy-<run>` to a new
 instance, check it, then point the stack at it. `AdccaDatabase` refuses in-place replacement
-(stack policy), on purpose. Point-in-time restore covers the last 7 days.
+(stack policy), on purpose. Point-in-time restore covers the last 7 days. If both are gone, use a locked copy.
+
+**Restore from a locked copy** (AWS Backup > Vaults > `adcca-locked`, role `adcca-backup-restore`). The
+database restores to a new instance, as above. The documents restore into the same bucket or another
+versioned one; files that are already there are left alone.
+
+**After any restore, repeat the erasures.** Whoever was permanently deleted after the copy was made is back.
+Before the site uses the restored data, list them and permanently delete each one again:
+
+```bash
+aws logs filter-log-events --log-group-name /adcca/backend --log-stream-names backend \
+  --filter-pattern PERSON_ERASED --start-time <time of the copy, in ms> --query 'events[].message' --output text
+```
+
+If only the documents were restored, delete the folders `documents/ATHLETE/<id>` and `documents/PARENT/<id>`
+of those people, and any `documents/INJURY/<id>` no longer in `athlete_injuries`. The log goes back 90 days,
+further than any copy.
 
 **Take a newer AMI** (replaces the instance, a few minutes of downtime):
 
@@ -250,6 +280,9 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
 - **EC2, not ECS/Fargate.** Fargate is 60–80 % dearer and needs an ALB; the HEALTHCHECK and
   watchdog already cover what ECS would.
 - **Managed RDS stays.** Point-in-time recovery for invoices and payments is worth ~$15/month.
+- **A daily copy that nobody can delete** (`backup-stack.ts`), so that someone inside the AWS account cannot
+  destroy the data and every backup of it. The price: what is erased stays in those copies for up to 35 days.
+  The lock can be loosened only in the 14 days after it was created; after that, neither root nor AWS can.
 - **Deploy downtime is accepted.** Zero-downtime needs two JVMs, i.e. a bigger instance.
 - **Scheduled jobs stay in-process** (ShedLock keeps them single-run).
 - **`api.adcca.pt` stays proxied** through Cloudflare for now.
@@ -296,6 +329,8 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
 11. **The prod profile refuses to start with default secrets** (`ProdSecretsGuard`): the
     committed or a short OTP signing secret, or ifthenpay enabled with `CHANGE_ME` keys. The
     secret comes from `adcca/app-secrets` through a 0600 env file written by the refresh script.
+12. **Public buckets are blocked for the whole account** (S3 > Block Public Access settings for this account,
+    set by hand). The site does not need one: CloudFront reads its bucket privately.
 
 ## Open items
 
@@ -309,7 +344,8 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
 - **Move the site to `adcca.pt`:** set `frontendUrl` in `cdk.json` and add the CloudFront alias
   with an ACM certificate in `us-east-1`. The backend derives every link (emails, gallery media,
   payment return pages) from that one address (`app.frontend-url`).
-- **Enforce the Content-Security-Policy:** it is report-only. Check the browser console for
-  violations, then switch the header.
+- **Narrow the Content-Security-Policy:** beside the policy in force, browsers report what a narrower one,
+  with only our documents bucket, would refuse. After a week without a `CSP_VIOLATION` line saying
+  `disposition=report` in the log, enforce that one (`content-security-policy.ts`).
 - **Code follow-up from the October 2026 audit:** move repository logic out of the backend
   controllers. Seven still reach a repository themselves, `AdminActivityController` most of all.

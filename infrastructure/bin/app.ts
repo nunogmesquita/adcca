@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 import * as cdk from "aws-cdk-lib";
-import { AuthStack } from "../lib/auth-stack";
-import { BackendStack } from "../lib/backend-stack";
-import { BudgetStack } from "../lib/budget-stack";
-import { CicdStack } from "../lib/cicd-stack";
-import { AWS_ACCOUNT, env } from "../lib/config";
-import { DatabaseStack } from "../lib/database-stack";
-import { FrontendStack } from "../lib/frontend-stack";
-import { NetworkStack } from "../lib/network-stack";
-import { SecurityStack } from "../lib/security-stack";
-import { StorageStack } from "../lib/storage-stack";
+import { AuthStack } from "../lib/auth-stack.ts";
+import { BackendStack } from "../lib/backend-stack.ts";
+import { BackupStack } from "../lib/backup-stack.ts";
+import { BudgetStack } from "../lib/budget-stack.ts";
+import { CicdStack } from "../lib/cicd-stack.ts";
+import { AWS_ACCOUNT, env } from "../lib/config.ts";
+import { DatabaseStack } from "../lib/database-stack.ts";
+import { FrontendStack } from "../lib/frontend-stack.ts";
+import { NetworkStack } from "../lib/network-stack.ts";
+import { SecurityStack } from "../lib/security-stack.ts";
+import { StorageStack } from "../lib/storage-stack.ts";
 
 const app = new cdk.App();
 
@@ -60,6 +61,12 @@ const frontend = new FrontendStack(app, "AdccaFrontend", { env, apiUrl });
 
 new BudgetStack(app, "AdccaBudget", { env });
 
-new SecurityStack(app, "AdccaSecurity", { env });
+const security = new SecurityStack(app, "AdccaSecurity", { env });
+
+new BackupStack(app, "AdccaBackup", {
+	env,
+	database: database.dbInstance,
+	alertsTopic: security.alertsTopic,
+});
 
 new CicdStack(app, "AdccaCicd", { env, distribution: frontend.distribution });

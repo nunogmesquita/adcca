@@ -1,6 +1,6 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type SeededTeam, seedCoachTeam, seedGame, signInAsAdmin } from "../fixtures/coach";
 import { expectNoSidewaysScroll } from "../fixtures/layout";
+import { expect, type Locator, type Page, test } from "../fixtures/test";
 
 async function boxOf(locator: Locator) {
 	await expect(locator).toBeVisible();

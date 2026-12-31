@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures/test";
 
 for (const area of ["/admin", "/treinador"]) {
 	test(`${area} sends signed-out visitors to the login page`, async ({ page }) => {

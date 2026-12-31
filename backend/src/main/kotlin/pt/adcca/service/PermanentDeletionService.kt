@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import org.slf4j.LoggerFactory
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -37,6 +38,9 @@ enum class ErasureOutcome {
  * the club's records (issued invoices keep their text, as tax documents must). Either way the
  * documents are deleted from storage, the change is irreversible, and the history keeps only that it
  * happened. Deleting a parent erases its athletes first.
+ *
+ * A database restored from a copy brings back whoever was erased after it was made, so each erasure is
+ * also logged by id, to be repeated there (runbook in docs/production.md).
  */
 @Service
 class PermanentDeletionService(
@@ -53,6 +57,8 @@ class PermanentDeletionService(
     private val whatsNewReads: WhatsNewReadService,
     private val certificationFiles: CertificationFileService,
 ) {
+
+    private val log = LoggerFactory.getLogger(PermanentDeletionService::class.java)
 
     @Transactional
     fun deleteAthlete(athleteId: UUID): ErasureOutcome {
@@ -84,6 +90,7 @@ class PermanentDeletionService(
         }
         athletes.filter { it.anonymizedAt == null }.forEach { erase(it) }
 
+        runAfterCommit { log.info("PERSON_ERASED parent {}", parentId) }
         deleteDocuments(EntityType.PARENT, parentId)
         otpChallengeRepository.deleteByEmail(parent.email)
         jdbc.update("DELETE FROM parent_change_log WHERE parent_id = ?", parentId)
@@ -105,6 +112,7 @@ class PermanentDeletionService(
 
     private fun erase(athlete: Athlete): ErasureOutcome {
         val athleteId = athlete.id!!
+        runAfterCommit { log.info("PERSON_ERASED athlete {}", athleteId) }
         deleteDocuments(EntityType.ATHLETE, athleteId)
         jdbc.queryForList("SELECT id FROM athlete_injuries WHERE athlete_id = ?", UUID::class.java, athleteId)
             .forEach { deleteDocuments(EntityType.INJURY, it!!) }

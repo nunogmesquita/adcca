@@ -1,6 +1,7 @@
 package pt.adcca.config
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.net.URI
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -10,6 +11,11 @@ import org.junit.jupiter.api.Test
 import org.springframework.mock.web.MockFilterChain
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.test.web.servlet.setup.StandaloneMockMvcBuilder
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RestController
 
 class PublicRateLimitFilterTest {
 
@@ -88,7 +94,25 @@ class PublicRateLimitFilterTest {
     }
 
     @Test
+    fun `a request counts the same however its address is written`() {
+        // Spring decodes the address before choosing the endpoint, so every spelling reaches the same one.
+        val spellings = listOf("/api/v1/contact", "/api/v1/%63ontact", "/api/v1/c%6Fntact", "/api/%76%31/contact")
+        val mvc = MockMvcBuilders.standaloneSetup(ContactStub()).addFilters<StandaloneMockMvcBuilder>(filter).build()
+        val send = { path: String -> mvc.perform(post(URI.create(path))).andReturn().response.status }
+
+        repeat(5) { assertEquals(200, send(spellings[it % spellings.size])) }
+
+        spellings.forEach { assertEquals(429, send(it), it) }
+    }
+
+    @Test
     fun `other routes are not limited`() {
         repeat(50) { assertEquals(200, call("/api/v1/admin/athletes")) }
+    }
+
+    @RestController
+    private class ContactStub {
+        @PostMapping("/api/v1/contact")
+        fun send() = "ok"
     }
 }

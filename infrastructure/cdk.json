@@ -1,5 +1,5 @@
 {
-  "app": "npx tsx bin/app.ts",
+  "app": "node bin/app.ts",
   "context": {
     "@aws-cdk/core:defaultCrossStackReferences": "strong",
     "frontendUrl": "https://d202ndkvgr2ql2.cloudfront.net",

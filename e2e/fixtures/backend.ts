@@ -36,13 +36,13 @@ export function sql(statement: string): string {
  * off and OtpService logs `[LOCAL DEV] OTP for <email> = <code>` instead.
  */
 export async function readOtp(email: string, since: Date): Promise<string> {
-	const pattern = new RegExp(`OTP for ${email.replace(/[.+]/g, "\\$&")} = (\\d+)`);
+	const label = `OTP for ${email} = `;
 	let code: string | undefined;
 	await expect
 		.poll(
 			() => {
 				const logs = docker("logs", "--since", since.toISOString(), BACKEND_CONTAINER);
-				code = pattern.exec(logs)?.[1];
+				code = logs.split(label)[1]?.match(/^\d+/)?.[0];
 				return code;
 			},
 			{ message: `OTP for ${email} in ${BACKEND_CONTAINER} logs`, timeout: 10_000 },
