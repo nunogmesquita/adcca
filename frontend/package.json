@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
-    "audit": "npm audit --audit-level=high --omit=dev"
+    "audit": "npm audit --audit-level=high"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",
