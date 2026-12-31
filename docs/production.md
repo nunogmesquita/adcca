@@ -277,7 +277,9 @@ the world.
 drives the backend CORS origin, the documents bucket CORS, the Cognito invitation link, the share
 previews (`VITE_SITE_URL`) and, through `app.frontend-url`, every link the backend sends (emails,
 gallery media, ifthenpay return pages). Being in user-data, it replaces the instance. A custom domain on CloudFront needs an ACM
-certificate in `us-east-1`. The apex must point at CloudFront, never at the Elastic IP.
+certificate in `us-east-1`. The apex must point at CloudFront, never at the Elastic IP, and as DNS only: the
+coach panel is saved for use with no network only when its files arrive exactly as built, so a proxy that
+rewrites pages would stop that.
 
 **Changing the API's address:** set `apiUrl` in `cdk.json` (the site, its content policy and the only host
 Caddy answers to; it replaces the instance) and `notification-base-url` in `application-prod.yaml`, then the
