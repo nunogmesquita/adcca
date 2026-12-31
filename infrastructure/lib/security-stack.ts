@@ -1,8 +1,12 @@
+import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
 import * as accessanalyzer from "aws-cdk-lib/aws-accessanalyzer";
 import * as cloudtrail from "aws-cdk-lib/aws-cloudtrail";
 import * as events from "aws-cdk-lib/aws-events";
 import * as targets from "aws-cdk-lib/aws-events-targets";
+import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as logs from "aws-cdk-lib/aws-logs";
+import * as logsDestinations from "aws-cdk-lib/aws-logs-destinations";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import * as sns from "aws-cdk-lib/aws-sns";
 import * as snsSubscriptions from "aws-cdk-lib/aws-sns-subscriptions";
@@ -14,11 +18,15 @@ import { documentsBucketName } from "./storage-stack.ts";
  * Account-level audit trail and security alerts.
  *
  * Everything here is free or costs cents: the first copy of management events on a trail is
- * free, EventBridge ingests AWS management events for free, and IAM Access Analyzer's
- * external-access analysis has no charge. Billed: the S3 storage and PUTs for the trail's own log
- * files, and the documents bucket's read events ($0.10 per 100,000; a few thousand a month).
+ * free, and IAM Access Analyzer's external-access analysis has no charge. Billed: the S3 storage
+ * and PUTs for the trail's own log files, the documents bucket's read events ($0.10 per 100,000; a
+ * few thousand a month), and the events' copy in CloudWatch Logs beyond its free 5 GB a month (they
+ * are well under 1 GB).
  */
 export class SecurityStack extends cdk.Stack {
+	/** Emails the maintainer only. */
+	public readonly alertsTopic: sns.Topic;
+
 	constructor(scope: Construct, id: string, props?: cdk.StackProps) {
 		super(scope, id, props);
 
@@ -34,12 +42,22 @@ export class SecurityStack extends cdk.Stack {
 			lifecycleRules: [{ id: "expire-after-a-year", expiration: cdk.Duration.days(365), enabled: true }],
 		});
 
+		// The same events once more, in a log group, only so the alerts below can read them as they
+		// come: a week is plenty.
+		const trailLogGroup = new logs.LogGroup(this, "TrailLogGroup", {
+			logGroupName: "/adcca/account-activity",
+			retention: logs.RetentionDays.ONE_WEEK,
+			removalPolicy: cdk.RemovalPolicy.DESTROY,
+		});
+
 		// Management events (the free copy), plus who read a document: citizen cards and medical exams
 		// sit in the documents bucket, and a read of one is otherwise not recorded anywhere. Other data
-		// events and CloudWatch Logs delivery are billed and stay off.
+		// events are billed and stay off.
 		const trail = new cloudtrail.Trail(this, "Trail", {
 			trailName: "adcca-management-events",
 			bucket: trailBucket,
+			sendToCloudWatchLogs: true,
+			cloudWatchLogGroup: trailLogGroup,
 			isMultiRegionTrail: true,
 			includeGlobalServiceEvents: true,
 			managementEvents: cloudtrail.ReadWriteType.ALL,
@@ -50,53 +68,46 @@ export class SecurityStack extends cdk.Stack {
 			{ readWriteType: cloudtrail.ReadWriteType.READ_ONLY, includeManagementEvents: false },
 		);
 
-		// Where the rules below notify: the maintainer only (SSM parameter created by hand, shared with
+		// Where everything below notifies: the maintainer only (SSM parameter created by hand, shared with
 		// the backend alarms), not the association's inbox. The subscription has to be confirmed once
 		// from the maintainer's inbox.
-		const alertsTopic = new sns.Topic(this, "SecurityAlertsTopic", { displayName: "ADCCA security alerts" });
-		alertsTopic.addSubscription(
+		this.alertsTopic = new sns.Topic(this, "SecurityAlertsTopic", { displayName: "ADCCA security alerts" });
+		this.alertsTopic.addSubscription(
 			new snsSubscriptions.EmailSubscription(ssm.StringParameter.valueForStringParameter(this, "/adcca/alert-email")),
 		);
-		const notify = new targets.SnsTopic(alertsTopic);
 
-		// IAM changes made by a person or by the app, not by CloudFormation: every deploy creates and
-		// updates roles and policies, and alerting on those would train everyone to ignore the email.
-		// `invokedBy` is absent for console and CLI calls, hence the $or.
-		new events.Rule(this, "IamChangeRule", {
-			ruleName: "adcca-iam-changes",
-			description: "IAM users, roles, policies or access keys changed outside CloudFormation",
-			eventPattern: {
-				source: ["aws.iam"],
-				detailType: ["AWS API Call via CloudTrail"],
-				detail: {
-					eventName: [
-						{ prefix: "Create" },
-						{ prefix: "Delete" },
-						{ prefix: "Attach" },
-						{ prefix: "Detach" },
-						{ prefix: "Put" },
-						{ prefix: "Update" },
-					],
-					$or: [
-						{ userIdentity: { invokedBy: [{ exists: false }] } },
-						{ userIdentity: { invokedBy: [{ "anything-but": "cloudformation.amazonaws.com" }] } },
-					],
-				},
-			},
-			targets: [notify],
+		// Emails failed console sign-ins, any use of root, and changes to users, keys, permissions, the
+		// trail or the locked copies that no deploy made. It reads the trail because that covers every
+		// region: AWS records changes to users and permissions, and root's sign-ins, in us-east-1 only,
+		// where an EventBridge rule in this region never sees them. The filter is only a first sieve, so
+		// the function is not started for every event; what is emailed is decided, and tested, in
+		// lambda/account-alerts.
+		const accountAlerts = new lambda.Function(this, "AccountAlerts", {
+			functionName: "adcca-account-alerts",
+			description: "Emails failed sign-ins, root use and account changes no deploy made",
+			runtime: lambda.Runtime.PYTHON_3_12,
+			architecture: lambda.Architecture.ARM_64,
+			handler: "index.handler",
+			code: lambda.Code.fromAsset(path.join(import.meta.dirname, "..", "lambda", "account-alerts"), {
+				exclude: ["test_*.py", "__pycache__"],
+			}),
+			memorySize: 128,
+			timeout: cdk.Duration.seconds(30),
+			environment: { TOPIC_ARN: this.alertsTopic.topicArn },
+			logGroup: new logs.LogGroup(this, "AccountAlertsLogGroup", {
+				retention: logs.RetentionDays.TWO_WEEKS,
+				removalPolicy: cdk.RemovalPolicy.DESTROY,
+			}),
 		});
-
-		// Any call made with the root account's credentials. Nothing in ADCCA should ever use root
-		// (the billing console is the one legitimate reason, and that is worth knowing about too).
-		// This rule only sees events in this region; see the note on console sign-ins in docs/production.md.
-		new events.Rule(this, "RootActivityRule", {
-			ruleName: "adcca-root-activity",
-			description: "The AWS account root user was used",
-			eventPattern: {
-				detailType: ["AWS API Call via CloudTrail", "AWS Console Sign In via CloudTrail"],
-				detail: { userIdentity: { type: ["Root"] } },
-			},
-			targets: [notify],
+		this.alertsTopic.grantPublish(accountAlerts);
+		const changed = ["iam", "cloudtrail", "backup"].map((service) => `($.eventSource = "${service}.amazonaws.com")`);
+		new logs.SubscriptionFilter(this, "TrailToAccountAlerts", {
+			logGroup: trailLogGroup,
+			destination: new logsDestinations.LambdaDestination(accountAlerts),
+			filterName: "account-alerts",
+			filterPattern: logs.FilterPattern.literal(
+				`{ ($.userIdentity.type = "Root") || ($.eventName = "ConsoleLogin") || (($.readOnly IS FALSE) && (${changed.join(" || ")})) }`,
+			),
 		});
 
 		// ECR scans every pushed image (see BackendStack). Nobody reads the scan results, so surface
@@ -109,7 +120,7 @@ export class SecurityStack extends cdk.Stack {
 				detailType: ["ECR Image Scan"],
 				detail: { "finding-severity-counts": { CRITICAL: [{ exists: true }] } },
 			},
-			targets: [notify],
+			targets: [new targets.SnsTopic(this.alertsTopic)],
 		});
 
 		// Flags S3 buckets, IAM roles and similar resources shared outside this account (the

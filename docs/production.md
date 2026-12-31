@@ -95,8 +95,9 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 | Any `EMAIL_SEND_FAILED` log line | alarm `adcca-backend-email-send-failures`: email |
 | Container unhealthy or missing | `adcca-watchdog.timer` restarts it or re-runs the refresh |
 | Spend | budget `adcca-monthly-budget` ($50) + AWS's zero-spend budget |
-| IAM change outside CloudFormation | rule `adcca-iam-changes`: email (topic `ADCCA security alerts`) |
-| Root user API call in eu-west-1 | rule `adcca-root-activity`: email |
+| Failed sign-in to the AWS console | `adcca-account-alerts`: email (topic `ADCCA security alerts`), at most one an hour, the rest are counted |
+| Any use of the root account | `adcca-account-alerts`: email |
+| Change to AWS users, keys, permissions, the trail or the locked copies that no deploy made | `adcca-account-alerts`: email |
 | CRITICAL vulnerability in a pushed image | rule `adcca-ecr-critical-finding`: email |
 
 Email delivery failures never break a request, so the alarm is the only place they surface.
@@ -141,8 +142,11 @@ with Athena or download the gzipped JSON from the bucket. The IAM Access Analyze
 (`adcca-external-access`) lists anything shared outside the account. The security-alert email
 subscription has to be confirmed once, like the backend alarm one.
 
-**Known gap.** Root *console sign-ins* are only delivered to `us-east-1`, which is not CDK-bootstrapped,
-so they are not alerted on yet. Root API calls made in `eu-west-1` are.
+**Account alerts.** The same trail also goes to the log group `/adcca/account-activity`, kept a week, only so
+that `lambda/account-alerts` (Python, stdlib only, tests in the same folder) can read it. AWS delivers events
+there within about five minutes, from every region: changes to users and permissions, and root's sign-ins, are
+recorded in `us-east-1` whatever region is in use. To test it, mistype the console password once. Some steps of
+the runbooks below email too.
 
 ## Runbooks
 
