@@ -5,14 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "build:prod": "tsc -b && vite build --mode production && node scripts/prune-image-sources.mjs && node scripts/stamp-version.mjs",
+    "build": "tsc -b tsconfig.json tsconfig.worker.json && vite build && node scripts/build-service-worker.mjs",
+    "build:prod": "tsc -b tsconfig.json tsconfig.worker.json && vite build --mode production && node scripts/prune-image-sources.mjs && node scripts/stamp-version.mjs && node scripts/build-service-worker.mjs",
     "images": "node scripts/optimize-images.mjs",
     "preview": "vite preview",
     "lint": "biome check src/",
     "lint:fix": "biome check --write src/",
     "format": "biome format --write src/",
-    "typecheck": "tsc -b && tsc -p tsconfig.test.json",
+    "typecheck": "tsc -b tsconfig.json tsconfig.worker.json && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
@@ -56,9 +56,6 @@
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.4.1",
-    "vite-plugin-pwa": "2.0.0",
-    "vitest": "5.1.2",
-    "workbox-build": "7.4.1",
-    "workbox-window": "7.4.1"
+    "vitest": "5.1.2"
   }
 }

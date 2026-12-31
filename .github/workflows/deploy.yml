@@ -445,8 +445,8 @@ jobs:
 
       # ── 3. Publish the site ─────────────────────
       # Order matters: a tab still running the previous release lazy-loads its own hashed
-      # chunks, so those are never deleted here, and index.html goes up last so it only ever
-      # references files that already exist.
+      # chunks, so those are never deleted here, and index.html goes up after them so it only
+      # ever references files that already exist.
       - name: Publish frontend to S3
         env:
           BUCKET: ${{ steps.outputs.outputs.frontend_bucket }}
@@ -458,11 +458,15 @@ jobs:
           # Everything else keeps its name across releases (PDF forms, images, favicon):
           # a short cache so updates reach browsers.
           aws s3 sync frontend/dist "s3://${BUCKET}/" --exclude "assets/*" --exclude index.html \
-            --cache-control "public,max-age=300"
+            --exclude sw.js --cache-control "public,max-age=300"
           aws s3 cp frontend/dist/index.html "s3://${BUCKET}/index.html" \
             --cache-control "public,max-age=30"
+          # Tells the coaches' devices which files to save, so it goes after all of them. A device
+          # that reads it too early keeps the version it has and tries again on its next visit.
+          aws s3 cp frontend/dist/sw.js "s3://${BUCKET}/sw.js" --cache-control "public,max-age=30"
           # Drop non-asset files that are no longer part of the build.
-          aws s3 sync frontend/dist "s3://${BUCKET}/" --delete --exclude "assets/*" --exclude index.html
+          aws s3 sync frontend/dist "s3://${BUCKET}/" --delete --exclude "assets/*" \
+            --exclude index.html --exclude sw.js
 
       - name: Invalidate CloudFront
         env:

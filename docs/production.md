@@ -78,7 +78,8 @@ Every npm and Maven package the app is built with runs in the second, which has 
    4. run `adcca-refresh.sh` on the instance via SSM. It starts the new container and, if that fails
       to come up, restores the previous one
    5. check `https://api.adcca.pt/actuator/health`; the frontend is published only if it passes
-   6. upload the SPA's `assets/*` (immutable) then `index.html` last, and invalidate CloudFront
+   6. upload the SPA's `assets/*` (immutable), the rest, `index.html` and last `sw.js` (the list of
+      files the coach panel saves for use with no network), and invalidate CloudFront
 
 Pull requests run `cdk diff` and post it as a comment; a synth error fails the job.
 
