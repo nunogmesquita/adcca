@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "../fixtures/test";
 
 /**
  * The equipment order page is OTP-gated and the OTP can only be read from the backend container,

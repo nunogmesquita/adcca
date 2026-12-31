@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { readOtp, sql } from "../fixtures/backend";
+import { expect, test } from "../fixtures/test";
 
 test("too many wrong codes lock the email and the parent is told until when", async ({ page }) => {
 	const email = `e2e.lock.${Date.now().toString(36)}@example.com`;

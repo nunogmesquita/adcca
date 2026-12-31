@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { seedCoachTeam, seedGame, signInAsCoach } from "../fixtures/coach";
+import { expect, test } from "../fixtures/test";
 
 test("a player ticked as injured shows on the squad and the call-up until unticked", async ({
 	page,

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
 import { readOtp, sql } from "../fixtures/backend";
 import { seedCoachTeam } from "../fixtures/coach";
 import { answerMbway, freshPhone } from "../fixtures/ifthenpay";
+import { expect, test } from "../fixtures/test";
 
 test("a parent signs in with a code, opens the month's invoice, pays it, and sees it under paid", async ({
 	page,

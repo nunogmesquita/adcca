@@ -7,9 +7,9 @@ import org.springframework.stereotype.Service
 
 /**
  * Turns the browser's Content-Security-Policy violation reports into WARN log lines, so they reach
- * the daily WARN digest while the policy runs in Report-Only mode, and show what would break before
- * it is enforced. Reads both formats: `report-uri` (`{"csp-report": {...}}`) and the Reporting API
- * (`[{"type": "csp-violation", "body": {...}}]`).
+ * the daily WARN digest: what the policy refused (`disposition=enforce`), and what a stricter one
+ * sent beside it would refuse (`disposition=report`). Reads both formats: `report-uri`
+ * (`{"csp-report": {...}}`) and the Reporting API (`[{"type": "csp-violation", "body": {...}}]`).
  *
  * The sender is anyone on the internet, so the body is untrusted: anything that is not a report is
  * ignored, URLs lose their query and fragment, and every field is trimmed.

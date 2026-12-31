@@ -1,9 +1,9 @@
-import { expect, type Page, test } from "@playwright/test";
 import { sql } from "../fixtures/backend";
 import { signInAsAdmin } from "../fixtures/coach";
 import { answerMbway, freshPhone, payReference } from "../fixtures/ifthenpay";
 import { expectNoSidewaysScroll } from "../fixtures/layout";
 import { type SeededArticle, seedArticle } from "../fixtures/shop";
+import { expect, type Page, test } from "../fixtures/test";
 
 async function fillBuyer(page: Page, name: string, phone: string) {
 	await page.getByLabel("Nome").fill(name);
