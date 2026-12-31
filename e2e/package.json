@@ -12,9 +12,9 @@
     "audit": "npm audit --audit-level=high"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "@playwright/test": "1.65.1",
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
     "@types/node": "22.20.5",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   }
 }
