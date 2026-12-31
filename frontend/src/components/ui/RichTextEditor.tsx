@@ -1,4 +1,3 @@
-import Link from "@tiptap/extension-link";
 import TextAlign from "@tiptap/extension-text-align";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -19,14 +18,12 @@ export function RichTextEditor({ value, onChange }: Readonly<RichTextEditorProps
 		extensions: [
 			StarterKit.configure({
 				heading: { levels: [2, 3] },
-				// Link is configured below with safe attributes; StarterKit's own copy would clash.
-				link: false,
+				link: {
+					openOnClick: false,
+					HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" },
+				},
 			}),
 			TextAlign.configure({ types: ["heading", "paragraph"] }),
-			Link.configure({
-				openOnClick: false,
-				HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" },
-			}),
 		],
 		content: value,
 		onUpdate: ({ editor: ed }) => {
