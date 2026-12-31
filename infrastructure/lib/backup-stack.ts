@@ -108,7 +108,8 @@ export class BackupStack extends cdk.Stack {
 			},
 			targets: [
 				new targets.SnsTopic(props.alertsTopic, {
-					message: events.RuleTargetInput.fromText(
+					// Each line on its own: a line break inside a text would reach the email as "\n".
+					message: events.RuleTargetInput.fromMultilineText(
 						`A cópia de segurança de hoje não ficou completa (${events.EventField.fromPath("$.detail.state")}).\n` +
 							`De: ${events.EventField.fromPath("$.detail.resourceArn")}\n` +
 							`O motivo está em https://${this.region}.console.aws.amazon.com/backup/home?region=${this.region}, ` +
