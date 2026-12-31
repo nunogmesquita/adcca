@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { FaFacebook, FaInstagram, FaYoutube } from "react-icons/fa";
 import { Link } from "react-router";
-import { Crest, Icon } from "@/components/ui";
+import { Crest, Icon, SocialLogo } from "@/components/ui";
 import { useShopOpen } from "@/features/shop/useShopOpen";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { pt, t } from "@/i18n";
@@ -9,13 +8,9 @@ import { telUrl, whatsAppUrl } from "@/utils/contactLinks";
 import { isNavGroup, mainNavigation, type NavItem } from "./navigation";
 
 const SOCIAL_LINKS = [
-	{ href: "https://www.facebook.com/ADCCA", label: "Facebook", icon: <FaFacebook /> },
-	{ href: "https://www.instagram.com/adcca_oficial/", label: "Instagram", icon: <FaInstagram /> },
-	{
-		href: "https://www.youtube.com/channel/UC06sguMNY6tsRohMdsuBLCQ",
-		label: "YouTube",
-		icon: <FaYoutube />,
-	},
+	{ href: "https://www.facebook.com/ADCCA", network: "Facebook" },
+	{ href: "https://www.instagram.com/adcca_oficial/", network: "Instagram" },
+	{ href: "https://www.youtube.com/channel/UC06sguMNY6tsRohMdsuBLCQ", network: "YouTube" },
 ] as const;
 
 export function Footer() {
@@ -35,16 +30,16 @@ export function Footer() {
 					</Link>
 					<p className="text-body-sm max-w-xs text-white/70">{t("pages.home.heroFullName")}</p>
 					<ul className="flex gap-2">
-						{SOCIAL_LINKS.map((link) => (
-							<li key={link.label}>
+						{SOCIAL_LINKS.map(({ href, network }) => (
+							<li key={network}>
 								<a
-									href={link.href}
+									href={href}
 									target="_blank"
 									rel="noopener noreferrer"
-									aria-label={link.label}
+									aria-label={network}
 									className="flex h-11 w-11 items-center justify-center border border-white/20 text-[18px] text-white/80 transition hover:border-secondary hover:text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 								>
-									{link.icon}
+									<SocialLogo network={network} />
 								</a>
 							</li>
 						))}

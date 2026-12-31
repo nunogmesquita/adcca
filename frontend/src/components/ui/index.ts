@@ -74,6 +74,7 @@ export { SectionEditDialog } from "./SectionEditDialog";
 export type { SegmentOption } from "./SegmentedControl";
 export { SegmentedControl } from "./SegmentedControl";
 export { ShowMoreList } from "./ShowMoreList";
+export { SocialLogo } from "./SocialLogo";
 export { StatCard } from "./StatCard";
 export { StatusBadge } from "./StatusBadge";
 export { StatusMenuButton, type StatusOption } from "./StatusMenuButton";

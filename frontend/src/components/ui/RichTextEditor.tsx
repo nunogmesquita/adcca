@@ -3,20 +3,8 @@ import TextAlign from "@tiptap/extension-text-align";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useCallback, useEffect, useRef } from "react";
-import {
-	FaAlignCenter,
-	FaAlignJustify,
-	FaAlignLeft,
-	FaAlignRight,
-	FaBold,
-	FaItalic,
-	FaLink,
-	FaListOl,
-	FaListUl,
-	FaUnderline,
-	FaUnlink,
-} from "react-icons/fa";
 import { t } from "@/i18n";
+import { ICONS, Icon } from "./Icon";
 
 interface RichTextEditorProps {
 	value: string;
@@ -88,10 +76,10 @@ export function RichTextEditor({ value, onChange }: Readonly<RichTextEditorProps
 }
 
 const ALIGNMENTS = [
-	{ value: "left", title: "common.editor.alignLeft", Icon: FaAlignLeft },
-	{ value: "center", title: "common.editor.alignCenter", Icon: FaAlignCenter },
-	{ value: "right", title: "common.editor.alignRight", Icon: FaAlignRight },
-	{ value: "justify", title: "common.editor.alignJustify", Icon: FaAlignJustify },
+	{ value: "left", title: "common.editor.alignLeft", icon: ICONS.alignLeft },
+	{ value: "center", title: "common.editor.alignCenter", icon: ICONS.alignCenter },
+	{ value: "right", title: "common.editor.alignRight", icon: ICONS.alignRight },
+	{ value: "justify", title: "common.editor.alignJustify", icon: ICONS.justify },
 ] as const;
 
 interface ToolbarProps {
@@ -111,7 +99,7 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 				onClick={() => editor.chain().focus().toggleBold().run()}
 				title={t("common.editor.bold")}
 			>
-				<FaBold className="h-3.5 w-3.5" />
+				<Icon name={ICONS.bold} size={18} />
 			</ToolbarButton>
 
 			<ToolbarButton
@@ -119,7 +107,7 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 				onClick={() => editor.chain().focus().toggleItalic().run()}
 				title={t("common.editor.italic")}
 			>
-				<FaItalic className="h-3.5 w-3.5" />
+				<Icon name={ICONS.italic} size={18} />
 			</ToolbarButton>
 
 			<ToolbarButton
@@ -127,7 +115,7 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 				onClick={() => editor.chain().focus().toggleUnderline().run()}
 				title={t("common.editor.underline")}
 			>
-				<FaUnderline className="h-3.5 w-3.5" />
+				<Icon name={ICONS.underline} size={18} />
 			</ToolbarButton>
 
 			<ToolbarDivider />
@@ -150,14 +138,14 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 
 			<ToolbarDivider />
 
-			{ALIGNMENTS.map(({ value, title, Icon }) => (
+			{ALIGNMENTS.map(({ value, title, icon }) => (
 				<ToolbarButton
 					key={value}
 					active={editor.isActive({ textAlign: value })}
 					onClick={() => editor.chain().focus().setTextAlign(value).run()}
 					title={t(title)}
 				>
-					<Icon className="h-3.5 w-3.5" />
+					<Icon name={icon} size={18} />
 				</ToolbarButton>
 			))}
 
@@ -168,7 +156,7 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 				onClick={() => editor.chain().focus().toggleBulletList().run()}
 				title={t("common.editor.bulletList")}
 			>
-				<FaListUl className="h-3.5 w-3.5" />
+				<Icon name={ICONS.bulletList} size={18} />
 			</ToolbarButton>
 
 			<ToolbarButton
@@ -176,7 +164,7 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 				onClick={() => editor.chain().focus().toggleOrderedList().run()}
 				title={t("common.editor.orderedList")}
 			>
-				<FaListOl className="h-3.5 w-3.5" />
+				<Icon name={ICONS.numberedList} size={18} />
 			</ToolbarButton>
 
 			<ToolbarDivider />
@@ -186,7 +174,7 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 				onClick={onSetLink}
 				title={t("common.editor.link")}
 			>
-				<FaLink className="h-3.5 w-3.5" />
+				<Icon name={ICONS.link} size={18} />
 			</ToolbarButton>
 
 			{editor.isActive("link") && (
@@ -195,7 +183,7 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 					onClick={() => editor.chain().focus().unsetLink().run()}
 					title={t("common.editor.unlink")}
 				>
-					<FaUnlink className="h-3.5 w-3.5" />
+					<Icon name={ICONS.unlink} size={18} />
 				</ToolbarButton>
 			)}
 		</div>
