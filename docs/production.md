@@ -24,7 +24,8 @@ parents / staff
 
 - **Region:** `eu-west-1`. **Account:** `600696219223`. **CLI:** `export AWS_PROFILE=adcca`.
 - **CDK stacks (`infrastructure/`):** `AdccaNetwork`, `AdccaAuth`, `AdccaDatabase`,
-  `AdccaStorage`, `AdccaBackend`, `AdccaFrontend`, `AdccaBudget`, `AdccaSecurity`, `AdccaCicd`.
+  `AdccaStorage`, `AdccaBackend`, `AdccaFrontend`, `AdccaBudget`, `AdccaSecurity`, `AdccaBackup`,
+  `AdccaCicd`.
 - **No CloudFront in front of the API.** CloudFront rejects an IP as an origin; Cloudflare is
   the edge. The security group admits port 80 only from Cloudflare's published ranges
   (`CLOUDFLARE_IPV4_RANGES` in `backend-stack.ts`), so the Elastic IP is not reachable directly
@@ -51,6 +52,7 @@ Prefer stack outputs and names over IDs: the instance ID changes whenever the in
 | Admin bell notification email | SSM `/adcca/notification-email` (String, created by hand), read by the refresh script into `APP_EMAIL_NOTIFICATION_RECIPIENT`; without it the backend uses info@adcca.pt. Which kinds are emailed is chosen in Configurações > Notificações |
 | Logs | CloudWatch `/adcca/backend`, stream `backend`, 90 days, JSON with `flowId` |
 | Buckets | `adcca-frontend-600696219223`, `adcca-documents-600696219223` (versioned) |
+| Locked copies | AWS Backup vault `adcca-locked`: database and documents, daily at 04:00 UTC, kept 35 days |
 | Cognito | pool `adcca-users` (ADMIN and COACH groups only; invite-only) |
 | Deploy role | `adcca-github-deploy` (GitHub OIDC) |
 | Site config | `infrastructure/cdk.json` context: `frontendUrl`, `apiUrl` |
@@ -99,6 +101,7 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 | Any use of the root account | `adcca-account-alerts`: email |
 | Change to AWS users, keys, permissions, the trail or the locked copies that no deploy made | `adcca-account-alerts`: email |
 | CRITICAL vulnerability in a pushed image | rule `adcca-ecr-critical-finding`: email |
+| A locked daily copy fails | rule `adcca-locked-copy-failed`: email |
 
 Email delivery failures never break a request, so the alarm is the only place they surface.
 
@@ -203,7 +206,11 @@ only: schema changes go in a Flyway migration, which runs on every container sta
 
 **Restore the database** from the pre-deploy snapshot: restore `adcca-predeploy-<run>` to a new
 instance, check it, then point the stack at it. `AdccaDatabase` refuses in-place replacement
-(stack policy), on purpose. Point-in-time restore covers the last 7 days.
+(stack policy), on purpose. Point-in-time restore covers the last 7 days. If both are gone, use a locked copy.
+
+**Restore from a locked copy** (AWS Backup > Vaults > `adcca-locked`, role `adcca-backup-restore`). The
+database restores to a new instance, as above. The documents restore into the same bucket or another
+versioned one; files that are already there are left alone.
 
 **After any restore, repeat the erasures.** Whoever was permanently deleted after the copy was made is back.
 Before the site uses the restored data, list them and permanently delete each one again:
@@ -213,7 +220,9 @@ aws logs filter-log-events --log-group-name /adcca/backend --log-stream-names ba
   --filter-pattern PERSON_ERASED --start-time <time of the copy, in ms> --query 'events[].message' --output text
 ```
 
-The log goes back 90 days.
+If only the documents were restored, delete the folders `documents/ATHLETE/<id>` and `documents/PARENT/<id>`
+of those people, and any `documents/INJURY/<id>` no longer in `athlete_injuries`. The log goes back 90 days,
+further than any copy.
 
 **Take a newer AMI** (replaces the instance, a few minutes of downtime):
 
@@ -264,6 +273,9 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
 - **EC2, not ECS/Fargate.** Fargate is 60–80 % dearer and needs an ALB; the HEALTHCHECK and
   watchdog already cover what ECS would.
 - **Managed RDS stays.** Point-in-time recovery for invoices and payments is worth ~$15/month.
+- **A daily copy that nobody can delete** (`backup-stack.ts`), so that someone inside the AWS account cannot
+  destroy the data and every backup of it. The price: what is erased stays in those copies for up to 35 days.
+  The lock can be loosened only in the 14 days after it was created; after that, neither root nor AWS can.
 - **Deploy downtime is accepted.** Zero-downtime needs two JVMs, i.e. a bigger instance.
 - **Scheduled jobs stay in-process** (ShedLock keeps them single-run).
 - **`api.adcca.pt` stays proxied** through Cloudflare for now.

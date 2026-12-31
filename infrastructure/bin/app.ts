@@ -2,6 +2,7 @@
 import * as cdk from "aws-cdk-lib";
 import { AuthStack } from "../lib/auth-stack.ts";
 import { BackendStack } from "../lib/backend-stack.ts";
+import { BackupStack } from "../lib/backup-stack.ts";
 import { BudgetStack } from "../lib/budget-stack.ts";
 import { CicdStack } from "../lib/cicd-stack.ts";
 import { AWS_ACCOUNT, env } from "../lib/config.ts";
@@ -60,6 +61,12 @@ const frontend = new FrontendStack(app, "AdccaFrontend", { env, apiUrl });
 
 new BudgetStack(app, "AdccaBudget", { env });
 
-new SecurityStack(app, "AdccaSecurity", { env });
+const security = new SecurityStack(app, "AdccaSecurity", { env });
+
+new BackupStack(app, "AdccaBackup", {
+	env,
+	database: database.dbInstance,
+	alertsTopic: security.alertsTopic,
+});
 
 new CicdStack(app, "AdccaCicd", { env, distribution: frontend.distribution });
