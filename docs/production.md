@@ -59,17 +59,20 @@ Prefer stack outputs and names over IDs: the instance ID changes whenever the in
 
 ## Deploying
 
-Every push to `main` runs `.github/workflows/deploy.yml` (also `workflow_dispatch`):
+Every push to `main` runs `.github/workflows/deploy.yml` (also `workflow_dispatch`), in three jobs.
+Every npm and Maven package the app is built with runs in the second, which has no AWS access:
 
-1. `cdk deploy --all`
-2. build and push the arm64 image, unless the commit's tag already exists (re-runs reuse it)
-3. write the tag to `/adcca/backend/image-tag`
-4. snapshot the database (`adcca-predeploy-*`, newest 3 kept)
-5. run `adcca-refresh.sh` on the instance via SSM. It starts the new container and, if that fails
-   to come up, restores the previous one
-6. check `https://api.adcca.pt/actuator/health`; the frontend is published only if it passes
-7. build the SPA with `VITE_*` values from the stack outputs and `cdk.json`, upload
-   `assets/*` (immutable) then `index.html` last, and invalidate CloudFront
+1. **infra:** `cdk deploy --all`
+2. **build:** the SPA (with `VITE_*` values from the stack outputs and `cdk.json`), the jar and the arm64
+   image, handed over as artifacts kept for a day
+3. **publish:**
+   1. push the image, unless the commit's tag already exists (re-runs reuse it)
+   2. write the tag to `/adcca/backend/image-tag`
+   3. snapshot the database (`adcca-predeploy-*`, newest 3 kept)
+   4. run `adcca-refresh.sh` on the instance via SSM. It starts the new container and, if that fails
+      to come up, restores the previous one
+   5. check `https://api.adcca.pt/actuator/health`; the frontend is published only if it passes
+   6. upload the SPA's `assets/*` (immutable) then `index.html` last, and invalidate CloudFront
 
 Pull requests run `cdk diff` and post it as a comment; a synth error fails the job.
 
@@ -78,6 +81,10 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 - **Read the PR's `cdk diff` comment before merging infra changes.** Look for
   `AWS::EC2::Instance` or `AWS::RDS::DBInstance` replacements.
 - **`VITE_*` values are compiled in.** Changing the API URL means a rebuild, which the workflow does.
+- **GitHub settings made by hand.** Workflows may only use actions pinned to a commit and made by GitHub,
+  `aquasecurity`, `aws-actions` or `docker` (Settings > Actions > General): one from anybody else fails until
+  its owner is added there. Code scanning uses the default setup, for the workflows, TypeScript and Python;
+  Kotlin joins once the scanner supports 2.5.
 
 ## Monitoring
 
@@ -322,6 +329,8 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
 11. **The prod profile refuses to start with default secrets** (`ProdSecretsGuard`): the
     committed or a short OTP signing secret, or ifthenpay enabled with `CHANGE_ME` keys. The
     secret comes from `adcca/app-secrets` through a 0600 env file written by the refresh script.
+12. **Public buckets are blocked for the whole account** (S3 > Block Public Access settings for this account,
+    set by hand). The site does not need one: CloudFront reads its bucket privately.
 
 ## Open items
 
@@ -335,7 +344,8 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
 - **Move the site to `adcca.pt`:** set `frontendUrl` in `cdk.json` and add the CloudFront alias
   with an ACM certificate in `us-east-1`. The backend derives every link (emails, gallery media,
   payment return pages) from that one address (`app.frontend-url`).
-- **Enforce the Content-Security-Policy:** it is report-only. Check the browser console for
-  violations, then switch the header.
+- **Narrow the Content-Security-Policy:** beside the policy in force, browsers report what a narrower one,
+  with only our documents bucket, would refuse. After a week without a `CSP_VIOLATION` line saying
+  `disposition=report` in the log, enforce that one (`content-security-policy.ts`).
 - **Code follow-up from the October 2026 audit:** move repository logic out of the backend
   controllers. Seven still reach a repository themselves, `AdminActivityController` most of all.
