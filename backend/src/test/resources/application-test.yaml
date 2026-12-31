@@ -34,3 +34,8 @@ app:
     gateway-key: test-gateway-key
     anti-phishing-key: test-apk
     api-base-url: http://localhost:9999
+
+springdoc:
+  api-docs:
+    # Only OpenApiSpecIT needs it, and turns it on for itself.
+    enabled: false

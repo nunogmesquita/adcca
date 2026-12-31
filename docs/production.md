@@ -284,8 +284,8 @@ Caddy answers to; it replaces the instance) and `notification-base-url` in `appl
 callbacks in the ifthenpay backoffice.
 
 **Local development:** see [Getting started](../README.md#getting-started). The local profile seeds data through the Flyway
-callback `db/migration-local/afterMigrate__seed_data.sql`, logs OTP codes instead of
-emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
+callback `db/migration-local/afterMigrate__seed_data.sql` and logs OTP codes instead of
+emailing them.
 
 ## Decisions — do not relitigate
 
