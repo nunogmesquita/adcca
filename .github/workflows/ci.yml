@@ -88,9 +88,9 @@ jobs:
         run: npx cdk synth --quiet
         working-directory: infrastructure
 
-      # The refresh and watchdog scripts run as root on the instance.
+      # The refresh and watchdog scripts run as root on the instance; the others, in the deploy.
       - name: shellcheck
-        run: shellcheck infrastructure/scripts/*.sh
+        run: shellcheck infrastructure/scripts/*.sh .github/scripts/*.sh
 
       # The log notifier uses only the standard library, so no pip install is needed.
       - name: Log notifier tests
