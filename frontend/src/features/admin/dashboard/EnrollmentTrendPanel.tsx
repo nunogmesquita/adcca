@@ -1,8 +1,5 @@
-import { useId } from "react";
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { tooltipStyle } from "@/components/charts";
+import { ChartLine, XYChart } from "@/components/charts";
 import { EmptyState, Panel, type PanelStatus } from "@/components/ui";
-import { useChartTheme } from "@/hooks/useChartTheme";
 import { t } from "@/i18n";
 import { formatDayMonth } from "@/utils/dateUtils";
 import type { TrendPoint } from "./dashboardData";
@@ -21,10 +18,13 @@ export function EnrollmentTrendPanel({
 	onRetry,
 	className,
 }: Readonly<EnrollmentTrendPanelProps>) {
-	const ct = useChartTheme();
-	// useId's punctuation isn't valid inside url(#…).
-	const gradientId = `trend-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 	const total = trend.at(-1)?.total ?? 0;
+	const days = trend.map(({ week }) => formatDayMonth(week, "short"));
+	const series = {
+		name: t("admin.dashboard.trend.title"),
+		color: "var(--color-primary)",
+		values: trend.map((point) => point.total),
+	};
 	return (
 		<Panel
 			title={t("admin.dashboard.trend.title")}
@@ -41,47 +41,21 @@ export function EnrollmentTrendPanel({
 						{t("admin.dashboard.trend.total", { count: String(total) })}
 					</p>
 					{/* Grows to the height of the card beside it. */}
-					<div className="mt-3 min-h-44 flex-1" aria-hidden="true">
-						<ResponsiveContainer width="100%" height="100%">
-							<AreaChart data={trend} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
-								<defs>
-									<linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-										<stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.25} />
-										<stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0} />
-									</linearGradient>
-								</defs>
-								<XAxis
-									dataKey="week"
-									tickFormatter={(week: string) => formatDayMonth(week, "short")}
-									tick={{ fontSize: 11, fill: ct.tickFill }}
-									tickLine={false}
-									axisLine={{ stroke: ct.axisLineStroke }}
-									minTickGap={24}
-								/>
-								<YAxis
-									allowDecimals={false}
-									tick={{ fontSize: 11, fill: ct.tickFill }}
-									tickLine={false}
-									axisLine={false}
-								/>
-								<Tooltip
-									labelFormatter={(week) =>
-										t("admin.dashboard.trend.week", { date: formatDayMonth(String(week), "short") })
-									}
-									formatter={(value) => [String(value), ""]}
-									separator=""
-									contentStyle={tooltipStyle(ct)}
-								/>
-								<Area
-									type="monotone"
-									dataKey="total"
-									stroke="var(--color-primary)"
-									strokeWidth={2}
-									fill={`url(#${gradientId})`}
-								/>
-							</AreaChart>
-						</ResponsiveContainer>
-					</div>
+					<XYChart
+						label={series.name}
+						labels={days}
+						series={[series]}
+						format={String}
+						titleOf={(index) => t("admin.dashboard.trend.week", { date: days[index] ?? "" })}
+						whole
+						room={{ top: 4, right: 4, left: 36 }}
+						labelGap={24}
+						className="mt-3 min-h-44 flex-1"
+					>
+						{(plot, active) => (
+							<ChartLine plot={plot} series={series} active={active} smooth shaded />
+						)}
+					</XYChart>
 				</>
 			)}
 		</Panel>
