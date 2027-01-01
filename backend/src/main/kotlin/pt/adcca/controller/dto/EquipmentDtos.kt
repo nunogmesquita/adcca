@@ -1,5 +1,6 @@
 package pt.adcca.controller.dto
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.Valid
 import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.Max
@@ -129,6 +130,7 @@ data class OrderItemResponseDto(
     val quantity: Int,
     val price: BigDecimal,
     val size: String?,
+    @get:JsonProperty("isKitItem")
     val isKitItem: Boolean = false,
     val kitGroup: String? = null,
     val imageUrl: String? = null,

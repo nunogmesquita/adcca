@@ -370,6 +370,7 @@ class EquipmentControllerIT : IntegrationTestBase() {
             jsonPath("$.kits[0].group") { value(name) }
             jsonPath("$.kits[0].quantity") { value(2) }
             jsonPath("$.items[0].kitGroup") { value(name) }
+            jsonPath("$.items[0].isKitItem") { value(true) }
         }
     }
 

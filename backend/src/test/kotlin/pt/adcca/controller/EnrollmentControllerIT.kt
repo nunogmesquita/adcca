@@ -265,6 +265,40 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a parent who says the child is a coach's waits for the admin to confirm it`() {
+        val request = CreateEnrollmentRequest(
+            athlete = AthleteRequest(
+                name = "Filho de Treinador",
+                birthDate = LocalDate.of(2016, 5, 20),
+                gender = "M",
+                schoolYear = "ANO_5",
+                isCaldinhasStudent = true,
+            ),
+            parent = ParentRequest(
+                name = "Ana Santos",
+                email = "coach-child-answer.enr@example.com",
+                phone = "913456789",
+                relation = "MAE",
+                whatsAppConsent = true,
+            ),
+            selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
+            isCoachChild = true,
+            consentCancel = true,
+            consentData = true,
+        )
+
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
+        }.andExpect { status { isCreated() } }
+
+        val athlete = athleteRepository.findAll().single { it.name == "Filho de Treinador" }
+        assertEquals(true, athlete.coachChildClaimPending)
+        assertEquals(true, athlete.isCaldinhasStudent)
+    }
+
+    @Test
     fun `Should return whatsappLinks when activities have links configured`() {
         // Given
 

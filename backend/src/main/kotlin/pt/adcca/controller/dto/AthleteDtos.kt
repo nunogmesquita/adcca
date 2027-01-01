@@ -141,6 +141,7 @@ data class AthleteEnrollmentHistoryEntry(
     val submissionId: String,
     val season: String,
     val selections: List<AthleteEnrollmentSelection>,
+    @get:JsonProperty("isCoachChild")
     val isCoachChild: Boolean,
     val createdAt: String,
     /** What the parent wrote with it; null for coaches. */

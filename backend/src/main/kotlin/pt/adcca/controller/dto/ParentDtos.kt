@@ -1,5 +1,6 @@
 package pt.adcca.controller.dto
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
@@ -41,6 +42,7 @@ data class ParentListResponse(
     /** The ids of [athleteNames], in the same order. */
     val athleteIds: List<String> = emptyList(),
     /** Whether the coach-child discount applies. */
+    @get:JsonProperty("isCoachChild")
     val isCoachChild: Boolean = false,
     /** Known only from a Férias or Colónias booking: no athlete or club enrolment. */
     val campOnly: Boolean = false,
@@ -58,6 +60,7 @@ data class ParentDetailResponse(
     val relation: String,
     val whatsAppConsent: Boolean,
     /** Whether the coach-child discount applies: the parent is an active coach, or a child is linked to one. */
+    @get:JsonProperty("isCoachChild")
     val isCoachChild: Boolean,
     /** The parent's current (non-archived) athletes. */
     val athletes: List<ParentAthleteResponse>,
@@ -118,6 +121,7 @@ data class ParentAthleteEnrollmentFeeResponse(
     val basePrice: BigDecimal,
     val discounts: List<DiscountLineResponse>,
     val monthlyFee: BigDecimal,
+    @get:JsonProperty("isOverridden")
     val isOverridden: Boolean,
     val overrideNote: String?,
 )

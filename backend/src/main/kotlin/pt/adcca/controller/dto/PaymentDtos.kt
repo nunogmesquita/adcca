@@ -1,5 +1,6 @@
 package pt.adcca.controller.dto
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
@@ -34,6 +35,7 @@ data class FeeBreakdownResponse(
     val basePrice: BigDecimal,
     val discounts: List<DiscountLineResponse>,
     val totalMonthlyFee: BigDecimal,
+    @get:JsonProperty("isOverridden")
     val isOverridden: Boolean = false,
     val overrideNote: String? = null,
     /** The fee before discounts, prorated like [totalMonthlyFee]; null when it equals it. */

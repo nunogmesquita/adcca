@@ -6,7 +6,7 @@ import {
 	fetchAthletePayments,
 	setAthleteFeeOverride,
 } from "@/api/athletes";
-import { setEnrollmentFeeOverride } from "@/api/enrollments";
+import { clearEnrollmentFeeOverride, setEnrollmentFeeOverride } from "@/api/enrollments";
 import type { AthletePaymentOverview, EnrollmentPayment } from "@/api/payments";
 import { AthletePaymentsSection } from "./AthletePaymentsSection";
 
@@ -139,5 +139,37 @@ describe("AthletePaymentsSection", () => {
 
 		expect(await screen.findByRole("button", { name: "Fixar" })).toBeInTheDocument();
 		expect(clearAthleteFeeOverride).toHaveBeenCalledWith("a1");
+	});
+
+	it("says an activity's fee is fixed, with the reason, and lets it be worked out again", async () => {
+		const fixedActivity: EnrollmentPayment = {
+			...benjamins,
+			feeBreakdown: {
+				...benjamins.feeBreakdown,
+				totalMonthlyFee: 12,
+				isOverridden: true,
+				overrideNote: "Acordo",
+			},
+		};
+		vi.mocked(fetchAthletePayments).mockResolvedValue({
+			...overview,
+			totalMonthlyFee: 12,
+			enrollments: [fixedActivity],
+		});
+		vi.mocked(clearEnrollmentFeeOverride).mockResolvedValue(overview);
+		render(<AthletePaymentsSection athleteId="a1" />);
+
+		const activity = await screen.findByRole("button", { name: /Futsal — Benjamins/ });
+		expect(activity).toHaveTextContent("Valor fixado");
+		await userEvent.click(activity);
+		expect(screen.getByText("Nota: Acordo")).toBeInTheDocument();
+		await dialogButton("Editar valor fixado");
+		expect(screen.getByLabelText("Valor mensal (EUR)")).toHaveValue(12);
+		expect(screen.getByRole("textbox")).toHaveValue("Acordo");
+		await dialogButton("Remover override");
+
+		expect(await screen.findByRole("button", { name: "Fixar valor" })).toBeInTheDocument();
+		expect(clearEnrollmentFeeOverride).toHaveBeenCalledWith("e1");
+		expect(activity).not.toHaveTextContent("Valor fixado");
 	});
 });
