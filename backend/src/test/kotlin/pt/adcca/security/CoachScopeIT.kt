@@ -4,15 +4,18 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.request.RequestPostProcessor
 import pt.adcca.TeamTestSupport
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
+import pt.adcca.model.CoachChild
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.Season
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
+import pt.adcca.repository.CoachChildRepository
 import pt.adcca.repository.EnrollmentRepository
 
 /**
@@ -23,6 +26,7 @@ import pt.adcca.repository.EnrollmentRepository
 class CoachScopeIT : TeamTestSupport() {
 
     @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
+    @Autowired private lateinit var coachChildRepository: CoachChildRepository
 
     private lateinit var ownActivity: Activity
     private lateinit var otherActivity: Activity
@@ -101,6 +105,25 @@ class CoachScopeIT : TeamTestSupport() {
             status { isOk() }
             jsonPath("$.length()") { value(1) }
         }
+    }
+
+    @Test
+    fun `the coach's-child discount shows for the admin, never for a coach`() {
+        fun expectDiscount(reader: RequestPostProcessor, shown: Boolean) {
+            val parentId = ownAthlete.parent.id
+            mvc.get("/api/v1/admin/parents/$parentId") { with(reader) }
+                .andExpect { jsonPath("$.isCoachChild") { value(shown) } }
+            mvc.get("/api/v1/admin/parents") { with(reader) }
+                .andExpect { jsonPath("$[?(@.id == '$parentId')].isCoachChild") { value(shown) } }
+            mvc.get("/api/v1/admin/athletes/${ownAthlete.id}") { with(reader) }
+                .andExpect { jsonPath("$.enrollmentHistory[0].isCoachChild") { value(shown) } }
+        }
+        expectDiscount(adminJwt, false)
+
+        coachChildRepository.saveAndFlush(CoachChild(coach = coach, athlete = ownAthlete))
+
+        expectDiscount(adminJwt, true)
+        expectDiscount(coachJwt, false)
     }
 
     @Test
