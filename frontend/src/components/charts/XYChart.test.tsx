@@ -79,6 +79,15 @@ describe("XYChart", () => {
 		expect(screen.queryByRole("application")).not.toBeInTheDocument();
 	});
 
+	it("leaves out a value that is not a number, instead of looking for its axis forever", () => {
+		const series = (values: number[]) => [{ name: "a", color: "red", values }];
+		const { container, unmount } = renderChart({ series: series([Number.NaN, 100, 110]) });
+		expect(numbers(container)).toEqual(["0", "30", "60", "90", "120"]);
+		unmount();
+		renderChart({ zoomed: true, series: series([Number.NaN, Number.NaN, Number.NaN]) });
+		expect(screen.queryByRole("application")).not.toBeInTheDocument();
+	});
+
 	it("draws nothing until it has room", () => {
 		giveSize(0, 0);
 		renderChart();

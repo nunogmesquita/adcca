@@ -57,7 +57,9 @@ export function XYChart({
 	const count = labels.length;
 
 	const drawing = () => {
-		const values = series.flatMap((s) => s.values).filter((value) => value !== null);
+		const values = series
+			.flatMap((s) => s.values)
+			.filter((value): value is number => Number.isFinite(value));
 		if (!size || count === 0 || values.length === 0) return null;
 		if (!zoomed) values.push(0);
 		const ticks = axisTicks(Math.min(...values), Math.max(...values), whole);
