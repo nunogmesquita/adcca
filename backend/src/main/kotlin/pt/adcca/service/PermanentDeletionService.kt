@@ -171,8 +171,23 @@ class PermanentDeletionService(
 
         // Health data has no reason to outlive the athlete.
         HEALTH_TABLES.forEach { jdbc.update("DELETE FROM $it WHERE athlete_id = ?", athleteId) }
+        // Trainings stay in the team's figures; what says why one was missed, or how the child felt, goes.
+        jdbc.update(
+            "UPDATE session_attendance SET note = NULL, absence_reason = NULL, sleep = NULL, fatigue = NULL, " +
+                "stress = NULL, soreness = NULL WHERE athlete_id = ?",
+            athleteId,
+        )
         jdbc.update("DELETE FROM athlete_siblings WHERE sibling_id = ?", athleteId)
         eraseCampSignUps("athlete_id = ?", athleteId)
+        eraseMoneyReasons("athlete_id", athleteId)
+        // A suspension of one activity's fee names only the enrolment.
+        jdbc.update(
+            "UPDATE fee_suspensions SET reason = ? WHERE enrollment_id IN " +
+                "(SELECT id FROM enrollments WHERE athlete_id = ?)",
+            ERASED_REASON,
+            athleteId,
+        )
+        jdbc.update("UPDATE enrollments SET fee_override_note = NULL WHERE athlete_id = ?", athleteId)
         // A copy of the name on purchases that were never invoiced; invoiced ones are records.
         jdbc.update(
             "UPDATE equipment_orders SET recipient_name = ? WHERE athlete_id = ? AND payment_status = 'NOT_INVOICED'",
@@ -196,12 +211,23 @@ class PermanentDeletionService(
         parentRepository.saveAndFlush(parent)
         // Camp children who were never athletes only exist in their sign-ups.
         eraseCampSignUps("athlete_id IS NULL AND parent_id = ?", parentId)
+        eraseMoneyReasons("parent_id", parentId)
+        jdbc.update("UPDATE parent_credits SET reason = ? WHERE parent_id = ?", ERASED_REASON, parentId)
         jdbc.update(
             "UPDATE equipment_orders SET recipient_name = ? WHERE parent_id = ? AND athlete_id IS NULL " +
                 "AND payment_status = 'NOT_INVOICED'",
             ERASED_PARENT_NAME,
             parentId,
         )
+    }
+
+    /**
+     * What was typed to justify a suspension or a changed price can tell of health or of family trouble.
+     * Amounts, dates and invoices are the club's records and stay.
+     */
+    private fun eraseMoneyReasons(column: String, id: UUID) {
+        jdbc.update("UPDATE fee_suspensions SET reason = ? WHERE $column = ?", ERASED_REASON, id)
+        jdbc.update("UPDATE equipment_orders SET override_reason = NULL WHERE $column = ?", id)
     }
 
     /**
@@ -251,6 +277,9 @@ class PermanentDeletionService(
     companion object {
         const val ERASED_ATHLETE_NAME = "Atleta removido"
         const val ERASED_PARENT_NAME = "EE removido"
+
+        /** Stands in for a typed reason where the column requires one. */
+        const val ERASED_REASON = "Removido"
 
         /** Records an athlete leaves behind that keep the row (anonymized) instead of deleting it. */
         val ATHLETE_HISTORY_TABLES = listOf(
