@@ -66,6 +66,11 @@ class GalleryMediaUrls(
             .region(Region.of(storageProperties.region))
             .build()
             .use { it.getSecretValue { r -> r.secretId(secretId) }.secretString() }
+        return signerFrom(secretId, json)
+    }
+
+    /** The signer that the secret's [json] describes, or null while it lacks a field. */
+    internal fun signerFrom(secretId: String, json: String): CloudFrontSigner? {
         val secret = jacksonObjectMapper().readTree(json)
         val keyPairId = secret.path(KEY_PAIR_ID_FIELD).asText()
         val pem = secret.path(PRIVATE_KEY_FIELD).asText()
