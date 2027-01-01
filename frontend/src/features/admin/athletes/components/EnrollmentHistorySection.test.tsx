@@ -57,6 +57,12 @@ describe("EnrollmentHistorySection", () => {
 		expect(note).toHaveClass("whitespace-pre-line");
 	});
 
+	it("says when the coach's-child discount applies", () => {
+		show([{ ...SENT, isCoachChild: true }]);
+
+		expect(screen.getByText("Filho de treinador")).toBeInTheDocument();
+	});
+
 	it("says which ones the club added, which open nothing", () => {
 		show([BY_CLUB]);
 
