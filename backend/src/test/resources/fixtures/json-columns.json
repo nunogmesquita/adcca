@@ -1,0 +1,84 @@
+{
+  "Activity.schedule": [
+    {"weekday": "MONDAY", "startTime": "18:30", "endTime": "19:30", "courtShare": "HALF"},
+    {"weekday": "FRIDAY", "startTime": "19:00", "endTime": "20:15", "courtShare": null}
+  ],
+  "Assessment.protocol": {"testVersion": "v2", "startType": "Partida alta", "device": "Células", "frameRate": 240, "surface": "Taco", "footwear": "Ténis", "timeOfDay": "18:00"},
+  "AssociationSettings.schedulesInfoItems": ["Chegar 10 minutos antes", "Trazer \"água\" e ténis"],
+  "AthleteEvent.details": {"from": "Sub-11", "to": null},
+  "Coach.sports": ["Futsal", "Voleibol"],
+  "EnrollmentSubmission.snapshot": {
+    "format": 1, "takenAt": "2026-09-01T10:00:00Z", "season": "2026/2027",
+    "athlete": {"name": "Atleta Exemplo", "height": 152, "weight": 41.5, "isCaldinhasStudent": true, "isEducatorChild": false},
+    "parent": {"name": "Encarregado Exemplo", "nif": null},
+    "activities": [{"name": "Futsal Sub-13", "monthlyFee": "27.50", "insuranceFee": null}],
+    "consents": {"cancel": true, "data": true, "image": false},
+    "observations": null
+  },
+  "EquipmentOrder.items": [
+    {"itemId": "camisola", "name": "Camisola", "quantity": 2, "price": 12.50, "size": "M", "isKitItem": true, "kitGroup": "FUTSAL", "delivered": true, "deliveredOn": [2026, 12, 31]},
+    {"itemId": "meias", "name": "Meias", "quantity": 1, "price": 0, "size": null, "isKitItem": false, "kitGroup": null, "delivered": false, "deliveredOn": null}
+  ],
+  "EquipmentOrder.kits": [{"group": "FUTSAL", "quantity": 1, "price": 45.00}],
+  "Exercise.details": {"fpfCategory": "TRANSICOES", "moment": "ORGANIZACAO_DEFENSIVA", "numericalRelation": "GR+3x2+GR", "lengthMeters": 20, "widthMeters": 15, "taskType": "GAME_BASED", "controlChaos": 3, "contact": true, "goalkeeper": true},
+  "Exercise.drawing": {
+    "view": "HALF_ATTACK", "note": "Saída curta",
+    "items": [
+      {"kind": "PLAYER", "x": 0.25, "y": 0.5, "side": "OURS", "label": "GR", "number": 1, "style": null, "toX": null, "toY": null, "bend": null, "angle": null, "w": null, "h": null, "text": null, "material": null},
+      {"kind": "ARROW", "x": 0.25, "y": 0.5, "side": null, "label": null, "number": null, "style": "PASS", "toX": 0.75, "toY": 1.0, "bend": -0.1, "angle": null, "w": null, "h": null, "text": null, "material": null},
+      {"kind": "OBJECT", "x": 0.0, "y": 0.0, "side": null, "label": null, "number": null, "style": null, "toX": null, "toY": null, "bend": null, "angle": 45.0, "w": 0.2, "h": 0.1, "text": null, "material": "MINI_BALIZAS"}
+    ],
+    "teamNames": {"OURS": "ADCCA", "THEIRS": null}
+  },
+  "Exercise.materials": [{"item": "CONES", "quantity": 8}],
+  "ExerciseVersion.content": {
+    "name": "Rondo 4x1", "part": "INITIAL", "form": "Jogo reduzido", "space": "20x15", "players": 5, "constraints": "Dois toques", "objectives": "Posse", "description": "Linha 1\nLinha 2",
+    "durationSeconds": 600, "repetitions": 2, "restSeconds": 60, "diagramDocumentId": "11111111-1111-4111-8111-111111111111",
+    "details": {"fpfCategory": "ATAQUE", "moment": null, "numericalRelation": "4x1", "lengthMeters": 20, "widthMeters": 15, "taskType": "ISOLATED", "controlChaos": 1, "contact": false, "goalkeeper": false},
+    "playersMax": 8, "materials": [{"item": "BOLAS", "quantity": 1}], "drawing": {"view": "FULL", "note": null, "items": [], "teamNames": null}
+  },
+  "FeriasDesportivasEnrollment.selectedDays": ["2027-04-01", "2027-04-02"],
+  "FeriasDesportivasEnrollment.selectedTiers": [{"tierId": "semana", "label": "Semana", "quantity": 2, "unitPrice": 60.00}],
+  "FeriasOffer.acceptedDays": ["2027-04-01"],
+  "FeriasOffer.days": ["2027-04-01", "2027-04-02"],
+  "FunctionDoc.content": {
+    "moments": [{"id": "m1", "name": "Antes do jogo"}],
+    "columns": [{"id": "c1", "coachId": "22222222-2222-4222-8222-222222222222", "label": "Adjunto"}, {"id": "c2", "coachId": null, "label": null}],
+    "cells": {"m1": {"c1": ["Aquecimento", "Bolas"], "c2": []}},
+    "notes": "Ver com o clube"
+  },
+  "GameDetails.injuriesWaived": ["33333333-3333-4333-8333-333333333333"],
+  "GameDetails.setScores": [{"pointsFor": 25, "pointsAgainst": 18}],
+  "GameDetails.statOverrides": {"goals": 3, "fouls": 0},
+  "GameEvent.details": {"goalkeeper": true, "assistId": "33333333-3333-4333-8333-333333333333", "tactic": "GR+4x0", "layout": ["33333333-3333-4333-8333-333333333333", "44444444-4444-4444-8444-444444444444"], "principle": "Cobertura", "success": false},
+  "GamePlan.moves": [
+    {
+      "moveId": "55555555-5555-4555-8555-555555555555", "note": "Se pressionarem alto",
+      "frozen": {"title": "Saída a três", "moment": "ORGANIZACAO_OFENSIVA", "tactic": "GR+3x1", "keyPoints": ["Pivô baixa"], "frames": [{"view": "FULL", "note": null, "items": [], "teamNames": null}], "principles": ["Cobertura"], "exerciseIds": ["66666666-6666-4666-8666-666666666666"], "imageDocumentId": null, "speed": 1.5}
+    }
+  ],
+  "Letter.content.fields": [{"key": "destinatario", "label": "Destinatário", "type": "LONG_TEXT"}],
+  "Letter.fieldValues": {"destinatario": "Câmara Municipal", "data": ""},
+  "LetterTemplate.content.fields": [{"key": "data", "label": "Data", "type": "DATE"}, {"key": "assunto", "label": "Assunto", "type": "TEXT"}],
+  "ParentChangeLog.changes": [{"field": "phone", "from": null, "to": "912345678"}],
+  "ShopOrder.items": [{"itemId": "cachecol", "name": "Cachecol", "quantity": 1, "price": 8.00, "size": null, "isKitItem": false, "kitGroup": null, "delivered": true, "deliveredOn": [2027, 1, 1]}],
+  "TacticalMove.exerciseIds": ["66666666-6666-4666-8666-666666666666"],
+  "TacticalMove.frames": [{"view": "HALF_DEFENCE", "note": "1", "items": [{"kind": "ZONE", "x": 0.1, "y": 0.2, "side": "THEIRS", "label": null, "number": null, "style": null, "toX": null, "toY": null, "bend": null, "angle": null, "w": 0.5, "h": 0.25, "text": null, "material": null}], "teamNames": null}],
+  "TacticalMove.keyPoints": ["Pivô baixa", "Ala larga"],
+  "TacticalMove.principles": ["Cobertura"],
+  "TacticalMoveVersion.content": {"title": "Canto curto", "moment": "ESQUEMAS_TATICOS", "tactic": null, "keyPoints": [], "frames": [], "principles": [], "exerciseIds": [], "imageDocumentId": "11111111-1111-4111-8111-111111111111", "speed": 1.0},
+  "Team.schedule": [{"weekday": "WEDNESDAY", "startTime": "18:30", "endTime": "19:30", "courtShare": "FULL"}],
+  "Team.tactics": ["GR+3x1", "GR+4x0"],
+  "TeamPlaybook.content": {"title": "Modelo de jogo", "chapters": [{"id": "ch1", "title": "Com bola", "subtitle": null, "principles": ["Mobilidade"], "body": "Texto", "moveIds": ["55555555-5555-4555-8555-555555555555"]}]},
+  "TeamWeekPlan.objectives": ["Transições"],
+  "TrainingBlock.objectives": ["Pressão alta"],
+  "TrainingBlock.principles": ["Cobertura"],
+  "UtPlan.goals": [{"text": "Sair a jogar", "principle": "Mobilidade"}, {"text": "Rematar mais", "principle": null}],
+  "UtPlan.review": {"enjoyed": 4, "improved": 3, "playerObjectives": 5, "sessionObjectives": null},
+  "UtPlanExercise.content": {
+    "name": "Finalização", "part": "FINAL", "form": null, "space": null, "players": null, "constraints": null, "objectives": null, "description": null,
+    "durationSeconds": null, "repetitions": null, "restSeconds": null, "diagramDocumentId": null,
+    "details": {"fpfCategory": null, "moment": null, "numericalRelation": null, "lengthMeters": null, "widthMeters": null, "taskType": null, "controlChaos": null, "contact": null, "goalkeeper": true},
+    "playersMax": null, "materials": [], "drawing": null
+  }
+}
