@@ -39,12 +39,14 @@ export function XYAxes({
 }: Readonly<XYAxesProps>) {
 	const ct = useChartTheme();
 	const { left, top, right, bottom } = plot;
-	const places = labels.map((text, index) => ({
-		x: plot.x(index),
-		width: textWidth(text, fontSize),
-	}));
+	const named = fitLabels(
+		labels.map((text, index) => ({ x: plot.x(index), width: textWidth(text, fontSize) })),
+		end,
+		labelGap,
+	);
 	const across = ticks.map((tick) => `M${left},${plot.y(tick)}H${right}`);
-	const down = [left, ...places.map(({ x }) => x), right].map((x) => `M${x},${top}V${bottom}`);
+	const columns = [left, ...named.map(({ index }) => plot.x(index)), right];
+	const down = columns.map((x) => `M${x},${top}V${bottom}`);
 	const lines = { none: [], across, dashed: [...across, ...down] }[grid];
 	return (
 		<>
@@ -67,7 +69,7 @@ export function XYAxes({
 						{formatTick(tick)}
 					</text>
 				))}
-				{fitLabels(places, end, labelGap).map(({ index, x }) => (
+				{named.map(({ index, x }) => (
 					<text key={index} x={x} y={bottom + 8} dy="0.71em" textAnchor="middle">
 						{labels[index]}
 					</text>

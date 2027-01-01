@@ -59,4 +59,11 @@ describe("XYAxes", () => {
 		expect(renderAxes({ grid: "across" }).grid).toBe(across);
 		expect(renderAxes({ grid: "dashed" }).grid).toContain(`${across}M50,0V110`);
 	});
+
+	it("draws a line down only where a name shows, and at the edges", () => {
+		const down = (labelGap: number) =>
+			renderAxes({ grid: "dashed", labelGap }).grid?.match(/M\d+(?=,0V)/g);
+		expect(down(5)).toEqual(["M50", "M50", "M150", "M250", "M250"]);
+		expect(down(100)).toEqual(["M50", "M50", "M250", "M250"]);
+	});
 });
