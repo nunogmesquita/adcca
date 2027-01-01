@@ -496,8 +496,8 @@ class PermanentDeletionIT : IntegrationTestBase() {
 
     private companion object {
         const val CHILD = "Martim Faria"
-        val TYPED_REASONS = listOf("Lesão no joelho", "Pai desempregado", "Família em dificuldades")
-        val ERASED_REASONS = listOf("Removido", null, null)
+        val TYPED_REASONS = listOf("Lesão no joelho", "Lesão no joelho", "Pai desempregado", "Família em dificuldades")
+        val ERASED_REASONS = listOf("Removido", "Removido", null, null)
         val TYPED_PARENT_REASONS = listOf("Lesão no joelho", "Mãe hospitalizada", "Família em dificuldades")
         val ERASED_PARENT_REASONS = listOf("Removido", "Removido", null)
         val FULL_ATTENDANCE = mapOf<String, Any?>(
@@ -528,13 +528,17 @@ class PermanentDeletionIT : IntegrationTestBase() {
         )
     }
 
-    /** What an admin types about one athlete's money: a suspension, a fixed fee and a changed kit price. */
+    /**
+     * What an admin types about one athlete's money: suspensions of all fees and of one activity's, a fixed fee and
+     * a changed kit price.
+     */
     private fun typedReasons(parent: Parent, athlete: Athlete): AthleteReasons {
         val enrollment = enroll(athlete)
         enrollment.feeOverrideNote = "Pai desempregado"
         enrollmentRepository.saveAndFlush(enrollment)
         return AthleteReasons(
             suspension = suspension("athlete_id", athlete.id!!),
+            activitySuspension = suspension("enrollment_id", enrollment.id!!),
             enrollment = enrollment.id!!,
             order = order(parent, athlete),
         )
@@ -577,6 +581,7 @@ class PermanentDeletionIT : IntegrationTestBase() {
 
     private fun read(reasons: AthleteReasons): List<String?> = listOf(
         text("fee_suspensions", "reason", reasons.suspension),
+        text("fee_suspensions", "reason", reasons.activitySuspension),
         text("enrollments", "fee_override_note", reasons.enrollment),
         text("equipment_orders", "override_reason", reasons.order),
     )
@@ -590,7 +595,12 @@ class PermanentDeletionIT : IntegrationTestBase() {
     private fun text(table: String, column: String, id: UUID): String? =
         jdbc.queryForObject("SELECT $column::text FROM $table WHERE id = ?", String::class.java, id)
 
-    private class AthleteReasons(val suspension: UUID, val enrollment: UUID, val order: UUID)
+    private class AthleteReasons(
+        val suspension: UUID,
+        val activitySuspension: UUID,
+        val enrollment: UUID,
+        val order: UUID,
+    )
 
     private class ParentReasons(val suspension: UUID, val credit: UUID, val order: UUID)
 

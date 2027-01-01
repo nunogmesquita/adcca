@@ -180,6 +180,13 @@ class PermanentDeletionService(
         jdbc.update("DELETE FROM athlete_siblings WHERE sibling_id = ?", athleteId)
         eraseCampSignUps("athlete_id = ?", athleteId)
         eraseMoneyReasons("athlete_id", athleteId)
+        // A suspension of one activity's fee names only the enrolment.
+        jdbc.update(
+            "UPDATE fee_suspensions SET reason = ? WHERE enrollment_id IN " +
+                "(SELECT id FROM enrollments WHERE athlete_id = ?)",
+            ERASED_REASON,
+            athleteId,
+        )
         jdbc.update("UPDATE enrollments SET fee_override_note = NULL WHERE athlete_id = ?", athleteId)
         // A copy of the name on purchases that were never invoiced; invoiced ones are records.
         jdbc.update(

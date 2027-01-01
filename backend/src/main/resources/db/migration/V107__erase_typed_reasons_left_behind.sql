@@ -4,7 +4,9 @@
 UPDATE fee_suspensions s
 SET reason = 'Removido'
 WHERE EXISTS (SELECT 1 FROM athletes a WHERE a.id = s.athlete_id AND a.anonymized_at IS NOT NULL)
-   OR EXISTS (SELECT 1 FROM parents p WHERE p.id = s.parent_id AND p.anonymized_at IS NOT NULL);
+   OR EXISTS (SELECT 1 FROM parents p WHERE p.id = s.parent_id AND p.anonymized_at IS NOT NULL)
+   OR EXISTS (SELECT 1 FROM enrollments e JOIN athletes a ON a.id = e.athlete_id
+              WHERE e.id = s.enrollment_id AND a.anonymized_at IS NOT NULL);
 
 UPDATE parent_credits c
 SET reason = 'Removido'
