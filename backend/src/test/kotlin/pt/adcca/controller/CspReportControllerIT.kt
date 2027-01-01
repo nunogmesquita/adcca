@@ -54,6 +54,7 @@ class CspReportControllerIT : IntegrationTestBase() {
         assertThat(lines()).singleElement().satisfies({ line ->
             assertThat(line).startsWith("CSP_VIOLATION script-src-elem blocked=https://evil.example/x.js")
             assertThat(line).contains("page=https://adcca.pt/inscricoes,")
+            assertThat(line).contains("source=https://adcca.pt/assets/app.js:12, disposition=report")
             assertThat(line).doesNotContain("a@b.pt")
         })
     }
@@ -69,6 +70,19 @@ class CspReportControllerIT : IntegrationTestBase() {
 
         assertThat(lines()).singleElement().satisfies({ line ->
             assertThat(line).startsWith("CSP_VIOLATION img-src blocked=https://cdn.example/a.png")
+        })
+    }
+
+    @Test
+    fun `a report with odd or missing fields still gets its line`() {
+        post(
+            "application/reports+json",
+            """[{"type":{"not":"a text"},"body":{}},{"body":{}},{"type":"csp-violation"},
+            {"type":"csp-violation","body":{"effectiveDirective":"font-src","blockedURL":{"not":"a text"}}}]""",
+        ).andExpect { status { isNoContent() } }
+
+        assertThat(lines()).singleElement().satisfies({ line ->
+            assertThat(line).startsWith("CSP_VIOLATION font-src blocked=- (page=-, source=-:-, disposition=-")
         })
     }
 

@@ -1,33 +1,33 @@
 package pt.adcca.service
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
 
 /**
  * Turns the browser's Content-Security-Policy violation reports into WARN log lines, so they reach
- * the daily WARN digest while the policy runs in Report-Only mode, and show what would break before
- * it is enforced. Reads both formats: `report-uri` (`{"csp-report": {...}}`) and the Reporting API
- * (`[{"type": "csp-violation", "body": {...}}]`).
+ * the daily WARN digest: what the policy refused (`disposition=enforce`), and what a stricter one
+ * sent beside it would refuse (`disposition=report`). Reads both formats: `report-uri`
+ * (`{"csp-report": {...}}`) and the Reporting API (`[{"type": "csp-violation", "body": {...}}]`).
  *
  * The sender is anyone on the internet, so the body is untrusted: anything that is not a report is
  * ignored, URLs lose their query and fragment, and every field is trimmed.
  */
 @Service
-class CspReportService(private val objectMapper: ObjectMapper) {
+class CspReportService(private val jsonMapper: JsonMapper) {
 
     private val log = LoggerFactory.getLogger(CspReportService::class.java)
 
     fun report(body: String, userAgent: String?) {
         if (body.length > MAX_BODY) return
-        val root = runCatching { objectMapper.readTree(body) }.getOrNull() ?: return
+        val root = runCatching { jsonMapper.readTree(body) }.getOrNull() ?: return
         violations(root).take(MAX_REPORTS).forEach { log(it, userAgent) }
     }
 
     private fun violations(root: JsonNode): List<Violation> = when {
         root.has("csp-report") -> listOfNotNull(legacy(root["csp-report"]))
-        root.isArray -> root.filter { it.path("type").asText() == "csp-violation" }.mapNotNull { modern(it["body"]) }
+        root.isArray -> root.filter { it.text("type") == "csp-violation" }.mapNotNull { modern(it["body"]) }
         else -> emptyList()
     }
 
@@ -67,7 +67,7 @@ class CspReportService(private val objectMapper: ObjectMapper) {
         )
     }
 
-    private fun JsonNode.text(field: String): String = path(field).asText("")
+    private fun JsonNode.text(field: String): String = path(field).asString("")
 
     private fun clean(text: String): String = CONTROL_CHARACTERS.replace(text, " ").trim().take(FIELD_LIMIT)
 

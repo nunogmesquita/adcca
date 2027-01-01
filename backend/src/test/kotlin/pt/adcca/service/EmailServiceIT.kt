@@ -1,7 +1,9 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.net.URI
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -37,6 +39,8 @@ class EmailServiceIT : IntegrationTestBase() {
     private lateinit var invoiceRepository: InvoiceRepository
 
     companion object {
+        private const val SENDER = "info@adcca.pt"
+
         @JvmStatic
         val floci: GenericContainer<*> = GenericContainer("floci/floci:latest")
             .withExposedPorts(4566)
@@ -49,17 +53,18 @@ class EmailServiceIT : IntegrationTestBase() {
             val endpoint = "http://${floci.host}:${floci.getMappedPort(4566)}"
             registry.add("app.storage.endpoint") { endpoint }
             registry.add("app.email.enabled") { "true" }
+            registry.add("app.email.sender") { SENDER }
         }
     }
 
     @BeforeEach
     fun verifySender() {
-        // Verify sender identity in Floci SES (required even in mock mode). The Floci container is
-        // shared across test methods, so the identity persists between tests — treat an already
+        // Floci refuses an email from an address it has not verified, as SES does. The Floci container
+        // is shared across test methods, so the identity persists between tests — treat an already
         // verified identity as success rather than failing @BeforeEach.
         try {
             sesClient.createEmailIdentity(
-                CreateEmailIdentityRequest.builder().emailIdentity("noreply@adcca.pt").build(),
+                CreateEmailIdentityRequest.builder().emailIdentity(SENDER).build(),
             )
         } catch (_: AlreadyExistsException) {
             // Identity already verified from a previous test method; nothing to do.
@@ -112,6 +117,17 @@ class EmailServiceIT : IntegrationTestBase() {
         assertDoesNotThrow {
             emailService.sendReceiptEmail(invoice, parent)
         }
+    }
+
+    @Test
+    fun `SES takes a receipt with its PDF`() {
+        val (invoice, parent) = createInvoiceWithParent()
+
+        emailService.sendReceiptEmailWithPdf(invoice, parent, "%PDF-1.7 recibo".toByteArray(), "2026/12")
+
+        // A refused email is only logged, so what Floci received is the proof. It leaves the file out of its list.
+        val received = URI("http://${floci.host}:${floci.getMappedPort(4566)}/_aws/ses").toURL().readText()
+        assertTrue(received.contains(parent.email), received)
     }
 
     @Test

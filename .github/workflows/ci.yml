@@ -59,7 +59,7 @@ jobs:
         working-directory: frontend
 
   lint-infra:
-    name: "Lint: Infrastructure (tsc, Biome, cdk synth, shellcheck, Lambda tests)"
+    name: "Lint: Infrastructure (tsc, Biome, cdk synth, Caddyfile, shellcheck, Lambda tests)"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -88,14 +88,27 @@ jobs:
         run: npx cdk synth --quiet
         working-directory: infrastructure
 
-      # The refresh and watchdog scripts run as root on the instance.
-      - name: shellcheck
-        run: shellcheck infrastructure/scripts/*.sh
+      # A new instance starts its proxy with this file, so a mistake in it takes the API offline.
+      # Run by the pinned image: a new Caddy version that refuses the file fails here first.
+      - uses: ./.github/actions/docker-hub-mirror
+      - name: Caddyfile
+        run: |
+          docker run --rm -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" "$(sed -n 's/^FROM //p' Dockerfile)" \
+            caddy validate --config /etc/caddy/Caddyfile
+        working-directory: infrastructure/caddy
 
-      # The log notifier uses only the standard library, so no pip install is needed.
+      # The refresh and watchdog scripts run as root on the instance; the others, in the deploy.
+      - name: shellcheck
+        run: shellcheck infrastructure/scripts/*.sh .github/scripts/*.sh
+
+      # The functions use only the standard library, so no pip install is needed.
       - name: Log notifier tests
         run: python3 -m unittest discover -v
         working-directory: infrastructure/lambda/log-notifier
+
+      - name: Account alerts tests
+        run: python3 -m unittest discover -v
+        working-directory: infrastructure/lambda/account-alerts
 
   # ──────────────────────────────────────────────
   # Stage 2: Tests (runs after lint passes)
@@ -320,7 +333,7 @@ jobs:
           retention-days: 7
 
   vuln-frontend:
-    name: "Security: Frontend (npm audit)"
+    name: "Security: Frontend and e2e (npm audit)"
     runs-on: ubuntu-latest
     needs: [test-backend, test-frontend]
     timeout-minutes: 5
@@ -338,9 +351,19 @@ jobs:
         run: npm ci
         working-directory: frontend
 
+      # Build tools included: they run on the machine that makes the site.
       - name: Run npm audit
         run: npm run audit
         working-directory: frontend
+
+      # These two read the lockfile only, so there is nothing to install.
+      - name: Run npm audit on the image tool
+        run: npm run audit
+        working-directory: frontend/scripts/images
+
+      - name: Run npm audit on the browser tests
+        run: npm run audit
+        working-directory: e2e
 
   vuln-infra:
     name: "Security: Infrastructure (npm audit)"

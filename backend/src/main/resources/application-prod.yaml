@@ -31,6 +31,18 @@ spring:
       # in a controller shows up as a diagnosable event rather than a mystery hang.
       leak-detection-threshold: 30000
 
+# The JSON log lines. Docker starts a new entry at `{"ts"`, and the alarms and the log notifier read
+# the fields by name, so a change here breaks them: ProdLogLinesTest pins the shape.
+logging:
+  structured:
+    json:
+      rename:
+        "[@timestamp]": ts
+      exclude: "@version"
+      stacktrace:
+        root: first
+        max-throwable-depth: 30
+
 # Cognito JWT validation
 spring.security.oauth2.resourceserver.jwt:
   issuer-uri: https://cognito-idp.${COGNITO_REGION}.amazonaws.com/${COGNITO_USER_POOL_ID}

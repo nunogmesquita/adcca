@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
 import { sql } from "../fixtures/backend";
 import { confirmEmailInDialog } from "../fixtures/enrollmentWizard";
+import { expect, test } from "../fixtures/test";
 
 const next = /Continuar/;
 

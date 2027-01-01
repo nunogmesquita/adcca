@@ -1,15 +1,5 @@
-import {
-	CartesianGrid,
-	Legend,
-	Line,
-	LineChart,
-	ResponsiveContainer,
-	Tooltip,
-	XAxis,
-	YAxis,
-} from "recharts";
 import type { FitnessPoint } from "@/api/coachPhysical";
-import { tooltipRow, tooltipStyle } from "@/components/charts/chartTooltip";
+import { ChartLine, XYChart } from "@/components/charts";
 import { useChartTheme } from "@/hooks/useChartTheme";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -29,11 +19,16 @@ interface PlayerTrendChartProps {
 export function PlayerTrendChart({ title, note, player, points, averages }: PlayerTrendChartProps) {
 	const ct = useChartTheme();
 	const own = new Map(points.map((p) => [p.date, p.value]));
-	const data = averages.map((average) => ({
-		label: shortDate(average.date),
-		player: own.get(average.date) ?? null,
-		team: average.value,
-	}));
+	const mine = {
+		name: player,
+		color: "var(--color-primary)",
+		values: averages.map(({ date }) => own.get(date) ?? null),
+	};
+	const team = {
+		name: t("coach.physical.fitness.team"),
+		color: ct.tickFill,
+		values: averages.map(({ value }) => value),
+	};
 	const spoken = averages
 		.map(({ date, value }) => {
 			const result = own.get(date);
@@ -51,51 +46,28 @@ export function PlayerTrendChart({ title, note, player, points, averages }: Play
 				<p className="text-sm text-text-light">{note}</p>
 			</figcaption>
 			<p className="sr-only">{spoken}</p>
-			<div aria-hidden="true" className="mt-3 h-64">
-				<ResponsiveContainer width="100%" height="100%">
-					<LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
-						<CartesianGrid vertical={false} stroke={ct.gridStroke} />
-						<XAxis
-							dataKey="label"
-							padding={{ left: 16, right: 16 }}
-							tick={{ fontSize: 12, fill: ct.tickFill }}
-							tickLine={false}
-							axisLine={{ stroke: ct.axisLineStroke }}
-						/>
-						<YAxis
-							domain={["auto", "auto"]}
-							tick={{ fontSize: 12, fill: ct.tickFill }}
-							tickLine={false}
-							axisLine={false}
-							tickFormatter={(value) => formatNumber(Number(value))}
-						/>
-						<Tooltip {...tooltipRow(formatNumber, true)} contentStyle={tooltipStyle(ct)} />
-						<Legend wrapperStyle={{ fontSize: 13 }} />
-						<Line
-							type="linear"
-							isAnimationActive={false}
-							name={t("coach.physical.fitness.team")}
-							dataKey="team"
-							stroke={ct.tickFill}
-							strokeWidth={2}
-							strokeDasharray="6 5"
-							dot={false}
-						/>
+			<XYChart
+				label={title}
+				labels={averages.map(({ date }) => shortDate(date))}
+				series={[mine, team]}
+				format={formatNumber}
+				formatTick={formatNumber}
+				zoomed
+				room={{ top: 8, right: 16, left: 60 }}
+				fontSize={12}
+				grid="across"
+				inset={16}
+				legend={{ marks: "lines", fontSize: 13 }}
+				className="mt-3 h-64 pb-1"
+			>
+				{(plot, active) => (
+					<>
+						<ChartLine plot={plot} series={team} active={active} dashed />
 						{/* A session the player missed leaves the line whole: it joins the results they do have. */}
-						<Line
-							type="linear"
-							isAnimationActive={false}
-							name={player}
-							dataKey="player"
-							stroke="var(--color-primary)"
-							strokeWidth={3}
-							dot={{ r: 4, fill: "var(--color-primary)" }}
-							activeDot={{ r: 6 }}
-							connectNulls
-						/>
-					</LineChart>
-				</ResponsiveContainer>
-			</div>
+						<ChartLine plot={plot} series={mine} active={active} width={3} dots="filled" />
+					</>
+				)}
+			</XYChart>
 		</figure>
 	);
 }

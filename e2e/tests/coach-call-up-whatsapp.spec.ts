@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { expect, type Page, test } from "@playwright/test";
 import { sql } from "../fixtures/backend";
 import { seedCoachTeam, seedGame, signInAsAdmin, signInAsCoach } from "../fixtures/coach";
+import { expect, type Page, test } from "../fixtures/test";
 
 const GROUP = "https://chat.whatsapp.com/e2e-equipa";
 

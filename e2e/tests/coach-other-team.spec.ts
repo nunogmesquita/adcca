@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
 import { sql } from "../fixtures/backend";
 import { seedCoachTeam, shortName, signInAsCoach } from "../fixtures/coach";
+import { expect, test } from "../fixtures/test";
 
 test("a coach reads another coach's team of their sport, but cannot change it", async ({
 	page,

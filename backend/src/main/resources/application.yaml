@@ -16,6 +16,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  jackson:
+    # The Kotlin module is for reading JSON in our own code. The API goes without it: it would rename
+    # fields the site reads (`active` of a season would become `isActive`).
+    find-and-add-modules: false
   thymeleaf:
     # Thymeleaf only renders email templates (templates/email/); the API has no MVC views.
     check-template-location: false
@@ -28,13 +32,6 @@ spring:
       # job across instances, so concurrency here is safe.
       pool:
         size: 3
-
-springdoc:
-  api-docs:
-    # The spec is generated from the controllers. Off by default: it maps the whole API surface,
-    # so production does not serve it. Enabled in the local profile and in OpenApiSpecIT, which
-    # writes it to target/openapi.json.
-    enabled: false
 
 management:
   endpoint:

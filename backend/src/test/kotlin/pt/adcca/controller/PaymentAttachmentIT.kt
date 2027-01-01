@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import java.net.URI
 import java.time.LocalDate
@@ -43,7 +42,6 @@ import pt.adcca.service.StorageService
 class PaymentAttachmentIT : IntegrationTestBase() {
 
     @Autowired private lateinit var mockMvc: MockMvc
-    @Autowired private lateinit var objectMapper: ObjectMapper
     @Autowired private lateinit var documentRepository: DocumentRepository
     @Autowired private lateinit var categoryRepository: FinancialCategoryRepository
     @Autowired private lateinit var entryRepository: FinancialEntryRepository
@@ -294,7 +292,7 @@ class PaymentAttachmentIT : IntegrationTestBase() {
             contentType = MediaType.APPLICATION_JSON
             content = uploadBody()
         }.andExpect { status { isOk() } }.andReturn()
-        return objectMapper.readTree(result.response.contentAsString)["documentId"].asText()
+        return objectMapper.readTree(result.response.contentAsString)["documentId"].asString()
     }
 
     private fun attach(path: String, ownerId: UUID): String {

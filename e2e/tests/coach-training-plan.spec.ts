@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { seedCoachTeam, seedTraining, signInAsCoach } from "../fixtures/coach";
+import { expect, test } from "../fixtures/test";
 
 test("a training plan saves itself, with an exercise made on its own page", async ({ page }) => {
 	const team = seedCoachTeam("Iniciados", 2);

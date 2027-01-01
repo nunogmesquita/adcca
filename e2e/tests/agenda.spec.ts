@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures/test";
 
 // The local seed puts fictional games around the current week: results last weekend, games this
 // weekend (one postponed, one without a time) and one the week after.

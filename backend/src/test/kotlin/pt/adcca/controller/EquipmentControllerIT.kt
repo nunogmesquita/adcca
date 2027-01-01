@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import java.time.LocalDate
 import org.hamcrest.Matchers.containsString
@@ -36,9 +35,6 @@ class EquipmentControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var mockMvc: MockMvc
-
-    @Autowired
-    private lateinit var objectMapper: ObjectMapper
 
     @Autowired
     private lateinit var equipmentItemRepository: EquipmentItemRepository
@@ -243,7 +239,7 @@ class EquipmentControllerIT : IntegrationTestBase() {
             content = objectMapper.writeValueAsString(createBody)
         }.andReturn()
 
-        val orderId = objectMapper.readTree(createResult.response.contentAsString)["id"].asText()
+        val orderId = objectMapper.readTree(createResult.response.contentAsString)["id"].asString()
 
         // Update PENDING → COMPLETED directly (free transition)
         mockMvc.put("/api/v1/admin/equipment/orders/$orderId/status") {
@@ -270,7 +266,7 @@ class EquipmentControllerIT : IntegrationTestBase() {
                 contentType = MediaType.APPLICATION_JSON
                 content = objectMapper.writeValueAsString(body)
             }.andReturn()
-            objectMapper.readTree(result.response.contentAsString)["id"].asText()
+            objectMapper.readTree(result.response.contentAsString)["id"].asString()
         }
 
         val bulkBody = mapOf(

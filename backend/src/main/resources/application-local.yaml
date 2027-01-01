@@ -13,10 +13,6 @@ spring:
     # Pick up email template edits without restarting.
     cache: false
 
-springdoc:
-  api-docs:
-    enabled: true
-
 logging:
   level:
     pt.adcca: DEBUG

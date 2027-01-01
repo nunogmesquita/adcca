@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
 import { readOtp, seedRenewableFamily } from "../fixtures/backend";
 import { acceptAndSubmit, answerExtraInfo, pickActivity } from "../fixtures/enrollmentWizard";
+import { expect, test } from "../fixtures/test";
 
 test("a returning athlete can be renewed after email verification", async ({ page }) => {
 	const family = seedRenewableFamily();

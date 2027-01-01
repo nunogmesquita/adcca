@@ -1,6 +1,6 @@
-import { FiMoon, FiSun } from "react-icons/fi";
 import { useTheme } from "@/contexts/ThemeContext";
 import { t } from "@/i18n";
+import { ICONS, Icon } from "./Icon";
 import { ToggleSwitch } from "./ToggleSwitch";
 
 export function ThemeToggle() {
@@ -9,18 +9,20 @@ export function ThemeToggle() {
 
 	return (
 		<div className="flex items-center gap-2">
-			<FiSun
-				className={`h-4 w-4 transition-colors ${isDark ? "text-text-muted" : "text-amber-500"}`}
-				aria-hidden="true"
+			<Icon
+				name={ICONS.lightTheme}
+				size={18}
+				className={`transition-colors ${isDark ? "text-text-muted" : "text-amber-500"}`}
 			/>
 			<ToggleSwitch
 				checked={isDark}
 				onChange={(checked) => setTheme(checked ? "dark" : "light")}
 				aria-label={t("common.theme.toggle")}
 			/>
-			<FiMoon
-				className={`h-4 w-4 transition-colors ${isDark ? "text-blue-400" : "text-text-muted"}`}
-				aria-hidden="true"
+			<Icon
+				name={ICONS.darkTheme}
+				size={18}
+				className={`transition-colors ${isDark ? "text-blue-400" : "text-text-muted"}`}
 			/>
 		</div>
 	);

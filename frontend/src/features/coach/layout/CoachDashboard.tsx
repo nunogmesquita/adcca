@@ -73,8 +73,9 @@ export function CoachDashboard() {
 			/>
 			<FestiveGreeting festivity={festivity} name={user?.name} className="-mt-5" />
 
-			{/* Only futsal games are recorded live, so only they are kept for offline. */}
-			{coachSports(profile).includes(FUTSAL) && <OfflineGames />}
+			{/* Only futsal games are recorded live, so only they are kept for offline. With no network
+			    the profile cannot load either, and that is when the list is needed. */}
+			{(!profile || coachSports(profile).includes(FUTSAL)) && <OfflineGames />}
 			{notACoach && <NotACoachNotice />}
 			{error && <Alert>{error}</Alert>}
 			{loading && <LoadingState />}

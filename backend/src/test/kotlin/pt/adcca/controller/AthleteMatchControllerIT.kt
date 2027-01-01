@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.time.LocalDate
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -18,7 +17,6 @@ import pt.adcca.repository.ParentRepository
 class AthleteMatchControllerIT : IntegrationTestBase() {
 
     @Autowired private lateinit var mockMvc: MockMvc
-    @Autowired private lateinit var objectMapper: ObjectMapper
     @Autowired private lateinit var athleteRepository: AthleteRepository
     @Autowired private lateinit var parentRepository: ParentRepository
 

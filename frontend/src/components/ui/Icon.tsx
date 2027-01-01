@@ -60,6 +60,19 @@ export const ICONS = {
 	info: "info",
 	empty: "inbox",
 	favourite: "star",
+	lightTheme: "light_mode",
+	darkTheme: "dark_mode",
+	bold: "format_bold",
+	italic: "format_italic",
+	underline: "format_underlined",
+	alignLeft: "format_align_left",
+	alignCenter: "format_align_center",
+	alignRight: "format_align_right",
+	justify: "format_align_justify",
+	bulletList: "format_list_bulleted",
+	numberedList: "format_list_numbered",
+	link: "link",
+	unlink: "link_off",
 } as const;
 
 interface IconProps {
@@ -74,7 +87,10 @@ interface IconProps {
 	className?: string;
 }
 
-/** The only way to draw an icon: no emoji, hand-drawn SVG or text glyphs (✕ ← ▲). */
+/**
+ * The only way to draw an icon: no emoji, hand-drawn SVG or text glyphs (✕ ← ▲). Social networks'
+ * logos are in SocialLogo.
+ */
 export function Icon({
 	name,
 	size = 20,

@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { confirmEmailInDialog } from "../fixtures/enrollmentWizard";
+import { expect, test } from "../fixtures/test";
 
 const next = /Continuar/;
 

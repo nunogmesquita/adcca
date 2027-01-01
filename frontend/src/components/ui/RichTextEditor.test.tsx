@@ -58,4 +58,24 @@ describe("RichTextEditor", () => {
 
 		expect(container.querySelector(".ProseMirror p")?.getAttribute("style")).toContain("center");
 	});
+
+	it("opens the links it writes in a new tab, without telling the other site where from", () => {
+		const { container } = render(
+			<RichTextEditor value='<p><a href="https://www.fpf.pt">FPF</a></p>' onChange={vi.fn()} />,
+		);
+
+		const link = container.querySelector(".ProseMirror a");
+		expect(link).toHaveAttribute("href", "https://www.fpf.pt");
+		expect(link).toHaveAttribute("target", "_blank");
+		expect(link).toHaveAttribute("rel", "noopener noreferrer");
+	});
+
+	it("drops a link that would run a script, and keeps its words", () => {
+		const { container } = render(
+			<RichTextEditor value='<p><a href="javascript:alert(1)">Ver</a></p>' onChange={vi.fn()} />,
+		);
+
+		expect(container.querySelector(".ProseMirror")).toHaveTextContent("Ver");
+		expect(container.querySelector(".ProseMirror a")).toBeNull();
+	});
 });

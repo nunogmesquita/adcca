@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -25,9 +24,6 @@ class WhatsAppLinkControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var seasonRepository: SeasonRepository
-
-    @Autowired
-    private lateinit var objectMapper: ObjectMapper
 
     private val testSeason = "WA-TEST"
 

@@ -1,5 +1,7 @@
 version: 2
 
+# Every update waits a few days after its release (`cooldown`): a hijacked package is usually found and
+# pulled within days. Security updates never wait.
 updates:
   # Backend — Maven (Java)
   - package-ecosystem: "maven"
@@ -7,6 +9,9 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    cooldown:
+      default-days: 3
+      semver-major-days: 14
     open-pull-requests-limit: 10
     labels:
       - "dependencies"
@@ -26,9 +31,11 @@ updates:
         update-types:
           - "major"
 
-  # Frontend — npm
+  # Frontend — npm, and the image tool, which has its own packages
   - package-ecosystem: "npm"
-    directory: "/frontend"
+    directories:
+      - "/frontend"
+      - "/frontend/scripts/images"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -82,11 +89,41 @@ updates:
         update-types:
           - "major"
 
+  # Browser tests — npm (Playwright, TypeScript, Biome)
+  - package-ecosystem: "npm"
+    directory: "/e2e"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 3
+      semver-major-days: 14
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "e2e"
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+      minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+      major:
+        applies-to: version-updates
+        update-types:
+          - "major"
+
   # Backend container base image (eclipse-temurin JRE)
   - package-ecosystem: "docker"
     directory: "/backend"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     labels:
       - "dependencies"
       - "backend"
@@ -100,6 +137,8 @@ updates:
     directory: "/infrastructure/caddy"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     labels:
       - "dependencies"
       - "infrastructure"
@@ -109,6 +148,8 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     labels:
       - "dependencies"
       - "ci"

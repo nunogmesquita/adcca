@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { PieChartCard } from "./PieChartCard";
 
@@ -26,6 +26,13 @@ describe("PieChartCard", () => {
 		render(<PieChartCard title="Split" data={data} />);
 		expect(screen.getByText("75%")).toBeInTheDocument();
 		expect(screen.getByText("25%")).toBeInTheDocument();
+	});
+
+	it("shows what the part under the pointer is worth, to the cent", () => {
+		render(<PieChartCard title="Receita" data={[{ name: "Mensalidades", value: 750.5 }]} />);
+		const chart = screen.getByRole("application", { name: "Receita" });
+		fireEvent.pointerMove(chart, { clientX: 88, clientY: 33 });
+		expect(screen.getByRole("status")).toHaveTextContent("Mensalidades: 750,50 €");
 	});
 
 	it("should render empty state when data is empty", () => {

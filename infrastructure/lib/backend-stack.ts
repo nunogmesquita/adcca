@@ -29,6 +29,8 @@ export interface BackendStackProps extends cdk.StackProps {
 	documentsBucket: s3.Bucket;
 	/** The SPA origin, the only one the backend's CORS config allows. */
 	frontendUrl: string;
+	/** The API's public origin (cdk.json `apiUrl`): the only host the proxy answers to. */
+	apiUrl: string;
 }
 
 /** Sends the emails and receives the contact form: a real, SES-verified mailbox (noreply@adcca.pt does not exist). */
@@ -278,10 +280,8 @@ export class BackendStack extends cdk.Stack {
 
 		// Security events: auth failures, rejected OTP codes, rate-limit hits and the like. The contract
 		// with the backend is a top-level `security_event` field on the JSON log line (its value names
-		// the event type), emitted at WARN. In logback-spring.xml the prod LogstashEncoder only copies
-		// whitelisted MDC keys, so the backend either adds <includeMdcKeyName>security_event</...> or
-		// logs it as a StructuredArguments.kv("security_event", ...) argument. A handful is normal
-		// noise (typos, expired links); more than 50 in five minutes looks like brute force or abuse.
+		// the event type), written by SecurityEventLog.kt. A handful is normal noise (typos, expired
+		// links); more than 50 in five minutes looks like brute force or abuse.
 		const securityEventsFilter = logGroup.addMetricFilter("SecurityEvents", {
 			filterPattern: logs.FilterPattern.literal('{ $.security_event = "*" }'),
 			metricNamespace: "Adcca/Backend",
@@ -405,7 +405,10 @@ export class BackendStack extends cdk.Stack {
 		// deploy that only pushes a new image + updates the SSM parameter can refresh
 		// the running container without a CloudFormation update.
 		const dbUrl = `jdbc:postgresql://${props.dbInstance.dbInstanceEndpointAddress}:${props.dbInstance.dbInstanceEndpointPort}/adcca`;
-		const refreshScriptTemplate = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-refresh.sh"), "utf-8");
+		const refreshScriptTemplate = fs.readFileSync(
+			path.join(import.meta.dirname, "..", "scripts", "adcca-refresh.sh"),
+			"utf-8",
+		);
 		const refreshScriptSubstitutions: Record<string, string> = {
 			__REGION__: this.region,
 			__REPO_URI__: repository.repositoryUri,
@@ -428,17 +431,27 @@ export class BackendStack extends cdk.Stack {
 
 		// Watchdog script — acts on the container's HEALTHCHECK verdict. Read from a
 		// real file for the same reason as the refresh script: it stays shellcheck-able.
-		const watchdogScript = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-watchdog.sh"), "utf-8");
+		const watchdogScript = fs.readFileSync(
+			path.join(import.meta.dirname, "..", "scripts", "adcca-watchdog.sh"),
+			"utf-8",
+		);
 
 		// Caddy image, pinned by digest in caddy/Dockerfile (the only place Dependabot can see it).
-		const caddyDockerfile = fs.readFileSync(path.join(__dirname, "..", "caddy", "Dockerfile"), "utf-8");
+		const caddyDockerfile = fs.readFileSync(path.join(import.meta.dirname, "..", "caddy", "Dockerfile"), "utf-8");
 		const caddyImage = /^FROM\s+(\S+)\s*$/m.exec(caddyDockerfile)?.[1];
 		if (!caddyImage?.includes("@sha256:")) {
 			throw new Error("infrastructure/caddy/Dockerfile must have a FROM line pinned by @sha256 digest");
 		}
+		const caddyfile = fs
+			.readFileSync(path.join(import.meta.dirname, "..", "caddy", "Caddyfile"), "utf-8")
+			.trimEnd()
+			.replace("__API_HOST__", new URL(props.apiUrl).host);
 
 		// Disk metric script — publishes DiskUsedPercent every five minutes (see the script).
-		const diskMetricScript = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-disk-metric.sh"), "utf-8");
+		const diskMetricScript = fs.readFileSync(
+			path.join(import.meta.dirname, "..", "scripts", "adcca-disk-metric.sh"),
+			"utf-8",
+		);
 
 		// User data script: install Docker + Caddy, write refresh script, run it
 		const userData = ec2.UserData.forLinux();
@@ -471,13 +484,15 @@ export class BackendStack extends cdk.Stack {
 			// published port without a user-defined network.
 			"mkdir -p /etc/caddy",
 			"cat > /etc/caddy/Caddyfile << 'EOF'",
-			":80 {",
-			"  reverse_proxy localhost:8080",
-			"}",
+			caddyfile,
 			"EOF",
 			"docker rm -f adcca-caddy 2>/dev/null || true",
+			// It may open port 80 and write to its volumes, nothing else; it normally uses 30 MB.
 			// json-file logs are capped: Docker's default driver grows without limit.
 			"docker run -d --name adcca-caddy --restart always --network host " +
+				"--cap-drop ALL --cap-add NET_BIND_SERVICE --security-opt no-new-privileges " +
+				"--read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m " +
+				"--memory 128m --memory-swap 128m --pids-limit 128 " +
 				"--log-opt max-size=10m --log-opt max-file=3 " +
 				"-v /etc/caddy/Caddyfile:/etc/caddy/Caddyfile:ro " +
 				"-v adcca_caddy_data:/data -v adcca_caddy_config:/config " +
@@ -740,7 +755,7 @@ export class BackendStack extends cdk.Stack {
 			runtime: lambda.Runtime.PYTHON_3_12,
 			architecture: lambda.Architecture.ARM_64,
 			handler: "index.handler",
-			code: lambda.Code.fromAsset(path.join(__dirname, "..", "lambda", "log-notifier"), {
+			code: lambda.Code.fromAsset(path.join(import.meta.dirname, "..", "lambda", "log-notifier"), {
 				exclude: ["test_*.py", "__pycache__"],
 			}),
 			memorySize: 128,
@@ -898,8 +913,8 @@ export class BackendStack extends cdk.Stack {
 		// of the API: CloudFront rejects a bare IP as a custom origin.
 		//
 		// For Caddy to terminate TLS itself (Let's Encrypt), the record would have to become
-		// DNS-only, the Caddyfile would name api.adcca.pt, and the security group would open
-		// 80/443 to the world.
+		// DNS-only, the host in the Caddyfile would lose its "http://", and the security group would
+		// open 80/443 to the world.
 
 		// Outputs
 		new cdk.CfnOutput(this, "EcrRepositoryUri", {

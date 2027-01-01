@@ -24,7 +24,7 @@ afterEach(() => {
 // Pages remember the chosen season for the tab; each test starts without one.
 afterEach(() => globalThis.sessionStorage?.clear());
 
-// Mock ResizeObserver for Recharts ResponsiveContainer
+// jsdom has no ResizeObserver. Nothing changes size in it, so this one never calls back.
 global.ResizeObserver = class ResizeObserver {
 	observe() {}
 	unobserve() {}

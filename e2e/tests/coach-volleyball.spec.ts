@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { seedCoachTeam, seedGame, shortName, signInAsCoach } from "../fixtures/coach";
+import { expect, test } from "../fixtures/test";
 
 const tab = (page: import("@playwright/test").Page, name: string) =>
 	page.getByRole("link", { name, exact: true });

@@ -233,6 +233,7 @@ data class PublicFeriasDesportivasEnrollmentRequest(
     @field:AssertTrue(message = Messages.FERIAS_HEALTH_DECLARATION_REQUIRED)
     val healthDeclaration: Boolean = false,
 
+    @field:Size(max = MAX_DAYS_ON_FORM)
     val selectedDays: List<LocalDate>? = null,
 
     @field:Size(max = 2000)
@@ -264,6 +265,9 @@ data class PublicFeriasDesportivasEnrollmentRequest(
 /** More brothers and sisters than any family signs up at once: refused as a bad request. */
 const val MAX_SIBLINGS_ON_FORM = 6
 
+/** More days than any edition has. */
+private const val MAX_DAYS_ON_FORM = 366
+
 /** A brother or sister signed up on the same form: days of their own, billed together. */
 data class PublicFeriasSibling(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
@@ -282,6 +286,7 @@ data class PublicFeriasSibling(
     val educatorChild: Boolean? = null,
 
     @field:jakarta.validation.constraints.NotEmpty(message = Messages.FERIAS_EDITION_TIMEFRAME)
+    @field:Size(max = MAX_DAYS_ON_FORM)
     val selectedDays: List<LocalDate>,
 )
 

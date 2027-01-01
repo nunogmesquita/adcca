@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -16,12 +15,9 @@ class LetterControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var mockMvc: MockMvc
 
-    @Autowired
-    private lateinit var objectMapper: ObjectMapper
-
     private fun json(value: Any) = objectMapper.writeValueAsString(value)
 
-    private fun idOf(body: String) = objectMapper.readTree(body)["id"].asText()
+    private fun idOf(body: String) = objectMapper.readTree(body)["id"].asString()
 
     private fun createTemplate(): String = idOf(
         mockMvc.post("/api/v1/admin/letter-templates") {

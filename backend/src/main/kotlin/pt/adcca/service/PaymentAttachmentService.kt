@@ -3,7 +3,6 @@ package pt.adcca.service
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
-import net.logstash.logback.argument.StructuredArguments.kv
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -59,13 +58,7 @@ class PaymentAttachmentService(
         requireOwner(owner, ownerId)
         val document = documentService.requireOwned(documentId, owner, ownerId, DocumentType.INVOICE_DOCUMENT)
         val response = documentService.confirmUpload(documentId)
-        log.info(
-            "Invoice file attached {} {} {} {}",
-            kv(EVENT, "ATTACHED"),
-            kv(OWNER, "$owner:$ownerId"),
-            kv(FILE, document.fileName),
-            kv(ACTOR, actor()),
-        )
+        logChange("Invoice file attached", "ATTACHED", owner, ownerId, document.fileName)
         return response
     }
 
@@ -81,13 +74,7 @@ class PaymentAttachmentService(
         requireOwner(owner, ownerId)
         val document = documentService.requireOwned(documentId, owner, ownerId, DocumentType.INVOICE_DOCUMENT)
         documentService.deleteDocument(documentId)
-        log.info(
-            "Invoice file removed {} {} {} {}",
-            kv(EVENT, "REMOVED"),
-            kv(OWNER, "$owner:$ownerId"),
-            kv(FILE, document.fileName),
-            kv(ACTOR, actor()),
-        )
+        logChange("Invoice file removed", "REMOVED", owner, ownerId, document.fileName)
     }
 
     /** Confirmed files per owner, with one query; owners without any are absent. */
@@ -117,12 +104,7 @@ class PaymentAttachmentService(
                     .onFailure { log.warn("Could not remove stored invoice file {}", key, it) }
             }
         }
-        log.info(
-            "Invoice files removed with their owner {} {} {}",
-            kv(EVENT, "REMOVED_WITH_OWNER"),
-            kv(OWNER, "$owner:$ownerId"),
-            kv(ACTOR, actor()),
-        )
+        logChange("Invoice files removed with their owner", "REMOVED_WITH_OWNER", owner, ownerId)
     }
 
     private fun countInUse(owner: EntityType, ownerId: UUID): Long {
@@ -141,6 +123,18 @@ class PaymentAttachmentService(
             Instant.now().minus(linkLifetime),
         )
         return confirmed + inFlight
+    }
+
+    /** Who did what to which file: in the text as name=value and, in the prod JSON logs, as fields too. */
+    private fun logChange(what: String, event: String, owner: EntityType, ownerId: UUID, file: String? = null) {
+        val fields = listOfNotNull(
+            EVENT to event,
+            OWNER to "$owner:$ownerId",
+            file?.let { FILE to it },
+            ACTOR to actor(),
+        )
+        fields.fold(log.atInfo()) { line, (name, value) -> line.addKeyValue(name, value) }
+            .log("{} {}", what, fields.joinToString(" ") { (name, value) -> "$name=$value" })
     }
 
     private fun actor(): String =

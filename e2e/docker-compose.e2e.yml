@@ -10,6 +10,15 @@ services:
       APP_IFTHENPAY_ENABLED: "true"
       APP_IFTHENPAY_APIBASEURL: http://ifthenpay:8089
       APP_IFTHENPAY_PAYMENTSLISTBASEURL: http://ifthenpay:8089
+    # The limits production sets (infrastructure/scripts/adcca-refresh.sh), so a feature that needs
+    # more fails here first.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777"]
+    mem_limit: 1400m
+    memswap_limit: 1400m
+    pids_limit: 512
     depends_on:
       ifthenpay:
         condition: service_healthy

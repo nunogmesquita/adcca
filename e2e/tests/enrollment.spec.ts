@@ -1,4 +1,3 @@
-import { expect, test } from "@playwright/test";
 import {
 	acceptAndSubmit,
 	answerExtraInfo,
@@ -7,6 +6,7 @@ import {
 	pickActivity,
 } from "../fixtures/enrollmentWizard";
 import { routeS3ToLocalhost } from "../fixtures/storage";
+import { expect, test } from "../fixtures/test";
 
 test("a new athlete can be enrolled after email verification and upload a document", async ({
 	page,

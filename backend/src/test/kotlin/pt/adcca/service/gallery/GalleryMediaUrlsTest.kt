@@ -7,6 +7,7 @@ import java.time.Instant
 import java.util.Base64
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -22,11 +23,12 @@ import pt.adcca.service.StorageService
 
 class GalleryMediaUrlsTest {
 
+    private val keys = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+    private val pem = "-----BEGIN PRIVATE KEY-----\n" +
+        Base64.getMimeEncoder().encodeToString(keys.private.encoded) + "\n-----END PRIVATE KEY-----"
+
     @Test
     fun `a CloudFront link carries a canned-policy signature the public key verifies`() {
-        val keys = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
-        val pem = "-----BEGIN PRIVATE KEY-----\n" +
-            Base64.getMimeEncoder().encodeToString(keys.private.encoded) + "\n-----END PRIVATE KEY-----"
         val signer = CloudFrontSigner("K2ABC", CloudFrontSigner.parsePkcs8(pem))
         val url = "https://site.example/galeria-media/a/b.jpg"
 
@@ -43,6 +45,19 @@ class GalleryMediaUrlsTest {
             verify(Base64.getDecoder().decode(raw))
         }
         assertTrue(ok)
+    }
+
+    @Test
+    fun `the secret gives the key to sign with, once both its fields are there`() {
+        val urls = GalleryMediaUrls(GalleryProperties(), mock(), StorageProperties())
+        val key = pem.lines().joinToString("\\n") { it.trim() }
+        val url = "https://site.example/galeria-media/a/b.jpg"
+
+        val signer = urls.signerFrom("s", """{"other":{},"galleryKeyPairId":"K2ABC","galleryPrivateKey":"$key"}""")
+
+        assertEquals(CloudFrontSigner("K2ABC", keys.private).sign(url, 1), signer?.sign(url, 1))
+        assertNull(urls.signerFrom("s", """{"galleryKeyPairId":"K2ABC"}"""))
+        assertNull(urls.signerFrom("s", """{"galleryKeyPairId":"","galleryPrivateKey":"$key"}"""))
     }
 
     @Test

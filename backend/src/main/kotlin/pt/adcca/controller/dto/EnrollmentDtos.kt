@@ -15,6 +15,9 @@ import pt.adcca.controller.dto.validation.PtNif
 import pt.adcca.error.Messages
 import pt.adcca.model.enums.IdDocumentType
 
+/** Far more activities than the club has for one athlete; it only keeps a request from growing without end. */
+private const val MAX_SELECTIONS = 50
+
 data class CreateEnrollmentRequest(
 
     @field:Valid
@@ -26,6 +29,7 @@ data class CreateEnrollmentRequest(
     var parent: ParentRequest,
 
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
+    @field:Size(max = MAX_SELECTIONS)
     override val selections: List<@Valid ActivitySelectionRequest>,
 
     override var hasSibling: Boolean? = null,
@@ -136,9 +140,11 @@ data class ParentRequest(
 
 data class ActivitySelectionRequest(
     @field:NotBlank(message = Messages.SPORT_REQUIRED)
+    @field:Size(max = 50)
     val sport: String,
 
     @field:NotBlank(message = Messages.LEVEL_REQUIRED)
+    @field:Size(max = 255)
     val level: String,
 )
 
@@ -194,9 +200,11 @@ data class AddActivityRequest(
     val athleteId: UUID,
 
     // Activities to add. May be empty when the request only removes activities.
+    @field:Size(max = MAX_SELECTIONS)
     val selections: List<@Valid ActivitySelectionRequest> = emptyList(),
 
     // Activities to remove (cancel). May be empty when the request only adds activities.
+    @field:Size(max = MAX_SELECTIONS)
     val removals: List<@Valid ActivitySelectionRequest> = emptyList(),
 
     /**
@@ -220,6 +228,7 @@ data class RenewEnrollmentRequest(
     var parent: ParentRequest,
 
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
+    @field:Size(max = MAX_SELECTIONS)
     override val selections: List<@Valid ActivitySelectionRequest>,
 
     override var hasSibling: Boolean? = null,
@@ -240,7 +249,10 @@ data class RenewEnrollmentRequest(
 ) : EnrollmentSubmissionFieldsRequest
 
 data class ChangePreviewRequest(
+    @field:Size(max = MAX_SELECTIONS)
     val selections: List<@Valid ActivitySelectionRequest> = emptyList(),
+
+    @field:Size(max = MAX_SELECTIONS)
     val removals: List<@Valid ActivitySelectionRequest> = emptyList(),
 )
 

@@ -216,6 +216,17 @@ class IfthenpayClientTest {
     }
 
     @Test
+    fun `a payments answer cut short is an exception`() {
+        server.expect(requestTo(org.hamcrest.Matchers.startsWith("https://list.test/")))
+            .andRespond(withSuccess("""<string xmlns="http://tempuri.org/">[{"Entidade":"MB",</string>""", MediaType.TEXT_XML))
+
+        val e = assertThrows(IfthenpayException::class.java) {
+            client.listPayments(java.time.LocalDateTime.now(), java.time.LocalDateTime.now())
+        }
+        assertEquals("List of Payments: unreadable payments", e.message)
+    }
+
+    @Test
     fun `an HTTP failure becomes an exception without leaking the gateway key`() {
         server.expect(requestTo("https://api.test/gateway/pinpay/GATEWAY-KEY"))
             .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR))

@@ -70,8 +70,6 @@ class SecurityConfiguration(
                 auth.requestMatchers("/api/v1/coach", "/api/v1/coach/**").hasAnyRole(ADMIN, COACH)
                 auth
                     .requestMatchers("/api/v1/**").authenticated()
-                    // The generated spec, when springdoc.api-docs.enabled is set (off in prod).
-                    .requestMatchers("/v3/api-docs", "/v3/api-docs/**").hasRole(ADMIN)
                     .anyRequest().denyAll()
             }
             .oauth2ResourceServer { oauth2 ->
@@ -177,7 +175,7 @@ class SecurityConfiguration(
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers("/actuator/health", "/actuator/health/**", "/error").permitAll()
-                    .requestMatchers("/api/v1/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
+                    .requestMatchers("/api/v1/**").permitAll()
                     .anyRequest().denyAll()
             }
         return http.build()
@@ -195,7 +193,7 @@ class SecurityConfiguration(
         val configuration = CorsConfiguration()
         configuration.allowedOrigins = corsProperties.allowedOrigins
         configuration.allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
-        // Explicit header allow-list (not "*") since credentials are allowed. The parent
+        // No cookies: the site sends its tokens in headers, so credentials stay off. The parent
         // verification header must be listed, or the browser blocks every OTP-gated call at preflight.
         configuration.allowedHeaders = listOf(
             "Authorization",
@@ -210,7 +208,6 @@ class SecurityConfiguration(
         )
         // Content-Disposition carries a PDF's file name; the portal downloads PDFs through fetch.
         configuration.exposedHeaders = listOf(FlowIdFilter.FLOW_ID_HEADER, HttpHeaders.CONTENT_DISPOSITION)
-        configuration.allowCredentials = true
         val source = UrlBasedCorsConfigurationSource()
         source.registerCorsConfiguration("/**", configuration)
         return source

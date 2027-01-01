@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
 import org.testcontainers.containers.PostgreSQLContainer
 import pt.adcca.config.TestSecurityConfiguration
+import tools.jackson.module.kotlin.jacksonObjectMapper
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -41,6 +42,9 @@ abstract class IntegrationTestBase {
     protected val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
 
     companion object {
+        /** Writes the requests and reads the answers. With the Kotlin module, `is...` fields keep the name requests use. */
+        val objectMapper = jacksonObjectMapper()
+
         // Singleton container — shared across ALL integration tests
         @JvmStatic
         val postgres: PostgreSQLContainer<*> = PostgreSQLContainer("postgres:16-alpine").apply {
@@ -79,6 +83,9 @@ abstract class IntegrationTestBase {
         // Seeded equipment_items reference documents, so a CASCADE TRUNCATE of documents would wipe
         // the catalog. A DELETE afterwards honours the ON DELETE SET NULL link instead.
         private const val DOCUMENTS_TABLE = "documents"
+
+        // The settings row as the migrations seeded it, read before any test of this JVM could change it.
+        private var seededSettings: String? = null
     }
 
     /**
@@ -105,7 +112,20 @@ abstract class IntegrationTestBase {
         jdbcTemplate.execute("DELETE FROM $DOCUMENTS_TABLE")
         // Metrics coaches added during a test go; the seeded ones stay.
         jdbcTemplate.execute("DELETE FROM metric_definitions WHERE builtin = FALSE")
-        // The settings row stays, but a test that turns the payment page on must not turn it on for the next.
-        jdbcTemplate.execute("UPDATE association_settings SET invoices_on_payment_page = FALSE")
+        restoreSettings()
+    }
+
+    /** The settings row is preserved, so what a test changes in it has to be put back for the next one. */
+    private fun restoreSettings() {
+        val seeded = seededSettings
+            ?: jdbcTemplate.queryForObject(
+                "SELECT row_to_json(s)::text FROM association_settings s",
+                String::class.java,
+            )!!.also { seededSettings = it }
+        jdbcTemplate.execute("DELETE FROM association_settings")
+        jdbcTemplate.update(
+            "INSERT INTO association_settings SELECT * FROM json_populate_record(NULL::association_settings, ?::json)",
+            seeded,
+        )
     }
 }

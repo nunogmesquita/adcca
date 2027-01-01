@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import java.time.Instant
 import kotlin.text.Charsets.UTF_8
 import org.assertj.core.api.Assertions.assertThat
@@ -37,7 +36,7 @@ class AthleteNotesIT : TeamTestSupport() {
     private fun save(notes: String?) = mvc.put("/api/v1/admin/athletes/${athlete.id}/notes") {
         with(adminJwt)
         contentType = MediaType.APPLICATION_JSON
-        content = jacksonObjectMapper().writeValueAsString(mapOf("notes" to notes))
+        content = objectMapper.writeValueAsString(mapOf("notes" to notes))
     }
 
     private fun notes() = athleteRepository.findById(athlete.id!!).get().notes

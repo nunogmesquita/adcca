@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.util.UUID
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -19,9 +18,6 @@ class CoachPaymentControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var mockMvc: MockMvc
-
-    @Autowired
-    private lateinit var objectMapper: ObjectMapper
 
     @Autowired
     private lateinit var coachRepository: CoachRepository
@@ -52,7 +48,7 @@ class CoachPaymentControllerIT : IntegrationTestBase() {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(b)
         }.andReturn()
-        return objectMapper.readTree(result.response.contentAsString)["id"].asText()
+        return objectMapper.readTree(result.response.contentAsString)["id"].asString()
     }
 
     @Test

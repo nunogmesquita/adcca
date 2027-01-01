@@ -1,15 +1,6 @@
-import {
-	Pie,
-	PieChart,
-	type PieSectorShapeProps,
-	ResponsiveContainer,
-	Sector,
-	Tooltip,
-} from "recharts";
-import { useChartTheme } from "@/hooks/useChartTheme";
 import { money } from "@/utils/money";
 import { ChartCard } from "./ChartCard";
-import { tooltipRow, tooltipStyle } from "./chartTooltip";
+import { DonutChart } from "./DonutChart";
 
 export interface PieChartDataPoint {
 	name: string;
@@ -20,10 +11,6 @@ interface PieChartCardProps {
 	title: string;
 	data: PieChartDataPoint[];
 	colors?: string[];
-}
-
-function PieSlice({ colors, ...props }: PieSectorShapeProps & { colors: string[] }) {
-	return <Sector {...props} fill={colors[(props.index ?? 0) % colors.length]} />;
 }
 
 const DEFAULT_COLORS = [
@@ -43,38 +30,22 @@ export function PieChartCard({
 	colors = DEFAULT_COLORS,
 }: Readonly<PieChartCardProps>) {
 	const total = data.reduce((acc, d) => acc + d.value, 0);
-	const ct = useChartTheme();
+	const slices = data.map((d, index) => ({ ...d, color: colors[index % colors.length] ?? "" }));
 
 	return (
 		<ChartCard title={title} isEmpty={data.length === 0}>
 			<div className="flex items-center gap-4">
-				<div className="h-44 w-44 flex-shrink-0">
-					<ResponsiveContainer width="100%" height="100%">
-						<PieChart>
-							<Pie
-								data={data}
-								cx="50%"
-								cy="50%"
-								innerRadius={40}
-								outerRadius={70}
-								dataKey="value"
-								strokeWidth={1}
-								shape={(props: PieSectorShapeProps) => <PieSlice {...props} colors={colors} />}
-							/>
-							<Tooltip {...tooltipRow(money, true)} contentStyle={tooltipStyle(ct)} />
-						</PieChart>
-					</ResponsiveContainer>
-				</div>
+				<DonutChart label={title} slices={slices} format={money} />
 				<div className="flex flex-col gap-1.5 overflow-hidden">
-					{data.map((item, index) => (
-						<div key={item.name} className="flex items-center gap-2">
+					{slices.map(({ name, value, color }) => (
+						<div key={name} className="flex items-center gap-2">
 							<span
 								className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
-								style={{ backgroundColor: colors[index % colors.length] }}
+								style={{ backgroundColor: color }}
 							/>
-							<span className="truncate text-xs text-on-surface-variant">{item.name}</span>
+							<span className="truncate text-xs text-on-surface-variant">{name}</span>
 							<span className="ml-auto text-xs font-medium text-on-surface whitespace-nowrap">
-								{total > 0 ? `${Math.round((item.value / total) * 100)}%` : "0%"}
+								{total > 0 ? `${Math.round((value / total) * 100)}%` : "0%"}
 							</span>
 						</div>
 					))}
