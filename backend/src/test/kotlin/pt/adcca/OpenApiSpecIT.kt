@@ -17,7 +17,13 @@ import org.springframework.test.web.servlet.get
  * contract to share with the frontend. The library that does it comes with the tests only: the app
  * neither has it nor serves the spec.
  */
-@TestPropertySource(properties = ["springdoc.api-docs.enabled=true"])
+@TestPropertySource(
+    properties = [
+        "springdoc.api-docs.enabled=true",
+        // The API writes its JSON without Jackson's Kotlin module, so the spec has to name the fields without it.
+        "spring.autoconfigure.exclude=org.springdoc.core.configuration.SpringDocJacksonKotlinModuleConfiguration",
+    ],
+)
 class OpenApiSpecIT : IntegrationTestBase() {
 
     /** The app refuses every address it does not know, so this test opens the spec's for itself. */
@@ -38,6 +44,7 @@ class OpenApiSpecIT : IntegrationTestBase() {
                 jsonPath("$.openapi") { exists() }
                 jsonPath("$.paths['/api/v1/enrollments'].post") { exists() }
                 jsonPath("$.paths['/api/v1/admin/athletes/search'].get") { exists() }
+                jsonPath("$.components.schemas.SeasonResponse.properties.active") { exists() }
             }
             .andReturn().response.contentAsString
 

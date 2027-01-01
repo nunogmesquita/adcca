@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -12,9 +11,6 @@ class ContactControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var mockMvc: MockMvc
-
-    @Autowired
-    private lateinit var objectMapper: ObjectMapper
 
     @Test
     fun `Should accept valid contact form`() {

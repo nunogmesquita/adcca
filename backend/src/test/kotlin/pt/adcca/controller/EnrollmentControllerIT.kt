@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import java.time.LocalDate
 import org.hamcrest.Matchers.containsString
@@ -34,9 +33,6 @@ class EnrollmentControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var mockMvc: MockMvc
-
-    @Autowired
-    private lateinit var objectMapper: ObjectMapper
 
     @Autowired
     private lateinit var seasonRepository: SeasonRepository
@@ -547,8 +543,8 @@ class EnrollmentControllerIT : IntegrationTestBase() {
                 header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
             }.andExpect { status { isCreated() } }.andReturn().response.contentAsString,
         )
-        val grant = response["uploadToken"].asText()
-        val athleteId = response["athleteId"].asText()
+        val grant = response["uploadToken"].asString()
+        val athleteId = response["athleteId"].asString()
 
         fun uploadUrl(entityType: String, entityId: String, grantHeader: String?) =
             mockMvc.post("/api/v1/documents/public-upload-url") {
@@ -663,8 +659,8 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         val first = submit(request, key).andExpect { status { isCreated() } }.andReturn().response.contentAsString
         val second = submit(request, key).andExpect { status { isCreated() } }.andReturn().response.contentAsString
 
-        val firstId = objectMapper.readTree(first).get("submissionId").asText()
-        org.junit.jupiter.api.Assertions.assertEquals(firstId, objectMapper.readTree(second).get("submissionId").asText())
+        val firstId = objectMapper.readTree(first).get("submissionId").asString()
+        org.junit.jupiter.api.Assertions.assertEquals(firstId, objectMapper.readTree(second).get("submissionId").asString())
         val parent = parentRepository.findByEmail(request.parent.email).get()
         org.junit.jupiter.api.Assertions.assertEquals(1, athleteRepository.findByParentIdAndDeletedAtIsNull(parent.id!!).size)
     }

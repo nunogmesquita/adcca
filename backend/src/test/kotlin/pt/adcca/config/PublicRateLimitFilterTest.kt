@@ -1,6 +1,5 @@
 package pt.adcca.config
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.net.URI
 import java.time.Clock
 import java.time.Duration
@@ -8,6 +7,10 @@ import java.time.Instant
 import java.time.ZoneOffset
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.skyscreamer.jsonassert.JSONAssert
+import org.skyscreamer.jsonassert.JSONCompareMode
+import org.springframework.http.ProblemDetail
+import org.springframework.http.converter.json.ProblemDetailJacksonMixin
 import org.springframework.mock.web.MockFilterChain
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
@@ -16,6 +19,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.test.web.servlet.setup.StandaloneMockMvcBuilder
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RestController
+import tools.jackson.databind.json.JsonMapper
 
 class PublicRateLimitFilterTest {
 
@@ -25,16 +29,23 @@ class PublicRateLimitFilterTest {
         override fun withZone(zone: java.time.ZoneId?) = this
         override fun instant() = now
     }
-    private val filter = PublicRateLimitFilter(RateLimitProperties(enabled = true), ObjectMapper(), clock)
 
-    private fun call(path: String, ip: String = "1.2.3.4", cfIp: String? = null): Int {
+    /** Writes a problem the way the app's own mapper does. */
+    private val jsonMapper = JsonMapper.builder()
+        .addMixIn(ProblemDetail::class.java, ProblemDetailJacksonMixin::class.java)
+        .build()
+    private val filter = PublicRateLimitFilter(RateLimitProperties(enabled = true), jsonMapper, clock)
+
+    private fun call(path: String, ip: String = "1.2.3.4", cfIp: String? = null): Int = answer(path, ip, cfIp).status
+
+    private fun answer(path: String, ip: String = "1.2.3.4", cfIp: String? = null): MockHttpServletResponse {
         val request = MockHttpServletRequest("POST", path).apply {
             remoteAddr = ip
             if (cfIp != null) addHeader("CF-Connecting-IP", cfIp)
         }
         val response = MockHttpServletResponse()
         filter.doFilter(request, response, MockFilterChain())
-        return response.status
+        return response
     }
 
     @Test
@@ -43,6 +54,21 @@ class PublicRateLimitFilterTest {
         assertEquals(429, call("/api/v1/enrollments/verify/request"))
         // Another client has its own budget.
         assertEquals(200, call("/api/v1/enrollments/verify/request", ip = "5.6.7.8"))
+    }
+
+    @Test
+    fun `a refused client is told why in JSON`() {
+        repeat(5) { call("/api/v1/contact") }
+
+        val refused = answer("/api/v1/contact")
+
+        assertEquals("application/problem+json", refused.contentType)
+        JSONAssert.assertEquals(
+            """{"title":"Too Many Requests","status":429,
+            "detail":"Demasiados pedidos. Tente novamente dentro de alguns minutos."}""",
+            refused.getContentAsString(Charsets.UTF_8),
+            JSONCompareMode.STRICT,
+        )
     }
 
     @Test

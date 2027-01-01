@@ -224,7 +224,9 @@ instance, check it, then point the stack at it. `AdccaDatabase` refuses in-place
 
 **Restore from a locked copy** (AWS Backup > Vaults > `adcca-locked`, role `adcca-backup-restore`). The
 database restores to a new instance, as above. The documents restore into the same bucket or another
-versioned one; files that are already there are left alone.
+versioned one; files that are already there are left alone. By command, leave `DBSnapshotIdentifier` out of
+the settings that `aws backup get-recovery-point-restore-metadata` gives for the database, or the restore is
+refused. AWS shows both copies with a size of 0: the bytes copied are on their backup jobs.
 
 **After any restore, repeat the erasures.** Whoever was permanently deleted after the copy was made is back.
 Before the site uses the restored data, list them and permanently delete each one again:

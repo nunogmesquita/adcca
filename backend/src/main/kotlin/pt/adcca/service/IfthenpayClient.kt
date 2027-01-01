@@ -2,8 +2,6 @@ package pt.adcca.service
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonProperty
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import com.fasterxml.jackson.module.kotlin.readValue
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.net.ConnectException
@@ -23,6 +21,9 @@ import org.springframework.web.client.RestClientException
 import org.springframework.web.client.RestClientResponseException
 import org.springframework.web.client.body
 import pt.adcca.config.IfthenpayProperties
+import tools.jackson.core.JacksonException
+import tools.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.readValue
 
 /**
  * The ifthenpay call failed or answered with an error status; the message is safe to log.
@@ -201,7 +202,7 @@ class IfthenpayClient(
         if (json.isEmpty()) return emptyList()
         return try {
             JSON.readValue<List<ListedPaymentRow>>(json).mapNotNull { it.toListedPayment() }
-        } catch (e: com.fasterxml.jackson.core.JsonProcessingException) {
+        } catch (e: JacksonException) {
             throw IfthenpayException("List of Payments: unreadable payments", e)
         }
     }

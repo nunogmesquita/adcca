@@ -1,6 +1,5 @@
 package pt.adcca.service.athleteactivities
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
@@ -85,7 +84,6 @@ class AthleteActivitiesIT : IntegrationTestBase() {
 
     @MockitoBean private lateinit var emailService: EmailService
 
-    private val objectMapper = jacksonObjectMapper()
     private lateinit var athlete: Athlete
     private lateinit var infantis: Activity
     private lateinit var iniciados: Activity

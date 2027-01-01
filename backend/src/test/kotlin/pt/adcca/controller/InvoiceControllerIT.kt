@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -27,8 +26,6 @@ class InvoiceControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var mockMvc: MockMvc
-    @Autowired
-    private lateinit var objectMapper: ObjectMapper
     @Autowired
     private lateinit var parentRepository: ParentRepository
     @Autowired

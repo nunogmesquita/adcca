@@ -1,7 +1,5 @@
 package pt.adcca.config
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -15,6 +13,8 @@ import org.springframework.boot.builder.SpringApplicationBuilder
 import org.springframework.boot.logging.LoggingSystem
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
 
 /**
  * The log lines of the live server, written by its real configuration. Their shape is a contract:
@@ -39,12 +39,12 @@ class ProdLogLinesTest {
 
         assertEquals(
             setOf("ts", "message", "logger_name", "thread_name", "level", "level_value", "flowId"),
-            line.fieldNames().asSequence().toSet(),
+            line.propertyNames().asSequence().toSet(),
         )
-        assertEquals("Olá, \"João\"\nadeus", line["message"].asText())
-        assertEquals(ProdLogLinesTest::class.java.name, line["logger_name"].asText())
-        assertEquals("WARN", line["level"].asText())
-        assertEquals("abc123", line["flowId"].asText())
+        assertEquals("Olá, \"João\"\nadeus", line["message"].asString())
+        assertEquals(ProdLogLinesTest::class.java.name, line["logger_name"].asString())
+        assertEquals("WARN", line["level"].asString())
+        assertEquals("abc123", line["flowId"].asString())
     }
 
     @Test
@@ -53,9 +53,9 @@ class ProdLogLinesTest {
             SecurityEventLog.warn(SecurityEvent.RATE_LIMITED, "POST {} from {}", "/api/v1/contact", "203.0.113.9")
         }
 
-        assertEquals("RATE_LIMITED", line["security_event"].asText())
-        assertEquals("WARN", line["level"].asText())
-        assertEquals("security_event=RATE_LIMITED POST /api/v1/contact from 203.0.113.9", line["message"].asText())
+        assertEquals("RATE_LIMITED", line["security_event"].asString())
+        assertEquals("WARN", line["level"].asString())
+        assertEquals("security_event=RATE_LIMITED POST /api/v1/contact from 203.0.113.9", line["message"].asString())
     }
 
     @Test
@@ -67,7 +67,7 @@ class ProdLogLinesTest {
             log.error("EMAIL_SEND_FAILED Failed to send", RuntimeException("the wrapper", cause))
         }
 
-        val trace = line["stack_trace"].asText().lines()
+        val trace = line["stack_trace"].asString().lines()
         assertEquals("java.lang.IllegalStateException: the cause", trace.first())
         val wrapper = trace.indexOf("Wrapped by: java.lang.RuntimeException: the wrapper")
         assertTrue(wrapper > 0, trace.joinToString("\n"))
@@ -83,7 +83,7 @@ class ProdLogLinesTest {
         }
         val line = output.out.substring(before).trimEnd().lines().single()
         assertTrue(line.startsWith("{\"ts\":\""), line)
-        return ObjectMapper().readTree(line)
+        return JsonMapper.shared().readTree(line)
     }
 
     /** Sets the logs up as the server does for [profile], without the rest of the app. */

@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
@@ -24,9 +23,6 @@ class FeeSuspensionControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var mockMvc: MockMvc
-
-    @Autowired
-    private lateinit var objectMapper: ObjectMapper
 
     @Autowired
     private lateinit var parentRepository: ParentRepository
@@ -111,7 +107,7 @@ class FeeSuspensionControllerIT : IntegrationTestBase() {
             content = objectMapper.writeValueAsString(createBody)
         }.andReturn()
 
-        val id = objectMapper.readTree(createResult.response.contentAsString)["id"].asText()
+        val id = objectMapper.readTree(createResult.response.contentAsString)["id"].asString()
 
         mockMvc.put("/api/v1/admin/suspensions/$id/end") {
             contentType = MediaType.APPLICATION_JSON
@@ -135,7 +131,7 @@ class FeeSuspensionControllerIT : IntegrationTestBase() {
             content = objectMapper.writeValueAsString(createBody)
         }.andReturn()
 
-        val id = objectMapper.readTree(createResult.response.contentAsString)["id"].asText()
+        val id = objectMapper.readTree(createResult.response.contentAsString)["id"].asString()
 
         mockMvc.delete("/api/v1/admin/suspensions/$id")
             .andExpect { status { isNoContent() } }

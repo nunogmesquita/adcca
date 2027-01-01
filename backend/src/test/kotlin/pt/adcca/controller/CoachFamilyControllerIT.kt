@@ -61,7 +61,7 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
     private fun discountApplies(parentId: java.util.UUID) = coachChildRule.applies(parentRepository.findById(parentId).get())
 
     private fun parentIdOf(athleteResponse: String): java.util.UUID = java.util.UUID.fromString(
-        com.fasterxml.jackson.databind.ObjectMapper().readTree(athleteResponse)["parent"]["id"].asText(),
+        objectMapper.readTree(athleteResponse)["parent"]["id"].asString(),
     )
 
     private lateinit var guardedAthlete: Athlete
@@ -240,7 +240,7 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
         }.andExpect { status { isCreated() } }.andReturn().response.contentAsString
 
         val athleteId = java.util.UUID.fromString(
-            com.fasterxml.jackson.databind.ObjectMapper().readTree(response)["id"].asText(),
+            objectMapper.readTree(response)["id"].asString(),
         )
         assertTrue(coachChildRepository.existsByCoachIdAndAthleteId(coach.id!!, athleteId))
         assertTrue(discountApplies(parentIdOf(response)))
@@ -256,7 +256,7 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
         }.andExpect { status { isCreated() } }.andReturn().response.contentAsString
 
         val athleteId = java.util.UUID.fromString(
-            com.fasterxml.jackson.databind.ObjectMapper().readTree(response)["id"].asText(),
+            objectMapper.readTree(response)["id"].asString(),
         )
         assertTrue(coachChildRepository.existsByCoachIdAndAthleteId(staff.id!!, athleteId))
         assertTrue(discountApplies(parentIdOf(response)))
