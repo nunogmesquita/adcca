@@ -29,8 +29,9 @@
         <springdoc.version>3.2.1</springdoc.version>
 
         <!-- Dependency version overrides to fix CVEs -->
-        <jackson-2-bom.version>2.23.0</jackson-2-bom.version>
         <jackson-bom.version>3.3.0</jackson-bom.version>
+        <!-- Only for jackson-annotations, which Jackson 3 takes from the Jackson 2 line: 3.3 needs 2.23. -->
+        <jackson-2-bom.version>2.23.0</jackson-2-bom.version>
         <tomcat.version>11.0.29</tomcat.version>
 
         <!-- Filled in by JaCoCo's prepare-agent; empty when coverage is skipped. -->
@@ -180,14 +181,6 @@
         <dependency>
             <groupId>org.jetbrains.kotlin</groupId>
             <artifactId>kotlin-stdlib</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.module</groupId>
-            <artifactId>jackson-module-kotlin</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
         </dependency>
         <dependency>
             <groupId>tools.jackson.module</groupId>
