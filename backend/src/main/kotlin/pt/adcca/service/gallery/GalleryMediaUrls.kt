@@ -1,6 +1,5 @@
 package pt.adcca.service.gallery
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import java.security.KeyFactory
 import java.security.PrivateKey
 import java.security.Signature
@@ -19,6 +18,7 @@ import pt.adcca.model.enums.DocumentStatus
 import pt.adcca.service.StorageService
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient
+import tools.jackson.databind.json.JsonMapper
 
 /**
  * Signed links to gallery files.
@@ -71,9 +71,9 @@ class GalleryMediaUrls(
 
     /** The signer that the secret's [json] describes, or null while it lacks a field. */
     internal fun signerFrom(secretId: String, json: String): CloudFrontSigner? {
-        val secret = jacksonObjectMapper().readTree(json)
-        val keyPairId = secret.path(KEY_PAIR_ID_FIELD).asText()
-        val pem = secret.path(PRIVATE_KEY_FIELD).asText()
+        val secret = JsonMapper.shared().readTree(json)
+        val keyPairId = secret.path(KEY_PAIR_ID_FIELD).asString("")
+        val pem = secret.path(PRIVATE_KEY_FIELD).asString("")
         if (keyPairId.isBlank() || pem.isBlank()) {
             log.warn(
                 "{} lacks {} or {}: gallery links fall back to presigned S3",

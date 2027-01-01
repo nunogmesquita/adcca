@@ -1,6 +1,5 @@
 package pt.adcca.config
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.net.URI
 import java.time.Clock
 import java.time.Duration
@@ -10,6 +9,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.skyscreamer.jsonassert.JSONAssert
 import org.skyscreamer.jsonassert.JSONCompareMode
+import org.springframework.http.ProblemDetail
+import org.springframework.http.converter.json.ProblemDetailJacksonMixin
 import org.springframework.mock.web.MockFilterChain
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
@@ -18,6 +19,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.test.web.servlet.setup.StandaloneMockMvcBuilder
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RestController
+import tools.jackson.databind.json.JsonMapper
 
 class PublicRateLimitFilterTest {
 
@@ -27,7 +29,12 @@ class PublicRateLimitFilterTest {
         override fun withZone(zone: java.time.ZoneId?) = this
         override fun instant() = now
     }
-    private val filter = PublicRateLimitFilter(RateLimitProperties(enabled = true), ObjectMapper(), clock)
+
+    /** Writes a problem the way the app's own mapper does. */
+    private val jsonMapper = JsonMapper.builder()
+        .addMixIn(ProblemDetail::class.java, ProblemDetailJacksonMixin::class.java)
+        .build()
+    private val filter = PublicRateLimitFilter(RateLimitProperties(enabled = true), jsonMapper, clock)
 
     private fun call(path: String, ip: String = "1.2.3.4", cfIp: String? = null): Int = answer(path, ip, cfIp).status
 
@@ -58,8 +65,7 @@ class PublicRateLimitFilterTest {
         assertEquals("application/problem+json", refused.contentType)
         JSONAssert.assertEquals(
             """{"title":"Too Many Requests","status":429,
-            "detail":"Demasiados pedidos. Tente novamente dentro de alguns minutos.",
-            "type":null,"instance":null,"properties":null}""",
+            "detail":"Demasiados pedidos. Tente novamente dentro de alguns minutos."}""",
             refused.getContentAsString(Charsets.UTF_8),
             JSONCompareMode.STRICT,
         )

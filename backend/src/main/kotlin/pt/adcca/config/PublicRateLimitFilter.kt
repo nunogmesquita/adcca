@@ -1,6 +1,5 @@
 package pt.adcca.config
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -21,6 +20,7 @@ import org.springframework.web.filter.OncePerRequestFilter
 import org.springframework.web.util.pattern.PathPattern
 import org.springframework.web.util.pattern.PathPatternParser
 import pt.adcca.error.Messages
+import tools.jackson.databind.json.JsonMapper
 
 /**
  * Fixed-window, per-client limits on the public endpoints that send email, create or change
@@ -36,13 +36,13 @@ import pt.adcca.error.Messages
 @EnableConfigurationProperties(RateLimitProperties::class)
 class PublicRateLimitFilter(
     private val properties: RateLimitProperties,
-    private val objectMapper: ObjectMapper,
+    private val jsonMapper: JsonMapper,
     private val clock: Clock,
 ) : OncePerRequestFilter() {
 
     @Autowired
-    constructor(properties: RateLimitProperties, objectMapper: ObjectMapper) :
-        this(properties, objectMapper, Clock.systemUTC())
+    constructor(properties: RateLimitProperties, jsonMapper: JsonMapper) :
+        this(properties, jsonMapper, Clock.systemUTC())
 
     private data class Rule(val route: PathPattern, val maxRequests: Int, val window: Duration)
     private data class Window(val start: Instant, var count: Int)
@@ -105,7 +105,7 @@ class PublicRateLimitFilter(
         val problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, Messages.RATE_LIMITED)
         response.status = HttpStatus.TOO_MANY_REQUESTS.value()
         response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
-        objectMapper.writeValue(response.outputStream, problem)
+        jsonMapper.writeValue(response.outputStream, problem)
     }
 
     private companion object {

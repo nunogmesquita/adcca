@@ -16,6 +16,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  jackson:
+    # The Kotlin module is for reading JSON in our own code. The API goes without it: it would rename
+    # fields the site reads (`active` of a season would become `isActive`).
+    find-and-add-modules: false
   thymeleaf:
     # Thymeleaf only renders email templates (templates/email/); the API has no MVC views.
     check-template-location: false

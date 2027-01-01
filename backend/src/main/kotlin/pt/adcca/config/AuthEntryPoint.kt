@@ -1,6 +1,5 @@
 package pt.adcca.config
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpHeaders
@@ -13,6 +12,7 @@ import org.springframework.security.web.AuthenticationEntryPoint
 import org.springframework.security.web.access.AccessDeniedHandler
 import org.springframework.stereotype.Component
 import pt.adcca.error.Messages
+import tools.jackson.databind.json.JsonMapper
 
 /**
  * Returns RFC 7807 (application/problem+json) responses for authentication
@@ -20,7 +20,7 @@ import pt.adcca.error.Messages
  */
 @Component
 class AuthEntryPoint(
-    private val objectMapper: ObjectMapper,
+    private val jsonMapper: JsonMapper,
 ) : AuthenticationEntryPoint, AccessDeniedHandler {
 
     override fun commence(
@@ -71,6 +71,6 @@ class AuthEntryPoint(
         val problem = ProblemDetail.forStatusAndDetail(status, detail)
         response.status = status.value()
         response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
-        objectMapper.writeValue(response.outputStream, problem)
+        jsonMapper.writeValue(response.outputStream, problem)
     }
 }

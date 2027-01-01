@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.time.LocalDate
 import java.util.UUID
 import org.junit.jupiter.api.Test
@@ -20,9 +19,6 @@ class NewsArticleControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var mockMvc: MockMvc
-
-    @Autowired
-    private lateinit var objectMapper: ObjectMapper
 
     @Autowired
     private lateinit var newsArticleRepository: NewsArticleRepository

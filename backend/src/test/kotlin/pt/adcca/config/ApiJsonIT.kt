@@ -22,8 +22,7 @@ class ApiJsonIT : IntegrationTestBase() {
             content {
                 contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
                 json(
-                    """{"title":"Unauthorized","status":401,"detail":"Autenticação necessária",
-                    "type":null,"instance":null,"properties":null}""",
+                    """{"title":"Unauthorized","status":401,"detail":"Autenticação necessária"}""",
                     JsonCompareMode.STRICT,
                 )
             }
@@ -37,8 +36,7 @@ class ApiJsonIT : IntegrationTestBase() {
             content {
                 contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
                 json(
-                    """{"title":"Forbidden","status":403,"detail":"Sem permissões para aceder a este recurso",
-                    "type":null,"instance":null,"properties":null}""",
+                    """{"title":"Forbidden","status":403,"detail":"Sem permissões para aceder a este recurso"}""",
                     JsonCompareMode.STRICT,
                 )
             }

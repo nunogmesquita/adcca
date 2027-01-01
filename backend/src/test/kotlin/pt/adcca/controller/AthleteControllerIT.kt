@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -47,9 +46,6 @@ class AthleteControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
-
-    @Autowired
-    private lateinit var objectMapper: ObjectMapper
 
     @BeforeEach
     fun setupSeason() {

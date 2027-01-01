@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
@@ -26,9 +25,6 @@ class FinancialCategoryControllerIT : IntegrationTestBase() {
     private lateinit var mockMvc: MockMvc
 
     @Autowired
-    private lateinit var objectMapper: ObjectMapper
-
-    @Autowired
     private lateinit var categoryRepository: FinancialCategoryRepository
 
     @Autowired
@@ -47,7 +43,7 @@ class FinancialCategoryControllerIT : IntegrationTestBase() {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(createCategoryBody(name, type))
         }.andReturn()
-        return objectMapper.readTree(result.response.contentAsString)["id"].asText()
+        return objectMapper.readTree(result.response.contentAsString)["id"].asString()
     }
 
     @Test

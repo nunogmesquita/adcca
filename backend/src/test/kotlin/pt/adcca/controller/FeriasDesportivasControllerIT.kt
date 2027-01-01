@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -29,9 +28,6 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var mockMvc: MockMvc
-
-    @Autowired
-    private lateinit var objectMapper: ObjectMapper
 
     @Autowired
     private lateinit var parentRepository: ParentRepository
@@ -84,7 +80,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(createEditionBody() + overrides)
         }.andReturn()
-        return objectMapper.readTree(result.response.contentAsString)["id"].asText()
+        return objectMapper.readTree(result.response.contentAsString)["id"].asString()
     }
 
     private fun createEnrollment(
@@ -117,7 +113,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(body)
         }.andReturn()
-        val enrollmentId = objectMapper.readTree(result.response.contentAsString)["id"].asText()
+        val enrollmentId = objectMapper.readTree(result.response.contentAsString)["id"].asString()
         return eid to enrollmentId
     }
 
@@ -235,7 +231,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                 contentType = MediaType.APPLICATION_JSON
                 content = objectMapper.writeValueAsString(body)
             }.andReturn().response.contentAsString,
-        )["id"].asText()
+        )["id"].asString()
 
         mockMvc.put("/api/v1/admin/ferias-desportivas/editions/$id") {
             contentType = MediaType.APPLICATION_JSON
@@ -483,7 +479,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         )
         val created = post(body(parent.email, null, athlete.id.toString()), tokenService.issue(parent.email))
             .andExpect { status { isCreated() } }.andReturn()
-        val enrollmentId = objectMapper.readTree(created.response.contentAsString)["id"].asText()
+        val enrollmentId = objectMapper.readTree(created.response.contentAsString)["id"].asString()
         mockMvc.get("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId")
             .andExpect { jsonPath("$.childNif") { value("123456789") } }
     }
@@ -652,7 +648,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                     ),
                 )
             }.andReturn().response.contentAsString,
-        )["id"].asText()
+        )["id"].asString()
         mockMvc.put("/api/v1/admin/ferias-desportivas/editions/$editionId/open")
         val body = mapOf(
             "editionId" to editionId,
@@ -979,7 +975,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     /** Verifies the parent email the request body names, as the SPA's email-code step does. */
     private fun MockHttpServletRequestDsl.verifiedParent() {
-        val email = objectMapper.readTree(content as String)["parentEmail"]?.asText() ?: return
+        val email = objectMapper.readTree(content as String)["parentEmail"]?.asString() ?: return
         header(ParentVerificationTokenService.HEADER, tokenService.issue(email))
     }
 
@@ -1077,7 +1073,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             header(ParentVerificationTokenService.HEADER, token)
         }.andReturn()
         val offerId = objectMapper.readTree(camps.response.contentAsString)
-            .first { it["offer"] != null && !it["offer"].isNull }["offer"]["id"].asText()
+            .first { it["offer"] != null && !it["offer"].isNull }["offer"]["id"].asString()
         org.junit.jupiter.api.Assertions.assertNotNull(waitlist)
 
         mockMvc.post("/api/v1/parent/ferias-offers/$offerId/answer") {
@@ -1155,7 +1151,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             status { isCreated() }
             jsonPath("$.amount") { value(27.00) } // 30 less 10%
         }.andReturn()
-        val firstId = objectMapper.readTree(created.response.contentAsString)["id"].asText()
+        val firstId = objectMapper.readTree(created.response.contentAsString)["id"].asString()
 
         mockMvc.get("/api/v1/admin/ferias-desportivas/enrollments/$firstId").andExpect {
             status { isOk() }

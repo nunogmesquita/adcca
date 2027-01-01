@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
 import org.testcontainers.containers.PostgreSQLContainer
 import pt.adcca.config.TestSecurityConfiguration
+import tools.jackson.module.kotlin.jacksonObjectMapper
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -41,6 +42,9 @@ abstract class IntegrationTestBase {
     protected val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
 
     companion object {
+        /** Writes the requests and reads the answers. With the Kotlin module, `is...` fields keep the name requests use. */
+        val objectMapper = jacksonObjectMapper()
+
         // Singleton container — shared across ALL integration tests
         @JvmStatic
         val postgres: PostgreSQLContainer<*> = PostgreSQLContainer("postgres:16-alpine").apply {

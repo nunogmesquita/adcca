@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import java.time.LocalDate
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,9 +26,6 @@ class ColoniasControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var mockMvc: MockMvc
-
-    @Autowired
-    private lateinit var objectMapper: ObjectMapper
 
     @Autowired
     private lateinit var parentRepository: ParentRepository
@@ -65,7 +61,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(editionBody() + overrides)
         }.andReturn()
-        return objectMapper.readTree(result.response.contentAsString)["id"].asText()
+        return objectMapper.readTree(result.response.contentAsString)["id"].asString()
     }
 
     @Test
@@ -245,7 +241,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
             "childBirthDate" to "2017-05-20",
             "schoolYear" to "ANO_3",
         )
-        val enrollmentId = objectMapper.readTree(adminEnroll(body).andReturn().response.contentAsString)["id"].asText()
+        val enrollmentId = objectMapper.readTree(adminEnroll(body).andReturn().response.contentAsString)["id"].asString()
         return enrollmentId to parent
     }
 
@@ -485,8 +481,8 @@ class ColoniasControllerIT : IntegrationTestBase() {
     @Test
     fun `the enrollment count only includes confirmed places`() {
         val editionId = createEdition()
-        val kept = objectMapper.readTree(publicEnroll(editionId).andReturn().response.contentAsString)["id"].asText()
-        val cancelled = objectMapper.readTree(publicEnroll(editionId).andReturn().response.contentAsString)["id"].asText()
+        val kept = objectMapper.readTree(publicEnroll(editionId).andReturn().response.contentAsString)["id"].asString()
+        val cancelled = objectMapper.readTree(publicEnroll(editionId).andReturn().response.contentAsString)["id"].asString()
         mockMvc.put("/api/v1/admin/colonias/enrollments/$cancelled/cancel").andExpect { status { isOk() } }
 
         mockMvc.get("/api/v1/admin/colonias/editions/$editionId").andExpect {
@@ -651,7 +647,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
 
     /** Verifies the parent email the request body names, as the SPA's email-code step does. */
     private fun MockHttpServletRequestDsl.verifiedParent() {
-        val email = objectMapper.readTree(content as String)["parentEmail"]?.asText() ?: return
+        val email = objectMapper.readTree(content as String)["parentEmail"]?.asString() ?: return
         header(ParentVerificationTokenService.HEADER, tokenService.issue(email))
     }
 }

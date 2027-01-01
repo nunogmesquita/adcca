@@ -1,6 +1,5 @@
 package pt.adcca.controller
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -24,9 +23,6 @@ class CoachControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var coachRepository: CoachRepository
-
-    @Autowired
-    private lateinit var objectMapper: ObjectMapper
 
     @Autowired
     private lateinit var activityRepository: ActivityRepository
@@ -182,7 +178,7 @@ class CoachControllerIT : IntegrationTestBase() {
                 status { isCreated() }
                 jsonPath("$.gender") { value("F") }
             }.andReturn().response.contentAsString,
-        )["id"].asText()
+        )["id"].asString()
         mockMvc.put("/api/v1/admin/coaches/$id") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(mapOf("fullName" to "Ana Treinadora"))
@@ -291,7 +287,7 @@ class CoachControllerIT : IntegrationTestBase() {
                 ),
             )
         }.andReturn().response.contentAsString
-        return objectMapper.readTree(response).get("id").asText()
+        return objectMapper.readTree(response).get("id").asString()
     }
 
     @Test
